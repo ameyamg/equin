@@ -14,16 +14,24 @@ export interface VarDeclarationsPart {
   declared: Record<string, string[]>;
   /** Report lines: a declaration the check cannot read. */
   unreadable: string[];
+  /** The `reach: "self"` names (a family's as `<prefix>*`), once per declaration. */
+  self: string[];
 }
 
 export const varDeclarationsFold: FileFold<null, VarDeclarationsPart> = {
   url: import.meta.url,
   scan(src, rel) {
-    const part: VarDeclarationsPart = { declared: {}, unreadable: [] };
+    const part: VarDeclarationsPart = {
+      declared: {},
+      unreadable: [],
+      self: [],
+    };
     for (const d of varDeclarations(src)) {
       const at = `${rel}:${lineOf(src, d.index)}`;
-      if (d.ok) (part.declared[d.name] ??= []).push(at);
-      else part.unreadable.push(`  ${at} — ${d.problem}`);
+      if (d.ok) {
+        (part.declared[d.name] ??= []).push(at);
+        if (d.reach === "self") part.self.push(d.name);
+      } else part.unreadable.push(`  ${at} — ${d.problem}`);
     }
     return part;
   },
@@ -32,6 +40,10 @@ export const varDeclarationsFold: FileFold<null, VarDeclarationsPart> = {
     for (const p of parts)
       for (const [name, ats] of Object.entries(p.declared))
         (declared[name] ??= []).push(...ats);
-    return { declared, unreadable: parts.flatMap((p) => p.unreadable) };
+    return {
+      declared,
+      unreadable: parts.flatMap((p) => p.unreadable),
+      self: parts.flatMap((p) => p.self),
+    };
   },
 };

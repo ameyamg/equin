@@ -60,6 +60,32 @@ slot.of(i).set(el, "80px");
   and `why` are literals, and each name is declared once in the repo — the
   reach belongs to the name page-wide (a `self` registration is global).
 
+- `script-var:self-reads` (check, `check/self-reads.ts`): a `self` var is
+  read only on the element it is written on. Anywhere else, because the var
+  does not inherit, `var()` reads its fallback and the visual quietly stops
+  (the lyrics-hud halo was written on the lane and read by the words below
+  it). Refused:
+  - a stylesheet rule reading it whose subject (last compound, nesting
+    resolved) is a pseudo-element, or names no class / attribute / id / tag
+    that an element it is written on carries literally;
+  - a Tailwind class reading it under a variant that styles another element
+    (`before:`, `*:`, `[&_.x]:`, `[&>li]:`);
+  - a JSX element of the declaring module reading it without writing it
+    (below the writer, or elsewhere);
+  - an exported `self` handle, so every write stays in the declaring module.
+
+  Each write is tied to the JSX element it lands on: `.style()` in the
+  element's `style` (or in a const / function that `style` names), `.set()`
+  on a ref that element takes (`ref={r}`, or a callback ref assigning
+  `r.current`). Outside JSX, the element is the one a const was found by
+  through a literal selector (`root.closest(".page")`). If a write can't be
+  tied this way (today `--sheet-drag`, found by a computed `closest()`), the
+  var's stylesheet rules are judged for pseudo-elements only.
+
+  Rung 3 (a check), not rung 1: a stylesheet or class string names the var by
+  its text, which the handle cannot reach. `@keyframes` reads are not judged,
+  because the animated element is not named.
+
 Not covered: static CSS and Tailwind arbitrary properties (`[--x:…]`) —
 declarations, not script writes; a library's own writes (base-ui).
 
