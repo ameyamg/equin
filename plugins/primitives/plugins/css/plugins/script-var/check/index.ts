@@ -1,16 +1,23 @@
 import { foldRepoFiles } from "@plugins/plugin-meta/plugins/plugin-records/core";
 import { defineFoldCheck } from "@plugins/framework/plugins/tooling/plugins/checks/core";
+import { APP_STYLESHEET_PATH } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import { varDeclarationsFold } from "./declarations.scan";
+import { scriptVarsCss } from "./scan";
 import { judgeSelfReads } from "./self-reads";
 import { selfReadsFold } from "./self-reads.scan";
 
 /**
+ * Every `self` var is declared non-inherited by app.css's SCRIPT-VARS block,
+ * exactly the `@property` rules `scriptVarsCss` derives from the `self`
+ * declarations: static, so no script registration ever restyles the whole
+ * document (`CSS.registerProperty` at a var's first write did, mid-gesture).
+ *
  * Every script-written CSS custom property is declared once, readably:
  * `defineScriptVar({ name: "--x", reach })` (primitives/css/script-var) with
  * a literal name and reach, and a literal `why` on a `subtree` var.
  *
  * One declaration per name, because the reach is a property of the NAME in
- * the page: a `self` var is registered non-inherited for the whole document,
+ * the page: a `self` var is declared non-inherited for the whole document,
  * so a second declaration of it as `subtree` would silently stop reaching
  * its readers. Literal, because this check reads them from the source.
  */
@@ -29,14 +36,29 @@ const declarations = defineFoldCheck({
   files: (repo) =>
     repo
       .under("plugins")
-      .filter((p) => RUNTIME_SOURCE.test(p) && !/\.test\.tsx?$/.test(p)),
+      .filter(
+        (p) =>
+          p === APP_STYLESHEET_PATH ||
+          (RUNTIME_SOURCE.test(p) && !/\.test\.tsx?$/.test(p)),
+      ),
   facts: () => null,
   fold: varDeclarationsFold,
-  verdict({ declared, unreadable }) {
+  verdict({ declared, self, unreadable, stylesheet }) {
     const twice = Object.entries(declared)
       .filter(([, ats]) => ats.length > 1)
       .map(([name, ats]) => `  ${name}: ${ats.join(", ")}`);
     const lines = [...unreadable, ...twice];
+    const want = scriptVarsCss(self);
+    const got = stylesheet[0]?.block ?? null;
+    if (lines.length === 0 && got !== want)
+      return {
+        ok: false,
+        message:
+          got === null
+            ? `${APP_STYLESHEET_PATH}: the SCRIPT-VARS block (the self vars' @property rules) is missing`
+            : `${APP_STYLESHEET_PATH}: the SCRIPT-VARS block is out of step with the self vars declared`,
+        hint: `Replace the block between the SCRIPT-VARS markers with exactly:\n${want}`,
+      };
     if (lines.length === 0) return { ok: true };
     return {
       ok: false,

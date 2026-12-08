@@ -1,5 +1,5 @@
 import type { FileFold } from "@plugins/plugin-meta/plugins/plugin-records/core";
-import { varDeclarations } from "./scan";
+import { scriptVarsBlockOf, varDeclarations } from "./scan";
 
 // The script-written vars a set of runtime sources declares, as a fold kept
 // along the directory tree: a pass after an edit re-reads only the edited
@@ -16,6 +16,8 @@ export interface VarDeclarationsPart {
   unreadable: string[];
   /** The `reach: "self"` names (a family's as `<prefix>*`), once per declaration. */
   self: string[];
+  /** app.css's SCRIPT-VARS block, when this part is app.css (null: absent). */
+  stylesheet: { block: string | null }[];
 }
 
 export const varDeclarationsFold: FileFold<null, VarDeclarationsPart> = {
@@ -23,9 +25,14 @@ export const varDeclarationsFold: FileFold<null, VarDeclarationsPart> = {
   scan(src, rel) {
     const part: VarDeclarationsPart = {
       declared: {},
-      unreadable: [],
       self: [],
+      unreadable: [],
+      stylesheet: [],
     };
+    if (rel.endsWith(".css")) {
+      part.stylesheet.push({ block: scriptVarsBlockOf(src) });
+      return part;
+    }
     for (const d of varDeclarations(src)) {
       const at = `${rel}:${lineOf(src, d.index)}`;
       if (d.ok) {
@@ -42,8 +49,9 @@ export const varDeclarationsFold: FileFold<null, VarDeclarationsPart> = {
         (declared[name] ??= []).push(...ats);
     return {
       declared,
-      unreadable: parts.flatMap((p) => p.unreadable),
       self: parts.flatMap((p) => p.self),
+      unreadable: parts.flatMap((p) => p.unreadable),
+      stylesheet: parts.flatMap((p) => p.stylesheet),
     };
   },
 };

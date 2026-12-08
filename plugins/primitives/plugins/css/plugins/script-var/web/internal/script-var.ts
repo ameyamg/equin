@@ -13,9 +13,13 @@ import type { CSSProperties } from "react";
  * floating panel's `--available-*` ~63k per reposition.
  *
  * - `reach: "self"` — only the element the var is written on reads it (its
- *   own `translate`, `height`, …). The var is registered
- *   `{ syntax: "*", inherits: false }` before its first write, so a write
- *   restyles that element alone. Universal syntax and no initial value: an
+ *   own `translate`, `height`, …). app.css declares it
+ *   `@property --x { syntax: "*"; inherits: false; }` (its SCRIPT-VARS
+ *   block, held in step with the declarations by `script-var:declarations`),
+ *   so a write restyles that element alone. Static, never registered from
+ *   script: `CSS.registerProperty` restyles the whole document, and at a
+ *   var's first write that was mid-gesture (the Places sheet's first drag:
+ *   every element of the page). Universal syntax and no initial value: an
  *   unset var is still the guaranteed-invalid value, so every
  *   `var(--x, fallback)` reads exactly as it did inherited.
  * - `reach: "subtree"` — descendants read it on purpose (a scene's progress
@@ -63,46 +67,15 @@ export interface ScriptVarFamily {
   of(key: string | number): ScriptVar;
 }
 
-/** The names registered in this realm. */
-const registered = new Set<string>();
-
-/**
- * Registers a `self` var non-inherited, once per realm. A browser without
- * `CSS.registerProperty` (below the floor's Firefox 128; jsdom) keeps the
- * var inherited: what every var was before this primitive — slower on a big
- * subtree, never wrong. A second registration of the same name — a module
- * evaluated again (HMR) after the realm registered it — throws
- * `InvalidModificationError`: the property is already what we asked for.
- */
-function registerSelf(name: string): void {
-  if (registered.has(name)) return;
-  registered.add(name);
-  if (typeof CSS === "undefined" || !("registerProperty" in CSS)) return;
-  try {
-    CSS.registerProperty({ name, syntax: "*", inherits: false });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "InvalidModificationError")
-      return;
-    throw err;
-  }
-}
-
-function handle(name: CssVarName, reach: ScriptVarReach["reach"]): ScriptVar {
-  // Registered on first use, not at declaration: a module may declare its
-  // vars where no document exists (a test importing it).
-  const ready = () => {
-    if (reach === "self") registerSelf(name);
-  };
+function handle(name: CssVarName): ScriptVar {
   return {
     set(el, value) {
-      ready();
       el.style.setProperty(name, String(value));
     },
     clear(el) {
       el.style.removeProperty(name);
     },
     style(value) {
-      ready();
       // React writes a `--` key through `style.setProperty`; CSSProperties
       // does not list custom properties, hence the cast.
       return { [name]: value } as CSSProperties;
@@ -115,23 +88,28 @@ function handle(name: CssVarName, reach: ScriptVarReach["reach"]): ScriptVar {
 
 /** Declare a script-written custom property and its reach. See {@link CssVarName}. */
 export function defineScriptVar(declaration: ScriptVarDeclaration): ScriptVar {
-  return handle(declaration.name, declaration.reach);
+  return handle(declaration.name);
 }
 
 /**
  * Declare a family of script-written custom properties named
- * `<prefix><key>` — one per column, per slot — sharing one reach.
+ * `<prefix><key>` — one per column, per slot — read by the subtree they are
+ * written on. A family has no `self` reach: a `self` var is declared by name
+ * in app.css, and a family's names are only known at runtime.
  */
-export function defineScriptVarFamily(
-  declaration: { prefix: CssVarName } & ScriptVarReach,
-): ScriptVarFamily {
+export function defineScriptVarFamily(declaration: {
+  prefix: CssVarName;
+  reach: "subtree";
+  /** Who below reads them, and why they cannot be written on them instead. */
+  why: string;
+}): ScriptVarFamily {
   const members = new Map<string, ScriptVar>();
   return {
     of(key) {
       const name: CssVarName = `${declaration.prefix}${key}`;
       let member = members.get(name);
       if (member === undefined) {
-        member = handle(name, declaration.reach);
+        member = handle(name);
         members.set(name, member);
       }
       return member;

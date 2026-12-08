@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { varDeclarations } from "./scan";
+import {
+  scriptVarsBlockOf,
+  scriptVarsCss,
+  SCRIPT_VARS_BEGIN,
+  varDeclarations,
+} from "./scan";
 
 describe("varDeclarations", () => {
   test("reads a self var, a subtree var with its why, and a family", () => {
@@ -10,14 +15,14 @@ describe("varDeclarations", () => {
       `  reach: "subtree",`,
       `  why: "the scene's pieces read its progress",`,
       `});`,
-      `const c = defineScriptVarFamily({ prefix: "--slot-w-", reach: "self" });`,
+      `const c = defineScriptVarFamily({ prefix: "--slot-w-", reach: "subtree", why: "the cells" });`,
     ].join("\n");
     expect(
       varDeclarations(src).map((d) => (d.ok ? [d.name, d.reach] : d.problem)),
     ).toEqual([
       ["--sheet-offset", "self"],
       ["--h", "subtree"],
-      ["--slot-w-*", "self"],
+      ["--slot-w-*", "subtree"],
     ]);
   });
 
@@ -46,5 +51,26 @@ describe("varDeclarations", () => {
       `// defineScriptVar({ name: "--x", reach: "self" })`,
     ].join("\n");
     expect(varDeclarations(src)).toEqual([]);
+  });
+
+  test("refuses a self family: it has no names app.css can declare", () => {
+    const src = `defineScriptVarFamily({ prefix: "--slot-w-", reach: "self" });`;
+    expect(varDeclarations(src).map((d) => d.ok)).toEqual([false]);
+  });
+});
+
+describe("scriptVarsCss", () => {
+  test("one non-inherited @property per self name, sorted and deduplicated", () => {
+    const css = scriptVarsCss(["--b", "--a", "--b"]);
+    expect(css.split("\n").slice(1, -1)).toEqual([
+      `@property --a { syntax: "*"; inherits: false; }`,
+      `@property --b { syntax: "*"; inherits: false; }`,
+    ]);
+  });
+
+  test("reads the block back out of a stylesheet, or null without one", () => {
+    const block = scriptVarsCss(["--a"]);
+    expect(scriptVarsBlockOf(`a {}\n${block}\nb {}`)).toBe(block);
+    expect(scriptVarsBlockOf(`a {}\n${SCRIPT_VARS_BEGIN}\n`)).toBeNull();
   });
 });

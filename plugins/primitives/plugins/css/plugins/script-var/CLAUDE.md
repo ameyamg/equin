@@ -11,7 +11,7 @@ it, whether or not one of them reads the var. Written per frame on a
 container, that is the whole container per frame:
 
 - the Places phone sheet's `--sheet-offset`: ~16,600 elements restyled per
-  touch move, frames of 117 ms at a 4× CPU throttle (33 ms once registered
+  touch move, frames of 117 ms at a 4× CPU throttle (1 element per move once
   non-inherited — `places-map/e2e/sheet-drag-perf.ts`);
 - a floating panel's `--available-*`: ~63k per reposition (cut by hand in
   `ui-kit/web/theme/app.css`, `[data-overlay-panel] > *`, which stays for
@@ -32,17 +32,32 @@ const tile = defineScriptVar({
   why: "every tile of the grid sizes itself from it",
 });
 
-const slot = defineScriptVarFamily({ prefix: "--slot-w-", reach: "self" });
-slot.of(i).set(el, "80px");
+const slot = defineScriptVarFamily({
+  prefix: "--slot-w-",
+  reach: "subtree",
+  why: "each cell of the row reads its slot's width",
+});
+slot.of(i).set(row, "80px");
 ```
 
 - **`reach: "self"`** — only the element the var is written on reads it (its
-  own `translate`, `height`). Registered before its first write with
-  `CSS.registerProperty({ name, syntax: "*", inherits: false })`, so a write
-  restyles that element alone. Universal syntax and no initial value: unset,
-  it is still the guaranteed-invalid value, so `var(--x, fallback)` reads as
-  it did. Below `CSS.registerProperty` (Firefox < 128, jsdom) it stays
-  inherited — today's behaviour, slower, never wrong.
+  own `translate`, `height`). app.css declares it
+  `@property --x { syntax: "*"; inherits: false; }` in its **SCRIPT-VARS
+  block**, so a write restyles that element alone. Universal syntax and no
+  initial value: unset, it is still the guaranteed-invalid value, so
+  `var(--x, fallback)` reads as it did. Below `@property` (Firefox < 128,
+  jsdom) it stays inherited — slower, never wrong.
+  - **Static, never registered from script.** Registering a property
+    (`CSS.registerProperty`) restyles the whole document. Registered at a
+    var's first write, that was mid-gesture: the Places sheet's first drag
+    restyled every element of the page (17,434 on the user's places; 1,560
+    elements and 111–270 ms at a 4× CPU throttle on a smaller list). Declared
+    in the boot stylesheet, it costs nothing.
+  - Declaring a `self` var means adding its line to the block: the check's
+    failure prints the exact block to paste.
+- **Families are `subtree` only** (`defineScriptVarFamily` takes no other
+  reach): a family's names are known at runtime, and a `self` var is
+  declared by name.
 - **`reach: "subtree"`** — descendants read it on purpose. Inherited; every
   write restyles the subtree. The `why` says who reads it. Written per frame
   on a big container, prefer writing it on the readers instead.
@@ -58,7 +73,9 @@ slot.of(i).set(el, "80px");
   do not know.
 - `script-var:declarations` (check, `check/`): every declaration's name, reach
   and `why` are literals, and each name is declared once in the repo — the
-  reach belongs to the name page-wide (a `self` registration is global).
+  reach belongs to the name page-wide (a `self` var's `@property` is
+  global); no family is `self`; and app.css's SCRIPT-VARS block is exactly
+  `scriptVarsCss` over the `self` names (`check/scan.ts`).
 
 - `script-var:self-reads` (check, `check/self-reads.ts`): a `self` var is
   read only on the element it is written on. Anywhere else, because the var
@@ -93,7 +110,7 @@ declarations, not script writes; a library's own writes (base-ui).
 
 ## Plugin reference
 
-- Description: Script-written CSS custom properties, declared with their reach: defineScriptVar({ name, reach: "self" }) registers the var non-inherited (CSS.registerProperty, syntax *, so var() fallbacks read as before) and a write restyles only its element; reach "subtree" keeps it inherited — descendants read it — with a written why. The handle sets, clears, reads and spreads it into a JSX style (style(value)); defineScriptVarFamily names a family by prefix. The only spelling of a script write of a custom property (css-var-safety/no-raw-css-var-write); script-var:declarations keeps one literal declaration per name.
+- Description: Script-written CSS custom properties, declared with their reach: defineScriptVar({ name, reach: "self" }) is a var app.css declares non-inherited (its SCRIPT-VARS block: @property, syntax *, so var() fallbacks read as before — static, since registering one from script restyles the whole document) and a write restyles only its element; reach "subtree" keeps it inherited — descendants read it — with a written why. The handle sets, clears, reads and spreads it into a JSX style (style(value)); defineScriptVarFamily names a subtree family by prefix. The only spelling of a script write of a custom property (css-var-safety/no-raw-css-var-write); script-var:declarations keeps one literal declaration per name and the SCRIPT-VARS block in step with the self vars.
 - Cross-plugin:
   - Imported by: 40 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×17
