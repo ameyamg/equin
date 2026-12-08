@@ -960,7 +960,7 @@ out of the way: **what it opens takes its column**.
   - Slots: `Pane.Register`
   - Slot contributors: 109 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `Pane.Register` ×109
-  - Contributes: 141 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Contributes: 142 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `FileBrowserHeader` "title" → `PaneTitleItem`
     - `FilePreviewHeader` "title" → `PaneTitleItem`
     - `SlotRender.ListMiddleware`
@@ -1052,6 +1052,7 @@ out of the way: **what it opens takes its column**.
     - `plugin-conv-side.actions` "title" → `PaneTitleItem`
     - `pluginViewPane.Actions` "title" → `PaneTitleItem`
     - `privileged-access-pane.actions` "title" → `PaneTitleItem`
+    - `privilegedGrantPane.Actions` "title" → `PaneTitleItem`
     - `profilingPane.Actions` "title" → `PaneTitleItem`
     - `prototypeDetailPane.Actions` "title" → `PaneTitleItem`
     - `prototypes-present.actions` "title" → `PaneTitleItem`
@@ -1283,11 +1284,11 @@ out of the way: **what it opens takes its column**.
     - `ui/tokens/density --space-md`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
-  - Imported by: 228 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 229 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×83
     - `conversations` ×33
     - `debug` ×30
-    - `active-data` ×13
+    - `active-data` ×14
     - `tasks` ×12
     - `primitives` ×10
     - `apps-core` ×7

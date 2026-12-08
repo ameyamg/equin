@@ -16,7 +16,7 @@ import {
   WINDOW_STATE_LOCK,
   siteAccount,
 } from "./constants";
-import type { ReleasePostgres } from "./box-scripts";
+import { inspectRunSh, type ReleasePostgres } from "./box-scripts";
 import { windowGateScript } from "./window-gate";
 
 /**
@@ -28,6 +28,50 @@ import { windowGateScript } from "./window-gate";
 /** Shell single-quote one value. */
 function sq(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
+/**
+ * bash defining `window_run_above <pid> <site account uid>` (over
+ * {@link inspectRunSh}'s `inspect_run_id`): the run id of the nearest
+ * `window-shell` above `<pid>` that runs as root (tier 3) or as the site's
+ * {@link siteAccount} (tier 2; its uid, empty when it has none) —
+ * the run `window-gate` journaled the command under, so a `site-sql` query
+ * joins the command it ran in. Read from the process tree, never from the
+ * query's env or argv; `none` when no window-shell is above it (a detached
+ * process: its scope still pairs it).
+ */
+export function windowRunSh(): string {
+  return `${inspectRunSh()}
+window_parent() { # <pid>: its parent pid
+  local st rest f
+  st="$(cat "$PROC/$1/stat" 2>/dev/null)" || return 1
+  rest="\${st##*) }"
+  read -r -a f <<<"$rest"
+  [[ "\${f[1]-}" =~ ^[0-9]+$ ]] || return 1
+  printf '%s' "\${f[1]}"
+}
+window_shell_of() { # <pid> <site account uid>: whether it is a window-shell of root or that account
+  local uid
+  [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -gt 1 ] || return 1
+  uid="$(awk '/^Uid:/ { print $2; exit }' "$PROC/$1/status" 2>/dev/null)" || return 1
+  { [ "$uid" = 0 ] || { [ -n "$2" ] && [ "$uid" = "$2" ]; }; } &&
+    [[ "$(tr '\\0' ' ' <"$PROC/$1/cmdline" 2>/dev/null)" == ${sq(`/bin/bash --noprofile --norc ${WINDOW_SHELL_PATH} `)}* ]]
+}
+window_run_above() { # <pid> <site account uid>
+  local p="$1" i q site_uid="$2"
+  for ((i = 0; i < 64; i++)); do
+    [[ "$p" =~ ^[0-9]+$ ]] && [ "$p" -gt 1 ] || break
+    if window_shell_of "$p" "$site_uid"; then
+      # The outermost of a chain of window-shell subshells is window-shell itself.
+      while q="$(window_parent "$p")" && window_shell_of "$q" "$site_uid"; do p="$q"; done
+      inspect_run_id "$p" && return 0
+      break
+    fi
+    p="$(window_parent "$p")" || break
+  done
+  printf none
+}
+`;
 }
 
 /** One approver line of {@link BOX_APPROVERS_PATH}. */
@@ -205,6 +249,12 @@ if [ "$ok" != ok ] || [ "$gate_sha" != "$sha" ]; then
   echo "window-shell: the gate journaled another command than this one; not running it" >&2
   exit 2
 fi
+# This command's run id, the one the gate read from the process tree and
+# journaled the command under: the end entry carries it too.
+PROC=/proc
+${inspectRunSh()}
+run="$(inspect_run_id $$)" || run=none
+scope="$(inspect_scope)"
 
 TIMEOUT_SEC=${L.timeoutSec}
 MAX_STDOUT_BYTES=${L.maxStdoutBytes}
@@ -221,6 +271,8 @@ SYSLOG_IDENTIFIER=${WINDOW_JOURNAL_ID}
 PRIORITY=5
 MESSAGE=end tier $TIER \${SITE:+$SITE }$grant $conv sha256=\${sha:0:12} exit=$rc after \${ms}ms, $bytes bytes out
 WINDOW_EVENT=end
+WINDOW_RUN=$run
+WINDOW_SCOPE=$scope
 WINDOW_TIER=$TIER
 WINDOW_SITE=\${SITE:--}
 WINDOW_GRANT=$grant
@@ -228,6 +280,7 @@ WINDOW_CONVERSATION=$conv
 WINDOW_COMMAND_SHA256=$sha
 WINDOW_EXIT=$rc
 WINDOW_DURATION_MS=$ms
+WINDOW_STDOUT_BYTES=$bytes
 JOURNAL_EOF
 
 cat "$work/out"
@@ -274,11 +327,19 @@ if [ -z "\${sql//[[:space:]]/}" ]; then
   echo "site-sql: no SQL on stdin" >&2
   exit 2
 fi
+# The run is the window-shell command this query ran inside, read from the
+# process tree (windowRunSh), so a query can name no other command's run.
+PROC=/proc
+${windowRunSh()}
+run="$(window_run_above "$PPID" "$(id -u ${SITE_ACCOUNT_PREFIX}"$C" 2>/dev/null)")"
+scope="$(inspect_scope)"
 if ! logger --journald <<JOURNAL_EOF
 SYSLOG_IDENTIFIER=${WINDOW_JOURNAL_ID}
 PRIORITY=5
-MESSAGE=sql c=$C: $(printf '%s' "$sql" | tr '\\n\\t' '  ' | cut -c1-500)
+MESSAGE=sql run=$run c=$C: $(printf '%s' "$sql" | tr '\\n\\t' '  ' | cut -c1-500)
 WINDOW_EVENT=sql
+WINDOW_RUN=$run
+WINDOW_SCOPE=$scope
 WINDOW_COMPOSITION=$C
 WINDOW_SQL_SHA256=$(printf '%s' "$sql" | sha256sum | cut -d' ' -f1)
 WINDOW_SQL_B64=$(printf '%s' "$sql" | base64 -w0)

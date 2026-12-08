@@ -7,17 +7,19 @@ import { Settings } from "@plugins/apps/plugins/settings/plugins/shell/web";
 import { IdKinds } from "@plugins/ids/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { privilegedAuditIdKind, privilegedGrantIdKind } from "../core";
-import { privilegedAccessPane } from "./panes";
+import { privilegedAccessPane, privilegedGrantPane } from "./panes";
 import { LiveWritesBanner } from "./components/live-writes-banner";
 
 export { GrantCard } from "./components/grant-card";
+export { privilegedGrantPane } from "./panes";
 
 export default {
   description:
-    "Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through.",
-  slots: { privilegedAccessPane },
+    "Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through.",
+  slots: { privilegedAccessPane, privilegedGrantPane },
   contributions: [
     Pane.Register({ pane: privilegedAccessPane }),
+    Pane.Register({ pane: privilegedGrantPane }),
     IdKinds.Kind({ kind: privilegedGrantIdKind }),
     IdKinds.Kind({ kind: privilegedAuditIdKind }),
     Core.Root({ component: LiveWritesBanner, scope: "page" }),

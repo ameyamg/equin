@@ -6,6 +6,7 @@ export {
   AUDIT_NO_SESSION,
   AUDIT_START_UNREAD,
   AUDIT_SQL_STATES,
+  AUDIT_TIERS,
   AUDIT_OUTCOMES,
   AUDIT_UNREADABLE_REASONS,
   AUDIT_WRITERS,
@@ -19,6 +20,7 @@ export type {
   AuditCommand,
   AuditOutcome,
   AuditSqlState,
+  AuditTier,
 } from "./internal/audit";
 export {
   AUDIT_JOURNAL_COMMAND,

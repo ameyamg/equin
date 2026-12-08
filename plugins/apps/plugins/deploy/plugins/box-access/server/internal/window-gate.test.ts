@@ -248,6 +248,7 @@ async function gate(
   argv: string[],
   stdin: string,
   at: number = NOW + 60_000,
+  extraEnv: Record<string, string> = {},
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn([python, "-I", gatePath, ...argv], {
     stdin: "pipe",
@@ -260,6 +261,7 @@ async function gate(
       WINDOW_GATE_TEST_STATE: join(dir, "windows"),
       WINDOW_GATE_TEST_APPROVERS: join(dir, "approvers"),
       WINDOW_GATE_TEST_BOX_ID: join(dir, "box-id"),
+      ...extraEnv,
     },
   });
   void proc.stdin.write(stdin);
@@ -309,6 +311,95 @@ beforeAll(async () => {
   mkdirSync(join(dir, "windows"));
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+/** A fake /proc: each process its stat (ppid, start time), status (uid) and cmdline. */
+function fakeProc(
+  procs: {
+    pid: number;
+    ppid: number;
+    uid: number;
+    argv: string[];
+    start: number;
+  }[],
+): string {
+  const root = join(dir, `proc-${procs[0]!.pid}`);
+  mkdirSync(join(root, "sys/kernel/random"), { recursive: true });
+  writeFileSync(join(root, "sys/kernel/random/boot_id"), "boot-1\n");
+  for (const p of procs) {
+    const d = join(root, String(p.pid));
+    mkdirSync(d);
+    const rest = [
+      "S",
+      p.ppid,
+      ...Array.from({ length: 17 }, () => 0),
+      p.start,
+      0,
+    ];
+    writeFileSync(join(d, "stat"), `${p.pid} (x) y) ${rest.join(" ")}\n`);
+    writeFileSync(join(d, "status"), `Name:\tx\nUid:\t${p.uid}\t0\t0\t0\n`);
+    writeFileSync(join(d, "cmdline"), `${p.argv.join("\0")}\0`);
+  }
+  return root;
+}
+
+describe("window-gate's run id", () => {
+  const WIN = [
+    "/bin/bash",
+    "--noprofile",
+    "--norc",
+    "/usr/local/lib/equin/window-shell",
+  ];
+  test("is window-shell's own pid, the outermost of the subshells that call the gate, of this tier's account", async () => {
+    resetState();
+    const proc = fakeProc([
+      {
+        pid: 100,
+        ppid: 1,
+        uid: 0,
+        argv: ["sshd: equin-site-website"],
+        start: 1,
+      },
+      {
+        pid: 101,
+        ppid: 100,
+        uid: 980,
+        argv: [...WIN, "2", "website"],
+        start: 50,
+      },
+      // `answer="$(… | gate)"`: two forks of window-shell, same cmdline and uid.
+      {
+        pid: 102,
+        ppid: 101,
+        uid: 980,
+        argv: [...WIN, "2", "website"],
+        start: 51,
+      },
+      {
+        pid: 103,
+        ppid: 102,
+        uid: 980,
+        argv: [...WIN, "2", "website"],
+        start: 52,
+      },
+      { pid: 104, ppid: 103, uid: 0, argv: ["sudo", "-n"], start: 53 },
+    ]);
+    const env = { WINDOW_GATE_TEST_PROC: proc, WINDOW_GATE_TEST_PPID: "104" };
+    const req = await signed();
+    const ok = await gate(T2, checkLine(req), undefined, {
+      ...env,
+      WINDOW_GATE_TEST_SITE_UID: "980",
+    });
+    expect(ok.code).toBe(0);
+    expect(ok.stderr).toContain("[run=boot-1-101-50]");
+    // Another site's account (or none) is not this request's window-shell.
+    resetState();
+    const other = await gate(T2, checkLine(req), undefined, {
+      ...env,
+      WINDOW_GATE_TEST_SITE_UID: "981",
+    });
+    expect(other.stderr).toContain("[run=none]");
+  });
+});
 
 describe("window-gate", () => {
   test("an approved window opens, runs again, then closes for good", async () => {

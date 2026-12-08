@@ -412,6 +412,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `active-data/conv`
           - `active-data/event-source`
           - `active-data/page-link`
+          - `active-data/privileged-grant`
           - `active-data/prototype`
           - `active-data/report`
           - `active-data/song`
@@ -482,6 +483,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/icons.Icon`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
+    - **`privileged-grant`** — Renders a bare `pgr-<id>` as the generic id chip (Main write, or Tier N on <site>) that opens the grant's card in Settings → Privileged access, and presents the privileged-grant id kind to the id registry. The privileged-grant id chip's server half (idChipServer): resolves a `pgr-<id>` to Main write / Tier N on <site> for the id registry and for model-read text.
+      - Web:
+        - Contributes:
+          - `IdKinds.Presenter` "pgr"
+          - `InlineChip.Tag` "pgr" → `GenericIdChip`
+        - Uses:
+          - `active-data/id-chip.idChip`
+          - `active-data/id-chip.rowReferent`
+          - `auth/privileged-access.privilegedGrantPane`
+          - `network/live.useLive`
+          - `primitives/pane.paneTarget`
+          - `primitives/pane.PaneTarget`
+      - Server:
+        - Contributes:
+          - `ids.referent` "pgr"
+          - `primitives.text-editor.inline-chip.referent` "(?<!\/)(?<![A-Za-z0-9_-])(?:pgr-(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{9,13}-[a-z0-9]{4,8}))(?!\/)(?!\.[0-9A-Za-z])\b"
+        - Uses:
+          - `active-data/id-chip.idChipServer`
+          - `auth/privileged-access.readGrant`
+          - `database.db`
+      - Core:
+        - Exports (values): `PRIVILEGED_GRANT_CHIP_SURFACES`
     - **`prototype`** — Renders raw `proto-<id>` strings inline as clickable chips (the generic id chip: the mock's title) that open the mock in the prototype-detail pane — on one variant when the id is followed by its picks (`proto-…?pane=floating&accent=#10b981`, frame A showing it through the pane's ;variant= key, the user's shared picks untouched) and/or on one declared scene when followed by `#<scene>` (`proto-…?scheme=light#bcc-warning`, frame A opened at that scene's fragment through the ;scene= key), and presents the prototype id kind to the id registry. Models emit the bare id, no tag wrapping needed. The first chip the user meets carries a one-time “Click to open the prototype” tip. The prototype id chip's server half (idChipServer): resolves a `proto-<id>` to its prototype's title for the id registry and for model-read text (so a task description holding the id is titled after the mock), and registers the page-editor inline token so a page block holding the chip stays agent-readable.
       - Web:
         - Contributes:
@@ -2684,6 +2707,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `inspectSqlScript`
               - `NO_WINDOW`
               - `ROOT_OP_KEY_NAMESPACE`
+              - `SITE_ACCOUNT_PREFIX`
               - `SITE_KEY_NAMESPACE`
               - `SITE_SQL_PATH`
               - `siteAccount`
@@ -2707,7 +2731,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `paths:no-hardcoded-paths` — `core/internal/window-gate.ts`, `core/internal/window-scripts.ts` (sanctioned)
               - `python/no-system-python` — `core/internal/window-gate.ts` (sanctioned)
           - Plugins:
-            - **`audit`** — Agent access tab of a site's page: every command agents ran on the site's box as the read-only account equin-inspect, read back from the box's own journal with the inspect key when the tab opens and on Refresh (no local copy) — a DataView newest first: started, command, conversation (a chip; this tab's own reads, no conversation and raw ssh named in words), outcome, duration, output size — under the server's name and when it was read; a typed sentence when the audit cannot be read (no pinned host key, no inspect key yet, SSH failing). Serves deploy.box-access.audit: a deployment's box audit read from the box's own journal (journalctl -t equin-inspect, the newest 1000 entries) over SSH as equin-inspect with the server's inspect key, when a reader asks (a snapshot value: on mount and on Refresh) — each start entry paired with its session's end; every state the user fixes elsewhere (no pinned host key, no inspect key yet, SSH failing, an unreadable answer) a typed unreadable answer.
+            - **`audit`** — Agent access tab of a site's page: every command agents ran on the site's box — as the read-only account equin-inspect (tier 1) and inside the tier-2 / tier-3 windows the user opened with a passkey (equin-window: each command, its end, its site-sql queries, the gate's refusals) — read back from the box's own journal with the inspect key when the tab opens and on Refresh (no local copy) — a DataView newest first: started, command, tier, window (the grant's pgr- chip, opening its card in Settings → Privileged access), conversation (a chip; this tab's own reads, no conversation and raw ssh named in words), outcome, written by, duration, output size; a By window view groups tier-2/3 commands by grant — under the server's name and when it was read; a typed sentence when the audit cannot be read (no pinned host key, no inspect key yet, SSH failing). Serves deploy.box-access.audit: a deployment's box audit read from the box's own journal (journalctl -t equin-inspect -t equin-window, the newest 1000 entries) over SSH as equin-inspect with the server's inspect key, when a reader asks (a snapshot value: on mount and on Refresh) — each start entry paired with its run's end and queries, every entry's writer checked against the account its scripts write as (flagged, never dropped); every state the user fixes elsewhere (no pinned host key, no inspect key yet, SSH failing, an unreadable answer) a typed unreadable answer.
               - Web:
                 - Contributes:
                   - `SiteTabs.View` "Agent access" → `AgentAccessTab`
@@ -2727,6 +2751,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/data-view.defineDataView`
                   - `primitives/loading.Loading`
                   - `primitives/relative-time.RelativeTime`
+                - Exports (values): `AgentAccessAuditList`
               - Server:
                 - Contributes: `resource.declare` "deploy.box-access.audit"
                 - Uses:
@@ -2745,6 +2770,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/deploy/box-access.INSPECT_ACCOUNT`
                   - `apps/deploy/box-access.INSPECT_JOURNAL_ID`
                   - `apps/deploy/box-access.INSPECT_SQL_PATH`
+                  - `apps/deploy/box-access.SITE_ACCOUNT_PREFIX`
+                  - `apps/deploy/box-access.SITE_SQL_PATH`
+                  - `apps/deploy/box-access.WINDOW_JOURNAL_ID`
                   - `apps/deploy/deployments.RUN_USER_PREFIX`
                   - `fields.nullable`
                   - `fields/bool/config.boolField`
@@ -2763,6 +2791,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `AuditCommand`
                   - `AuditOutcome`
                   - `AuditSqlState`
+                  - `AuditTier`
                 - Exports (values):
                   - `AGENT_ACCESS_TAB_ATTRIBUTION`
                   - `agentAccessAudit`
@@ -2775,6 +2804,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `AUDIT_OUTCOMES`
                   - `AUDIT_SQL_STATES`
                   - `AUDIT_START_UNREAD`
+                  - `AUDIT_TIERS`
                   - `AUDIT_UNREADABLE_REASONS`
                   - `AUDIT_WRITERS`
                   - `auditCommandRow`
@@ -18260,19 +18290,25 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.Button`
           - `primitives/link-gesture/new-tab.NewTabButton`
           - `shell/health-report.HealthReport`
-    - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
+    - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
       - Web:
-        - Slots: `privileged-access-pane.actions`
-        - Slot contributors: `privileged-access-pane.actions` ← `primitives.pane`
+        - Slots:
+          - `privileged-access-pane.actions`
+          - `privilegedGrantPane.Actions`
+        - Slot contributors:
+          - `privileged-access-pane.actions` ← `primitives.pane`
+          - `privilegedGrantPane.Actions` ← `primitives.pane`
         - Contributes:
           - `Pane.Register` "privileged-access"
+          - `Pane.Register` "privileged-grant"
           - `IdKinds.Kind` "pau"
           - `IdKinds.Kind` "pgr"
           - `Core.Root` → `LiveWritesBanner`
           - `Settings.Sidebar` "Privileged access"
-        - Uses: 26 symbols — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
+        - Uses: 29 symbols — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
+          - `primitives/pane` ×5
           - `primitives/data-view` ×4
-          - `primitives/pane` ×3
+          - `network/live` ×2
           - `primitives/css/ui-kit` ×2
           - `primitives/relative-time` ×2
           - `apps/settings/shell.Settings`
@@ -18280,7 +18316,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ids.IdKinds`
           - `infra/endpoints.useEndpointMutation`
           - `network/live/live-state.foldResource`
-          - `network/live.useLive`
           - `primitives/css/badge.Badge`
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
@@ -18290,7 +18325,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/loading.Loading`
           - `shell/notifications.useToast`
-        - Exports (values): `GrantCard`
+        - Exports (values):
+          - `GrantCard`
+          - `privilegedGrantPane`
       - Server:
         - Contributes: 25 contributions — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
           - `resource.declare` ×16
@@ -18477,6 +18514,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GRANT_STATES`
           - `grantFields`
           - `grantForStatement`
+          - `grantTitle`
           - `MAIN_WRITE_DEFAULT_MINUTES`
           - `MAIN_WRITE_MAX_MINUTES`
           - `mainWriteGate`
@@ -18516,6 +18554,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/font-family --font-mono`
           - `ui/tokens/shape --spacing`
         - Imported by:
+          - `active-data/privileged-grant`
           - `apps/deploy/box-access`
           - `auth`
           - `conversations/conversation-view/jsonl-viewer/tool-call/main-write`
@@ -28829,7 +28868,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 221 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 222 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×63
       - `tasks` ×26
       - `conversations` ×22
@@ -28837,7 +28876,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `debug` ×16
       - `page` ×14
       - `database` ×11
-      - `active-data` ×8
+      - `active-data` ×9
       - `framework` ×6
       - `build` ×5
       - `primitives` ×4
@@ -40913,9 +40952,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 57 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+    - Slot contributors: 58 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
       - `IdKinds.Kind` ×45
-      - `IdKinds.Presenter` ×12
+      - `IdKinds.Presenter` ×13
     - Exports (types):
       - `IdPresenter`
       - `IdReferentLook`
@@ -49578,14 +49617,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 395 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 396 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×106
           - `conversations` ×76
           - `tasks` ×37
           - `debug` ×36
           - `infra` ×25
+          - `active-data` ×15
           - `page` ×15
-          - `active-data` ×14
           - `primitives` ×12
           - `build` ×10
           - `stats` ×6
@@ -64487,7 +64526,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots: `Pane.Register`
         - Slot contributors: 109 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `Pane.Register` ×109
-        - Contributes: 141 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Contributes: 142 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `FileBrowserHeader` "title" → `PaneTitleItem`
           - `FilePreviewHeader` "title" → `PaneTitleItem`
           - `SlotRender.ListMiddleware`
@@ -64579,6 +64618,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `plugin-conv-side.actions` "title" → `PaneTitleItem`
           - `pluginViewPane.Actions` "title" → `PaneTitleItem`
           - `privileged-access-pane.actions` "title" → `PaneTitleItem`
+          - `privilegedGrantPane.Actions` "title" → `PaneTitleItem`
           - `profilingPane.Actions` "title" → `PaneTitleItem`
           - `prototypeDetailPane.Actions` "title" → `PaneTitleItem`
           - `prototypes-present.actions` "title" → `PaneTitleItem`
@@ -64810,11 +64850,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 228 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Imported by: 229 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `apps` ×83
           - `conversations` ×33
           - `debug` ×30
-          - `active-data` ×13
+          - `active-data` ×14
           - `tasks` ×12
           - `primitives` ×10
           - `apps-core` ×7
@@ -66483,6 +66523,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `InlineChip.Tag` ← `active-data.conv`
               - `InlineChip.Tag` ← `active-data.event-source`
               - `InlineChip.Tag` ← `active-data.page-link`
+              - `InlineChip.Tag` ← `active-data.privileged-grant`
               - `InlineChip.Tag` ← `active-data.prototype`
               - `InlineChip.Tag` ← `active-data.report`
               - `InlineChip.Tag` ← `active-data.song`
@@ -67473,8 +67514,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 328 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×328
+    - Contributes: 329 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×329
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -67500,8 +67541,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 327 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×327
+    - Contributes: 328 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×328
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -75036,7 +75077,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 638 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 639 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×168
           - `conversations` ×124
           - `primitives` ×60
@@ -75046,7 +75087,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks` ×27
           - `plugin-meta` ×16
           - `ui` ×13
-          - `active-data` ×11
+          - `active-data` ×12
           - `companions` ×9
           - `infra` ×9
           - `apps-core` ×8

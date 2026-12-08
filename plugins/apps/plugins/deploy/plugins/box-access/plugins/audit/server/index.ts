@@ -3,6 +3,6 @@ import { agentAccessAuditServed } from "./internal/read-audit";
 
 export default {
   description:
-    "Serves deploy.box-access.audit: a deployment's box audit read from the box's own journal (journalctl -t equin-inspect, the newest 1000 entries) over SSH as equin-inspect with the server's inspect key, when a reader asks (a snapshot value: on mount and on Refresh) — each start entry paired with its session's end; every state the user fixes elsewhere (no pinned host key, no inspect key yet, SSH failing, an unreadable answer) a typed unreadable answer.",
+    "Serves deploy.box-access.audit: a deployment's box audit read from the box's own journal (journalctl -t equin-inspect -t equin-window, the newest 1000 entries) over SSH as equin-inspect with the server's inspect key, when a reader asks (a snapshot value: on mount and on Refresh) — each start entry paired with its run's end and queries, every entry's writer checked against the account its scripts write as (flagged, never dropped); every state the user fixes elsewhere (no pinned host key, no inspect key yet, SSH failing, an unreadable answer) a typed unreadable answer.",
   contributions: [...agentAccessAuditServed.declare],
 } satisfies ServerPluginDefinition;

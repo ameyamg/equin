@@ -15,8 +15,8 @@ import { SshFailureKindSchema } from "@plugins/infra/plugins/ssh/core";
 
 /**
  * The journal entries one read asks the box for: the newest this many
- * `equin-inspect` entries (a start and an end per command). The box's journald
- * retention is the window's other bound.
+ * `equin-inspect` and `equin-window` entries together (a start and an end per
+ * command). The box's journald retention is the window's other bound.
  */
 export const AUDIT_ENTRY_LIMIT = 1000;
 
@@ -70,16 +70,24 @@ export const AUDIT_OUTCOMES = [
   "killed",
   "no-end",
   "query-only",
+  "refused",
 ] as const;
 export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];
 
 /**
  * Who wrote a command's entries, by journald's `_UID` (set from the sender's
- * credentials, never by the sender): the inspect account, or another account
- * on the box — any account can write `SYSLOG_IDENTIFIER=equin-inspect`, so
- * such a row is shown, flagged, never dropped.
+ * credentials, never by the sender): the account tier 1's scripts write as
+ * (`inspect`), the accounts a window's scripts write as (`window`: root for
+ * `window-gate`, the site's tier-2 account or root for the end, a run user for
+ * a query), or another account on the box — any account can write
+ * `SYSLOG_IDENTIFIER=equin-inspect` or `equin-window`, so such a row is shown,
+ * flagged, never dropped.
  */
-export const AUDIT_WRITERS = ["inspect", "other"] as const;
+export const AUDIT_WRITERS = ["inspect", "window", "other"] as const;
+
+/** The access tiers a command ran at: 1 read-only (`equin-inspect`), 2 a site's window, 3 a root window. */
+export const AUDIT_TIERS = ["1", "2", "3"] as const;
+export type AuditTier = (typeof AUDIT_TIERS)[number];
 
 /** One command as the box recorded it: its start entry, and its end entry when one was found. */
 export const AuditCommandSchema = z.object({
@@ -91,8 +99,13 @@ export const AuditCommandSchema = z.object({
    * box whose scripts predate it (paired by session then).
    */
   run: z.string().nullable(),
-  /** `INSPECT_CONVERSATION`: a conversation id, `-` (no agent session), `unattributed` (a raw ssh with the key), {@link AGENT_ACCESS_TAB_ATTRIBUTION}, {@link AUDIT_NO_SESSION} or {@link AUDIT_START_UNREAD}. */
+  /** 1 for `equin-inspect`'s commands; 2 or 3 for a window's (`WINDOW_TIER`). */
+  tier: z.enum(AUDIT_TIERS),
+  /** The window's grant (`pgr-…`, `WINDOW_GRANT`); null at tier 1, or a refusal naming none. */
+  grant: z.string().nullable(),
+  /** `INSPECT_CONVERSATION` / `WINDOW_CONVERSATION`: a conversation id, `-` (no agent session), `unattributed` (a raw ssh with the key), {@link AGENT_ACCESS_TAB_ATTRIBUTION}, {@link AUDIT_NO_SESSION} or {@link AUDIT_START_UNREAD}. */
   conversation: z.string(),
+  /** What ran; for a `refused` row, the gate's reason (nothing ran). */
   command: z.string(),
   commandCut: z.boolean(),
   sha256: z.string(),
@@ -179,6 +192,11 @@ export const auditCommandRow = rowKind("deploy.box-access.audit-command", {
           variant: "failed",
           hint: "Killed at the per-command time limit (exit 124 or 137)",
         },
+        refused: {
+          label: "Refused",
+          variant: "attention",
+          hint: "The server's window-gate refused it (the reason is in its command column): nothing ran",
+        },
         "query-only": {
           label: "Query only",
           variant: "faint",
@@ -191,6 +209,27 @@ export const auditCommandRow = rowKind("deploy.box-access.audit-command", {
         },
       },
     }),
+    tier: enumTextField(AUDIT_TIERS, {
+      label: "Tier",
+      options: {
+        "1": {
+          label: "Read-only",
+          quiet: true,
+          hint: "Tier 1: the read-only account equin-inspect, always open",
+        },
+        "2": {
+          label: "Site",
+          variant: "attention",
+          hint: "Tier 2: a window the user opened with a passkey, as the site's run user",
+        },
+        "3": {
+          label: "Root",
+          variant: "failed",
+          hint: "Tier 3: a window the user opened with a passkey, as root",
+        },
+      },
+    }),
+    grant: nullable(textField({ label: "Window" })),
     writer: enumTextField(AUDIT_WRITERS, {
       label: "Written by",
       options: {
@@ -199,10 +238,15 @@ export const auditCommandRow = rowKind("deploy.box-access.audit-command", {
           quiet: true,
           hint: "Written by equin-inspect, or by a site's run user for a query (inspect-sql runs as one)",
         },
+        window: {
+          label: "Window",
+          quiet: true,
+          hint: "Written by the accounts a window's scripts run as: root for window-gate's entries, the site's tier-2 account (or root at tier 3) for the end, a site's run user for a query",
+        },
         other: {
           label: "Another account",
           variant: "failed",
-          hint: "journald says another account on the server wrote one of this command's entries (its _UID is not equin-inspect's, nor a site's run user's for a query): not what the inspect key ran",
+          hint: "journald says another account on the server wrote one of this command's entries (its _UID is not the one its scripts write as): not what the inspect key or the window ran",
         },
       },
     }),

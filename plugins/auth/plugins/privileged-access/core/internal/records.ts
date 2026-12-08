@@ -99,6 +99,23 @@ export const GRANT_CLOSE_REASONS = [
 ] as const;
 export type GrantCloseReason = (typeof GRANT_CLOSE_REASONS)[number];
 
+/** A grant in a few words, as its id chip reads it: "Main write", "Tier 2 on <site>", "Live writes to google". */
+export function grantTitle(grant: {
+  kind: GrantKind;
+  boxSite: string | null;
+  boxTier: number | null;
+  providerId: string | null;
+}): string {
+  switch (grant.kind) {
+    case "main.write":
+      return "Main write";
+    case "box.window":
+      return `Tier ${grant.boxTier ?? "?"} on ${grant.boxSite ?? "?"}`;
+    case "account.write":
+      return `Live writes to ${grant.providerId ?? "?"}`;
+  }
+}
+
 /** How an approval was made: a passkey's signature, or a plain click (no passkey yet on a browser without one). */
 export const APPROVAL_METHODS = ["passkey", "click"] as const;
 

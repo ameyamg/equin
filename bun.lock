@@ -118,6 +118,10 @@
       "name": "@equin/plugin-active-data-plugin-link",
       "version": "0.0.1",
     },
+    "plugins/active-data/plugins/privileged-grant": {
+      "name": "@equin/plugin-active-data-privileged-grant",
+      "version": "0.0.1",
+    },
     "plugins/active-data/plugins/prototype": {
       "name": "@equin/plugin-active-data-prototype",
       "version": "0.0.1",
@@ -8941,6 +8945,8 @@
     "@equin/plugin-active-data-page-link": ["@equin/plugin-active-data-page-link@workspace:plugins/active-data/plugins/page-link"],
 
     "@equin/plugin-active-data-plugin-link": ["@equin/plugin-active-data-plugin-link@workspace:plugins/active-data/plugins/plugin-link"],
+
+    "@equin/plugin-active-data-privileged-grant": ["@equin/plugin-active-data-privileged-grant@workspace:plugins/active-data/plugins/privileged-grant"],
 
     "@equin/plugin-active-data-prototype": ["@equin/plugin-active-data-prototype@workspace:plugins/active-data/plugins/prototype"],
 

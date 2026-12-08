@@ -195,6 +195,7 @@ might show one.
     - `InlineChip.Tag` ← `active-data.conv`
     - `InlineChip.Tag` ← `active-data.event-source`
     - `InlineChip.Tag` ← `active-data.page-link`
+    - `InlineChip.Tag` ← `active-data.privileged-grant`
     - `InlineChip.Tag` ← `active-data.prototype`
     - `InlineChip.Tag` ← `active-data.report`
     - `InlineChip.Tag` ← `active-data.song`

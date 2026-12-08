@@ -198,19 +198,25 @@ handler).
 
 ## Plugin reference
 
-- Description: Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
+- Description: Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
 - Web:
-  - Slots: `privileged-access-pane.actions`
-  - Slot contributors: `privileged-access-pane.actions` ← `primitives.pane`
+  - Slots:
+    - `privileged-access-pane.actions`
+    - `privilegedGrantPane.Actions`
+  - Slot contributors:
+    - `privileged-access-pane.actions` ← `primitives.pane`
+    - `privilegedGrantPane.Actions` ← `primitives.pane`
   - Contributes:
     - `Pane.Register` "privileged-access"
+    - `Pane.Register` "privileged-grant"
     - `IdKinds.Kind` "pau"
     - `IdKinds.Kind` "pgr"
     - `Core.Root` → `LiveWritesBanner`
     - `Settings.Sidebar` "Privileged access"
-  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/pane` ×5
     - `primitives/data-view` ×4
-    - `primitives/pane` ×3
+    - `network/live` ×2
     - `primitives/css/ui-kit` ×2
     - `primitives/relative-time` ×2
     - `apps/settings/shell.Settings`
@@ -218,7 +224,6 @@ handler).
     - `ids.IdKinds`
     - `infra/endpoints.useEndpointMutation`
     - `network/live/live-state.foldResource`
-    - `network/live.useLive`
     - `primitives/css/badge.Badge`
     - `primitives/css/pin.Pin`
     - `primitives/css/placeholder.Placeholder`
@@ -228,7 +233,9 @@ handler).
     - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/loading.Loading`
     - `shell/notifications.useToast`
-  - Exports (values): `GrantCard`
+  - Exports (values):
+    - `GrantCard`
+    - `privilegedGrantPane`
 - Server:
   - Contributes: 25 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `resource.declare` ×16
@@ -415,6 +422,7 @@ handler).
     - `GRANT_STATES`
     - `grantFields`
     - `grantForStatement`
+    - `grantTitle`
     - `MAIN_WRITE_DEFAULT_MINUTES`
     - `MAIN_WRITE_MAX_MINUTES`
     - `mainWriteGate`
@@ -454,6 +462,7 @@ handler).
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shape --spacing`
   - Imported by:
+    - `active-data/privileged-grant`
     - `apps/deploy/box-access`
     - `auth`
     - `conversations/conversation-view/jsonl-viewer/tool-call/main-write`

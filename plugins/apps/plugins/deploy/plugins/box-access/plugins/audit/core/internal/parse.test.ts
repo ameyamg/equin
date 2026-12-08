@@ -3,6 +3,7 @@ import { AuditParseError, parseAuditJournal } from "./parse";
 
 const UID = "995";
 const RUN_UID = "990";
+const SITE_UID = "980";
 const b64 = (s: string): string => Buffer.from(s, "utf8").toString("base64");
 
 let seq = 0;
@@ -13,6 +14,7 @@ function entry(fields: Record<string, unknown>, atUs: number): string {
     __REALTIME_TIMESTAMP: String(atUs),
     __SEQNUM: String(seq),
     _BOOT_ID: "boot1",
+    SYSLOG_IDENTIFIER: "equin-inspect",
     _UID: UID,
     ...fields,
   });
@@ -64,6 +66,7 @@ function answer(oldestFirst: string[]): string {
   return [
     `@@equin-inspect-uid ${UID}`,
     `@@equin-inspect-run-uids ${RUN_UID} 991 `,
+    `@@equin-site-uids website:${SITE_UID} blog:981 `,
     ...oldestFirst.slice().reverse(),
   ].join("\n");
 }
@@ -240,7 +243,7 @@ describe("parseAuditJournal", () => {
         sql("b-10-1", "SELECT 1", 1_200_000),
         sql("b-11-1", "SELECT 2", 1_250_000),
         sql("b-10-1", "SELECT 'é'", 1_300_000),
-        endRun("b-10-1", 3, 1_400_000),
+        endRun("b-10-1", 3, 1_400_000, sqlCmd),
       ]),
     );
     expect(
@@ -372,12 +375,209 @@ function sql(
   );
 }
 
-function endRun(run: string, exit: number, atUs: number): string {
+/** A window entry: written by root (window-gate) unless `extra` says otherwise. */
+function win(
+  event: string,
+  run: string | null,
+  atUs: number,
+  extra: Record<string, unknown> = {},
+): string {
+  return entry(
+    {
+      SYSLOG_IDENTIFIER: "equin-window",
+      WINDOW_EVENT: event,
+      ...(run === null ? {} : { WINDOW_RUN: run }),
+      WINDOW_GRANT: "pgr-1",
+      WINDOW_TIER: "2",
+      WINDOW_SITE: "website",
+      WINDOW_CONVERSATION: "conv-w",
+      _UID: "0",
+      ...extra,
+    },
+    atUs,
+  );
+}
+
+function winCommand(
+  run: string | null,
+  cmd: string,
+  atUs: number,
+  extra: Record<string, unknown> = {},
+): string {
+  return win("command", run, atUs, {
+    WINDOW_COMMAND_SHA256: `sha-${cmd}`,
+    WINDOW_COMMAND_B64: b64(cmd),
+    ...extra,
+  });
+}
+
+function winEnd(
+  run: string | null,
+  cmd: string,
+  exit: number,
+  atUs: number,
+  extra: Record<string, unknown> = {},
+): string {
+  return win("end", run, atUs, {
+    WINDOW_COMMAND_SHA256: `sha-${cmd}`,
+    WINDOW_EXIT: String(exit),
+    WINDOW_DURATION_MS: "900",
+    WINDOW_STDOUT_BYTES: "7",
+    _UID: SITE_UID,
+    ...extra,
+  });
+}
+
+describe("parseAuditJournal: windows (tiers 2 and 3)", () => {
+  test("a window's command, queries and end pair by run id, beside tier 1's, each row naming its tier and grant", () => {
+    const sqlCmd =
+      "sudo -n -u svc-website /usr/local/lib/equin/site-sql website";
+    const { commands } = parseAuditJournal(
+      answer([
+        win("open", "w-1-1", 900_000),
+        winCommand("w-1-1", sqlCmd, 1_000_000),
+        start("c", "uptime", null, 1_050_000, { INSPECT_RUN: "w-1-1" }),
+        win("sql", "w-1-1", 1_100_000, {
+          WINDOW_COMPOSITION: "website",
+          WINDOW_SQL_SHA256: "s",
+          WINDOW_SQL_B64: b64("UPDATE t SET x = 1"),
+          WINDOW_GRANT: undefined,
+          WINDOW_TIER: undefined,
+          _UID: RUN_UID,
+        }),
+        winEnd("w-1-1", sqlCmd, 0, 1_200_000),
+        win("close", "none", 1_300_000),
+      ]),
+    );
+    expect(
+      commands.map((c) => [
+        c.tier,
+        c.grant,
+        c.conversation,
+        c.outcome,
+        c.writer,
+        c.sql,
+        c.durationMs,
+        c.stdoutBytes,
+      ]),
+    ).toEqual([
+      ["1", null, "c", "no-end", "inspect", null, null, null],
+      ["2", "pgr-1", "conv-w", "ok", "window", "UPDATE t SET x = 1", 900, 7],
+    ]);
+  });
+
+  test("a refusal is a row of its own; a window entry not written by its scripts' account is flagged, not dropped", () => {
+    const { commands } = parseAuditJournal(
+      answer([
+        win("refused", "w-2-2", 1_000_000, {
+          WINDOW_REASON: "the window ran out at 2026-12-08T10:00:00Z",
+        }),
+        // A command entry written by the site account itself (not window-gate, root).
+        winCommand("w-3-3", "rm -rf /tmp/x", 1_100_000, { _UID: SITE_UID }),
+        // A tier-2 end written by another site's account.
+        winCommand("w-4-4", "ls", 1_200_000),
+        winEnd("w-4-4", "ls", 0, 1_300_000, { _UID: "981" }),
+        // Tier 3: root writes the end.
+        winCommand("w-5-5", "id", 1_400_000, { WINDOW_TIER: "3" }),
+        winEnd("w-5-5", "id", 0, 1_500_000, { WINDOW_TIER: "3", _UID: "0" }),
+      ]),
+    );
+    expect(
+      commands.map((c) => [c.tier, c.outcome, c.writer, c.command]),
+    ).toEqual([
+      ["3", "ok", "window", "id"],
+      ["2", "ok", "other", "ls"],
+      ["2", "no-end", "other", "rm -rf /tmp/x"],
+      ["2", "refused", "window", "the window ran out at 2026-12-08T10:00:00Z"],
+    ]);
+  });
+
+  test("an end naming another command than its run's start, or a second end, is flagged on the command and never its outcome", () => {
+    const { commands } = parseAuditJournal(
+      answer([
+        // A root (tier-3) command; the site account writes an end claiming tier 2 of its own site.
+        winCommand("w-7-7", "id", 1_000_000, { WINDOW_TIER: "3" }),
+        winEnd("w-7-7", "id", 0, 1_100_000),
+        // A tier-2 command whose real end comes after a forged one.
+        winCommand("w-8-8", "ls", 1_200_000),
+        winEnd("w-8-8", "ls", 0, 1_300_000, {
+          WINDOW_COMMAND_SHA256: "sha-other",
+        }),
+        winEnd("w-8-8", "ls", 0, 1_400_000),
+        // A second end of an ended run.
+        winCommand("w-9-9", "df", 1_500_000),
+        winEnd("w-9-9", "df", 0, 1_600_000),
+        winEnd("w-9-9", "df", 1, 1_700_000),
+      ]),
+    );
+    expect(
+      commands.map((c) => [c.command, c.outcome, c.exitCode, c.writer]),
+    ).toEqual([
+      ["df", "ok", 0, "other"],
+      ["ls", "ok", 0, "other"],
+      ["id", "no-end", null, "other"],
+    ]);
+  });
+
+  test("a start another account wrote claims no run: the real command keeps its end and queries", () => {
+    const { commands } = parseAuditJournal(
+      answer([
+        winCommand("w-1-1", "x", 1_000_000, { _UID: SITE_UID }),
+        winCommand("w-1-1", "x", 1_100_000),
+        win("sql", "w-1-1", 1_150_000, {
+          WINDOW_COMPOSITION: "blog",
+          WINDOW_SQL_SHA256: "s",
+          WINDOW_SQL_B64: b64("SELECT 1"),
+          _UID: RUN_UID,
+        }),
+        winEnd("w-1-1", "x", 0, 1_200_000),
+      ]),
+    );
+    expect(commands.map((c) => [c.outcome, c.writer, c.sql])).toEqual([
+      [
+        "ok",
+        "window",
+        "-- a query on blog, not this window's site website: not what this window's site-sql recorded\nSELECT 1",
+      ],
+      ["no-end", "other", null],
+    ]);
+  });
+
+  test("run-less window entries (scripts before the run id) pair by grant and command hash; never with a tier-1 start", () => {
+    const { commands } = parseAuditJournal(
+      answer([
+        start("conv-w", "ls", "4", 900_000),
+        winCommand(null, "ls", 1_000_000, { _SYSTEMD_SESSION: "4" }),
+        winEnd(null, "ls", 2, 1_100_000),
+      ]),
+    );
+    expect(commands.map((c) => [c.tier, c.outcome, c.exitCode])).toEqual([
+      ["2", "failed", 2],
+      ["1", "no-end", null],
+    ]);
+  });
+
+  test("an entry of neither journal is skipped and counted", () => {
+    const { commands, skippedEntries } = parseAuditJournal(
+      answer([entry({ SYSLOG_IDENTIFIER: "sshd" }, 1_000_000)]),
+    );
+    expect(commands).toEqual([]);
+    expect(skippedEntries).toBe(1);
+  });
+});
+
+function endRun(
+  run: string,
+  exit: number,
+  atUs: number,
+  cmd: string | null = null,
+): string {
   return entry(
     {
       INSPECT_PHASE: "end",
       INSPECT_RUN: run,
       INSPECT_CONVERSATION: "c",
+      ...(cmd === null ? {} : { INSPECT_COMMAND_SHA256: `sha-${cmd}` }),
       INSPECT_EXIT: String(exit),
       INSPECT_DURATION_MS: "150",
       INSPECT_STDOUT_BYTES: "42",

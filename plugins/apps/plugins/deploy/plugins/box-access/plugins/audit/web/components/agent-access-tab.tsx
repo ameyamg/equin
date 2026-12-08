@@ -62,7 +62,12 @@ export const auditCommandPresentation = FieldPresentation.Register({
     startedAt: { width: "9rem" },
     command: {
       width: "minmax(0,1fr)",
-      cell: (command, row) => (
+      cell: (command, row) =>
+        row.outcome === "refused" ? (
+          <Text tone="muted" className="truncate" title={command}>
+            {`Refused: ${command}`}
+          </Text>
+        ) : (
         <span
           className="truncate font-mono"
           title={row.commandCut ? `${command}…` : command}
@@ -70,6 +75,11 @@ export const auditCommandPresentation = FieldPresentation.Register({
           {command}
         </span>
       ),
+    },
+    tier: { width: "7rem" },
+    grant: {
+      width: "11rem",
+      cell: (grant) => (grant === null ? null : <IdChip id={grant} />),
     },
     sql: {
       width: "minmax(0,1fr)",
@@ -79,7 +89,11 @@ export const auditCommandPresentation = FieldPresentation.Register({
             Not recorded: the server's scripts predate the query audit
           </Text>
         ) : row.sqlState === "missing" ? (
-          <Text tone="muted">Calls inspect-sql; no query recorded</Text>
+          <Text tone="muted">
+            {row.tier === "1"
+              ? "Calls inspect-sql; no query recorded"
+              : "Calls site-sql; no query recorded"}
+          </Text>
         ) : sql === null ? null : (
           <span
             className="truncate font-mono"
@@ -102,10 +116,12 @@ export const auditCommandPresentation = FieldPresentation.Register({
 });
 
 /**
- * **Agent access** — every command agents ran on this site's box as the
- * read-only account `equin-inspect` (`./equin box run|sql`), read back from
- * the box's own journal with the inspect key when the tab opens and on
- * Refresh. The box is the record: nothing is copied here.
+ * **Agent access** — every command agents ran on this site's box: as the
+ * read-only account `equin-inspect` (tier 1, `./equin box run|sql`) and
+ * inside the tier-2 / tier-3 windows the user opened (`--tier 2|3`, each row
+ * linked to its grant), read back from the box's own journal with the inspect
+ * key when the tab opens and on Refresh. The box is the record: nothing is
+ * copied here.
  */
 export function AgentAccessTab({
   deploymentId,
@@ -124,9 +140,10 @@ export function AgentAccessTab({
     >
       <SiteCardBody>
         <Text variant="caption" tone="muted">
-          Commands agents ran on this site's server as the read-only account
-          equin-inspect, from the server's own audit (journald), with every
-          query ./equin box sql ran.
+          Commands agents ran on this site's server — read-only as
+          equin-inspect, and inside the site and root windows you opened with a
+          passkey — from the server's own audit (journald), with every query
+          they ran.
         </Text>
         {audit.status === "loading" ? (
           <Loading
@@ -144,7 +161,7 @@ export function AgentAccessTab({
         ) : audit.data.kind === "unreadable" ? (
           <Text tone="muted">{audit.data.message}</Text>
         ) : (
-          <AuditList audit={audit.data} />
+          <AgentAccessAuditList audit={audit.data} />
         )}
       </SiteCardBody>
     </SiteCard>
@@ -164,7 +181,7 @@ function ReadLine({
   );
 }
 
-function AuditList({
+export function AgentAccessAuditList({
   audit,
 }: {
   audit: Extract<AgentAccessAudit, { kind: "read" }>;
@@ -187,7 +204,9 @@ function AuditList({
         storageKey={AUDIT_VIEW}
         views={["table"]}
         searchPlaceholder="Search commands"
-        searchAccessor={(r) => `${r.command} ${r.sql ?? ""} ${r.conversation}`}
+        searchAccessor={(r) =>
+          `${r.command} ${r.sql ?? ""} ${r.conversation} ${r.grant ?? ""}`
+        }
         emptyState={<>No agent has run a command on this server yet.</>}
       />
       {audit.skippedEntries > 0 ? (
@@ -201,7 +220,9 @@ function AuditList({
             "The newest commands only: the server holds older ones, from before "
           }
           <RelativeTime date={new Date(audit.oldestAtMs)} />
-          {" (./equin box run 'journalctl -t equin-inspect' reads them)."}
+          {
+            " (./equin box run 'journalctl -t equin-inspect -t equin-window' reads them)."
+          }
         </Text>
       ) : null}
     </Stack>

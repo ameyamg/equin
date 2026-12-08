@@ -637,6 +637,12 @@
       "parent": null
     },
     {
+      "paneId": "privileged-grant",
+      "segment": "grant/:grantId",
+      "appIndex": false,
+      "parent": "privileged-access"
+    },
+    {
       "paneId": "prototypes-detail",
       "segment": "proto/:name;variant;scene",
       "appIndex": false,

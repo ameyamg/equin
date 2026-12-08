@@ -110,6 +110,7 @@ derives from the kind; nothing here names a family.
     - `active-data/conv`
     - `active-data/event-source`
     - `active-data/page-link`
+    - `active-data/privileged-grant`
     - `active-data/prototype`
     - `active-data/report`
     - `active-data/song`

@@ -1,5 +1,6 @@
 // @hash 6ec84829688d
-// One table, newest command first: the audit reads as a log.
+// One table, newest command first: the audit reads as a log. "By window"
+// groups the tier-2 / tier-3 commands by the grant the user approved.
 {
   "views": [
     {
@@ -8,6 +9,30 @@
       "view": {
         "type": "table",
         "sort": [{ "fieldId": "startedAt", "direction": "desc" }]
+      }
+    },
+    {
+      // The tier-2 / tier-3 commands, one group per window the user approved.
+      "id": "by-window",
+      "name": "By window",
+      "view": {
+        "type": "table",
+        "groupBy": { "fieldId": "grant", "groupingId": "value" },
+        "sort": [{ "fieldId": "startedAt", "direction": "desc" }],
+        "filter": {
+          "kind": "group",
+          "id": "f-windows",
+          "conjunction": "and",
+          "children": [
+            {
+              "kind": "rule",
+              "id": "r-windows",
+              "fieldId": "tier",
+              "operatorId": "is-any-of",
+              "value": ["2", "3"]
+            }
+          ]
+        }
       }
     }
   ],

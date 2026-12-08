@@ -24,6 +24,7 @@ export const browserHost = {
     "active-data.page-chips",
     "active-data.page-link",
     "active-data.plugin-link",
+    "active-data.privileged-grant",
     "active-data.prototype",
     "active-data.report",
     "active-data.show-me",

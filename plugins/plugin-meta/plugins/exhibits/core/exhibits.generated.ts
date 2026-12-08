@@ -15,6 +15,7 @@ export interface CollectedEntry {
 export const exhibitsEntries: CollectedEntry[] = [
   { pluginPath: "active-data/plugins/go", id: "active-data.go", loader: () => import("@plugins/active-data/plugins/go/exhibits"), dependsOn: ["plugin-meta/plugins/exhibits"] },
   { pluginPath: "apps/plugins/deploy/plugins/analytics/plugins/sessions", id: "apps.deploy.analytics.sessions", loader: () => import("@plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/exhibits"), dependsOn: ["plugin-meta/plugins/exhibits"] },
+  { pluginPath: "apps/plugins/deploy/plugins/box-access/plugins/audit", id: "apps.deploy.box-access.audit", loader: () => import("@plugins/apps/plugins/deploy/plugins/box-access/plugins/audit/exhibits"), dependsOn: ["plugin-meta/plugins/exhibits"] },
   { pluginPath: "apps/plugins/deploy/plugins/box-link/plugins/site-row", id: "apps.deploy.box-link.site-row", loader: () => import("@plugins/apps/plugins/deploy/plugins/box-link/plugins/site-row/exhibits"), dependsOn: ["plugin-meta/plugins/exhibits"] },
   { pluginPath: "apps/plugins/deploy/plugins/site-messages/plugins/mail-flow", id: "apps.deploy.site-messages.mail-flow", loader: () => import("@plugins/apps/plugins/deploy/plugins/site-messages/plugins/mail-flow/exhibits"), dependsOn: ["plugin-meta/plugins/exhibits"] },
   { pluginPath: "apps/plugins/isle/plugins/dev", id: "apps.isle.dev", loader: () => import("@plugins/apps/plugins/isle/plugins/dev/exhibits"), dependsOn: ["plugin-meta/plugins/exhibits", "primitives/plugins/css/plugins/ui-kit"] },

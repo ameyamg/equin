@@ -1,6 +1,7 @@
 import {
   APPROVERS_APPLIED_FILE,
   BOX_APPROVERS_PATH,
+  WINDOW_SHELL_PATH,
   BOX_ID_PATH,
   NO_WINDOW,
   SITE_ACCOUNT_PREFIX,
@@ -47,6 +48,13 @@ import {
  * signed statement") plus this box's scope: its id, the tier, the site (tier
  * 2), the conversation, and the grant id seen at most once as an opening.
  *
+ * Every entry it journals carries the **run id** of the \`window-shell\` that
+ * called it (\`WINDOW_RUN\`, \`<boot id>-<pid>-<start time>\` — the spelling
+ * \`inspectRunSh\` gives tier 1's), read by the gate itself from the process
+ * tree as root, never from the request; \`window-shell\`'s end entry and every
+ * \`site-sql\` query of that command carry the same, so the Agent access tab
+ * pairs them as it pairs tier 1's.
+ *
  * Exit 0 ok, 3 refused (the reason on stderr, journaled), anything else a fault.
  */
 export function windowGateScript(): string {
@@ -69,7 +77,7 @@ export function windowGateScript(): string {
 #
 # Verifies a tier-2 / tier-3 window the user signed with a passkey, records
 # every command run under it, and closes it. Run as root only.
-import base64, datetime, fcntl, hashlib, json, os, re, subprocess, sys, tempfile, time
+import base64, datetime, fcntl, hashlib, json, os, pwd, re, subprocess, sys, tempfile, time
 from urllib.parse import urlsplit
 
 STATE_DIR = ${JSON.stringify(WINDOW_STATE_DIR)}
@@ -78,6 +86,7 @@ BOX_ID = ${JSON.stringify(BOX_ID_PATH)}
 JOURNAL_ID = ${JSON.stringify(WINDOW_JOURNAL_ID)}
 SITE_ACCOUNT_PREFIX = ${JSON.stringify(SITE_ACCOUNT_PREFIX)}
 SELF = ${JSON.stringify(WINDOW_GATE_PATH)}
+SHELL_ARGV = [b"/bin/bash", b"--noprofile", b"--norc", ${JSON.stringify(WINDOW_SHELL_PATH)}.encode()]
 CLOCK_SKEW = ${L.clockSkewSec}
 MAX_WINDOW = ${L.maxWindowSec}
 # The longest an approvers.change may be applied after it was signed
@@ -109,6 +118,9 @@ if os.getuid() != 0:
     APPROVERS = os.environ.get("WINDOW_GATE_TEST_APPROVERS", APPROVERS)
     BOX_ID = os.environ.get("WINDOW_GATE_TEST_BOX_ID", BOX_ID)
 TEST_MODE = os.getuid() != 0 and os.environ.get("WINDOW_GATE_TEST") == "1"
+# The process tree the run id is read from: a test points it at a fake /proc
+# and names the gate's parent pid.
+PROC = os.environ.get("WINDOW_GATE_TEST_PROC", "/proc") if TEST_MODE else "/proc"
 
 
 class Refused(Exception):
@@ -121,9 +133,94 @@ def now():
     return int(time.time())
 
 
+def _stat_fields(pid):
+    with open(PROC + "/" + str(pid) + "/stat", "rb") as f:
+        st = f.read()
+    # Fields after the comm, which may hold spaces or parentheses.
+    return st[st.rindex(b") ") + 2:].split()
+
+
+def window_run(tier, site):
+    """The run id of the window-shell this gate runs under, or "none".
+
+    Walked up the process tree from the gate's parent (sudo, then window-shell
+    for tier 2; window-shell itself for tier 3) to the window-shell of this
+    request's tier: root's for tier 3, the site's own account's for tier 2.
+    window-shell calls the gate from a command substitution and a pipeline,
+    whose forked subshells carry its cmdline and uid: the run is the OUTERMOST
+    of that chain (window-shell's own pid, the one its end entry names). Read
+    here, as root, so a request cannot name another command's run.
+    """
+    try:
+        with open(PROC + "/sys/kernel/random/boot_id") as f:
+            boot = f.read().strip()
+        if TEST_MODE and "WINDOW_GATE_TEST_SITE_UID" in os.environ:
+            want = 0 if tier == 3 else int(os.environ["WINDOW_GATE_TEST_SITE_UID"])
+        else:
+            want = 0 if tier == 3 else _uid_of(SITE_ACCOUNT_PREFIX + (site or ""))
+        if want is None:
+            return "none"
+
+        def matches(pid):
+            if pid <= 1:
+                return False
+            with open(PROC + "/" + str(pid) + "/cmdline", "rb") as f:
+                argv = f.read().split(b"\\0")
+            if argv[:4] != SHELL_ARGV:
+                return False
+            with open(PROC + "/" + str(pid) + "/status") as f:
+                for line in f:
+                    if line.startswith("Uid:"):
+                        # The real uid: the account the forced command logged in as.
+                        return int(line.split()[1]) == want
+            return False
+
+        pid = int(os.environ["WINDOW_GATE_TEST_PPID"]) if TEST_MODE and "WINDOW_GATE_TEST_PPID" in os.environ else os.getppid()
+        for _ in range(64):
+            if pid <= 1:
+                break
+            if matches(pid):
+                parent = int(_stat_fields(pid)[1])
+                while matches(parent):
+                    pid, parent = parent, int(_stat_fields(parent)[1])
+                return boot + "-" + str(pid) + "-" + _stat_fields(pid)[19].decode()
+            pid = int(_stat_fields(pid)[1])
+    except (OSError, ValueError, IndexError):
+        pass
+    return "none"
+
+
+def _uid_of(account):
+    try:
+        return pwd.getpwnam(account).pw_uid
+    except KeyError:
+        return None
+
+
+def window_scope():
+    """This process's cgroup (a login's session-<n>.scope), which a detached query of the window's command keeps."""
+    try:
+        with open("/proc/self/cgroup") as f:
+            for line in f:
+                if line.startswith("0::"):
+                    return line[3:].strip()
+    except OSError:
+        pass
+    return ""
+
+
+RUN = None
+# The request's tier and site (main sets them): whose window-shell the run is.
+TIER, SITE = None, None
+
+
 def journal(message, fields):
+    global RUN
+    if RUN is None:
+        RUN = "none" if TIER is None or (TEST_MODE and "WINDOW_GATE_TEST_PROC" not in os.environ) else window_run(TIER, SITE)
+    fields = dict(fields, RUN=RUN, SCOPE="" if TEST_MODE else window_scope())
     if TEST_MODE:
-        sys.stderr.write("journal: " + message + "\\n")
+        sys.stderr.write("journal: " + message + " [run=" + RUN + "]\\n")
         return
     lines = ["SYSLOG_IDENTIFIER=" + JOURNAL_ID, "PRIORITY=5", "MESSAGE=" + message.replace("\\n", " ")]
     for k, v in fields.items():
@@ -538,6 +635,8 @@ def main():
     else:
         sys.stderr.write("window-gate: usage: window-gate 2 <site> | window-gate 3 (the request on stdin) | window-gate expire <grantId>\\n")
         return 4
+    global TIER, SITE
+    TIER, SITE = tier, site
     os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
     lock = open(os.path.join(STATE_DIR, ${JSON.stringify(WINDOW_STATE_LOCK)}), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
@@ -567,9 +666,10 @@ def main():
                 return 0
             raise Refused("not a window request")
         except Refused as r:
-            g = words[2] if len(words) > 2 else "-"
+            g = words[2] if len(words) > 2 and GRANT_RE.fullmatch(words[2]) else "-"
+            c = words[1] if len(words) > 1 and words[0] == "check" and CONV_RE.fullmatch(words[1]) else "-"
             journal("refused tier " + str(tier) + (" " + site if site else "") + " " + g + ": " + str(r),
-                    {"EVENT": "refused", "TIER": tier, "SITE": site or "-", "GRANT": g, "REASON": str(r)})
+                    {"EVENT": "refused", "TIER": tier, "SITE": site or "-", "GRANT": g, "CONVERSATION": c, "REASON": str(r)})
             sys.stderr.write("${NO_WINDOW}: " + str(r) + "\\n")
             return 3
     finally:

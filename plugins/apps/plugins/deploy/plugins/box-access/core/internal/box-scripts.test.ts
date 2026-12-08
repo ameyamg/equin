@@ -6,6 +6,7 @@ import {
   inspectShellScript,
   inspectSqlScript,
 } from "./box-scripts";
+import { windowRunSh } from "./window-scripts";
 import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
 
 const postgres = { superuser: LEGACY_IDS.pgUser, port: 5433 };
@@ -163,6 +164,73 @@ describe("the run id (inspectRunSh)", () => {
   afterAll(async () => {
     const { rm } = await import("node:fs/promises");
     await rm(proc, { recursive: true, force: true });
+  });
+
+  test("site-sql finds the window-shell of root or the site's account above it (the outermost of its subshells)", async () => {
+    const WIN = [
+      "/bin/bash",
+      "--noprofile",
+      "--norc",
+      "/usr/local/lib/equin/window-shell",
+    ];
+    const win = await fakeProc([
+      // Tier 2: window-shell as the site account (980) → bash → sudo → site-sql.
+      { pid: 30, ppid: 1, uid: 980, argv: [...WIN, "2", "website"], start: 77 },
+      // A forked subshell of window-shell (same cmdline and uid): the run is still window-shell's own.
+      {
+        pid: 35,
+        ppid: 30,
+        uid: 980,
+        argv: [...WIN, "2", "website"],
+        start: 77,
+      },
+      { pid: 31, ppid: 35, uid: 980, argv: ["bash", "/tmp/cmd"], start: 78 },
+      {
+        pid: 32,
+        ppid: 31,
+        uid: 0,
+        argv: ["sudo", "-n", "-u", "svc-website"],
+        start: 79,
+      },
+      // Tier 3: window-shell as root.
+      { pid: 40, ppid: 1, uid: 0, argv: [...WIN, "3"], start: 88 },
+      {
+        pid: 41,
+        ppid: 40,
+        uid: 0,
+        argv: ["sudo", "-u", "svc-website"],
+        start: 89,
+      },
+      // A lookalike window-shell run by another site's account (981).
+      { pid: 50, ppid: 1, uid: 981, argv: [...WIN, "2", "blog"], start: 99 },
+      { pid: 51, ppid: 50, uid: 0, argv: ["sudo"], start: 100 },
+    ]);
+    const above = async (pid: number, siteUid: string): Promise<string> => {
+      const p = Bun.spawn(
+        [
+          "bash",
+          "-c",
+          `PROC=${win}\n${windowRunSh()}\nwindow_run_above ${pid} '${siteUid}'`,
+        ],
+        { stdout: "pipe", stderr: "pipe" },
+      );
+      const [out, code] = await Promise.all([
+        new Response(p.stdout).text(),
+        p.exited,
+      ]);
+      expect(code).toBe(0);
+      return out;
+    };
+    try {
+      expect(await above(32, "980")).toBe("boot-1-30-77");
+      expect(await above(41, "980")).toBe("boot-1-40-88");
+      expect(await above(51, "980")).toBe("none");
+      // No site account on the box: only root's window-shell counts.
+      expect(await above(32, "")).toBe("none");
+    } finally {
+      const { rm } = await import("node:fs/promises");
+      await rm(win, { recursive: true, force: true });
+    }
   });
 
   test("inspect-sql finds the nearest inspect-shell of the inspect account above it", async () => {
