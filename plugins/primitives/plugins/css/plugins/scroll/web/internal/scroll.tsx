@@ -180,6 +180,100 @@ export interface ScrollProps extends React.HTMLAttributes<HTMLElement> {
    * main scroller as a `reload-loss`.
    */
   keep?: ScrollKeep;
+  /**
+   * `y` / `both`: a press on plain content inside gives this scroller the
+   * focus, so the keyboard scrolls it (see `pressFocusHandlers`). `false` for
+   * a scroller whose press must leave the focus where it is (a block inside
+   * an editor: the next key is typed there). Default true.
+   */
+  pressFocus?: boolean;
+}
+
+/** Marks a `tabindex` this primitive wrote for a press, to take it back. */
+const PRESS_FOCUS_ATTR = "data-press-focus";
+
+/**
+ * No ring on the focus a press gave: once a key is pressed the browser draws
+ * its ring on any focused box, mouse-focused or not. At rest (no `tabindex`)
+ * the class is off, so a scroller reached by Tab shows the browser's ring.
+ */
+const PRESS_FOCUS_OUTLINE = "data-[press-focus]:outline-none";
+
+type PressFocusHandlers = Pick<
+  React.HTMLAttributes<HTMLElement>,
+  "onPointerDownCapture" | "onFocus" | "onBlur"
+>;
+
+/**
+ * A scroller that scrolls vertically is focusable WHILE PRESSED, and only
+ * then: a press writes `tabindex="-1"` on it before the browser picks what the
+ * press focuses, and the attribute goes when the scroller loses the focus or
+ * the press focused something else.
+ *
+ * Why focusable on a press: a click on plain content focuses the nearest
+ * focusable ancestor, and the keyboard (PageDown, the arrows, Space, Home,
+ * End) scrolls from the box that holds the focus UPWARD, never down into a
+ * scroller inside it.
+ * Compensates for: every pane body and raised surface is a focusable box (a
+ * Ctrl+A scope, select-scope's `tabIndex={-1}`), so a vertical scroller inside
+ * one that could not take the focus itself was dead to the keyboard after a
+ * click (Sonata's library: a Column's body in a `fill` pane). Goes once the
+ * scopes no longer need the focus (task-1796741653-dpltl0).
+ *
+ * Why not a rendered `tabIndex={-1}`: Chrome makes a scroller with no
+ * focusable child a Tab stop of its own, the only way a keyboard reaches a
+ * box of text that scrolls (a tool's output, a prompt); a rendered -1 took it
+ * away (1343579095, measured on three such boxes). React leaves the attribute
+ * alone: the element is rendered with no `tabIndex`.
+ *
+ * Not a sideways-only scroller (a table, a wide line of code): it leaves the
+ * focus where its host (a page's block, an editor) holds it.
+ */
+function pressFocusHandlers(theirs: PressFocusHandlers): PressFocusHandlers {
+  const release = (el: HTMLElement) => {
+    if (!el.hasAttribute(PRESS_FOCUS_ATTR)) return;
+    el.removeAttribute(PRESS_FOCUS_ATTR);
+    el.removeAttribute("tabindex");
+  };
+  const holdsFocus = (el: HTMLElement) => el.ownerDocument.activeElement === el;
+  return {
+    onPointerDownCapture: (e) => {
+      theirs.onPointerDownCapture?.(e);
+      const el = e.currentTarget;
+      if (el.hasAttribute("tabindex")) return;
+      el.setAttribute(PRESS_FOCUS_ATTR, "");
+      el.setAttribute("tabindex", "-1");
+      // The press may focus nothing (a handler prevented it, or it became a
+      // touch scroll): the attribute is then taken back when the press ends,
+      // wherever it ends. A mouse focuses on the press, so its end is the
+      // pointerup; a finger focuses AFTER its pointerup (the tap's mousedown),
+      // so only a cancelled touch is known to have focused nothing.
+      const doc = el.ownerDocument;
+      const ended = new AbortController();
+      const end = () => {
+        ended.abort();
+        if (!holdsFocus(el)) release(el);
+      };
+      const opts = { capture: true, signal: ended.signal };
+      doc.addEventListener("pointercancel", end, opts);
+      if (e.pointerType === "touch")
+        doc.addEventListener("pointerdown", () => ended.abort(), opts);
+      else doc.addEventListener("pointerup", end, opts);
+    },
+    // The press focused something inside (a button, a scroller of its own).
+    onFocus: (e) => {
+      theirs.onFocus?.(e);
+      if (e.target !== e.currentTarget) release(e.currentTarget);
+    },
+    // The focus left for another box. Not when the WINDOW lost the focus:
+    // the scroller is then still the document's active element, and must
+    // still be focusable when the window comes back.
+    onBlur: (e) => {
+      theirs.onBlur?.(e);
+      if (e.target === e.currentTarget && !holdsFocus(e.currentTarget))
+        release(e.currentTarget);
+    },
+  };
 }
 
 /**
@@ -204,6 +298,7 @@ export function Scroll({
   ref,
   bleed = false,
   keep,
+  pressFocus = true,
   className,
   children,
   ...rest
@@ -218,30 +313,24 @@ export function Scroll({
   // Stable across renders: a new callback ref would detach and re-attach the
   // scroller on every render.
   const scrollRef = useMemo(() => bothRefs(kept, ref), [kept, ref]);
-  // Focusable by a click, not by Tab: a click on plain content focuses the
-  // nearest focusable ancestor, and the keyboard (PageDown, the arrows,
-  // Space, Home, End) scrolls from the box that holds the focus UPWARD, never
-  // down into a scroller inside it.
-  // Compensates for: every pane body and raised surface is a focusable box
-  // (a Ctrl+A scope, select-scope's `tabIndex={-1}`), so a vertical scroller
-  // inside one that could not take the focus itself was dead to the keyboard
-  // after a click (Sonata's library: a Column's body in a `fill` pane). Goes
-  // once the scopes no longer need the focus (task-1796741653-dpltl0).
-  // Not a sideways-only scroller (a table, a wide line of code): it keeps
-  // the browser's own Tab stop and leaves the focus where its host (a page's
-  // block, an editor) holds it. A caller that states `tabIndex`, even
-  // `undefined`, decides for itself (and draws or hides its own outline).
-  const clickFocus = axis !== "x" && !("tabIndex" in rest);
+  // Takes the focus on a press, and stays the browser's own Tab stop at rest:
+  // see `pressFocusHandlers`. A caller that states a `tabIndex` decides for
+  // itself (and draws or hides its own outline).
+  const takesPress = axis !== "x" && pressFocus && rest.tabIndex === undefined;
+  const { onPointerDownCapture, onFocus, onBlur } = rest;
+  const press = useMemo(
+    () =>
+      takesPress
+        ? pressFocusHandlers({ onPointerDownCapture, onFocus, onBlur })
+        : null,
+    [takesPress, onPointerDownCapture, onFocus, onBlur],
+  );
   const scroller = (
     <As
       ref={scrollRef}
-      // A scroller that scrolls vertically takes the focus on a click (see
-      // `clickFocus`).
-      // Written before `rest`: a caller's own `tabIndex` wins.
-      tabIndex={clickFocus ? -1 : undefined}
       className={cn(
         scrollClasses({ axis, fill, hideScrollbar, isolate, bleed }),
-        clickFocus ? "outline-none" : null,
+        takesPress ? PRESS_FOCUS_OUTLINE : null,
         bleeds ? null : className,
       )}
       // A vertical scroller is where a wide grid table may scroll sideways
@@ -260,6 +349,7 @@ export function Scroll({
       data-bleed-region={bleed && axis === "y" ? "" : undefined}
       data-bleed={bleeds ? "" : undefined}
       {...rest}
+      {...press}
     >
       {axis === "y" ? (
         <SidewaysScrollProvider value={true}>{children}</SidewaysScrollProvider>

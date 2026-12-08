@@ -132,10 +132,11 @@ export function PastedTextBlock({
           keep={transient("a pasted block's own text: reopened at its top")}
           className={open ? OPEN : FOLDED}
           onClick={open ? undefined : () => setOpen(true)}
-          // Not focusable: this block stands inside the prompt editor, and a
-          // click on its text (to unfold it) must leave the focus in the
-          // editor, where the next key is typed.
-          tabIndex={undefined}
+          // Editable (inside the prompt editor): a press on the box around
+          // its text field must not move the focus out of the editor to this
+          // scroller. Read-only (a sent message): it takes the focus like any
+          // scroller, so the keyboard scrolls a long pasted text.
+          pressFocus={editing === undefined}
         >
           {editing ? (
             <BodyEditor body={body} onChange={editing.onChange} />

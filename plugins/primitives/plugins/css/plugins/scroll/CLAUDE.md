@@ -103,31 +103,49 @@ Before (2026-11-26), keeping was opt-in by name, and each forgotten scroller
 was found by the dev loss detector after it lost the reader's place (7
 scrollers, 13 losses in two days).
 
-## A scroller that scrolls vertically takes the focus on a click
+## A scroller that scrolls vertically takes the focus on a press
 
-A `Scroll` of `axis="y"` or `"both"` renders `tabIndex={-1}` (and `outline-none`):
-focusable by a click, not by Tab. The browser scrolls by keyboard (PageDown,
-the arrows, Space, Home, End) from the box that holds the focus upward, never
-down into a scroller inside it; and a click on plain content focuses the
-nearest focusable ancestor. Every pane body and every raised surface is a
-focusable box (a Ctrl+A scope), so a scroller that could not take the focus
-itself was dead to the keyboard after a click on its content: Sonata's
-library, a `Column`'s body inside a `fill` pane, on the old pane body and on
-the part alike (2026-12-08). A scroller that cannot scroll further hands the
-key to the scroller around it. Checked on a build by surface-parts'
-`e2e/keyboard-scroll.ts`.
+A `Scroll` of `axis="y"` or `"both"` is focusable while it is pressed, and
+only then: a press writes `tabindex="-1"` (and `data-press-focus`, which hides
+the outline) on it before the browser picks what the press focuses; the
+attributes go when the scroller loses the focus, or when the press focused
+something else (a control inside, a scroller of its own inside, nothing).
+The browser scrolls by keyboard (PageDown, the arrows, Space, Home, End) from
+the box that holds the focus upward, never down into a scroller inside it;
+and a click on plain content focuses the nearest focusable ancestor. Every
+pane body and every raised surface is a focusable box (a Ctrl+A scope), so a
+scroller that could not take the focus itself was dead to the keyboard after
+a click on its content: Sonata's library, a `Column`'s body inside a `fill`
+pane, on the old pane body and on the part alike (2026-12-08). A scroller
+that cannot scroll further hands the key to the scroller around it. Checked
+on a build by surface-parts' `e2e/keyboard-scroll.ts`.
 
-- **A caller that states `tabIndex` decides**: a list that is a Tab stop
-  (`tabIndex={0}`, with its own focus ring), or `tabIndex={undefined}` for a
-  scroller that must not take the focus (the pasted block inside the prompt
-  editor: the focus stays in the editor).
-- **Not covered**: `axis="x"` (a table, a wide line: it keeps the browser's
-  own Tab stop, and the focus stays with the host around it, a page's block
-  or an editor), and a scroller written without `Scroll`. The arrows do not
-  scroll those after a click under a focusable box, as before.
-- **What it costs**: Chrome makes a scroller with no focusable child a Tab
-  stop; `tabIndex={-1}` takes that away from a `y` or `both` one holding only text
-  (a code block with a max height).
+- **At rest it has no `tabindex`**, so the browser's own rule holds: Chrome
+  makes a scroller with no focusable child a Tab stop (with its focus ring),
+  the only way a keyboard reaches a box of text that scrolls (a tool's
+  output, a prompt with a max height). The first version rendered
+  `tabIndex={-1}` and took that Tab stop away (1343579095; measured on three
+  such boxes, Debug's CLI call detail and a transcript's tool output).
+- **A caller that states a `tabIndex` decides** (a list that is a Tab stop,
+  `tabIndex={0}`, with its own focus ring; the pane part's body, `-1`).
+- **`pressFocus={false}`** for a scroller whose press must leave the focus
+  where it is (the editable pasted block inside the prompt editor; the
+  read-only one in a sent message takes the focus).
+- **When the attribute goes**: the scroller's blur to another box (not the
+  window losing the focus: it is still the active element, and must be
+  focusable when the window returns), the focus landing inside it, or the
+  press ending with the scroller unfocused, wherever it ends (a document
+  listener for that press). A finger focuses after its pointerup, so a touch
+  press keeps the attribute until its tap focuses, it is cancelled (a scroll)
+  or the next press starts.
+- **A press on the scrollbar** focuses the scroller too. Before this rule it
+  focused the nearest focusable box around (a popover's panel, the pane), so
+  an input beside the list lost the typing either way (measured on the tag
+  picker and a filter's value picker, 2026-12-08).
+- **Not covered**: `axis="x"` (a table, a wide line: the focus stays with the
+  host around it, a page's block or an editor), and a scroller written
+  without `Scroll`. The arrows do not scroll those after a click under a
+  focusable box, as before.
 - This compensates for the scopes holding the focus (select-scope;
   task-1796741653-dpltl0). With
   scopes that need no focus, a click on plain content would leave no focused
@@ -145,6 +163,8 @@ key to the scroller around it. Checked on a build by surface-parts'
   A name (`keep="pane"`) keeps it under that name — unique in its scope, two
   live scrollers under one throw. `transient("<why>")` says its offset is
   throwaway by design. Outside a scope nothing is kept.
+- **`pressFocus`** — `y` / `both`: a press gives the scroller the focus
+  (above). Default true.
 - **`as`** — host element. Default `div`. **`className`** composes last.
 
 <!-- AUTOGENERATED:BEGIN — do not edit; regenerated by `./equin build` -->

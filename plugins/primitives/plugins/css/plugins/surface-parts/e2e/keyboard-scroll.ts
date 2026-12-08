@@ -158,7 +158,12 @@ await withBrowser(async (h) => {
       const sel = getSelection();
       const scroller = document.querySelector("[data-kbd-probe]");
       if (sel === null || sel.rangeCount === 0 || scroller === null)
-        return { where: "none" as const, focus: "none" as const, chars: 0 };
+        return {
+          where: "none" as const,
+          focus: "none" as const,
+          chars: 0,
+          hasText: false,
+        };
       const node = sel.getRangeAt(0).commonAncestorContainer;
       const active = document.activeElement;
       // The Ctrl+A scope of a pane on the part is the part's scroller. A
@@ -182,12 +187,16 @@ await withBrowser(async (h) => {
               ? ("inside" as const)
               : ("around" as const),
         chars: sel.toString().length,
+        // A body with no text to select (a canvas, an icon grid) selects
+        // nothing, rightly.
+        hasText: (scroller as HTMLElement).innerText.trim() !== "",
       };
     });
     // Nothing selected, a selection past the pane's body, or the focus left
     // on a box around the scroller (which the keyboard cannot scroll): failed.
     if (
       selection.where === "none" ||
+      (selection.chars === 0 && selection.hasText) ||
       selection.where === "outside" ||
       selection.focus === "around"
     )

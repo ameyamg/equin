@@ -309,8 +309,8 @@ the rule is counted nowhere: do not use one, declare a local part.
   errors). A `<PaneScroll>` under a `layout` pane would claim the same kept
   name: do not nest one.
 - **The body's scroller takes the focus.** A pane's and a panel's scroller is
-  focusable by a click (not by Tab), as every `Scroll` that scrolls vertically is (the scroll
-  primitive's rule); a pane's is also the body's Ctrl+A scope, so a click on plain content focuses it (or the
+  focusable by a click (not by Tab); every other `Scroll` that scrolls vertically takes the focus on a press and is left to the browser's Tab order at rest (the scroll
+  primitive's rule). A pane's is also the body's Ctrl+A scope, so a click on plain content focuses it (or the
   nearest focusable box inside it: a card, or a scroller the content brings,
   like a `Column`'s body in a `fill` pane) and the keyboard scrolls that box (PageDown, the arrows, Space). A focusable box AROUND
   a scroller scrolls nothing. Checked on a build by
