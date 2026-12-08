@@ -234,6 +234,7 @@
   {"list":"apps.file-explorer.shell.places","plugin":"apps.file-explorer.places","fact":{"group":"favorites","id":"singularity","usePlaces":{"$code":true}}},
   {"list":"apps.file-explorer.shell.places","plugin":"apps.file-explorer.places","fact":{"group":"favorites","id":"pinned","usePlaces":{"$code":true}}},
   {"list":"apps.file-explorer.shell.places","plugin":"apps.file-explorer.places","fact":{"group":"locations","id":"startup-volume","usePlaces":{"$code":true}}},
+  {"list":"apps.file-explorer.shell.places","plugin":"apps.file-explorer.places","fact":{"group":"locations","id":"mounted-volumes","usePlaces":{"$code":true}}},
   {"list":"apps.file-explorer.shell.places","plugin":"apps.file-explorer.places","fact":{"group":"locations","id":"trash","usePlaces":{"$code":true}}},
   {"list":"apps.file-explorer.shell.sidebar","plugin":"apps.file-explorer.places","fact":{"component":{"$code":true},"icon":{"kind":"symbol","name":"folder-special"},"id":"places","rail":"cells","title":"Places"}},
   {"list":"apps.file-explorer.shell.sidebar","plugin":"apps.file-explorer.places","fact":{"component":{"$code":true},"icon":{"kind":"symbol","name":"hard-drive"},"id":"storage","rail":"cells","title":"Storage"}},

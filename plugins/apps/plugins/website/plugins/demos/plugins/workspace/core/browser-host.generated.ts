@@ -1158,6 +1158,7 @@ export const hostReads: readonly {
   { key: "files.computer.stat", needsMachine: true },
   { key: "files.computer.text", needsMachine: true },
   { key: "files.computer.volume", needsMachine: true },
+  { key: "files.computer.volumes", needsMachine: true },
   { key: "files.systems", needsMachine: false },
   { key: "google-maps.browser-config", needsMachine: false },
   { key: "google-maps.usage", needsMachine: false },

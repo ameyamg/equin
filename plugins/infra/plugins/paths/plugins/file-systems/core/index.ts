@@ -79,6 +79,9 @@ export {
   computerFileMove,
   computerFileOpen,
   computerVolume,
+  computerVolumes,
+  MountedVolumesSchema,
+  MOUNTED_VOLUMES_LIMIT,
   dirPeekOf,
   fileStatOf,
   isBrowsable,
@@ -103,6 +106,7 @@ export type {
   FileSystemCapabilities,
   FileSystemInfo,
   FileVolume,
+  MountedVolumes,
 } from "./internal/folders";
 export {
   FolderImageSizeSchema,

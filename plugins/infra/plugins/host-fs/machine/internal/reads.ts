@@ -1,9 +1,13 @@
 import { serveValue } from "@plugins/network/plugins/live/machine";
 import {
   computerVolume,
+  computerVolumes,
   type FileVolume,
+  type MountedVolumes,
 } from "@plugins/infra/plugins/paths/plugins/file-systems/core";
-import { hostVolume } from "../../server/internal/volume";
+import { hostVolume, listHostVolumes } from "../../server/internal/volume";
+import { asUserPath } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
+import { watchHostDir } from "./watch-dir";
 import { refusalFor, resolveOrRefuse } from "./refuse";
 
 /** The storage of a volume, measured whenever a reader asks. */
@@ -27,4 +31,21 @@ export const computerVolumeServed = serveValue(computerVolume, {
       free: volume.free,
     };
   },
+});
+
+const VOLUMES_DIR = asUserPath("/Volumes");
+
+/**
+ * The mounted volumes, pushed from a watch of `/Volumes`: macOS creates a
+ * volume's mount point there as it mounts and removes it as it unmounts.
+ */
+export const computerVolumesServed = serveValue(computerVolumes, {
+  source: "external",
+  changes: "notified",
+  throttleMs: 1_000,
+  loader: async (): Promise<MountedVolumes> => ({
+    volumes: await listHostVolumes(),
+  }),
+  whileSubscribed: async (_params, notify) =>
+    watchHostDir(VOLUMES_DIR, () => notify()),
 });

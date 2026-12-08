@@ -233,6 +233,7 @@ this plugin implements: [`research/2026-10-02-apps-file-explorer-from-prototype.
     - `resource.declare` "files.computer.stat"
     - `resource.declare` "files.computer.text"
     - `resource.declare` "files.computer.volume"
+    - `resource.declare` "files.computer.volumes"
     - `file-systems.provided` "computer"
   - Uses:
     - `infra/endpoints.HttpError`
@@ -262,6 +263,7 @@ this plugin implements: [`research/2026-10-02-apps-file-explorer-from-prototype.
     - `files.computer.stat` (push, notified)
     - `files.computer.text` (invalidate, notified)
     - `files.computer.volume` (invalidate, snapshot)
+    - `files.computer.volumes` (push, notified, capped: MOUNTED_VOLUMES_LIMIT)
 - Machine:
   - Uses:
     - `infra/endpoints.implementMachine`

@@ -7007,7 +7007,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses: 33 symbols — full list in [`plugins/apps/plugins/file-explorer/plugins/isle-building/REFERENCE.md`](../plugins/apps/plugins/file-explorer/plugins/isle-building/REFERENCE.md)
               - `apps/isle/buildings` ×33
             - Exports (values): `filingChest`
-        - **`places`** — The file explorer's Places sidebar: the places of every FileExplorer.Places source (its own: Home — of every file system this host serves —, Downloads, the equin checkout, the user's pinned favorites, the startup volume, Trash; each a folder of a file system) as a DataView list in Favorites / Worktrees / Locations sections with the current folder's place active, and the startup volume's storage meter at its foot. In the narrow sidebar's icon rail the same list is its glyphs (the DataView's rail form: sections as hairlines, the user's order kept, the active one marked, each still opening its place) and the meter a ring. Files dragged onto Favorites (FILE_LOCATIONS_MIME, any file system) are pinned there — a folder opens itself, a file its folder with the file previewed — kept in the file-explorer places config; a pin's row offers Remove from Favorites, and the browser's row ⋯ menu Add to Favorites. The file explorer's places, portable half: registers the pinned-favorites config.
+        - **`places`** — The file explorer's Places sidebar: the places of every FileExplorer.Places source (its own: Home — of every file system this host serves —, Downloads, the equin checkout, the user's pinned favorites, the startup volume, the volumes mounted beside it (a USB drive, a disk image, a share — live as they mount and unmount), Trash; each a folder of a file system) as a DataView list in Favorites / Worktrees / Locations sections with the current folder's place active, and the startup volume's storage meter at its foot. In the narrow sidebar's icon rail the same list is its glyphs (the DataView's rail form: sections as hairlines, the user's order kept, the active one marked, each still opening its place) and the meter a ring. Files dragged onto Favorites (FILE_LOCATIONS_MIME, any file system) are pinned there — a folder opens itself, a file its folder with the file previewed — kept in the file-explorer places config; a pin's row offers Remove from Favorites, and the browser's row ⋯ menu Add to Favorites. The file explorer's places, portable half: registers the pinned-favorites config.
           - Web:
             - Slots: `row-actions`
             - Slot contributors: `row-actions` ← `apps.file-explorer.places`
@@ -7016,6 +7016,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FileExplorer.Sidebar` "Storage" → `StorageMeter`
               - `FileExplorer.Places` "downloads"
               - `FileExplorer.Places` "home"
+              - `FileExplorer.Places` "mounted-volumes"
               - `FileExplorer.Places` "pinned"
               - `FileExplorer.Places` "singularity"
               - `FileExplorer.Places` "startup-volume"
@@ -44517,6 +44518,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resource.declare` "files.computer.stat"
           - `resource.declare` "files.computer.text"
           - `resource.declare` "files.computer.volume"
+          - `resource.declare` "files.computer.volumes"
           - `file-systems.provided` "computer"
         - Uses:
           - `infra/endpoints.HttpError`
@@ -44546,6 +44548,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `files.computer.stat` (push, notified)
           - `files.computer.text` (invalidate, notified)
           - `files.computer.volume` (invalidate, snapshot)
+          - `files.computer.volumes` (push, notified, capped: MOUNTED_VOLUMES_LIMIT)
       - Machine:
         - Uses:
           - `infra/endpoints.implementMachine`
@@ -46404,6 +46407,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FileWriteResult`
               - `FolderImageSize`
               - `ImageSize`
+              - `MountedVolumes`
               - `ReadFileLocationsResult`
               - `ResizedEdge`
             - Exports (values):
@@ -46447,6 +46451,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `computerImageSizes`
               - `computerResizedAsset`
               - `computerVolume`
+              - `computerVolumes`
               - `contentTrust`
               - `contentTypeOf`
               - `declaredContentType`
@@ -46500,6 +46505,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `locationKey`
               - `locationName`
               - `MACOS_FILES_AND_FOLDERS_SETTINGS`
+              - `MOUNTED_VOLUMES_LIMIT`
+              - `MountedVolumesSchema`
               - `opensNatively`
               - `parseEdge`
               - `readFileLocations`

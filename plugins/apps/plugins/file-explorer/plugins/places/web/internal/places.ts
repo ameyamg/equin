@@ -4,6 +4,7 @@ import {
   BROWSABLE_FILE_SYSTEMS,
   FILE_SYSTEMS,
   computerVolume,
+  computerVolumes,
 } from "@plugins/infra/plugins/paths/plugins/file-systems/core";
 import { useFileSystems } from "@plugins/infra/plugins/paths/plugins/file-systems/web";
 import { useLive } from "@plugins/network/plugins/live/web";
@@ -165,6 +166,42 @@ function useStartupVolumePlace(): PlacesState {
 }
 
 /**
+ * The volumes mounted beside the startup one (a USB drive, a disk image, a
+ * network share) — `files.computer.volumes`, pushed as they mount and
+ * unmount. Outside a stand-in home folder only, like the startup volume.
+ */
+function useMountedVolumePlaces(): PlacesState {
+  const mounted = useLive(computerVolumes);
+  const standIn = useIsStandInHome();
+  if (standIn) return NO_PLACES;
+  switch (mounted.status) {
+    case "loading":
+      return { kind: "pending" };
+    case "unavailable":
+      return { kind: "unavailable" };
+    case "error":
+      return {
+        kind: "failed",
+        label: "Volumes",
+        icon: driveIcon,
+        message: mounted.error.message,
+      };
+    case "ready":
+      return {
+        kind: "ready",
+        places: mounted.data.volumes.map((volume) => ({
+          kind: "folder",
+          fs: "computer",
+          id: `volume:${volume.path}`,
+          label: volume.name,
+          path: volume.path,
+          icon: driveIcon,
+        })),
+      };
+  }
+}
+
+/**
  * Home: the home folder of every file system this host serves — the
  * computer's on the desktop, the browser's storage in the in-browser demo
  * (named by its system where a host serves several). Read from which systems
@@ -242,6 +279,11 @@ export const placeContributions = [
     id: "startup-volume",
     group: "locations",
     usePlaces: useStartupVolumePlace,
+  }),
+  FileExplorer.Places({
+    id: "mounted-volumes",
+    group: "locations",
+    usePlaces: useMountedVolumePlaces,
   }),
   // Without Full Disk Access the Trash cannot be listed; the browser says so
   // (a denied folder) rather than showing it empty.

@@ -229,6 +229,7 @@ file viewer all name a file system and read through here.
     - `FileWriteResult`
     - `FolderImageSize`
     - `ImageSize`
+    - `MountedVolumes`
     - `ReadFileLocationsResult`
     - `ResizedEdge`
   - Exports (values):
@@ -272,6 +273,7 @@ file viewer all name a file system and read through here.
     - `computerImageSizes`
     - `computerResizedAsset`
     - `computerVolume`
+    - `computerVolumes`
     - `contentTrust`
     - `contentTypeOf`
     - `declaredContentType`
@@ -325,6 +327,8 @@ file viewer all name a file system and read through here.
     - `locationKey`
     - `locationName`
     - `MACOS_FILES_AND_FOLDERS_SETTINGS`
+    - `MOUNTED_VOLUMES_LIMIT`
+    - `MountedVolumesSchema`
     - `opensNatively`
     - `parseEdge`
     - `readFileLocations`

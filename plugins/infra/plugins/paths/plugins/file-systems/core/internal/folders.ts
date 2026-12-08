@@ -371,6 +371,34 @@ export const computerVolume = liveValue("files.computer.volume", {
   needsMachine: COMPUTER,
 });
 
+/** How many mounted volumes {@link computerVolumes} lists at most. */
+export const MOUNTED_VOLUMES_LIMIT = 64;
+
+export const MountedVolumesSchema = z.object({
+  /** The browsable volumes mounted under `/Volumes`, by name. */
+  volumes: cappedList(
+    z.object({
+      /** The name it is mounted under ("PHILIPS UFD"). */
+      name: z.string(),
+      /** Its mount point, absolute (`/Volumes/<name>`). */
+      path: z.string(),
+    }),
+    { max: MOUNTED_VOLUMES_LIMIT },
+  ),
+});
+export type MountedVolumes = z.infer<typeof MountedVolumesSchema>;
+
+/**
+ * The volumes mounted beside the startup one — external drives, disk images,
+ * network shares — as the Finder lists them: macOS's mount points directly
+ * under `/Volumes`, those mounted `nobrowse` (Recovery, system volumes) left
+ * out. Empty off macOS. Pushed from a watch of `/Volumes` while read.
+ */
+export const computerVolumes = liveValue("files.computer.volumes", {
+  schema: MountedVolumesSchema,
+  needsMachine: COMPUTER,
+});
+
 // ── archives (the computer's disk) ───────────────────────────────────────────
 
 /** Why an archive (or one member of it) cannot be read. */
