@@ -11,6 +11,12 @@ a contribution from the plugin that owns that fact.
 
 ## Contributing a row
 
+**A new row is placed in the `more` overflow** of
+[`config/shell/health-report/row.jsonc`](../../../../config/shell/health-report/row.jsonc)
+when the build asks you to place it, never in the visible list. It still shows
+on its own whenever it needs a look or is worth knowing (attention, critical,
+info). A row goes in the visible list only when the user asks for it.
+
 Three kinds, and the kind is the whole contract:
 
 ```ts

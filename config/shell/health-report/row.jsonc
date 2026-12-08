@@ -10,6 +10,10 @@
 // status — so a row stays put when it turns red. The rows in the "more" overflow
 // sit behind the "v" at the end of the report; one of them that needs a look or is
 // worth knowing joins the list (after the rows above) until it is fine again.
+//
+// A NEW row goes in the "more" overflow, never in the list above: it shows on its
+// own whenever it needs a look or is worth knowing. Only add a row to the list
+// above when the user asks for it.
 {
   "items": [
     // Where you are: the report's heading.
@@ -22,10 +26,6 @@
     "upstream:releases",
     // The sites this computer deployed, one row each (equin.ai): the servers beyond this one.
     "apps.deploy.box-link.site-row:sites",
-    // The servers under those sites: whether each box's OS keeps up (updates, reboot, Caddy).
-    "apps.deploy.box-os:box-os",
-    // A window the user granted an agent (a box, main, a real account): shown while it is open.
-    "auth.privileged-access:privileged-windows",
     // About the whole machine, not the server you are on.
     "debug.sentinel.health-row:machine-watcher",
     // The server's own work.
@@ -34,6 +34,12 @@
       "type": "overflow",
       "id": "more",
       "items": [
+        // A window the user granted an agent (a box, main, a real account): an open one is
+        // worth knowing (info), so it joins the list on its own while it is open.
+        "auth.privileged-access:privileged-windows",
+        // The servers under the sites: whether each box's OS keeps up (updates, reboot, Caddy).
+        // Tucked: a box that falls behind needs a look and joins the list on its own.
+        "apps.deploy.box-os:box-os",
         // An update this machine ran out of memory checking, and so did not deploy.
         "build:build-out-of-memory",
         // Whether GitHub's news reaches the publisher at all: the releases row reads it.
