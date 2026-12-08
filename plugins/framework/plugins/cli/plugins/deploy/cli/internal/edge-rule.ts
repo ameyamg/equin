@@ -6,10 +6,18 @@
  * a rule making it eligible, the shell is `DYNAMIC` and every page view
  * crosses to the origin (equin.ai, 2026-11-25 → 2026-12-06: `/` was DYNAMIC
  * while the site block already sent `Cloudflare-CDN-Cache-Control`). The rule
- * carries no policy: everything outside the live paths is eligible, and the
- * edge TTL comes from the origin's headers, bypassing when there are none —
- * so what is kept, and for how long, stays the site block's
- * ({@link EDGE_LIVE_PATHS}, `edgeDocumentCacheLines`).
+ * carries no policy: everything outside the live paths is eligible, the edge
+ * TTL comes from the origin's headers, bypassing when there are none, and the
+ * browser TTL is the origin's too — so what is kept, where and for how long,
+ * stays the site block's ({@link EDGE_LIVE_PATHS}, `edgeDocumentCacheLines`).
+ *
+ * The browser TTL must be stated: left out, the zone's Browser Cache TTL
+ * applies, and Cloudflare raises any origin `Cache-Control` below it —
+ * `no-cache` included — to `max-age=<that TTL>` (equin.ai, 2026-12-08: the
+ * shell's `no-cache` reached browsers as `max-age=14400`, so a returning
+ * visitor kept a shell up to 4 h old after a ship, out of the purge's reach).
+ * Stating it here keeps it in code, under the Cache Rules permission the
+ * deploy token already has, rather than in a zone setting it cannot read.
  *
  * The rule is the ZONE's, not one hostname's: every host proxied in the zone
  * becomes eligible, and its own Cache-Control decides. Right while a zone
@@ -59,6 +67,9 @@ export const EDGE_CACHE_RULE: CloudflareCacheRuleInput = {
     // …for as long as the origin's Cache-Control (here its
     // Cloudflare-CDN-Cache-Control) says; not at all when it says nothing.
     edge_ttl: { mode: "bypass_by_default" },
+    // The browser is told what the origin said (the shell's `no-cache`),
+    // never the zone's Browser Cache TTL.
+    browser_ttl: { mode: "respect_origin" },
   },
   enabled: true,
 };

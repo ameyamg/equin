@@ -543,10 +543,13 @@ export const EDGE_LIVE_PATHS = [
  * The site block's edge cache for documents, `cloudflare` edge only (empty
  * for `direct`: no CDN, nothing to purge). It adds
  * `Cloudflare-CDN-Cache-Control` — read by Cloudflare alone, never forwarded
- * to the browser, which still sees the origin's `no-cache` and revalidates
- * with the edge — and the deployment's `Cache-Tag` (also stripped by
+ * to the browser — and the deployment's `Cache-Tag` (also stripped by
  * Cloudflare) to the answers the origin marks `no-cache`: content that
  * changes only with a release (the HTML shell, the unhashed root files).
+ * The browser sees the origin's `no-cache` and revalidates with the edge
+ * only because the zone's Cache Rule says Browser TTL "respect origin"
+ * (`edge-rule.ts`): without it Cloudflare replaces that `no-cache` with the
+ * zone's Browser Cache TTL (`max-age=14400` on equin.ai, 2026-12-08).
  * Only 200 and its revalidation 304, so an error page is never kept; never on
  * {@link EDGE_LIVE_PATHS}. While the origin is down the edge answers with its
  * last good copy ({@link EDGE_DOCUMENT_ERROR_STALE_SEC}): the page loads, its

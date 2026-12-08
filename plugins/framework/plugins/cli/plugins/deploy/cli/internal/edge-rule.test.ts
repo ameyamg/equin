@@ -41,11 +41,12 @@ describe("edgeCacheExpression", () => {
 });
 
 describe("EDGE_CACHE_RULE", () => {
-  test("eligible for cache, edge TTL from the origin, bypass when it says nothing", () => {
+  test("eligible for cache, edge TTL from the origin, bypass when it says nothing, browser TTL from the origin", () => {
     expect(EDGE_CACHE_RULE.action).toBe("set_cache_settings");
     expect(EDGE_CACHE_RULE.action_parameters).toEqual({
       cache: true,
       edge_ttl: { mode: "bypass_by_default" },
+      browser_ttl: { mode: "respect_origin" },
     });
   });
 });
@@ -60,12 +61,26 @@ describe("planCacheRules", () => {
       planCacheRules([
         asStored({
           action_parameters: {
+            browser_ttl: { mode: "respect_origin" },
             edge_ttl: { mode: "bypass_by_default" },
             cache: true,
           },
         }),
       ]),
     ).toEqual({ kind: "in-place" });
+  });
+
+  test("ours as kept before the browser TTL was stated is rewritten, so the zone's Browser Cache TTL stops applying", () => {
+    expect(
+      planCacheRules([
+        asStored({
+          action_parameters: {
+            cache: true,
+            edge_ttl: { mode: "bypass_by_default" },
+          },
+        }),
+      ]),
+    ).toEqual({ kind: "write", why: "the zone's copy differs from the code" });
   });
 
   test("ours drifted (edited in the dashboard, disabled) is rewritten", () => {

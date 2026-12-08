@@ -239,7 +239,9 @@ What converge cannot do — the Cloudflare zone — is a checklist, in order:
    (`EDGE_LIVE_PATHS`: `/api/`, `/ws/`, `/gateway/`, the gateway's public
    hold routes `/_gateway/hold/`) **Eligible for cache**,
    Edge TTL **Use cache-control header if present, bypass cache if not**
-   (`bypass_by_default`), nothing else. Converge and ship read the zone's
+   (`bypass_by_default`), Browser TTL **Respect origin**
+   (`respect_origin` — left out, the zone's Browser Cache TTL replaced the
+   shell's `no-cache` with `max-age=14400` for browsers), nothing else. Converge and ship read the zone's
    Cache Rules before touching the host and write the rule when it is
    missing, drifted, or the hand-made `origin decides` of earlier setups;
    they refuse a zone holding any other Cache Rule (a later rule would
