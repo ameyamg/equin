@@ -29,6 +29,10 @@ import { deploymentIdKind, deployRunIdKind } from "../core";
 
 export { _deployDeployments, _deployRuns } from "./internal/tables";
 export { DeployGates } from "./internal/gate";
+// For a launcher other than the run endpoint (deploy-requests' drainer): the
+// same claim (the server's lock, a 409 HttpError while a run holds it) and
+// the same queued sequence.
+export { startDeployRun } from "./internal/run-deploy";
 export {
   deployRunsServed,
   latestDeployRun,

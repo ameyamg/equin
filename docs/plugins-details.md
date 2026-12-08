@@ -2059,6 +2059,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps/deploy/deploy-history/investigate-failure`
+          - `apps/deploy/deploy-requests`
           - `apps/deploy/deployments/runs-arm`
           - `apps/deploy/site-feeds/editor`
           - `apps/deploy/site-feeds/syndication`
@@ -3216,7 +3217,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --space-sm`
               - `ui/tokens/shape --spacing`
             - Imported by: `framework/cli/deploy`
-            - Endpoint callers: `inbox`
+            - Endpoint callers:
+              - `deploy-requests`
+              - `inbox`
           - Deploy-secrets:
             - Deploy secrets: `UBUNTU_PRO_TOKEN` — Your Ubuntu Pro token (ubuntu.com/pro/dashboard): converge attaches the server to Ubuntu Pro and turns on Livepatch, so kernel security fixes apply without waiting for the weekly reboot.
         - **`composition`** — Composition section of the site page's Settings tab: which composition this deployment builds and ships, the shape of it (category, entry points, what it extends, how many contributors are opted in), and a cross-app link into that composition's Studio detail pane where its membership is actually edited.
@@ -3305,6 +3308,117 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `network/live.useLive`
                   - `primitives/icon-button.IconButton`
                   - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
+        - **`deploy-requests`** — Two sections of a site's Settings tab: Auto-update (the daily window — on/off, the hour, the zone it is read in) and Deploy requests (a live DataView of who asked for which commit — an agent's ./equin deploy update or the window — and whether it is waiting, deploying, live or failed). A failed request offers Investigate (an agent briefed on the run that took it). Registers the dreq id kind. Owns deploy_requests and the deploy_deployments_ext_auto_update side-table. POST /api/deploy/requests (agentWrite deploy-request — `./equin deploy update <composition>`) files 'this site must run at least <commit on main>' (default main's tip; refused for a commit main does not hold), answering live at once when the site already runs it. deploy-requests.drain (keyed per deployment; enqueued by a filing, by every deploy run's end and at boot) settles each open request from the run that took it — live when what it shipped holds the commit, put back once when it does not, failed / needs-approval in the run's own words, never retried — and starts ONE update run (startDeployRun) for everything still waiting, leaving it waiting on a 409 (the server busy). deploy-requests.window (hourly, main only) files a window request once a local day for every deployment whose auto-update hour has come on its zone's clock and which runs a commit of main behind its tip; a request is never deployed from a dirty main checkout (needs-approval) and waiting requests are re-drained when main advances; PUT /api/deploy/deployments/:id/auto-update sets it. Serves deploy.requests and deploy.auto-updates.
+          - Web:
+            - Contributes:
+              - `IdKinds.Kind` "dreq"
+              - `DataViewSlots.CollectionItemAction` "deploy.requests:investigate" → `CollectionInvestigate`
+              - `DeploymentDetail.Section` "Auto-update" → `AutoUpdateSection`
+              - `DeploymentDetail.Section` "Deploy requests" → `RequestsSection`
+            - Uses: 21 symbols — full list in [`plugins/apps/plugins/deploy/plugins/deploy-requests/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deploy-requests/REFERENCE.md)
+              - `primitives/css/ui-kit` ×6
+              - `primitives/data-view` ×4
+              - `apps/deploy/deployments.DeploymentDetail`
+              - `ids.IdKinds`
+              - `infra/endpoints.useEndpointMutation`
+              - `network/live/live-state.ResourceErrorInline`
+              - `network/live.useLive`
+              - `primitives/css/cluster.Cluster`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/switch.Switch`
+              - `primitives/css/text.Text`
+              - `primitives/launch/investigate.Investigate`
+              - `primitives/loading.Loading`
+          - Server:
+            - Contributes:
+              - `ids.kind` "dreq"
+              - `resource.declare` "deploy.auto-updates"
+              - `resource.declare` "deploy.auto-updates:rows"
+              - `resource.declare` "deploy.requests"
+              - `resource.declare` "deploy.requests:groups"
+              - `resource.declare` "deploy.requests:rows"
+            - Uses: 21 symbols — full list in [`plugins/apps/plugins/deploy/plugins/deploy-requests/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deploy-requests/REFERENCE.md)
+              - `apps/deploy/deployments` ×6
+              - `release/bundles` ×3
+              - `infra/endpoints` ×2
+              - `infra/entities` ×2
+              - `apps/deploy/remote-deploy.readRunningCommit`
+              - `apps/deploy/servers._deployServers`
+              - `database.db`
+              - `ids.IdKinds`
+              - `infra/entity-extensions.defineExtension`
+              - `infra/git/git-watcher.defineRefReaction`
+              - `infra/jobs.defineJob`
+              - `network/live.serveCollection`
+            - DB schema: `plugins/apps/plugins/deploy/plugins/deploy-requests/server/internal/tables.ts`
+            - Entity extension of: `apps/deploy/deployments` (table `deploy_deployments_ext_auto_update`)
+            - Exports (values):
+              - `_deployDeploymentsAutoUpdateExt`
+              - `_deployRequests`
+            - Register:
+              - `defineJob('deploy-requests.drain')`
+              - `defineJob('deploy-requests.window')`
+              - `defineRefReaction('deploy-requests.drain-on-main (refs/heads/main)')`
+            - Resources:
+              - `deploy.auto-updates` (keyed)
+              - `deploy.auto-updates:rows` (keyed, point)
+              - `deploy.requests` (keyed, window)
+              - `deploy.requests:groups` (push)
+              - `deploy.requests:rows` (keyed, point)
+            - Routes:
+              - `POST /api/deploy/requests`
+              - `PUT /api/deploy/deployments/:id/auto-update`
+          - Core:
+            - Uses:
+              - `fields.nullable`
+              - `fields/bool/config.boolField`
+              - `fields/date/config.dateField`
+              - `fields/identifier/config.identifierField`
+              - `fields/int/config.intField`
+              - `fields/text/config.enumTextField`
+              - `fields/text/config.textField`
+              - `ids.defineIdKind`
+              - `ids.idKindField`
+              - `ids.IdOf`
+              - `infra/endpoints.defineEndpoint`
+              - `infra/entities.entityRef`
+              - `infra/entity-extensions.defineExtensionShape`
+              - `network/live.liveCollection`
+              - `network/live.LiveRowsCollection`
+              - `packages/wall-clock.zoneWallClock`
+            - Exports (types):
+              - `AutoUpdateRow`
+              - `DeployRequest`
+              - `DeployRequestId`
+              - `DeployRequestSource`
+              - `DeployRequestState`
+              - `DeployRequestStatus`
+              - `Settlement`
+              - `TakenRun`
+            - Exports (values):
+              - `AutoUpdateRowSchema`
+              - `autoUpdates`
+              - `autoUpdateShape`
+              - `DEFAULT_AUTO_UPDATE_HOUR`
+              - `DEPLOY_REQUEST_SOURCES`
+              - `DEPLOY_REQUEST_STATUSES`
+              - `DEPLOY_REQUESTS_CHANNEL`
+              - `deployRequestFields`
+              - `deployRequestIdKind`
+              - `deployRequests`
+              - `deployRequestsEntityRef`
+              - `DeployRequestStateSchema`
+              - `fileDeployRequest`
+              - `isKnownZone`
+              - `isOpenRequestStatus`
+              - `localDay`
+              - `MAX_REQUEST_ATTEMPTS`
+              - `OPEN_DEPLOY_REQUEST_STATUSES`
+              - `setAutoUpdate`
+              - `settleTaken`
+              - `windowDue`
+          - Cross-plugin:
+            - Imported by: `framework/cli/deploy`
         - **`deploy-secrets`** — readDeploySecret(decl) reads an approved deploy secret on the box, as a set/unset state, through the DeploySecretSource host service (the machine half reads the credential systemd decrypted into the service's credentials directory). The host-only GET /api/host-only/deploy-secrets answers set/unset per named key (never a value) — what ship's health gate asks of the running app. Owns DeploySecrets.LocalValue: a plugin names where a deploy secret's counterpart lives on the computer (read + watch, masked or plain preview, an optional caution), which the Secrets section offers as "Use this computer's value".
           - Server:
             - Contributes: `host-service:deploy-secrets.source` "deploy-secrets.source"
@@ -3450,10 +3564,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `sitesIndexPane.Actions`
               - `sitePane.Actions`
               - `deploy-deployment-detail.actions`
-            - Slot contributors: 29 contributors — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
+            - Slot contributors: 30 contributors — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
               - `SiteTabs.View` ×7
+              - `DeploymentDetail.Section` ×4
               - `SiteOverview.Card` ×4
-              - `DeploymentDetail.Section` ×3
               - `SiteBanner` ×3
               - `SiteCheck` ×3
               - `DeploymentItemActions` ×2
@@ -3594,6 +3708,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `latestDeployRun`
               - `onDeployRunChanged`
               - `publishWrittenRuns`
+              - `startDeployRun`
             - Register:
               - `defineJob('retention.deploy_runs')`
               - `defineSupervisedJob('deploy.run')`
@@ -3716,10 +3831,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/font-family --font-mono`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
-            - Imported by: 23 plugins — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
-              - `apps` ×21
+            - Imported by: 24 plugins — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
+              - `apps` ×22
               - `framework` ×2
             - Extended by:
+              - `apps/deploy/deploy-requests` (table `deploy_deployments_ext_auto_update`)
               - `apps/deploy/box-link/link` (table `deploy_deployments_ext_box_link`)
               - `apps/deploy/site-messages/inbox` (table `deploy_deployments_ext_messages_seen`)
               - `apps/deploy/box-link/link` (table `deploy_deployments_ext_public_path`)
@@ -4057,6 +4173,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/deploy/box-link/link`
               - `apps/deploy/deploy-history/investigate-failure`
+              - `apps/deploy/deploy-requests`
               - `apps/deploy/remote-deploy/site-live`
           - Plugins:
             - **`site-live`** — remote-deploy in the health report's deployed-site row: the deploy in progress as a glance, shown with the row collapsed whatever the link says (the update's legs — done, running, upcoming — over a progress bar) and the row's next step, on its own line (the row collapsed or not), when there is one — Restart site (the restart verb: the service restarted behind the ship's health gate, a recorded run; Restarting… while it runs) while the server answers but equin does not, else Deploy (main ahead, or a release too old for the link), labelled as the site page's button (deployLabelOf) and blocked, with the reason, while the connection to the box is lost or the server's own gate says so. Its own plugin because the row's health value (box-link/link) reads remote-deploy's running commit.
@@ -4232,6 +4349,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-link/link`
               - `apps/deploy/box-link/link-key`
               - `apps/deploy/box-os`
+              - `apps/deploy/deploy-requests`
               - `apps/deploy/deployments`
               - `apps/deploy/deployments/runs-arm`
               - `apps/deploy/fixtures`
@@ -29114,8 +29232,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 224 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×64
+    - Imported by: 225 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×65
       - `tasks` ×26
       - `conversations` ×22
       - `infra` ×19
@@ -30404,7 +30522,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `toMapper`
     - **`sql-rows`** — Parsed raw-SQL row reads: queryRows / executeRows parse every row against a zod schema and throw a SqlRowError naming the column, the value and its Postgres type OID — closing the pool.query<T>() assertion hole.
       - Cross-plugin:
-        - Imported by: 68 plugins — full list in [`plugins/database/plugins/sql-rows/REFERENCE.md`](../plugins/database/plugins/sql-rows/REFERENCE.md)
+        - Imported by: 69 plugins — full list in [`plugins/database/plugins/sql-rows/REFERENCE.md`](../plugins/database/plugins/sql-rows/REFERENCE.md)
           - `database` ×19
           - `apps` ×11
           - `debug` ×7
@@ -30414,8 +30532,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations` ×3
           - `page` ×3
           - `stats` ×3
+          - `framework` ×2
           - `build/run-ledger`
-          - `framework/cli/db`
           - `primitives/metrics`
           - `reports/engine`
           - `search/engine`
@@ -34720,9 +34838,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 162 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 163 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
-      - `apps` ×34
+      - `apps` ×35
       - `conversations` ×12
       - `tasks` ×10
       - `infra` ×6
@@ -34895,8 +35013,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `boolField`
               - `boolSample`
           - Cross-plugin:
-            - Imported by: 97 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
-              - `apps` ×34
+            - Imported by: 98 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
+              - `apps` ×35
               - `debug` ×14
               - `backup` ×11
               - `conversations` ×7
@@ -35166,8 +35284,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `DateFieldDef`
             - Exports (values): `dateField`
           - Cross-plugin:
-            - Imported by: 82 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
-              - `apps` ×26
+            - Imported by: 83 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
+              - `apps` ×27
               - `conversations` ×12
               - `tasks` ×9
               - `infra` ×7
@@ -35922,6 +36040,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `identifierField`
           - Cross-plugin:
             - Imported by:
+              - `apps/deploy/deploy-requests`
               - `apps/deploy/deployments`
               - `infra/jobs`
               - `reports`
@@ -36011,8 +36130,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `intField`
               - `intSample`
           - Cross-plugin:
-            - Imported by: 73 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
-              - `apps` ×23
+            - Imported by: 74 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
+              - `apps` ×24
               - `debug` ×14
               - `conversations` ×9
               - `infra` ×6
@@ -37142,8 +37261,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 132 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
-              - `apps` ×41
+            - Imported by: 133 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+              - `apps` ×42
               - `conversations` ×23
               - `tasks` ×18
               - `infra` ×8
@@ -37800,7 +37919,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `framework/cli/build`
                   - `framework/cli/db`
-        - **`deploy`** — `./equin deploy converge|ship|restart|maintain|check-edge` — converge a host to serve a composition (run user, dirs, env, Caddy, systemd, firewall), ship release bundles to it behind a health gate, restart its installed service behind the same gate, run the server's own maintenance (apt's daily units, then the reboot window) and follow its reboot back to a serving site, and check a live site's caches against the code.
+        - **`deploy`** — `./equin deploy converge|ship|restart|maintain|update|check-edge` — ask main to deploy main's code to a site and wait until it is live (update, a deploy request), converge a host to serve a composition (run user, dirs, env, Caddy, systemd, firewall), ship release bundles to it behind a health gate, restart its installed service behind the same gate, run the server's own maintenance (apt's daily units, then the reboot window) and follow its reboot back to a serving site, and check a live site's caches against the code.
         - **`doctor`** — The prerequisite doctor: doctor.sh names every missing prerequisite (Xcode CLT/git, mise active, the locked toolchain) in one run, with its fix, and advises on Claude Code (installed and signed in) without failing on it. Run as `mise run doctor` and at the end of every `mise install`; assertPrerequisites() runs it as the first step of `start` and `build`.
           - Cross-plugin:
             - Imported by:
@@ -38330,9 +38449,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `UNDOCUMENTED_RUNTIME_FOLDERS`
           - `VERIFYING_FOLDERS`
       - Cross-plugin:
-        - Imported by: 107 plugins — full list in [`plugins/framework/plugins/plugin-id/REFERENCE.md`](../plugins/framework/plugins/plugin-id/REFERENCE.md)
+        - Imported by: 108 plugins — full list in [`plugins/framework/plugins/plugin-id/REFERENCE.md`](../plugins/framework/plugins/plugin-id/REFERENCE.md)
           - `plugin-meta` ×21
-          - `apps` ×19
+          - `apps` ×20
           - `tasks` ×14
           - `framework` ×11
           - `conversations` ×7
@@ -41219,8 +41338,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 59 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `IdKinds.Kind` ×46
+    - Slot contributors: 60 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `IdKinds.Kind` ×47
       - `IdKinds.Presenter` ×13
     - Exports (types):
       - `IdPresenter`
@@ -41277,8 +41396,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 73 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `apps` ×29
+    - Imported by: 74 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `apps` ×30
       - `conversations` ×8
       - `tasks` ×8
       - `infra` ×4
@@ -43053,8 +43172,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 311 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×100
+        - Imported by: 312 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×101
           - `conversations` ×37
           - `infra` ×24
           - `tasks` ×24
@@ -43172,8 +43291,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `entityRef`
           - `wireSchema`
       - Cross-plugin:
-        - Imported by: 67 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
-          - `apps` ×17
+        - Imported by: 68 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
+          - `apps` ×18
           - `conversations` ×9
           - `infra` ×7
           - `page` ×7
@@ -43247,8 +43366,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineExtensionShape`
           - `EXTENSION_TIMESTAMPS`
       - Cross-plugin:
-        - Imported by: 52 plugins — full list in [`plugins/infra/plugins/entity-extensions/REFERENCE.md`](../plugins/infra/plugins/entity-extensions/REFERENCE.md)
-          - `apps` ×20
+        - Imported by: 53 plugins — full list in [`plugins/infra/plugins/entity-extensions/REFERENCE.md`](../plugins/infra/plugins/entity-extensions/REFERENCE.md)
+          - `apps` ×21
           - `tasks` ×15
           - `conversations` ×14
           - `page` ×3
@@ -43847,6 +43966,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `apps/deploy/box-link/link`
+              - `apps/deploy/deploy-requests`
               - `apps/deploy/remote-deploy`
               - `build/deployment`
               - `build/serve-composition`
@@ -45197,8 +45317,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TOTAL_JOB_SLOTS`
           - `zombieAfterMsFor`
       - Cross-plugin:
-        - Imported by: 115 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
-          - `apps` ×34
+        - Imported by: 116 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
+          - `apps` ×35
           - `conversations` ×19
           - `infra` ×16
           - `debug` ×14
@@ -46815,10 +46935,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `REPO_ROOT_MODULE`
               - `scriptPath`
           - Cross-plugin:
-            - Imported by: 68 plugins — full list in [`plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md`](../plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md)
+            - Imported by: 69 plugins — full list in [`plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md`](../plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md)
               - `framework` ×16
               - `infra` ×14
-              - `apps` ×7
+              - `apps` ×8
               - `build` ×6
               - `packages` ×4
               - `plugin-meta` ×4
@@ -46865,16 +46985,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `systemOrigin`
           - `UNREVERTED_WRITE_HEADER`
       - Cross-plugin:
-        - Imported by: 26 plugins — full list in [`plugins/infra/plugins/request-origin/REFERENCE.md`](../plugins/infra/plugins/request-origin/REFERENCE.md)
+        - Imported by: 27 plugins — full list in [`plugins/infra/plugins/request-origin/REFERENCE.md`](../plugins/infra/plugins/request-origin/REFERENCE.md)
           - `apps` ×7
           - `infra` ×4
           - `config_v2` ×3
           - `tasks` ×3
           - `auth` ×2
           - `debug` ×2
+          - `framework` ×2
           - `apps-core/app-usage`
           - `conversations/agent-launch`
-          - `framework/tooling/e2e-harness`
           - `primitives/networking`
           - `ui/theme-engine/saved-themes`
       - Plugins:
@@ -46963,10 +47083,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `runtimeNamespace`
           - `servingSocketPath`
       - Cross-plugin:
-        - Imported by: 91 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
+        - Imported by: 92 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
           - `infra` ×18
           - `debug` ×16
-          - `apps` ×10
+          - `apps` ×11
           - `conversations` ×10
           - `build` ×9
           - `tasks` ×5
@@ -47079,10 +47199,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `VARIANT_COUNT_CAP`
           - `waitSplit`
       - Cross-plugin:
-        - Imported by: 90 plugins — full list in [`plugins/infra/plugins/runtime-profiler/REFERENCE.md`](../plugins/infra/plugins/runtime-profiler/REFERENCE.md)
+        - Imported by: 91 plugins — full list in [`plugins/infra/plugins/runtime-profiler/REFERENCE.md`](../plugins/infra/plugins/runtime-profiler/REFERENCE.md)
           - `infra` ×26
           - `debug` ×24
-          - `apps` ×11
+          - `apps` ×12
           - `conversations` ×6
           - `database` ×5
           - `packages` ×3
@@ -50183,8 +50303,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 400 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×107
+        - Imported by: 401 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×108
           - `conversations` ×76
           - `tasks` ×37
           - `debug` ×36
@@ -50636,8 +50756,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 353 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×98
+            - Imported by: 354 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×99
               - `conversations` ×50
               - `debug` ×31
               - `tasks` ×30
@@ -52407,6 +52527,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps/chord/progress`
+          - `apps/deploy/deploy-requests`
           - `apps/events/sources/coworkmeet`
           - `apps/events/sources/dmda`
           - `apps/mail/sorting`
@@ -58323,8 +58444,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 74 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
-              - `apps` ×32
+            - Imported by: 75 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+              - `apps` ×33
               - `debug` ×12
               - `conversations` ×7
               - `primitives` ×7
@@ -59397,8 +59518,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 503 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×127
+            - Imported by: 504 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×128
               - `conversations` ×79
               - `primitives` ×61
               - `debug` ×38
@@ -59719,6 +59840,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --spacing`
             - Imported by:
               - `apps/deploy/analytics/dashboard`
+              - `apps/deploy/deploy-requests`
               - `apps/events/sources`
               - `apps/prototypes/canvas`
               - `apps/sonata/recording`
@@ -59764,8 +59886,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 478 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×127
+            - Imported by: 479 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×128
               - `conversations` ×85
               - `primitives` ×52
               - `debug` ×39
@@ -60121,8 +60243,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 514 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×128
+            - Imported by: 515 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×129
               - `primitives` ×118
               - `conversations` ×54
               - `page` ×27
@@ -60437,9 +60559,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.ValueCodec`
           - `DataViewSlots.Grouping`
           - `DataViewSlots.ColumnConfig`
-        - Slot contributors: 71 contributors — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Slot contributors: 72 contributors — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `DataViewSlots.Cell` ×17
-          - `DataViewSlots.CollectionItemAction` ×14
+          - `DataViewSlots.CollectionItemAction` ×15
           - `DataViewSlots.Filter` ×9
           - `DataViewSlots.CellEditor` ×6
           - `DataViewSlots.View` ×6
@@ -60451,8 +60573,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 130 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×120
+        - Contributes: 131 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×121
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -60774,8 +60896,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 122 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×120
+        - Contributes: 123 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×121
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -61008,9 +61130,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 138 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Imported by: 139 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `fields` ×40
-          - `apps` ×33
+          - `apps` ×34
           - `debug` ×17
           - `primitives` ×11
           - `conversations` ×9
@@ -63804,6 +63926,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --spacing`
             - Imported by:
               - `apps/deploy/deploy-history/investigate-failure`
+              - `apps/deploy/deploy-requests`
               - `apps/deploy/site-feeds/editor`
               - `apps/deploy/site-feeds/syndication`
               - `apps/deploy/site-messages/inbox`
@@ -63951,8 +64074,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 254 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×79
+        - Imported by: 255 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×80
           - `conversations` ×26
           - `ui` ×25
           - `primitives` ×21
@@ -68224,6 +68347,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `releaseRunIdKind`
       - Cross-plugin:
         - Imported by:
+          - `apps/deploy/deploy-requests`
           - `apps/deploy/deployments`
           - `apps/deploy/fixtures`
           - `apps/deploy/remote-deploy`

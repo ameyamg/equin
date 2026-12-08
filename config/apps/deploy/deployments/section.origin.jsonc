@@ -1,4 +1,4 @@
-// @hash 79abaa5ad559
+// @hash 44d59c1c4050
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -8,6 +8,8 @@
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
     "apps.deploy.composition:composition",
+    "apps.deploy.deploy-requests:auto-update",
+    "apps.deploy.deploy-requests:deploy-requests",
     "apps.deploy.deploy-secrets.approvals:secrets",
     "apps.deploy.deployments:overview",
     "apps.deploy.deployments:install",

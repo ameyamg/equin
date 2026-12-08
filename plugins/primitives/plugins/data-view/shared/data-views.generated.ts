@@ -63,6 +63,7 @@ export const dataViews: DataViewEntry[] = [
   { id: "deploy.box-access.audit", pluginId: "apps.deploy.box-access.audit" },
   { id: "deploy.deployment.history", pluginId: "apps.deploy.deploy-history" },
   { id: "deploy.deployment.overview-runs", pluginId: "apps.deploy.deploy-history" },
+  { id: "deploy.deployment.requests", pluginId: "apps.deploy.deploy-requests" },
   { id: "deploy.deployment.secrets", pluginId: "apps.deploy.deploy-secrets.approvals" },
   { id: "deploy.deployments", pluginId: "apps.deploy.deployments" },
   { id: "deploy.servers", pluginId: "apps.deploy.servers" },

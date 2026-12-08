@@ -1,5 +1,6 @@
 /**
- * `./equin deploy converge|ship|restart|maintain|check-edge` — the verbs over a deployment.
+ * `./equin deploy converge|ship|restart|maintain|update|check-edge` — the verbs over a deployment.
+ * (`update` asks main to deploy through a deploy request; it spawns nothing itself.)
  *
  * **converge** makes a host serve a composition: run user, dir layout, the
  * `env` EnvironmentFile, Caddy, the systemd unit, the firewall.
@@ -139,6 +140,47 @@ export default defineCliCommand({
         },
       ],
       run: () => import("./maintain"),
+    }),
+    defineCliCommand<
+      [string],
+      {
+        server?: string;
+        commit?: string;
+        request?: string;
+        maxWait: string;
+      }
+    >({
+      name: "update",
+      description:
+        "Ask main to deploy main's code to a site and wait until it is live — for an agent checking its pushed fix on the real site. Files a deploy request (no Touch ID: it can only ship a commit main holds); requests arriving during a deploy share the next one. Exit 0 live, 1 failed, 70 still deploying. Takes ~10–20 min: run it in the background.",
+      arguments: [
+        {
+          name: "<composition>",
+          description: "The deployed composition (e.g. website)",
+        },
+      ],
+      options: [
+        {
+          flags: "--server <server>",
+          description:
+            "Registered deploy server (id or name), when the composition is deployed on more than one",
+        },
+        {
+          flags: "--commit <sha>",
+          description:
+            "A commit on main that must be live (default: main's tip)",
+        },
+        {
+          flags: "--request <id>",
+          description: "Keep waiting on a request filed earlier (dreq-…)",
+        },
+        {
+          flags: "--max-wait <minutes>",
+          description: "How long to wait before exiting 70",
+          defaultValue: "40",
+        },
+      ],
+      run: () => import("./update"),
     }),
     defineCliCommand<[string], { uncached?: string[]; mx?: string }>({
       name: "check-edge",

@@ -97,6 +97,11 @@ converged and running an install no row describes any more.
 
 ## The UI launches the CLI; it does not reimplement it
 
+Two launchers start a run: the run endpoint (the Deploy app's buttons) and
+`apps/deploy/deploy-requests`' drainer, which calls `startDeployRun` with
+`update` for agents' `./equin deploy update` and the daily auto-update
+window. Both go through the same claim, lock, gates and health gate.
+
 `POST /api/deploy/deployments/:id/run` spawns exactly
 `./equin deploy converge|ship|restart|maintain <composition> --server <serverId>` and streams
 its output into the durable **`deploy`** log channel — the split `release`
@@ -452,10 +457,10 @@ default, a left rail revealing each (`useRevealSection`).
     - `sitesIndexPane.Actions`
     - `sitePane.Actions`
     - `deploy-deployment-detail.actions`
-  - Slot contributors: 29 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 30 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `SiteTabs.View` ×7
+    - `DeploymentDetail.Section` ×4
     - `SiteOverview.Card` ×4
-    - `DeploymentDetail.Section` ×3
     - `SiteBanner` ×3
     - `SiteCheck` ×3
     - `DeploymentItemActions` ×2
@@ -596,6 +601,7 @@ default, a left rail revealing each (`useRevealSection`).
     - `latestDeployRun`
     - `onDeployRunChanged`
     - `publishWrittenRuns`
+    - `startDeployRun`
   - Register:
     - `defineJob('retention.deploy_runs')`
     - `defineSupervisedJob('deploy.run')`
@@ -718,10 +724,11 @@ default, a left rail revealing each (`useRevealSection`).
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
-  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×21
+  - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×22
     - `framework` ×2
   - Extended by:
+    - `apps/deploy/deploy-requests` (table `deploy_deployments_ext_auto_update`)
     - `apps/deploy/box-link/link` (table `deploy_deployments_ext_box_link`)
     - `apps/deploy/site-messages/inbox` (table `deploy_deployments_ext_messages_seen`)
     - `apps/deploy/box-link/link` (table `deploy_deployments_ext_public_path`)

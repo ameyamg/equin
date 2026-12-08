@@ -129,7 +129,9 @@
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
   - Imported by: `framework/cli/deploy`
-  - Endpoint callers: `inbox`
+  - Endpoint callers:
+    - `deploy-requests`
+    - `inbox`
 - Deploy-secrets:
   - Deploy secrets: `UBUNTU_PRO_TOKEN` — Your Ubuntu Pro token (ubuntu.com/pro/dashboard): converge attaches the server to Ubuntu Pro and turns on Livepatch, so kernel security fixes apply without waiting for the weekly reboot.
 

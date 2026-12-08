@@ -60,6 +60,7 @@ padding on the track that a flex direction could reinterpret.
     - `ui/tokens/shape --spacing`
   - Imported by:
     - `apps/deploy/analytics/dashboard`
+    - `apps/deploy/deploy-requests`
     - `apps/events/sources`
     - `apps/prototypes/canvas`
     - `apps/sonata/recording`

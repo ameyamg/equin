@@ -203,6 +203,7 @@ every private key to recover it is gone).
     - `apps/deploy/box-link/link`
     - `apps/deploy/box-link/link-key`
     - `apps/deploy/box-os`
+    - `apps/deploy/deploy-requests`
     - `apps/deploy/deployments`
     - `apps/deploy/deployments/runs-arm`
     - `apps/deploy/fixtures`

@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-deploy-deploy-requests",
+  "description": "Deploy requests: an agent (./equin deploy update <composition>) or a deployment's daily auto-update window asks main to have a site run at least a commit already on main; one drainer per deployment folds every waiting request into a single update run (converge → build → ship) and stamps each request live, failed or needs-approval from that run.",
+  "private": true,
+  "version": "0.0.1"
+}

@@ -216,6 +216,7 @@ remote health gate.
   - Imported by:
     - `apps/deploy/box-link/link`
     - `apps/deploy/deploy-history/investigate-failure`
+    - `apps/deploy/deploy-requests`
     - `apps/deploy/remote-deploy/site-live`
 - Sub-plugins:
   - **`site-live`** — remote-deploy in the health report's deployed-site row: the deploy in progress as a glance, shown with the row collapsed whatever the link says (the update's legs — done, running, upcoming — over a…

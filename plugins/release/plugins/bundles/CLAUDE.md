@@ -154,6 +154,7 @@ process can import it.
     - `releaseRunIdKind`
 - Cross-plugin:
   - Imported by:
+    - `apps/deploy/deploy-requests`
     - `apps/deploy/deployments`
     - `apps/deploy/fixtures`
     - `apps/deploy/remote-deploy`

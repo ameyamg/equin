@@ -278,8 +278,8 @@ Never hand-edit the generated SQL to interleave the DML: the push-time hand-edit
     - `defineExtensionShape`
     - `EXTENSION_TIMESTAMPS`
 - Cross-plugin:
-  - Imported by: 52 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×20
+  - Imported by: 53 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×21
     - `tasks` ×15
     - `conversations` ×14
     - `page` ×3

@@ -38,6 +38,11 @@ import {
  *   deploy needs from main (the approved secret env converge delivers): a
  *   POST that writes nothing, its handler refusing every browser. The deploy
  *   it serves was started by the user (the Deploy app, `./equin deploy`).
+ * - `"deploy-request"` — an agent asking main to have a deployed site run a
+ *   commit `main` already holds (`apps/deploy/deploy-requests`,
+ *   `./equin deploy update`): the body names neither code, host nor verb, so
+ *   it can only ship what the user's main already is, through the same
+ *   `update`, deploy gates and health gate the Deploy app's button runs.
  * - `"privileged-window"` — central asking main whether a window the user
  *   approved with a passkey (`auth/privileged-access`) admits one write, which
  *   it records: refused unless that window is open, so it grants nothing the
@@ -54,6 +59,7 @@ export type AgentWrite =
   | "agent-channel"
   | "build-control"
   | "deploy-delivery"
+  | "deploy-request"
   | "privileged-window";
 
 /** Methods that cannot write — never gated, and never declare `agentWrite`. */

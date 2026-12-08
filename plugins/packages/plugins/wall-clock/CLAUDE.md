@@ -99,6 +99,7 @@ not state: the same arguments give the same answer with or without it.
 - Cross-plugin:
   - Imported by:
     - `apps/chord/progress`
+    - `apps/deploy/deploy-requests`
     - `apps/events/sources/coworkmeet`
     - `apps/events/sources/dmda`
     - `apps/mail/sorting`

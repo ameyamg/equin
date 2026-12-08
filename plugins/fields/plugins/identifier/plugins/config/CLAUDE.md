@@ -18,6 +18,7 @@
   - Exports (values): `identifierField`
 - Cross-plugin:
   - Imported by:
+    - `apps/deploy/deploy-requests`
     - `apps/deploy/deployments`
     - `infra/jobs`
     - `reports`

@@ -167,6 +167,7 @@ Take the **highest rung** that can express the constraint, even if it churns cal
 | Prototype vs real app | `plugins/apps/plugins/prototypes/plugins/compare/e2e/compare-diff.ts` ([`compare`](plugins/apps/plugins/prototypes/plugins/compare/CLAUDE.md)) |
 | Memory leaks | `plugins/framework/plugins/tooling/plugins/e2e-harness/e2e/leak-test.ts` |
 | Resume a failed script | `browser_attach`, rerun with `--attach <ticket>` |
+| Put your pushed fix on equin.ai | `./equin deploy update website` after `./equin push`, in the background (~10–20 min) ([`deploy-requests`](plugins/apps/plugins/deploy/plugins/deploy-requests/CLAUDE.md)) |
 
 Run scripts with `./equin run <path>`. Never pass your own worktree URL by hand: a script finds this checkout's build itself. `--url` is only for a deploy you didn't build.
 

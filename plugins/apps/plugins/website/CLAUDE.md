@@ -4,6 +4,11 @@ The public equin site: a homepage that makes one claim — a personal OS that
 evolves on request — shows it, maps the project in three layers, and offers a
 way to write.
 
+**Seeing a fix live:** after `./equin push`, run `./equin deploy update website`
+(in the background, ~10–20 min) — it asks main to deploy main's tip to
+equin.ai and prints the URL once it is live
+([`deploy-requests`](../deploy/plugins/deploy-requests/CLAUDE.md)).
+
 It is not a product page — there is nothing to download and nothing to install.
 One developer's open-source proof of concept, so the homepage's job is to state
 the claim, show what it looks like, and then get out of the way:

@@ -1,4 +1,4 @@
-// @hash 79abaa5ad559
+// @hash 44d59c1c4050
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -42,6 +42,10 @@
     "apps.deploy.deploy-secrets.approvals:secrets",
     "apps.deploy.composition:composition",
     "apps.deploy.deployments:install",
+    // When the site deploys on its own (the daily window) and who asked for a
+    // deploy (agents, the window): after how it is installed, before Danger.
+    "apps.deploy.deploy-requests:auto-update",
+    "apps.deploy.deploy-requests:deploy-requests",
     "apps.deploy.deployments:danger"
   ]
 }

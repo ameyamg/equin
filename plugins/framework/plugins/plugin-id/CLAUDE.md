@@ -44,9 +44,9 @@
     - `UNDOCUMENTED_RUNTIME_FOLDERS`
     - `VERIFYING_FOLDERS`
 - Cross-plugin:
-  - Imported by: 107 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 108 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `plugin-meta` ×21
-    - `apps` ×19
+    - `apps` ×20
     - `tasks` ×14
     - `framework` ×11
     - `conversations` ×7
