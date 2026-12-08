@@ -585,3 +585,63 @@ function endRun(
     atUs,
   );
 }
+
+describe("the command account (tier 1's sandbox)", () => {
+  const CMD_UID = "994";
+  const withCmd = (oldestFirst: string[]): string =>
+    answer(oldestFirst).replace(
+      `@@equin-inspect-uid ${UID}\n`,
+      `@@equin-inspect-uid ${UID} ${CMD_UID}\n`,
+    );
+  const endBy = (uid: string): string =>
+    entry(
+      {
+        INSPECT_PHASE: "end",
+        INSPECT_RUN: "b-1-1",
+        INSPECT_CONVERSATION: "c",
+        INSPECT_COMMAND_SHA256: "sha-ls",
+        INSPECT_EXIT: "0",
+        _UID: uid,
+      },
+      2_000_000,
+    );
+
+  test("an end the command account wrote is the command's own; its start must be the login account's", () => {
+    const ok = parseAuditJournal(
+      withCmd([
+        start("c", "ls", null, 1_000_000, { INSPECT_RUN: "b-1-1" }),
+        endBy(CMD_UID),
+      ]),
+    );
+    expect(ok.commands.map((c) => [c.outcome, c.writer])).toEqual([
+      ["ok", "inspect"],
+    ]);
+    const forged = parseAuditJournal(
+      withCmd([
+        start("c", "ls", null, 1_000_000, {
+          INSPECT_RUN: "b-1-1",
+          _UID: CMD_UID,
+        }),
+      ]),
+    );
+    expect(forged.commands[0]!.writer).toBe("other");
+  });
+
+  test("a box converged before it answers the login uid alone; a third uid is refused", () => {
+    const old = parseAuditJournal(
+      answer([
+        start("c", "ls", null, 1_000_000, { INSPECT_RUN: "b-1-1" }),
+        endBy(UID),
+      ]),
+    );
+    expect(old.commands[0]!.writer).toBe("inspect");
+    expect(() =>
+      parseAuditJournal(
+        answer([]).replace(
+          `@@equin-inspect-uid ${UID}\n`,
+          `@@equin-inspect-uid ${UID} 1 2\n`,
+        ),
+      ),
+    ).toThrow(AuditParseError);
+  });
+});

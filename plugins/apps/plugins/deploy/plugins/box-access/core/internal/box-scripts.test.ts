@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
   inspectAccessConvergeSh,
+  inspectRunScript,
   inspectRunSh,
+  inspectSandboxScript,
   inspectSelfTestSh,
   inspectShellScript,
   inspectSqlScript,
@@ -33,6 +35,8 @@ describe("the box scripts parse as bash", () => {
       inspectSqlScript({ installRoot: "/srv/equin", postgres }),
       `${"put() { :; }\nstaged() { :; }\n"}${inspectAccessConvergeSh({ publicKey: KEY, installRoot: "/srv/equin", postgres })}`,
       inspectSelfTestSh({ postgres }),
+      inspectSandboxScript(),
+      inspectRunScript(),
     ]) {
       expect(await bashSyntax(source)).toEqual({ code: 0, stderr: "" });
     }
@@ -259,5 +263,150 @@ describe("the run id (inspectRunSh)", () => {
     expect(sql.indexOf("INSPECT_SQL_B64=")).toBeLessThan(
       sql.indexOf('-c "$sql"'),
     );
+  });
+});
+
+describe("the command sandbox (inspect-sandbox, inspect-run)", () => {
+  test("inspect-shell journals the start, then execs into the sandbox (no command runs in the login session)", () => {
+    const shell = inspectShellScript();
+    expect(shell).toContain(
+      'exec sudo -n /usr/local/lib/equin/inspect-sandbox "$run" "$conv" "$b64"',
+    );
+    expect(shell.indexOf("INSPECT_COMMAND_B64=$b64")).toBeLessThan(
+      shell.indexOf("exec sudo -n"),
+    );
+    expect(shell).not.toContain('bash -c "$cmd"');
+    expect(shell).not.toContain("mktemp");
+  });
+
+  test("the unit sees the system read-only, its own /tmp, no /dev/shm, no user bus, in the account's slice", () => {
+    const sh = inspectSandboxScript();
+    for (const p of [
+      "-p 'ProtectSystem=strict'",
+      "-p 'PrivateTmp=yes'",
+      "-p 'ReadOnlyPaths=-/dev/shm -/dev/mqueue'",
+      "-p 'InaccessiblePaths=-/run/user'",
+      "-p 'RemoveIPC=yes'",
+      "-p 'LimitCORE=1'",
+      "--uid=equin-inspect-cmd --gid=equin-inspect-cmd",
+      '--unit="equin-inspect-run-$run"',
+      '--slice="user-$INSPECT_UID.slice"',
+      "/bin/bash --noprofile --norc /usr/local/lib/equin/inspect-run",
+    ])
+      expect(sh).toContain(p);
+    // Nothing that implies NoNewPrivileges: sudo … inspect-sql runs inside.
+    expect(sh).not.toMatch(
+      /NoNewPrivileges|PrivateDevices|SystemCallFilter|ProtectKernel|RestrictSUIDSGID/,
+    );
+  });
+
+  test("inspect-sandbox trusts no argument: the run is its caller's, from a login session only", () => {
+    const sh = inspectSandboxScript();
+    expect(sh).toContain(`[ "\${SUDO_UID-}" = "$INSPECT_UID" ]`);
+    expect(sh).toContain('[ "$(inspect_run_id "$pid")" != "$run" ]');
+    expect(sh).toContain(
+      "(session-[0-9]+\\.scope|equin-inspect-selftest-[0-9]+\\.service)$",
+    );
+  });
+
+  test("inspect-run runs the command under its bounds, then the end entry and the trailer", () => {
+    const sh = inspectRunScript();
+    expect(sh).toContain("equin-inspect-run-$run\\.service");
+    expect(sh).toContain(
+      'timeout --kill-after=5 "$TIMEOUT_SEC" bash -c "$cmd"',
+    );
+    expect(sh.indexOf('bash -c "$cmd"')).toBeLessThan(
+      sh.indexOf("INSPECT_EXIT=$rc"),
+    );
+    expect(sh).toContain("@@equin-inspect-exit ");
+  });
+
+  test("inspect-sql opens its lock for reading and takes the run from its sandbox unit first", () => {
+    const sql = inspectSqlScript({ installRoot: "/srv/equin", postgres });
+    expect(sql).toContain('exec 9<"$lock"');
+    expect(sql).not.toContain("exec 9>");
+    expect(sql).toContain(
+      'run="$(inspect_run_of_unit "$inspect_uid")" || run="$(inspect_run_above "$PPID" "$inspect_uid")"',
+    );
+  });
+
+  test("the run of a sandbox unit, read from the cgroup root names (never a user manager's or a session's)", async () => {
+    const { mkdtemp, mkdir, writeFile, rm } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const root = await mkdtemp(join(tmpdir(), "fake-cg-"));
+    try {
+      await mkdir(join(root, "self"));
+      const of = async (
+        cgroup: string,
+      ): Promise<{ out: string; code: number }> => {
+        await writeFile(join(root, "self/cgroup"), `0::${cgroup}\n`);
+        const p = Bun.spawn(
+          [
+            "bash",
+            "-c",
+            `PROC=${root}\n${inspectRunSh()}\ninspect_run_of_unit 995`,
+          ],
+          { stdout: "pipe", stderr: "pipe" },
+        );
+        const [out, code] = await Promise.all([
+          new Response(p.stdout).text(),
+          p.exited,
+        ]);
+        return { out, code };
+      };
+      expect(
+        await of(
+          "/user.slice/user-995.slice/equin-inspect-run-ab-cd-10-4242.service",
+        ),
+      ).toEqual({ out: "ab-cd-10-4242", code: 0 });
+      expect(
+        (
+          await of(
+            "/user.slice/user-995.slice/user@995.service/app.slice/equin-inspect-run-ab-10-1.service",
+          )
+        ).code,
+      ).toBe(1);
+      expect(
+        (await of("/user.slice/user-995.slice/session-3.scope")).code,
+      ).toBe(1);
+      expect(
+        (
+          await of(
+            "/user.slice/user-996.slice/equin-inspect-run-ab-10-1.service",
+          )
+        ).code,
+      ).toBe(1);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("converge installs the sandbox, its command account and sudoers lines, and the lock; the self-test probes it", () => {
+    const sh = inspectAccessConvergeSh({
+      publicKey: KEY,
+      installRoot: "/srv/equin",
+      postgres,
+    });
+    expect(sh).toContain("NOPASSWD: /usr/local/lib/equin/inspect-sandbox *");
+    expect(sh).toContain('SANDBOX_SUDOERS="/etc/sudoers.d/equin-inspect"');
+    expect(sh).toContain("INSPECT_CMD_USER='equin-inspect-cmd'");
+    expect(sh).toContain(
+      '"$INSPECT_CMD_USER ALL=($RUN_USER) NOPASSWD: /usr/local/lib/equin/inspect-sql $C"',
+    );
+    expect(sh).toContain('"user:$INSPECT_CMD_USER:--x" "$DATA_DIR"');
+    expect(sh).not.toContain("user@");
+    expect(sh).toContain(
+      'runuser -u "$RUN_USER" -- touch "$DATA_DIR/inspect-sql.lock"',
+    );
+    const self = inspectSelfTestSh({ postgres });
+    expect(self).toContain("echo private-tmp-writable");
+    // The self-test's own command-account probes run sandboxed too, and a
+    // probe cut short is never a pass.
+    expect(self).toContain(`sandbox=(-p 'ProtectSystem=strict'`);
+    expect(self).toContain("grep -qx probe-done");
+    expect(self).toContain("for r in /proc/[0-9]*/root;");
+    expect(self).toContain('-name "$sandbox_mark"');
+    expect(self).toContain("could write $leak from a command's sandbox");
   });
 });

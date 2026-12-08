@@ -184,8 +184,7 @@ from `inspectAccessConvergeSh` / `inspectSelfTestSh` (core):
   - **Its home is root's** (755, every file in it root-owned), so it can
     neither rename `~/.ssh` to swap in a key without the forced command nor
     plant a `~/.bashrc`. Ubuntu's bash sources `~/.bashrc` for an sshd
-    command, so a planted one could shadow `logger` in the audit. Its scratch
-    space is `/tmp`.
+    command, so a planted one could shadow `logger` in the audit.
 - **No cron or at jobs.** The account is listed in `/etc/cron.deny` and
   `/etc/at.deny`, and converge fails if an `allow` file lists it. A cron job
   runs in `cron.service`, outside the account's slice, so it would escape the
@@ -203,11 +202,52 @@ from `inspectAccessConvergeSh` / `inspectSelfTestSh` (core):
   - It writes a journald entry (`SYSLOG_IDENTIFIER=equin-inspect`) with the
     run, the conversation, the command's sha256 and its base64. If that write
     fails, it refuses to run the command.
-  - It runs the command with `bash -c` under a 120 s timeout, a 16 MB stdout
-    cap, and `ulimit -f` 64 MB.
-  - It writes an end entry (exit code, duration, bytes).
-  - It ends stderr with `@@equin-inspect-exit <code>`. The session exits 0,
-    so a command's own non-zero exit keeps its stdout.
+  - It then execs into `sudo -n inspect-sandbox <run> <conversation> <b64>`
+    (below): no command runs in the login session.
+- **Every command runs in its own sandbox** (`inspect-sandbox`, root, the
+  account's one sudoers line to root, `/etc/sudoers.d/equin-inspect`). It
+  starts the system unit `equin-inspect-run-<run>.service` in the account's
+  slice, as **`equin-inspect-cmd`** (never the login account), with
+  `INSPECT_SANDBOX_PROPERTIES`:
+  `ProtectSystem=strict` (every path read-only but `/dev`, `/proc`, `/sys`:
+  `/run/lock`, `/var/crash`, `/run/user/<uid>`, the home and any other
+  world-writable dir), `PrivateTmp=yes` (its own `/tmp` and `/var/tmp`, the
+  only scratch, removed when the unit stops), `/dev/shm` and `/dev/mqueue`
+  read-only, `/run/user` inaccessible, `RemoveIPC=yes`, `LimitCORE=1` (no
+  apport report left in `/var/crash`), `RuntimeMaxSec=180`. None of
+  them implies `NoNewPrivileges`, so `sudo … inspect-sql` works inside.
+  - It trusts no argument: the run must be the process that called sudo
+    (`inspect-shell`, exec'd into it: same pid and start time), from a login
+    session of the account (`session-<n>.scope`, or converge's self-test
+    `equin-inspect-selftest-<n>.service`). A command inside a sandbox, or a process the user
+    manager started, cannot start one under another session's run.
+  - The unit runs `inspect-run`: the command with `bash -c` under a 120 s
+    timeout, a 16 MB stdout cap and `ulimit -f` 64 MB, its scratch in the
+    private `/tmp`; then the end entry (exit code, duration, bytes, the run
+    and scope the root helper set) and `@@equin-inspect-exit <code>` on
+    stderr. The session exits 0, so a command's own non-zero exit keeps its
+    stdout.
+  - When the command's main process exits, the unit stops and takes every
+    process left in it (a detached one too) and its `/tmp` with it.
+  - **Why a second account.** A process of the same uid outside the unit
+    exposes the host's root through `/proc/<pid>/root` (a cwd or fd taken
+    there outlives the process): the login session's `inspect-shell` and its
+    children, the account's user manager. `equin-inspect-cmd` never logs in
+    (no home, `nologin`), so every process of its uid is inside a sandbox
+    unit. It holds the read grants: `systemd-journal`, `adm`, the ACLs and the
+    `inspect-sql` sudoers line; it is in `cron.deny` / `at.deny` and the
+    polkit rule. The login account runs only fixed code: its sudoers line is
+    the one to `inspect-sandbox` (its groups and any ACL a box converged
+    before the sandbox gave it stay, unused). Converge's self-test probes as
+    the command account run in the same sandbox properties, so no process of
+    that uid is ever outside one.
+  - Limits: concurrent commands share the uid, so one can reach another's
+    private `/tmp` while both run (private to the account's commands, gone
+    when each ends); the kernel keyring (`keyctl @u`, a few KB of quota) is
+    the account's across commands until reboot (only seccomp would close it,
+    and that implies `NoNewPrivileges`, which breaks sudo). On a box with
+    several sites, each site's `inspect-sql` line and ACLs move to the
+    command account at that site's own next converge.
 - **The account's slice** (`user-<uid>.slice.d/50-equin-inspect.conf`):
   `IPAddressDeny=any`, CPU 50 %, 512 MB, 64 tasks.
   - With no IP, the account cannot reach the gateway's loopback port, where an
@@ -216,7 +256,7 @@ from `inspectAccessConvergeSh` / `inspectSelfTestSh` (core):
   - Unix sockets (journald, Postgres through `inspect-sql`) still work.
 - **A polkit rule** refuses the account every action. `systemctl restart` and
   the like need no password prompt to fail.
-- **ACLs**, each set by the path's owner (`runuser -u caddy|svc-<c>`), never
+- **ACLs** (for `equin-inspect-cmd`), each set by the path's owner (`runuser -u caddy|svc-<c>`), never
   by root, which could follow a symlink the owner planted. They give it read
   on the edge access log's dir, with a default ACL so
   rolls inherit it. The site block writes the log `mode 0640`, because a 0600
@@ -226,7 +266,7 @@ from `inspectAccessConvergeSh` / `inspectSelfTestSh` (core):
   unit's default umask) is readable by path. That is app state, never a
   secret: credentials are systemd's, and the secrets store is 0600.
 - **The database:** one sudoers line,
-  `equin-inspect ALL=(svc-<c>) NOPASSWD: /usr/local/lib/equin/inspect-sql <c>`,
+  `equin-inspect-cmd ALL=(svc-<c>) NOPASSWD: /usr/local/lib/equin/inspect-sql <c>`,
   checked by `visudo` before it lands. `inspect-sql`, run as the run user:
   - **It records the query.** It takes at most 64 KB of SQL (bigger is
     refused, measured on the bytes read, so every query is recorded whole) and journals it before
@@ -246,6 +286,9 @@ from `inspectAccessConvergeSh` / `inspectSelfTestSh` (core):
     session, whose own command shows the relay.
   - It finds psql in the running release's extraction and the socket in the
     unit's private `/tmp` (`/proc/<MainPID>/root/tmp/sgs-*`).
+  - Its run is the sandbox unit it runs in (the unit's name, which only root
+    gives). Outside one (the self-test's direct probes) it walks up to an
+    `inspect-shell`, which now execs into sudo, so it records `none`.
   - It re-asserts the role `equin_inspect` whenever its attributes, its
     settings (role-wide or `IN DATABASE`) or the database's `TEMP` grant
     differ from the expected ones. The role may `ALTER` its own settings, and
@@ -265,7 +308,9 @@ from `inspectAccessConvergeSh` / `inspectSelfTestSh` (core):
   meta-command starts with `\`, so any backslash is refused. `pg_hba` is
   untouched.
 - **One query at a time per site.** A `flock` on a file in the data dir,
-  which the account cannot write, serializes the calls. Before and after
+  which the account cannot write, serializes the calls. It is opened for
+  reading (the sandbox sees the data dir read-only); converge creates it as
+  the run user. Before and after
   each one, the superuser terminates every `equin_inspect` backend. Once psql
   is gone, any backend left is a leftover, whatever the SQL renamed itself to
   or however it raised its timeouts.
@@ -287,6 +332,14 @@ through `systemd-run`, so it behaves exactly like an SSH session.
   - credentials, the env file, loopback and the network, systemd;
   - sudo as root, or anything else as the run user;
   - writing its scripts, its home or its key;
+  - **the sandbox**: a probe run through `inspect-shell`, as an agent's
+    command is, writes a marker into its `/tmp` (the positive control), the
+    world-writable dirs by name, every dir it finds writable, and each of
+    those through every process's `/proc/<pid>/root`, and tries to start a
+    sandbox from inside one. Root then finds every copy of the marker on the
+    host: any outside another running command's private tmp fails the
+    converge (and is removed), as does the run's own private `/tmp` still
+    being there;
   - installing a cron job;
   - reaching loopback over IPv6. The IPv4 loopback check runs only when root
     can connect there first, so it is never a test that passes vacuously;
@@ -336,10 +389,9 @@ The box is the record:
 - sudo's line for every `inspect-sql`.
 
 The account can add entries with `logger`, but it can't remove any. So the
-record is complete, though it could contain fakes. A process the command detaches (`setsid`, `nohup`) outlives the 120 s limit
-and the session. It stays in the slice, so it keeps no network and the CPU,
-memory and task bounds, and its start is audited. Nothing records what it
-does afterwards, except its queries (`inspect-sql` journals them under run `none`). One limit: journald
+record is complete, though it could contain fakes. A process the command
+detaches (`setsid`, `nohup`) dies with its sandbox unit, when the command's
+main process exits (at most `RuntimeMaxSec` after the start). One limit: journald
 rate-limits per unit (a login's session scope included), and `logger` still
 exits 0 when an entry is dropped. A burst could therefore lose entries, and a
 command can cause one on purpose (logging past the burst limit from its own
@@ -401,16 +453,22 @@ lines still show the sessions.
     - `encodeWindowClose`
     - `encodeWindowRequest`
     - `INSPECT_ACCOUNT`
+    - `INSPECT_COMMAND_ACCOUNT`
     - `INSPECT_DB_ROLE`
     - `INSPECT_EXIT_TRAILER`
     - `INSPECT_JOURNAL_ID`
     - `INSPECT_KEY_NAMESPACE`
     - `INSPECT_LIMITS`
     - `INSPECT_PHASES`
+    - `INSPECT_RUN_PATH`
+    - `INSPECT_RUN_UNIT_PREFIX`
+    - `INSPECT_SANDBOX_PATH`
     - `INSPECT_SHELL_PATH`
     - `INSPECT_SQL_PATH`
     - `inspectAccessConvergeSh`
     - `inspectPolkitRule`
+    - `inspectRunScript`
+    - `inspectSandboxScript`
     - `inspectSelfTestSh`
     - `inspectShellScript`
     - `inspectSliceDropIn`

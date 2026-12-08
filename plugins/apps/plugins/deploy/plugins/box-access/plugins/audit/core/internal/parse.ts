@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   INSPECT_ACCOUNT,
+  INSPECT_COMMAND_ACCOUNT,
   INSPECT_JOURNAL_ID,
   INSPECT_SQL_PATH,
   SITE_ACCOUNT_PREFIX,
@@ -76,7 +77,11 @@ const AUDIT_FIELDS = [
   "_UID",
 ] as const;
 
-/** The first line of a read: the inspect account's uid, so entries another account wrote can be told apart. */
+/**
+ * The first line of a read: the inspect account's uid, then the command
+ * account's (absent on a box converged before it), so entries another account
+ * wrote can be told apart.
+ */
 const UID_LINE = "@@equin-inspect-uid ";
 
 /** The second line: the uids of the box's run users, the only writers of a query entry (`inspect-sql` and `site-sql` run as one). */
@@ -86,14 +91,14 @@ const RUN_UIDS_LINE = "@@equin-inspect-run-uids ";
 const SITE_UIDS_LINE = "@@equin-site-uids ";
 
 /**
- * The command the box runs to read its audit back: the inspect account's uid
- * (it runs as that account), the run users' uids, the site accounts' uids,
+ * The command the box runs to read its audit back: the inspect accounts' uids,
+ * the run users' uids, the site accounts' uids,
  * then the newest {@link AUDIT_ENTRY_LIMIT} entries of `equin-inspect` and
  * `equin-window` together, newest first, one JSON object per line.
  * Without `--all`, journalctl writes a field over 4096 bytes as `null`, which
  * keeps a read bounded (1000 entries of at most a few KB each).
  */
-export const AUDIT_JOURNAL_COMMAND = `printf '${UID_LINE}%s\\n' "$(id -u)"; printf '${RUN_UIDS_LINE}%s\\n' "$(getent passwd | awk -F: 'index($1, "${RUN_USER_PREFIX}") == 1 { printf "%s ", $3 }')"; printf '${SITE_UIDS_LINE}%s\\n' "$(getent passwd | awk -F: 'index($1, "${SITE_ACCOUNT_PREFIX}") == 1 { printf "%s:%s ", substr($1, ${SITE_ACCOUNT_PREFIX.length + 1}), $3 }')"; journalctl -t ${INSPECT_JOURNAL_ID} -t ${WINDOW_JOURNAL_ID} -o json --no-pager -r -n ${AUDIT_ENTRY_LIMIT} --output-fields=${AUDIT_FIELDS.join(",")}`;
+export const AUDIT_JOURNAL_COMMAND = `printf '${UID_LINE}%s\\n' "$(id -u ${INSPECT_ACCOUNT}) $(id -u ${INSPECT_COMMAND_ACCOUNT} 2>/dev/null)"; printf '${RUN_UIDS_LINE}%s\\n' "$(getent passwd | awk -F: 'index($1, "${RUN_USER_PREFIX}") == 1 { printf "%s ", $3 }')"; printf '${SITE_UIDS_LINE}%s\\n' "$(getent passwd | awk -F: 'index($1, "${SITE_ACCOUNT_PREFIX}") == 1 { printf "%s:%s ", substr($1, ${SITE_ACCOUNT_PREFIX.length + 1}), $3 }')"; journalctl -t ${INSPECT_JOURNAL_ID} -t ${WINDOW_JOURNAL_ID} -o json --no-pager -r -n ${AUDIT_ENTRY_LIMIT} --output-fields=${AUDIT_FIELDS.join(",")}`;
 
 /**
  * A journal field as journalctl's JSON writes it: a string; an array of byte
@@ -242,8 +247,9 @@ function windowPhase(event: string | null): string | null {
  * entry never blanks the list. Throws {@link AuditParseError} when the
  * answer is not this read's at all.
  *
- * Who wrote each entry is journald's `_UID`: tier 1's start and end the
- * inspect account; a window's command and refusal root (`window-gate`), its
+ * Who wrote each entry is journald's `_UID`: tier 1's start the inspect
+ * account, its end the command account (or, before the sandbox, the inspect
+ * account); a window's command and refusal root (`window-gate`), its
  * end root (tier 3) or the site's tier-2 account; a query a site's run user.
  * Anything else is flagged (`writer: "other"`), never dropped.
  */
@@ -254,12 +260,18 @@ export function parseAuditJournal(stdout: string): {
   oldestAtMs: number | null;
 } {
   const lines = stdout.split("\n");
-  const inspectUid = headerLine(
+  const [inspectUid = "", commandUid = null, ...extra] = headerLine(
     lines.shift(),
     UID_LINE,
     `${INSPECT_ACCOUNT}'s uid`,
-  );
-  if (!/^\d+$/.test(inspectUid)) {
+  )
+    .split(" ")
+    .filter((u) => u !== "");
+  if (
+    !/^\d+$/.test(inspectUid) ||
+    (commandUid !== null && !/^\d+$/.test(commandUid)) ||
+    extra.length > 0
+  ) {
     throw new AuditParseError(
       `the box answered an odd ${INSPECT_ACCOUNT} uid: ${inspectUid.slice(0, 200)}`,
     );
@@ -366,7 +378,13 @@ export function parseAuditJournal(stdout: string): {
     const byExpectedWriter = (of?: Open): boolean => {
       if (uid === null) return false;
       if (phase === "sql") return runUids.has(uid);
-      if (source === "inspect") return uid === inspectUid;
+      // A start is the login account's (inspect-shell); an end the command
+      // account's (inspect-run, in the sandbox), or the login account's on a
+      // box converged before the sandbox.
+      if (source === "inspect")
+        return phase === "end"
+          ? uid === inspectUid || uid === commandUid
+          : uid === inspectUid;
       if (phase === "end" && of?.command.tier === "2") {
         return of.site !== null && siteUids.get(of.site) === uid;
       }

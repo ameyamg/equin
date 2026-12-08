@@ -118,7 +118,9 @@ you approve or deny.
 
 **Definition.** A read is any command that changes nothing the site, Caddy, the
 firewall, systemd or the database depend on, and reveals no credential. Scratch writes
-in the account's own home and in `/tmp` are allowed, with bounds.
+go to the command's own private `/tmp` and `/var/tmp`, with bounds; every other path is
+read-only to it (2026-12-08: each command runs in its own sandbox unit, see
+box-access's CLAUDE.md — a command had written `/dev/shm`).
 
 The account is the enforcement. Being honest is not required: the kernel and Postgres
 refuse everything else.

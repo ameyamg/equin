@@ -2692,16 +2692,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `encodeWindowClose`
               - `encodeWindowRequest`
               - `INSPECT_ACCOUNT`
+              - `INSPECT_COMMAND_ACCOUNT`
               - `INSPECT_DB_ROLE`
               - `INSPECT_EXIT_TRAILER`
               - `INSPECT_JOURNAL_ID`
               - `INSPECT_KEY_NAMESPACE`
               - `INSPECT_LIMITS`
               - `INSPECT_PHASES`
+              - `INSPECT_RUN_PATH`
+              - `INSPECT_RUN_UNIT_PREFIX`
+              - `INSPECT_SANDBOX_PATH`
               - `INSPECT_SHELL_PATH`
               - `INSPECT_SQL_PATH`
               - `inspectAccessConvergeSh`
               - `inspectPolkitRule`
+              - `inspectRunScript`
+              - `inspectSandboxScript`
               - `inspectSelfTestSh`
               - `inspectShellScript`
               - `inspectSliceDropIn`
@@ -2769,6 +2775,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Core:
                 - Uses:
                   - `apps/deploy/box-access.INSPECT_ACCOUNT`
+                  - `apps/deploy/box-access.INSPECT_COMMAND_ACCOUNT`
                   - `apps/deploy/box-access.INSPECT_JOURNAL_ID`
                   - `apps/deploy/box-access.INSPECT_SQL_PATH`
                   - `apps/deploy/box-access.SITE_ACCOUNT_PREFIX`

@@ -41,6 +41,7 @@
 - Core:
   - Uses:
     - `apps/deploy/box-access.INSPECT_ACCOUNT`
+    - `apps/deploy/box-access.INSPECT_COMMAND_ACCOUNT`
     - `apps/deploy/box-access.INSPECT_JOURNAL_ID`
     - `apps/deploy/box-access.INSPECT_SQL_PATH`
     - `apps/deploy/box-access.SITE_ACCOUNT_PREFIX`

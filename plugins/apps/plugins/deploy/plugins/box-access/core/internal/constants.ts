@@ -9,6 +9,15 @@ import { defineSecretNamespace } from "@plugins/infra/plugins/secrets/core";
 /** The box account the inspect key logs in as. Never root, never the run user. */
 export const INSPECT_ACCOUNT = "equin-inspect";
 
+/**
+ * The account every tier-1 command runs as, inside its sandbox unit: never
+ * the one that logs in. A process of the same uid outside the sandbox (the
+ * login session's own, the account's user manager) would expose the host's
+ * root through `/proc/<pid>/root`; this account never logs in, so it has
+ * none. A system account with no home and no shell.
+ */
+export const INSPECT_COMMAND_ACCOUNT = "equin-inspect-cmd";
+
 /** The read-only Postgres role `inspect-sql` connects as. */
 export const INSPECT_DB_ROLE = "equin_inspect";
 
@@ -23,6 +32,28 @@ export const INSPECT_SHELL_PATH = `${BOX_ACCESS_LIB_DIR}/inspect-shell`;
  * (sudoers): SQL on stdin, run through psql as {@link INSPECT_DB_ROLE}.
  */
 export const INSPECT_SQL_PATH = `${BOX_ACCESS_LIB_DIR}/inspect-sql`;
+
+/**
+ * The one command the inspect account may run as root (sudoers):
+ * `inspect-sandbox <run> <conversation> <b64 command>`, which starts the
+ * command's sandbox unit ({@link INSPECT_RUN_UNIT_PREFIX}). `inspect-shell`
+ * execs into it once the command's start entry is journaled.
+ */
+export const INSPECT_SANDBOX_PATH = `${BOX_ACCESS_LIB_DIR}/inspect-sandbox`;
+
+/**
+ * What the sandbox unit runs, as the inspect account: the command under its
+ * bounds, then its end entry and the exit trailer.
+ */
+export const INSPECT_RUN_PATH = `${BOX_ACCESS_LIB_DIR}/inspect-run`;
+
+/**
+ * Each command's sandbox: the transient system unit
+ * `equin-inspect-run-<run>.service` in the account's slice. Only root names
+ * one (the account may not start a system unit), so its cgroup is how
+ * `inspect-sql` knows the run it belongs to.
+ */
+export const INSPECT_RUN_UNIT_PREFIX = "equin-inspect-run-";
 
 /** journald `SYSLOG_IDENTIFIER` of every audit entry `inspect-shell` writes. */
 export const INSPECT_JOURNAL_ID = "equin-inspect";
@@ -43,12 +74,17 @@ export const INSPECT_LIMITS = Object.freeze({
   maxStdoutBytes: 16 * 1024 * 1024,
   /** stderr past this is cut. */
   maxStderrBytes: 1024 * 1024,
-  /** `ulimit -f`: the largest file a command may write (scratch in /tmp). */
+  /** `ulimit -f`: the largest file a command may write (scratch in its private /tmp). */
   maxFileBytes: 64 * 1024 * 1024,
   /** The account's slice: CPU share of one core, memory, processes. */
   cpuQuotaPct: 50,
   memoryMaxMb: 512,
   tasksMax: 64,
+  /**
+   * The sandbox unit's own `RuntimeMaxSec`: past the command's timeout and
+   * its end entry, systemd stops the unit, whatever is left in it.
+   */
+  runtimeMaxSec: 180,
   /** psql wall clock inside `inspect-sql`, under the session's own timeout. */
   sqlTimeoutSec: 100,
   /** Role-level `statement_timeout`. */
