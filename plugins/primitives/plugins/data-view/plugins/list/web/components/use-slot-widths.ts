@@ -7,6 +7,7 @@ import {
   type RefCallback,
 } from "react";
 import { useResizeObserverSet } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
+import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { fitAlignedColumns } from "@plugins/primitives/plugins/data-table/core";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { defineScriptVarFamily } from "@plugins/primitives/plugins/css/plugins/script-var/web";
@@ -54,6 +55,11 @@ interface SlotState {
   /** The field set the root's variables currently describe. */
   key: string;
   root: HTMLElement | null;
+  /** What the queued flush owes: the slots whose variable is stale, and
+   *  whether the fit is (with the line that resized last, if one did). */
+  owed: { vars: Set<number>; refit: boolean; cell: HTMLElement | undefined };
+  /** The last queued flush's cancel. */
+  flush: (() => void) | null;
 }
 
 /**
@@ -97,6 +103,8 @@ export function useSlotWidths(
     cells: new Set(),
     key: resetKey,
     root: null,
+    owed: { vars: new Set(), refit: false, cell: undefined },
+    flush: null,
   });
   // Which slots gave way, for the field set they were fitted under.
   const [dropped, setDropped] = useState<{ key: string; ids: string }>({
@@ -116,6 +124,7 @@ export function useSlotWidths(
   const refit = useCallback(
     (cell: HTMLElement | undefined) => {
       const s = state.current;
+      if (cell !== undefined && !cell.isConnected) cell = undefined;
       cell ??= [...s.cells].find((c) => c.isConnected);
       if (cell === undefined) return;
       const budget = trailingBudget(cell);
@@ -153,13 +162,50 @@ export function useSlotWidths(
     [fitRef],
   );
 
+  // ONE flush per list per after-layout pass: the fit's budget read (one
+  // row's line — the room is the same on every row) and then every write. The
+  // measures below only read and record what they owe. A measure that wrote
+  // its slot's variable (a restyle of the whole list, `reach: "subtree"`) and
+  // re-read the budget itself made the next row's read force style and layout
+  // again: one forced layout per row — ~1 s of `trailingBudget` on a page of
+  // four grouped lists.
+  const schedule = useCallback(() => {
+    const s = state.current;
+    // Re-queued, never kept: a flush the phase dropped unrun (its loop error
+    // empties the queue) must not hold every later one back.
+    s.flush?.();
+    s.flush = afterLayout(
+      () => {
+        const { vars, refit: owesFit, cell } = s.owed;
+        s.owed = { vars: new Set(), refit: false, cell: undefined };
+        // The budget is read from the line's box, never the cell's: the
+        // variables written below do not move it.
+        if (owesFit) refit(cell);
+        if (vars.size === 0) return undefined;
+        return () => {
+          for (const i of vars) write(i);
+        };
+      },
+      () => s.root,
+    );
+  }, [refit, write]);
+
+  useLayoutEffect(
+    () => () => {
+      const s = state.current;
+      s.flush?.();
+      s.flush = null;
+    },
+    [],
+  );
+
   const observe = useResizeObserverSet((targets) => {
     const s = state.current;
-    let grew = false;
     for (const el of targets) {
       const cell = s.cellOf.get(el);
       if (cell !== undefined) {
-        refit(cell);
+        s.owed.refit = true;
+        s.owed.cell = cell;
         continue;
       }
       const slot = s.slotOf.get(el);
@@ -169,12 +215,12 @@ export function useSlotWidths(
       if (width <= (s.max.get(id) ?? 0)) continue;
       s.max.set(id, width);
       if (slot.key === s.key) {
-        write(slot.index);
-        grew = true;
+        s.owed.vars.add(slot.index);
+        // A wider slot leaves the title less room.
+        s.owed.refit = true;
       }
     }
-    // A wider slot leaves the title less room.
-    if (grew) refit(undefined);
+    if (s.owed.refit || s.owed.vars.size > 0) schedule();
   });
 
   // The field set changed: the root's variables describe the new one.
@@ -191,8 +237,9 @@ export function useSlotWidths(
   // How the fields give way changed (another view shape, another priority).
   const fitKey = `${fit.stacked}\u0000${fit.dropOrders.join(",")}`;
   useLayoutEffect(() => {
-    refit(undefined);
-  }, [fitKey, resetKey, refit]);
+    state.current.owed.refit = true;
+    schedule();
+  }, [fitKey, resetKey, schedule]);
 
   const rootRef = useCallback<RefCallback<HTMLElement>>(
     (el) => {

@@ -163,6 +163,7 @@ and `dom/layout-host` (`useHostFlowAxis`).
     - `primitives/css/motion`
     - `primitives/css/ui-kit`
     - `primitives/data-view`
+    - `primitives/data-view/list`
     - `primitives/dom/auto-scroll`
     - `primitives/dom/auto-scroll/resize-anchor`
     - `primitives/dom/element-size`

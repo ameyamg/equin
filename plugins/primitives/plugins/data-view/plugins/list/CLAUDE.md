@@ -119,6 +119,11 @@ CLAUDE.md, "Placement"):
   order (`dropOrderOf` → data-table's `fitAlignedColumns`, `stacked` for a
   two-line row's column) until the title keeps 6rem. A dropped field's width
   stays measured, so it comes back once the row is wide enough again.
+  The measures (one per slot and per row's line) only READ and record what
+  they owe; one flush per list per after-layout pass reads the budget once
+  and then writes the variables (`afterLayout`'s write). A measure that wrote
+  its variable — a restyle of the whole list — before the next row's read
+  forced one style recalc per row (~1 s on four grouped lists).
 - **quiet terms, elided common values** — the body is wrapped in data-view's
   `FieldPresentationProvider` over the subtitle + trailing fields: chip-typed
   values draw `● label`, and a value ≥ 60% of the rows hold is left out (a
@@ -396,7 +401,7 @@ conditional hook.
 - Description: List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
 - Web:
   - Contributes: `DataViewSlots.View` "List" → `ListView`
-  - Uses: 113 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 114 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×57
     - `primitives/rank-reorder` ×9
     - `primitives/multi-select` ×7
@@ -422,6 +427,7 @@ conditional hook.
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
+    - `primitives/dom/after-layout.afterLayout`
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/element-size.useResizeObserverSet`
     - `primitives/dom/scroll-reveal.revealElement`
