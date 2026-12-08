@@ -103,6 +103,36 @@ Before (2026-11-26), keeping was opt-in by name, and each forgotten scroller
 was found by the dev loss detector after it lost the reader's place (7
 scrollers, 13 losses in two days).
 
+## A scroller that scrolls vertically takes the focus on a click
+
+A `Scroll` of `axis="y"` or `"both"` renders `tabIndex={-1}` (and `outline-none`):
+focusable by a click, not by Tab. The browser scrolls by keyboard (PageDown,
+the arrows, Space, Home, End) from the box that holds the focus upward, never
+down into a scroller inside it; and a click on plain content focuses the
+nearest focusable ancestor. Every pane body and every raised surface is a
+focusable box (a Ctrl+A scope), so a scroller that could not take the focus
+itself was dead to the keyboard after a click on its content: Sonata's
+library, a `Column`'s body inside a `fill` pane, on the old pane body and on
+the part alike (2026-12-08). A scroller that cannot scroll further hands the
+key to the scroller around it. Checked on a build by surface-parts'
+`e2e/keyboard-scroll.ts`.
+
+- **A caller that states `tabIndex` decides**: a list that is a Tab stop
+  (`tabIndex={0}`, with its own focus ring), or `tabIndex={undefined}` for a
+  scroller that must not take the focus (the pasted block inside the prompt
+  editor: the focus stays in the editor).
+- **Not covered**: `axis="x"` (a table, a wide line: it keeps the browser's
+  own Tab stop, and the focus stays with the host around it, a page's block
+  or an editor), and a scroller written without `Scroll`. The arrows do not
+  scroll those after a click under a focusable box, as before.
+- **What it costs**: Chrome makes a scroller with no focusable child a Tab
+  stop; `tabIndex={-1}` takes that away from a `y` or `both` one holding only text
+  (a code block with a max height).
+- This compensates for the scopes holding the focus (select-scope;
+  task-1796741653-dpltl0). With
+  scopes that need no focus, a click on plain content would leave no focused
+  box and the browser would scroll the box under the click, whatever wrote it.
+
 ## Props
 
 - **`axis`** — `"y"` (default) | `"x"` | `"both"`.

@@ -158,15 +158,57 @@ await withBrowser(async (h) => {
       const sel = getSelection();
       const scroller = document.querySelector("[data-kbd-probe]");
       if (sel === null || sel.rangeCount === 0 || scroller === null)
-        return "none";
+        return { where: "none" as const, focus: "none" as const, chars: 0 };
       const node = sel.getRangeAt(0).commonAncestorContainer;
       const active = document.activeElement;
-      return `${scroller === node ? "the body" : scroller.contains(node) ? "inside the body" : "OUTSIDE the body"}, ${sel.toString().length} chars; focus ${active === scroller ? "on the scroller" : scroller.contains(active) ? "inside the scroller" : "AROUND the scroller"}`;
+      // The Ctrl+A scope of a pane on the part is the part's scroller. A
+      // scroller the content brings (a Column's body in a `fill` pane)
+      // stands inside it, with what the content pins around it (a footer):
+      // selecting the part's body is then right, and said as such.
+      const part = scroller.closest(".part-scroll");
+      return {
+        where:
+          scroller === node
+            ? ("body" as const)
+            : scroller.contains(node)
+              ? ("inside" as const)
+              : part !== null && part !== scroller && part.contains(node)
+                ? ("pane-body" as const)
+                : ("outside" as const),
+        focus:
+          active === scroller
+            ? ("on" as const)
+            : scroller.contains(active)
+              ? ("inside" as const)
+              : ("around" as const),
+        chars: sel.toString().length,
+      };
     });
-    if (selection.includes("OUTSIDE")) ok = false;
+    // Nothing selected, a selection past the pane's body, or the focus left
+    // on a box around the scroller (which the keyboard cannot scroll): failed.
+    if (
+      selection.where === "none" ||
+      selection.where === "outside" ||
+      selection.focus === "around"
+    )
+      ok = false;
+    const WHERE = {
+      none: "nothing selected",
+      body: "the body",
+      inside: "inside the body",
+      "pane-body": "the pane's body (around the probed scroller)",
+      outside: "OUTSIDE the body",
+    };
+    const FOCUS = {
+      none: "no focus read",
+      on: "on the scroller",
+      inside: "inside the scroller",
+      around: "AROUND the scroller",
+    };
+    const selectionText = `${WHERE[selection.where]}, ${selection.chars} chars; focus ${FOCUS[selection.focus]}`;
     if (!ok) failed.push(path);
     console.log(
-      `${ok ? "ok    " : "FAILED"} ${path} [layout ${probe.layout ?? "none"}]: ${steps.join(", ")}; Ctrl+A: ${selection}`,
+      `${ok ? "ok    " : "FAILED"} ${path} [layout ${probe.layout ?? "none"}]: ${steps.join(", ")}; Ctrl+A: ${selectionText}`,
     );
   }
 });

@@ -218,11 +218,30 @@ export function Scroll({
   // Stable across renders: a new callback ref would detach and re-attach the
   // scroller on every render.
   const scrollRef = useMemo(() => bothRefs(kept, ref), [kept, ref]);
+  // Focusable by a click, not by Tab: a click on plain content focuses the
+  // nearest focusable ancestor, and the keyboard (PageDown, the arrows,
+  // Space, Home, End) scrolls from the box that holds the focus UPWARD, never
+  // down into a scroller inside it.
+  // Compensates for: every pane body and raised surface is a focusable box
+  // (a Ctrl+A scope, select-scope's `tabIndex={-1}`), so a vertical scroller
+  // inside one that could not take the focus itself was dead to the keyboard
+  // after a click (Sonata's library: a Column's body in a `fill` pane). Goes
+  // once the scopes no longer need the focus (task-1796741653-dpltl0).
+  // Not a sideways-only scroller (a table, a wide line of code): it keeps
+  // the browser's own Tab stop and leaves the focus where its host (a page's
+  // block, an editor) holds it. A caller that states `tabIndex`, even
+  // `undefined`, decides for itself (and draws or hides its own outline).
+  const clickFocus = axis !== "x" && !("tabIndex" in rest);
   const scroller = (
     <As
       ref={scrollRef}
+      // A scroller that scrolls vertically takes the focus on a click (see
+      // `clickFocus`).
+      // Written before `rest`: a caller's own `tabIndex` wins.
+      tabIndex={clickFocus ? -1 : undefined}
       className={cn(
         scrollClasses({ axis, fill, hideScrollbar, isolate, bleed }),
+        clickFocus ? "outline-none" : null,
         bleeds ? null : className,
       )}
       // A vertical scroller is where a wide grid table may scroll sideways
