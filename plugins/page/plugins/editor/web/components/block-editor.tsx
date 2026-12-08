@@ -1068,8 +1068,8 @@ function SelectionLayer({
   // nothing else (`internal/surface-width.ts` — never an inherited CSS
   // variable on the surface: writing one restyles the whole page). No row
   // re-renders for a pane resize, only the wide blocks. The observer is
-  // RAF-debounced, so a wide block reflowing the surface's HEIGHT in response
-  // is not a ResizeObserver loop.
+  // debounced to the next frame, so a wide block reflowing the surface's
+  // HEIGHT in response is not a ResizeObserver loop.
   const [surfaceWidth] = useState(createSurfaceWidth);
   useResizeObserver(containerRef, () => {
     const surface = containerRef.current;

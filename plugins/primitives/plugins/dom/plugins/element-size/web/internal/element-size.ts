@@ -12,6 +12,7 @@ import {
   runAsAfterLayout,
   watchMutations,
   type AfterLayoutRead,
+  type AfterLayoutSubject,
 } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import {
   useEventCallback,
@@ -64,8 +65,12 @@ function resolveTargets(target: ResizeTarget): Element[] {
  *   forced style recalc on React's commit path. The `target` getter is resolved
  *   there too, so it may read layout (`offsetParent`). Under jsdom the phase
  *   runs at once: the synchronous measure a test asserts after render,
- * - then on every observed resize, **RAF-debounced** by default (coalesces
- *   bursts and sidesteps the "ResizeObserver loop completed" warning),
+ * - then on every observed resize, **debounced to the next frame** by default
+ *   (coalesces bursts and sidesteps the "ResizeObserver loop completed"
+ *   warning) — in that frame's after-layout phase, never in its animation
+ *   callbacks, which run before its style/layout: a read there paid the whole
+ *   recalc the previous commit left dirty (50–133 ms in the frames after an
+ *   app switch, report-1796597581-e8nnxm) — see {@link nextFrameRead},
  * - and when the observed set itself changes: an element detached, inserted
  *   or removed at an observed target's level is re-resolved through `target`
  *   in the after-layout phase, and `onResize` runs if the set moved (a box
@@ -105,16 +110,12 @@ export function useResizeObserver(
   const latestTarget = useLatestRef(target);
 
   useLayoutEffect(() => {
-    let rafId: number | null = null;
     const runNow = () => handler()?.();
+    const subject = () => [...observed.keys()];
+    const debounced = debounce ? nextFrameRead(handler, subject) : null;
     const schedule = beforePaint
       ? () => commitInPhase(runNow)
-      : debounce
-        ? () => {
-            if (rafId !== null) cancelAnimationFrame(rafId);
-            rafId = requestAnimationFrame(runNow);
-          }
-        : runNow;
+      : (debounced?.schedule ?? runNow);
 
     // The observed set, kept equal to what `target` resolves to as the DOM
     // around it changes (`retarget`).
@@ -194,13 +195,54 @@ export function useResizeObserver(
       for (const stop of watchedParents.values()) stop();
       for (const release of observed.values()) release();
       observer.disconnect();
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      debounced?.cancel();
     };
     // `handler` and `latestTarget` are stable; `target` is resolved at effect
     // time and again whenever the DOM around its elements changes.
     // Re-subscribe only on `debounce`/`deps`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handler, latestTarget, debounce, beforePaint, ...deps]);
+}
+
+/**
+ * A read that runs in the NEXT frame's after-layout phase, however many times
+ * it is scheduled before then: the debounce of {@link useResizeObserver} and
+ * {@link useResizeObserverSet}. An animation-frame callback carries it to the
+ * next frame, and queues it there with {@link afterLayout} — never runs it
+ * there: animation callbacks come before the frame's style and layout, so a
+ * read in one forces the recalc of everything the last commit dirtied (an app
+ * switch's: 50–133 ms per frame on Sonata → Desktop). After layout the same
+ * read is free, and the React updates it makes commit before that frame
+ * paints.
+ */
+function nextFrameRead(
+  read: AfterLayoutRead,
+  about: AfterLayoutSubject,
+): { schedule: () => void; cancel: () => void } {
+  // Set before the frame is requested and cleared by its callback, so a
+  // callback run at once (a test's synchronous stub) leaves it cleared.
+  let scheduled = false;
+  let frame = 0;
+  let cancelRead: (() => void) | null = null;
+  return {
+    schedule: () => {
+      if (scheduled) return;
+      scheduled = true;
+      frame = requestAnimationFrame(() => {
+        scheduled = false;
+        // One read per frame: a read still queued here never ran (its phase
+        // threw on a loop and dropped it), and this one replaces it.
+        cancelRead?.();
+        cancelRead = afterLayout(read, about);
+      });
+    },
+    cancel: () => {
+      if (scheduled) cancelAnimationFrame(frame);
+      scheduled = false;
+      cancelRead?.();
+      cancelRead = null;
+    },
+  };
 }
 
 /**
@@ -343,7 +385,8 @@ function sameProjection(a: unknown, b: unknown): boolean {
  * `el` and returns its own release (a React 19 ref-callback cleanup): spread it
  * as `ref={(el) => observe(el)}`. `onResize(targets)` runs once for each newly
  * observed element in the after-layout phase (the {@link useResizeObserver}
- * first-measure rule), then with every element whose size changed, RAF-batched. The observer
+ * first-measure rule), then with every element whose size changed, batched
+ * into the next frame's after-layout phase (its debounce). The observer
  * is created on first use and disconnected on unmount; `onResize` is
  * stabilised, so it always sees the latest closure.
  */
@@ -354,16 +397,17 @@ export function useResizeObserverSet(
   const ref = useRef<{
     observer: ResizeObserver | null;
     pending: Set<Element>;
-    rafId: number | null;
-  }>({ observer: null, pending: new Set(), rafId: null });
+    /** The elements the running batch measures, for a loop error to name. */
+    measuring: readonly Element[];
+    batch: ReturnType<typeof nextFrameRead> | null;
+  }>({ observer: null, pending: new Set(), measuring: [], batch: null });
 
   useLayoutEffect(() => {
     const state = ref.current;
     return () => {
       state.observer?.disconnect();
       state.observer = null;
-      if (state.rafId !== null) cancelAnimationFrame(state.rafId);
-      state.rafId = null;
+      state.batch?.cancel();
       state.pending.clear();
     };
   }, []);
@@ -371,15 +415,19 @@ export function useResizeObserverSet(
   return useCallback(
     (el: Element) => {
       const state = ref.current;
-      const resized = (targets: readonly Element[]): void => {
-        for (const target of targets) state.pending.add(target);
-        if (state.rafId !== null) return;
-        state.rafId = requestAnimationFrame(() => {
-          state.rafId = null;
+      state.batch ??= nextFrameRead(
+        () => {
           const connected = [...state.pending].filter((t) => t.isConnected);
           state.pending.clear();
+          state.measuring = connected;
           if (connected.length > 0) handler(connected);
-        });
+        },
+        () => [...state.measuring, ...state.pending],
+      );
+      const batch = state.batch;
+      const resized = (targets: readonly Element[]): void => {
+        for (const target of targets) state.pending.add(target);
+        batch.schedule();
       };
       state.observer ??= new ResizeObserver((entries) =>
         resized(entries.map((entry) => entry.target)),

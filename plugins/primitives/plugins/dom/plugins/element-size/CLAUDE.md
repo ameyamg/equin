@@ -27,8 +27,12 @@ idiom, hand-rolled inconsistently across the repo before this primitive.
 - `useResizeObserver(target, onResize, { debounce?, deps?, beforePaint? })` → `void`
   The substrate. `target` is a `RefObject`, an array of refs, or a getter
   (`() => Element | Element[] | null`). Runs `onResize` once on mount (and
-  when `deps` change) after layout, before paint, then on every resize — RAF-debounced unless
-  `debounce: false`. `onResize` is stabilised internally, so the observer never
+  when `deps` change) after layout, before paint, then on every resize —
+  debounced to the next frame unless `debounce: false`. The debounced read
+  runs in that frame's after-layout phase, never in its animation callbacks:
+  those come before the frame's style and layout, so a read there forced the
+  recalc of whatever the last commit dirtied (50–133 ms per frame after an app
+  switch, report-1796597581-e8nnxm). `onResize` is stabilised internally, so the observer never
   re-subscribes on closure churn; use `deps` to force a re-measure.
   The observed set follows the DOM, not only `deps`: an observed element
   detached, or the child list of an observed element's parent changed (a box
@@ -39,15 +43,16 @@ idiom, hand-rolled inconsistently across the repo before this primitive.
   `beforePaint: true` is for a size that decides layout (the data table's
   column fit): each resize runs `onResize` in the observer callback and
   commits its updates there (after-layout's `commitInPhase`), so no frame
-  paints the old layout at the new size — the RAF + scheduled render of the
-  default path paints one or two. The layout it changes may be anywhere (see
+  paints the old layout at the new size — the default path answers a frame
+  later, so that frame paints one. The layout it changes may be anywhere (see
   below).
 
 - `useResizeObserverSet(onResize)` → `observe(el) => release`
   One observer over a CHANGING set of elements (the rows a windowed list mounts
   and unmounts): `observe` is stable, returns the element's release (use it as a
   React 19 ref-callback cleanup), measures the new element after layout, then
-  hands `onResize` every element whose size changed, RAF-batched. The list
+  hands `onResize` every element whose size changed, batched into the next
+  frame's after-layout phase (the same debounce). The list
   view's aligned trailing slots are the consumer.
 
 ## The initial measure runs after layout, before paint
@@ -144,11 +149,12 @@ different need, extend the primitive rather than allowlisting a copy.
 
 ## Plugin reference
 
-- Description: Element-size ResizeObserver idiom as a primitive: useElementSize(select) reactively measures an element's layout size, projected by select onto what the caller reads and committed only when that projection changes (callback ref; the observer's own border-box size, so a transform never freezes a wrong value; its first delivery shares the after-layout root's broadcast, so the commit it makes may change layout at any depth), useResizeObserver(target, onResize, {debounce, deps}) is the substrate (its observed set re-resolved through target whenever an observed element is detached or its parent's child list changes, so a getter naming DOM the caller does not own never keeps watching a replaced box), and useResizeObserverSet(onResize) observes a changing set of elements (windowed rows) through one observer — initial measure after layout and before paint (dom/after-layout: no forced recalc on the commit path), RAF-debounced resize callbacks, every observation started through after-layout's observeInPhase and every commit made through its commitInPhase (an observation is never held back into a 'ResizeObserver loop', and what a commit inside a delivery resizes above it is answered in the same phase), auto cleanup. The single sanctioned home for the hand-rolled ResizeObserver-for-size idiom. layoutWidthPx(el) / layoutHeightPx(el) / clientWidthPx(el) / inlineInsetPx(el) read a box's layout width, height, padding-box width (less a scrollbar) and horizontal padding+border, fractional and untransformed — the widths a measure reads; its lint rule no-rounded-width-in-measure refuses offsetWidth / clientWidth in a useResizeObserver / useResizeObserverSet callback or an afterLayout read (each rounds its box on its own, so a fit decision summing them can flip every pass).
+- Description: Element-size ResizeObserver idiom as a primitive: useElementSize(select) reactively measures an element's layout size, projected by select onto what the caller reads and committed only when that projection changes (callback ref; the observer's own border-box size, so a transform never freezes a wrong value; its first delivery shares the after-layout root's broadcast, so the commit it makes may change layout at any depth), useResizeObserver(target, onResize, {debounce, deps}) is the substrate (its observed set re-resolved through target whenever an observed element is detached or its parent's child list changes, so a getter naming DOM the caller does not own never keeps watching a replaced box), and useResizeObserverSet(onResize) observes a changing set of elements (windowed rows) through one observer — initial measure after layout and before paint (dom/after-layout: no forced recalc on the commit path), resize callbacks debounced into the next frame's after-layout phase (never its animation callbacks, which run before its style/layout), every observation started through after-layout's observeInPhase and every commit made through its commitInPhase (an observation is never held back into a 'ResizeObserver loop', and what a commit inside a delivery resizes above it is answered in the same phase), auto cleanup. The single sanctioned home for the hand-rolled ResizeObserver-for-size idiom. layoutWidthPx(el) / layoutHeightPx(el) / clientWidthPx(el) / inlineInsetPx(el) read a box's layout width, height, padding-box width (less a scrollbar) and horizontal padding+border, fractional and untransformed — the widths a measure reads; its lint rule no-rounded-width-in-measure refuses offsetWidth / clientWidth in a useResizeObserver / useResizeObserverSet callback or an afterLayout read (each rounds its box on its own, so a fit decision summing them can flip every pass).
 - Web:
   - Uses:
     - `primitives/dom/after-layout.afterLayout`
     - `primitives/dom/after-layout.AfterLayoutRead`
+    - `primitives/dom/after-layout.AfterLayoutSubject`
     - `primitives/dom/after-layout.commitInPhase`
     - `primitives/dom/after-layout.observeInPhase`
     - `primitives/dom/after-layout.runAsAfterLayout`
