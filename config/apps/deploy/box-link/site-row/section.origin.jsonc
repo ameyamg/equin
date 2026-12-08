@@ -1,4 +1,4 @@
-// @hash 6986ca24671e
+// @hash e32d9bc737b2
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -8,7 +8,6 @@
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
     "apps.deploy.analytics.dashboard:visitors",
-    "apps.deploy.box-link.site-row:server",
-    "apps.deploy.remote-deploy.site-live:deploying"
+    "apps.deploy.box-link.site-row:server"
   ]
 }

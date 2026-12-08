@@ -3,7 +3,10 @@ import {
   behindMainSummary,
   type HealthStatus,
 } from "@plugins/shell/plugins/health-report/web";
-import type { LinkRefusal } from "@plugins/apps/plugins/deploy/plugins/box-link/core";
+import {
+  REFUSAL_FIXED_BY_DEPLOY,
+  type LinkRefusal,
+} from "@plugins/apps/plugins/deploy/plugins/box-link/core";
 import {
   PUBLIC_PATH_DOWN_MISSES,
   type PublicPathFailure,
@@ -72,8 +75,8 @@ const REFUSAL_FIX: Record<LinkRefusal, string> = {
  * |---|---|
  * | live, up to date | `ok` |
  * | live, behind main | `ok` (main moves on every push — the summary names the commits) |
- * | deploying | `info`, transitioning |
- * | restarting (a Restart site run, even while down) | `info`, transitioning |
+ * | deploying (any link state) | `info`, transitioning |
+ * | restarting (a Restart site run, any link state) | `info`, transitioning |
  * | reconnecting | `attention`, transitioning |
  * | public site failing, box up | `attention`, transitioning; `critical` from `PUBLIC_PATH_DOWN_MISSES` misses |
  * | deploy failed / outdated | `attention` |
@@ -82,19 +85,36 @@ const REFUSAL_FIX: Record<LinkRefusal, string> = {
  * A real box seen from a worktree (`main-only`) has no link state here: the
  * line says what the runs and the running commit do.
  */
+/**
+ * The run in flight on the site, or `null` — the one answer every part of the
+ * row reads to say "a deploy is running": the dot and summary
+ * (`siteStatus`), the progress (remote-deploy's glance), the next step
+ * (hidden while it runs). A run in flight wins over whatever the link says:
+ * while a deploy runs, its progress is the row's story.
+ */
+export function siteRunInFlight(
+  site: SiteHealth,
+): NonNullable<SiteHealth["run"]> | null {
+  return site.run?.status === "running" ? site.run : null;
+}
+
 export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
   const { run } = site;
   const linkState =
     site.link.kind === "linked" ? site.link.link.state : undefined;
   const since = site.link.kind === "linked" ? site.link.link.since : null;
 
-  // A restart in flight is what the user just asked for, and the reason the
-  // box does not answer: it reads as the restart, not as the outage.
-  if (run?.status === "running" && run.verb === "restart") {
+  // A run in flight is what the user just asked for, and the likely reason
+  // the box does not answer (a restart, a deploy that installs the link
+  // key): it reads as that run in progress — never as an error — whatever
+  // the link says. The row's glance draws its progress from the same
+  // `siteRunInFlight`, so the dot and the progress cannot disagree.
+  const inFlight = siteRunInFlight(site);
+  if (inFlight !== null) {
     return {
       state: "info",
       transitioning: true,
-      summary: `Restarting · since ${clockTime(run.startedAt, fmt)}`,
+      summary: `${inFlight.verb === "restart" ? "Restarting" : "Deploying"} · since ${clockTime(inFlight.startedAt, fmt)}`,
     };
   }
   // What the box itself says comes first: a site that is not answering is
@@ -131,13 +151,6 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
     case "live":
     case undefined:
       break;
-  }
-  if (run?.status === "running") {
-    return {
-      state: "info",
-      transitioning: true,
-      summary: `Deploying · since ${clockTime(run.startedAt, fmt)}`,
-    };
   }
   // The box answers (the link is live), but visitors may not reach it: the
   // public path, probed through Cloudflare once a minute.
@@ -278,6 +291,13 @@ export function siteAlert(
           rest: link.lastError ?? undefined,
         };
       case "refused":
+        // The deploy running now is this refusal's fix: the row shows its
+        // progress, not a call to deploy.
+        if (
+          siteRunInFlight(site) !== null &&
+          REFUSAL_FIXED_BY_DEPLOY[state.reason]
+        )
+          break;
         return {
           tone: "critical",
           lead: `Can't connect: ${REFUSAL_WORDS[state.reason]}`,

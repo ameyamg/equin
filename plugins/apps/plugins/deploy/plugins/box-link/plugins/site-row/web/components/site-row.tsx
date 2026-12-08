@@ -61,9 +61,10 @@ function renderPart(
 }
 
 /**
- * The row's glance — `SiteLive.Glance`, a line of its own under the summary:
- * what the site is doing at a glance ("7 visitors now"), the row collapsed or
- * not. Hidden while no part has anything to say, so it takes no gap.
+ * The row's glance — `SiteLive.Glance`, each part a line of its own under the
+ * summary: what the site is doing at a glance ("7 visitors now", a deploy's
+ * progress), the row collapsed or not. Hidden while no part has anything to
+ * say, so it takes no gap.
  */
 export function SiteGlanceView({
   site,
@@ -73,14 +74,14 @@ export function SiteGlanceView({
   exhibit?: SiteExhibitState;
 }) {
   return (
-    <Inline
-      gap="sm"
+    <Stack
+      gap="xs"
       className="[&:not(:has(>:not(:empty)))]:hidden [&>:empty]:hidden"
     >
       <SiteLive.Glance.Render>
         {(part) => renderPart(part, site, exhibit)}
       </SiteLive.Glance.Render>
-    </Inline>
+    </Stack>
   );
 }
 

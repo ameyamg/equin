@@ -3,7 +3,13 @@ import type { LinkState } from "@plugins/apps/plugins/deploy/plugins/box-link/co
 import type { SiteHealth } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link/core";
 
 type RunStatus = NonNullable<SiteHealth["run"]>["status"];
-import { siteAlert, siteFreshness, siteStatus, siteTitle } from "./status";
+import {
+  siteAlert,
+  siteFreshness,
+  siteRunInFlight,
+  siteStatus,
+  siteTitle,
+} from "./status";
 import {
   createDateFormatter,
   DEFAULT_DATE_FORMAT_PREFS,
@@ -89,7 +95,7 @@ describe("siteStatus", () => {
     expect(s).toMatchObject({ state: "info", transitioning: true });
   });
 
-  it("reads a restart in flight as restarting, even while down", () => {
+  it("reads a restart or update in flight as such, even while down", () => {
     const down = site({ kind: "down" }, { run: "running" });
     const restarting: SiteHealth = {
       ...down,
@@ -103,8 +109,9 @@ describe("siteStatus", () => {
       transitioning: true,
       summary: `Restarting · since ${fmt.time(T)}`,
     });
-    // An update in flight does not hide an outage.
-    expect(siteStatus(down, fmt).state).toBe("critical");
+    // An update in flight reads as deploying too (the box restarts as it
+    // ships); the outage is said once the run is over.
+    expect(siteStatus(down, fmt).state).toBe("info");
   });
 
   it("needs attention after a failed deploy, or a release too old", () => {
@@ -131,15 +138,44 @@ describe("siteStatus", () => {
     expect(s).toMatchObject({ state: "attention", transitioning: true });
   });
 
-  it("is critical while down, unreachable or refused — whatever the run did", () => {
+  it("is critical while down, unreachable or refused, with no run in flight", () => {
     for (const state of [
       { kind: "down" },
       { kind: "unreachable", sshKind: null },
       { kind: "refused", reason: "forwarding-refused" },
     ] satisfies LinkState[]) {
-      expect(siteStatus(site(state, { run: "running" }), fmt).state).toBe(
-        "critical",
-      );
+      for (const run of [null, "failed", "succeeded"] as const) {
+        expect(siteStatus(site(state, { run }), fmt).state).toBe("critical");
+      }
+    }
+  });
+
+  // drun-1796750962-i6lise: a Retry deploy on equin.ai read as a red
+  // "Can't connect" row the whole time it ran.
+  it("reads a deploy in flight as deploying — blue — whatever the link says", () => {
+    for (const state of [
+      { kind: "refused", reason: "auth" },
+      { kind: "refused", reason: "host-key-mismatch" },
+      { kind: "down" },
+      { kind: "unreachable", sshKind: null },
+      { kind: "outdated", reason: "route-missing" },
+      { kind: "connecting" },
+      {
+        kind: "reconnecting",
+        cause: "network",
+        graceUntil: T + 60_000,
+        then: "down",
+        sshKind: null,
+      },
+      LIVE,
+    ] satisfies LinkState[]) {
+      const s = site(state, { run: "running" });
+      expect(siteRunInFlight(s)).not.toBeNull();
+      expect(siteStatus(s, fmt)).toMatchObject({
+        state: "info",
+        transitioning: true,
+        summary: expect.stringMatching(/^Deploying · since /),
+      });
     }
   });
 
@@ -189,6 +225,24 @@ describe("siteAlert on a refused link", () => {
       lead: "Can't connect: the server does not let the link reach this site yet",
       rest: "deploy the site once (that permits its port for the link)",
     });
+  });
+
+  it("says nothing of a refusal the running deploy fixes, and keeps one it does not", () => {
+    expect(
+      siteAlert(
+        site({ kind: "refused", reason: "auth" }, { run: "running" }),
+        fmt,
+      ),
+    ).toBeNull();
+    expect(
+      siteAlert(
+        site(
+          { kind: "refused", reason: "host-key-mismatch" },
+          { run: "running" },
+        ),
+        fmt,
+      )?.tone,
+    ).toBe("critical");
   });
 });
 

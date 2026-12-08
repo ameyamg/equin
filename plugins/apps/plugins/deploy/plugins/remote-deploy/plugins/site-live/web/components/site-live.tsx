@@ -22,28 +22,32 @@ import {
 } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import { REFUSAL_FIXED_BY_DEPLOY } from "@plugins/apps/plugins/deploy/plugins/box-link/core";
 import type { SiteHealth } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link/core";
-import type {
-  SiteLiveExhibitProps,
-  SiteLiveProps,
+import {
+  siteRunInFlight,
+  type SiteLiveExhibitProps,
+  type SiteLiveProps,
 } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/site-row/web";
 import {
   DEPLOY_PHASE_TITLES as PHASES,
   deployLabelOf,
 } from "@plugins/apps/plugins/deploy/plugins/remote-deploy/core";
 
-// ─── The deploy in progress (SiteLive.Section) ───────────────────────────────
+// ─── The deploy in progress (SiteLive.Glance) ────────────────────────────────
 
 /**
- * The deploy in progress, in the health report's site row: the `update`'s
- * three legs (done · running · upcoming) over a bar of how far along it is.
- * Nothing while no deploy runs. Drawn from the row's own `site.run`, so the
- * exhibit draws it from its fixture as is.
+ * The deploy in progress, on the health report's site row — a glance, so it
+ * shows with the row collapsed: the `update`'s three legs (done · running ·
+ * upcoming) over a bar of how far along it is. Nothing while no deploy runs.
+ * Read from `siteRunInFlight`, the same answer the row's blue "Deploying"
+ * dot is drawn from — whatever the link says — so the two cannot disagree.
+ * Drawn from the row's own `site.run`, so the exhibit draws it from its
+ * fixture as is.
  */
-export function DeployingSection({ site }: SiteLiveProps): ReactNode {
-  const { run } = site;
+export function DeployingProgress({ site }: SiteLiveProps): ReactNode {
+  const run = siteRunInFlight(site);
   // Only an `update` has legs to draw; a converge, ship or restart is one step,
   // which the row's summary and action already say.
-  if (run?.status !== "running" || run.verb !== "update") return null;
+  if (run?.verb !== "update") return null;
   const current = PHASES.findIndex((p) => p.id === run.phase);
   return (
     <Stack gap="xs">
@@ -115,8 +119,8 @@ export function DeployingSection({ site }: SiteLiveProps): ReactNode {
  *   link is refused for a reason a deploy fixes (no link key yet, …), or the
  *   last run failed ("Retry deploy"); blocked — with the reason — while the
  *   connection to the box is lost or its host key needs fixing.
- * - Nothing while a deploy runs (the row shows it) or while the site is live
- *   and current.
+ * - Nothing while a deploy runs (the row's summary and glance show it) or
+ *   while the site is live and current.
  */
 type RowAction =
   | { kind: "hidden" }
@@ -125,8 +129,9 @@ type RowAction =
 
 function rowActionOf(site: SiteHealth): RowAction {
   const { run, release } = site;
-  if (run?.status === "running") {
-    return run.verb === "restart"
+  const inFlight = siteRunInFlight(site);
+  if (inFlight !== null) {
+    return inFlight.verb === "restart"
       ? { kind: "restart", running: true }
       : { kind: "hidden" };
   }

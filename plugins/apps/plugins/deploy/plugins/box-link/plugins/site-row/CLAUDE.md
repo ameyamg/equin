@@ -19,7 +19,7 @@ wording too, and the row's step (Deploy / Restart site) is a
 | ---------------------------- | -------------------------- | ----------------------------------------------------------------- |
 | live, up to date             | `ok`                       | Up to date · deployed 11h ago                                     |
 | behind main                  | `ok`                       | 142 commits behind main · deployed 11h ago                        |
-| deploying                    | `info`, transitioning      | Deploying · since 7:01 PM                                         |
+| deploying (any link state)   | `info`, transitioning      | Deploying · since 7:01 PM                                         |
 | reconnecting                 | `attention`, transitioning | Reconnecting…                                                     |
 | public site failing, box up  | `attention`, transitioning | Public site not answering…                                        |
 | public site down, box up     | `critical`                 | Public site down since …                                          |
@@ -28,8 +28,13 @@ wording too, and the row's step (Deploy / Restart site) is a
 | down / unreachable / refused | `critical`                 | Not answering since … / Unreachable since … / Can't connect · why |
 | connecting                   | `unknown` (pending)        | Checking…                                                         |
 
-The link's state wins over the run (a box that does not answer is not
-"deploying"). A real box seen from a **worktree** is `main-only` (only main
+A run in flight (`siteRunInFlight`) wins over the link's state: while a
+deploy or restart runs, the box not answering is most likely that run (a
+restart, a deploy installing the link key), and the row reads as it in
+progress — blue, never an error — its progress drawn as a glance from the
+same answer, so the dot and the progress cannot disagree. Otherwise the
+link's state wins over the last run (a box that does not answer is not
+"behind" or "failed"). A real box seen from a **worktree** is `main-only` (only main
 holds real links): no link state, so the line is worded from the runs and
 the running commit alone, nothing is dimmed, and the box's
 meters (Server) and Retry are absent. A host without the computer
@@ -64,17 +69,19 @@ part is `{ id, component, exhibit? }` with props `{ deploymentId, site }`
 (`site` the item's `SiteHealth`, so a part needs no second read of it), its
 order the slot's reorder config (`config/apps/deploy/box-link/site-row/`):
 
-- **`SiteLive.Glance`** — the end of the row's one line, drawn as the set's
-  `actions` (the row collapsed or not): "7 visitors now"
-  (`analytics/dashboard`), then the site's next step, Deploy / Restart site
+- **`SiteLive.Glance`** — lines under the row's summary, the row collapsed or
+  not: a deploy in progress (its legs over a bar,
+  `remote-deploy/site-live`), then "7 visitors now" (`analytics/dashboard`).
+- **`SiteLive.Step`** — the end of the title line, drawn as the set's
+  `actions`: the site's next step, Deploy / Restart site
   (`remote-deploy/site-live`). The same shape as the releases row's Release
   button (`upstream`): one line with the minimal state and the step, more on
   expand.
 - **`SiteLive.Section`** — the body's blocks, under the alert (`siteAlert`:
   the link's loss or the failed run's own message, in one sentence):
   Visitors (`analytics/dashboard`, with `SiteVisitors.Note` notes — "2 new
-  messages" from `site-messages/inbox`), Server (this plugin), the deploy in
-  progress (`remote-deploy/site-live`).
+  messages" from `site-messages/inbox`), Server (this plugin). A refusal the
+  running deploy fixes says nothing here while it runs.
 - **`SiteLive.Action`** — the footer: Investigate (`deploy-history/investigate-failure`), Retry now (this
   plugin), Open run (`deploy-history`), Open site (this plugin). Each decides
   for itself whether it applies to the site now (`null` otherwise); the
@@ -114,7 +121,7 @@ retries or opens anything.
 
 ## Plugin reference
 
-- Description: The health report's deployed-site rows: one row per deployment from deploy.site-health (titled by its hostname; ok while live (up to date or behind main — the summary names the commits), info and transitioning while deploying, attention while reconnecting, after a failed deploy or with a release too old for the link, critical while down, unreachable or refused), and its body — the alert (what is wrong, in one sentence) over blocks — drawn from four render slots the owning plugins contribute to — SiteLive.Glance (a line of its own under the summary, collapsed or not: its figure — visitors now), SiteLive.Step (the end of the title line: its next step — Deploy, Restart site), SiteLive.Section (body blocks) and SiteLive.Action (the footer's controls), each told the deployment and its health. Contributes its own Server block (CPU / memory / disk from the last heartbeat, uptime or last heard, dimmed when stale), Retry now and Open site.
+- Description: The health report's deployed-site rows: one row per deployment from deploy.site-health (titled by its hostname; ok while live (up to date or behind main — the summary names the commits), info and transitioning while a deploy or restart runs, whatever the link says, attention while reconnecting, after a failed deploy or with a release too old for the link, critical while down, unreachable or refused), and its body — the alert (what is wrong, in one sentence) over blocks — drawn from four render slots the owning plugins contribute to — SiteLive.Glance (lines of their own under the summary, collapsed or not: visitors now, a deploy's progress), SiteLive.Step (the end of the title line: its next step — Deploy, Restart site), SiteLive.Section (body blocks) and SiteLive.Action (the footer's controls), each told the deployment and its health. Contributes its own Server block (CPU / memory / disk from the last heartbeat, uptime or last heard, dimmed when stale), Retry now and Open site.
 - Web:
   - Slots:
     - `SiteLive.Glance`
@@ -123,10 +130,10 @@ retries or opens anything.
     - `SiteLive.Action`
   - Slot contributors:
     - `SiteLive.Glance` ← `apps.deploy.analytics.dashboard`
+    - `SiteLive.Glance` ← `apps.deploy.remote-deploy.site-live`
     - `SiteLive.Step` ← `apps.deploy.remote-deploy.site-live`
     - `SiteLive.Section` ← `apps.deploy.analytics.dashboard`
     - `SiteLive.Section` ← `apps.deploy.box-link.site-row`
-    - `SiteLive.Section` ← `apps.deploy.remote-deploy.site-live`
     - `SiteLive.Action` ← `apps.deploy.box-link.site-row`
     - `SiteLive.Action` ← `apps.deploy.deploy-history`
     - `SiteLive.Action` ← `apps.deploy.deploy-history.investigate-failure`
@@ -163,6 +170,7 @@ retries or opens anything.
     - `SiteLive`
     - `SiteLiveAside`
     - `SiteLiveBlock`
+    - `siteRunInFlight`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --destructive`

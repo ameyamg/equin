@@ -52,12 +52,12 @@ export interface SiteLivePart {
  * The deployed-site row's extension points (`box-link/site-row`), each a
  * render slot ordered by its reorder config — never a number on the part:
  *
- * - `Glance` — a line of its own under the row's summary, the row collapsed
- *   or not: what the site is doing at a glance ("7 visitors now").
+ * - `Glance` — lines of their own under the row's summary, the row collapsed
+ *   or not: what the site is doing at a glance ("7 visitors now", a deploy's
+ *   progress).
  * - `Step` — the end of the row's title line, the row collapsed or not: its
  *   next step (Deploy, Restart site) — as the releases row draws Release.
- * - `Section` — a block of the row's body (Visitors, Server, a deploy in
- *   progress), top to bottom.
+ * - `Section` — a block of the row's body (Visitors, Server), top to bottom.
  * - `Action` — a control of the row's footer (Deploy, Investigate, Retry now,
  *   Open site), left to right.
  */

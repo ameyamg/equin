@@ -3,8 +3,10 @@
 remote-deploy's part of the health report's deployed-site row
 ([`box-link/site-row`](../../../box-link/plugins/site-row/CLAUDE.md)):
 
-- `SiteLive.Section` **deploying** — while the site's latest run is a running
-  `update`, its three legs (done · running · upcoming, named by core's
+- `SiteLive.Glance` **deploying** — while the site's latest run is a running
+  `update` (site-row's `siteRunInFlight`, the same answer the row's blue
+  "Deploying" dot reads, whatever the link state), under the row's summary
+  with the row collapsed or not, its three legs (done · running · upcoming, named by core's
   `DEPLOY_PHASE_TITLES`) over a progress bar. Drawn from the row's own
   `site.run`, so its exhibit is the component itself. A single-step run (a
   converge, ship or restart) has no legs: nothing is drawn.
@@ -33,13 +35,16 @@ close that loop — this child sits beside it, importing both.
 
 ## Plugin reference
 
-- Description: remote-deploy in the health report's deployed-site row: the deploy in progress in its body (the update's legs — done, running, upcoming — over a progress bar) and the row's next step, on its own line (the row collapsed or not), when there is one — Restart site (the restart verb: the service restarted behind the ship's health gate, a recorded run; Restarting… while it runs) while the server answers but equin does not, else Deploy (main ahead, or a release too old for the link), labelled as the site page's button (deployLabelOf) and blocked, with the reason, while the connection to the box is lost or the server's own gate says so. Its own plugin because the row's health value (box-link/link) reads remote-deploy's running commit.
+- Description: remote-deploy in the health report's deployed-site row: the deploy in progress as a glance, shown with the row collapsed whatever the link says (the update's legs — done, running, upcoming — over a progress bar) and the row's next step, on its own line (the row collapsed or not), when there is one — Restart site (the restart verb: the service restarted behind the ship's health gate, a recorded run; Restarting… while it runs) while the server answers but equin does not, else Deploy (main ahead, or a release too old for the link), labelled as the site page's button (deployLabelOf) and blocked, with the reason, while the connection to the box is lost or the server's own gate says so. Its own plugin because the row's health value (box-link/link) reads remote-deploy's running commit.
 - Web:
   - Contributes:
-    - `SiteLive.Section` "deploying" → `DeployingSection`
+    - `SiteLive.Glance` "deploying" → `DeployingProgress`
     - `SiteLive.Step` "deploy" → `SiteDeployAction`
   - Uses:
     - `apps/deploy/box-link/site-row.SiteLive`
+    - `apps/deploy/box-link/site-row.SiteLiveExhibitProps`
+    - `apps/deploy/box-link/site-row.SiteLiveProps`
+    - `apps/deploy/box-link/site-row.siteRunInFlight`
     - `apps/deploy/deployments.useBlockedReason`
     - `infra/endpoints.useEndpointMutation`
     - `network/live.rowOrStale`

@@ -3026,7 +3026,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Exports (types): `LinkAccessVerdict`
                 - Exports (values): `verifyLinkAccess`
                 - Register: `defineFileWatcher('deploy.link-key.forward-socket')`
-            - **`site-row`** — The health report's deployed-site rows: one row per deployment from deploy.site-health (titled by its hostname; ok while live (up to date or behind main — the summary names the commits), info and transitioning while deploying, attention while reconnecting, after a failed deploy or with a release too old for the link, critical while down, unreachable or refused), and its body — the alert (what is wrong, in one sentence) over blocks — drawn from four render slots the owning plugins contribute to — SiteLive.Glance (a line of its own under the summary, collapsed or not: its figure — visitors now), SiteLive.Step (the end of the title line: its next step — Deploy, Restart site), SiteLive.Section (body blocks) and SiteLive.Action (the footer's controls), each told the deployment and its health. Contributes its own Server block (CPU / memory / disk from the last heartbeat, uptime or last heard, dimmed when stale), Retry now and Open site.
+            - **`site-row`** — The health report's deployed-site rows: one row per deployment from deploy.site-health (titled by its hostname; ok while live (up to date or behind main — the summary names the commits), info and transitioning while a deploy or restart runs, whatever the link says, attention while reconnecting, after a failed deploy or with a release too old for the link, critical while down, unreachable or refused), and its body — the alert (what is wrong, in one sentence) over blocks — drawn from four render slots the owning plugins contribute to — SiteLive.Glance (lines of their own under the summary, collapsed or not: visitors now, a deploy's progress), SiteLive.Step (the end of the title line: its next step — Deploy, Restart site), SiteLive.Section (body blocks) and SiteLive.Action (the footer's controls), each told the deployment and its health. Contributes its own Server block (CPU / memory / disk from the last heartbeat, uptime or last heard, dimmed when stale), Retry now and Open site.
               - Web:
                 - Slots:
                   - `SiteLive.Glance`
@@ -3035,10 +3035,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SiteLive.Action`
                 - Slot contributors:
                   - `SiteLive.Glance` ← `apps.deploy.analytics.dashboard`
+                  - `SiteLive.Glance` ← `apps.deploy.remote-deploy.site-live`
                   - `SiteLive.Step` ← `apps.deploy.remote-deploy.site-live`
                   - `SiteLive.Section` ← `apps.deploy.analytics.dashboard`
                   - `SiteLive.Section` ← `apps.deploy.box-link.site-row`
-                  - `SiteLive.Section` ← `apps.deploy.remote-deploy.site-live`
                   - `SiteLive.Action` ← `apps.deploy.box-link.site-row`
                   - `SiteLive.Action` ← `apps.deploy.deploy-history`
                   - `SiteLive.Action` ← `apps.deploy.deploy-history.investigate-failure`
@@ -3075,6 +3075,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SiteLive`
                   - `SiteLiveAside`
                   - `SiteLiveBlock`
+                  - `siteRunInFlight`
               - Cross-plugin:
                 - Uses tokens:
                   - `ui/tokens/color-palette --destructive`
@@ -4041,13 +4042,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/deploy-history/investigate-failure`
               - `apps/deploy/remote-deploy/site-live`
           - Plugins:
-            - **`site-live`** — remote-deploy in the health report's deployed-site row: the deploy in progress in its body (the update's legs — done, running, upcoming — over a progress bar) and the row's next step, on its own line (the row collapsed or not), when there is one — Restart site (the restart verb: the service restarted behind the ship's health gate, a recorded run; Restarting… while it runs) while the server answers but equin does not, else Deploy (main ahead, or a release too old for the link), labelled as the site page's button (deployLabelOf) and blocked, with the reason, while the connection to the box is lost or the server's own gate says so. Its own plugin because the row's health value (box-link/link) reads remote-deploy's running commit.
+            - **`site-live`** — remote-deploy in the health report's deployed-site row: the deploy in progress as a glance, shown with the row collapsed whatever the link says (the update's legs — done, running, upcoming — over a progress bar) and the row's next step, on its own line (the row collapsed or not), when there is one — Restart site (the restart verb: the service restarted behind the ship's health gate, a recorded run; Restarting… while it runs) while the server answers but equin does not, else Deploy (main ahead, or a release too old for the link), labelled as the site page's button (deployLabelOf) and blocked, with the reason, while the connection to the box is lost or the server's own gate says so. Its own plugin because the row's health value (box-link/link) reads remote-deploy's running commit.
               - Web:
                 - Contributes:
-                  - `SiteLive.Section` "deploying" → `DeployingSection`
+                  - `SiteLive.Glance` "deploying" → `DeployingProgress`
                   - `SiteLive.Step` "deploy" → `SiteDeployAction`
                 - Uses:
                   - `apps/deploy/box-link/site-row.SiteLive`
+                  - `apps/deploy/box-link/site-row.SiteLiveExhibitProps`
+                  - `apps/deploy/box-link/site-row.SiteLiveProps`
+                  - `apps/deploy/box-link/site-row.siteRunInFlight`
                   - `apps/deploy/deployments.useBlockedReason`
                   - `infra/endpoints.useEndpointMutation`
                   - `network/live.rowOrStale`

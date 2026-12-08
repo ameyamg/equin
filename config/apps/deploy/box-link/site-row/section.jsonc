@@ -1,4 +1,4 @@
-// @hash 6986ca24671e
+// @hash e32d9bc737b2
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -22,8 +22,6 @@
     // What the site is doing: its visitors.
     "apps.deploy.analytics.dashboard:visitors",
     // What its server is doing.
-    "apps.deploy.box-link.site-row:server",
-    // A deploy in progress, right above the footer's actions.
-    "apps.deploy.remote-deploy.site-live:deploying"
+    "apps.deploy.box-link.site-row:server"
   ]
 }
