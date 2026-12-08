@@ -75,6 +75,7 @@ function renderTable(
     hideField: () => {},
     sortHeader: { active: [], sortable: new Set<string>() },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     expanded: { src: true, lib: true },
     now: 0,

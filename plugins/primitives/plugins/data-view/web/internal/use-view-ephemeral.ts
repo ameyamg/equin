@@ -1,7 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { z } from "zod";
 import { defineStore } from "@plugins/primitives/plugins/dom/plugins/web-storage/web";
-import { useDraft } from "@plugins/primitives/plugins/kept-state/web";
+import {
+  defineKept,
+  useDraft,
+  useKept,
+} from "@plugins/primitives/plugins/kept-state/web";
 import type { ExpandChange } from "@plugins/primitives/plugins/tree/core";
 
 /**
@@ -14,8 +18,12 @@ import type { ExpandChange } from "@plugins/primitives/plugins/tree/core";
  *
  * State split (see CLAUDE.md):
  *   - active id           → view-core `${storageKey}:active-view`   (device-local)
- *   - expand + collapse   → `${storageKey}:view-state`              (device-local)
- *     (group-by sections AND, on a sections surface, the whole view)
+ *   - row expand map      → kept view state `data-view.expanded`, keyed by
+ *     `storageKey` in the place it renders in (reload ≡ remount; dropped when
+ *     the place closes, so an open row never comes back on a fresh visit)
+ *   - section collapse    → `${storageKey}:view-state`              (device-local)
+ *     (group-by sections AND, on a sections surface, the whole view: a
+ *     preference over the view's fixed group values, never a row's)
  *   - query               → `${storageKey}:view-query`              (per browser tab)
  *
  * **The search query is deliberately NOT device-local.** Durable narrowings are
@@ -33,7 +41,6 @@ const QUERY_SUFFIX = ":view-query";
 
 /** The durable half — device-local, survives a browser restart. */
 export interface LocalViewState {
-  expanded: Record<string, boolean>;
   /** Collapsed group-by section keys (absence = expanded). */
   collapsedSections: string[];
   /**
@@ -53,7 +60,6 @@ const NO_LOCAL_MAP: LocalMap = {};
 const NO_QUERY_MAP: QueryMap = {};
 
 const EMPTY_LOCAL: LocalViewState = {
-  expanded: {},
   collapsedSections: [],
   collapsed: false,
 };
@@ -65,7 +71,6 @@ const EMPTY_LOCAL: LocalViewState = {
 // ---------------------------------------------------------------------------
 
 const localViewStateSchema = z.object({
-  expanded: z.record(z.string(), z.boolean()).default({}),
   collapsedSections: z.array(z.string()).default([]),
   collapsed: z.boolean().default(false),
 });
@@ -94,6 +99,9 @@ const viewStates = defineStore({
   ttl: 90 * 24 * 60 * 60 * 1000,
   whenFull: "evict-oldest",
   schema: localMapSchema,
+  // The schema that also held each view's row expand map (now kept view
+  // state, `viewExpanded`): its collapse flags are read on, the map dropped.
+  migrate: { z4zqaajjfa: (old) => old },
   legacy: {
     match: (key) => key.endsWith(STATE_SUFFIX),
     adopt: adoptSuffixed(STATE_SUFFIX),
@@ -114,8 +122,25 @@ const viewQueries = defineStore({
   },
 });
 
+/**
+ * Each view instance's row expand map (tree nodes, row details, attached
+ * rows), keyed by view id: where the user was looking, so kept view state —
+ * a reload or a remount of the place gives it back, closing the place drops
+ * it.
+ */
+const viewExpanded = defineKept({
+  owner: "data-view.expanded",
+  tier: "view",
+  schema: z.record(z.string(), z.record(z.string(), z.boolean())),
+});
+
+const NO_EXPANDED: Record<string, Record<string, boolean>> = {};
+const NO_ROWS_EXPANDED: Record<string, boolean> = {};
+
 export interface EphemeralViewState {
-  /** Per-instance device-local render state (expanded / collapsedSections /
+  /** The instance's row expand map (kept view state of this place). */
+  expandedFor: (viewId: string) => Record<string, boolean>;
+  /** Per-instance device-local render state (collapsedSections /
    *  collapsed) — the STORED blob, so it keeps its identity until a write
    *  replaces the surface's map (this tab's own echo keeps it; a write from
    *  another tab re-reads every view's blob). The model's cached getters key
@@ -124,7 +149,7 @@ export interface EphemeralViewState {
   /** This browser tab's search query for the instance. */
   queryFor: (viewId: string) => string;
   setQuery: (viewId: string, query: string) => void;
-  /** Apply a whole expand/collapse batch in ONE localStorage write. */
+  /** Apply a whole expand/collapse batch in ONE write. */
   setExpanded: (viewId: string, changes: readonly ExpandChange[]) => void;
   /** Collapse/expand a group-by section (device-local; absence = expanded). */
   setSectionCollapsed: (
@@ -137,8 +162,9 @@ export interface EphemeralViewState {
 }
 
 /**
- * Slim Web-Storage ephemeral render state: expand/collapse in `localStorage`,
- * the search query in `sessionStorage`. Active-id lives in view-core; durable
+ * Slim Web-Storage ephemeral render state: the row expand map as kept view
+ * state, section collapse in `localStorage`, the search query in
+ * `sessionStorage`. Active-id lives in view-core; durable
  * sort/filter live on the config row.
  */
 export function useViewEphemeral(storageKey: string): EphemeralViewState {
@@ -154,6 +180,10 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
     { scope: storageKey },
   );
 
+  const [expandedMap, setExpandedMap] = useKept(viewExpanded, NO_EXPANDED, {
+    key: storageKey,
+  });
+
   const writeLocal = useCallback(
     (viewId: string, mutate: (prev: LocalViewState) => LocalViewState) => {
       setLocalMap((prev) => ({
@@ -167,6 +197,11 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
   const localFor = useCallback(
     (viewId: string): LocalViewState => localMap[viewId] ?? EMPTY_LOCAL,
     [localMap],
+  );
+  const expandedFor = useCallback(
+    (viewId: string): Record<string, boolean> =>
+      expandedMap[viewId] ?? NO_ROWS_EXPANDED,
+    [expandedMap],
   );
   const queryFor = useCallback(
     (viewId: string): string => queryMap[viewId] ?? "",
@@ -183,16 +218,16 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
   const setExpanded = useCallback(
     (viewId: string, changes: readonly ExpandChange[]) => {
       if (changes.length === 0) return;
-      // `writeLocal` JSON.stringifies the WHOLE per-surface map, so the batch
-      // must land in a single mutate: a per-row call would re-serialize a map
-      // growing to N keys N times — quadratic on expand-all over a large tree.
-      writeLocal(viewId, (prev) => {
-        const expanded = { ...prev.expanded };
+      // The entry is the WHOLE per-surface map, so the batch must land in a
+      // single write: a per-row call would copy a map growing to N keys N
+      // times — quadratic on expand-all over a large tree.
+      setExpandedMap((prev) => {
+        const expanded = { ...(prev[viewId] ?? NO_ROWS_EXPANDED) };
         for (const c of changes) expanded[c.id] = c.expanded;
-        return { ...prev, expanded };
+        return { ...prev, [viewId]: expanded };
       });
     },
-    [writeLocal],
+    [setExpandedMap],
   );
 
   const setSectionCollapsed = useCallback(
@@ -216,6 +251,7 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
 
   return useMemo(
     () => ({
+      expandedFor,
       localFor,
       queryFor,
       setQuery,
@@ -224,6 +260,7 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
       setViewCollapsed,
     }),
     [
+      expandedFor,
       localFor,
       queryFor,
       setQuery,

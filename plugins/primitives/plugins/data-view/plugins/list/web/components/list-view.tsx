@@ -1,4 +1,9 @@
 import { LiveRowScope } from "@plugins/network/plugins/live/web";
+import { z } from "zod";
+import {
+  defineKept,
+  useKept,
+} from "@plugins/primitives/plugins/kept-state/web";
 import {
   memo,
   useCallback,
@@ -221,6 +226,18 @@ const VIRTUALIZE_THRESHOLD = 100;
 
 const NO_ITEMS: readonly RankReorderItem[] = [];
 const NO_KEYS: readonly string[] = [];
+
+/** The one open fold row and the one open exclusive detail of a list view —
+ *  where the user was looking, kept per view instance (`props.keep`). */
+const listOpened = defineKept({
+  owner: "data-view.list.opened",
+  tier: "view",
+  schema: z.object({
+    fold: z.string().nullable(),
+    detail: z.string().nullable(),
+  }),
+});
+const NOTHING_OPENED = { fold: null, detail: null } as const;
 
 /**
  * The slots a list row draws: a glyph lead (`Row.icon`), the title with its
@@ -602,12 +619,22 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       props.setExpanded(changes);
     },
   );
-  // The ONE fold row the user opened (its `foldGroupExpandKey`), or none: a
-  // single value, so two open fold rows have no spelling, and kept for this
-  // list's life only — never in the view's saved expand map, whose entries
-  // outlive the rows they name (a bundle left open, its mail done, came back
-  // open with its next mail, beside the one opened since).
-  const [openFold, setOpenFold] = useState<string | null>(null);
+  // The ONE fold row the user opened (its `foldGroupExpandKey`) and the ONE
+  // row whose detail is open under `detailExclusive`, or none: single values,
+  // so two open fold rows (or details) have no spelling. Kept view state of
+  // this place (`props.keep`): a reload or a remount gives them back, closing
+  // the place drops them — so a fresh visit opens with every fold row closed.
+  const [opened, setOpened] = useKept(listOpened, NOTHING_OPENED, {
+    key: props.keep,
+  });
+  const openFold = opened.fold;
+  const setOpenFold = (
+    next: string | null | ((cur: string | null) => string | null),
+  ): void =>
+    setOpened((cur) => ({
+      ...cur,
+      fold: typeof next === "function" ? next(cur.fold) : next,
+    }));
   // Whether a fold row is open: the one opened — or while a member is the
   // selected row, which must be on screen to be seen, unless the user
   // collapsed it under that selection: a press always toggles it.
@@ -716,11 +743,17 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       ]),
     ),
   );
-  // The ONE row whose detail is open under `detailExclusive`: a single value,
-  // so two open details have no spelling, kept for this list's life only
-  // (as `openFold`). Without it, each row's detail is its own entry of the
+  // The ONE row whose detail is open under `detailExclusive` (kept with
+  // `openFold`). Without it, each row's detail is its own entry of the
   // view's expand map.
-  const [openDetail, setOpenDetail] = useState<string | null>(null);
+  const openDetail = opened.detail;
+  const setOpenDetail = (
+    next: string | null | ((cur: string | null) => string | null),
+  ): void =>
+    setOpened((cur) => ({
+      ...cur,
+      detail: typeof next === "function" ? next(cur.detail) : next,
+    }));
   const detailOpen = (key: string): boolean =>
     detailExclusive ? openDetail === key : props.expanded?.[key] === true;
   // One row's detail toggle. Exclusive: opening it replaces the open one.

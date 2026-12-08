@@ -69,6 +69,7 @@ function DetailList({
     sortHeader: { active: [], sortable: new Set<string>() },
     setFilter: () => {},
     expanded,
+    keep: "test",
     setExpanded: (changes) =>
       setExpanded((prev) => {
         const next = { ...prev };

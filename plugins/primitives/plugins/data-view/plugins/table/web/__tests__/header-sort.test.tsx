@@ -57,6 +57,7 @@ function renderTable(
       sortable: new Set(["name"]),
     },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     now: 0,
     groupOrder: "asc",

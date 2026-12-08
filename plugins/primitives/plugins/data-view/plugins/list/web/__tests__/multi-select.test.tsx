@@ -76,6 +76,7 @@ function view(rows: Row[], over: Partial<DataViewRenderProps<Row>>): ReactNode {
     hideField: () => {},
     sortHeader: { active: [], sortable: new Set<string>() },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     now: 0,
     groupOrder: "asc",

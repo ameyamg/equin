@@ -154,7 +154,9 @@ ignored by the read path until forked, silently dropping edits.
 |---|---|
 | Instance def `{ id, name, view:{ type, sort?, filter?, …opts } }` (array-ordered) | `viewsDescriptor` config row (user-global layer) |
 | Active instance id | the pane URL `;view.<storageKey>` (see "Addressable views"), and localStorage `${storageKey}:active-view` (per device) |
-| Tree expand map, collapsed group sections, collapsed view section (sections chrome) | localStorage `${storageKey}:view-state` (per device) |
+| Row expand map (tree nodes, row details, attached rows) | kept view state `data-view.expanded`, keyed by `storageKey` in the place it renders in (kept-state: a reload or remount gives it back, closing the place drops it) |
+| A view's own view state beyond the map (the list's one open fold row and one exclusive detail) | kept view state under `DataViewRenderProps.keep` (`<storageKey>/<viewId>`) — never React state |
+| Collapsed group sections, collapsed view section (sections chrome) | localStorage `${storageKey}:view-state` (per device: a preference over the view's fixed group values, never a row's) |
 | Search query | **sessionStorage** `${storageKey}:view-query` (per tab) |
 | Unsaved edits of a drafted view (`viewEdits`) | **sessionStorage** owner `data-view.view-drafts`, keyed by `storageKey` — view-core's drafts |
 
@@ -1147,10 +1149,10 @@ fold line.
   left it. A section all of whose rows joined an earlier fold row is dropped
   (unless it pages its own read or heads nested sections).
 - **Open state**: ONE open fold row (its `foldGroupExpandKey(fieldId,
-  valueKey)`), held by the list for its life — never in the view's saved
-  expand map, whose value-keyed entries outlived their rows (a bundle left
-  open, its mail done, came back open with its next mail, beside the one
-  opened since). Every fold row is closed when the list mounts; a fold row
+  valueKey)`) — a single value, never an entry of the expand map (two
+  bundles came back open side by side) — kept as view state of the place
+  under the view's `keep` (`DataViewRenderProps.keep`): a reload gives it
+  back, a fresh visit opens with every fold row closed; a fold row
   holding the selected row is drawn open — until the user collapses it (see
   "The selection reveals, a press wins").
 - **Paging goes on**: a folded tail is inside a fold row, so the host's

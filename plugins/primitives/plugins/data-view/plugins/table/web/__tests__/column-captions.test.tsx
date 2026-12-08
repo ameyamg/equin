@@ -64,6 +64,7 @@ function renderTable(options: TableViewOptions<Row>, nested = false) {
       sortable: new Set(["name", "size"]),
     },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     now: 0,
     groupOrder: "asc",

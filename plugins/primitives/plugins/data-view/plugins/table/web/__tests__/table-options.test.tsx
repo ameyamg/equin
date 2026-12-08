@@ -103,6 +103,7 @@ function renderTable(
     // Every field is header-sortable here (a client-side array source).
     sortHeader: { active: [], sortable: new Set(FIELDS.map((f) => f.id)) },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     now: 0,
     groupOrder: "asc",

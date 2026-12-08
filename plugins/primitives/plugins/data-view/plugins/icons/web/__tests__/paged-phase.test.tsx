@@ -73,6 +73,7 @@ function view(
     hideField: () => {},
     sortHeader: { active: [], sortable: new Set<string>() },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     // Ungrouped: the clock is never consulted.
     now: 0,

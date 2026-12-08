@@ -103,6 +103,7 @@ function renderGallery(card: GalleryViewOptions["card"]) {
     hideField: () => {},
     sortHeader: { active: [], sortable: new Set<string>() },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     now: 0,
     groupOrder: "asc",

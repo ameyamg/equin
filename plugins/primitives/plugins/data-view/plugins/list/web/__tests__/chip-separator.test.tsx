@@ -76,6 +76,7 @@ function renderList(options?: unknown) {
     hideField: () => {},
     sortHeader: { active: [], sortable: new Set<string>() },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     // Grouping inputs. These fixtures render UNGROUPED, so the clock is never
     // consulted — a pinned zero states that rather than borrowing the real one.

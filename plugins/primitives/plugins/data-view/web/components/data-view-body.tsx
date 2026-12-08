@@ -1008,15 +1008,18 @@ function DataViewBodyInner<TRow>(
     (key: string, collapsed: boolean) =>
       viewModel.setSectionCollapsed(activeViewId, key, collapsed),
   );
+  // The key the active view keeps its own view state under, in the place
+  // this renders in (`DataViewRenderProps.keep`; the selection's too).
+  const viewKeep = `${storageKey}/${activeViewId}`;
   const viewSelection = useMemo(
     () =>
       selection && {
         ...selection,
         // Kept per surface and view instance (multi-select keeps it as
         // view state of the place this renders in).
-        keep: `${storageKey}/${activeViewId}`,
+        keep: viewKeep,
       },
-    [selection, storageKey, activeViewId],
+    [selection, viewKeep],
   );
   // Saved sort/filter presets are NOT read here. They are config a user only
   // ever looks at with a panel open, and each panel is a mounted component that
@@ -1952,6 +1955,7 @@ function DataViewBodyInner<TRow>(
           expanded: treeView?.expanded ?? activeState.expanded,
           holdOpen: treeView?.holdOpen,
           setExpanded: setViewExpanded,
+          keep: viewKeep,
           // Expand-all over a live tree in expand mode would open a window per
           // node — not offered; over its hits it opens the loaded nodes.
           reportExpandAll:

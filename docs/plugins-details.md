@@ -60236,7 +60236,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
           - Web:
             - Contributes: `DataViewSlots.View` "List" → `ListView`
-            - Uses: 110 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
+            - Uses: 112 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
               - `primitives/data-view` ×57
               - `primitives/rank-reorder` ×9
               - `primitives/multi-select` ×7
@@ -60244,6 +60244,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/tree` ×3
               - `primitives/collapsible` ×2
               - `primitives/css/spacing` ×2
+              - `primitives/kept-state` ×2
               - `primitives/latest-ref` ×2
               - `network/live.LiveRowScope`
               - `primitives/css/badge.Badge`
@@ -62461,9 +62462,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 142 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+        - Imported by: 143 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
           - `apps` ×42
-          - `primitives` ×28
+          - `primitives` ×29
           - `conversations` ×13
           - `fields` ×11
           - `page` ×9

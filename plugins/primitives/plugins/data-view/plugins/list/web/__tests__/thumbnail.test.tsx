@@ -96,6 +96,7 @@ function renderList(
     hideField: () => {},
     sortHeader: { active: [], sortable: new Set<string>() },
     setFilter: () => {},
+    keep: "test",
     setExpanded: () => {},
     // Ungrouped fixtures: the grouping clock is never consulted.
     now: 0,

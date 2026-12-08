@@ -1900,9 +1900,19 @@ export interface DataViewRenderProps<TRow> {
   /** Rows and the view's empty space are native drop targets (see
    *  {@link RowDropConfig}); `background` already bound to this view. */
   rowDrop?: ViewRowDropConfig<TRow>;
-  /** This view's expand map — the ONE home for tree collapse state. Persisted in
-   * ViewState (localStorage), keyed per (surface, view-instance, row). */
+  /** This view's expand map — the ONE home for tree collapse state. Kept view
+   * state of the place the surface renders in (a reload gives it back, closing
+   * the place drops it), keyed per (surface, view-instance, row). */
   expanded?: Record<string, boolean>;
+  /**
+   * The key this view instance keeps its own view state under
+   * (`useKept(<a view-tier owner>, …, { key: props.keep })`, kept-state):
+   * `<storageKey>/<viewId>`, unique in its place and stable across a reload.
+   * Where the user was looking that the expand map does not hold (the list's
+   * one open detail and one open fold row) is kept under it — never in React
+   * state, which a reload loses.
+   */
+  keep: string;
   /**
    * The rows are a search's hits, narrowed by their source (a live tree's
    * server-side search): a hierarchical view draws every node open, without
@@ -1912,7 +1922,7 @@ export interface DataViewRenderProps<TRow> {
   holdOpen?: boolean;
   /** Write this view's expand map (writes THIS view's ViewState). Always supplied
    *  by the host, so a hierarchical view can rely on it. Batch-shaped: the whole
-   *  gesture lands in ONE localStorage write, so expand-all over a large tree
+   *  gesture lands in ONE write, so expand-all over a large tree
    *  costs one serialization rather than one per row. */
   setExpanded: (changes: readonly ExpandChange[]) => void;
   /**

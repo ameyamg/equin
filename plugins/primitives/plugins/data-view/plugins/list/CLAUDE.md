@@ -208,9 +208,11 @@ read can grow), the surface's `foldBy.renderSummary`, the first member's
 trailing fields (the list's aligned slots) and a chevron — or, for a surface
 drawing its rows itself, `foldBy.renderRow(group, { open })`, its body in the
 rows' own layout, so the fold row lines up with them. A press opens or
-closes it: the list holds ONE open fold row (its `foldGroupExpandKey(…)`),
-for its life only — not the view's saved expand map — so two open fold rows
-have no spelling and every fold row is closed when the list mounts. Opening
+closes it: the list holds ONE open fold row (its `foldGroupExpandKey(…)`) —
+a single value, so two open fold rows have no spelling — kept as view state
+of its place under the view's `keep` (owner `data-view.list.opened`, with
+the one open `detailExclusive` detail): a reload or a remount gives it back,
+a fresh visit (the place closed) opens with every fold row closed. Opening
 one replaces the open one (and folds one held open by the selection, through
 the selection's reveal); and a click away
 closes it — on another row of the list, or on empty space of the list's
@@ -394,7 +396,7 @@ conditional hook.
 - Description: List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
 - Web:
   - Contributes: `DataViewSlots.View` "List" → `ListView`
-  - Uses: 110 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 112 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×57
     - `primitives/rank-reorder` ×9
     - `primitives/multi-select` ×7
@@ -402,6 +404,7 @@ conditional hook.
     - `primitives/tree` ×3
     - `primitives/collapsible` ×2
     - `primitives/css/spacing` ×2
+    - `primitives/kept-state` ×2
     - `primitives/latest-ref` ×2
     - `network/live.LiveRowScope`
     - `primitives/css/badge.Badge`

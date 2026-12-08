@@ -515,7 +515,7 @@ export function useDataViewModel(
       (id: string) =>
         [
           core.viewFor(id),
-          ephemeral.localFor(id).expanded,
+          ephemeral.expandedFor(id),
           ephemeral.queryFor(id),
         ] as const,
       [core, ephemeral],
