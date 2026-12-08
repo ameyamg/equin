@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { Placed } from "@plugins/primitives/plugins/css/plugins/coords/web";
 import {
   layoutHeightPx,
@@ -134,7 +135,7 @@ function ringedBox(box: StageBox, frame: Size): StageBox {
  */
 export function HintStage({ scene }: { scene: StageScene }) {
   const frameRef = useRef<HTMLDivElement>(null);
-  const frame = useMeasuredSize(frameRef);
+  const frame = useMeasuredSize(frameRef, true);
   return (
     <div
       ref={frameRef}
@@ -210,7 +211,7 @@ function Halo({ box, frame }: { box: StageBox | null; frame: Size }) {
 function Card({ card, frame }: { card: StageCard | null; frame: Size }) {
   const shown = useLatest(card);
   const ref = useRef<HTMLDivElement>(null);
-  const size = useMeasuredSize(ref);
+  const size = useMeasuredSize(ref, shown !== null);
   const on = card !== null;
   const snap = useSnapOnEnter(on);
   const follow = useFollow(shown?.target?.id ?? null);
@@ -315,21 +316,39 @@ function useSnapOnEnter(on: boolean): boolean {
 }
 
 /**
- * An element's layout size (transforms excluded), measured before paint after
- * every render (new content) and on resize (a font landing, the viewport).
+ * An element's layout size (transforms excluded), measured in the
+ * after-layout phase of every frame a render of its owner commits in (so new
+ * content is placed at its new size in that same frame, before paint), and on
+ * every other resize — a font landing, the viewport — in the next frame's.
+ * Never read on React's commit path: a layout effect reading it after every
+ * render forced a style recalc of the page inside unrelated commits (a
+ * desktop window opening its app, report-1796753241-dkazgn). The write the
+ * phase returns commits only when the size changed.
  */
-function useMeasuredSize(ref: React.RefObject<HTMLElement | null>): Size {
+function useMeasuredSize(
+  ref: React.RefObject<HTMLElement | null>,
+  /** Whether the element is rendered now: its mounting is when the observer
+   *  starts watching it. */
+  rendered: boolean,
+): Size {
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
-  const measure = () => {
+  // The size last written, read by the phase: an unchanged size returns no
+  // write, so the commit it would cause cannot queue the read again.
+  const held = useRef(size);
+  const read = () => {
     const el = ref.current;
     if (!el) return;
     const next = { width: layoutWidthPx(el), height: layoutHeightPx(el) };
-    setSize((prev) =>
-      prev.width === next.width && prev.height === next.height ? prev : next,
-    );
+    const prev = held.current;
+    if (prev.width === next.width && prev.height === next.height) return;
+    held.current = next;
+    return () => setSize(next);
   };
-  // No deps on purpose: after every render, since the content may have changed size.
-  useLayoutEffect(measure);
-  useResizeObserver(() => ref.current, measure);
+  useLayoutEffect(() => afterLayout(read, () => ref.current));
+  useResizeObserver(
+    () => ref.current,
+    () => read()?.(),
+    { deps: [rendered] },
+  );
   return size;
 }

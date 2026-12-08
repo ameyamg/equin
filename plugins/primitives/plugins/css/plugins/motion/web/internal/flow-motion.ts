@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import {
+  afterLayout,
+  watchMutations,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { useResizeObserverSet } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { playOverlayEnter } from "./enter";
 import { prefersReducedMotion } from "./reduced-motion";
@@ -21,8 +24,12 @@ interface Flow {
   /** The container and every `display: contents` box between it and its
    *  items: a child added or removed under one of these changes the flow. */
   boxes: Set<Node>;
-  /** Stops the child-list watch (watchMutations). */
+  /** Stops the child-list watch (watchMutations) and cancels the attach's
+   *  first record if it has not run yet. */
   stopMutations: (() => void) | null;
+  /** The first record of the element attached now has run: until then
+   *  there is no "before" to glide from, so a change is not one. */
+  recorded: boolean;
   /** Starts a size watch on one element (the container or an item); its
    *  report re-records every position. Set while attached. */
   observe: ((el: Element) => () => void) | null;
@@ -141,7 +148,7 @@ function unwatchSizes(f: Flow): void {
  *  every position, and returns the animations as the phase's write. */
 function onFlowChange(f: Flow): (() => void) | undefined {
   const el = f.el;
-  if (el === null) return undefined;
+  if (el === null || !f.recorded) return undefined;
   const items = flowItems(el, f.boxes);
   if (sameItems(items, f.items)) return undefined;
   f.items = items;
@@ -228,6 +235,7 @@ export function useFlowMotion(
     pos: new WeakMap(),
     boxes: new Set(),
     stopMutations: null,
+    recorded: false,
     observe: null,
     watched: new Map(),
     watching: false,
@@ -251,13 +259,28 @@ export function useFlowMotion(
     f.items = [];
     f.pos = new WeakMap();
     f.stopMutations = null;
+    f.recorded = false;
     f.observe = observe;
     if (el === null) return;
-    f.items = flowItems(el, f.boxes);
-    record(f, el);
+    // The first record waits for layout too: the item walk reads computed
+    // style and every position, which here — on the commit that mounted the
+    // container (a desktop window opening its app) — forced a style and
+    // layout recalc of the whole new subtree inside the click (139 ms of
+    // `flowItems` in report-1796753241-dkazgn). After layout it is free, and
+    // still before the first paint, so nothing is drawn unrecorded.
+    const cancelRecord = afterLayout(
+      () => {
+        if (f.el !== el) return;
+        f.items = flowItems(el, f.boxes);
+        record(f, el);
+        f.recorded = true;
+        watchSizes(f, el);
+      },
+      () => el,
+    );
     // Once per frame, after layout: the item walk reads computed style and
     // every position, free there; per delivery it forced a recalc each time.
-    f.stopMutations = watchMutations(
+    const stopMutations = watchMutations(
       el,
       { childList: true, subtree: true },
       (changes) =>
@@ -265,7 +288,10 @@ export function useFlowMotion(
           ? onFlowChange(f)
           : undefined,
     );
-    watchSizes(f, el);
+    f.stopMutations = () => {
+      cancelRecord();
+      stopMutations();
+    };
   });
   useLayoutEffect(() => {
     const f = flow.current;

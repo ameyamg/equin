@@ -364,7 +364,7 @@ Exhibits: `hints/card`, `hints/caption`, `hints/spotlight`, `hints/welcome`.
     - `Shortcuts.Shortcut` "hints.tour-back (ArrowLeft)"
     - `Shortcuts.Shortcut` "hints.tour-end (Escape)"
     - `Shortcuts.Shortcut` "hints.tour-next (ArrowRight)"
-  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 35 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×3
     - `primitives/css/ui-kit` ×3
     - `primitives/dom/element-size` ×3
@@ -381,6 +381,7 @@ Exhibits: `hints/card`, `hints/caption`, `hints/spotlight`, `hints/welcome`.
     - `primitives/css/theme-boundary.Theme`
     - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/css/z-layers/stack.defineZLayer`
+    - `primitives/dom/after-layout.afterLayout`
     - `primitives/dom/box-presence.generatesBox`
     - `primitives/dom/input-mode.useIsPhone`
     - `primitives/dom/scroll-reveal.revealElement`

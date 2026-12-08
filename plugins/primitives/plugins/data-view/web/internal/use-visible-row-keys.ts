@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createInViewWatcher } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
-import { watchMutations } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import {
+  afterLayout,
+  watchMutations,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { HELD_ROW_KEYS_ATTR, type DataViewVisibleRows } from "../../core";
 
 /**
@@ -126,6 +129,8 @@ export function useVisibleRowKeys(
     const unmeasured = new Set<Element>();
     const enrolled = new WeakSet<Element>();
     let timer: ReturnType<typeof setTimeout> | null = null;
+    /** Cancels the after-layout read a fired timer queued. */
+    let cancelRead: (() => void) | null = null;
     /** When the oldest change not yet published happened. */
     let pendingSince: number | null = null;
     /**
@@ -138,7 +143,7 @@ export function useVisibleRowKeys(
      */
     let published = (readsRef.current?.length ?? 0) > 0;
     const publish = () => {
-      timer = null;
+      cancelRead = null;
       for (const el of unmeasured) if (!el.isConnected) unmeasured.delete(el);
       // A row's first entry is on its way: it will settle again.
       if (unmeasured.size > 0) return;
@@ -186,8 +191,21 @@ export function useVisibleRowKeys(
       const now = Date.now();
       pendingSince ??= now;
       if (timer !== null) clearTimeout(timer);
+      // A change cancels a publish already queued for the phase too: it
+      // would read the rows before this change's (a new epoch's rows not
+      // enrolled yet would publish as off screen under that epoch).
+      cancelRead?.();
+      cancelRead = null;
+      // The settle ends in an after-layout read: publishing reads every
+      // row's box (advancesOf), which from the timer forced a layout of
+      // whatever the last commit left dirty (a desktop window's new app,
+      // report-1796753241-dkazgn); after layout it is free.
       timer = setTimeout(
-        publish,
+        () => {
+          timer = null;
+          cancelRead?.();
+          cancelRead = afterLayout(publish, () => container);
+        },
         published
           ? Math.max(0, Math.min(SETTLE_MS, pendingSince + MAX_WAIT_MS - now))
           : 0,
@@ -250,6 +268,7 @@ export function useVisibleRowKeys(
     return () => {
       settleRef.current = null;
       if (timer !== null) clearTimeout(timer);
+      cancelRead?.();
       stopMutations();
       watcher.disconnect();
     };

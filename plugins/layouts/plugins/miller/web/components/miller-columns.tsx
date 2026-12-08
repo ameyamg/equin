@@ -269,7 +269,12 @@ function MillerRow({
     const row = ref.current;
     if (!row) return;
     const before = prev.current;
-    const end = scrollTarget(layout, row.clientWidth);
+    // The row's width as measured — what the layout was shared out from. Not
+    // `row.clientWidth` again: read here, on the commit that mounted the
+    // columns, it forced a second style and layout recalc of everything the
+    // commit added (a desktop window opening the agent manager,
+    // report-1796753241-if44ko); a resize since is a new `rowWidth`.
+    const end = scrollTarget(layout, rowWidth);
     const next: Previous = {
       key: motionKey,
       route,
@@ -281,7 +286,9 @@ function MillerRow({
     prev.current = next;
     // The first row lands in place: its end on screen, nothing animated.
     if (!before) {
-      restoreScrollOffset(row, { left: end });
+      // A row that just got its columns has never scrolled: nothing to write
+      // (and no `scrollLeft` read, which would lay the new columns out here).
+      if (end > 0) restoreScrollOffset(row, { left: end });
       next.pinned = end;
       setSettledKey(motionKey);
       return;
@@ -316,7 +323,7 @@ function MillerRow({
       before.zoom !== null && zoomed === null && before.route === route
         ? before.zoom.scrollFrom
         : undefined;
-    const target = scrollTarget(layout, row.clientWidth, restore);
+    const target = scrollTarget(layout, rowWidth, restore);
     next.pinned = target === end ? end : null;
     stopGlide.current?.();
     if (settleFrame.current !== null) cancelAnimationFrame(settleFrame.current);

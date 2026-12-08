@@ -69,12 +69,16 @@ function opensKeyboard(el: Element | null): boolean {
 }
 
 /**
- * The one measurement: the real keyboard (from `visualViewport`) or, while
- * the simulation is on and an editable has focus, the simulated one.
+ * The real keyboard, from `visualViewport`. Read only when the visual viewport
+ * reports a change (and when the subscription opens): `clientHeight` is a
+ * layout read, and a keyboard never comes or goes without that report. Read
+ * on every focus move as well, it forced a style and layout recalc of the page
+ * inside each click that moved focus — a desktop window opening a tab
+ * (report-1796753241-dkazgn).
  */
-function measure(): number {
+function measureReal(): number {
   const vv = window.visualViewport;
-  const real = vv
+  return vv
     ? keyboardInsetOf({
         layoutHeight: document.documentElement.clientHeight,
         visualHeight: vv.height,
@@ -82,30 +86,44 @@ function measure(): number {
         scale: vv.scale,
       })
     : 0;
-  // Only in a page drawn as a phone's (a tab in Mobile view): the setting
-  // is per browser, and a laptop's other tabs have no keyboard to stand in
-  // for.
+}
+
+/**
+ * The simulated keyboard, while the simulation is on and an editable has
+ * focus. Only in a page drawn as a phone's (a tab in Mobile view): the setting
+ * is per browser, and a laptop's other tabs have no keyboard to stand in for.
+ * Reads no layout.
+ */
+function measureSimulated(): number {
   const simulated = readSimulation();
-  const fake =
-    simulated !== null && readIsPhone() && opensKeyboard(document.activeElement)
-      ? simulated
-      : 0;
-  return Math.max(real, fake);
+  return simulated !== null &&
+    readIsPhone() &&
+    opensKeyboard(document.activeElement)
+    ? simulated
+    : 0;
 }
 
 // One subscription for the page, opened by its first reader and closed by
-// its last: the visual viewport's resize / scroll, focus moving (for the
-// simulation, which follows focus as a real keyboard does) and the simulation
-// setting itself.
+// its last: the visual viewport's resize / scroll (the real keyboard), focus
+// moving (for the simulation, which follows focus as a real keyboard does) and
+// the simulation setting itself.
 let current = 0;
+/** The real keyboard at the visual viewport's last report. */
+let real = 0;
 const readers = new Set<() => void>();
 let close: (() => void) | null = null;
 
+/** Publish the larger of the two keyboards, if it changed. */
 function update(): void {
-  const next = measure();
+  const next = Math.max(real, measureSimulated());
   if (next === current) return;
   current = next;
   for (const reader of readers) reader();
+}
+
+function onViewport(): void {
+  real = measureReal();
+  update();
 }
 
 function open(): () => void {
@@ -113,15 +131,15 @@ function open(): () => void {
   // Focus has moved by the time the microtask runs (during `focusout`,
   // `activeElement` may still be the element leaving).
   const onFocus = () => queueMicrotask(update);
-  vv?.addEventListener("resize", update);
-  vv?.addEventListener("scroll", update);
+  vv?.addEventListener("resize", onViewport);
+  vv?.addEventListener("scroll", onViewport);
   document.addEventListener("focusin", onFocus);
   document.addEventListener("focusout", onFocus);
   const unsubscribe = simulationStore.subscribe("", update);
-  update();
+  onViewport();
   return () => {
-    vv?.removeEventListener("resize", update);
-    vv?.removeEventListener("scroll", update);
+    vv?.removeEventListener("resize", onViewport);
+    vv?.removeEventListener("scroll", onViewport);
     document.removeEventListener("focusin", onFocus);
     document.removeEventListener("focusout", onFocus);
     unsubscribe();
@@ -137,6 +155,7 @@ function subscribe(onChange: () => void): () => void {
     close?.();
     close = null;
     current = 0;
+    real = 0;
   };
 }
 
