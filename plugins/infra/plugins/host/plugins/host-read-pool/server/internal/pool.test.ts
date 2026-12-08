@@ -1,4 +1,10 @@
 import { expect, test } from "bun:test";
+// Installs the ambient entry context, so `runTracked` names an op class.
+import "@plugins/infra/plugins/runtime-profiler/server";
+import {
+  readGateGauges,
+  runTracked,
+} from "@plugins/infra/plugins/runtime-profiler/core";
 import { heavyReadLocalSlotCount, withHeavyReadSlot } from "./pool";
 
 const sleep = (ms: number): Promise<void> =>
@@ -102,4 +108,51 @@ test("work started inside a holder that runs after its release queues at the gat
   await detached;
   expect(ranWhileSaturated).toBe(false);
   expect(detachedRan).toBe(true);
+});
+
+// Regression: one op class holds at most half the local gate. On main
+// 2026-12-08 the Debug → Worktree cleanup scan queued 50 `git status` probes
+// on the 2-slot local gate and a person's `attempt-work` read waited 13.3 s
+// behind them (report-1796741243-14vopv). A fan-out under one entry label
+// must leave a slot to every other op, however deep its own queue.
+test("a fan-out of one op class leaves the local gate's other slots to other ops", async () => {
+  const local = heavyReadLocalSlotCount();
+  if (local < 2) return; // a one-slot gate has nothing to share
+  const share = Math.floor(local / 2);
+  // Judged on the LOCAL tier's admissions (its gauge's labelled holders), not
+  // on bodies running: a body also waits for a host-wide flock slot that other
+  // backends on the machine share.
+  const localHolders = (label: string): number =>
+    (readGateGauges()["heavy-read-local"]?.holders ?? []).filter(
+      (h) => h.label === label,
+    ).length;
+  const until = async (ok: () => boolean): Promise<boolean> => {
+    const deadline = Date.now() + 3_000;
+    while (!ok() && Date.now() < deadline) await sleep(10);
+    return ok();
+  };
+
+  let releaseFanOut!: () => void;
+  const hold = new Promise<void>((r) => (releaseFanOut = r));
+  const fanOut = Promise.all(
+    Array.from({ length: local * 4 }, () =>
+      runTracked("test:fan-out", () => withHeavyReadSlot(() => hold)),
+    ),
+  );
+  const fanOutAdmitted = await until(
+    () => localHolders("test:fan-out") >= share,
+  );
+  await sleep(50);
+  const fanOutHeld = localHolders("test:fan-out");
+
+  // Another op is admitted while the fan-out still holds and queues. Before
+  // the share it queued behind the whole fan-out.
+  const other = runTracked("test:other", () => withHeavyReadSlot(() => hold));
+  const otherAdmitted = await until(() => localHolders("test:other") === 1);
+
+  releaseFanOut();
+  await Promise.all([fanOut, other]);
+  expect(fanOutAdmitted).toBe(true);
+  expect(fanOutHeld).toBe(share);
+  expect(otherAdmitted).toBe(true);
 });

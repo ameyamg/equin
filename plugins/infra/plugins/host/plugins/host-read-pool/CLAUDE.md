@@ -53,6 +53,17 @@ queue-wait is charged as a `heavy-read-local` span sitting beside the host-wide
 separately attributable. See
 research/2026-06-19-global-incremental-git-loaders.md (Stage 1).
 
+**One op class holds at most half the local tier.** A caller's class is the
+entry it runs under (`currentEntryLabel()`); the local semaphore has
+`perClass: max(1, floor(local / 2))` (the live-read gate's `READ_KEY_SHARE`
+rule). A class at its share is passed over while other classes keep their FIFO
+place, so a fan-out (the worktree-cleanup scan's 50 `git status` probes) cannot
+park other ops behind its own queue. The class is also the holder's label in the
+`heavy-read-local` gauge. Hard cap, not work-conserving; no entry = no class,
+uncapped. So a slot holder must never await a same-label acquire it did not
+start (joining another caller's flight): at the share, that one wait
+deadlocks.
+
 **Cancellation.** `withHeavyReadSlot(fn, signal?)` takes an optional ambient
 `AbortSignal` — a job handler passes its `ctx.signal`. Both tiers honour it, but
 with different sharpness, and the difference is worth knowing rather than papering

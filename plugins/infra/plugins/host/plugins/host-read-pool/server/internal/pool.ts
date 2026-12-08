@@ -3,6 +3,7 @@ import { defineHostPool } from "@plugins/infra/plugins/host/plugins/host-admissi
 import { HOST_POOLS } from "@plugins/infra/plugins/host/plugins/host-admission/core";
 import { createSemaphore } from "@plugins/packages/plugins/semaphore/core";
 import {
+  currentEntryLabel,
   gateWaitHooks,
   registerGateGauge,
 } from "@plugins/infra/plugins/runtime-profiler/core";
@@ -34,10 +35,38 @@ function localSize(): number {
   return Math.min(host, Math.max(1, local));
 }
 
+// The most local slots ONE op class may hold at once: half the gate (at least
+// one). An op class is the entry the read runs under (`currentEntryLabel()`:
+// `worktree-cleanup:hygiene`, `attempt-work`, `edited-files`, a warm-up's
+// label). A class at its share has its next read passed over while every other
+// class keeps its FIFO place, so one fan-out cannot hold the whole gate and
+// park everything behind its own queue — the same rule as the live-read gate's
+// `READ_KEY_SHARE` (network/live/resource-runtime).
+//
+// Why (main, 2026-12-08 14:47 and 15:00 UTC): the Debug → Worktree cleanup
+// scan probes every checkout's `git status` 50-wide (`entries.ts`). On a
+// 2-slot local gate that was 2 probes running and 48 queued, and a person's
+// `/agents/c/:convId` read `attempt-work` waited 13.3 s and 10.9 s behind them
+// (report-1796741243-14vopv), the page not loaded after 5 s
+// (report-1796742014-xal0nm). With the share, the scan holds one slot and the
+// other stays free for every other op.
+//
+// A hard cap, not work-conserving: a class alone uses at most half the gate.
+// Work with no entry (no class) is not capped. A one-slot gate has nothing to
+// share: its one class may hold it.
+function classShare(local: number): number {
+  return Math.max(1, Math.floor(local / 2));
+}
+
 // Built on first use, not at module load: its size reads the environment,
 // which a module must not read as it loads (barrel-import's load guard).
 let localGate: ReturnType<typeof createSemaphore> | undefined;
-const perWorktreeGate = () => (localGate ??= createSemaphore(localSize()));
+const perWorktreeGate = () => {
+  if (localGate) return localGate;
+  const local = localSize();
+  localGate = createSemaphore(local, { perClass: classShare(local) });
+  return localGate;
+};
 const pool = defineHostPool({
   id: "heavy-read",
   size: heavyReadSize,
@@ -119,29 +148,41 @@ export function withHeavyReadSlot<T>(
   // loader's span reads as wait-vs-work directly (e.g. edited-files 4032ms = lock
   // 3500 / git diff 532) instead of one opaque number. Context-less callers fall
   // back to a standalone span.
-  return perWorktreeGate().run(() => {
-    // The local gate has granted. It could not observe an abort while we were
-    // queued on it (see the docblock), so this is the first place we can: stop
-    // here rather than take a host-wide slot on behalf of a caller that has
-    // already been given up on. The local slot is released by the `run` this
-    // throws out of.
-    signal?.throwIfAborted();
-    // The callback runs only once the host slot is held. `defineHostPool`
-    // auto-registers the true host-wide occupancy gauge, so there is no local
-    // held-count to bracket here; we only mark this async context as holding a
-    // slot so a reentrant acquire runs its body directly (the fast path above).
-    return pool.run(
-      async () => {
-        const holding = { held: true };
-        try {
-          return await holdingSlot.run(holding, fn);
-        } finally {
-          holding.held = false;
-        }
-      },
-      { signal },
-    );
-  }, gateWaitHooks("heavy-read-local"));
+  //
+  // The op class is read here, synchronously, while the caller's entry is
+  // still the ambient one. It is both the local gate's class (its share, see
+  // `classShare`) and the holder's label, so a slow wait names who held the
+  // gate (`stats().holders`), not only that it was full.
+  const op = currentEntryLabel();
+  return perWorktreeGate().run(
+    () => {
+      // The local gate has granted. It could not observe an abort while we were
+      // queued on it (see the docblock), so this is the first place we can: stop
+      // here rather than take a host-wide slot on behalf of a caller that has
+      // already been given up on. The local slot is released by the `run` this
+      // throws out of.
+      signal?.throwIfAborted();
+      // The callback runs only once the host slot is held. `defineHostPool`
+      // auto-registers the true host-wide occupancy gauge, so there is no local
+      // held-count to bracket here; we only mark this async context as holding a
+      // slot so a reentrant acquire runs its body directly (the fast path above).
+      return pool.run(
+        async () => {
+          const holding = { held: true };
+          try {
+            return await holdingSlot.run(holding, fn);
+          } finally {
+            holding.held = false;
+          }
+        },
+        { signal },
+      );
+    },
+    {
+      ...gateWaitHooks("heavy-read-local"),
+      ...(op !== undefined && { class: op, label: op }),
+    },
+  );
 }
 
 // The host-wide heavy-read gate's slot count (`floor(cpus/4)`). Exposed so callers
