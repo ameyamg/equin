@@ -18464,7 +18464,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.Button`
           - `primitives/link-gesture/new-tab.NewTabButton`
           - `shell/health-report.HealthReport`
-    - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
+    - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse; one grant's card as its own pane (privilegedGrantPane, grant/:grantId), what a pgr-… id opens. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. The health report's open windows: one info row per open grant (a box window, a main write window, live account writes) saying until when and why, expanding to its GrantCard (Close now); nothing while none is open. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
       - Web:
         - Slots:
           - `privileged-access-pane.actions`
@@ -18478,8 +18478,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `IdKinds.Kind` "pau"
           - `IdKinds.Kind` "pgr"
           - `Core.Root` → `LiveWritesBanner`
+          - `HealthReport.Row` "Privileged windows" → `OpenWindowDetail`
           - `Settings.Sidebar` "Privileged access"
-        - Uses: 29 symbols — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
+        - Uses: 30 symbols — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
           - `primitives/pane` ×5
           - `primitives/data-view` ×4
           - `network/live` ×2
@@ -18498,6 +18499,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/text.Text`
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/loading.Loading`
+          - `shell/health-report.HealthReport`
           - `shell/notifications.useToast`
         - Exports (values):
           - `GrantCard`
@@ -70116,8 +70118,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`health-report`** — Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.
       - Web:
         - Slots: `HealthReport.Row`
-        - Slot contributors: 23 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
-          - `HealthReport.Row` ×23
+        - Slot contributors: 24 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+          - `HealthReport.Row` ×24
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
         - Uses: 38 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
@@ -70173,12 +70175,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-semibold`
-        - Imported by: 24 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Imported by: 25 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `infra` ×6
           - `apps` ×5
+          - `auth` ×2
           - `database` ×2
           - `debug` ×2
-          - `auth/permissions-health`
           - `backup`
           - `build`
           - `conversations/runtime-sdk`
