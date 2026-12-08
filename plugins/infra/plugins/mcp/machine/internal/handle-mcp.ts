@@ -31,6 +31,9 @@ import {
 import { listingFingerprint } from "./fingerprint";
 import { toolsInScope } from "./scope";
 import { mcpSdk, type McpSdk } from "./sdk";
+import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
+import { withDeadline } from "@plugins/packages/plugins/deadline/core";
+import { yieldMacrotask } from "@plugins/packages/plugins/macrotask-yield/core";
 
 /**
  * The MCP route: answers one request, and records its outcome for the health
@@ -164,7 +167,12 @@ async function answerMcpRequest(
     : await answerModern(req, serverForRequest, sdk, toolCall);
   if (isEventStream(answer.res)) {
     // The tool is still running: the server lives until its stream ends.
-    const stream = openedStream(answer.res, prelude, answer.end);
+    const stream = openedStream(
+      answer.res,
+      prelude,
+      answer.end,
+      toolCallsOf(messages),
+    );
     // A 2026-07-28 `subscriptions/listen` stream has no end of its own: every
     // Claude Code session holds one open and reopens it when it ends. Marked,
     // the gateway does not wait on it at a hot restart but cuts it at the
@@ -259,6 +267,85 @@ function isEventStream(res: Response): boolean {
   );
 }
 
+/** A `tools/call` a stream answers: its JSON-RPC id and the tool it named. */
+interface ToolCallRequest {
+  id: unknown;
+  tool: string;
+}
+
+/** Every `tools/call` among a request's messages. */
+function toolCallsOf(messages: readonly unknown[]): ToolCallRequest[] {
+  return messages.flatMap((m) => {
+    if (typeof m !== "object" || m === null) return [];
+    const { id, method, params } = m as {
+      id?: unknown;
+      method?: unknown;
+      params?: unknown;
+    };
+    if (method !== "tools/call" || id === undefined) return [];
+    const tool = (params as { name?: unknown } | null | undefined)?.name;
+    return [{ id, tool: typeof tool === "string" ? tool : "?" }];
+  });
+}
+
+/** A tool call whose stream is still open: cut it with a named answer. */
+interface OpenToolCall {
+  /** Answer every call the stream carries with `why`, then close it. */
+  cut(why: (call: ToolCallRequest, ranMs: number) => string): Promise<void>;
+}
+
+/** Every tool-call stream this process has open. */
+const openToolCalls = new Set<OpenToolCall>();
+
+/**
+ * Answer every tool call still running in this process with a JSON-RPC error
+ * naming why it ends unanswered, and close its stream — resolved once each
+ * answer is handed to the connection. The backend's shutdown calls it.
+ *
+ * No flaw: a process that stops cannot finish the calls it holds, and an
+ * HTTP response cannot move to its successor. A hot restart gives the old
+ * backend 30 s to finish its requests, then stops it; a call still running —
+ * a browser call queued for a slot of the host-wide e2e pool — was cut with
+ * the stream, and the agent read only Claude Code's "MCP server never
+ * answered … the outcome is unknown" (att-1796734221, 2026-12-08: 110 s and
+ * 226 s, cut by two main switches). Now it reads the cause.
+ */
+export async function cutOpenToolCalls(
+  why: (call: ToolCallRequest, ranMs: number) => string,
+): Promise<void> {
+  await Promise.all([...openToolCalls].map((call) => call.cut(why)));
+}
+
+/**
+ * How long a shutdown waits for the connections to take the answers. A bound
+ * on a peer (the socket to the gateway), not on our own work: the shutdown
+ * hooks after this one (the database's flushes) must not wait on a stalled
+ * connection, and the answer is a few hundred bytes.
+ */
+const HAND_OVER_MS = 2_000;
+
+/** The backend is stopping: answer every tool call it still runs, naming why. */
+export async function answerOpenToolCallsAtShutdown(): Promise<void> {
+  const backend = runtimeNamespace();
+  const open = openToolCalls.size;
+  await withDeadline(
+    cutOpenToolCalls(
+      ({ tool }, ranMs) =>
+        `MCP tool "${tool}" got no answer: the equin backend running it (${backend}) shut down ${(ranMs / 1000).toFixed(0)} s into the call. ` +
+        "Usually a restart onto a newer build (main restarts on every push), which gives a running call 30 s to finish, then stops it. " +
+        "The call may still complete on its own (a browser_* call runs on in the agent-browser host): check what it did before repeating it.",
+    ),
+    HAND_OVER_MS,
+    () =>
+      new Error(
+        `[mcp] shutting down: the connections did not take the answers of ${open} open tool call(s) within ${HAND_OVER_MS / 1000} s — those agents read "MCP server never answered"`,
+      ),
+  );
+  // Taken from the stream is not yet on the socket: one event-loop turn lets
+  // the server write it before the process exits.
+  if (open > 0) await yieldMacrotask();
+}
+
 /** The comment that opens a tool call's stream; clients skip SSE comments. */
 const STREAM_OPENED = ": tool call running\n\n";
 
@@ -278,23 +365,58 @@ const STREAM_OPENED = ": tool call running\n\n";
  * the tool's own deadlines, which name what they waited on.
  *
  * `onEnd` runs once, when the stream ends, fails or the client drops it.
+ * While open, the stream is listed in `openToolCalls`, so a shutdown answers
+ * `calls` instead of leaving them unanswered (`cutOpenToolCalls`).
  */
 function openedStream(
   res: Response,
   prelude: readonly object[],
   onEnd: () => void,
+  calls: readonly ToolCallRequest[],
 ): Response {
+  const startedAt = performance.now();
   let ended = false;
   const end = () => {
     if (ended) return;
     ended = true;
+    openToolCalls.delete(open);
     onEnd();
+  };
+  /** Set by a cut: the answers still to hand over, then the stream closes. */
+  let cutAnswers: Uint8Array | null = null;
+  let delivered: () => void = () => {};
+  /** Wakes the read a pull is waiting on, so a cut need not wait for the tool. */
+  let wakePull: (() => void) | null = null;
+  const open: OpenToolCall = {
+    cut(why) {
+      const ranMs = performance.now() - startedAt;
+      cutAnswers = new TextEncoder().encode(
+        calls
+          .map(
+            (call) =>
+              `event: message\ndata: ${JSON.stringify({
+                jsonrpc: "2.0",
+                id: call.id,
+                error: { code: SERVER_ERROR, message: why(call, ranMs) },
+              })}\n\n`,
+          )
+          .join(""),
+      );
+      const handedOver = new Promise<void>((resolve) => {
+        delivered = resolve;
+      });
+      wakePull?.();
+      return handedOver;
+    },
   };
   const source = res.body;
   if (source === null) {
     end();
     return res;
   }
+  // A listen stream carries no call: nothing to answer (the gateway cuts it
+  // at the swap anyway).
+  if (calls.length > 0) openToolCalls.add(open);
   const reader = source.getReader();
   const head = new TextEncoder().encode(
     STREAM_OPENED +
@@ -310,15 +432,40 @@ function openedStream(
     },
     async pull(controller) {
       try {
-        const { done, value } = await reader.read();
+        const next =
+          cutAnswers === null
+            ? await new Promise<Awaited<ReturnType<typeof reader.read>> | null>(
+                (resolve, reject) => {
+                  wakePull = () => resolve(null);
+                  reader.read().then(resolve, reject);
+                },
+              )
+            : null;
+        wakePull = null;
+        if (cutAnswers !== null && next?.done !== true) {
+          // Whatever the tool sent before the cut still goes first; its
+          // reply, if it ever comes, goes nowhere. (A stream already done
+          // carried every reply: it closes below, unanswered twice.)
+          if (next !== null) controller.enqueue(next.value);
+          controller.enqueue(cutAnswers);
+          controller.close();
+          end();
+          delivered();
+          void reader.cancel("the backend is shutting down");
+          return;
+        }
+        if (next === null) throw new Error("a pull woken with no cut");
+        const { done, value } = next;
         if (done) {
           controller.close();
           end();
+          delivered();
           return;
         }
         controller.enqueue(value);
       } catch (err) {
         end();
+        delivered();
         throw err;
       }
     },
@@ -327,6 +474,8 @@ function openedStream(
         await reader.cancel(reason);
       } finally {
         end();
+        // The client is gone: nobody is left to answer.
+        delivered();
       }
     },
   });

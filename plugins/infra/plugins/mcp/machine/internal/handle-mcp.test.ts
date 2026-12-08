@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { setServerErrorHandler } from "@plugins/framework/plugins/server-core/core/testing";
 import { createRequestHandler } from "@plugins/framework/plugins/http-router/core";
-import { createMcpHandler } from "./handle-mcp";
+import { createMcpHandler, cutOpenToolCalls } from "./handle-mcp";
 import { Mcp, type McpToolContext } from "../../server";
 import { MCP_UNATTACHED_ID } from "../../core";
 import { registry, scopeRegistry } from "../../server/internal/registry";
@@ -733,6 +733,40 @@ describe("a tool call's answer", () => {
       rest += new TextDecoder().decode(value);
     }
     expect(rest).toContain('"text":"late"');
+  });
+
+  // A hot restart stops the old backend 30 s after the switch; a call still
+  // running (a browser call queued for an e2e slot) ended with its stream,
+  // and the agent read "MCP server never answered" (att-1796734221).
+  test("a call still running at shutdown is answered with the cause, and the stream closes", async () => {
+    let toolRan = false;
+    void Mcp.tool({
+      name: "stuck",
+      description: "stuck",
+      inputSchema: {},
+      handler: async () => {
+        toolRan = true;
+        await new Promise<never>(() => {});
+        return { content: [] };
+      },
+    }).register();
+    const res = await post({
+      jsonrpc: "2.0",
+      id: 52,
+      method: "tools/call",
+      params: { name: "stuck", arguments: {} },
+    });
+    const reading = replyOf(res);
+    // The tool runs; nothing answers it until the cut.
+    while (!toolRan) await Bun.sleep(1);
+    // Not awaited: earlier tests leave streams nobody reads, whose answers
+    // are never handed over.
+    void cutOpenToolCalls(({ tool }) => `cut ${tool}`);
+    expect(await reading).toEqual({
+      jsonrpc: "2.0",
+      id: 52,
+      error: { code: -32000, message: "cut stuck" },
+    });
   });
 
   test("a listing is still one JSON reply", async () => {

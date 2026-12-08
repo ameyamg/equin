@@ -50847,8 +50847,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 102 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
-          - `infra` ×26
+        - Imported by: 103 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+          - `infra` ×27
           - `apps` ×18
           - `debug` ×15
           - `framework` ×13
@@ -51131,27 +51131,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withRawListBoundTag` — `schema` tagged with `raw` exactly as given — no marker's checks — for a test proving a malformed tag (`{ reason: "" }`, `{ size: 3 }`) fails loudly where the schema is walked.
     - **`macrotask-yield`** — Macrotask yield: yieldMacrotask() resolves on a later event-loop turn (scheduler.yield, else setImmediate, else setTimeout 0), so due timers and I/O callbacks run first — which a microtask yield never allows; createTurnQueue() gives concurrent callers one turn each, in call order.
       - Cross-plugin:
-        - Imported by:
-          - `apps/deploy/analytics/ip-country`
-          - `apps/prototypes/files`
-          - `apps/sonata/audio/sample-loader`
+        - Imported by: 21 plugins — full list in [`plugins/packages/plugins/macrotask-yield/REFERENCE.md`](../plugins/packages/plugins/macrotask-yield/REFERENCE.md)
+          - `infra` ×5
+          - `plugin-meta` ×5
+          - `framework` ×4
+          - `apps` ×3
           - `conversations/transcript-source`
           - `database/migrations`
-          - `framework/tooling/boundaries`
-          - `framework/tooling/checks`
-          - `framework/tooling/codegen`
-          - `framework/tooling/format`
-          - `infra/corpus-index`
-          - `infra/jobs/in-process`
-          - `infra/runtime-profiler`
-          - `infra/warmup`
           - `network/live/change-feed`
           - `packages/source-digest`
-          - `plugin-meta/barrel-import`
-          - `plugin-meta/plugin-records`
-          - `plugin-meta/plugin-refs`
-          - `plugin-meta/plugin-tree/faceted`
-          - `plugin-meta/token-usage`
       - Core:
         - Exports (values):
           - `createTimeSlicer`

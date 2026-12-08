@@ -5,7 +5,10 @@ import {
 import { isMain } from "@plugins/infra/plugins/runtime-identity/core";
 import { machineHandler } from "@plugins/infra/plugins/endpoints/machine";
 import { mcpCatalogServed } from "./internal/catalog";
-import { handleMcpRequest } from "./internal/handle-mcp";
+import {
+  answerOpenToolCallsAtShutdown,
+  handleMcpRequest,
+} from "./internal/handle-mcp";
 import { mcpHealthServed } from "./internal/health";
 import { mcpSdk } from "./internal/sdk";
 import { mcpRequest, mcpStream } from "../core";
@@ -30,4 +33,7 @@ export default {
     if (getBootMode() !== "serve" || !isMain()) return;
     await step("load-sdk", () => mcpSdk());
   },
+  // A tool call still running when this backend stops would end unanswered
+  // ("MCP server never answered", outcome unknown): answer it with the cause.
+  onShutdown: answerOpenToolCallsAtShutdown,
 } satisfies MachinePluginDefinition;
