@@ -33,6 +33,7 @@ transport — `GmailApiError.serviceDisabled`).
 - Cross-plugin:
   - Imported by:
     - `apps/mail/avatars`
+    - `auth/gemini`
     - `integrations/gmail/api`
 - Core:
   - Exports (types):

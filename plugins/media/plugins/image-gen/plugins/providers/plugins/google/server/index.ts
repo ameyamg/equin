@@ -1,0 +1,9 @@
+import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-core/core";
+import { ImageGen } from "@plugins/media/plugins/image-gen/plugins/providers/server";
+import { googleImageProvider } from "./internal/provider";
+
+export default {
+  description:
+    "Google's Nano Banana image models (Nano Banana 3, Nano Banana Pro) as one ImageGen.Provider, called directly on the Gemini API's Interactions endpoint with the user's Gemini API key — so generations bill the key's Google Cloud project, where a Google AI Pro / Ultra plan's monthly credit pays first. Generate and edit with up to 14 reference images, multi-turn continuation through Google's stored interaction ids, one bounded call per image, cost computed from each interaction's token usage.",
+  contributions: [ImageGen.Provider(googleImageProvider)],
+} satisfies ServerPluginDefinition;

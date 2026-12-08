@@ -1870,6 +1870,10 @@
       "name": "@equin/plugin-auth-cloudflare",
       "version": "0.0.1",
     },
+    "plugins/auth/plugins/gemini": {
+      "name": "@equin/plugin-auth-gemini",
+      "version": "0.0.1",
+    },
     "plugins/auth/plugins/google": {
       "name": "@equin/plugin-auth-google",
       "version": "0.0.1",
@@ -5637,6 +5641,10 @@
     },
     "plugins/media/plugins/image-gen/plugins/providers": {
       "name": "@equin/plugin-media-image-gen-providers",
+      "version": "0.0.1",
+    },
+    "plugins/media/plugins/image-gen/plugins/providers/plugins/google": {
+      "name": "@equin/plugin-media-image-gen-providers-google",
       "version": "0.0.1",
     },
     "plugins/media/plugins/media-session": {
@@ -9819,6 +9827,8 @@
 
     "@equin/plugin-auth-cloudflare": ["@equin/plugin-auth-cloudflare@workspace:plugins/auth/plugins/cloudflare"],
 
+    "@equin/plugin-auth-gemini": ["@equin/plugin-auth-gemini@workspace:plugins/auth/plugins/gemini"],
+
     "@equin/plugin-auth-google": ["@equin/plugin-auth-google@workspace:plugins/auth/plugins/google"],
 
     "@equin/plugin-auth-google-maps": ["@equin/plugin-auth-google-maps@workspace:plugins/auth/plugins/google-maps"],
@@ -11624,6 +11634,8 @@
     "@equin/plugin-media-image-gen": ["@equin/plugin-media-image-gen@workspace:plugins/media/plugins/image-gen"],
 
     "@equin/plugin-media-image-gen-providers": ["@equin/plugin-media-image-gen-providers@workspace:plugins/media/plugins/image-gen/plugins/providers"],
+
+    "@equin/plugin-media-image-gen-providers-google": ["@equin/plugin-media-image-gen-providers-google@workspace:plugins/media/plugins/image-gen/plugins/providers/plugins/google"],
 
     "@equin/plugin-media-media-session": ["@equin/plugin-media-media-session@workspace:plugins/media/plugins/media-session"],
 

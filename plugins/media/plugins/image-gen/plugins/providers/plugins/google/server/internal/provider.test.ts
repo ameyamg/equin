@@ -1,0 +1,191 @@
+import { describe, expect, test } from "bun:test";
+import {
+  ImageModelSpecSchema,
+  type ImageModel,
+} from "@plugins/media/plugins/image-gen/plugins/providers/core";
+import type { ProviderRequest } from "@plugins/media/plugins/image-gen/plugins/providers/server";
+import { GOOGLE_IMAGE_MODELS } from "./models";
+import { generateBatch, googleImageProvider } from "./provider";
+
+const NB3 = GOOGLE_IMAGE_MODELS[0]!;
+/** The model as the registry derives it (its id `<provider>/<key>`). */
+const model = {
+  ...NB3.spec,
+  id: `google/${NB3.spec.key}`,
+  provider: "google",
+} as ImageModel;
+
+/** A PNG's signature and IHDR chunk: all readImageSize reads. */
+function pngHeader(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(33);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(8, 13);
+  bytes.set([0x49, 0x48, 0x44, 0x52], 12); // "IHDR"
+  view.setUint32(16, width);
+  view.setUint32(20, height);
+  bytes.set([8, 6, 0, 0, 0], 24);
+  return bytes;
+}
+
+function request(count: number, continueFrom: unknown = null): ProviderRequest {
+  return {
+    model,
+    prompt: "p",
+    settings: { size: "square", quality: null, count, transparent: false },
+    references: [],
+    continueFrom,
+  };
+}
+
+function ok(id: string): Response {
+  return new Response(
+    JSON.stringify({
+      id,
+      status: "completed",
+      steps: [
+        {
+          type: "model_output",
+          content: [
+            {
+              type: "image",
+              mime_type: "image/png",
+              data: Buffer.from(pngHeader(1024, 1024)).toString("base64"),
+            },
+          ],
+        },
+      ],
+      usage: {
+        total_input_tokens: 0,
+        total_output_tokens: 1120,
+        output_tokens_by_modality: [{ modality: "image", tokens: 1120 }],
+      },
+    }),
+    { status: 200 },
+  );
+}
+
+/** A fetch that never answers until its signal aborts — as fetch does. */
+function hanging(_url: string, init: RequestInit): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+  });
+}
+
+describe("generateBatch", () => {
+  test("count images are count interactions, each sending the key and continuing the same earlier one; costs add up", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    let n = 0;
+    const fetchImpl = async (_url: string, init: RequestInit) => {
+      expect(new Headers(init.headers).get("x-goog-api-key")).toBe("AIzaKEY");
+      bodies.push(JSON.parse(String(init.body)));
+      return ok(`v1_${n++}`);
+    };
+    const result = await generateBatch(
+      "AIzaKEY",
+      request(3, { interactionId: "v1_prev", model: "gemini-nano-banana-3" }),
+      new AbortController().signal,
+      { fetchImpl, deadlineMs: 60_000 },
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(result.images.map((i) => i.providerState)).toEqual(
+      ["v1_0", "v1_1", "v1_2"].map((interactionId) => ({
+        interactionId,
+        model: "gemini-nano-banana-3",
+      })),
+    );
+    expect(bodies.every((b) => b.previous_interaction_id === "v1_prev")).toBe(
+      true,
+    );
+    expect(result.costUsd).toBeCloseTo(3 * 0.0336, 9);
+  });
+
+  test("every image is let to settle; the first failure in request order is the answer", async () => {
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls++;
+      if (calls === 2) {
+        return new Response(
+          JSON.stringify({
+            error: { code: "image_safety", message: "blocked" },
+          }),
+          { status: 400 },
+        );
+      }
+      return ok(`v1_${calls}`);
+    };
+    const result = await generateBatch(
+      "AIzaKEY",
+      request(3),
+      new AbortController().signal,
+      { fetchImpl, deadlineMs: 60_000 },
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: { kind: "content-rejected", message: "blocked" },
+    });
+    expect(calls).toBe(3);
+  });
+
+  test("an image past its deadline is a retryable failure", async () => {
+    const result = await generateBatch(
+      "AIzaKEY",
+      request(1),
+      new AbortController().signal,
+      {
+        fetchImpl: hanging,
+        deadlineMs: 20,
+      },
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        kind: "provider-failed",
+        message: "Google made no image within 0.02 s",
+        retryable: true,
+      },
+    });
+  });
+
+  test("a network failure is a retryable provider failure", async () => {
+    const fetchImpl = async () => {
+      throw new TypeError("fetch failed");
+    };
+    const result = await generateBatch(
+      "AIzaKEY",
+      request(1),
+      new AbortController().signal,
+      { fetchImpl, deadlineMs: 60_000 },
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        kind: "provider-failed",
+        message: "Could not reach Google's Gemini API: fetch failed",
+        retryable: true,
+      },
+    });
+  });
+
+  test("the caller's abort is rethrown, not reported as Google's failure", async () => {
+    const caller = new AbortController();
+    const pending = generateBatch("AIzaKEY", request(2), caller.signal, {
+      fetchImpl: hanging,
+      deadlineMs: 60_000,
+    });
+    caller.abort(new Error("caller gave up"));
+    expect(pending).rejects.toThrow("caller gave up");
+  });
+});
+
+describe("googleImageProvider", () => {
+  test("every model is a valid spec the contract accepts, its sizes Google's 1K pixels", () => {
+    for (const spec of googleImageProvider.models)
+      ImageModelSpecSchema.parse(spec);
+    expect(
+      googleImageProvider.models.map(
+        (m) => `${googleImageProvider.id}/${m.key}`,
+      ),
+    ).toEqual(["google/gemini-nano-banana-3", "google/gemini-3-pro-image"]);
+  });
+});

@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-auth-gemini",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Gemini API key credential for the auth registry: the key equin's Google image provider generates with, billed to the key's Google Cloud project."
+}

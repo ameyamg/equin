@@ -163,6 +163,7 @@ See the Phase 3 plan in [research/2026-04-28-global-phase-3-auth-to-central.md](
     - `accountPane.Actions`
   - Slot contributors:
     - `Auth.Provider` ← `auth.cloudflare`
+    - `Auth.Provider` ← `auth.gemini`
     - `Auth.Provider` ← `auth.google`
     - `Auth.Provider` ← `auth.google-maps.setup-wizard`
     - `Auth.Provider` ← `auth.hooktheory`
@@ -397,13 +398,14 @@ See the Phase 3 plan in [research/2026-04-28-global-phase-3-auth-to-central.md](
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-caption`
-  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `auth` ×9
+  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `auth` ×10
     - `apps` ×5
     - `integrations` ×5
     - `backup` ×2
     - `companions/browser-extension/accounts-row`
     - `framework/cli/deploy`
+    - `media/image-gen/providers/google`
 - Exemptions:
   - Exempts itself from:
     - `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
@@ -415,6 +417,7 @@ See the Phase 3 plan in [research/2026-04-28-global-phase-3-auth-to-central.md](
 - Sub-plugins:
   - **`apple-signing`** [exempt] [1 sub-plugin] — Apple code-signing config registration (web). The Accounts provider row + setup wizard UI live in the setup-wizard sub-plugin. Apple code-signing credentials: config fields + certificate upload +…
   - **`cloudflare`** — Cloudflare Accounts row: create a Custom Token (zone read + cache purge) and paste it, inline in its Accounts pane; central accepts it only once Cloudflare reports it active. Cloudflare API-token…
+  - **`gemini`** — Gemini API Accounts row: claim the Google AI plan's monthly credit, make a paid AI Studio key and paste it, inline in its Accounts pane; central accepts it only once the Gemini API answers with it.…
   - **`google`** [exempt] [1 sub-plugin] — Google OAuth provider — adds the Google row to the Accounts pane and a credentials section to Settings. Google OAuth 2.0 provider. Use with Drive, Gmail, Calendar consumer plugins via incremental…
   - **`google-maps`** [exempt] [1 sub-plugin] — Google Maps Platform API-key provider. The key is stored in the central auth token store (encrypted, shared across worktrees) and verified against the Places API before it is accepted.
   - **`hooktheory`** — Hooktheory Accounts row: signs in with a Hooktheory username and password through the shared sign-in form, inline in its Accounts pane. Hooktheory (TheoryTab) username/password provider. The…

@@ -17988,6 +17988,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `accountPane.Actions`
     - Slot contributors:
       - `Auth.Provider` ← `auth.cloudflare`
+      - `Auth.Provider` ← `auth.gemini`
       - `Auth.Provider` ← `auth.google`
       - `Auth.Provider` ← `auth.google-maps.setup-wizard`
       - `Auth.Provider` ← `auth.hooktheory`
@@ -18222,13 +18223,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ui/tokens/type-scale --font-weight-medium`
       - `ui/tokens/type-scale --font-weight-normal`
       - `ui/tokens/type-scale --line-height-caption`
-    - Imported by: 23 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
-      - `auth` ×9
+    - Imported by: 25 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
+      - `auth` ×10
       - `apps` ×5
       - `integrations` ×5
       - `backup` ×2
       - `companions/browser-extension/accounts-row`
       - `framework/cli/deploy`
+      - `media/image-gen/providers/google`
   - Exemptions:
     - Exempts itself from:
       - `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
@@ -18333,6 +18335,37 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CLOUDFLARE_TOKEN_PERMISSIONS`
           - `CLOUDFLARE_TOKEN_VERIFY_URL`
           - `CLOUDFLARE_TOKENS_URL`
+    - **`gemini`** — Gemini API Accounts row: claim the Google AI plan's monthly credit, make a paid AI Studio key and paste it, inline in its Accounts pane; central accepts it only once the Gemini API answers with it. Gemini API-key provider. The key is stored in the central auth token store (encrypted, shared across worktrees) and accepted only once the Gemini API answers a model list with it.
+      - Web:
+        - Contributes: `Auth.Provider` "Gemini API key"
+        - Uses:
+          - `auth.Auth`
+          - `auth.useAccountStatus`
+          - `infra/endpoints.getEndpointErrorMessage`
+          - `infra/endpoints.useFetchEndpoint`
+          - `network/live/live-state.foldResource`
+          - `network/live/live-state.ResourceErrorInline`
+          - `primitives/css/spacing.Stack`
+          - `primitives/css/text.Text`
+          - `primitives/css/ui-kit.Button`
+          - `primitives/css/ui-kit.Input`
+          - `primitives/setup-steps.Step`
+          - `primitives/setup-steps.StepDone`
+          - `primitives/setup-steps.StepLink`
+          - `primitives/setup-steps.StepNote`
+          - `primitives/setup-steps.Steps`
+      - Central:
+        - Uses: `auth.registerAuthProvider`
+      - Cross-plugin:
+        - Uses tokens: `ui/tokens/color-palette --destructive`
+        - Imported by: `media/image-gen/providers/google`
+      - Core:
+        - Exports (values):
+          - `GEMINI_API_KEYS_URL`
+          - `GEMINI_BILLING_URL`
+          - `GEMINI_MODELS_URL`
+          - `GEMINI_PLAN_CREDITS_DOC_URL`
+          - `GEMINI_PROVIDER_ID`
     - **`google`** — Google OAuth provider — adds the Google row to the Accounts pane and a credentials section to Settings. Google OAuth 2.0 provider. Use with Drive, Gmail, Calendar consumer plugins via incremental scopes.
       - Web:
         - Contributes:
@@ -42975,7 +43008,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 308 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 309 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×100
           - `conversations` ×37
           - `infra` ×24
@@ -42983,7 +43016,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `debug` ×22
           - `page` ×18
           - `primitives` ×15
-          - `auth` ×8
+          - `auth` ×9
           - `ui` ×8
           - `reports` ×6
           - `framework` ×5
@@ -48267,6 +48300,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps/mail/avatars`
+          - `auth/gemini`
           - `integrations/gmail/api`
       - Core:
         - Exports (types):
@@ -49273,6 +49307,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `QUALITIES`
               - `requestMisfits`
               - `SIZE_PRESETS`
+          - Cross-plugin:
+            - Imported by: `media/image-gen/providers/google`
+          - Plugins:
+            - **`google`** — Google's Nano Banana image models (Nano Banana 3, Nano Banana Pro) as one ImageGen.Provider, called directly on the Gemini API's Interactions endpoint with the user's Gemini API key — so generations bill the key's Google Cloud project, where a Google AI Pro / Ultra plan's monthly credit pays first. Generate and edit with up to 14 reference images, multi-turn continuation through Google's stored interaction ids, one bounded call per image, cost computed from each interaction's token usage.
+              - Server:
+                - Contributes: `image-gen.provider` "google"
+                - Uses:
+                  - `auth.getTokenFromCentral`
+                  - `media/image-gen/providers.ImageGen`
     - **`media-session`** — The browser's media session for music played through Web Audio: useMediaSession({ title, artist, artwork, playing, position, actions }) lists the caller's music in Chrome's media controls and the OS's Now Playing / media keys — a detached, looping, near-silent <audio> keeps the session open (Chrome lists only pages a media element plays in) while navigator.mediaSession carries the metadata, play state, scrubber position and action handlers. One session per page: the claim that most recently started playing owns it, the previous taking it back when it goes.
       - Web:
         - Uses:
@@ -50357,7 +50400,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 351 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 352 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×98
               - `conversations` ×50
               - `debug` ×31
@@ -50367,8 +50410,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `page` ×16
               - `infra` ×12
               - `build` ×9
+              - `auth` ×7
               - `apps-core` ×6
-              - `auth` ×6
               - `active-data` ×5
               - `config_v2` ×4
               - `integrations` ×4
@@ -50965,7 +51008,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 105 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+        - Imported by: 106 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
           - `infra` ×27
           - `apps` ×19
           - `debug` ×15
@@ -50982,6 +51025,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions/browser-extension/recorder`
           - `config_v2`
           - `installer/waits`
+          - `media/image-gen/providers/google`
           - `plugin-meta/plugin-records`
           - `shell/notifications`
       - Core:
@@ -51147,6 +51191,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/transcript-source`
           - `conversations/transcript-watcher`
           - `framework/image-import`
+          - `media/image-gen/providers/google`
       - Core:
         - Exports (types):
           - `ImageSize`
@@ -59109,7 +59154,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 500 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 501 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×127
               - `conversations` ×79
               - `primitives` ×60
@@ -59120,8 +59165,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta` ×16
               - `fields` ×15
               - `infra` ×10
+              - `auth` ×8
               - `apps-core` ×7
-              - `auth` ×7
               - `stats` ×7
               - `companions` ×6
               - `build` ×5
@@ -59476,7 +59521,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 475 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 476 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×127
               - `conversations` ×85
               - `primitives` ×51
@@ -59487,7 +59532,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta` ×15
               - `fields` ×13
               - `infra` ×10
-              - `auth` ×7
+              - `auth` ×8
               - `stats` ×7
               - `build` ×5
               - `companions` ×5
@@ -59833,7 +59878,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 511 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 512 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×128
               - `primitives` ×117
               - `conversations` ×54
@@ -59844,8 +59889,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields` ×14
               - `apps-core` ×12
               - `plugin-meta` ×10
+              - `auth` ×8
               - `infra` ×8
-              - `auth` ×7
               - `shell` ×6
               - `build` ×5
               - `config_v2` ×5
@@ -63240,13 +63285,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 144 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+        - Imported by: 145 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
           - `apps` ×42
           - `primitives` ×29
           - `conversations` ×13
           - `fields` ×11
           - `page` ×9
-          - `auth` ×6
+          - `auth` ×7
           - `tasks` ×6
           - `ui` ×5
           - `apps-core` ×3
@@ -66210,6 +66255,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth`
           - `auth/apple-signing/setup-wizard`
           - `auth/cloudflare`
+          - `auth/gemini`
           - `auth/google-maps/setup-wizard`
           - `auth/google/setup-wizard`
           - `conversations/runtime-sdk`
@@ -75524,7 +75570,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 640 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 641 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×169
           - `conversations` ×124
           - `primitives` ×60
@@ -75535,10 +75581,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `plugin-meta` ×16
           - `ui` ×13
           - `active-data` ×12
+          - `auth` ×9
           - `companions` ×9
           - `infra` ×9
           - `apps-core` ×8
-          - `auth` ×8
           - `config_v2` ×6
           - `shell` ×6
           - `build` ×4
@@ -76875,7 +76921,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 587 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 588 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×133
               - `conversations` ×92
               - `primitives` ×88
@@ -76888,9 +76934,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields` ×15
               - `active-data` ×7
               - `apps-core` ×7
+              - `auth` ×7
               - `infra` ×7
               - `stats` ×7
-              - `auth` ×6
               - `reorder` ×6
               - `shell` ×6
               - `build` ×5

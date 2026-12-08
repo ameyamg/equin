@@ -97,6 +97,8 @@ auth/runware(core) ◄── image-gen/providers/runware ──► image-gen/pro
 > - `resolveModel` → `resolveImageModel`; consumers generate only through `generateImages(request, signal)`: fit checked before the paid call, a success holds exactly `count` images, each exactly `model.sizes[settings.size]` (else `ImageProviderContractError` — so part 1b's `sizes` must be the pixels Runware really returns). A second provider with an id already registered is refused at registration.
 > - `continueFrom` / `providerState` are stamped `{ provider, state }` (`ProviderState`); `generateImages` hands a state only to the provider that made it. Part 2 stores the stamped value.
 > - `imageGenConfig.defaultModel` is **not** in part 1a: it lands with part 2, its first reader (a field whose options are the catalog's model ids).
+>
+> **Landed as (part 1c, task-1796768901-ar2juo)** — a direct Google provider, brought into scope by the user so Nano Banana bills their Google Cloud credits (Google AI Pro's $10/month Developer Program credit applies to any paid Gemini API key, image models included): `auth/plugins/gemini` (an `apikey` account, `cannot-write` for worktrees) and `media/image-gen/providers/google` (`google/gemini-nano-banana-3`, `google/gemini-3-pro-image`) on the Gemini API's Interactions endpoint. One call per image (count = parallel calls), multi-turn through Google's stored interaction ids, cost from each interaction's token usage. See that plugin's CLAUDE.md.
 
 **`core/`** is browser-safe, so the web's model picker and cost estimate use it too:
 

@@ -435,6 +435,7 @@ export const ICON_MANIFEST: {
     "discord",
     "github",
     "google",
+    "googlegemini",
     "googlemaps",
     "hetzner",
     "notion",
