@@ -1,3 +1,4 @@
+import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import * as React from "react";
 
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
@@ -171,13 +172,14 @@ export function useRailPeek(active: boolean): RailPeek {
 
   const containerProps = React.useMemo<RailPeek["containerProps"]>(
     () => ({
+      // A finger (a mouse in Touch mode is one) never hovers: it peeks by press.
       onPointerEnter: (e) => {
-        if (e.pointerType === "touch") return;
+        if (isFingerPointer(e.pointerType)) return;
         clearTimer(hoverTimer);
         hoverTimer.current = setTimeout(() => setHovered(true), OPEN_DELAY_MS);
       },
       onPointerLeave: (e) => {
-        if (e.pointerType === "touch") return;
+        if (isFingerPointer(e.pointerType)) return;
         clearTimer(hoverTimer);
         hoverTimer.current = setTimeout(
           () => setHovered(false),

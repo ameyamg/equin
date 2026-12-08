@@ -168,6 +168,7 @@ global action bar's `e2e/focus-restore.ts` checks this in Chromium.
     - `primitives/dom/element-size.layoutHeightPx`
     - `primitives/dom/element-size.layoutWidthPx`
     - `primitives/dom/element-size.useResizeObserver`
+    - `primitives/dom/input-mode.isFingerPointer`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/overlay/popup-open.PopupAnchorRest`
     - `primitives/overlay/popup-open.PopupOpenScope`

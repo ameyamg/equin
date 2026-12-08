@@ -1,3 +1,4 @@
+import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { useEffect } from "react";
 import {
   $getNearestNodeFromDOMNode,
@@ -130,9 +131,10 @@ export function LinkHoverPlugin({ block }: BlockTextPluginProps) {
         if (hovered !== null) leaveTrigger();
         hovered = next;
         if (next === null) return;
-        // Hover intent is for a pointer that hovers: not touch, not a
-        // drag-select sweeping across the link, not a read-only editor.
-        if (e.pointerType === "touch" || e.buttons !== 0) return;
+        // Hover intent is for a pointer that hovers: not a finger (a mouse
+        // in Touch mode is one), not a drag-select sweeping across the link,
+        // not a read-only editor.
+        if (isFingerPointer(e.pointerType) || e.buttons !== 0) return;
         if (!lexical.isEditable()) return;
         const link = resolveLink(lexical, next);
         if (link !== null) enterTrigger(link);

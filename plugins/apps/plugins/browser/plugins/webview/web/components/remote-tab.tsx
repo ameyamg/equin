@@ -1,3 +1,4 @@
+import { isPhysicalTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
   useEffect,
   useRef,
@@ -375,7 +376,8 @@ function AttachedTab({
     // pointer capture). A mouse or pen drag only: a touch sends no mouse moves
     // while it slides (only the tap's compatibility clicks), so there is no
     // touch drag to keep — and the browser already captures a touch implicitly.
-    if (e.pointerType === "touch") return;
+    // A real touch only: a mouse acting as a finger sends mouse moves.
+    if (isPhysicalTouch(e.pointerType)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 

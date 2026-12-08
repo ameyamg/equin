@@ -1,6 +1,9 @@
 import { useEffect, type RefObject } from "react";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
-import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
+import {
+  isFingerPointer,
+  isPhysicalTouch,
+} from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { wasPickedUp } from "./hold-feedback";
 import {
   createSwipeTracker,
@@ -416,7 +419,8 @@ export function useSwipe(
     });
 
     const onMouseDown = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      // A mouse acting as a finger (a real touch is the touch events').
+      if (isPhysicalTouch(e.pointerType) || e.button !== 0) return;
       if (id !== null || mouse !== null || !isFingerPointer(e.pointerType))
         return;
       const box = (latest.current.measure?.() ?? el).getBoundingClientRect();

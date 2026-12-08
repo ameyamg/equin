@@ -7,6 +7,7 @@ import {
   useKeptScroll,
 } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import type { Transient } from "@plugins/primitives/plugins/kept-state/core";
+import { isPhysicalTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import type { ScrollSite } from "../../core";
 import { useInPopupSurface } from "@plugins/primitives/plugins/overlay/plugins/popup-open/web";
 import { useMemo, type Ref, type RefCallback } from "react";
@@ -256,7 +257,9 @@ function pressFocusHandlers(theirs: PressFocusHandlers): PressFocusHandlers {
       };
       const opts = { capture: true, signal: ended.signal };
       doc.addEventListener("pointercancel", end, opts);
-      if (e.pointerType === "touch")
+      // A real touch only: a mouse acting as a finger still focuses on its
+      // press, as any mouse does.
+      if (isPhysicalTouch(e.pointerType))
         doc.addEventListener("pointerdown", () => ended.abort(), opts);
       else doc.addEventListener("pointerup", end, opts);
     },

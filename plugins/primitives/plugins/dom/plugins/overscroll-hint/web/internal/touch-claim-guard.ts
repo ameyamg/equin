@@ -22,6 +22,7 @@
  * uncaught error (which is what files the report — one per element, its handle
  * in the message), and the drag runs exactly as it would have.
  */
+import { isPhysicalTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { describeElement } from "@plugins/primitives/plugins/css/plugins/viewport-overlay/web";
 import { touchMayPan } from "@plugins/primitives/plugins/dom/plugins/gestures/web";
 
@@ -52,7 +53,8 @@ export function installTouchClaimGuard(): () => void {
   const onDown = (event: PointerEvent): void => {
     if (event.target instanceof Element)
       downs.set(event.pointerId, {
-        touch: event.pointerType === "touch",
+        // The browser pans a real touch only: a mouse never pans.
+        touch: isPhysicalTouch(event.pointerType),
         target: event.target,
       });
   };

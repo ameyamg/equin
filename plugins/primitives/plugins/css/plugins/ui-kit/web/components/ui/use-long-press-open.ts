@@ -1,23 +1,9 @@
 import { useState } from "react";
 import type { MouseEvent } from "react";
-import { closeWhenHoldDrags } from "@plugins/primitives/plugins/dom/plugins/gestures/web";
-
-/**
- * Whether a `contextmenu` came from a finger: the long-press installer
- * (`primitives/dom/gestures`) dispatches it as a `PointerEvent` of type
- * `touch`; Android's own long-press menu may come as a plain mouse event that
- * says it fires touch events.
- */
-function isTouchContextMenu(e: MouseEvent): boolean {
-  const native = e.nativeEvent as globalThis.MouseEvent & {
-    pointerType?: string;
-    sourceCapabilities?: { firesTouchEvents?: boolean } | null;
-  };
-  return (
-    native.pointerType === "touch" ||
-    native.sourceCapabilities?.firesTouchEvents === true
-  );
-}
+import {
+  closeWhenHoldDrags,
+  isFingerContextMenu,
+} from "@plugins/primitives/plugins/dom/plugins/gestures/web";
 
 /**
  * Long-press opens a ui-kit `Tooltip`. Nothing hovers on touch, so a tooltip
@@ -47,7 +33,7 @@ export function useLongPressOpen() {
     },
     trigger: {
       onContextMenu: (e: MouseEvent) => {
-        if (e.defaultPrevented || !isTouchContextMenu(e)) return;
+        if (e.defaultPrevented || !isFingerContextMenu(e.nativeEvent)) return;
         e.preventDefault();
         e.stopPropagation();
         setPressed(true);

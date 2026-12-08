@@ -1,3 +1,4 @@
+import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMap, useMapsLibrary } from "@vis.gl/react-google-maps";
 import {
@@ -269,7 +270,9 @@ export function PinCanvas({
     if (host === null || map === null) return;
     const div = map.getDiv();
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || e.buttons !== 0) return;
+      // A pointer that hovers only: a finger (a mouse in Touch mode is one)
+      // taps, hit-tested on the map's click below.
+      if (isFingerPointer(e.pointerType) || e.buttons !== 0) return;
       const rect = div.getBoundingClientRect();
       const hit = host.layer.hitTest(
         e.clientX - rect.left,

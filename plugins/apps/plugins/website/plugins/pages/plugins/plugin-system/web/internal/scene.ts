@@ -1,3 +1,4 @@
+import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { createInViewWatcher } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
 import { CHAPTERS, isSpan } from "./chapters";
 import { clamp01, lerp, smooth, type Vec3 } from "./math";
@@ -548,7 +549,7 @@ export function mountScene(opts: SceneOptions): Scene {
       scroller.getBoundingClientRect().top + opts.coveredTop(),
     );
     mouse =
-      e.pointerType === "touch" ||
+      isFingerPointer(e.pointerType) ||
       e.clientX < r.left ||
       e.clientX > r.right ||
       e.clientY < top ||

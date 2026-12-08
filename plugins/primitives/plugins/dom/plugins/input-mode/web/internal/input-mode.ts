@@ -142,6 +142,18 @@ export function isFingerPointer(pointerType: string): boolean {
 }
 
 /**
+ * Whether a press made with `pointerType` came from a real touchscreen — not
+ * a mouse acting as a finger. Only for what the device itself does with a
+ * physical touch and never with a mouse: the browser fires touch events for
+ * it, pans the page by `touch-action`, captures it implicitly, sends no mouse
+ * moves while it slides. For how the app answers a finger (no hover, hold to
+ * drag, a tap that reveals), read {@link isFingerPointer}.
+ */
+export function isPhysicalTouch(pointerType: string): boolean {
+  return pointerType === "touch";
+}
+
+/**
  * {@link useIsPhone}, read once (not a hook): for code running in event
  * listeners.
  */

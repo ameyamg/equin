@@ -126,6 +126,17 @@ while this window forces touch. The gestures read it (`gestures`'s long-press,
 swipe, and `sortable-list`'s drag sensors), so a mouse long-presses, holds to
 drag and swipes in Touch mode.
 
+**Every `pointerType` reader says which question it asks.** `isFingerPointer`
+is how the app answers a finger (no hover intent, hold to drag, a tap that
+reveals); `isPhysicalTouch(pointerType)` is a real touchscreen only — for what
+the browser itself does with a touch and never with a mouse (touch events,
+`touch-action` panning, implicit capture, no mouse moves while it slides).
+The lint rule `input-mode/no-raw-pointer-type` refuses comparing a
+`pointerType` to `"touch"` or `"mouse"` anywhere else: the raw comparison
+answers the second question and was nearly always meant as the first (the
+map's one-finger zoom ignored a mouse in desktop Mobile view). A gesture that
+takes a press over uses gestures' `onFingerPress`.
+
 **Otherwise Touch mode changes what the app draws, not the browser.** The mouse
 still hovers and clicks, and Tailwind's own `hover:` still fires. So:
 
@@ -170,7 +181,7 @@ Safe-area insets, `viewport-fit=cover` and the on-screen keyboard:
 
 ## Plugin reference
 
-- Description: How the user points and how much room the window has, each answered once: useIsTouch() (a finger — coarse pointer, no hover — or Touch mode forcing it: On, or Auto in Mobile view), isFingerPointer(pointerType) (a touch, or a mouse while Touch mode forces touch: gestures read it at the press, so a laptop long-presses, holds-to-drag and swipes with the mouse), useIsPhone() (the page drawn as a phone's: a real phone's window — under 768px with no mouse — or this tab's Mobile view; a desktop window narrowed by hand stays a desktop's), useMobileView() / setMobileView(on) (this tab's Mobile view, per tab in sessionStorage, stamped on <html> as data-mobile-view and settable from outside the page's code by the equin:mobile-view event — the browser extension's switch, which also sizes the window), useHasMouse() (the device's primary pointer is a mouse or trackpad — fine and hovering — whatever the width and Touch mode: a laptop in Mobile view has one, a real phone none), useIsInstalledWindow() (an installed app's own window: no browser Back, no browser edge swipe), with the matching Tailwind variants touch: and phone: in ui-kit's app.css. Touch mode (Auto / On / Off, per browser: useTouchMode / setTouchMode) is stamped on <html> as data-touch-mode so the touch: variant follows it. The input-mode/no-raw-input-query lint rule sends every pointer / hover / viewport-width media query here.
+- Description: How the user points and how much room the window has, each answered once: useIsTouch() (a finger — coarse pointer, no hover — or Touch mode forcing it: On, or Auto in Mobile view), isFingerPointer(pointerType) (a touch, or a mouse while Touch mode forces touch: gestures read it at the press, so a laptop long-presses, holds-to-drag and swipes with the mouse), isPhysicalTouch(pointerType) (a real touchscreen only — for what the browser itself does with a touch: touch events, touch-action panning, implicit capture), useIsPhone() (the page drawn as a phone's: a real phone's window — under 768px with no mouse — or this tab's Mobile view; a desktop window narrowed by hand stays a desktop's), useMobileView() / setMobileView(on) (this tab's Mobile view, per tab in sessionStorage, stamped on <html> as data-mobile-view and settable from outside the page's code by the equin:mobile-view event — the browser extension's switch, which also sizes the window), useHasMouse() (the device's primary pointer is a mouse or trackpad — fine and hovering — whatever the width and Touch mode: a laptop in Mobile view has one, a real phone none), useIsInstalledWindow() (an installed app's own window: no browser Back, no browser edge swipe), with the matching Tailwind variants touch: and phone: in ui-kit's app.css. Touch mode (Auto / On / Off, per browser: useTouchMode / setTouchMode) is stamped on <html> as data-touch-mode so the touch: variant follows it. The input-mode/no-raw-input-query lint rule sends every pointer / hover / viewport-width media query here, and input-mode/no-raw-pointer-type every `pointerType === "touch"` / `"mouse"` comparison.
 - Web:
   - Contributes: `Core.Root` → `InputModeAttributes`
   - Uses:
@@ -179,6 +190,7 @@ Safe-area insets, `viewport-fit=cover` and the on-screen keyboard:
     - `primitives/dom/web-storage.defineStore`
   - Exports (values):
     - `isFingerPointer`
+    - `isPhysicalTouch`
     - `readIsPhone`
     - `readPageView`
     - `setMobileView`
@@ -190,9 +202,9 @@ Safe-area insets, `viewport-fit=cover` and the on-screen keyboard:
     - `useMobileView`
     - `useTouchMode`
 - Cross-plugin:
-  - Imported by: 29 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives` ×9
-    - `apps` ×5
+  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives` ×13
+    - `apps` ×8
     - `tasks` ×3
     - `apps-core` ×2
     - `layouts` ×2
@@ -200,10 +212,13 @@ Safe-area insets, `viewport-fit=cover` and the on-screen keyboard:
     - `shell` ×2
     - `hints`
     - `media/player`
+    - `page/formatting/link`
     - `ui/theme-engine`
     - `wish`
 - Exemptions:
-  - Exempts itself from: `input-mode/no-raw-input-query` — `core/input-mode.ts` (sanctioned)
+  - Exempts itself from:
+    - `input-mode/no-raw-input-query` — `core/input-mode.ts` (sanctioned)
+    - `input-mode/no-raw-pointer-type` — `web/internal/input-mode.ts` (sanctioned)
   - Exempted by:
     - `apps/website/pages/plugin-system` (0 debt)
     - `primitives/dom/input-mode` (0 debt)

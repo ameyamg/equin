@@ -1,4 +1,7 @@
-import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
+import {
+  isFingerPointer,
+  isPhysicalTouch,
+} from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
   DRAG_ACTIVATION,
   driftedPastSlop,
@@ -103,6 +106,8 @@ const synthesized = new WeakSet<Event>();
 /** The press starts (`touchstart` / `pointerdown`) another gesture claimed
  *  ({@link claimPress}). */
 const claimed = new WeakSet<Event>();
+/** The presses (by `pointerdown`) a custom gesture owns ({@link yieldPress}). */
+const yielded = new WeakSet<Event>();
 /** The `contextmenu`s dispatched at a drag's pick-up, the finger still down. */
 const heldPickUps = new WeakSet<Event>();
 
@@ -115,6 +120,24 @@ const heldPickUps = new WeakSet<Event>();
  */
 export function isHeldPickUp(e: Event): boolean {
   return heldPickUps.has(e);
+}
+
+/**
+ * Whether a `contextmenu` is a finger's long-press, not a right-click: the
+ * one this installer dispatched (for a touch, or a mouse acting as a finger),
+ * or the browser's own for a touch (Android's — a `PointerEvent` of a touch,
+ * or a mouse event that says it fires touch events). Pass the native event.
+ */
+export function isFingerContextMenu(e: Event): boolean {
+  if (synthesized.has(e)) return true;
+  const native = e as Event & {
+    pointerType?: string;
+    sourceCapabilities?: { firesTouchEvents?: boolean } | null;
+  };
+  return (
+    isPhysicalTouch(native.pointerType ?? "") ||
+    native.sourceCapabilities?.firesTouchEvents === true
+  );
 }
 
 /**
@@ -163,7 +186,7 @@ export function closeWhenHoldDrags(close: () => void): () => void {
 }
 
 /** How long after a claimed release its click may still arrive (ms). */
-const CLICK_AFTER_RELEASE_MS = 600;
+export const CLICK_AFTER_RELEASE_MS = 600;
 
 /** Where text entry owns the long-press. */
 const TEXT_ENTRY = "input, textarea, select";
@@ -221,10 +244,20 @@ export function claimPress(start: Event): void {
   claimed.add(start);
 }
 
+/**
+ * A custom gesture owns the press its `down` started (gestures'
+ * `onFingerPress`): no menu, no ring — unlike {@link claimPress}, which says a
+ * drag took it and retimes the ring to the drag's. Call during the
+ * `pointerdown`'s dispatch; read once that event went by.
+ */
+export function yieldPress(down: PointerEvent): void {
+  yielded.add(down);
+}
+
 function fire(press: Press): void {
   press.timer = null;
   if (press.phase !== "holding") return;
-  if (claimed.has(press.down)) {
+  if (claimed.has(press.down) || yielded.has(press.down)) {
     press.phase = "taken";
     return;
   }
@@ -372,7 +405,7 @@ export function installLongPressMenu(): () => void {
     if (!isFingerPointer(e.pointerType)) return;
     // A mouse acting as a finger presses with its main button; a right-click
     // is its own contextmenu.
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (!isPhysicalTouch(e.pointerType) && e.button !== 0) return;
     if (!e.isPrimary || !(e.target instanceof Element)) return;
     if (inTextEntry(e.target)) return;
     const start = { x: e.clientX, y: e.clientY };
@@ -394,13 +427,19 @@ export function installLongPressMenu(): () => void {
     };
     press.timer = setTimeout(() => fire(press), LONG_PRESS_MS);
     current = press;
-    // A mouse acting as a finger: a drag sensor claims this very pointerdown
-    // as it bubbles through React, after this capture listener. Read it once
-    // the event went by, so the drag's ring fills on the drag's timing.
-    if (e.pointerType !== "touch")
-      setTimeout(() => {
-        if (claimed.has(e) && press.phase === "holding") takeForDrag(press, e);
-      }, 0);
+    // Read once the event went by (these listeners run after this capture
+    // one): a custom gesture that owns the press stands the hold down at
+    // once; for a mouse acting as a finger, a drag sensor claims this very
+    // pointerdown as it bubbles through React, so the drag's ring fills on
+    // the drag's timing.
+    setTimeout(() => {
+      if (press.phase !== "holding") return;
+      if (yielded.has(e)) {
+        stop(press, "taken");
+        press.ring.settle("let-go");
+      } else if (!isPhysicalTouch(e.pointerType) && claimed.has(e))
+        takeForDrag(press, e);
+    }, 0);
   };
 
   const onMove = (e: PointerEvent): void => {
@@ -437,7 +476,7 @@ export function installLongPressMenu(): () => void {
       wasPickedUp(current.dragStart);
     endHeldMenu(current, e.type === "pointercancel");
     if (current.phase === "claimed" || current.menuTaken || pickedInPlace)
-      cancelTouchEnd = e.pointerType === "touch";
+      cancelTouchEnd = isPhysicalTouch(e.pointerType);
     if (pickedInPlace && current.pickUpMenu !== "held") {
       const press = current;
       eatClick = {

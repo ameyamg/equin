@@ -1,3 +1,4 @@
+import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
   Popover,
@@ -108,9 +109,10 @@ export function HoverPopover({
 }: HoverPopoverProps) {
   const [open, setOpen] = useState(false);
   const [openedBy, setOpenedBy] = useState<OpenedBy>("hover");
-  // The pointer that pressed the trigger, read by the click that follows it: a
-  // click event does not reliably carry its pointer type across browsers.
-  const pressedWith = useRef("");
+  // Whether a finger (a mouse in Touch mode is one) pressed the trigger, read
+  // by the click that follows: a click does not reliably carry its pointer
+  // type across browsers.
+  const pressedByFinger = useRef(false);
   const popupRef = useRef<HTMLDivElement>(null);
   const triggerId = useId();
 
@@ -140,10 +142,10 @@ export function HoverPopover({
   };
 
   const onZoneEnter = (e: PointerEvent) => {
-    if (e.pointerType !== "touch") intent.enter();
+    if (!isFingerPointer(e.pointerType)) intent.enter();
   };
   const onZoneLeave = (e: PointerEvent) => {
-    if (e.pointerType !== "touch") intent.leave();
+    if (!isFingerPointer(e.pointerType)) intent.leave();
   };
 
   return (
@@ -163,11 +165,11 @@ export function HoverPopover({
         onPointerEnter={onZoneEnter}
         onPointerLeave={onZoneLeave}
         onPointerDown={(e: PointerEvent) => {
-          pressedWith.current = e.pointerType;
+          pressedByFinger.current = isFingerPointer(e.pointerType);
         }}
         onClickCapture={(e: MouseEvent) => {
-          const touch = pressedWith.current === "touch";
-          pressedWith.current = "";
+          const touch = pressedByFinger.current;
+          pressedByFinger.current = false;
           if (touch && !open) {
             // Touch has no hover: the first tap reveals instead of clicking.
             // Stopped in the capture phase, so the trigger's own onClick (and

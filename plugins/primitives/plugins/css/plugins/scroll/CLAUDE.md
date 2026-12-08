@@ -178,6 +178,7 @@ on a build by surface-parts' `e2e/keyboard-scroll.ts`.
     - `primitives/css/ui-kit.SidewaysScrollProvider`
     - `primitives/dom/auto-scroll.SCROLLER_ATTR`
     - `primitives/dom/auto-scroll.useKeptScroll`
+    - `primitives/dom/input-mode.isPhysicalTouch`
     - `primitives/overlay/popup-open.useInPopupSurface`
   - Exports (types):
     - `ScrollAxis`

@@ -161,9 +161,10 @@ The routes live in `internal/routes.ts`, apart from the panes.
     - `PrototypeFrameActions` "open-new-tab" → `OpenNewTabAction`
     - `PrototypeFrameActions` "full-screen" → `FullScreenAction`
     - `PrototypeCardActions` "open-new-tab" → `OpenCardNewTabAction`
-  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 61 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/prototypes/canvas` ×26
     - `primitives/css/ui-kit` ×3
+    - `primitives/dom/input-mode` ×2
     - `primitives/hover-reveal` ×2
     - `primitives/latest-ref` ×2
     - `primitives/pane` ×2
@@ -180,7 +181,6 @@ The routes live in `internal/routes.ts`, apart from the panes.
     - `primitives/css/z-layers/stack.defineZLayer`
     - `primitives/dom/element-fullscreen.fullscreenSupport`
     - `primitives/dom/element-size.useElementSize`
-    - `primitives/dom/input-mode.useIsTouch`
     - `primitives/dom/movable.Movable`
     - `primitives/embed/frame.FRAME_ACTIVITY_EVENT`
     - `primitives/embed.embedUrl`

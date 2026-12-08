@@ -99,6 +99,7 @@ export type ExemptableRuleId =
   | "import-scan-safety/no-adhoc-import-scan"
   | "import-scan-safety/no-hand-import-resolution"
   | "input-mode/no-raw-input-query"
+  | "input-mode/no-raw-pointer-type"
   | "install-sink/no-adhoc-install-sink"
   | "install-sink/no-laundered-peek"
   | "install-sink/no-render-phase-peek"

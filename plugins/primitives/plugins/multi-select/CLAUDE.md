@@ -86,6 +86,7 @@ Checkbox multi-select over one ordered list of ids.
     - `primitives/css/ui-kit.cn`
     - `primitives/dom/gestures.holdOwnerProps`
     - `primitives/dom/gestures.HoldOwnerProps`
+    - `primitives/dom/gestures.isFingerContextMenu`
     - `primitives/dom/gestures.isHeldPickUp`
     - `primitives/dom/input-mode.useIsTouch`
     - `primitives/dom/viewport-insets.useBottomReserve`

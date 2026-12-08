@@ -39,7 +39,7 @@ the link.
 - Description: Inline links in the page editor: the selection toolbar's link control (⌘K), and a hover card under any link showing its URL with Copy and Edit (URL + title, Remove link).
 - Web:
   - Contributes: `Editor.FormatAction` → `LinkButton`
-  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `page/editor` ×7
     - `primitives/css/ui-kit` ×3
     - `primitives/copy-to-clipboard.CopyButton`
@@ -49,6 +49,7 @@ the link.
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
+    - `primitives/dom/input-mode.isFingerPointer`
     - `primitives/icon-button.IconButton`
     - `primitives/overlay/floating-surface.FloatingSurface`
     - `primitives/overlay/popover.InlinePopover`

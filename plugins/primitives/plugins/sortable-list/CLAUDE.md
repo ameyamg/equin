@@ -105,6 +105,7 @@ items. Importing this barrel for an item would pull dnd-kit into that bundle.
     - `primitives/dom/gestures.isHoldOwned`
     - `primitives/dom/gestures.pickUpByTouch`
     - `primitives/dom/input-mode.isFingerPointer`
+    - `primitives/dom/input-mode.isPhysicalTouch`
     - `primitives/dom/input-mode.useIsTouch`
     - `primitives/sortable-list/deferred-item.ItemBindingProvider`
     - `primitives/sortable-list/deferred-item.ItemBindingStore`

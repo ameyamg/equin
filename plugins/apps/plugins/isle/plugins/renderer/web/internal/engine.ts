@@ -9,6 +9,7 @@
 // finger holds on it first).
 // React only mounts it (`IsleCanvas`); everything here is imperative.
 
+import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
   chimneySmoke,
   openDoor,
@@ -2190,7 +2191,8 @@ export class IsleEngine {
         ly: e.offsetY,
         moved: false,
         hist: [[performance.now(), e.offsetX, e.offsetY]],
-        touch: e.pointerType === "touch",
+        // A finger (a mouse in Touch mode is one): it holds before moving a building.
+        touch: isFingerPointer(e.pointerType),
       };
       const b =
         e.button === 0 && !this.settling
@@ -2228,13 +2230,14 @@ export class IsleEngine {
 
   private pointerMove(e: PointerEvent): void {
     if (this.below) {
-      if (e.pointerType === "touch") return;
+      if (isFingerPointer(e.pointerType)) return;
       const cur = this.undercroft?.pointer(e.offsetX, e.offsetY) ?? "default";
       if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur;
       return;
     }
     const p = this.pointers.get(e.pointerId);
-    if (e.pointerType !== "touch") this.ptr = { x: e.offsetX, y: e.offsetY };
+    if (!isFingerPointer(e.pointerType))
+      this.ptr = { x: e.offsetX, y: e.offsetY };
     if (!p) return;
     p.x = e.offsetX;
     p.y = e.offsetY;

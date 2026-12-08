@@ -120,6 +120,7 @@ Analytics: each chapter card records `section_reach` as `plugin-system/<key>`
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/in-view.createInViewWatcher`
+    - `primitives/dom/input-mode.isFingerPointer`
     - `primitives/dom/page-styles.usePageStylesApplied`
     - `primitives/dom/scroll-reveal.revealElement`
     - `primitives/pane.defineRoute`

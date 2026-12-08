@@ -12,8 +12,8 @@ Touch mode (On, or Auto in a tab in Mobile view)
 draws the app for a finger on a laptop. For that to be tried with the mouse,
 every gesture takes a mouse press there as a finger's: its main button held
 450ms long-presses (the `contextmenu` it makes says `pointerType: "touch"`,
-so every handler that asks for a finger's menu — selection mode, a tooltip
-by long-press — answers it), a hold then a move drags (the touch drag's
+and `isFingerContextMenu` answers it, so every handler that asks for a
+finger's menu — selection mode, a tooltip by long-press — answers it), a hold then a move drags (the touch drag's
 250ms hold), and a press-and-move swipes (`useSwipe`, by pointer events).
 Not emulated: pinch (one mouse is one pointer) and a finger's scroll by
 dragging (the browser's, not ours: scroll with the wheel). Before this, every
@@ -28,6 +28,36 @@ hold.
 | A swipe, or the edge swipe a stack goes Back with | `useSwipe(ref, { axis \| edge, onMove, onSwipe, onCancel })` |
 | Pinch-zoom and pan on a surface | `createPanZoom(handlers)` (core) |
 | A finger's hold to feel and look like it took | nothing — long-press and touch drag feed back themselves (below) |
+| A gesture of your own that takes over a finger's press (a double-tap-and-drag) | `onFingerPress(el, onPress)` (below) |
+| Whether a `contextmenu` is a finger's long-press, not a right-click | `isFingerContextMenu(e.nativeEvent)` |
+| Whether a pointer is a finger, or a real touchscreen | input-mode's `isFingerPointer` / `isPhysicalTouch` — never `pointerType === "touch"` (lint `input-mode/no-raw-pointer-type`) |
+
+## A gesture of your own: `onFingerPress`
+
+A custom gesture must answer a real finger and a mouse acting as one, and
+taking a press over swallows a different stream for each: the touch events
+for a touch (cancelled — no scroll, no compatibility mouse events, no click),
+the mouse events and the click / dblclick the browser derives for a mouse;
+and the long-press menu and its hold ring must stand down. Written by hand, one
+half goes missing — the map's one-finger zoom first read
+`pointerType === "touch"` and did nothing in desktop Mobile view. So
+`onFingerPress(el, onPress)` hands `onPress` every finger press starting on
+`el` (`isFingerPointer`, a mouse's main button only), and the gesture
+decides, inside the callback:
+
+- `press.watch({ onMove, onEnd })` — follow it, stopping nothing (a first tap
+  that may become a double tap).
+- `press.own({ onMove, onEnd })` — take it whole: its pointer events stop at
+  `el`'s capture listener (moves and release followed on the window), the
+  touch its `pointerdown` announced is cancelled, a finger-mouse's mouse
+  events are eaten while it is down and its mouseup / click / dblclick after
+  the release (until the next press, 600ms at most), and the long-press
+  installer stands down with no ring (`yieldPress`, internal — `claimPress`
+  says a drag took the press and retimes the ring to the drag's). The returned `release()` hands it back (a second finger
+  turned it into the platform's pinch).
+
+`onEnd`'s event is `pointerup` (lifted) or `pointercancel`. Calling `watch` /
+`own` twice, or after `onPress` returned, throws.
 
 ## Long-press is a `contextmenu`
 
@@ -254,22 +284,28 @@ wants it.
 
 ## Plugin reference
 
-- Description: The touch gestures every app shares. Long-press is a contextmenu: one Core.Root installer turns a touch press held 450ms within an 8px slop into a `contextmenu` PointerEvent at the finger, so every onContextMenu handler opens its menu by touch with nothing to wire (Android's own long-press menu is deduplicated, a claimed press eats its release's click and holds off text selection until it lifts, text entry and pens keep the platform's long-press; claimPress(start) stands it down on a press a touch drag takes). A finger is input-mode's isFingerPointer: a touch, or a mouse while Touch mode forces touch, so a laptop long-presses, holds-to-drag and swipes with its mouse. Hold feedback: a ring at the finger fills toward the moment a hold takes and pulses with a haptic tick (navigator.vibrate; none on iOS) when a menu opens or a drag picks up; pickUpByTouch(start, node) — the drag sensor's pick-up: the tick, a brief pop of the item, and its long-press menu dispatched with the finger still down (isHeldPickUp(e) tells that contextmenu apart); moving past the slop closes every popup that opened for it (closeWhenHoldDrags(close), called by ui-kit's popup roots) and the drag goes on, letting go in place leaves the menu open. holdOwnerProps(owned) / isHoldOwned(target, draggable): an item whose hold is its own (a long-press that selects) marks itself, and the touch drag sensor stands down for a press on it — the innermost gesture wins. useSwipe(ref, { axis | edge, onMove, onSwipe, onCancel }) — a one-finger swipe by touch events (and by pointer events for a mouse acting as a finger) that holds the moves heading its way and locks onto its axis past the slop, letting a scroll across it go; `edge` makes it the edge swipe a stack goes Back with. Core: createSwipeTracker (pure swipe recognition: lock, commit past 30% or on a 0.4px/ms flick, reversed flick cancels), createPanZoom (tap / pan / two-finger pinch recognised from pointer events, lifted from the image viewer; the view math stays the caller's), and DRAG_ACTIVATION (mouse and pen 4px, touch 250ms hold) read by sortable-list's one drag-sensor set.
+- Description: The touch gestures every app shares. Long-press is a contextmenu: one Core.Root installer turns a touch press held 450ms within an 8px slop into a `contextmenu` PointerEvent at the finger, so every onContextMenu handler opens its menu by touch with nothing to wire (Android's own long-press menu is deduplicated, a claimed press eats its release's click and holds off text selection until it lifts, text entry and pens keep the platform's long-press; claimPress(start) stands it down on a press a touch drag takes). A finger is input-mode's isFingerPointer: a touch, or a mouse while Touch mode forces touch, so a laptop long-presses, holds-to-drag and swipes with its mouse. Hold feedback: a ring at the finger fills toward the moment a hold takes and pulses with a haptic tick (navigator.vibrate; none on iOS) when a menu opens or a drag picks up; pickUpByTouch(start, node) — the drag sensor's pick-up: the tick, a brief pop of the item, and its long-press menu dispatched with the finger still down (isHeldPickUp(e) tells that contextmenu apart); moving past the slop closes every popup that opened for it (closeWhenHoldDrags(close), called by ui-kit's popup roots) and the drag goes on, letting go in place leaves the menu open. isFingerContextMenu(e): a contextmenu is a finger's long-press (ours, or Android's own), not a right-click. onFingerPress(el, onPress) — a custom gesture's finger presses (a touch, or a mouse acting as a finger), each to watch or own: an owned press's pointer events stop at el, its touch events are cancelled (no scroll, no click) and claimed from the long-press menu, and a mouse-finger's mouse events, click and dblclick are eaten, so no gesture hand-rolls either half. holdOwnerProps(owned) / isHoldOwned(target, draggable): an item whose hold is its own (a long-press that selects) marks itself, and the touch drag sensor stands down for a press on it — the innermost gesture wins. useSwipe(ref, { axis | edge, onMove, onSwipe, onCancel }) — a one-finger swipe by touch events (and by pointer events for a mouse acting as a finger) that holds the moves heading its way and locks onto its axis past the slop, letting a scroll across it go; `edge` makes it the edge swipe a stack goes Back with. Core: createSwipeTracker (pure swipe recognition: lock, commit past 30% or on a 0.4px/ms flick, reversed flick cancels), createPanZoom (tap / pan / two-finger pinch recognised from pointer events, lifted from the image viewer; the view math stays the caller's), and DRAG_ACTIVATION (mouse and pen 4px, touch 250ms hold) read by sortable-list's one drag-sensor set.
 - Web:
   - Contributes: `Core.Root` → `LongPressMenuRoot`
   - Uses:
     - `primitives/css/motion.prefersReducedMotion`
     - `primitives/dom/input-mode.isFingerPointer`
+    - `primitives/dom/input-mode.isPhysicalTouch`
     - `primitives/latest-ref.useLatestRef`
   - Exports (types):
+    - `FingerPress`
+    - `FingerPressHandlers`
     - `HoldOwnerProps`
+    - `OwnedFingerPress`
     - `UseSwipeOptions`
   - Exports (values):
     - `claimPress`
     - `closeWhenHoldDrags`
     - `holdOwnerProps`
+    - `isFingerContextMenu`
     - `isHeldPickUp`
     - `isHoldOwned`
+    - `onFingerPress`
     - `pickUpByTouch`
     - `touchMayPan`
     - `useSwipe`

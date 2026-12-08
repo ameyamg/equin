@@ -1,3 +1,4 @@
+import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -218,10 +219,10 @@ export function useDisclosureIntent(
     (e: ReactPointerEvent) => {
       // While already open, leave the press alone so it reaches the content.
       if (suppressedRef.current || open) return;
-      // Touch has no hover: the first press on a closed control pins it open.
-      // A mouse / pen press is the pointer being on it — a hover, ended by
-      // leaving like any other.
-      if (e.pointerType === "touch") {
+      // A finger has no hover (a mouse in Touch mode is one): the first press
+      // on a closed control pins it open. A mouse / pen press is the pointer
+      // being on it — a hover, ended by leaving like any other.
+      if (isFingerPointer(e.pointerType)) {
         setLatched(true);
       } else {
         cancelClose();

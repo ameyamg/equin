@@ -1,3 +1,4 @@
+import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { useEffect, useState } from "react";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { FRAME_ACTIVITY_EVENT } from "@plugins/primitives/plugins/embed/plugins/frame/web";
@@ -85,7 +86,7 @@ export function usePointerIdle(
       timer = setTimeout(settle, touch ? TOUCH_IDLE_MS : IDLE_MS);
     };
     const wake = (e: Event) => {
-      const fromFinger = (e as PointerEvent).pointerType === "touch";
+      const fromFinger = isFingerPointer((e as PointerEvent).pointerType);
       // A finger's press is its `pointerdown` alone: the jitter before it
       // lifts (`pointermove`) would undo the tap that just hid the chrome.
       if (fromFinger && e.type === "pointermove") return;

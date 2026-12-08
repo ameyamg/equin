@@ -22,6 +22,7 @@ import {
 import { DRAG_ACTIVATION } from "@plugins/primitives/plugins/dom/plugins/gestures/core";
 import {
   isFingerPointer,
+  isPhysicalTouch,
   useIsTouch,
 } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 
@@ -113,7 +114,9 @@ function chromePointerSensor(): typeof PointerSensor {
       {
         eventName: "onPointerDown" as const,
         handler: (event: PointerEvent, opts: PointerSensorOptions): boolean => {
-          if (event.pointerType === "touch" || !isChromeGesture(event))
+          // A real touch is the touch sensor's (its touch events); a mouse
+          // acting as a finger stays here.
+          if (isPhysicalTouch(event.pointerType) || !isChromeGesture(event))
             return false;
           const finger = isFingerPointer(event.pointerType);
           // A finger-mouse's hold on an item that owns it is the item's.

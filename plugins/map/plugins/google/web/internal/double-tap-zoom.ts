@@ -1,6 +1,9 @@
 import type { CameraView } from "@plugins/map/core";
-import { claimPress } from "@plugins/primitives/plugins/dom/plugins/gestures/web";
-import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
+import {
+  type FingerPress,
+  onFingerPress,
+  type OwnedFingerPress,
+} from "@plugins/primitives/plugins/dom/plugins/gestures/web";
 import { flyCamera } from "./fly-camera";
 
 /**
@@ -94,25 +97,25 @@ function coastLeft(v: number, t: number): number {
 }
 
 /**
- * Takes one-finger zoom over `map`. Fingers only (`isFingerPointer`: a
- * touch, or a mouse while Touch mode makes it one — desktop Mobile view).
+ * Takes one-finger zoom over `map`. Fingers only (gestures' `onFingerPress`:
+ * a touch, or a mouse while Touch mode makes it one — desktop Mobile view).
  * Returns the detach.
  */
 export function attachDoubleTapZoom(map: google.maps.Map): () => void {
   const div = map.getDiv();
   /** The press that may become the first tap. */
-  let press: (Tap & { id: number }) | null = null;
+  let press: Tap | null = null;
   /** The last tap's lift, waiting for a second press. */
   let lastTap: Tap | null = null;
   /** The second press, while the map owns it. */
   let gesture: {
-    id: number;
     startY: number;
     startZoom: number;
     moved: boolean;
     wasFractional: boolean;
     /** The drag's recent zooms, for its speed at release. */
     samples: ZoomSample[];
+    owned: OwnedFingerPress;
   } | null = null;
   /**
    * What the zoom keeps still: the world point under the first tap, and its
@@ -123,12 +126,6 @@ export function attachDoubleTapZoom(map: google.maps.Map): () => void {
   let stopFlight: (() => void) | null = null;
   /** Stops a running coast where it is. */
   let stopCoast: (() => void) | null = null;
-  /**
-   * The last gesture's click and dblclick are still to come (a mouse acting
-   * as a finger: the browser makes them from the pointer events). Cleared by
-   * the next press.
-   */
-  let eatClicks = false;
 
   const bounds = () => ({
     min: (map.get("minZoom") as number | null | undefined) ?? 0,
@@ -153,23 +150,35 @@ export function attachDoubleTapZoom(map: google.maps.Map): () => void {
     return { x: e.clientX - rect.left, y: e.clientY - rect.top, rect };
   };
 
-  const onDown = (e: PointerEvent) => {
-    eatClicks = false;
-    // Any press catches a coasting zoom where it is: the camera is the user's.
-    stopCoast?.();
-    if (!isFingerPointer(e.pointerType)) return;
+  const onPress = (p: FingerPress) => {
+    const e = p.down;
     if (gesture !== null || !e.isPrimary) {
       // A second finger: a pinch is Google's, and ends ours.
       press = null;
       lastTap = null;
-      if (gesture !== null && e.pointerId !== gesture.id) end(null);
+      end(null);
       return;
     }
     const { x, y, rect } = local(e);
     const tap = { at: e.timeStamp, x, y };
     if (!isSecondTap(lastTap, tap)) {
       lastTap = null;
-      press = { ...tap, id: e.pointerId };
+      const mine: Tap = tap;
+      press = mine;
+      p.watch({
+        onMove: (m) => {
+          if (press !== mine) return;
+          const at = local(m);
+          if (Math.hypot(at.x - mine.x, at.y - mine.y) > TAP_SLOP) press = null;
+        },
+        onEnd: (u) => {
+          if (press !== mine) return;
+          press = null;
+          if (u.type === "pointerup" && u.timeStamp - mine.at <= TAP_MS) {
+            lastTap = { ...local(u), at: u.timeStamp };
+          }
+        },
+      });
       return;
     }
     const zoom = map.getZoom();
@@ -197,28 +206,22 @@ export function attachDoubleTapZoom(map: google.maps.Map): () => void {
       dy,
     };
     gesture = {
-      id: e.pointerId,
       startY: y,
       startZoom: zoom,
       moved: false,
       wasFractional,
       samples: [{ at: e.timeStamp, zoom }],
+      // Taken whole: Google never sees the press (it would pan under it, or
+      // zoom again on a mouse-finger's dblclick), nor does the long-press menu.
+      owned: p.own({
+        onMove,
+        onEnd: (u) => end(u.type === "pointerup" ? u.timeStamp : null),
+      }),
     };
-    eatClicks = true;
-    e.stopPropagation();
-    // A mouse acting as a finger has no touchstart: its press is claimed here.
-    if (e.pointerType === "mouse") claimPress(e);
   };
 
   const onMove = (e: PointerEvent) => {
-    if (gesture === null || e.pointerId !== gesture.id) {
-      if (press !== null && e.pointerId === press.id) {
-        const { x, y } = local(e);
-        if (Math.hypot(x - press.x, y - press.y) > TAP_SLOP) press = null;
-      }
-      return;
-    }
-    e.stopPropagation();
+    if (gesture === null) return;
     const levels = dragZoomLevels(local(e).y - gesture.startY);
     if (levels === 0 && !gesture.moved) return;
     gesture.moved = true;
@@ -272,8 +275,9 @@ export function attachDoubleTapZoom(map: google.maps.Map): () => void {
   /** The second press lifts (`at`, its timeStamp) or is cancelled (null). */
   const end = (at: number | null) => {
     if (gesture === null) return;
-    const { moved, startZoom, wasFractional, samples } = gesture;
+    const { moved, startZoom, wasFractional, samples, owned } = gesture;
     gesture = null;
+    owned.release();
     const zoom = map.getZoom() ?? startZoom;
     if (!moved) {
       if (at === null) {
@@ -293,71 +297,19 @@ export function attachDoubleTapZoom(map: google.maps.Map): () => void {
     else coast(zoom, v, wasFractional);
   };
 
-  const onUp = (e: PointerEvent) => {
-    if (gesture !== null && e.pointerId === gesture.id) {
-      e.stopPropagation();
-      end(e.type === "pointerup" ? e.timeStamp : null);
-      return;
-    }
-    if (press !== null && e.pointerId === press.id) {
-      const tap = press;
-      press = null;
-      if (e.type === "pointerup" && e.timeStamp - tap.at <= TAP_MS) {
-        lastTap = { ...local(e), at: e.timeStamp };
-      }
-    }
-  };
-
-  // The second press's touch events are the map's too: Google never sees
-  // them, the browser emits no mouse events or click for them, and the
-  // long-press menu stands down for a finger held still on the second tap.
-  const onTouch = (e: TouchEvent) => {
-    if (gesture === null) return;
-    e.stopPropagation();
-    if (e.type === "touchstart") claimPress(e);
-    if (e.cancelable) e.preventDefault();
-  };
-
-  // A mouse acting as a finger: its mouse events, and the click and dblclick
-  // that follow the release, are the map's too — or Google would pan on the
-  // drag and zoom again on the dblclick.
-  const onMouse = (e: MouseEvent) => {
-    const after = e.type === "click" || e.type === "dblclick";
-    if (gesture === null && !(after && eatClicks)) return;
-    e.stopPropagation();
-    if (e.cancelable) e.preventDefault();
-  };
-
-  const touchTypes = ["touchstart", "touchmove", "touchend"] as const;
-  const mouseTypes = [
-    "mousedown",
-    "mousemove",
-    "mouseup",
-    "click",
-    "dblclick",
-  ] as const;
   const onWheel = () => stopCoast?.();
+  // Any press, a finger's or not, catches a coasting zoom where it is: the
+  // camera is the user's.
+  const onAnyDown = () => stopCoast?.();
   div.addEventListener("wheel", onWheel, { capture: true, passive: true });
-  div.addEventListener("pointerdown", onDown, true);
-  div.addEventListener("pointermove", onMove, true);
-  div.addEventListener("pointerup", onUp, true);
-  div.addEventListener("pointercancel", onUp, true);
-  for (const type of touchTypes) {
-    div.addEventListener(type, onTouch, { capture: true, passive: false });
-  }
-  for (const type of mouseTypes) div.addEventListener(type, onMouse, true);
+  div.addEventListener("pointerdown", onAnyDown, true);
+  const detachPresses = onFingerPress(div, onPress);
   return () => {
     end(null);
     stopCoast?.();
     stopFlight?.();
+    detachPresses();
     div.removeEventListener("wheel", onWheel, true);
-    div.removeEventListener("pointerdown", onDown, true);
-    div.removeEventListener("pointermove", onMove, true);
-    div.removeEventListener("pointerup", onUp, true);
-    div.removeEventListener("pointercancel", onUp, true);
-    for (const type of touchTypes) {
-      div.removeEventListener(type, onTouch, true);
-    }
-    for (const type of mouseTypes) div.removeEventListener(type, onMouse, true);
+    div.removeEventListener("pointerdown", onAnyDown, true);
   };
 }

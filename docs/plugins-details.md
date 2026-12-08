@@ -1212,7 +1212,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Browser.Viewport` "Viewport" → `Viewport`
               - `Browser.Actions` "Chrome actions" → `OpenExternal`
               - `Core.Root` → `RemotePageCloser`
-            - Uses: 37 symbols — full list in [`plugins/apps/plugins/browser/plugins/webview/REFERENCE.md`](../plugins/apps/plugins/browser/plugins/webview/REFERENCE.md)
+            - Uses: 38 symbols — full list in [`plugins/apps/plugins/browser/plugins/webview/REFERENCE.md`](../plugins/apps/plugins/browser/plugins/webview/REFERENCE.md)
               - `primitives/css/ui-kit` ×10
               - `apps/browser/shell` ×6
               - `primitives/css/overlay` ×2
@@ -1226,6 +1226,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/surface.Surface`
               - `primitives/css/text.Text`
               - `primitives/dom/element-size.useResizeObserver`
+              - `primitives/dom/input-mode.isPhysicalTouch`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/latest-ref.useLatestRef`
               - `primitives/link-gesture/new-tab.NewTabButton`
@@ -7655,12 +7656,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by: `apps/isle/world-view`
         - **`renderer`** — Isle's canvas engine (IsleEngine): the archipelago drawn from the pure world — 512 px tiles in a ground and an object layer with the animated water between, baked centre-first within a frame's budget (another zoom's tile standing in), scenery, buildings painted once per time of day with alpha hit masks and a hover glow, people cut out by what stands in front, signposts, map labels, the time of day's tint and lights, signs of life by how much each app is used (chimney smoke, windows lit at dusk, a villager lingering at the door; none while that is not known); easter eggs (a werewolf prowling deep in a wood far from every house at night — howling at the moon, bolting from the hero; villagers turn back before its wood and flee screaming when they see it —, bats round the campfire at dusk; the campfire burning low in the small hours and flaring up at dawn by the real clock, sparks when it is clicked and fireworks when it is clicked five times running, and one thing a night, never two — the hero toasting a marshmallow when left standing by it, the villagers gathering round it to tell stories, or fireworks over it on New Year's Eve); the Undercroft — a secret side-view cavern inside the village well (click the well: the hero climbs in and falls down the shaft; the Wishing Pool's coins hold wishes, glowcaps brighten as the hero passes, the Mirror Lake is crossed on a stone arch, a sleeping axolotl Keeper wakes and talks, the crystals play the song painted on the wall to roll aside a round door onto the Root Hall, where every app hangs as a lantern from the island's roots round the island's heart — click one to open it; climb the rope or press Escape to come back up), the well's water glowing faintly at night to give it away; sound hooks (footsteps, hover, the Undercroft's chimes and whooshes); input (drag with inertia, wheel / pinch zoom at the cursor, click to open or walk with A*, double-click the ground to teleport there (the hero drawn up into a column of light and dropped out of another), arrows / WASD, drag a building to move it — a finger holds on it first). React only mounts it. The expensive bakes run in a pool of module workers (bake.worker.ts, bundled whole by web-artifacts' worker pass): ground tiles' per-pixel colour and water mask, island previews, each island's furniture (coast, boulders, trees), buildings' hit masks (read in idle time) — and island shapes and the home carve, built ahead by useIslandShapes for what a placement reads — with the very same code as the page, so the pixels are identical; where workers cannot run, everything bakes on the page.
-          - Cross-plugin:
-            - Uses tokens: `ui/tokens/shadow --shadow`
-            - Imported by: `apps/isle/world-view`
-          - Exemptions:
-            - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/shapes.ts` (debt)
           - Web:
+            - Uses: `primitives/dom/input-mode.isFingerPointer`
             - Exports (types):
               - `ClickModifiers`
               - `EngineHooks`
@@ -7677,6 +7674,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `IsleEngine`
               - `useIslandShapes`
               - `usePlacedResidents`
+          - Cross-plugin:
+            - Uses tokens: `ui/tokens/shadow --shadow`
+            - Imported by: `apps/isle/world-view`
+          - Exemptions:
+            - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/shapes.ts` (debt)
         - **`shell`** — The Isle app's rail entry and frame: a chromeless full-pane surface where the world view's index pane is shown, and the app's light-only theme naming its two faces (Nunito, Fraunces) so the font loader fetches them.
           - Web:
             - Contributes:
@@ -12217,9 +12219,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PrototypeFrameActions` "open-new-tab" → `OpenNewTabAction`
               - `PrototypeFrameActions` "full-screen" → `FullScreenAction`
               - `PrototypeCardActions` "open-new-tab" → `OpenCardNewTabAction`
-            - Uses: 60 symbols — full list in [`plugins/apps/plugins/prototypes/plugins/present/REFERENCE.md`](../plugins/apps/plugins/prototypes/plugins/present/REFERENCE.md)
+            - Uses: 61 symbols — full list in [`plugins/apps/plugins/prototypes/plugins/present/REFERENCE.md`](../plugins/apps/plugins/prototypes/plugins/present/REFERENCE.md)
               - `apps/prototypes/canvas` ×26
               - `primitives/css/ui-kit` ×3
+              - `primitives/dom/input-mode` ×2
               - `primitives/hover-reveal` ×2
               - `primitives/latest-ref` ×2
               - `primitives/pane` ×2
@@ -12236,7 +12239,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/z-layers/stack.defineZLayer`
               - `primitives/dom/element-fullscreen.fullscreenSupport`
               - `primitives/dom/element-size.useElementSize`
-              - `primitives/dom/input-mode.useIsTouch`
               - `primitives/dom/movable.Movable`
               - `primitives/embed/frame.FRAME_ACTIVITY_EVENT`
               - `primitives/embed.embedUrl`
@@ -16405,6 +16407,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/dom/auto-scroll.findScrollParent`
                   - `primitives/dom/element-size.useResizeObserver`
                   - `primitives/dom/in-view.createInViewWatcher`
+                  - `primitives/dom/input-mode.isFingerPointer`
                   - `primitives/dom/page-styles.usePageStylesApplied`
                   - `primitives/dom/scroll-reveal.revealElement`
                   - `primitives/pane.defineRoute`
@@ -49016,10 +49019,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GeoMap.Renderer` "Google Maps" → `LazyBoundary`
           - `ExternalHosts.Declare` "maps.googleapis.com, maps.gstatic.com, mapsresources-pa.googleapis.com, fonts.googleapis.com, fonts.gstatic.com"
           - `LiveMapSetup.MapIdPreview` → `MapIdPreview`
-        - Uses: 33 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
+        - Uses: 35 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
           - `integrations/google-maps` ×5
           - `map` ×5
           - `map/pin-layer` ×3
+          - `primitives/dom/gestures` ×3
           - `config_v2` ×2
           - `primitives/css/motion` ×2
           - `primitives/css/spacing` ×2
@@ -49029,7 +49033,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/center.Center`
           - `primitives/css/surface.Surface`
           - `primitives/css/text.Text`
-          - `primitives/dom/gestures.claimPress`
           - `primitives/dom/input-mode.isFingerPointer`
           - `primitives/dom/render-mode.useBrowserValue`
           - `primitives/icon-button.IconButton`
@@ -53758,7 +53761,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`link`** — Inline links in the page editor: the selection toolbar's link control (⌘K), and a hover card under any link showing its URL with Copy and Edit (URL + title, Remove link).
           - Web:
             - Contributes: `Editor.FormatAction` → `LinkButton`
-            - Uses: 23 symbols — full list in [`plugins/page/plugins/formatting/plugins/link/REFERENCE.md`](../plugins/page/plugins/formatting/plugins/link/REFERENCE.md)
+            - Uses: 24 symbols — full list in [`plugins/page/plugins/formatting/plugins/link/REFERENCE.md`](../plugins/page/plugins/formatting/plugins/link/REFERENCE.md)
               - `page/editor` ×7
               - `primitives/css/ui-kit` ×3
               - `primitives/copy-to-clipboard.CopyButton`
@@ -53768,6 +53771,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
+              - `primitives/dom/input-mode.isFingerPointer`
               - `primitives/icon-button.IconButton`
               - `primitives/overlay/floating-surface.FloatingSurface`
               - `primitives/overlay/popover.InlinePopover`
@@ -58776,6 +58780,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.SidewaysScrollProvider`
               - `primitives/dom/auto-scroll.SCROLLER_ATTR`
               - `primitives/dom/auto-scroll.useKeptScroll`
+              - `primitives/dom/input-mode.isPhysicalTouch`
               - `primitives/overlay/popup-open.useInPopupSurface`
             - Exports (types):
               - `ScrollAxis`
@@ -59431,11 +59436,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`ui-kit`** — Global UI kit: the cn() class-merge util, the 14 shadcn/ui primitives (on a phone — `useIsPhone()`: a real phone, or a tab in Mobile view — popovers, menus, listboxes and dialogs draw as bottom sheets by themselves: full width, a scrim, a grabber a finger drags down to dismiss, clear of the home bar and lifted by the keyboard; `phone="anchored"` keeps one beside its anchor), BottomSheet (the same sheet used directly for an app panel, modal or not), DetentSheet (a sheet standing on the bottom edge of its box at peek / half / full — dragged between them, the view behind it live, its resting height reported for the padding of a map), the theme/app.css global stylesheet, and the ControlSize affordance-sizing context, and the page's input modality (pointer / keyboard) the focus-ring utilities read.
           - Web:
             - Contributes: `Core.Root` → `InputModalityTracker`
-            - Uses: 33 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses: 35 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `primitives/overlay/popup-open` ×5
-              - `primitives/dom/gestures` ×3
+              - `primitives/dom/gestures` ×4
               - `primitives/dom/after-layout` ×2
               - `primitives/dom/element-size` ×2
+              - `primitives/dom/input-mode` ×2
               - `primitives/latest-ref` ×2
               - `primitives/link-gesture` ×2
               - `primitives/select-scope` ×2
@@ -59446,7 +59452,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/rail.useRailGuard`
               - `primitives/dom/auto-scroll/resize-anchor.useAnchorAcrossResize`
               - `primitives/dom/box-presence.generatesBox`
-              - `primitives/dom/input-mode.useIsPhone`
               - `primitives/dom/viewport-insets.useReserveBottom`
               - `primitives/kept-state.useTransient`
               - `primitives/overlay/overlay-boundary.OverlayBoundary`
@@ -61615,22 +61620,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/sortable-list`
           - Web:
             - Exports (values): `isChromeGesture`
-        - **`gestures`** — The touch gestures every app shares. Long-press is a contextmenu: one Core.Root installer turns a touch press held 450ms within an 8px slop into a `contextmenu` PointerEvent at the finger, so every onContextMenu handler opens its menu by touch with nothing to wire (Android's own long-press menu is deduplicated, a claimed press eats its release's click and holds off text selection until it lifts, text entry and pens keep the platform's long-press; claimPress(start) stands it down on a press a touch drag takes). A finger is input-mode's isFingerPointer: a touch, or a mouse while Touch mode forces touch, so a laptop long-presses, holds-to-drag and swipes with its mouse. Hold feedback: a ring at the finger fills toward the moment a hold takes and pulses with a haptic tick (navigator.vibrate; none on iOS) when a menu opens or a drag picks up; pickUpByTouch(start, node) — the drag sensor's pick-up: the tick, a brief pop of the item, and its long-press menu dispatched with the finger still down (isHeldPickUp(e) tells that contextmenu apart); moving past the slop closes every popup that opened for it (closeWhenHoldDrags(close), called by ui-kit's popup roots) and the drag goes on, letting go in place leaves the menu open. holdOwnerProps(owned) / isHoldOwned(target, draggable): an item whose hold is its own (a long-press that selects) marks itself, and the touch drag sensor stands down for a press on it — the innermost gesture wins. useSwipe(ref, { axis | edge, onMove, onSwipe, onCancel }) — a one-finger swipe by touch events (and by pointer events for a mouse acting as a finger) that holds the moves heading its way and locks onto its axis past the slop, letting a scroll across it go; `edge` makes it the edge swipe a stack goes Back with. Core: createSwipeTracker (pure swipe recognition: lock, commit past 30% or on a 0.4px/ms flick, reversed flick cancels), createPanZoom (tap / pan / two-finger pinch recognised from pointer events, lifted from the image viewer; the view math stays the caller's), and DRAG_ACTIVATION (mouse and pen 4px, touch 250ms hold) read by sortable-list's one drag-sensor set.
+        - **`gestures`** — The touch gestures every app shares. Long-press is a contextmenu: one Core.Root installer turns a touch press held 450ms within an 8px slop into a `contextmenu` PointerEvent at the finger, so every onContextMenu handler opens its menu by touch with nothing to wire (Android's own long-press menu is deduplicated, a claimed press eats its release's click and holds off text selection until it lifts, text entry and pens keep the platform's long-press; claimPress(start) stands it down on a press a touch drag takes). A finger is input-mode's isFingerPointer: a touch, or a mouse while Touch mode forces touch, so a laptop long-presses, holds-to-drag and swipes with its mouse. Hold feedback: a ring at the finger fills toward the moment a hold takes and pulses with a haptic tick (navigator.vibrate; none on iOS) when a menu opens or a drag picks up; pickUpByTouch(start, node) — the drag sensor's pick-up: the tick, a brief pop of the item, and its long-press menu dispatched with the finger still down (isHeldPickUp(e) tells that contextmenu apart); moving past the slop closes every popup that opened for it (closeWhenHoldDrags(close), called by ui-kit's popup roots) and the drag goes on, letting go in place leaves the menu open. isFingerContextMenu(e): a contextmenu is a finger's long-press (ours, or Android's own), not a right-click. onFingerPress(el, onPress) — a custom gesture's finger presses (a touch, or a mouse acting as a finger), each to watch or own: an owned press's pointer events stop at el, its touch events are cancelled (no scroll, no click) and claimed from the long-press menu, and a mouse-finger's mouse events, click and dblclick are eaten, so no gesture hand-rolls either half. holdOwnerProps(owned) / isHoldOwned(target, draggable): an item whose hold is its own (a long-press that selects) marks itself, and the touch drag sensor stands down for a press on it — the innermost gesture wins. useSwipe(ref, { axis | edge, onMove, onSwipe, onCancel }) — a one-finger swipe by touch events (and by pointer events for a mouse acting as a finger) that holds the moves heading its way and locks onto its axis past the slop, letting a scroll across it go; `edge` makes it the edge swipe a stack goes Back with. Core: createSwipeTracker (pure swipe recognition: lock, commit past 30% or on a 0.4px/ms flick, reversed flick cancels), createPanZoom (tap / pan / two-finger pinch recognised from pointer events, lifted from the image viewer; the view math stays the caller's), and DRAG_ACTIVATION (mouse and pen 4px, touch 250ms hold) read by sortable-list's one drag-sensor set.
           - Web:
             - Contributes: `Core.Root` → `LongPressMenuRoot`
             - Uses:
               - `primitives/css/motion.prefersReducedMotion`
               - `primitives/dom/input-mode.isFingerPointer`
+              - `primitives/dom/input-mode.isPhysicalTouch`
               - `primitives/latest-ref.useLatestRef`
             - Exports (types):
+              - `FingerPress`
+              - `FingerPressHandlers`
               - `HoldOwnerProps`
+              - `OwnedFingerPress`
               - `UseSwipeOptions`
             - Exports (values):
               - `claimPress`
               - `closeWhenHoldDrags`
               - `holdOwnerProps`
+              - `isFingerContextMenu`
               - `isHeldPickUp`
               - `isHoldOwned`
+              - `onFingerPress`
               - `pickUpByTouch`
               - `touchMayPan`
               - `useSwipe`
@@ -61716,7 +61727,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `idbFailureOf`
               - `isSuspensionAbort`
-        - **`input-mode`** — How the user points and how much room the window has, each answered once: useIsTouch() (a finger — coarse pointer, no hover — or Touch mode forcing it: On, or Auto in Mobile view), isFingerPointer(pointerType) (a touch, or a mouse while Touch mode forces touch: gestures read it at the press, so a laptop long-presses, holds-to-drag and swipes with the mouse), useIsPhone() (the page drawn as a phone's: a real phone's window — under 768px with no mouse — or this tab's Mobile view; a desktop window narrowed by hand stays a desktop's), useMobileView() / setMobileView(on) (this tab's Mobile view, per tab in sessionStorage, stamped on <html> as data-mobile-view and settable from outside the page's code by the equin:mobile-view event — the browser extension's switch, which also sizes the window), useHasMouse() (the device's primary pointer is a mouse or trackpad — fine and hovering — whatever the width and Touch mode: a laptop in Mobile view has one, a real phone none), useIsInstalledWindow() (an installed app's own window: no browser Back, no browser edge swipe), with the matching Tailwind variants touch: and phone: in ui-kit's app.css. Touch mode (Auto / On / Off, per browser: useTouchMode / setTouchMode) is stamped on <html> as data-touch-mode so the touch: variant follows it. The input-mode/no-raw-input-query lint rule sends every pointer / hover / viewport-width media query here.
+        - **`input-mode`** — How the user points and how much room the window has, each answered once: useIsTouch() (a finger — coarse pointer, no hover — or Touch mode forcing it: On, or Auto in Mobile view), isFingerPointer(pointerType) (a touch, or a mouse while Touch mode forces touch: gestures read it at the press, so a laptop long-presses, holds-to-drag and swipes with the mouse), isPhysicalTouch(pointerType) (a real touchscreen only — for what the browser itself does with a touch: touch events, touch-action panning, implicit capture), useIsPhone() (the page drawn as a phone's: a real phone's window — under 768px with no mouse — or this tab's Mobile view; a desktop window narrowed by hand stays a desktop's), useMobileView() / setMobileView(on) (this tab's Mobile view, per tab in sessionStorage, stamped on <html> as data-mobile-view and settable from outside the page's code by the equin:mobile-view event — the browser extension's switch, which also sizes the window), useHasMouse() (the device's primary pointer is a mouse or trackpad — fine and hovering — whatever the width and Touch mode: a laptop in Mobile view has one, a real phone none), useIsInstalledWindow() (an installed app's own window: no browser Back, no browser edge swipe), with the matching Tailwind variants touch: and phone: in ui-kit's app.css. Touch mode (Auto / On / Off, per browser: useTouchMode / setTouchMode) is stamped on <html> as data-touch-mode so the touch: variant follows it. The input-mode/no-raw-input-query lint rule sends every pointer / hover / viewport-width media query here, and input-mode/no-raw-pointer-type every `pointerType === "touch"` / `"mouse"` comparison.
           - Web:
             - Contributes: `Core.Root` → `InputModeAttributes`
             - Uses:
@@ -61725,6 +61736,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/web-storage.defineStore`
             - Exports (values):
               - `isFingerPointer`
+              - `isPhysicalTouch`
               - `readIsPhone`
               - `readPageView`
               - `setMobileView`
@@ -61736,9 +61748,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useMobileView`
               - `useTouchMode`
           - Cross-plugin:
-            - Imported by: 29 plugins — full list in [`plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md)
-              - `primitives` ×9
-              - `apps` ×5
+            - Imported by: 37 plugins — full list in [`plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md)
+              - `primitives` ×13
+              - `apps` ×8
               - `tasks` ×3
               - `apps-core` ×2
               - `layouts` ×2
@@ -61746,10 +61758,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell` ×2
               - `hints`
               - `media/player`
+              - `page/formatting/link`
               - `ui/theme-engine`
               - `wish`
           - Exemptions:
-            - Exempts itself from: `input-mode/no-raw-input-query` — `core/input-mode.ts` (sanctioned)
+            - Exempts itself from:
+              - `input-mode/no-raw-input-query` — `core/input-mode.ts` (sanctioned)
+              - `input-mode/no-raw-pointer-type` — `web/internal/input-mode.ts` (sanctioned)
             - Exempted by:
               - `apps/website/pages/plugin-system` (0 debt)
               - `primitives/dom/input-mode` (0 debt)
@@ -61856,6 +61871,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/viewport-overlay.describeElement`
               - `primitives/css/viewport-overlay.ViewportOverlay`
               - `primitives/dom/gestures.touchMayPan`
+              - `primitives/dom/input-mode.isPhysicalTouch`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --popover`
@@ -63908,6 +63924,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.cn`
           - `primitives/dom/gestures.holdOwnerProps`
           - `primitives/dom/gestures.HoldOwnerProps`
+          - `primitives/dom/gestures.isFingerContextMenu`
           - `primitives/dom/gestures.isHeldPickUp`
           - `primitives/dom/input-mode.useIsTouch`
           - `primitives/dom/viewport-insets.useBottomReserve`
@@ -64242,6 +64259,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/element-size.layoutHeightPx`
               - `primitives/dom/element-size.layoutWidthPx`
               - `primitives/dom/element-size.useResizeObserver`
+              - `primitives/dom/input-mode.isFingerPointer`
               - `primitives/latest-ref.useLatestRef`
               - `primitives/overlay/popup-open.PopupAnchorRest`
               - `primitives/overlay/popup-open.PopupOpenScope`
@@ -64334,6 +64352,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.PopoverPadding`
               - `primitives/css/ui-kit.PopoverTrigger`
               - `primitives/css/ui-kit.PopoverWidth`
+              - `primitives/dom/input-mode.isFingerPointer`
               - `primitives/dom/scroll-reveal.focusElement`
             - Exports (types):
               - `HoverPopoverApi`
@@ -66170,6 +66189,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/gestures.isHoldOwned`
           - `primitives/dom/gestures.pickUpByTouch`
           - `primitives/dom/input-mode.isFingerPointer`
+          - `primitives/dom/input-mode.isPhysicalTouch`
           - `primitives/dom/input-mode.useIsTouch`
           - `primitives/sortable-list/deferred-item.ItemBindingProvider`
           - `primitives/sortable-list/deferred-item.ItemBindingStore`

@@ -2,6 +2,7 @@ import { useContext, type MouseEvent } from "react";
 import { useIsTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
   holdOwnerProps,
+  isFingerContextMenu,
   isHeldPickUp,
   type HoldOwnerProps,
 } from "@plugins/primitives/plugins/dom/plugins/gestures/web";
@@ -24,18 +25,6 @@ function inOwnDom(e: MouseEvent): boolean {
     e.target instanceof Node &&
     e.currentTarget instanceof Node &&
     e.currentTarget.contains(e.target)
-  );
-}
-
-/** Whether a contextmenu came from a finger: the gestures primitive turns a
- *  held touch into a contextmenu `PointerEvent` whose `pointerType` is
- *  `touch`; a mouse's right-click is left to the item's own menu. */
-function isTouchPress(e: MouseEvent): boolean {
-  const native = e.nativeEvent;
-  return (
-    typeof PointerEvent !== "undefined" &&
-    native instanceof PointerEvent &&
-    native.pointerType === "touch"
   );
 }
 
@@ -79,7 +68,12 @@ export function useTouchSelection(id: string | null): TouchSelectionProps {
     ...holdOwnerProps(!active),
     "data-touch-selected": selected ? "" : undefined,
     onContextMenu: (e) => {
-      if (e.defaultPrevented || !isTouchPress(e) || !inOwnDom(e)) return;
+      if (
+        e.defaultPrevented ||
+        !isFingerContextMenu(e.nativeEvent) ||
+        !inOwnDom(e)
+      )
+        return;
       // A draggable row's hold in selection mode, the finger still down: it
       // may yet become a drag, which must not leave the row selected. Not
       // taken (and kept from the row's menu): the same hold let go in place
