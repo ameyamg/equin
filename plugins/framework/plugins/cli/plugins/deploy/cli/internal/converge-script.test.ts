@@ -52,6 +52,10 @@ import {
   INVALID_WATCH_REMOVE_SH,
   INVALID_WATCH_SH,
   INVALID_WATCH_TABLE,
+  APT_GET_SH,
+  APT_LOCK_TIMEOUT_SEC,
+  UPDATE_POLICY_APT_CONF,
+  UPDATE_POLICY_SH,
 } from "./converge-script";
 import type { DeploymentEdge } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 
@@ -362,6 +366,129 @@ ${INVALID_WATCH_REMOVE_SH.replaceAll(file, `${dir}/watch.nft`)}`,
     const absent = await run(false);
     expect(absent.code).toBe(0);
     expect(readFileSync(join(dir, "nft.log"), "utf8")).not.toContain("delete");
+  });
+});
+
+describe("apt-get in the converge script", () => {
+  test("is the waiting function before the first apt-get runs", () => {
+    for (const text of [script(["equin.ai"], "cloudflare"), script([])]) {
+      const defined = text.indexOf(APT_GET_SH);
+      expect(defined).toBeGreaterThan(-1);
+      const firstCall = text.search(/^\s*apt-get (update|install)/m);
+      expect(firstCall).toBeGreaterThan(defined);
+    }
+  });
+
+  test("waits for the box's own apt runs, then holds on the dpkg lock", async () => {
+    const dir = mkdtempSync(join(tmp, "apt-"));
+    mkdirSync(join(dir, "bin"));
+    for (const cmd of ["systemd-run", "apt-get"]) {
+      writeFileSync(
+        join(dir, "bin", cmd),
+        `#!/bin/sh\necho "${cmd} $*" >> "${dir}/calls.log"\n`,
+      );
+      chmodSync(join(dir, "bin", cmd), 0o755);
+    }
+    const result = await bash(
+      `set -euo pipefail
+PATH="${dir}/bin:$PATH"
+${APT_GET_SH}
+apt-get update -qq
+apt-get install -y caddy`,
+    );
+    expect(result.code).toBe(0);
+    const barrier =
+      "systemd-run --quiet --wait --collect --property=After=apt-daily.service --property=After=apt-daily-upgrade.service true";
+    expect(readFileSync(join(dir, "calls.log"), "utf8")).toBe(
+      [
+        barrier,
+        `apt-get -o DPkg::Lock::Timeout=${APT_LOCK_TIMEOUT_SEC} update -qq`,
+        barrier,
+        `apt-get -o DPkg::Lock::Timeout=${APT_LOCK_TIMEOUT_SEC} install -y caddy`,
+        "",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("the update policy", () => {
+  /** Runs UPDATE_POLICY_SH with put / systemctl stubbed; returns what it staged and called. */
+  async function runPolicy(opts: { changed: boolean; timersOn: boolean }) {
+    const dir = mkdtempSync(join(tmp, "policy-"));
+    const result = await bash(
+      `set -euo pipefail
+staged() { printf '%s/%s' "${dir}" "$(printf '%s' "$1" | tr '/' '%')"; }
+put() { ${opts.changed ? "return 0" : "return 1"}; }
+systemctl() {
+  echo "$*" >> "${dir}/systemctl.log"
+  case "$1" in is-enabled|is-active) ${opts.timersOn ? "return 0" : "return 1"} ;; esac
+}
+${UPDATE_POLICY_SH}`,
+    );
+    const read = (name: string) =>
+      existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8") : "";
+    return {
+      result,
+      aptConf: read(UPDATE_POLICY_APT_CONF.replaceAll("/", "%")),
+      calls: read("systemctl.log"),
+    };
+  }
+
+  test("takes the distro's updates and Caddy's repository, cleans kernels, never reboots", async () => {
+    const { result, aptConf } = await runPolicy({
+      changed: true,
+      timersOn: true,
+    });
+    expect(result.code).toBe(0);
+    expect(aptConf).toContain(
+      `"origin=\${distro_id},archive=\${distro_codename}-updates";`,
+    );
+    expect(aptConf).toContain('"origin=cloudsmith/caddy/stable";');
+    expect(aptConf).toContain('APT::Periodic::Unattended-Upgrade "1";');
+    expect(aptConf).toContain(
+      'Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";',
+    );
+    expect(aptConf).toContain('Unattended-Upgrade::Automatic-Reboot "false";');
+  });
+
+  test("a changed file touches no timer or service", async () => {
+    const { result, calls } = await runPolicy({
+      changed: true,
+      timersOn: true,
+    });
+    expect(result.code).toBe(0);
+    for (const line of calls.trim().split("\n")) {
+      expect(line).toMatch(
+        /^is-(enabled|active) --quiet apt-daily(-upgrade)?\.timer$/,
+      );
+    }
+  });
+
+  test("an unchanged box says [=] and calls no systemctl but its reads", async () => {
+    const { result, calls } = await runPolicy({
+      changed: false,
+      timersOn: true,
+    });
+    expect(result.code).toBe(0);
+    expect(result.stderr + result.stdout).not.toMatch(/\[[~+]\]/);
+    for (const line of calls.trim().split("\n")) {
+      expect(line).toMatch(
+        /^is-(enabled|active) --quiet apt-daily(-upgrade)?\.timer$/,
+      );
+    }
+  });
+
+  test("a disabled timer is turned back on", async () => {
+    const { calls } = await runPolicy({ changed: false, timersOn: false });
+    expect(calls).toContain("enable --now apt-daily.timer");
+    expect(calls).toContain("enable --now apt-daily-upgrade.timer");
+  });
+
+  test("runs in the script before Caddy is installed, on every box", () => {
+    for (const text of [script(["equin.ai"], "cloudflare"), script([])]) {
+      expect(text).toContain(UPDATE_POLICY_SH);
+      expect(text).toContain("acl unattended-upgrades; do");
+    }
   });
 });
 
