@@ -497,6 +497,23 @@ export const EDGE_DOCUMENT_MAX_AGE_SEC = 10 * 60;
 export const EDGE_DOCUMENT_STALE_SEC = 60 * 60;
 
 /**
+ * How long past {@link EDGE_DOCUMENT_MAX_AGE_SEC} the edge may still answer
+ * with its copy while the origin is down (`stale-if-error`): a reboot or a
+ * Caddy restart, about a minute, about twice a month. Cloudflare answers from
+ * its copy, `CF-Cache-Status: STALE`, when the origin "returns a 5xx error or
+ * cannot be reached" — so 521 / 522 as well as a 502 — and without the
+ * directive does so "for as long as the content stays in cache"
+ * (developers.cloudflare.com/cache/guides/invalidate-cache, "Stale content
+ * during revalidation"). The directive is the bound, not the switch: a copy
+ * served while the origin is down stays short of the day an address is kept
+ * (web-artifacts' `served-addresses`), as for
+ * {@link EDGE_DOCUMENT_STALE_SEC}. It cannot help an edge holding no copy
+ * (purged by a ship, evicted, never asked), and Cloudflare ignores it while
+ * the zone's Always Online is on.
+ */
+export const EDGE_DOCUMENT_ERROR_STALE_SEC = 12 * 60 * 60;
+
+/**
  * The `Cache-Tag` every edge-cached document of one deployment carries, and
  * the tag converge and ship purge after their scripts — one spelling for
  * both, so the cache and its purge cannot drift apart. Per composition, so
@@ -531,7 +548,11 @@ export const EDGE_LIVE_PATHS = [
  * Cloudflare) to the answers the origin marks `no-cache`: content that
  * changes only with a release (the HTML shell, the unhashed root files).
  * Only 200 and its revalidation 304, so an error page is never kept; never on
- * {@link EDGE_LIVE_PATHS}.
+ * {@link EDGE_LIVE_PATHS}. While the origin is down the edge answers with its
+ * last good copy ({@link EDGE_DOCUMENT_ERROR_STALE_SEC}): the page loads, its
+ * boot snapshot (`/api/*`, never kept) does not, and the boot screen says the
+ * data could not load, with Retry; an open tab's sockets reconnect once the
+ * origin is back.
  *
  * Those answers vary by nothing the edge's cache key leaves out. Cloudflare
  * keys by URL (host, path, query) and never by a request header (custom
@@ -549,8 +570,9 @@ export const EDGE_LIVE_PATHS = [
  * A hold (`gateway/held_page.go`) does not stop the edge answering a page
  * load with its copy of the shell: the held page is a 503 `no-store`, never
  * kept, and Cloudflare answers from its copy without asking the origin —
- * while fresh ({@link EDGE_DOCUMENT_MAX_AGE_SEC}), and possibly while stale
- * ({@link EDGE_DOCUMENT_STALE_SEC}), since the refetch only meets the 503.
+ * while fresh ({@link EDGE_DOCUMENT_MAX_AGE_SEC}), and while stale
+ * ({@link EDGE_DOCUMENT_STALE_SEC}, then {@link EDGE_DOCUMENT_ERROR_STALE_SEC}),
+ * since the refetch only meets the 503.
  * Purging at a hold would need the zone's token on the box. So the shell
  * itself hands over: its boot snapshot answers 503 marked held, and the boot
  * sends the tab to the held page on its own path (`/_gateway/hold/page`,
@@ -567,7 +589,7 @@ function edgeDocumentCacheLines(
   if (edge === "direct") return "";
   return `\t@edge_documents not path ${EDGE_LIVE_PATHS.join(" ")}
 \theader @edge_documents {
-\t\tCloudflare-CDN-Cache-Control "max-age=${EDGE_DOCUMENT_MAX_AGE_SEC}, stale-while-revalidate=${EDGE_DOCUMENT_STALE_SEC}"
+\t\tCloudflare-CDN-Cache-Control "max-age=${EDGE_DOCUMENT_MAX_AGE_SEC}, stale-while-revalidate=${EDGE_DOCUMENT_STALE_SEC}, stale-if-error=${EDGE_DOCUMENT_ERROR_STALE_SEC}"
 \t\tCache-Tag "${edgeDocumentCacheTag(compositionId)}"
 \t\tmatch {
 \t\t\tstatus 200 304

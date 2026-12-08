@@ -247,7 +247,10 @@ What converge cannot do — the Cloudflare zone — is a checklist, in order:
    decides everything: the shell and the unhashed root files are `no-cache`
    to the browser and, behind this edge, kept at the edge for
    `EDGE_DOCUMENT_MAX_AGE_SEC` (10 min, `stale-while-revalidate`
-   `EDGE_DOCUMENT_STALE_SEC`) by the site block's
+   `EDGE_DOCUMENT_STALE_SEC`, `stale-if-error`
+   `EDGE_DOCUMENT_ERROR_STALE_SEC` — the last good copy while the box
+   reboots, so visitors get the page, not Cloudflare's 521; Always Online
+   must stay off, or Cloudflare ignores it) by the site block's
    `Cloudflare-CDN-Cache-Control`, tagged `Cache-Tag:
    equin-documents-<composition>` (both read and stripped by Cloudflare;
    200/304 only, never `/api/*`, `/ws/*`); `/api/*` `no-store`;

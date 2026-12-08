@@ -47,6 +47,7 @@ import {
   caddyGlobalOptionsSh,
   EDGE_DOCUMENT_MAX_AGE_SEC,
   EDGE_DOCUMENT_STALE_SEC,
+  EDGE_DOCUMENT_ERROR_STALE_SEC,
   edgeDocumentCacheTag,
   INVALID_WATCH,
   INVALID_WATCH_REMOVE_SH,
@@ -192,7 +193,7 @@ describe("caddySite behind Cloudflare", () => {
   );
   const edgeCacheLines = `\t@edge_documents not path /api/* /ws/* /gateway/* /_gateway/hold/*
 \theader @edge_documents {
-\t\tCloudflare-CDN-Cache-Control "max-age=${EDGE_DOCUMENT_MAX_AGE_SEC}, stale-while-revalidate=${EDGE_DOCUMENT_STALE_SEC}"
+\t\tCloudflare-CDN-Cache-Control "max-age=${EDGE_DOCUMENT_MAX_AGE_SEC}, stale-while-revalidate=${EDGE_DOCUMENT_STALE_SEC}, stale-if-error=${EDGE_DOCUMENT_ERROR_STALE_SEC}"
 \t\tCache-Tag "equin-documents-website"
 \t\tmatch {
 \t\t\tstatus 200 304
@@ -209,6 +210,16 @@ describe("caddySite behind Cloudflare", () => {
   test("the edge copy outlives no address the origin keeps", () => {
     expect(EDGE_DOCUMENT_MAX_AGE_SEC + EDGE_DOCUMENT_STALE_SEC).toBeLessThan(
       24 * 60 * 60,
+    );
+    expect(
+      EDGE_DOCUMENT_MAX_AGE_SEC + EDGE_DOCUMENT_ERROR_STALE_SEC,
+    ).toBeLessThan(24 * 60 * 60);
+  });
+
+  test("answers from the edge copy while the origin is down, outlasting revalidation", () => {
+    expect(site).toContain(`stale-if-error=${EDGE_DOCUMENT_ERROR_STALE_SEC}"`);
+    expect(EDGE_DOCUMENT_ERROR_STALE_SEC).toBeGreaterThan(
+      EDGE_DOCUMENT_STALE_SEC,
     );
   });
 
