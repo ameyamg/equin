@@ -488,9 +488,7 @@ function useFoldMotion(
       el,
       {
         closes: !motion.opening,
-        // The line the fold hangs from: its trigger, a section's header —
-        // the element the box follows.
-        anchor: el.previousElementSibling,
+        anchor: foldAnchor(el),
         immediate: reduced,
       },
       (startTime) => start(reduced, startTime, from),
@@ -502,6 +500,27 @@ function useFoldMotion(
   }, [motion, onOpenedRef, onClosedRef, watch]);
 
   return { ref, present };
+}
+
+/**
+ * The line a fold hangs from — kept where it is on screen while a fold-away
+ * lands. The trigger that controls the box (`aria-controls` naming its id),
+ * wherever it sits: above the content (a section's header) or BELOW it (a
+ * "show fewer" at the end of a list). Anchoring the element before the box
+ * there held nothing: the content above the trigger folded away, the
+ * scroller's end was held, and a reader scrolled to the trigger was left
+ * looking at empty room with every row above the viewport (the health
+ * report's "v" in its scrolled popover). A box with no controlling trigger
+ * (a tree node's children, folded by the tree's own model) hangs from the
+ * element before it.
+ */
+function foldAnchor(box: HTMLElement): Element | null {
+  const trigger = box.id
+    ? box.ownerDocument.querySelector(
+        `[aria-controls~="${CSS.escape(box.id)}"]`,
+      )
+    : null;
+  return trigger ?? box.previousElementSibling;
 }
 
 export interface CollapsibleChevronProps {

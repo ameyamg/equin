@@ -89,8 +89,8 @@ leaver's place and an empty space is left at the end.
   scroller by however far the anchor moved, and `landed()` corrects once
   more for the last frame; scrolling up lowers the floor with it, so the
   empty space below the header is the viewport's bottom. The fold clock
-  passes it: `FoldMotion` the element before its box (its trigger, a
-  section's header), row-fold the nearest row before the first hidden one
+  passes it: `FoldMotion` the trigger that controls its box (`aria-controls`,
+  above or below the content), else the element before its box, row-fold the nearest row before the first hidden one
   that stays (a table group's header, a tree node, the row above a Done).
   An anchor off screen when the hold is taken is ignored.
 - **While an anchored shrink lands, the browser's scroll anchoring is off**

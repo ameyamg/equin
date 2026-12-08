@@ -138,9 +138,12 @@ scroller leaves an empty space there instead of clamping the offset and
 pulling everything on screen down. A fold cannot be started without saying
 whether it closes, so no fold primitive can forget the hold. `FoldMotion`
 ends the run when its tween finishes (or is interrupted or unmounted), and
-passes the element before its box (its trigger, a section's header) as the
-`anchor` kept on screen — a pinned header stays put while its section folds
-away under it.
+passes the trigger that controls its box (`aria-controls` naming its id) —
+else, with no such trigger, the element before the box — as the `anchor`
+kept on screen: a pinned header stays put while its section folds away under
+it, and a "show fewer" BELOW its rows stays under the pointer while the rows
+above it fold (anchoring the element before the box there left a scrolled
+reader looking at empty room: the health report's "v").
 
 ## A head pinned over its fold: `PinnedFold`
 
