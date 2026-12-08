@@ -72,9 +72,8 @@ import {
   snapToDevicePixel,
   SPREAD_MIN,
 } from "./geometry";
-import type { Application } from "pixi.js";
-import { PianoRollCanvas } from "../internal/pixi/app";
-import type { PianoRollScene } from "../internal/pixi/scene";
+import { PianoRollCanvas, type LivePixi } from "../internal/pixi/app";
+import { createScrollFeed } from "../internal/pixi/scroll-feed";
 import { createFxContext } from "../internal/fx/fx-context";
 import { FxHost } from "../internal/fx/fx-host";
 import { ProjectionProvider } from "./projection-context";
@@ -148,6 +147,26 @@ const ScrollLayer = forwardRef<HTMLDivElement, { children: React.ReactNode }>(
     );
   },
 );
+
+/** What the FX context reads besides the scene: the latest geometry and
+ *  cursor, as identity-stable accessors. */
+type FxAccessors = Omit<Parameters<typeof createFxContext>[0], "scene" | "app">;
+
+/** The FX on one live scene — rendered by the canvas only while the scene is
+ *  up, so the effects unmount before it is destroyed. One context per scene. */
+function SceneFx({
+  pixi,
+  accessors,
+}: {
+  pixi: LivePixi;
+  accessors: FxAccessors;
+}) {
+  const fx = useMemo(
+    () => createFxContext({ scene: pixi.scene, app: pixi.app, ...accessors }),
+    [pixi, accessors],
+  );
+  return <FxHost fx={fx} />;
+}
 
 function PianoRollInner({ score, tempoScale }: PianoRollProps) {
   // Imperative per-surface cursor facade. Stable (memoized on the store), so the
@@ -417,12 +436,10 @@ function PianoRollInner({ score, tempoScale }: PianoRollProps) {
     [axis, tempo, tempoScale],
   );
 
-  // Live scene + app pair, published by the canvas once Pixi init settles.
-  // The FX context (and host) mount off it below.
-  const [pixi, setPixi] = useState<{
-    scene: PianoRollScene;
-    app: Application;
-  } | null>(null);
+  // Whether the canvas's scene is up (the notes are drawn). The scene itself
+  // never leaves the canvas: the scroll reaches it through `scrollFeed`, the FX
+  // render inside it (see app.tsx).
+  const [canvasReady, setCanvasReady] = useState(false);
 
   // Bumped when the canvas reports a spontaneous GPU context/device loss; used
   // as the canvas's React `key` so a loss fully remounts it — a clean teardown
@@ -444,12 +461,12 @@ function PianoRollInner({ score, tempoScale }: PianoRollProps) {
   // Drawn once the canvas is up and the track views are known — the notes are
   // on it — or the lane shows a final state instead (no GPU, a failed read).
   useMarkDisplayDrawn(
-    gpuUnavailable || scoreFailure !== null || (pixi !== null && !viewPending),
+    gpuUnavailable || scoreFailure !== null || (canvasReady && !viewPending),
   );
 
   // Latest-geometry refs for the FX context. The context is identity-stable
-  // (memoized on the pixi pair only) so effects never remount on resize —
-  // instead its accessors read these refs, which mirror the freshest
+  // (memoized on the scene only, in SceneFx) so effects never remount on
+  // resize — instead its accessors read these refs, which mirror the freshest
   // projection/lane values every render. Closing over `projection` directly
   // would hand effects a stale snapshot after the first resize.
   const projectionRef = useLatestRef(projection);
@@ -457,25 +474,24 @@ function PianoRollInner({ score, tempoScale }: PianoRollProps) {
   const laneSizeRef = useLatestRef({ width: notesWidth, height: lane.height });
   const timelineRef = useLatestRef(timeline);
 
-  // FX bridge — one per scene. See fx-context.ts for the accessor/budget design.
-  const fx = useMemo(
-    () =>
-      pixi
-        ? // eslint-disable-next-line react-hooks/refs -- the refs are captured into deferred accessor closures (getProjection/getLaneSize), NEVER read during this render; they're read later when an FX effect calls the accessor, so the context stays identity-stable across resize.
-          createFxContext({
-            scene: pixi.scene,
-            app: pixi.app,
-            getProjection: () => projectionRef.current,
-            getLaneSize: () => laneSizeRef.current,
-            // The shared playback cursor, on the AXIS the notes are drawn on —
-            // the clock note-anchored effects read so their geometry stays a
-            // pure function of the cursor (glued to the notes on pause/scrub)
-            // instead of integrating wall-clock.
-            getPlaybackBeats: () =>
-              timelineRef.current.axisBeat(cursor.getPosition()),
-          })
-        : null,
-    [pixi, cursor],
+  // FX accessors — identity-stable (reading the refs only when an effect
+  // calls them), so the per-scene FX context never remounts on resize.
+  const fxAccessors = useMemo<FxAccessors>(
+    () => ({
+      getProjection: () => projectionRef.current,
+      getLaneSize: () => laneSizeRef.current,
+      // The shared playback cursor, on the AXIS the notes are drawn on — the
+      // clock note-anchored effects read so their geometry stays a pure
+      // function of the cursor (glued to the notes on pause/scrub) instead of
+      // integrating wall-clock.
+      getPlaybackBeats: () =>
+        timelineRef.current.axisBeat(cursor.getPosition()),
+    }),
+    [cursor],
+  );
+  const renderFx = useCallback(
+    (pixi: LivePixi) => <SceneFx pixi={pixi} accessors={fxAccessors} />,
+    [fxAccessors],
   );
 
   // --- Imperative cursor path. The playhead advances ~60fps via the cursor
@@ -486,7 +502,9 @@ function PianoRollInner({ score, tempoScale }: PianoRollProps) {
   // React renders. This component re-renders only on real input changes (score,
   // lane size, tempo, track view).
   const scrollLayerRef = useRef<HTMLDivElement | null>(null);
-  const sceneRef = useLatestRef(pixi?.scene ?? null);
+  // The canvas's scroll: pushed here, applied to the scene by the canvas only
+  // while its scene lives.
+  const [scrollFeed] = useState(createScrollFeed);
   const tempoRef = useLatestRef(tempo);
   const tempoScaleRef = useLatestRef(tempoScale);
   // Live zoom, read imperatively by the per-frame DOM offset and the wheel
@@ -495,33 +513,36 @@ function PianoRollInner({ score, tempoScale }: PianoRollProps) {
   // Play state read imperatively by the wheel-seek pause/resume bridge.
   const isPlayingRef = useLatestRef(isPlaying);
 
-  const applyCursor = useCallback((position: PlayPosition, seek = false) => {
-    const scene = sceneRef.current;
-    const tempo = tempoRef.current;
-    const ts = tempoScaleRef.current;
-    // Where the cursor sits on the AXIS the notes are drawn on (its score beat
-    // unless the loop is unrolled ahead; see `axis` above).
-    const beat = timelineRef.current.axisBeat(position);
-    // A seek/jump (scrub, seek, score reset) must re-anchor the onset tracker
-    // instead of advancing through every note between the old and new position
-    // — navigation must not spray note-strike FX. `reset()` defers the re-anchor
-    // to the setScroll just below, which carries the post-seek cursor.
-    if (seek) scene?.reset();
-    // Canvas: one O(1) container move in authored seconds.
-    scene?.setScroll(authoredSecondsOf(tempo, ts, beat), beat);
-    // DOM overlays: the same lane-bottom offset the scene applies to its scroll
-    // root, so overlays and canvas notes stay glued. `PX_PER_SECOND * ts *
-    // spread` mirrors the geometry's effective pixels-per-second, so a slower
-    // tempo scrolls slower and a higher zoom spreads the overlays in lockstep.
-    const el = scrollLayerRef.current;
-    if (el) {
-      const offset =
-        laneSizeRef.current.height +
-        tempo.beatToSeconds(beat) * PX_PER_SECOND * ts * spreadRef.current;
-      // Snapped exactly as the scene snaps its scroll root, so the two stay glued.
-      el.style.transform = `translateY(${snapToDevicePixel(offset, window.devicePixelRatio)}px)`;
-    }
-  }, []);
+  const applyCursor = useCallback(
+    (position: PlayPosition, seek = false) => {
+      const tempo = tempoRef.current;
+      const ts = tempoScaleRef.current;
+      // Where the cursor sits on the AXIS the notes are drawn on (its score beat
+      // unless the loop is unrolled ahead; see `axis` above).
+      const beat = timelineRef.current.axisBeat(position);
+      // Canvas: one O(1) container move in authored seconds. A seek/jump (scrub,
+      // seek, score reset) re-anchors the onset tracker instead of advancing
+      // through every note between the old and new position — navigation must
+      // not spray note-strike FX.
+      scrollFeed.push(
+        { authoredSec: authoredSecondsOf(tempo, ts, beat), beat },
+        seek,
+      );
+      // DOM overlays: the same lane-bottom offset the scene applies to its scroll
+      // root, so overlays and canvas notes stay glued. `PX_PER_SECOND * ts *
+      // spread` mirrors the geometry's effective pixels-per-second, so a slower
+      // tempo scrolls slower and a higher zoom spreads the overlays in lockstep.
+      const el = scrollLayerRef.current;
+      if (el) {
+        const offset =
+          laneSizeRef.current.height +
+          tempo.beatToSeconds(beat) * PX_PER_SECOND * ts * spreadRef.current;
+        // Snapped exactly as the scene snaps its scroll root, so the two stay glued.
+        el.style.transform = `translateY(${snapToDevicePixel(offset, window.devicePixelRatio)}px)`;
+      }
+    },
+    [scrollFeed],
+  );
 
   // Drive the imperative path on every cursor change — no React render. The
   // store tells us whether the change was a seek so we re-anchor onsets.
@@ -607,23 +628,14 @@ function PianoRollInner({ score, tempoScale }: PianoRollProps) {
     stop,
   ]);
 
-  // Re-sync after any reactive change (scene ready, resize, tempo, zoom) and on
-  // mount, so the view lands correctly even while paused (no cursor tick fires
+  // Re-sync after any reactive change (resize, tempo, zoom) and on mount (the
+  // canvas applies the feed's latest push itself once its scene is up), so the view lands correctly even while paused (no cursor tick fires
   // then). A spread change resizes the content in place, so the DOM offset must
   // be re-applied here in lockstep with the scene's own rescale (app.tsx).
   // Layout effect so the transform is applied before paint (no flash).
   useLayoutEffect(() => {
     applyCursor(cursor.getPosition());
-  }, [
-    applyCursor,
-    cursor,
-    pixi,
-    lane.height,
-    tempo,
-    timeline,
-    tempoScale,
-    spread,
-  ]);
+  }, [applyCursor, cursor, lane.height, tempo, timeline, tempoScale, spread]);
 
   // The cursor-invariant DOM content, MEMOIZED on its real inputs. The overlay
   // subtree's element identity stays stable between frames (this component no
@@ -686,15 +698,16 @@ function PianoRollInner({ score, tempoScale }: PianoRollProps) {
             tempoScale={tempoScale}
             spread={spread}
             look={look}
-            onSceneReady={setPixi}
+            scroll={scrollFeed}
+            onReadyChange={setCanvasReady}
             onContextLost={handleContextLost}
             onGpuUnavailable={handleGpuUnavailable}
-          />
-
-          {/* Headless FX wiring — every PianoRollFx contribution, config-gated
-              and error-isolated. Renders no DOM; effects paint into the scene's
-              fx layers via the context. */}
-          {fx ? <FxHost fx={fx} /> : null}
+          >
+            {/* Headless FX wiring — every PianoRollFx contribution, config-gated
+                and error-isolated. Renders no DOM; effects paint into the
+                scene's fx layers via the context. */}
+            {renderFx}
+          </PianoRollCanvas>
 
           {/* Every DOM layer keeps to the notes' part of the lane: the
               overlays, the landing line, the edge chips, the HUD and the
