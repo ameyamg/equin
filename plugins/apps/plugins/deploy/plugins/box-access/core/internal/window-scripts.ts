@@ -502,10 +502,14 @@ function windowKeyLines(opts: {
  * converge script's `set -euo pipefail`, so the refusal's exit status is
  * captured, never left to abort the script (it did, 2026-12-08: the first
  * converge with tiers 2 and 3 exited 2 at the first probe, silently).
+ * The probe runs in a child bash, which sees only exported variables: the
+ * script's `$SITE_USER` and `$C` (unexported) are handed to it in its env,
+ * or tier 2's `runuser -u "$SITE_USER"` names no user (the next converge,
+ * 2026-12-08).
  */
 export const MUST_REFUSE_SH = `must_refuse() { # <what> <command>
   local out rc=0
-  out="$(bash -c "$2" 2>&1)" || rc=$?
+  out="$(SITE_USER="$SITE_USER" C="$C" bash -c "$2" 2>&1)" || rc=$?
   if printf '%s' "$out" | grep -q 'window-selftest-ran'; then
     echo "[!!] $1 ran a command — the box is not as designed" >&2
     window_fail=1

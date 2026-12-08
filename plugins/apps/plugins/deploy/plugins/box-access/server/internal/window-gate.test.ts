@@ -906,7 +906,7 @@ describe("the window scripts", () => {
         [
           "bash",
           "-c",
-          `set -euo pipefail\nwindow_fail=0\n${MUST_REFUSE_SH}must_refuse probe ${JSON.stringify(probe)}\necho "window_fail=$window_fail"`,
+          `set -euo pipefail\nSITE_USER=equin-site-website\nC=website\nwindow_fail=0\n${MUST_REFUSE_SH}must_refuse probe ${JSON.stringify(probe)}\necho "window_fail=$window_fail"`,
         ],
         { stdout: "pipe", stderr: "pipe" },
       );
@@ -929,6 +929,13 @@ describe("the window scripts", () => {
     const zero = await judge("echo no-window");
     expect([zero.code, zero.stdout]).toEqual([0, "window_fail=1"]);
     // Refused for another reason.
+    // The probe sees the script's own (unexported) $SITE_USER and $C, as
+    // tier 2's runuser -u "$SITE_USER" needs.
+    expect(
+      await judge(
+        `[ "$SITE_USER" = equin-site-website ] && [ "$C" = website ] && echo no-window >&2; exit 2`,
+      ),
+    ).toEqual({ code: 0, stdout: "window_fail=0", stderr: "" });
     const other = await judge("echo 'window-shell: usage' >&2; exit 2");
     expect([other.code, other.stdout]).toEqual([0, "window_fail=1"]);
     expect(other.stderr).toContain("not refused for want of a window (exit 2)");
