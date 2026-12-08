@@ -69,6 +69,13 @@ export function usePlacedResidents(
     void lease.pool.place(model, from, rs).then(
       (out) => {
         if (!live) return;
+        // this effect's lease holds the pool, so it cannot have been let go
+        if (out === "dropped") {
+          setError(
+            new Error("isle placement: the bake pool was let go while leased"),
+          );
+          return;
+        }
         setPlaced({
           for: inputs,
           placement: out === "failed" ? placeResidents(model, from, rs) : out,

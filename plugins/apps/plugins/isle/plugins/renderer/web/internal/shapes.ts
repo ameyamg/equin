@@ -6,7 +6,11 @@ import {
   type Placement,
   type WorldModel,
 } from "@plugins/apps/plugins/isle/plugins/world/core";
-import { bakeWorkersAvailable, leaseBakePool } from "./bake-pool";
+import {
+  bakeWorkersAvailable,
+  leaseBakePool,
+  type BakePool,
+} from "./bake-pool";
 
 /** Whether the island shapes a placement reads are in: `loading` while workers build them. */
 export type IslandShapes = "loading" | "ready";
@@ -38,9 +42,9 @@ export function useIslandShapes(
     const lease = leaseBakePool();
     if (!lease) throw new Error("isle shapes: bake workers vanished");
     let live = true;
-    void buildOnce("carve", () =>
+    void buildOnce(lease.pool, "carve", () =>
       lease.pool.carve().then((g) => {
-        if (g !== "failed") adoptHomeCarve(g);
+        if (g !== "failed" && g !== "dropped") adoptHomeCarve(g);
       }),
     ).then(
       () => {
@@ -72,9 +76,9 @@ export function useIslandShapes(
     const { pool } = lease;
     void Promise.all(
       missing.map((I) =>
-        buildOnce(`${M.seed}:${I.id}`, () =>
+        buildOnce(pool, `${M.seed}:${I.id}`, () =>
           pool.shape(M, I).then((d) => {
-            if (d !== "failed") I.plan.restore(d);
+            if (d !== "failed" && d !== "dropped") I.plan.restore(d);
           }),
         ),
       ),
@@ -103,17 +107,27 @@ const asError = (err: unknown): Error =>
   err instanceof Error ? err : new Error(String(err));
 
 /**
- * The builds in flight on this page, by what they build: an effect that runs
+ * The builds in flight on each pool, by what they build: an effect that runs
  * again (one more island in play, a re-render, the view mounted again) joins
- * the build already asked for instead of asking the workers a second time.
+ * the build already asked of the pool it leases instead of asking the workers
+ * a second time. Never another pool's: a pool let go answers its builds
+ * "dropped" (nothing built), and a joiner on the next pool would take that
+ * for done.
  */
-const inFlight = new Map<string, Promise<void>>();
+const inFlight = new WeakMap<BakePool, Map<string, Promise<void>>>();
 
-function buildOnce(key: string, start: () => Promise<void>): Promise<void> {
-  let p = inFlight.get(key);
+function buildOnce(
+  pool: BakePool,
+  key: string,
+  start: () => Promise<void>,
+): Promise<void> {
+  let builds = inFlight.get(pool);
+  if (!builds) inFlight.set(pool, (builds = new Map()));
+  let p = builds.get(key);
   if (!p) {
-    p = start().finally(() => inFlight.delete(key));
-    inFlight.set(key, p);
+    const own = builds;
+    p = start().finally(() => own.delete(key));
+    builds.set(key, p);
   }
   return p;
 }

@@ -814,6 +814,7 @@ export class IsleEngine {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.solids.stop();
     this.lease?.release();
     this.art.stop();
     if (this.hold) window.clearTimeout(this.hold.timer);
@@ -870,14 +871,15 @@ export class IsleEngine {
 
   /** A worker's answer for a bake, as the bake's job reads it; `null` without workers. */
   private pixelJob<R>(
-    ask: (pool: PoolLease["pool"]) => Promise<R | "failed">,
+    ask: (pool: PoolLease["pool"]) => Promise<R | "failed" | "dropped">,
   ): { done: R | "failed" | null } | null {
     const pool = this.lease?.pool;
     if (!pool?.working) return null;
     const job: { done: R | "failed" | null } = { done: null };
     void ask(pool).then(
       (r) => {
-        job.done = r;
+        // dropped: the pool went with this engine — nothing bakes from it again
+        if (r !== "dropped") job.done = r;
       },
       (err: unknown) => {
         job.done = "failed";
@@ -896,7 +898,7 @@ export class IsleEngine {
         ? (c, bounds) =>
             createImageBitmap(c)
               .then((bmp) => pool.mask(bmp, bounds))
-              .then((m) => (m === "failed" ? null : m))
+              .then((m) => (m === "failed" || m === "dropped" ? null : m))
         : null,
       (err) => {
         this.failure ??= err;
@@ -1199,7 +1201,7 @@ export class IsleEngine {
     this.furnitureWait = Promise.all(
       missing.map((I) =>
         pool.furniture(M, I).then((d) => {
-          if (d !== "failed") furniture.adopt(I, d);
+          if (d !== "failed" && d !== "dropped") furniture.adopt(I, d);
         }),
       ),
     ).then(

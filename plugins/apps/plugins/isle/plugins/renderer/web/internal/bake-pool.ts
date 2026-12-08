@@ -10,6 +10,13 @@
 // every job it holds as "failed" — the page bakes those itself — and the
 // failure is thrown where the page reports uncaught errors, so a broken
 // worker build is loud, not a quiet slowdown.
+//
+// A pool let go (its last lease released: everything that baked is gone)
+// answers what it still holds "dropped", never "failed": "failed" asks the
+// page to do the work itself, and nobody is left to want it. Leaving Isle
+// used to answer every pending cut-out "failed", and the dead engine read
+// them all on the page — 675 ms of GPU readbacks inside the click that left
+// (report-1796610138-65nsy5).
 
 import type { Box } from "@plugins/apps/plugins/isle/plugins/buildings/core";
 import {
@@ -29,8 +36,12 @@ import type {
   ToWorker,
 } from "./bake-protocol";
 
-/** A job's answer, or "failed" when no worker could run it (bake it on the page). */
-export type BakeAnswer<K extends BakeKind> = BakeJobs[K]["out"] | "failed";
+/**
+ * A job's answer: "failed" when no worker could run it (bake it on the page),
+ * "dropped" when the pool was let go first (nobody waits for it: do nothing).
+ */
+export type BakeAnswer<K extends BakeKind> =
+  BakeJobs[K]["out"] | "failed" | "dropped";
 
 interface Slot {
   readonly w: Worker;
@@ -56,6 +67,7 @@ export class BakePool {
   private readonly jobs = new Map<number, Pending>();
   private nextId = 1;
   private failed = false;
+  private disposed = false;
   readonly size: number;
 
   constructor() {
@@ -79,7 +91,7 @@ export class BakePool {
 
   /** Whether jobs still go to workers. */
   get working(): boolean {
-    return !this.failed;
+    return !this.failed && !this.disposed;
   }
 
   private answer(m: FromWorker): void {
@@ -93,7 +105,7 @@ export class BakePool {
 
   /** Every job held goes back to the page; the failure itself is reported. */
   private fail(err: Error): void {
-    if (this.failed) return;
+    if (this.failed || this.disposed) return;
     this.failed = true;
     for (const [, j] of this.jobs) j.resolve("failed");
     this.jobs.clear();
@@ -103,9 +115,11 @@ export class BakePool {
     });
   }
 
+  /** Lets the pool go: every job it still holds answers "dropped". */
   dispose(): void {
-    this.failed = true;
-    for (const [, j] of this.jobs) j.resolve("failed");
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const [, j] of this.jobs) j.resolve("dropped");
     this.jobs.clear();
     for (const s of this.slots) s.w.terminate();
   }
@@ -115,6 +129,7 @@ export class BakePool {
     needs: { M: WorldModel; islands: readonly Island[] } | null,
     transfer: Transferable[] = [],
   ): Promise<BakeAnswer<K>> {
+    if (this.disposed) return Promise.resolve("dropped");
     if (this.failed) return Promise.resolve("failed");
     const slot = this.slots.reduce((a, b) => (b.load < a.load ? b : a));
     if (needs) {

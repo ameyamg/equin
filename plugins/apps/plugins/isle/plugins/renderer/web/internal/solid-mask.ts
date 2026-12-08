@@ -40,11 +40,17 @@ function solidOnPage(c: HTMLCanvasElement): HTMLCanvasElement {
 export class SolidMasks {
   private readonly done = new WeakMap<HTMLCanvasElement, CanvasImageSource>();
   private readonly asked = new WeakSet<HTMLCanvasElement>();
+  private stopped = false;
 
   constructor(
     private readonly pool: BakePool | null,
     private readonly onError: (err: Error) => void,
   ) {}
+
+  /** Its engine is gone: a cut-out answered later is not read on the page. */
+  stop(): void {
+    this.stopped = true;
+  }
 
   /** `c`'s cut-out; `c` itself while a worker is still reading it. */
   readonly of: Cutter = (c) => {
@@ -61,6 +67,9 @@ export class SolidMasks {
       createImageBitmap(c)
         .then((bmp) => pool.solid(bmp))
         .then((m) => {
+          // dropped: the pool was let go with its engine; stopped: the engine
+          // is gone while the pool lives on — either way nothing draws `c` again
+          if (m === "dropped" || this.stopped) return;
           this.done.set(c, m === "failed" ? solidOnPage(c) : m);
         })
         .catch((err: unknown) =>
