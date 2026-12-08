@@ -159,6 +159,7 @@ const wrappers = isolatedExhibit({
             <Band />
           </Part.Full>
         </div>
+        <Probe id="rail-box" />
         <div className="rail-md">
           <Probe id="rail-origin" />
           <Part.Full data-geo="rail-full">
@@ -207,7 +208,9 @@ const wrappers = isolatedExhibit({
       at("inset-text", 0, "inset-origin"),
       at("inset-full", 0, "inset-origin"),
       at("pl-full", 0, "pl-origin"),
-      at("rail-full", 0, "rail-origin"),
+      // A rail region class is a region in the parts' terms too (the edge
+      // protocol): a Full reaches its box edge, as it does a part region's.
+      at("rail-full", 0, "rail-box"),
       at("follow-full", 0, "follow-origin"),
       // A cell that does not span the region: a Full stays inside its cell.
       at("cell-full", 0, "cell-origin"),
@@ -573,7 +576,7 @@ const railOnEdge = isolatedExhibit({
   render: () => (
     <div>
       <Probe id="origin" />
-      <div className="[--pane-inset:var(--document-pad-x)]">
+      <div className="[--pane-inset:var(--document-pad-x)] part-owed-floor">
         <div className="h-[120px]">
           <Part.Pane layout="flow">
             <Part.Full data-geo="full">

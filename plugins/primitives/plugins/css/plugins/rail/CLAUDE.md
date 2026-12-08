@@ -99,6 +99,14 @@ chrome gap plus a content rail) publishes the sum; publishing only one part
 would advertise a rail no child actually sits on, which is the exact lie this
 contract exists to make impossible.
 
+**The rail only shrinks.** It is being replaced by the surface parts' edge
+protocol ([`surface-parts`](../surface-parts/CLAUDE.md), "The edge protocol"):
+every class below publishes the protocol's variables beside its own, so a
+reader can move without its region changing. `rail:tokens-only-shrink`
+(`check/`) counts the rail's tokens (`rail-<name>` classes, `--rail-*`
+variables) in source against the merge-base and fails when the total grew (moving a
+use between files is free); the rail's own definition and tooling declare themselves exempt.
+
 ## The classes, and this plugin's `core/`
 
 Every `@utility` lives in [`ui-kit/web/theme/app.css`](../ui-kit/web/theme/app.css),
@@ -295,6 +303,7 @@ now zero: approximately right in a screenshot, wrong in the DOM. Enforced by
     - `primitives/data-view`
     - `primitives/detail-sections`
 - Exemptions:
+  - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
   - Exempted by:
     - `apps/deploy` (2 debt)
     - `apps/file-explorer` (1 debt)

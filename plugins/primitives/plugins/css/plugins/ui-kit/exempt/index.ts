@@ -22,4 +22,11 @@ export default [
     reason:
       "The Textarea primitive itself: the one <textarea>, whose required `keep` makes every multi-line field decide whether its text survives a reload.",
   },
+  {
+    rule: "rail:tokens-only-shrink",
+    paths: ["web/theme/app.css"],
+    kind: "sanctioned",
+    reason:
+      "The app stylesheet is where the rail's utilities are defined (and, for the length of the path to one spacing system, where each also publishes the surface parts' edge protocol from its own rail variable). Deleted with the rail, not shrunk before. The whole file is left out, so the rail READS it also holds (the control panel's rows, menu-field, the overlay header and footer, scroll-edge-fade) are not counted either: a new one written here passes this check.",
+  },
 ] satisfies Exemptions;

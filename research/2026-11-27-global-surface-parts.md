@@ -1757,3 +1757,7 @@ An independent agent reviewed the first draft and the exhibit, checked the count
 | Counts off (variables 9 → 10, `inset="document"` files 20 → 15, margins uncounted, 340 files untraceable) | Corrected in place |
 
 Not acted on: the reviewer could not run a browser, so its CSS findings were predictions; the wrapper exhibits now measure them.
+
+## 2026-12-08: the three lengths became the edge protocol
+
+`--part-out-fill`, `--part-out-edge` and `--part-owed` (above: "Three registered lengths", "The reset") are now start / end pairs plus `--part-end`, published by the rail's region classes and the control panel as well as by the parts: `surface-parts/CLAUDE.md`, "The edge protocol", and the dated note in `research/2026-12-07-global-one-spacing-system-rail-deletion.md`. A one-sided padder resets its own side only.

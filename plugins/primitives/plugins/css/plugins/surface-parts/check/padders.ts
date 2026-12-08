@@ -1,7 +1,17 @@
 // Which `@utility` blocks of a stylesheet pad on the inline axis, and which of
-// those lack the surface parts' step-out reset. Pure text in, names out.
+// those say nothing, on a side they pad, about the surface parts' step-out
+// distances. Pure text in, names out.
+//
+// A block answers for a side in one of two ways:
+//   - it RESETS: `--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px`
+//     (a padder that is no region);
+//   - it PUBLISHES: `--part-out-fill-<side>: 0px;
+//     --part-out-edge-<side>: var(--rail-<side>)` (a rail region class: its
+//     box is a region, and its distance is the rail it declares). No other
+//     value passes, so a publication cannot name a number of its own.
 
-const RESETS = ["--part-out-fill: 0px", "--part-out-edge: 0px"] as const;
+type Side = "start" | "end";
+const SIDES: readonly Side[] = ["start", "end"];
 
 /** `/* … *​/` comments removed, so prose about padding is not a declaration. */
 function withoutComments(css: string): string {
@@ -43,42 +53,103 @@ function utilities(css: string): { name: string; blocks: Block[] }[] {
   return out;
 }
 
-/** The value of each inline padding declaration of a block. */
-function inlinePaddings(block: Block): string[] {
+/** A length that insets nothing (`0`, `0px`, …). */
+function isZero(part: string): boolean {
+  return /^0(px|rem|em)?$/.test(part);
+}
+
+/** A value split on top-level spaces (a `calc(a + b)` is one part). */
+function parts(value: string): string[] {
   const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of value.trim()) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (/\s/.test(ch) && depth === 0) {
+      if (cur !== "") out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur !== "") out.push(cur);
+  return out;
+}
+
+/** The inline sides a block moves its content in on. Left is the start side:
+ *  the stylesheet is written for left-to-right, like the parts. */
+function paddedSides(block: Block): Set<Side> {
+  const sides = new Set<Side>();
   for (const decl of block.declarations.split(";")) {
     const m =
       /^\s*padding(-inline(?:-start|-end)?|-left|-right)?\s*:\s*(.+?)\s*$/s.exec(
         decl,
       );
-    if (m !== null) out.push(m[2]!);
+    if (m === null) continue;
+    const prop = m[1] ?? "";
+    const v = parts(m[2]!);
+    // The start and end parts of each shorthand, by how many values it has.
+    let start: string | undefined;
+    let end: string | undefined;
+    if (prop === "") {
+      // padding: all | block inline | top inline bottom | top right bottom left
+      end = v[1] ?? v[0];
+      start = v[3] ?? end;
+    } else if (prop === "-inline") {
+      start = v[0];
+      end = v[1] ?? v[0];
+    } else if (prop === "-inline-start" || prop === "-left") start = v[0];
+    else end = v[0];
+    if (start !== undefined && !isZero(start)) sides.add("start");
+    if (end !== undefined && !isZero(end)) sides.add("end");
   }
-  return out;
+  return sides;
 }
 
-/** A padding value that insets nothing on the inline axis (`0`, `0px 0`, …). */
-function isZero(value: string): boolean {
-  return value.split(/\s+/).every((part) => /^0(px|rem|em)?$/.test(part));
+/** Whether a block declares `name` with one of `values`. */
+function declares(block: Block, name: string, values: string[]): boolean {
+  return block.declarations.split(";").some((decl) => {
+    const i = decl.indexOf(":");
+    if (i < 0) return false;
+    return (
+      decl.slice(0, i).trim() === name &&
+      values.includes(
+        decl
+          .slice(i + 1)
+          .trim()
+          .replace(/\s+/g, " "),
+      )
+    );
+  });
+}
+
+/** Whether a block resets or publishes the step-out distances of a side. */
+function answersFor(block: Block, side: Side): boolean {
+  return (
+    declares(block, `--part-out-fill-${side}`, ["0px"]) &&
+    declares(block, `--part-out-edge-${side}`, ["0px", `var(--rail-${side})`])
+  );
 }
 
 /** Whether a block moves its content in on the inline axis. */
 function padsInline(block: Block): boolean {
-  return inlinePaddings(block).some((value) => !isZero(value));
+  return paddedSides(block).size > 0;
 }
 
 /**
- * The `@utility` names holding a block that pads on the inline axis without
- * declaring both step-out resets IN THAT SAME BLOCK: a padding in
- * `&[data-inline] { … }` is reset there, where it applies.
+ * The `@utility` names holding a block that pads a side of the inline axis
+ * without resetting or publishing that side's step-out distances IN THAT SAME
+ * BLOCK: a padding in `&[data-inline] { … }` is answered for there, where it
+ * applies.
  */
 export function paddersWithoutReset(css: string): string[] {
   return utilities(withoutComments(css))
     .filter(({ blocks }) =>
-      blocks.some(
-        (block) =>
-          padsInline(block) &&
-          !RESETS.every((r) => block.declarations.includes(r)),
-      ),
+      blocks.some((block) => {
+        const padded = paddedSides(block);
+        return SIDES.some(
+          (side) => padded.has(side) && !answersFor(block, side),
+        );
+      }),
     )
     .map(({ name }) => name);
 }

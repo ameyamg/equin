@@ -155,7 +155,13 @@ function PartPane({
 }: PartPaneProps) {
   return (
     <CardDepthContext.Provider value={0}>
-      <div className="part-surface part-pane" data-layout={layout}>
+      <div
+        // `part-owed-floor`: a `fill` pane sets its own floor on this box
+        // (`--pane-inset`, parts.css), so what its bars and body owe is said
+        // again here, from the same formula as the pane root.
+        className="part-surface part-pane part-owed-floor"
+        data-layout={layout}
+      >
         <Bars edge="top" bars={toolbar} />
         <div className="part-body">
           {/* The scroller is focusable (and the body's Ctrl+A scope): a click

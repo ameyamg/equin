@@ -93,19 +93,72 @@ A region (a surface's body) has three edges: `edge` (its box), `fill` (where a
 row's hover fill would start), `text` (where content starts).
 
 Mechanism (`web/internal/parts.css`): **pad and step out**. The region pads to
-`text` and declares two registered lengths, `--part-out-fill` and
-`--part-out-edge`. A `Full` steps out to `edge` by the second (no shared part
-stands on `fill` today; the length is still declared and reset). A box between
-the region and a `Full` whose content edge is not the region's must reset both
-to 0, or the `Full` overhangs it. What resets today:
+`text` and says how far out its other edges are; a `Full` steps out to `edge`
+by that distance.
+
+### The edge protocol
+
+Seven inherited variables say, at any element, where its region's edges are.
+Six are registered lengths (initial `0px`), one a keyword:
+
+| var | means |
+| --- | --- |
+| `--part-out-edge-start` / `-end` | how far OUT the region's `edge` is from my content edge. What a `Full` or a bleeding table cancels |
+| `--part-out-fill-start` / `-end` | how far out the `fill` edge is (no reader today: the row of a menu or a list, later) |
+| `--part-owed-start` / `-end` | how far IN the `text` edge is: the inset nobody applied yet. What a band that follows pays |
+| `--part-end` | `closed` (content ends at a box edge) or `open` (a pane body that runs on); unset where no region says |
+
+Start and end are separate because a control panel insets each side
+differently. **Everything that opens a region publishes them, in the parts'
+terms and the rail's at once**, so at any element the two give the same
+numbers (`--part-out-edge-*` = the rail's `rail − owed`, `--part-owed-*` = the
+rail's follower chain, `--part-end` = `--rail-edge`):
+
+| who | publishes |
+| --- | --- |
+| a part region (`flow`, `page`) | out-edge = its text distance, out-fill = its row pad, owed 0 |
+| a `fill` body, a `Full`'s children | out 0, owed = the surface's text distance |
+| a paying rail class (`rail-<step>`, `rail-x-<step>`, `rail-x-pane`, `rail-panel`, `rail-document`, `rail-band-region`) | out-edge = its rail, out-fill 0, owed 0 |
+| an owing rail class (`rail-owe-<step>`, `rail-owe-sidebar`), a grid table's rows | out 0, owed = its rail |
+| the control panel (`cp-panel`, an inline `cp-group`) | out-edge = its rail, each side its own |
+| a pane root, `Part.Pane`'s box, an exhibit stage (`part-owed-floor`) and every theme scope root | owed = the rail's floor chain: the pane's inset, else the chrome pad |
+
+**Nothing reads the protocol for a region the rail opened yet**: primitives
+still read the rail (the plan, `research/2026-12-07-global-one-spacing-system-rail-deletion.md`,
+moves them one family at a time). Where the two disagree on purpose:
+
+- the step-out distance under a padder that is no region (below): the parts
+  read 0, the rail still carries its region's number (the rail's second trap);
+- a `Full`'s own box: the rail changes on the `Full`, the parts on its children;
+- a `Full` hands unmigrated followers one floor for both sides
+  (`--pane-inset`, the start's);
+- inside a part's bar: the bar paid, so the parts owe 0; the rail says nothing
+  there and a rail follower pays the pane's floor;
+- a `page` pane's floor is in container units: the parts resolve it once at the
+  pane, the rail's `--pane-inset` again under every nested size container.
+
+`./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/edge-parity.ts`
+compares the two at every element of a list of screens; the exhibits
+`protocol-parity-rail` and `protocol-parity-surfaces` hold one case per kind
+of region.
+
+### Padders reset the step-out distances
+
+A box between the region and a `Full` whose content edge is not the region's
+must reset the out distances to 0, or the `Full` overhangs it. What resets
+today:
 
 - every `@utility` in ui-kit's `app.css` that pads on the inline axis (the
-  `surface-parts:padders-reset` check fails on one that does not). A one-sided
-  padder (`pl-*`) resets both sides; a zero padder (`p-none`) resets nothing;
+  `surface-parts:padders-reset` check fails on one that does not, per side). A
+  one-sided padder (`pl-*`) resets its own side; a zero padder (`p-none`)
+  resets nothing;
 - scrollers and clips: `Scroll`, `Clip`, `ScrollArea`'s viewport,
   `OverlayPanel`'s scrolling body, the sidebar's content (`part-reset`);
 - layout primitives whose cells do not span them: a row `Stack` (so `Cluster`
   and `Inline`), `Line`, `Grid`, `Center` (`part-reset`).
+
+`part-reset` has zero specificity, so a region class written on the same
+element (a `rail-x-sm` on a `Scroll`) wins and the element is a region.
 
 What does **not** reset, so a `Full` below it steps out of the wrong box:
 padding written in raw CSS (a plugin's own `.css`, a `style` object, a
@@ -312,6 +365,10 @@ Geometry assertions are mostly about x: check a screenshot too.
   exhibits (the harness's own child kit in each body), `card-head`, `bars`,
   `card-body`, `rhythm`, `page` and `page-narrow`, `state-in-fill`, `stand-in`
   and `stand-in-page`, `overlay`.
+- The edge protocol (`exhibits/internal/protocol-parity.tsx`):
+  `protocol-parity-rail` and `protocol-parity-surfaces`, one case per kind of
+  region, each measured four ways (what the rail and the parts say is owed,
+  and how far out the edge is): the four must land on the same pixel.
 - Recipes (`exhibits/internal/recipes.tsx`), to copy: `recipe-detail-cards`
   (a detail pane built from slot contributions: a stack of Cards),
   `recipe-canvas`, `recipe-floating-card`, `recipe-page`, `recipe-card-grid`,
@@ -353,9 +410,9 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `PartStateProps`
   - Exports (values): `Part`
 - Cross-plugin:
-  - Uses tokens: 42 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 43 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/surface-parts` ×27
-    - `ui/tokens/density` ×9
+    - `ui/tokens/density` ×10
     - `ui/tokens/color-palette` ×6
   - Imported by: 31 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `debug` ×10
@@ -368,6 +425,7 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `infra/background/catalog`
     - `ui/theme-engine/theme-customizer`
 - Exemptions:
+  - Exempts itself from: `rail:tokens-only-shrink` — `exhibits/internal/protocol-parity.tsx` (sanctioned)
   - Exempted by:
     - `active-data` (6 debt)
     - `apps-core` (1 debt)

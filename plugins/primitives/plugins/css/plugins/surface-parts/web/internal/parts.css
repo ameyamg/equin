@@ -7,41 +7,89 @@
      text   where text and ordinary content start
 
    The region pads to `text`, so content that knows nothing lands there by
-   doing nothing. A part on `edge` (a `Full`) steps OUT by the region's own
-   distance, which the region declares in two variables:
+   doing nothing. Anywhere below a region, a box needs to know where its own
+   content edge stands relative to those three edges. That is THE EDGE
+   PROTOCOL, seven inherited variables, each distance with a start and an end
+   (a control panel insets each side differently, and a one-sided padder moves
+   one side):
 
-     --part-out-fill   text → fill   (declared and reset everywhere; no
-                                      shared part stands on `fill` today)
-     --part-out-edge   text → edge
+     --part-out-edge-start / -end   how far OUT the region's `edge` is from my
+                                    content edge
+     --part-out-fill-start / -end   how far out the `fill` edge is
+     --part-owed-start / -end       how far IN the `text` edge is: the inset
+                                    nobody applied yet
+     --part-end                     `open` (a pane body: content runs on) or
+                                    `closed` (a card, a panel)
+
+   A part on `edge` (a `Full`) steps OUT by the first pair; a state on `text`
+   pays the third. (No shared part stands on `fill` today: the pair is declared
+   and reset everywhere, for the row hosts of the plan's task 6.)
+
+   WHO PUBLISHES IT — everything that can open a region, in these terms and in
+   the rail's (css/rail) at once, so that at any box the two give one number
+   (research/2026-12-07-global-one-spacing-system-rail-deletion.md, task 1;
+   proved by the `surface-parts/protocol-parity` exhibit and
+   `e2e/edge-parity.ts`):
+
+     a part region (below)            pads to `text`: out = its distances,
+                                      owed 0. `fill` body: out 0, owed = its
+                                      text distance. A `Full`: the same, one
+                                      box down
+     a rail region class (app.css)    `rail-<step>`, `rail-x-…`, `rail-panel`,
+                                      `rail-document`, `rail-x-pane`,
+                                      `rail-band-region`: out-edge = its rail,
+                                      owed 0. `rail-owe-…` (the sidebar):
+                                      out 0, owed = its rail
+     the control panel (app.css)      `cp-panel`: each side its own rail;
+                                      `cp-group`: the start side alone
+     a table's grid (data-table)      what it cancelled is owed by its rows
+     a pane root, a theme-scope root  `part-owed-floor` (app.css): what is owed
+                                      where no region says so — the pane's
+                                      edge, else the chrome pad
 
    A box between the region and the part whose content edge is not the
-   region's must reset both to 0, or the part overhangs it: each inline
-   padding utility in ui-kit's app.css carries the reset; scrollers, clips and
-   the layout primitives whose cells do not span them (a row `Stack`, `Line`,
-   `Grid`, `Center`) wear `part-reset`. What still does not reset is an inset
-   written any other way: raw CSS padding, an inline margin, a `max-width`
-   column, a side border.
+   region's must reset the `out` pairs to 0 on the side it moves, or the part
+   overhangs it: each inline padding utility in ui-kit's app.css carries the
+   reset for the side it pads; scrollers, clips and the layout primitives whose
+   cells do not span them (a row `Stack`, `Line`, `Grid`, `Center`) wear
+   `part-reset`. What still does not reset is an inset written any other way:
+   raw CSS padding, an inline margin, a `max-width` column, a side border.
+   Padders do not reset what is owed: it is a debt, not a distance to step out
+   by (0 in a region that pads; the surface's text distance in a `fill` body;
+   a Full adds the distance it stepped out by).
 
-   They are REGISTERED lengths: a region's distance is computed once, on the
-   region, and inherited as a length. That is what lets the page layout
-   state its distance in container units without a nested container
-   re-resolving it, and it makes "no region" read as 0 with no fallback. */
-@property --part-out-fill {
+   The six lengths are REGISTERED: a region's distance is computed once, on the
+   region, and inherited as a length. That is what lets the page layout state
+   its distance in container units without a nested container re-resolving it,
+   and it makes "no region" read as 0 with no fallback. `--part-end` is a
+   keyword and is not registered: it mirrors the rail's `--rail-edge`, unset
+   where that is unset. */
+@property --part-out-fill-start {
   syntax: "<length>";
   inherits: true;
   initial-value: 0px;
 }
-@property --part-out-edge {
+@property --part-out-fill-end {
   syntax: "<length>";
   inherits: true;
   initial-value: 0px;
 }
-/* What a `rail-follow` band (an unmigrated DataView, a `Loading` skeleton)
-   placed on `edge` still has to pay: the inset the surface did not apply to
-   it. 0 in a region that pads; the surface's text distance in a `fill` body.
-   A Full adds the distance it stepped out by. Padders do not reset it: it is
-   a debt, not a distance to step out by. */
-@property --part-owed {
+@property --part-out-edge-start {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --part-out-edge-end {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --part-owed-start {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --part-owed-end {
   syntax: "<length>";
   inherits: true;
   initial-value: 0px;
@@ -246,9 +294,16 @@
   min-height: var(--part-bar-min-h);
   padding-block: var(--part-bar-pad-y);
   padding-inline: calc(var(--part-fill) + var(--part-row-pad));
-  /* A bar is not a region: nothing inside it steps out. */
-  --part-out-fill: 0px;
-  --part-out-edge: 0px;
+  /* A bar is not a region: nothing inside it steps out. And it paid its
+     inset, so nothing inside it owes one (a State in a bar stands on the
+     bar's text edge). The rail says nothing in a bar: a rail follower there
+     still pays the pane's floor — one place where the two systems differ. */
+  --part-out-fill-start: 0px;
+  --part-out-fill-end: 0px;
+  --part-out-edge-start: 0px;
+  --part-out-edge-end: 0px;
+  --part-owed-start: 0px;
+  --part-owed-end: 0px;
 }
 .part-bars[data-edge="top"] > .part-bar {
   border-bottom-width: 1px;
@@ -344,16 +399,20 @@
 /* ── The region ────────────────────────────────────────────────────── */
 
 .part-region {
-  --part-out-fill: var(--part-row-pad);
-  --part-out-edge: calc(var(--part-fill) + var(--part-row-pad));
-  --part-owed: 0px;
+  --part-out-fill-start: var(--part-row-pad);
+  --part-out-fill-end: var(--part-row-pad);
+  --part-out-edge-start: calc(var(--part-fill) + var(--part-row-pad));
+  --part-out-edge-end: calc(var(--part-fill) + var(--part-row-pad));
+  --part-owed-start: 0px;
+  --part-owed-end: 0px;
+  --part-end: closed;
   /* In today's terms a PAID region: an unmigrated `rail-follow` band adds
      nothing, a `rail-bleed` reaches the edge (css/rail). */
   --rail-edge: closed;
-  --rail-start: var(--part-out-edge);
-  --rail-end: var(--part-out-edge);
-  --rail-text-start: var(--part-out-edge);
-  --rail-text-end: var(--part-out-edge);
+  --rail-start: var(--part-out-edge-start);
+  --rail-end: var(--part-out-edge-end);
+  --rail-text-start: var(--part-out-edge-start);
+  --rail-text-end: var(--part-out-edge-end);
   --rail-owed-start: 0px;
   --rail-owed-end: 0px;
   --rail-block-start: var(--part-block-start);
@@ -366,7 +425,7 @@
      grow to the surface's bottom. */
   min-height: 100%;
   padding-block: var(--part-block-start) var(--part-block-end);
-  padding-inline: var(--part-out-edge);
+  padding-inline: var(--part-out-edge-start) var(--part-out-edge-end);
 }
 .part-region[data-surface="card"] {
   min-height: 0;
@@ -377,6 +436,7 @@
   min-height: 0;
 }
 .part-pane > .part-body > .part-scroll > .part-region {
+  --part-end: open;
   --rail-edge: open;
 }
 
@@ -409,18 +469,20 @@
 .part-pane[data-layout="page"] > .part-body > .part-scroll > .part-region {
   /* The fill edge is one row pad out of the column, not the pane edge (the
      column's edge is not the pane's). */
-  --part-out-fill: var(--pad-row-x);
-  --part-out-edge: max(
+  --part-out-fill-start: var(--pad-row-x);
+  --part-out-fill-end: var(--pad-row-x);
+  --part-out-edge-start: max(
     var(--part-page-pad-x),
     calc((100cqi - var(--part-page-max-w)) / 2 + var(--part-page-pad-x))
   );
+  --part-out-edge-end: var(--part-out-edge-start);
 }
 
 /* Pane `fill`: the body pays no inset — a DataView, a canvas, an editor
    fills it. There is nothing to step out of, and no rail is published: as in
    any pane today, a band that follows the rail (a DataView's rows) pays the
    pane's own edge (`--pane-inset`, css/rail "the pane-inset floor"), which
-   `--part-owed` carries for a Full further down.
+   `--part-owed-start` / `-end` carry for a Full further down.
    The region is EXACTLY the scroller's height, so a child's `h-full` (a
    canvas, an editor that scrolls itself) is the visible body; a child taller
    than that (a DataView) overflows the region and the scroller scrolls it.
@@ -441,14 +503,20 @@
 .part-pane[data-layout="fill"] {
   container-type: var(--content-inset-container, normal);
   --pane-inset: var(--content-inset, var(--document-pad-x));
+  /* What the bars and the body owe follows the floor just set: the pane's box
+     wears `part-owed-floor` (app.css), which reads it. */
 }
 .part-pane[data-layout="fill"] > .part-body > .part-scroll > .part-region,
 .part-pane > .part-body > .part-scroll > .part-region:has(> .part-stand-in),
 .part-panel[data-layout="fill"] > .part-scroll > .part-region,
 .part-region[data-surface="card"][data-layout="fill"] {
-  --part-out-fill: 0px;
-  --part-out-edge: 0px;
-  --part-owed: var(--pane-inset, var(--part-row-pad));
+  --part-out-fill-start: 0px;
+  --part-out-fill-end: 0px;
+  --part-out-edge-start: 0px;
+  --part-out-edge-end: 0px;
+  --part-owed-start: var(--pane-inset, var(--part-row-pad));
+  --part-owed-end: var(--pane-inset, var(--part-row-pad));
+  --part-end: initial;
   --rail-edge: initial;
   --rail-start: initial;
   --rail-end: initial;
@@ -477,7 +545,8 @@
 .part-panel[data-layout="fill"] > .part-scroll > .part-region,
 .part-region[data-surface="card"][data-layout="fill"] {
   --pane-inset: calc(var(--part-fill) + var(--part-row-pad));
-  --part-owed: calc(var(--part-fill) + var(--part-row-pad));
+  --part-owed-start: calc(var(--part-fill) + var(--part-row-pad));
+  --part-owed-end: calc(var(--part-fill) + var(--part-row-pad));
   height: auto;
 }
 
@@ -485,7 +554,8 @@
 
 /* On `edge`: the box steps out to the region's edge. */
 .part-at-edge {
-  margin-inline: calc(-1 * var(--part-out-edge));
+  margin-inline: calc(-1 * var(--part-out-edge-start))
+    calc(-1 * var(--part-out-edge-end));
 }
 
 /* Full: a block on `edge`. Inside it the surface has applied nothing, which
@@ -497,7 +567,11 @@
    inside a Full can step out again. */
 .part-full {
   min-width: 0;
-  --part-owed-next: calc(var(--part-out-edge) + var(--part-owed));
+  --part-owed-next-start: calc(
+    var(--part-out-edge-start) + var(--part-owed-start)
+  );
+  --part-owed-next-end: calc(var(--part-out-edge-end) + var(--part-owed-end));
+  --part-end: initial;
   --rail-edge: initial;
   --rail-start: initial;
   --rail-end: initial;
@@ -505,12 +579,19 @@
   --rail-text-end: initial;
   --rail-owed-start: initial;
   --rail-owed-end: initial;
-  --pane-inset: var(--part-owed-next);
+  /* One number for both sides: the floor is the rail's, and it has no start
+     and end. Every region a Full is used in today is symmetric; in one that
+     is not (a control panel) an unmigrated follower's end side would pay the
+     start's. */
+  --pane-inset: var(--part-owed-next-start);
 }
 .part-full > * {
-  --part-owed: var(--part-owed-next);
-  --part-out-fill: 0px;
-  --part-out-edge: 0px;
+  --part-owed-start: var(--part-owed-next-start);
+  --part-owed-end: var(--part-owed-next-end);
+  --part-out-fill-start: 0px;
+  --part-out-fill-end: 0px;
+  --part-out-edge-start: 0px;
+  --part-out-edge-end: 0px;
 }
 
 /* State: text standing in for content, on `text`. */
@@ -523,6 +604,6 @@
   /* What the surface did not pay: 0 in a body that pads, its text distance
      in a `fill` body or a Full. So an empty or failed state stands on `text`
      in every layout, and a pane need not change `layout` to show one. */
-  padding-inline: var(--part-owed);
+  padding-inline: var(--part-owed-start) var(--part-owed-end);
   color: var(--muted-foreground);
 }

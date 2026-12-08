@@ -15,7 +15,7 @@ export function PaneStage({
   return (
     <div
       data-stage={name}
-      className="h-[260px] bg-background [--pane-inset:var(--document-pad-x)]"
+      className="h-[260px] bg-background [--pane-inset:var(--document-pad-x)] part-owed-floor"
     >
       {children}
     </div>

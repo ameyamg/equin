@@ -106,7 +106,7 @@ export function PaneStage({
     <div>
       {bare ? null : <Probe id="origin" />}
       <div
-        className="bg-background [--pane-inset:var(--document-pad-x)]"
+        className="bg-background [--pane-inset:var(--document-pad-x)] part-owed-floor"
         style={{ height }}
       >
         {children}

@@ -13,14 +13,17 @@ import { CSS_RULE } from "./rules";
 
 /**
  * `surface-parts:padders-reset` — every `@utility` of the app stylesheet that
- * pads on the inline axis also resets the surface parts' step-out distances.
+ * pads on the inline axis also resets the surface parts' step-out distances on
+ * each side it pads, or, when it is a rail region class, publishes them.
  *
  * A part on `fill` or `edge` steps out of its region by the distance the
  * region declared. A box that pads without being a region must zero that
  * distance for what is inside it, or a part below it overhangs the box (the
  * rail's second trap). The padding utilities carry the reset themselves, so a
  * padder that forgets has no spelling among them — as long as a utility added
- * later carries it too, which is what this check holds.
+ * later carries it too, which is what this check holds. A rail region class
+ * (`rail-lg`, `cp-panel`) is a region: it publishes its rail as the distance
+ * (`--part-out-edge-<side>: var(--rail-<side>)`), the one other value allowed.
  *
  * No flaw: CSS has no way to make one `@utility` include another's
  * declarations by construction, so the invariant spans declarations and is
@@ -29,7 +32,7 @@ import { CSS_RULE } from "./rules";
 const paddersReset: Check = {
   id: "surface-parts:padders-reset",
   description:
-    "every inline-padding @utility in app.css resets the surface parts' step-out distances (--part-out-fill, --part-out-edge)",
+    "every inline-padding @utility in app.css resets (or, a rail region class, publishes) the surface parts' step-out distances on each side it pads (--part-out-fill-start/-end, --part-out-edge-start/-end)",
   async run(): Promise<CheckResult> {
     const root = await getWorktreeRoot();
     const css = readFileSync(join(root, APP_STYLESHEET_PATH), "utf8");
@@ -44,8 +47,8 @@ const paddersReset: Check = {
     if (missing.length === 0) return { ok: true };
     return {
       ok: false,
-      message: `these @utility blocks pad on the inline axis without resetting the surface parts' step-out distances: ${missing.join(", ")}`,
-      hint: `Add \`--part-out-fill: 0px; --part-out-edge: 0px;\` to each, in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there). A padder that does not reset lets a Row, Rule or Full below it overhang it.`,
+      message: `these @utility blocks pad a side of the inline axis without resetting or publishing the surface parts' step-out distances of that side: ${missing.join(", ")}`,
+      hint: `For each side padded (start: left / inline-start; end: right / inline-end), add "--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px;" in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there). A padder that does not reset lets a Full below it overhang it. A rail region class publishes instead: "--part-out-edge-<side>: var(--rail-<side>)".`,
     };
   },
 };

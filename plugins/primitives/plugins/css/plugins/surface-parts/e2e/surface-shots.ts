@@ -7,12 +7,15 @@
 //
 // The screens are a JSON file: an array of
 //   { "name": "<file name>", "path": "/app/route", "expand"?: ["Card title"],
-//     "scroll"?: 600, "at"?: [x, y], "reload"?: true, "css"?: "<rules>",
+//     "open"?: ["<selector>"], "scroll"?: 600, "at"?: [x, y], "reload"?: true, "css"?: "<rules>",
 //     "force"?: { "key": "automations.catalog", "params"?: { … },
 //                 "to": "loading" | "error", "armed"?: true } }
 // `css` is a stylesheet added to the page before the capture: what a theme
 // value would draw (`[data-theme-scope] { --part-page-max-w: 100rem }`),
 // without a build.
+// `open` is Playwright selectors clicked in order before the capture (or
+// `key:<combo>`, pressed), to draw what a resting screen does not: a popover,
+// a menu, a dialog, a control panel.
 // `expand` names section cards to open before the capture, if they are shut;
 // `scroll` scrolls the scroller under the point `at` (a screen of several
 // columns has several), or without `at` the screen's longest scroller (a
@@ -75,6 +78,8 @@ const stateSchema = z.object({
   name: z.string(),
   path: z.string(),
   expand: z.array(z.string()).optional(),
+  /** Selectors clicked in order before the capture (a popover, a menu). */
+  open: z.array(z.string()).optional(),
   /** Scroll down by this many px: the scroller under `at`, else the longest. */
   scroll: z.number().optional(),
   /** A viewport point inside the scroller `scroll` is for. */
@@ -274,6 +279,13 @@ await withBrowser(async (h) => {
       }
       if (state.css !== undefined)
         await page.addStyleTag({ content: state.css });
+      for (const step of state.open ?? []) {
+        // `key:<combo>` presses a key (a palette's shortcut); else a click.
+        if (step.startsWith("key:"))
+          await page.keyboard.press(step.slice("key:".length));
+        else await page.locator(step).first().click();
+        await page.waitForTimeout(600);
+      }
       await page.mouse.move(1, 1);
       await page.waitForTimeout(800);
       if (force !== undefined && force.armed !== true) {

@@ -1274,6 +1274,7 @@ out of the way: **what it opens takes its column**.
     - `ui/tokens/color-palette --background`
     - `ui/tokens/color-palette --pane-title-foreground`
     - `ui/tokens/color-palette --toolbar-foreground`
+    - `ui/tokens/density --chrome-pad-x`
     - `ui/tokens/density --chrome-pane-card-h`
     - `ui/tokens/density --chrome-pane-card-pad-end`
     - `ui/tokens/density --chrome-pane-card-pad-start`

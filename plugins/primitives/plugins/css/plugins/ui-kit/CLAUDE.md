@@ -804,6 +804,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `surface/no-adhoc-surface` — `web/components/ui` (sanctioned)
     - `viewport-overlay/no-adhoc-viewport-overlay` — `web/components/ui` (sanctioned)
     - `kept-state/no-raw-text-input` — `web/components/ui/textarea.tsx` (sanctioned)
+    - `rail:tokens-only-shrink` — `web/theme/app.css` (sanctioned)
 - Core:
   - Exports (types):
     - `ClassName`

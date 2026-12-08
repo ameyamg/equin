@@ -69,9 +69,12 @@ const arrowBackIcon = symbol("arrow-back");
  * between two kinds of pane and a body's bands stand on the header's edge. A
  * `fill` body moves its own floor through the app's theme (density
  * `contentInset`, `parts.css`), never through a prop. A literal class
- * (Tailwind only emits what its scanner sees).
+ * (Tailwind only emits what its scanner sees). `part-owed-floor` says the same
+ * thing in the surface parts' terms (`--part-owed-start` / `-end`: what a box
+ * in the body still owes), from the rail's own formula, so the two agree at
+ * the root and below it.
  */
-const PANE_EDGE_ROOT = "[--pane-inset:var(--document-pad-x)]";
+const PANE_EDGE_ROOT = "[--pane-inset:var(--document-pad-x)] part-owed-floor";
 
 /**
  * The body of a pane: a `Part.Pane` (`primitives/css/surface-parts`), which

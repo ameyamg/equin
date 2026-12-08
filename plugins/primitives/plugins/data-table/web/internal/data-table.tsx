@@ -392,10 +392,20 @@ const REGION_BLEED = {
 const REGION_OWED = {
   "--rail-owed-start": "var(--rail-start)",
   "--rail-owed-end": "var(--rail-end)",
+  // The same hand-back in the surface parts' terms (surface-parts "the edge
+  // protocol"): the grid's content edge is the region's, and its rows owe what
+  // a follower pays here — the rail's formula, read on the grid, where the two
+  // declarations above are part of it.
+  "--part-out-edge-start": "0px",
+  "--part-out-edge-end": "0px",
+  "--part-owed-start": RAIL_START,
+  "--part-owed-end": RAIL_END,
 } as CSSProperties;
 const SOFT_GRID_RAIL = {
   "--rail-owed-start": "0px",
   "--rail-owed-end": "0px",
+  "--part-owed-start": "0px",
+  "--part-owed-end": "0px",
 } as CSSProperties;
 /** The soft header's inline inset: its rows' own padding, so labels sit over
  *  their cells. */

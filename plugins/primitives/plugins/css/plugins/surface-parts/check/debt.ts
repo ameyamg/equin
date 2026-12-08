@@ -2,7 +2,7 @@ import {
   covers,
   type ResolvedExemption,
 } from "@plugins/framework/plugins/tooling/plugins/exempt/core";
-import { RAIL_RULE } from "./rules";
+import { RAIL_COUNT_RULE, RAIL_RULE } from "./rules";
 
 // The spacing rules' exemptions, compared between two sets of manifests. Pure.
 
@@ -20,7 +20,10 @@ export function heldExemptions(
 ): ResolvedExemption[] {
   return exemptions.filter(
     (e) =>
-      rules.has(e.rule) && (e.rule === RAIL_RULE || e.kind !== "local-part"),
+      rules.has(e.rule) &&
+      (e.rule === RAIL_RULE ||
+        e.rule === RAIL_COUNT_RULE ||
+        e.kind !== "local-part"),
   );
 }
 

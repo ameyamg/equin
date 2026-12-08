@@ -264,3 +264,56 @@ An independent agent read the first draft against the stylesheets, the DataTable
 - **Stated as measured and not**: the 8px move of a row host's loose children (arithmetic), the Places figure (the Places pilot's, now cited), and the three `Part.Full` sites (not captured).
 
 Not checked by the reviewer: the browser's cascade, `use-rail-guard.ts`, the census in full, which exhibits `e7c733d847` kept. Not checked by anyone: an open popover, menu, dialog or control panel under the protocol; right-to-left.
+
+## 2026-12-08: task 1 built (task-1796732791-17ksk3)
+
+The protocol exists and is published from both sides. No reader changed: primitives still read the rail.
+
+**The variables, as built** (decision 5 = A, seven names): `--part-out-edge-start` / `-end`, `--part-out-fill-start` / `-end`, `--part-owed-start` / `-end` (registered lengths, inherited, initial 0px) and `--part-end` (`closed` | `open`, unregistered so that "nobody says" stays unset, as `--rail-edge`).
+
+**Who publishes what:**
+
+| Publisher | Where | What |
+| --- | --- | --- |
+| a part region (`flow`, `page`) | `parts.css` | out-edge = text distance, out-fill = row pad, owed 0, `--part-end: closed` (a pane body: `open`) |
+| a `fill` body, a `Full`'s children | `parts.css` | out 0, owed = the surface's text distance, `--part-end` unset |
+| 23 paying rail classes (`rail-<step>`, `rail-x-<step>`, `rail-panel`, `rail-document`, `rail-x-pane`), `rail-band-region` | `app.css` | out-edge = `var(--rail-start)` / `var(--rail-end)`, out-fill 0, owed 0, `--part-end` = their `--rail-edge` |
+| 11 owing classes (`rail-owe-<step>`, `rail-owe-sidebar`) | `app.css` | out 0, owed = their rail |
+| `cp-panel`; `cp-group[data-inline]` (start side only) | `app.css` | out-edge = its rail, each side its own; owed 0 |
+| a grid table's rows; a soft table's grid | `data-table.tsx` (inline style, beside the rail's) | out-edge 0 and owed = what the table cancelled; soft: owed 0 |
+| a pane root, `Part.Pane`'s box, an exhibit stage | `part-owed-floor` (`app.css`) | owed = the rail's follower chain: `rail-owed → rail → --pane-inset → chrome pad` |
+| "outside every surface": `:root` and every `[data-theme-scope]` | `app.css`, base layer | the same chain (so a scope inside a paid region reads 0, not the chrome pad) |
+| every padding utility, `part-reset`, a bar | `app.css`, `parts.css` | reset the out distances of the sides they pad (a one-sided padder: its own side); owed untouched |
+
+In a rail region the fill distance is published as 0: a rail region's rows are boxes on its content edge. Task 6 decides the real number per host.
+
+**Risks of the list above, as closed:**
+
+- Risk 2 (a rail class on a scroller): `part-reset` is written at zero specificity (`:where(.part-reset)`), so a region class on the same element wins whatever the stylesheet order. Measured: Files' folder pane (`rail-x-sm` on a `Scroll`) is a region in both systems and nothing moved; the parity exhibit holds `Scroll className="rail-x-sm"` on both axes.
+- `padders-reset` is now per side: each padded side declares `--part-out-fill-<side>: 0px` and `--part-out-edge-<side>: 0px` or `var(--rail-<side>)`.
+- `inherited-theme-defaults-scoped`: the floor is declared on `:root, [data-theme-scope]`.
+- A table in a control panel: `cp-panel` publishes each side; the parity exhibit holds a control panel and an inline group. No real control panel holding a grid table was found to open.
+- Risk 5 (`Part.Full` in a rail region) is now real behaviour: a `Full` in a rail region steps out to the region's box edge, and a `Full` in a one-sided padder steps out on the side the padder did not pad. The `wrappers` exhibit states both. The three feature sites are in part regions (source), and the two that could be opened (Debug's tests view, Places' place list) did not move.
+
+**The ratchet:** `rail:tokens-only-shrink` (`css/rail/check`) counts rail tokens (`rail-<name>` classes, `--rail-*` variables) in source against the merge-base and fails when the total grew (moving a use between files is free). `app.css` is left out whole, so a new rail READ written there (the control panel's rows, `menu-field`) passes: tasks 4 to 6 remove those by hand. The rail's own definition and tooling (the `rail` plugin, `app.css`, the parity exhibit) declare themselves exempt. Tests, e2e scripts, generated files and research are out of scope.
+
+**Proofs:**
+
+- Per kind of region: two geometry exhibits, `surface-parts/protocol-parity-rail` and `-surfaces` (`./equin check layout-geometry`). Each kind is measured four ways (rail owed, parts owed, rail step-out, parts step-out) and the four must coincide at both ends. Kinds: every paying class, every owing class, band region, a rail class on a scroller (both axes), nested regions, a region inside a follower inside an owing region, no surface, a bare pane, a pane inside a paid region, `Part.Pane` flow / page / fill (with a `Full`, with a toolbar), `Part.Panel` flow / fill, `Part.Card` flow / fill (with a `Full`), `cp-panel` with an inline `cp-group`, a one-sided padder.
+- Every element of real screens: `surface-parts/e2e/edge-parity.ts` evaluates the rail's formulas in the browser at every element and compares with the parts' variables. 38 states (21 resting app screens, 5 exhibit stages, Places with a card open, and open: 2 menus, a control panel (DataView view settings), 3 popovers, the command palette dialog), 2,000 to 9,900 elements each: 0 unexpected disagreement.
+- No pixel moved: `surface-parts/e2e/css-swap.ts` measures every element's box on one page of the build, replaces the build's stylesheets (`app.css`, `parts.css`) by main's, and measures again: same data, same DOM. 29 states (the same screens and open states): 0 element differs. The exhibits that state new behaviour differ, as they must (`wrappers`: 4 boxes; the two parity exhibits), which also shows the swap takes effect. A capture of main against the build (`surface-shots` + `surface-diff`) was run first and is not a proof: the two deploys hold different data.
+- By eye: an independent agent opened the 32 screenshot pairs of the swap (64 images). 29 pairs: no element moved, resized, appeared or disappeared; differences are spinners, pulsing dots and photo decoding. One it flagged: 4 corner pixels of one progress bar on Debug's tests view. Reproduced, on a different bar each run, and also when the build's sheets are swapped for themselves: an artifact of re-inserting a stylesheet, not of this change. The `wrappers` and `parity-surfaces` pairs differ as stated; the `parity-rail` pair is identical to the eye because that fixture paints nothing (its boxes differ by number).
+- `keyboard-scroll.ts` on the build: Tasks, Debug tests, Settings, Prototypes, Debug background pass; Files, Places, Deploy, Pages have no scroll room at this size; Sonata fails the same way on main (its body's focus is around the scroller).
+
+**Where the two systems disagree, for task 2** (the probe lists these as "known" and fails on anything else):
+
+1. The step-out distance under a padder that is no region (trap 2): parts 0, rail = the region's. 6 to 28 origins per screen, 72 to 1,400 elements under one.
+2. A `Full`'s own box: the rail's variables change on the `Full`, the parts' on its children (the child-rule device).
+3. The end side under a `Full`: it hands unmigrated followers one floor (`--pane-inset`, the start side's). Equal in every region a `Full` is used in today.
+4. **New, not in the plan:** a `page` pane's floor is written in container units (`cqi`). The parts resolve it once, at the pane (a registered length); the rail's unregistered `--pane-inset` is resolved again at each reader, against the nearest size container. Under a nested container (Sonata's chord grid tiles: 539 elements) the rail's chain gives 16px where the pane's inset is 40px. No follower stands there today. A reader moved to the parts under a nested container in a `page` pane changes its inset: task 2 should count followers under a container inside a `page` pane.
+5. Inside a part's bar (`toolbar`, `footer`): the bar paid its inset, so the parts say nothing is owed; the rail says nothing in a bar, so a rail follower there pays the pane's floor on top. Kept apart on purpose (a `Part.State` in a bar must stay where it is on main).
+6. Inside a `rail-follow` band in an owing region, `rail-bleed` cancels the band's own padding through the rail, while the parts' out-edge is 0 (a follower is a padder). Covered by kind 1.
+
+**Not covered:** right-to-left; a theme scope inside a paid region in an exhibit (the lint refuses a raw `data-theme-scope` there; the probe covers the 200+ real scope roots); Places' photo view (its `Full` is in a `Part.Panel` by source); popovers of the global action bar (their triggers were not clickable in the harness at 1400px); a grid table inside a real control panel; phone sheets; the website composition. `css-swap.ts` sees a stylesheet's effect only: the two script-side changes (the `part-owed-floor` class on pane roots, the table's extra inline custom properties) are identical on both sides of the swap, and set custom properties only.
+
+**For task 2:** `edge-parity.ts` is the disagreement probe's first half: it takes the screens file of `surface-shots.ts` (now with `open`: selectors clicked, or `key:<combo>` pressed, before the measure) and writes origins with their reach per screen (`--out`). It classifies; it does not yet list the READERS under each origin (followers, bleeders, `Full`s), which is what says a pixel would move. `css-swap.ts --css-from <deploy>` is the no-move proof for any later step that changes stylesheets only; never pass the harness's own `--base` / `--url` to it.

@@ -58389,6 +58389,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-view`
               - `primitives/detail-sections`
           - Exemptions:
+            - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
             - Exempted by:
               - `apps/deploy` (2 debt)
               - `apps/file-explorer` (1 debt)
@@ -58889,9 +58890,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PartStateProps`
             - Exports (values): `Part`
           - Cross-plugin:
-            - Uses tokens: 42 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+            - Uses tokens: 43 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `ui/tokens/surface-parts` ×27
-              - `ui/tokens/density` ×9
+              - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
             - Imported by: 31 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `debug` ×10
@@ -58904,6 +58905,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/background/catalog`
               - `ui/theme-engine/theme-customizer`
           - Exemptions:
+            - Exempts itself from: `rail:tokens-only-shrink` — `exhibits/internal/protocol-parity.tsx` (sanctioned)
             - Exempted by:
               - `active-data` (6 debt)
               - `apps-core` (1 debt)
@@ -59426,6 +59428,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `surface/no-adhoc-surface` — `web/components/ui` (sanctioned)
               - `viewport-overlay/no-adhoc-viewport-overlay` — `web/components/ui` (sanctioned)
               - `kept-state/no-raw-text-input` — `web/components/ui/textarea.tsx` (sanctioned)
+              - `rail:tokens-only-shrink` — `web/theme/app.css` (sanctioned)
           - Core:
             - Exports (types):
               - `ClassName`
@@ -64734,6 +64737,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --background`
           - `ui/tokens/color-palette --pane-title-foreground`
           - `ui/tokens/color-palette --toolbar-foreground`
+          - `ui/tokens/density --chrome-pad-x`
           - `ui/tokens/density --chrome-pane-card-h`
           - `ui/tokens/density --chrome-pane-card-pad-end`
           - `ui/tokens/density --chrome-pane-card-pad-start`

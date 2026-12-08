@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { padderCount, paddersWithoutReset } from "./padders";
 
-const RESET = "--part-out-fill: 0px; --part-out-edge: 0px;";
+const START = "--part-out-fill-start: 0px; --part-out-edge-start: 0px;";
+const END = "--part-out-fill-end: 0px; --part-out-edge-end: 0px;";
+const RESET = `${START} ${END}`;
 
 describe("paddersWithoutReset", () => {
   test("an inline padder that resets passes", () => {
@@ -21,9 +23,63 @@ describe("paddersWithoutReset", () => {
   test("half a reset is not a reset", () => {
     expect(
       paddersWithoutReset(
-        `@utility px-md { padding-inline: 1rem; --part-out-fill: 0px; }`,
+        `@utility px-md { padding-inline: 1rem; --part-out-fill-start: 0px; --part-out-fill-end: 0px; }`,
       ),
     ).toEqual(["px-md"]);
+  });
+
+  test("a one-sided padder answers for its own side only", () => {
+    expect(
+      paddersWithoutReset(
+        `@utility pl-md { padding-left: 1rem; ${START} }\n@utility pr-md { padding-inline-end: 1rem; ${END} }`,
+      ),
+    ).toEqual([]);
+    // The other side's reset does not answer for the side padded.
+    expect(
+      paddersWithoutReset(`@utility pl-md { padding-left: 1rem; ${END} }`),
+    ).toEqual(["pl-md"]);
+    // A both-sided padder with one side's reset.
+    expect(
+      paddersWithoutReset(`@utility px-md { padding-inline: 1rem; ${START} }`),
+    ).toEqual(["px-md"]);
+  });
+
+  test("a shorthand pads the sides its values say", () => {
+    // top right bottom left: the end is 0, the start pads.
+    expect(
+      paddersWithoutReset(
+        `@utility odd { padding: 1px 0 2px calc(1px + 2px); ${START} }`,
+      ),
+    ).toEqual([]);
+    expect(
+      paddersWithoutReset(
+        `@utility odd { padding: 1px 0 2px calc(1px + 2px); ${END} }`,
+      ),
+    ).toEqual(["odd"]);
+    expect(
+      paddersWithoutReset(`@utility odd { padding-inline: 0 1rem; ${END} }`),
+    ).toEqual([]);
+  });
+
+  test("a rail region class publishes its rail instead of resetting", () => {
+    const region = `--rail-start: 1rem; --rail-end: 1rem; padding-inline: var(--rail-start) var(--rail-end);`;
+    expect(
+      paddersWithoutReset(
+        `@utility rail-lg { ${region} --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-start); --part-out-edge-end: var(--rail-end); }`,
+      ),
+    ).toEqual([]);
+    // Any other number is not a publication.
+    expect(
+      paddersWithoutReset(
+        `@utility rail-lg { ${region} --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 1rem; --part-out-edge-end: var(--rail-end); }`,
+      ),
+    ).toEqual(["rail-lg"]);
+    // Nor is the other side's rail.
+    expect(
+      paddersWithoutReset(
+        `@utility rail-lg { ${region} --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: var(--rail-end); --part-out-edge-end: var(--rail-end); }`,
+      ),
+    ).toEqual(["rail-lg"]);
   });
 
   test("block-only padding and a comment about padding are not padders", () => {
@@ -46,7 +102,7 @@ describe("paddersWithoutReset", () => {
     ).toEqual(["odd"]);
     expect(
       paddersWithoutReset(
-        `@utility fine {\n  color: red;\n  &[data-x] { padding-inline-start: 1rem; ${RESET} }\n}`,
+        `@utility fine {\n  color: red;\n  &[data-x] { padding-inline-start: 1rem; ${START} }\n}`,
       ),
     ).toEqual([]);
   });

@@ -143,6 +143,7 @@ export const checkEntries: CollectedEntry[] = [
   { pluginPath: "plugin-meta/plugins/relocate", id: "plugin-meta.relocate", loader: () => import("@plugins/plugin-meta/plugins/relocate/check"), dependsOn: ["plugin-meta/plugins/plugin-refs"] },
   { pluginPath: "primitives/plugins/css", id: "primitives.css", loader: () => import("@plugins/primitives/plugins/css/check"), dependsOn: [] },
   { pluginPath: "primitives/plugins/css/plugins/layout-harness", id: "primitives.css.layout-harness", loader: () => import("@plugins/primitives/plugins/css/plugins/layout-harness/check"), dependsOn: ["plugin-meta/plugins/plugin-records"] },
+  { pluginPath: "primitives/plugins/css/plugins/rail", id: "primitives.css.rail", loader: () => import("@plugins/primitives/plugins/css/plugins/rail/check"), dependsOn: [] },
   { pluginPath: "primitives/plugins/css/plugins/script-state", id: "primitives.css.script-state", loader: () => import("@plugins/primitives/plugins/css/plugins/script-state/check"), dependsOn: ["plugin-meta/plugins/plugin-records"] },
   { pluginPath: "primitives/plugins/css/plugins/surface-parts", id: "primitives.css.surface-parts", loader: () => import("@plugins/primitives/plugins/css/plugins/surface-parts/check"), dependsOn: ["framework/plugins/tooling/plugins/exempt", "primitives/plugins/css/plugins/ui-kit"] },
   { pluginPath: "primitives/plugins/css/plugins/ui-kit", id: "primitives.css.ui-kit", loader: () => import("@plugins/primitives/plugins/css/plugins/ui-kit/check"), dependsOn: ["plugin-meta/plugins/plugin-records"] },

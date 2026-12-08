@@ -51,7 +51,7 @@ const hostPlugin = {
   slots: { pane },
 } as unknown as LoadedPlugin;
 
-const EDGE = "[--pane-inset:var(--document-pad-x)]";
+const EDGE = "[--pane-inset:var(--document-pad-x)] part-owed-floor";
 const BODIES = [
   { layout: "fill" },
   { layout: "flow" },
