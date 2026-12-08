@@ -366,14 +366,19 @@ export async function withPoolGrant<T>(
 }
 
 /**
- * The e2e pool: how many e2e script runs may drive a browser at once,
- * host-wide. Its own cardinality cap rather than a unit of `cpu`, so a
- * short browser run never queues behind the builds that fill the fleet's
- * background window for tens of minutes (see `HOST_POOLS.e2e`).
+ * The e2e pool: how many browsers e2e script runs and agent-browser calls may
+ * drive at once, host-wide. Its own cardinality cap rather than a unit of
+ * `cpu`, so a short browser run never queues behind the builds that fill the
+ * fleet's background window for tens of minutes (see `HOST_POOLS.e2e`).
+ * Laned by what holds the slot (`withE2eGrant`'s `use`): script runs share
+ * the `background` window, and the slots above it are agent-browser calls'
+ * alone, so a call never queues behind a script run.
  */
 export const e2ePool = defineHostPool({
   id: "e2e",
   size: HOST_POOLS.e2e.size,
+  laned: true,
+  backgroundLimit: HOST_POOLS.e2e.backgroundLimit,
   // `inherit`: decided from measured waits, like `browser-fetch` — with two
   // slots for a 21 s median hold, the queue behind a holder is short. The
   // script run itself is lifted by its caller (`./equin run` spawns it in the
@@ -391,7 +396,7 @@ export const e2ePool = defineHostPool({
 export async function e2eHoldersNow(): Promise<string> {
   return describeE2eHolders(
     await listMarkers(e2eHoldersDir.path, E2eHolderMarkerSchema),
-    HOST_POOLS.e2e.size,
+    HOST_POOLS.e2e,
     Date.now(),
   );
 }
@@ -411,10 +416,19 @@ export async function e2eHoldersNow(): Promise<string> {
  * before the acquire (one readdir and a try-lock per held slot). An unnamed
  * slot was the gap: browser calls waited up to 170 s for "a browser slot"
  * while film renders held them for hours, and nothing said so.
+ *
+ * **`use` picks the slots, not `lane`.** `lane` is the holder op's own
+ * classification (the grant it hands `fn`); the e2e slot window follows what
+ * the holder IS: a `script` run (any checkout's, main's too) takes one of the
+ * script slots, a `call` (one agent-browser page action, bounded per call)
+ * may also take the slots reserved for calls. Read off the op's lane instead,
+ * a main checkout's hour-long render would sit in a call slot.
  */
 export async function withE2eGrant<T>(
   opts: {
     lane: Lane;
+    /** `script`: an e2e script run. `call`: one agent-browser call. */
+    use: "script" | "call";
     priority: Priority;
     max: number;
     /** What holds the slot, in words: `e2e <script> (<checkout>)`, `browser call of <conversation>`. */
@@ -426,6 +440,7 @@ export async function withE2eGrant<T>(
   opts.hooks?.onAdmissionWindow?.(await e2eHoldersNow());
   const share = await e2ePool.acquireShare(1, {
     ...opts.hooks,
+    lane: opts.use === "call" ? "interactive" : "background",
     priority: opts.priority,
   });
   try {

@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import {
   cpuBudget,
   E2E_BROWSER_CORES,
+  E2E_CALL_SLOTS,
   hostPoolsFor,
   hostCpuCeiling,
   hostRamCeiling,
@@ -90,14 +91,16 @@ test("a rigid share within the lane's static window fits", () => {
   );
 });
 
-// The e2e pool is one slot per browser's worth of cores (`E2E_BROWSER_CORES`),
-// never below 2: 3 on the 18-core Mac it was measured on, 2 on a small host.
-test("the e2e pool is sized from the cores a browser takes, at least 2", () => {
+// The e2e pool's script slots are one per browser's worth of cores
+// (`E2E_BROWSER_CORES`), never below 2: 3 on the 18-core Mac it was measured
+// on, 2 on a small host. Above them, `E2E_CALL_SLOTS` slots only an
+// agent-browser call (the interactive lane) may take.
+test("the e2e pool is sized from the cores a browser takes, plus the slots kept for calls", () => {
   const ram = 64 * 1024 ** 3;
-  expect(hostPoolsFor({ cpus: 18, ramBytes: ram }).e2e.size).toBe(3);
-  expect(hostPoolsFor({ cpus: 8, ramBytes: ram }).e2e.size).toBe(2);
-  expect(hostPoolsFor({ cpus: 2, ramBytes: ram }).e2e.size).toBe(2);
-  expect(hostPoolsFor({ cpus: 24, ramBytes: ram }).e2e.size).toBe(
-    Math.floor(24 / E2E_BROWSER_CORES),
-  );
+  const e2e = (cpus: number) => hostPoolsFor({ cpus, ramBytes: ram }).e2e;
+  expect(e2e(18)).toEqual({ size: 3 + E2E_CALL_SLOTS, backgroundLimit: 3 });
+  expect(e2e(8)).toEqual({ size: 2 + E2E_CALL_SLOTS, backgroundLimit: 2 });
+  expect(e2e(2)).toEqual({ size: 2 + E2E_CALL_SLOTS, backgroundLimit: 2 });
+  expect(e2e(24).backgroundLimit).toBe(Math.floor(24 / E2E_BROWSER_CORES));
+  expect(E2E_CALL_SLOTS).toBeGreaterThanOrEqual(1);
 });

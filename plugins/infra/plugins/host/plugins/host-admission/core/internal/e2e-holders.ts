@@ -38,20 +38,24 @@ const ago = (ms: number): string => {
 };
 
 /**
- * The `e2e` slots as a waiter is shown them: `e2e slots 3 of 3 held: e2e
- * film/e2e/render.ts (att-…) for 41 min, …` — longest-held first,
- * so the holder a wait is really behind leads. A held slot no marker names (a
- * holder of an older CLI, or one between its flock and its marker) is counted.
+ * The `e2e` slots as a waiter is shown them: `e2e slots 4 of 4 held (1 kept
+ * for agent-browser calls): e2e film/e2e/render.ts (att-…) for 41 min, …` —
+ * longest-held first, so the holder a wait is really behind leads. A held slot
+ * no marker names (a holder of an older CLI, or one between its flock and its
+ * marker) is counted.
  */
 export function describeE2eHolders(
   holders: readonly E2eHolderMarker[],
-  size: number,
+  pool: { size: number; backgroundLimit: number },
   nowMs: number,
 ): string {
+  const { size } = pool;
+  const kept = size - pool.backgroundLimit;
+  const keptNote = kept > 0 ? ` (${kept} kept for agent-browser calls)` : "";
   const named = [...holders]
     .sort((a, b) => a.since - b.since)
     .map((h) => `${h.holder} for ${ago(nowMs - h.since)}`);
   if (named.length === 0)
-    return `e2e slots (${size}): no holder recorded — a holder of an older CLI, or one just taking its slot`;
-  return `e2e slots ${Math.min(named.length, size)} of ${size} held: ${named.join(", ")}`;
+    return `e2e slots (${size}${keptNote}): no holder recorded — a holder of an older CLI, or one just taking its slot`;
+  return `e2e slots ${Math.min(named.length, size)} of ${size} held${keptNote}: ${named.join(", ")}`;
 }

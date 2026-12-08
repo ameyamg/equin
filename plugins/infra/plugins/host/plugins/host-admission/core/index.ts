@@ -8,6 +8,7 @@ export type {
   RigidShareFit,
 } from "./internal/budget";
 export {
+  E2E_CALL_SLOTS,
   LOW_PRIORITY_MAX_WAIT_MS,
   PER_UNIT_BYTES,
   hostCpuCeiling,

@@ -44302,6 +44302,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CpuHolderMarkerSchema`
               - `describeE2eHolders`
               - `describeHolders`
+              - `E2E_CALL_SLOTS`
               - `E2E_HOLDER_MAX_CHARS`
               - `E2eHolderMarkerSchema`
               - `FLEET_MEMORY_LEASE_MS`

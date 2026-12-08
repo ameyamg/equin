@@ -1,6 +1,7 @@
 import {
   hostCpuCeiling,
   cpuBudget,
+  E2E_CALL_SLOTS,
   hostPoolsFor,
   type HostFacts,
 } from "@plugins/infra/plugins/host/plugins/host-admission/core";
@@ -18,9 +19,25 @@ type Check = { id: string; description: string; run(): Promise<CheckResult> };
  * agent sessions, editors, one Postgres — so pretending to schedule cores here
  * would be false precision dressed as rigour. What the bar is FOR is catching a
  * pool declared at an implausible size: at 2× the core count today's declarations
- * sit at 32 of 32 on the reference host, and a `size: 50` pool trips it loudly.
+ * sit at 33 of 32 + 1 (`ALLOWANCES`) on the reference host, and a `size: 50`
+ * pool trips it loudly.
  */
 const MAX_OVERSUBSCRIPTION = 2;
+
+/**
+ * Named allowances above the bar: slots a pool reserves for one interactive
+ * kind of holder, each admitted on its own measured case. Not headroom — a
+ * new or larger pool still has to fit under `MAX_OVERSUBSCRIPTION` alone.
+ *
+ * - `e2e` call slots (`E2E_CALL_SLOTS`): the slot only an agent-browser call
+ *   may take, beside the script slots. The bar sat at 32 of 32 when it was
+ *   added (2026-12-08). Without it calls queued behind 41–51 min script
+ *   runs (two agent calls waited ≥ 110 s and ≥ 226 s); carved out of the
+ *   script slots instead, script waits would go from 37 to 461 min over
+ *   2026-12-06 → 12-08 (op-log replay, host-admission's CLAUDE.md).
+ */
+const ALLOWANCES = { "e2e call slots": E2E_CALL_SLOTS } as const;
+const allowed = Object.values(ALLOWANCES).reduce((sum, n) => sum + n, 0);
 
 /**
  * The host the table is judged on: a fixed reference dev box, never the machine
@@ -49,10 +66,10 @@ const REFERENCE_HOST: HostFacts = { cpus: 16, ramBytes: 64 * 2 ** 30 };
 // this check reads the numbers WITHOUT importing any server pool code.
 const check: Check = {
   id: "host-budget",
-  description: `Total admitted concurrency (Σ host-pool sizes + the fleet B) must stay within ${MAX_OVERSUBSCRIPTION}× the cores of a reference ${REFERENCE_HOST.cpus}-core host`,
+  description: `Total admitted concurrency (Σ host-pool sizes + the fleet B) must stay within ${MAX_OVERSUBSCRIPTION}× the cores of a reference ${REFERENCE_HOST.cpus}-core host, plus named allowances for reserved interactive slots`,
   async run() {
     const ceiling = hostCpuCeiling(REFERENCE_HOST);
-    const limit = ceiling * MAX_OVERSUBSCRIPTION;
+    const limit = ceiling * MAX_OVERSUBSCRIPTION + allowed;
     const pools = hostPoolsFor(REFERENCE_HOST);
     const pooled = Object.values(pools).reduce((sum, p) => sum + p.size, 0);
     const { B } = cpuBudget(REFERENCE_HOST);
@@ -67,7 +84,11 @@ const check: Check = {
         ok: false,
         message:
           `host pools admit up to ${total} concurrent holders (Σ pool sizes ${pooled} + fleet B ${B}), ` +
-          `over the ${limit} allowed on the reference ${ceiling}-core host (${MAX_OVERSUBSCRIPTION}× the core count).\n    ${breakdown}`,
+          `over the ${limit} allowed on the reference ${ceiling}-core host (${MAX_OVERSUBSCRIPTION}× the core count, plus ${allowed} named allowance${allowed === 1 ? "" : "s"}: ${Object.entries(
+            ALLOWANCES,
+          )
+            .map(([k, n]) => `${k} ${n}`)
+            .join(", ")}).\n    ${breakdown}`,
         hint: "Lower a pool's size in host-admission/core's HOST_POOLS — a pool's size is a cardinality cap on a kind of work, so an implausibly large one is a wiring mistake, not a budget decision.",
       };
     }

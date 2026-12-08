@@ -17,16 +17,18 @@ test("names every holder, longest-held first, with how long it has held", () => 
         holder("e2e film/e2e/render.ts (att-a)", 41 * 60_000),
         holder("e2e e2e/shot.ts (att-c)", 3 * 3_600_000),
       ],
-      3,
+      { size: 4, backgroundLimit: 3 },
       NOW,
     ),
   ).toBe(
-    "e2e slots 3 of 3 held: e2e e2e/shot.ts (att-c) for 3.0 h, " +
+    "e2e slots 3 of 4 held (1 kept for agent-browser calls): e2e e2e/shot.ts (att-c) for 3.0 h, " +
       "e2e film/e2e/render.ts (att-a) for 41 min, " +
       "browser call of conv-b for 2 s",
   );
 });
 
 test("a wait with no marker in place says no holder is recorded, rather than nothing", () => {
-  expect(describeE2eHolders([], 3, NOW)).toContain("no holder recorded");
+  expect(
+    describeE2eHolders([], { size: 3, backgroundLimit: 3 }, NOW),
+  ).toContain("no holder recorded");
 });

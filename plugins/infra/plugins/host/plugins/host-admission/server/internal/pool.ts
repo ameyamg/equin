@@ -147,7 +147,7 @@ export interface HostPoolSpec<H extends PoolHolder = PoolHolder> {
    */
   holder: H;
   /**
-   * Reserved-floor partition (only the CPU pool, and only `cpu`, today). When
+   * Reserved-floor partition (`cpu`, and `e2e` — its call slots). When
    * set, `backgroundLimit` MUST be supplied — the pool reserves its high
    * `size - backgroundLimit` slots for the `interactive` lane so a saturated
    * `background` lane can never starve interactive work.

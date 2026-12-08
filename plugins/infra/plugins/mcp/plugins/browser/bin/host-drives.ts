@@ -46,6 +46,9 @@ export async function inDriveSlot<T>(
   const result = await withE2eGrant(
     {
       lane: "background",
+      // A call: it may take the slots kept for calls, so it never queues
+      // behind an e2e script run, however long that run holds its slot.
+      use: "call",
       // The host drives tabs for every agent session at once — no one track.
       priority: "normal",
       max: 1,

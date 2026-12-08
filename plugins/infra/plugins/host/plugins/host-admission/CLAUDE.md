@@ -33,7 +33,7 @@ pool says can move any other pool's capacity:
 | `browser-fetch` | 2 | inherit | concurrent headless-Chromium page fetches |
 | `layout-geometry` | 1 | inherit | the geometry suite's Vite build + Chromium launch |
 | `push` | 1 | foreground | the global push mutex |
-| `e2e` | `max(2, cpus/6)` = 3 | inherit | concurrent headless browsers: e2e script runs (`./equin run …/e2e/x.ts`) and agent-browser drive calls — their own cap, so a 20 s screenshot never queues in `cpu`'s background window behind 40-min builds; one slot per 6 cores (a browser's p90), see *Who holds the e2e slots* |
+| `e2e` | `max(2, cpus/6) + 1` = 4 | inherit | concurrent headless browsers: e2e script runs (`./equin run …/e2e/x.ts`) and agent-browser drive calls — their own cap, so a 20 s screenshot never queues in `cpu`'s background window behind 40-min builds; one script slot per 6 cores (a browser's p90), plus one slot only a drive call may take (laned by `withE2eGrant`'s `use`), see *Who holds the e2e slots* |
 | `type-check-worker` | 2 | foreground | live repo-program type-check workers (7–14 GB each); laned by its owner (`type-check/server`): background may hold 1 |
 | `type-check-light` | 3 | foreground | live SMALL type-check workers (every program ≤ 100 sources, ≤ 3.4 GB physical footprint measured; the worker refuses a larger one and is re-admitted above); laned: background may hold 2 |
 | `worktree-prepare` | 4 | inherit | booted `worktree.prepare` children (an agent checkout being made) — the job's `admission` pool, taken by the child BEFORE it boots and held until it exits, so a launch storm's queued checkouts hold no database connection (2026-10-28: twenty children at once ran pgbouncer out of `max_client_conn`) |
@@ -571,6 +571,29 @@ film render): 3 here. Replaying those 14 days of requests, 2 slots → 55 waits
 over 60 s (172 min in total), 3 slots → 2 (8 min). Numbers and what was ruled
 out: [`research/2026-12-06-infra-host-load-drivers-and-e2e-slots.md`](../../../../../../research/2026-12-06-infra-host-load-drivers-and-e2e-slots.md).
 
+### A call never queues behind a script (`use`)
+
+`withE2eGrant`'s `use` (`script` | `call`) picks the slot window, not the
+op's `lane`: the pool is laned with `backgroundLimit` = the script slots, a
+`script` run (any checkout's, main's too) acquires in the `background` lane,
+and a `call` in the `interactive` lane, which may also take the
+`E2E_CALL_SLOTS` slot(s) above (swept first). So a drive call waits only
+behind other calls; script runs keep the same 3 slots, FIFO, as before.
+
+Why: on 2026-12-08 15:08 one checkout's two 533-state crawls held 2 of 3
+slots for 41 and 51 min, three runs of 64–106 s queued FIFO for the third,
+and two agent calls (`browser_navigate`, `browser_javascript`) waited ≥ 110 s
+and ≥ 226 s, until main's restarts cut them. Why beside, not carved out of,
+the script slots, and why no per-checkout cap — replaying the op log's 524
+e2e runs of 2026-12-06 16:10 → 12-08 19:30 (calls are not in it):
+
+| script admission | waits > 30 s | > 60 s | p99 | total wait |
+| --- | --- | --- | --- | --- |
+| 3 slots FIFO (kept) | 10 | 8 | 74 s | 37 min |
+| 2 of 3 (a call slot carved out) | 153 | 62 | 2,252 s | 461 min |
+| 3 slots, ≤ 2 per checkout | 136 | 53 | 74 s | 184 min |
+| 3 slots, ≤ 1 per checkout | 177 | 161 | 2,277 s | 929 min |
+
 ## The push mutex (`server`)
 
 `pushPool = defineHostPool({ id: "push", size: 1, holder: "foreground" })` is the global push
@@ -676,6 +699,7 @@ See `research/2026-07-10-global-host-admission-unified-budget.md`.
     - `CpuHolderMarkerSchema`
     - `describeE2eHolders`
     - `describeHolders`
+    - `E2E_CALL_SLOTS`
     - `E2E_HOLDER_MAX_CHARS`
     - `E2eHolderMarkerSchema`
     - `FLEET_MEMORY_LEASE_MS`

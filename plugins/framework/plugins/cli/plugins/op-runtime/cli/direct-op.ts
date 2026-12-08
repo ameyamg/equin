@@ -226,6 +226,8 @@ export interface DirectOpOptions<K extends OpKind = OpKind> {
 type E2eGrantAcquire = <T>(
   opts: {
     lane: Lane;
+    /** A direct op is a script run: it never takes a slot kept for agent-browser calls. */
+    use: "script";
     priority: Priority;
     max: number;
     holder: string;
@@ -645,6 +647,7 @@ export async function withDirectOp<K extends OpKind>(
         ? await deps.withE2eGrant(
             {
               ...acquireOpts,
+              use: "script",
               holder: `${kind} ${opts.subject ?? "(unnamed)"} (${slug})`,
             },
             runUnder,

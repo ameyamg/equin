@@ -414,7 +414,7 @@ async function post(
 function describeDrives(s: AgentBrowserStatus): string {
   if (s.kind !== "running") return "";
   const { running, waiting } = s.host.drives;
-  return `; its calls: ${running} driving a page, ${waiting} waiting for a slot of the host-wide e2e pool (${HOST_POOLS.e2e.size} slots, shared with every \`./equin run …/e2e/…\` script — see their ops in the op-status banner)`;
+  return `; its calls: ${running} driving a page, ${waiting} waiting for a slot of the host-wide e2e pool (${HOST_POOLS.e2e.size} slots: ${HOST_POOLS.e2e.size - HOST_POOLS.e2e.backgroundLimit} kept for agent-browser calls, the rest shared with every \`./equin run …/e2e/…\` script — see their ops in the op-status banner)`;
 }
 
 /** Run one tool on the host. A tool's own failure throws its message. */

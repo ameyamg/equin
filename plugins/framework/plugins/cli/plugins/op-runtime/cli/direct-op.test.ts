@@ -87,7 +87,9 @@ function makeHarness(
       }
     },
     withE2eGrant: async (o, fn) => {
-      events.push(`acquire-e2e:${o.lane}:${o.priority}:${o.max}:${o.holder}`);
+      events.push(
+        `acquire-e2e:${o.use}:${o.lane}:${o.priority}:${o.max}:${o.holder}`,
+      );
       try {
         return await fn(fakeGrant(1, o.lane));
       } finally {
@@ -236,7 +238,7 @@ describe("withDirectOp — top-level path", () => {
     );
     expect(outcome).toBe("success");
     expect(h.events).toContain(
-      `acquire-e2e:background:normal:1:e2e e2e/shot.ts (wt-a)`,
+      `acquire-e2e:script:background:normal:1:e2e e2e/shot.ts (wt-a)`,
     );
     expect(h.events.some((e) => e.startsWith("acquire:"))).toBe(false);
   });
@@ -376,7 +378,7 @@ describe("withDirectOp — top-level path", () => {
     await withDirectOp("e2e", { max: 1 }, async () => "success", h.deps);
     expect(h.events).toContain("lane:interactive");
     expect(h.events).toContain(
-      `acquire-e2e:interactive:normal:1:e2e (unnamed) (${MAIN_WORKTREE_NAME})`,
+      `acquire-e2e:script:interactive:normal:1:e2e (unnamed) (${MAIN_WORKTREE_NAME})`,
     );
   });
 

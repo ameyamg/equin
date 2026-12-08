@@ -165,10 +165,22 @@ export function hostRamCeiling(host: HostFacts = thisHost()): number {
  */
 export const E2E_BROWSER_CORES = 6;
 
+/**
+ * The `e2e` slots only an agent-browser call may take, beside the script
+ * slots (`hostPoolsFor`'s `e2e` entry).
+ */
+export const E2E_CALL_SLOTS = 1;
+
 /** One host pool's declared admission footprint. */
 export interface HostPoolEntry {
   /** Number of host-wide slots (flock files) — a pure function of host facts. */
   size: number;
+  /**
+   * A laned pool's `background` window (`1 … size`): the high
+   * `size - backgroundLimit` slots are the `interactive` lane's alone. Absent:
+   * the pool is not laned.
+   */
+  backgroundLimit?: number;
 }
 
 /**
@@ -190,6 +202,10 @@ export interface HostPoolEntry {
  * matching the formulas the pools themselves size to.
  */
 export function hostPoolsFor(host: HostFacts) {
+  const e2eScriptSlots = Math.max(
+    2,
+    Math.floor(hostCpuCeiling(host) / E2E_BROWSER_CORES),
+  );
   return {
     "heavy-read": { size: Math.max(1, Math.floor(hostCpuCeiling(host) / 4)) },
     "worktree-mutate": {
@@ -233,8 +249,8 @@ export function hostPoolsFor(host: HostFacts) {
     // window as builds holding theirs for 30–60 min (2026-10-09..16: 23 % of
     // 1,492 e2e runs waited ≥ 100 s, worst 2,502 s), hence a pool of its own.
     //
-    // Sized from the CPU a browser takes, not a constant: one slot per
-    // `E2E_BROWSER_CORES` cores, at least 2. Measured on main's owner sampler
+    // Script slots sized from the CPU a browser takes, not a constant: one
+    // slot per `E2E_BROWSER_CORES` cores, at least 2. Measured on main's owner sampler
     // (2026-11-06 → 12-06, 4,330 readings of a headless Chromium among the
     // host's top processes): p50 0.2 cores, p90 5.7, max 13.4 (a film render
     // rasterizing every frame) — so 6 cores a browser at its heavy end, 3 on
@@ -251,8 +267,23 @@ export function hostPoolsFor(host: HostFacts) {
     // 2026-11-30 → 12-04) 5–8 of 18 cores stood idle on average, so a third
     // browser fits. The size names the slot files, so it is a pure function
     // of the core count, identical in every backend.
+    //
+    // Plus `E2E_CALL_SLOTS` slots only an agent-browser call may take (the
+    // `interactive` lane; every script run is `background`, whatever its
+    // checkout). A call is one bounded page action an agent is blocked on
+    // (≈0.2–30 s); a script run holds its slot p50 11 s but up to 51 min.
+    // Sharing one FIFO, a call queued behind them: on 2026-12-08 15:08 one
+    // checkout's two 533-state crawls held 2 of 3 slots for 41 and 51 min,
+    // three runs of 64–106 s queued for the third, and two agent calls went
+    // unanswered 110 s and 226 s until main's restarts cut them. The reserved
+    // slot is BESIDE the script slots, not carved out of them: replaying the
+    // op log's e2e runs of 2026-12-06 16:10 → 12-08 19:30 (524 runs), 3
+    // script slots waited 37 min in total, 2 of 3 would wait 461 min (153
+    // waits over 30 s, p99 2,252 s), and a per-checkout cap of 2 184 min. A
+    // call never waits behind a script, only behind other calls.
     e2e: {
-      size: Math.max(2, Math.floor(hostCpuCeiling(host) / E2E_BROWSER_CORES)),
+      size: e2eScriptSlots + E2E_CALL_SLOTS,
+      backgroundLimit: e2eScriptSlots,
     },
     // One agent checkout being prepared (`worktree.prepare`'s supervised
     // child), held from BEFORE the child boots until it exits — its

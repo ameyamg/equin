@@ -3,13 +3,21 @@
 Bounds how many holders host admission can hand out at once:
 
 ```
-Σ (every pool's size in HOST_POOLS) + B  ≤  hostCpuCeiling() × MAX_OVERSUBSCRIPTION
+Σ (every pool's size in HOST_POOLS) + B  ≤  hostCpuCeiling() × MAX_OVERSUBSCRIPTION + Σ ALLOWANCES
 ```
 
 with `MAX_OVERSUBSCRIPTION = 2`, judged on a fixed 16-core / 64 GiB reference
-host. Today that reads `23 + 9 = 32 ≤ 32` — passing at the bar (the
-`type-check-light` pool, 3, took the last of the room), and a pool declared at
-`size: 50` trips it. Sizes are read from
+host. Today that reads `24 + 9 = 33 ≤ 32 + 1` — passing at the bar (the
+`type-check-light` pool, 3, took the last of the room; the `e2e` pool's
+reserved agent-browser call slot is the one named allowance), and a pool
+declared at `size: 50` trips it.
+
+`ALLOWANCES` names slots a pool reserves for one interactive kind of holder,
+each with its measured case beside it in the check — never headroom: a new or
+larger pool still has to fit under the `× 2` alone, or argue its own allowance.
+The one today, `E2E_CALL_SLOTS` (2026-12-08): agent-browser calls queued
+behind 41–51 min e2e script runs; carving their slot out of the script slots
+would have raised script waits from 37 to 461 min (host-admission's CLAUDE.md). Sizes are read from
 `host-admission/core`'s `HOST_POOLS` table, never by importing server pool code.
 
 **This is a stampede bar, not a model of the box.** Do not read the `× 2` as
