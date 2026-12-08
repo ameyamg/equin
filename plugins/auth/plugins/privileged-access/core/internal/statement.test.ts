@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   AccountWriteStatementSchema,
+  ApproversChangeStatementSchema,
   canonicalJson,
   mainWriteStatement,
   windowStatement,
@@ -74,5 +75,42 @@ describe("windowStatement (account.write)", () => {
       '"scope":{"checkout":"att-1","notAfter":"2026-12-08T11:00:00Z","providerId":"google"}',
     );
     expect(AccountWriteStatementSchema.safeParse(s).success).toBe(true);
+  });
+});
+
+describe("ApproversChangeStatementSchema", () => {
+  const change = (over: Record<string, unknown> = {}) => ({
+    v: 1,
+    kind: "approvers.change",
+    uses: "once",
+    grantId: `nonce-${"0f".repeat(16)}`,
+    issuedAt: "2026-12-08T10:00:00Z",
+    expiresAt: "2026-12-08T11:00:00Z",
+    origin: "http://equin.localhost:8700",
+    rpId: "equin.localhost",
+    reason: "add a passkey",
+    scope: {
+      add: { credentialId: "Ab_-1", publicKey: "MFkw", role: "primary" },
+    },
+    ...over,
+  });
+  test("takes only what every box would apply", () => {
+    expect(ApproversChangeStatementSchema.safeParse(change()).success).toBe(
+      true,
+    );
+    for (const bad of [
+      { grantId: "pgr-1796000000-cccccc" },
+      { grantId: `nonce-${"0F".repeat(16)}` },
+      { scope: { remove: "has space" } },
+      { scope: { remove: "a+b/c=" } },
+      {
+        scope: {
+          add: { credentialId: "a b", publicKey: "MFkw", role: "primary" },
+        },
+      },
+    ])
+      expect(
+        ApproversChangeStatementSchema.safeParse(change(bad)).success,
+      ).toBe(false);
   });
 });

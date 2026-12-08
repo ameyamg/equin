@@ -1,6 +1,10 @@
 import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-core/core";
 import { Trigger } from "@plugins/infra/plugins/events/server";
-import { grantClosed } from "@plugins/auth/plugins/privileged-access/server";
+import {
+  approversChanged,
+  grantClosed,
+} from "@plugins/auth/plugins/privileged-access/server";
+import { approversPushJob } from "./internal/approvers-push";
 import {
   closeBoxWindowJob,
   releaseBoxWindowTool,
@@ -18,7 +22,7 @@ export {
 
 export default {
   description:
-    "Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key).",
+    "Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key), and an approver passkey added or removed on main is applied on every box (box-access.approvers-push: the box verifies the signed approvers.change itself).",
   contributions: [
     Trigger({
       on: grantClosed,
@@ -26,6 +30,17 @@ export default {
       with: {},
       oneShot: false,
     }),
+    Trigger({
+      on: approversChanged,
+      do: approversPushJob,
+      with: {},
+      oneShot: false,
+    }),
   ],
-  register: [requestBoxWindowTool, releaseBoxWindowTool, closeBoxWindowJob],
+  register: [
+    requestBoxWindowTool,
+    releaseBoxWindowTool,
+    closeBoxWindowJob,
+    approversPushJob,
+  ],
 } satisfies ServerPluginDefinition;

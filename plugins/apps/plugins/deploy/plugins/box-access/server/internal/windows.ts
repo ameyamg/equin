@@ -26,11 +26,8 @@ import {
   requestGrant,
 } from "@plugins/auth/plugins/privileged-access/server";
 import { _deployDeployments } from "@plugins/apps/plugins/deploy/plugins/deployments/server";
-import { _deployServers } from "@plugins/apps/plugins/deploy/plugins/servers/server";
-import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers/core";
-import { serverHealth } from "@plugins/apps/plugins/deploy/plugins/health/server";
 import { encodeWindowClose } from "../../core";
-import { readTierKey } from "./inspect-key";
+import { tier3Target } from "./tier3-target";
 
 export const REQUEST_BOX_WINDOW_TOOL = "request_box_window";
 export const RELEASE_BOX_WINDOW_TOOL = "release_box_window";
@@ -173,35 +170,17 @@ export const closeBoxWindowJob = defineJob({
     if (event?.kind !== "box.window" || !event.wasOpen) return;
     const grant = await readGrant(db, event.grantId);
     if (grant?.boxServerId == null) return;
-    const [server] = await db
-      .select()
-      .from(_deployServers)
-      .where(eq(_deployServers.id, deployServerIdKind.key(grant.boxServerId)));
-    const [health] = await db
-      .select()
-      .from(serverHealth.table)
-      .where(eq(serverHealth.table.serverId, grant.boxServerId));
-    const key = await readTierKey(3, grant.boxServerId);
-    if (!server || health?.hostKeyLine == null || key.kind === "missing") {
+    const target = await tier3Target(grant.boxServerId);
+    if (target.kind === "none") {
       console.warn(
-        `[box-access] ${grant.id}: no tier-3 key or pinned host for ${grant.boxServerId}, so no window could have opened there; nothing to close`,
+        `[box-access] ${grant.id}: ${target.why} for ${grant.boxServerId}, so no window could have opened there; nothing to close`,
       );
       return;
     }
-    const result = await sshRun(
-      {
-        host: server.host,
-        port: server.port,
-        user: "root",
-        privateKey: key.privateKey,
-        hostKey: { mode: "pinned", knownHostsLine: health.hostKeyLine },
-        timeoutMs: 30_000,
-      },
-      [encodeWindowClose(grant.id)],
-    );
+    const result = await sshRun(target.ssh, [encodeWindowClose(grant.id)]);
     if (!result.ok)
       throw new Error(
-        `closing ${grant.id} on ${server.name} failed (${result.kind}): ${result.message}\n${result.stderr}`,
+        `closing ${grant.id} on ${target.name} failed (${result.kind}): ${result.message}\n${result.stderr}`,
       );
   },
 });

@@ -49,6 +49,7 @@ import {
   windowAccessConvergeSh,
   windowSelfTestSh,
   type BoxApprover,
+  type ConsumedApproverChange,
   type ReleasePostgres,
 } from "@plugins/apps/plugins/deploy/plugins/box-access/core";
 import { linkAccessConvergeSh } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key/core";
@@ -1032,6 +1033,8 @@ export function convergeScript(opts: {
     rootOpPublicKey: string;
     rootOpComment: string;
     approvers: readonly BoxApprover[];
+    /** The unexpired approver changes main had applied, read in the same snapshot as `approvers`. */
+    consumedApproverChanges: readonly ConsumedApproverChange[];
   };
   /**
    * The link key (apps/deploy/box-link/link-key): its public line and every

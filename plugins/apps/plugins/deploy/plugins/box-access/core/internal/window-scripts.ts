@@ -1,4 +1,6 @@
+import { APPROVERS_CHANGE_NONCE_RE } from "@plugins/auth/plugins/privileged-access/core";
 import {
+  APPROVERS_APPLIED_FILE,
   BOX_ACCESS_LIB_DIR,
   BOX_APPROVERS_PATH,
   BOX_ID_PATH,
@@ -11,6 +13,7 @@ import {
   WINDOW_LIMITS,
   WINDOW_SHELL_PATH,
   WINDOW_STATE_DIR,
+  WINDOW_STATE_LOCK,
   siteAccount,
 } from "./constants";
 import type { ReleasePostgres } from "./box-scripts";
@@ -59,6 +62,71 @@ ${lines.join("\n")}${lines.length > 0 ? "\n" : ""}`;
 }
 
 /**
+ * An approvers.change main had applied when converge read its approvers (in
+ * the same snapshot): the file converge writes already reflects it.
+ */
+export interface ConsumedApproverChange {
+  nonce: string;
+  /** Its statement's issuedAt, epoch seconds. */
+  issuedAt: number;
+}
+
+/**
+ * Converge's approvers step: write the file from main's approvers and mark
+ * every unexpired change already in it as taken — its nonce recorded as the
+ * gate records one it applied, and the `approvers-applied` watermark raised
+ * (never lowered) to the newest one's issuedAt — all under the gate's own
+ * lock, so a gate run applying a change cannot interleave. Without the marks,
+ * an earlier change still unexpired (add X) could be replayed by anyone
+ * holding the tier-3 key after a later one (remove X) reached the box only
+ * through this file, and main would never push the later one again.
+ *
+ * Needs converge's `staged` / `put`. The paths are parameters for the test.
+ */
+export function boxApproversConvergeSh(opts: {
+  approvers: readonly BoxApprover[];
+  consumed: readonly ConsumedApproverChange[];
+  approversPath?: string;
+  stateDir?: string;
+}): string {
+  const path = opts.approversPath ?? BOX_APPROVERS_PATH;
+  const dir = opts.stateDir ?? WINDOW_STATE_DIR;
+  for (const c of opts.consumed) {
+    if (!APPROVERS_CHANGE_NONCE_RE.test(c.nonce))
+      throw new Error(
+        `boxApproversConvergeSh: nonce ${JSON.stringify(c.nonce)} is not nonce-<32 hex>`,
+      );
+    if (!Number.isSafeInteger(c.issuedAt) || c.issuedAt <= 0)
+      throw new Error(
+        `boxApproversConvergeSh: issuedAt ${c.issuedAt} is not epoch seconds`,
+      );
+  }
+  const mark = Math.max(0, ...opts.consumed.map((c) => c.issuedAt));
+  const records = opts.consumed
+    .map(
+      (c) =>
+        `[ -e ${sq(`${dir}/${c.nonce}`)} ] || { printf 'applied %s converge\\n' "$(date +%s)" > ${sq(`${dir}/${c.nonce}.tmp`)} && mv -f ${sq(`${dir}/${c.nonce}.tmp`)} ${sq(`${dir}/${c.nonce}`)}; }`,
+    )
+    .join("\n");
+  const markFile = `${dir}/${APPROVERS_APPLIED_FILE}`;
+  return `# The approvers file and the changes it already reflects, under the gate's lock.
+exec 9>${sq(`${dir}/${WINDOW_STATE_LOCK}`)}
+flock -x 9
+cat > "$(staged ${sq(path)})" <<'APPROVERS_EOF'
+${boxApproversFile(opts.approvers)}APPROVERS_EOF
+if put ${sq(path)} 644 root:root; then echo "[~] wrote ${path} (${opts.approvers.length} passkey(s))"; else echo "[=] ${path}"; fi
+${records}${records ? "\n" : ""}mark_now="$(cat ${sq(markFile)} 2>/dev/null || echo 0)"
+if ! [[ "$mark_now" =~ ^[0-9]+$ ]]; then mark_now=0; fi
+if [ ${mark} -gt "$mark_now" ]; then
+  printf '%s\\n' ${mark} > ${sq(`${markFile}.tmp`)} && chmod 600 ${sq(`${markFile}.tmp`)} && mv -f ${sq(`${markFile}.tmp`)} ${sq(markFile)}
+  echo "[~] ${opts.consumed.length} approver change(s) marked as taken"
+fi
+flock -u 9
+exec 9>&-
+`;
+}
+
+/**
  * `window-shell 2 <site>` / `window-shell 3`: the forced command of the tier-2
  * key (as the site's {@link siteAccount}) and the tier-3 key (as root). Runs nothing until
  * `window-gate` verified the window and recorded the command; then runs it
@@ -101,6 +169,12 @@ gate() {
 raw="\${SSH_ORIGINAL_COMMAND-}"
 if [[ "$raw" =~ ^close\\ (pgr-[A-Za-z0-9-]{1,80})$ ]]; then
   printf 'close %s\\n' "\${BASH_REMATCH[1]}" | gate
+  exit $?
+fi
+# An approver change main pushes (tier 3 only): the gate verifies its
+# signature and applies it to ${BOX_APPROVERS_PATH}.
+if [ "$TIER" = 3 ] && [[ "$raw" =~ ^approvers\\ ([A-Za-z0-9+/=]+)$ ]]; then
+  printf 'approvers %s\\n' "\${BASH_REMATCH[1]}" | gate
   exit $?
 fi
 if ! [[ "$raw" =~ ^w1\\ ([A-Za-z0-9_-]{1,80})\\ (pgr-[A-Za-z0-9-]{1,80})\\ ([A-Za-z0-9+/=]+)\\ ([A-Za-z0-9+/=]+)$ ]]; then
@@ -246,6 +320,8 @@ export function windowAccessConvergeSh(opts: {
   rootOpPublicKey: string;
   rootOpComment: string;
   approvers: readonly BoxApprover[];
+  /** The unexpired approver changes main had applied, read with `approvers`. */
+  consumedApproverChanges: readonly ConsumedApproverChange[];
   installRoot: string;
   postgres: ReleasePostgres;
 }): string {
@@ -306,10 +382,7 @@ install -d -m 755 -o root -g root /etc/equin ${sq(BOX_ACCESS_LIB_DIR)}
 install -d -m 700 -o root -g root ${sq(WINDOW_STATE_DIR)}
 printf '%s\\n' ${sq(opts.serverId)} > "$(staged ${sq(BOX_ID_PATH)})"
 if put ${sq(BOX_ID_PATH)} 644 root:root; then echo "[~] wrote ${BOX_ID_PATH}"; else echo "[=] ${BOX_ID_PATH}"; fi
-cat > "$(staged ${sq(BOX_APPROVERS_PATH)})" <<'APPROVERS_EOF'
-${boxApproversFile(opts.approvers)}APPROVERS_EOF
-if put ${sq(BOX_APPROVERS_PATH)} 644 root:root; then echo "[~] wrote ${BOX_APPROVERS_PATH} (${opts.approvers.length} passkey(s))"; else echo "[=] ${BOX_APPROVERS_PATH}"; fi
-cat > "$(staged ${sq(WINDOW_GATE_PATH)})" <<'WINDOW_GATE_EOF'
+${boxApproversConvergeSh({ approvers: opts.approvers, consumed: opts.consumedApproverChanges })}cat > "$(staged ${sq(WINDOW_GATE_PATH)})" <<'WINDOW_GATE_EOF'
 ${windowGateScript()}WINDOW_GATE_EOF
 if put ${sq(WINDOW_GATE_PATH)} 755 root:root; then echo "[~] wrote ${WINDOW_GATE_PATH}"; else echo "[=] ${WINDOW_GATE_PATH}"; fi
 cat > "$(staged ${sq(WINDOW_SHELL_PATH)})" <<'WINDOW_SHELL_EOF'

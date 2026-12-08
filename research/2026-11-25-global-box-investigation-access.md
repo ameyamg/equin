@@ -7,8 +7,11 @@ window also names its `site` and is bound to the requesting conversation; the
 signature is re-verified on every command, not only the first; tier 2 runs commands
 as one account per site, `equin-site-<site>` (§3 had one `equin-site` per box,
 which would have let a window signed for one site act as every site on the box),
-which reaches only its own run user through `sudo -u svc-<site>`; the
-box-side `approvers.change` (recovery without the deploy key) is not built.
+which reaches only its own run user through `sudo -u svc-<site>`. The box-side
+`approvers.change` (recovery without the deploy key) is built: main pushes each
+signed change it applied through the tier-3 key and the box's gate verifies and
+applies it (box-access CLAUDE.md, "Approver changes"); the first passkey still
+reaches a box only by a deploy.
 
 Approvals, approver registration and recovery are **not designed here**: they are the shared
 `privileged-access` primitive, owned by

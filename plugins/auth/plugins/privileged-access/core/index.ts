@@ -18,6 +18,8 @@ export {
   WindowStatementSchema,
   grantForStatement,
   ApproversChangeStatementSchema,
+  APPROVERS_CHANGE_NONCE_RE,
+  PASSKEY_TOKEN_RE,
 } from "./internal/statement";
 export type {
   CanonicalValue,
@@ -36,6 +38,7 @@ export {
   MAIN_WRITE_DEFAULT_MINUTES,
   MAIN_WRITE_MAX_MINUTES,
   APPROVERS_MAX,
+  APPROVERS_CHANGE_TTL_MS,
   GRANT_REASON_MAX,
   GRANT_KINDS,
   PROVIDER_ID_RE,
@@ -62,6 +65,8 @@ export {
   auditFields,
   privilegedAuditEntityRef,
   privilegedAudit,
+  approverChangeFields,
+  privilegedApproverChangesEntityRef,
   GATE_ROW_ID,
   gateFields,
   mainWriteGateEntityRef,

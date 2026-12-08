@@ -1,9 +1,11 @@
-import { eq, ne, and, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@plugins/database/server";
 import {
+  APPROVERS_CHANGE_TTL_MS,
   APPROVERS_MAX,
   ApproversChangeStatementSchema,
   canonicalJson,
+  statementTime,
   type PasskeyProof,
 } from "../../core";
 import {
@@ -13,7 +15,12 @@ import {
   verifyApproverProof,
 } from "./approve";
 import { audit } from "./audit";
-import { _privilegedApprovers, _privilegedAudit } from "./tables";
+import {
+  _privilegedApproverChanges,
+  _privilegedApprovers,
+  _privilegedAudit,
+} from "./tables";
+import { approversChanged } from "./tables-events";
 import { verifyRegistration, WebAuthnError } from "./webauthn";
 
 /**
@@ -117,8 +124,25 @@ export async function changeApprovers(
     throw new ApprovalRefused(
       "The statement's time is not now: check this computer's clock.",
     );
-  if (new Date(s.expiresAt).getTime() <= now.getTime())
+  const expiresAt = new Date(s.expiresAt);
+  if (expiresAt.getTime() <= now.getTime())
     throw new ApprovalRefused("The statement has expired.");
+  // Each box applies it too, until it expires, and refuses a longer one.
+  if (expiresAt.getTime() - issuedAt.getTime() > APPROVERS_CHANGE_TTL_MS)
+    throw new ApprovalRefused(
+      `The statement is valid longer than ${APPROVERS_CHANGE_TTL_MS / 60_000} min.`,
+    );
+  // Each box applies changes in issue order and refuses one issued before the
+  // last it applied: main must never apply them in another order.
+  const [newest] = await exec
+    .select({ issuedAt: _privilegedApproverChanges.issuedAt })
+    .from(_privilegedApproverChanges)
+    .orderBy(desc(_privilegedApproverChanges.issuedAt))
+    .limit(1);
+  if (newest !== undefined && issuedAt.getTime() < newest.issuedAt.getTime())
+    throw new ApprovalRefused(
+      `A later approver change (signed ${statementTime(newest.issuedAt)}) is already applied: check this computer's clock, then sign this one again.`,
+    );
   const [seen] = await exec
     .select({ id: _privilegedAudit.id })
     .from(_privilegedAudit)
@@ -181,6 +205,9 @@ export async function changeApprovers(
     const held = await exec
       .select({ id: _privilegedApprovers.credentialId })
       .from(_privilegedApprovers);
+    // Removed above when the same statement removes it (a role change).
+    if (held.some((h) => h.id === add.credentialId))
+      throw new ApprovalRefused("This passkey is already an approver.");
     if (held.length >= APPROVERS_MAX && remove === undefined)
       throw new ApprovalRefused(
         `Main holds ${APPROVERS_MAX} approver passkeys, the most it keeps: remove one first.`,
@@ -196,17 +223,14 @@ export async function changeApprovers(
       if (err instanceof WebAuthnError) throw new ApprovalRefused(err.message);
       throw err;
     }
-    await exec
-      .insert(_privilegedApprovers)
-      .values({
-        credentialId: add.credentialId,
-        publicKey: add.publicKey,
-        role: add.role,
-        rpId: site.rpId,
-        label,
-        addedAt: now,
-      })
-      .onConflictDoNothing();
+    await exec.insert(_privilegedApprovers).values({
+      credentialId: add.credentialId,
+      publicKey: add.publicKey,
+      role: add.role,
+      rpId: site.rpId,
+      label,
+      addedAt: now,
+    });
     await audit(
       exec,
       "approver.added",
@@ -217,6 +241,65 @@ export async function changeApprovers(
       },
     );
   }
+  // As signed, for each deployed box to verify and apply itself.
+  await exec.insert(_privilegedApproverChanges).values({
+    nonce: s.grantId,
+    statement: body.statement,
+    credentialId: body.proof.credentialId,
+    clientDataJSON: body.proof.clientDataJSON,
+    authenticatorData: body.proof.authenticatorData,
+    signature: body.proof.signature,
+    issuedAt,
+    expiresAt,
+    appliedAt: now,
+  });
+  await approversChanged.emit({ nonce: s.grantId }, { tx: exec });
+}
+
+/** An applied approvers.change a box may still take: its signed statement and assertion. */
+export interface DeliverableApproverChange {
+  nonce: string;
+  issuedAt: Date;
+  expiresAt: Date;
+  auth: {
+    statement: string;
+    credentialId: string;
+    clientDataJSON: string;
+    authenticatorData: string;
+    signature: string;
+  };
+}
+
+/**
+ * Every applied approvers.change not yet expired at `now`, oldest first (the
+ * order a box must apply them in: it refuses one older than the last it
+ * applied).
+ */
+export async function listDeliverableApproverChanges(
+  exec: DbExecutor,
+  now: Date,
+): Promise<DeliverableApproverChange[]> {
+  const t = _privilegedApproverChanges;
+  const rows = await exec
+    .select()
+    .from(t)
+    .where(gt(t.expiresAt, now))
+    .orderBy(asc(t.issuedAt), asc(t.nonce))
+    // A handful at most: only the changes made within one
+    // APPROVERS_CHANGE_TTL_MS (an hour), each a passkey added or removed.
+    .limit(100);
+  return rows.map((r) => ({
+    nonce: r.nonce,
+    issuedAt: r.issuedAt,
+    expiresAt: r.expiresAt,
+    auth: {
+      statement: r.statement,
+      credentialId: r.credentialId,
+      clientDataJSON: r.clientDataJSON,
+      authenticatorData: r.authenticatorData,
+      signature: r.signature,
+    },
+  }));
 }
 
 /** Every approver passkey, as a box's approvers file lists them (box-access's converge). */

@@ -6,7 +6,11 @@ import { wallNow } from "@plugins/packages/plugins/deadline/core";
 import { conversationIdKind } from "@plugins/tasks/plugins/task-ids/core";
 import { announceAccountWindows } from "./announce";
 import { closeConversationGrants, closeGrant, readGrant } from "./grants";
-import { _mainWriteWatch, _privilegedAudit } from "./tables";
+import {
+  _mainWriteWatch,
+  _privilegedApproverChanges,
+  _privilegedAudit,
+} from "./tables";
 
 /**
  * Close a window once its time ran out (enqueued at approval for its
@@ -74,5 +78,17 @@ export const auditRetention = defineRetention({
   table: _privilegedAudit,
   column: "at",
   ttlDays: 365,
+  perWorktree: true,
+});
+
+/**
+ * Applied approver changes keep 30 days: a box takes one only until it
+ * expires (APPROVERS_CHANGE_TTL_MS, an hour), and after that it is history the
+ * audit already holds.
+ */
+export const approverChangesRetention = defineRetention({
+  table: _privilegedApproverChanges,
+  column: "appliedAt",
+  ttlDays: 30,
   perWorktree: true,
 });

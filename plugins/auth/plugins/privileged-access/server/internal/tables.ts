@@ -7,6 +7,7 @@ import {
 import {
   mainWriteGateEntityRef,
   mainWriteWatchEntityRef,
+  privilegedApproverChangesEntityRef,
   privilegedApproversEntityRef,
   privilegedAuditEntityRef,
   privilegedGrantsEntityRef,
@@ -108,6 +109,18 @@ const audit = defineEntity(privilegedAuditEntityRef, {
   ],
 });
 export const _privilegedAudit = audit.table;
+
+// Every approvers.change main applied, as signed: pushed to each deployed
+// box (apps/deploy/box-access) until it expires; 30 days (jobs.ts).
+const approverChanges = defineEntity(privilegedApproverChangesEntityRef, {
+  primaryKey: "nonce",
+  indexes: (t) => [
+    // The push reads the unexpired ones in issue order; retention by appliedAt.
+    index("privileged_approver_changes_expires_at_idx").on(t.expiresAt),
+    index("privileged_approver_changes_applied_at_idx").on(t.appliedAt),
+  ],
+});
+export const _privilegedApproverChanges = approverChanges.table;
 
 const gate = defineEntity(mainWriteGateEntityRef, {
   primaryKey: "gate",

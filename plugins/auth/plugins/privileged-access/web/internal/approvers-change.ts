@@ -1,12 +1,10 @@
 import {
+  APPROVERS_CHANGE_TTL_MS,
   canonicalJson,
   statementTime,
   type ApproversChangeStatement,
 } from "../../core";
 import { pageSite } from "./webauthn";
-
-/** How long an approvers.change statement stays valid once signed. */
-const CHANGE_TTL_MS = 5 * 60_000;
 
 /** The canonical approvers.change statement for `scope`, issued now with a fresh nonce. */
 export function approversChangeStatement(
@@ -23,7 +21,7 @@ export function approversChangeStatement(
     uses: "once",
     grantId: `nonce-${nonce}`,
     issuedAt: statementTime(now),
-    expiresAt: statementTime(new Date(now.getTime() + CHANGE_TTL_MS)),
+    expiresAt: statementTime(new Date(now.getTime() + APPROVERS_CHANGE_TTL_MS)),
     ...pageSite(),
     reason,
     scope,

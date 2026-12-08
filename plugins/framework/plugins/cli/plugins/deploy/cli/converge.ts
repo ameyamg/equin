@@ -27,7 +27,10 @@ import {
   ensureTierPublicKey,
   tierKeyComment,
 } from "@plugins/apps/plugins/deploy/plugins/box-access/server";
-import { listApprovers } from "@plugins/auth/plugins/privileged-access/server";
+import {
+  listApprovers,
+  listDeliverableApproverChanges,
+} from "@plugins/auth/plugins/privileged-access/server";
 import {
   ensureLinkKey,
   linkSshTarget,
@@ -152,12 +155,28 @@ const run: CliAction<[string], { server: string }> = async (
       const inspectPublicKey = await ensureTierPublicKey(1, server.id);
       // Tiers 2 and 3 (windows the user signs with a passkey): their keys, and
       // the approver passkeys the box verifies a window against — main's own.
+      // The approvers and the unexpired changes main applied, in ONE
+      // snapshot: the box marks every one of those changes as taken (its file
+      // already reflects them), so none can be replayed over a later one.
+      const approverState = await withDb((db) =>
+        db.transaction(
+          async (tx) => ({
+            approvers: await listApprovers(tx),
+            changes: await listDeliverableApproverChanges(tx, new Date()),
+          }),
+          { isolationLevel: "repeatable read", accessMode: "read only" },
+        ),
+      );
       const windows = {
         serverId: server.id,
         sitePublicKey: await ensureTierPublicKey(2, server.id),
         rootOpPublicKey: await ensureTierPublicKey(3, server.id),
         rootOpComment: tierKeyComment(3, server.id),
-        approvers: await withDb((db) => listApprovers(db)),
+        approvers: approverState.approvers,
+        consumedApproverChanges: approverState.changes.map((c) => ({
+          nonce: c.nonce,
+          issuedAt: Math.floor(c.issuedAt.getTime() / 1000),
+        })),
       };
       console.log(
         `  Windows: ${windows.approvers.filter((a) => a.role === "primary").length} approving passkey(s) on the box`,

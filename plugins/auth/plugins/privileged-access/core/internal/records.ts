@@ -39,6 +39,13 @@ export const MAIN_WRITE_DEFAULT_MINUTES = 60;
 export const MAIN_WRITE_MAX_MINUTES = 12 * 60;
 /** Approver passkeys main holds at most: the live list is read whole under it. */
 export const APPROVERS_MAX = 20;
+/**
+ * How long a signed `approvers.change` may be applied: main applies it at
+ * once, and each deployed box when main pushes it there
+ * (apps/deploy/box-access's approvers push). A box main cannot reach within
+ * it learns the change at its next deploy (converge rewrites its approvers).
+ */
+export const APPROVERS_CHANGE_TTL_MS = 60 * 60_000;
 /** The longest reason an agent may give (it is shown, and signed). */
 export const GRANT_REASON_MAX = 2000;
 
@@ -295,6 +302,32 @@ export const privilegedAudit = liveCollection("privileged-access.audit", {
   default: { orderBy: [["at", "desc"]], limit: 100 },
   maxLimit: 500,
 });
+
+/**
+ * Every approvers.change main applied, as signed: what main pushes to each
+ * deployed box (apps/deploy/box-access), which verifies the signature itself.
+ * Kept 30 days, past any change's {@link APPROVERS_CHANGE_TTL_MS}; not served
+ * live. Not a secret: a signed change only does what it says.
+ */
+export const approverChangeFields = {
+  /** The statement's grantId: `nonce-<32 hex>`. */
+  nonce: textField(),
+  /** The canonical statement the passkey signed. */
+  statement: textField(),
+  /** The signing passkey's assertion, each binary part base64url. */
+  credentialId: textField(),
+  clientDataJSON: textField(),
+  authenticatorData: textField(),
+  signature: textField(),
+  issuedAt: dateField({ filterable: false }),
+  expiresAt: dateField({ filterable: false }),
+  appliedAt: dateField({ filterable: false }),
+} satisfies FieldsRecord;
+
+export const privilegedApproverChangesEntityRef = entityRef(
+  "privileged_approver_changes",
+  approverChangeFields,
+);
 
 /**
  * The one row of the gate's switch (`gate = "main"`): a name, not a record id —

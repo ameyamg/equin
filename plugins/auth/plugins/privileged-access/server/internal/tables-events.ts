@@ -19,3 +19,18 @@ export const { event: grantClosed, table: _grantClosedTriggers } =
     name: "privilegedAccess.grantClosed",
     filters: {},
   });
+
+/** An approvers.change was applied on main (its row is in privileged_approver_changes). */
+export interface ApproversChangedPayload {
+  nonce: string;
+  [key: string]: unknown;
+}
+
+// Emitted by changeApprovers (approvers.ts) in its transaction: a consumer
+// holding its own copy of the approvers — each deployed box
+// (apps/deploy/box-access) — applies it there too.
+export const { event: approversChanged, table: _approversChangedTriggers } =
+  defineTriggerEvent<ApproversChangedPayload>({
+    name: "privilegedAccess.approversChanged",
+    filters: {},
+  });

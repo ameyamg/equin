@@ -138,6 +138,15 @@ export const BOX_ID_PATH = "/etc/equin/box-id";
 /** One root-owned record per window the box has seen (open or closed): the nonce store. */
 export const WINDOW_STATE_DIR = "/var/lib/equin/windows";
 
+/**
+ * In {@link WINDOW_STATE_DIR}: the lock every gate run and converge's approvers
+ * step take, and the issuedAt (epoch seconds) of the last approvers.change the
+ * box took — applied by the gate, or already reflected when converge wrote
+ * the file.
+ */
+export const WINDOW_STATE_LOCK = ".lock";
+export const APPROVERS_APPLIED_FILE = "approvers-applied";
+
 /** journald `SYSLOG_IDENTIFIER` of every tier-2 / tier-3 entry. */
 export const WINDOW_JOURNAL_ID = "equin-window";
 

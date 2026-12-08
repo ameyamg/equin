@@ -18,7 +18,7 @@ import {
 } from "../core";
 import { recordMainWriteDetached } from "./internal/record";
 import { decideMainWrite } from "./internal/grants";
-import { grantClosed } from "./internal/tables-events";
+import { approversChanged, grantClosed } from "./internal/tables-events";
 import {
   mainWriteGateServed,
   mainWriteWatchServed,
@@ -42,6 +42,7 @@ import {
   handleRecordAccountWrite,
 } from "./internal/account-windows";
 import {
+  approverChangesRetention,
   auditRetention,
   closeOnSessionEndJob,
   expireWindowJob,
@@ -61,8 +62,17 @@ export {
   type RequestOutcome,
 } from "./internal/grants";
 export { notifyGrantRequested } from "./internal/mcp-tools";
-export { listApprovers } from "./internal/approvers";
-export { grantClosed, type GrantClosedPayload } from "./internal/tables-events";
+export {
+  listApprovers,
+  listDeliverableApproverChanges,
+  type DeliverableApproverChange,
+} from "./internal/approvers";
+export {
+  approversChanged,
+  grantClosed,
+  type ApproversChangedPayload,
+  type GrantClosedPayload,
+} from "./internal/tables-events";
 export {
   approveGrant,
   denyGrant,
@@ -98,6 +108,7 @@ export default {
   ],
   register: [
     grantClosed,
+    approversChanged,
     requestMainWriteTool,
     releaseMainWriteTool,
     requestAccountWriteTool,
@@ -106,6 +117,7 @@ export default {
     closeOnSessionEndJob,
     watchRetention,
     auditRetention,
+    approverChangesRetention,
   ],
   httpRoutes: {
     [bootstrapApprover.route]: handleBootstrapApprover,

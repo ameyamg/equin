@@ -2,6 +2,7 @@ import { ExcludeFromFork } from "@plugins/database/plugins/admin/server";
 import {
   _mainWriteGate,
   _mainWriteWatch,
+  _privilegedApproverChanges,
   _privilegedApprovers,
   _privilegedAudit,
   _privilegedGrants,
@@ -19,5 +20,9 @@ export const forkExclusions = [
     reason: mainOnly("approver passkeys"),
   }),
   ExcludeFromFork({ table: _privilegedAudit, reason: mainOnly("audit") }),
+  ExcludeFromFork({
+    table: _privilegedApproverChanges,
+    reason: mainOnly("applied approver changes"),
+  }),
   ExcludeFromFork({ table: _mainWriteGate, reason: mainOnly("gate switch") }),
 ];

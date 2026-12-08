@@ -143,11 +143,24 @@ changes — D6's Proton Pass passkey).
   (`uses: "once"`, its `grantId` a nonce refused once seen) signed by an
   existing primary or recovery passkey, plus the new passkey's registration.
   The last primary cannot be removed without adding one; at most
-  `APPROVERS_MAX` (20) are kept.
+  `APPROVERS_MAX` (20) are kept. A statement may be valid at most
+  `APPROVERS_CHANGE_TTL_MS` (1 h; the page signs it for exactly that). Its
+  grantId must match `APPROVERS_CHANGE_NONCE_RE` and its credential ids and
+  keys `PASSKEY_TOKEN_RE` (the box's gate is generated from the same
+  patterns). Adding a passkey main already holds is refused, unless the same
+  statement removes it (a role change). A statement issued before the newest
+  change already applied is refused: each box applies changes in issue order.
+- **Each applied change is stored as signed** (`privileged_approver_changes`:
+  the nonce, the statement and the assertion, issued / expires / applied,
+  kept 30 days) and emits `privilegedAccess.approversChanged` (`{ nonce }`) in
+  the same transaction. `apps/deploy/box-access` binds it to push the change
+  to every deployed box (`listDeliverableApproverChanges`: the unexpired ones,
+  oldest first), and each box verifies the signature itself. A box main
+  cannot reach before the change expires learns it at its next deploy.
 
 ## Records
 
-All five tables are main's own and excluded from forks (`machine/internal/fork.ts`):
+All six tables are main's own and excluded from forks (`machine/internal/fork.ts`):
 a worktree starts empty, its passkeys made for its own host.
 
 - `privileged_grants` — `requested → open | denied`, `open → closed`
@@ -160,6 +173,8 @@ a worktree starts empty, its passkeys made for its own host.
   not tamper-proof (main's own database). Kept 365 days.
 - `main_write_watch` — phase 1's list, kept 30 days by last seen.
 - `main_write_gate` — the switch, one row.
+- `privileged_approver_changes` — every approvers.change applied, as signed
+  (what the boxes are sent). Not served live. Kept 30 days.
 
 ## Kinds
 
@@ -175,8 +190,7 @@ a worktree starts empty, its passkeys made for its own host.
   box-access turns into a `close` on the box. `release_main_write` /
   `release_box_window` each close their own kind; the session's end closes all.
 
-Not built yet: the server-side `approvers.change` consumer (a box applying a
-signed approver change itself), `deploy.secret-approve`, the menu-bar panel's
+Not built yet: `deploy.secret-approve`, the menu-bar panel's
 card, and a write's HTTP status in the audit (the gate runs before the
 handler).
 
@@ -216,9 +230,9 @@ handler).
     - `shell/notifications.useToast`
   - Exports (values): `GrantCard`
 - Server:
-  - Contributes: 24 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Contributes: 25 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `resource.declare` ×16
-    - `fork-data-exclusion` ×5
+    - `fork-data-exclusion` ×6
     - `ids.kind` ×2
     - `trigger` "privileged-access.session-ended"
   - Uses:
@@ -244,6 +258,8 @@ handler).
     - `plugins/auth/plugins/privileged-access/server/internal/tables.ts`
   - Exports (types):
     - `ApprovePorts`
+    - `ApproversChangedPayload`
+    - `DeliverableApproverChange`
     - `GrantAsk`
     - `GrantClosedPayload`
     - `GrantRecord`
@@ -254,6 +270,7 @@ handler).
     - `announceAccountWindows`
     - `ApprovalRefused`
     - `approveGrant`
+    - `approversChanged`
     - `closeConversationGrants`
     - `closeGrant`
     - `denyGrant`
@@ -262,6 +279,7 @@ handler).
     - `grantClosed`
     - `grantSubject`
     - `listApprovers`
+    - `listDeliverableApproverChanges`
     - `notifyGrantRequested`
     - `readBoxWindow`
     - `readGrant`
@@ -270,6 +288,7 @@ handler).
     - `requireUserBrowser`
   - Register:
     - `defineTriggerEvent('privilegedAccess.grantClosed')`
+    - `defineTriggerEvent('privilegedAccess.approversChanged')`
     - `mcpTool('request_main_write')`
     - `mcpTool('release_main_write')`
     - `mcpTool('request_account_write')`
@@ -278,6 +297,7 @@ handler).
     - `defineJob('privileged-access.session-ended')`
     - `defineJob('retention.main_write_watch')`
     - `defineJob('retention.privileged_audit')`
+    - `defineJob('retention.privileged_approver_changes')`
   - Resources:
     - `privileged-access.account-windows` (push, notified, capped: ACCOUNT_WINDOWS_MAX)
     - `privileged-access.approvers` (keyed, window)
@@ -371,7 +391,10 @@ handler).
     - `ApproveGrantBodySchema`
     - `ApproveGrantResponseSchema`
     - `APPROVER_ROLES`
+    - `approverChangeFields`
     - `approverFields`
+    - `APPROVERS_CHANGE_NONCE_RE`
+    - `APPROVERS_CHANGE_TTL_MS`
     - `APPROVERS_MAX`
     - `ApproversChangeStatementSchema`
     - `AUDIT_EVENTS`
@@ -400,7 +423,9 @@ handler).
     - `mainWriteWatch`
     - `mainWriteWatchEntityRef`
     - `mainWriteWatchFields`
+    - `PASSKEY_TOKEN_RE`
     - `PasskeyProofSchema`
+    - `privilegedApproverChangesEntityRef`
     - `privilegedApprovers`
     - `privilegedApproversEntityRef`
     - `privilegedAudit`

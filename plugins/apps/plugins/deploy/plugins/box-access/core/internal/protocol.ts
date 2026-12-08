@@ -76,6 +76,15 @@ export function encodeWindowClose(grantId: string): string {
 }
 
 /**
+ * What main sends a box to apply an approver change it applied:
+ * `approvers <base64 auth JSON>`, through the tier-3 key (window-shell routes
+ * it to the gate, which verifies the signature and applies it once).
+ */
+export function encodeApproversChange(auth: WindowAuth): string {
+  return `approvers ${base64OfUtf8(JSON.stringify(auth))}`;
+}
+
+/**
  * Splits `inspect-shell`'s stderr into what the command wrote and its exit
  * code (the trailer line). `null` exit: no trailer, so the forced command did
  * not run the command to the end (an older box, a refusal before it ran) and

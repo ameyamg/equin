@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { encodeInspectRequest, splitInspectStderr } from "./protocol";
+import {
+  encodeApproversChange,
+  encodeInspectRequest,
+  splitInspectStderr,
+} from "./protocol";
 import { INSPECT_EXIT_TRAILER } from "./constants";
 
 describe("encodeInspectRequest", () => {
@@ -46,5 +50,23 @@ describe("splitInspectStderr", () => {
       stderr: "equin-inspect: no command\n",
       exitCode: null,
     });
+  });
+});
+
+describe("encodeApproversChange", () => {
+  test("approvers, then the auth as base64 of its JSON, matching window-shell's route", () => {
+    const auth = {
+      statement: '{"kind":"approvers.change","reason":"é"}',
+      credentialId: "cred-1",
+      clientDataJSON: "e30",
+      authenticatorData: "AA",
+      signature: "AA",
+    };
+    const line = encodeApproversChange(auth);
+    expect(line).toMatch(/^approvers [A-Za-z0-9+/=]+$/);
+    const b64 = line.split(" ")[1]!;
+    expect(JSON.parse(Buffer.from(b64, "base64").toString("utf8"))).toEqual(
+      auth,
+    );
   });
 });

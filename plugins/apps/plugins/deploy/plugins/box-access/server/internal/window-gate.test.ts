@@ -6,19 +6,33 @@
  * unverified windows, each refused by the gate itself.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  mkdirSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   canonicalJson,
   windowStatement,
+  statementTime,
+  type ApproversChangeStatement,
 } from "@plugins/auth/plugins/privileged-access/core";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
 import { uvEnv } from "@plugins/infra/plugins/deps/plugins/python/deps";
-import { encodeWindowRequest, siteAccount } from "../../core";
+import {
+  encodeApproversChange,
+  encodeWindowRequest,
+  siteAccount,
+  type WindowAuth,
+} from "../../core";
 import { windowGateScript } from "../../core/internal/window-gate";
 import {
+  boxApproversConvergeSh,
   boxApproversFile,
   siteSqlScript,
   windowAccessConvergeSh,
@@ -62,6 +76,8 @@ async function managedPython(): Promise<string> {
 }
 let primary: CryptoKeyPair;
 let recovery: CryptoKeyPair;
+/** The approvers file every test starts from: one primary, one recovery. */
+let baseApprovers: string;
 
 const b64url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes))
@@ -121,6 +137,29 @@ async function signed(
       { origin: ORIGIN, rpId: RP_ID },
     ),
   );
+  return encodeWindowRequest({
+    conversationId: CONV,
+    grantId: GRANT,
+    command: "systemctl status equin@website",
+    auth: await assert(statement, {
+      key: over.key ?? primary,
+      credentialId: over.credentialId ?? "cred-primary",
+      flags: over.flags,
+      tamper: over.tamper,
+    }),
+  });
+}
+
+/** A passkey's assertion of `statement`, as the browser returns it. */
+async function assert(
+  statement: string,
+  opts: {
+    key: CryptoKeyPair;
+    credentialId: string;
+    flags?: number;
+    tamper?: (statement: string) => string;
+  },
+): Promise<WindowAuth> {
   const clientDataJSON = utf8(
     JSON.stringify({
       type: "webauthn.get",
@@ -131,7 +170,7 @@ async function signed(
   );
   const authData = Uint8Array.from([
     ...(await sha256(utf8(RP_ID))),
-    over.flags ?? 0x05,
+    opts.flags ?? 0x05,
     0,
     0,
     0,
@@ -144,22 +183,55 @@ async function signed(
   const raw = new Uint8Array(
     await crypto.subtle.sign(
       { name: "ECDSA", hash: "SHA-256" },
-      (over.key ?? primary).privateKey,
+      opts.key.privateKey,
       toSign,
     ),
   );
-  return encodeWindowRequest({
-    conversationId: CONV,
-    grantId: GRANT,
-    command: "systemctl status equin@website",
-    auth: {
-      statement: over.tamper ? over.tamper(statement) : statement,
-      credentialId: over.credentialId ?? "cred-primary",
-      clientDataJSON: b64url(clientDataJSON),
-      authenticatorData: b64url(authData),
-      signature: b64url(rawToDer(raw)),
-    },
-  });
+  return {
+    statement: opts.tamper ? opts.tamper(statement) : statement,
+    credentialId: opts.credentialId,
+    clientDataJSON: b64url(clientDataJSON),
+    authenticatorData: b64url(authData),
+    signature: b64url(rawToDer(raw)),
+  };
+}
+
+let nonceSeq = 0;
+/** A fresh approvers.change nonce, as the page mints one. */
+const freshNonce = () => `nonce-${(++nonceSeq).toString(16).padStart(32, "0")}`;
+
+/** A signed approvers.change, as main pushes it (`approvers <b64 auth>`, the gate's request line). */
+async function signedChange(
+  scope: ApproversChangeStatement["scope"],
+  over: {
+    nonce?: string;
+    issuedAt?: number;
+    ttlMs?: number;
+    key?: CryptoKeyPair;
+    credentialId?: string;
+    tamper?: (statement: string) => string;
+  } = {},
+): Promise<string> {
+  const issuedAt = over.issuedAt ?? NOW;
+  const statement: ApproversChangeStatement = {
+    v: 1,
+    kind: "approvers.change",
+    uses: "once",
+    grantId: over.nonce ?? freshNonce(),
+    issuedAt: statementTime(new Date(issuedAt)),
+    expiresAt: statementTime(new Date(issuedAt + (over.ttlMs ?? 3_600_000))),
+    origin: ORIGIN,
+    rpId: RP_ID,
+    reason: "add the new Mac's passkey",
+    scope,
+  };
+  return `${encodeApproversChange(
+    await assert(canonicalJson(statement), {
+      key: over.key ?? recovery,
+      credentialId: over.credentialId ?? "cred-recovery",
+      tamper: over.tamper,
+    }),
+  )}\n`;
 }
 
 /** The gate's request line for a window-shell request (as window-shell builds it). */
@@ -217,9 +289,7 @@ beforeAll(async () => {
     ]);
   primary = await gen();
   recovery = await gen();
-  writeFileSync(
-    join(dir, "approvers"),
-    boxApproversFile([
+  baseApprovers = boxApproversFile([
       {
         role: "primary",
         rpId: RP_ID,
@@ -234,8 +304,8 @@ beforeAll(async () => {
         publicKey: await spki(recovery.publicKey),
         label: "Proton Pass",
       },
-    ]),
-  );
+  ]);
+  writeFileSync(join(dir, "approvers"), baseApprovers);
   mkdirSync(join(dir, "windows"));
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -424,6 +494,265 @@ describe("window-gate", () => {
   }
 });
 
+describe("window-gate: approver changes", () => {
+  const approvers = () => readFileSync(join(dir, "approvers"), "utf8");
+  const reset = () => {
+    resetState();
+    writeFileSync(join(dir, "approvers"), baseApprovers);
+  };
+  let fresh: CryptoKeyPair;
+  beforeAll(async () => {
+    fresh = await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"],
+    );
+  });
+  const addFresh = async (): Promise<ApproversChangeStatement["scope"]> => ({
+    add: {
+      credentialId: "cred-new",
+      publicKey: await spki(fresh.publicKey),
+      role: "primary",
+    },
+  });
+
+  test("a recovery passkey adds a primary; the new passkey then opens a window; a replay changes nothing", async () => {
+    reset();
+    const nonce = freshNonce();
+    const line = await signedChange(await addFresh(), { nonce });
+    const out = await gate(T3, line);
+    expect(out).toMatchObject({ code: 0, stdout: `ok applied ${nonce}\n` });
+    expect(out.stderr).toContain(`approvers change ${nonce} applied`);
+    expect(approvers()).toContain(
+      `primary ${RP_ID} cred-new ${await spki(fresh.publicKey)} added on the box by ${nonce}\n`,
+    );
+    // The comment lines and the old passkeys are kept.
+    expect(approvers()).toContain("# GENERATED");
+    expect(approvers()).toContain("cred-primary");
+    const window = await gate(
+      T3,
+      checkLine(
+        await signed({ tier: 3, key: fresh, credentialId: "cred-new" }),
+      ),
+    );
+    expect(window.code).toBe(0);
+    const before = approvers();
+    const replay = await gate(T3, line);
+    expect(replay).toMatchObject({ code: 0, stdout: `ok already ${nonce}\n` });
+    expect(approvers()).toBe(before);
+  });
+
+  test("a primary removes a passkey; removing one the box lacks is a no-op", async () => {
+    reset();
+    const out = await gate(
+      T3,
+      await signedChange(
+        { remove: "cred-recovery" },
+        { key: primary, credentialId: "cred-primary" },
+      ),
+    );
+    expect(out.code).toBe(0);
+    expect(approvers()).not.toContain("cred-recovery");
+    const absent = await gate(
+      T3,
+      await signedChange(
+        { remove: "cred-nobody" },
+        { key: primary, credentialId: "cred-primary" },
+      ),
+    );
+    expect(absent.code).toBe(0);
+    expect(absent.stdout).toStartWith("ok applied ");
+  });
+
+  test("after converge wrote a later state, an earlier change is not taken again", async () => {
+    reset();
+    mkdirSync(join(dir, "windows"), { recursive: true });
+    // C1 added a passkey, C2 removed it: both applied on main, and the box
+    // got the result from converge's file (C2 never pushed to it).
+    const c1 = freshNonce();
+    const c2 = freshNonce();
+    const add = await signedChange(await addFresh(), { nonce: c1 });
+    const sh = boxApproversConvergeSh({
+      approvers: [
+        {
+          role: "primary",
+          rpId: RP_ID,
+          credentialId: "cred-primary",
+          publicKey: await spki(primary.publicKey),
+          label: "This Mac (Touch ID)",
+        },
+      ],
+      consumed: [
+        { nonce: c1, issuedAt: NOW / 1000 },
+        { nonce: c2, issuedAt: NOW / 1000 + 60 },
+      ],
+      approversPath: join(dir, "approvers"),
+      stateDir: join(dir, "windows"),
+    });
+    // converge's helpers, and no flock(1) off Linux: the lock is the gate's.
+    const run = Bun.spawn(
+      [
+        "bash",
+        "-c",
+        `set -euo pipefail\nstaged() { printf '%s.staged' "$1"; }\nput() { mv -f "$1.staged" "$1"; }\nflock() { :; }\n${sh}`,
+      ],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    const [runErr, runCode] = await Promise.all([
+      new Response(run.stderr).text(),
+      run.exited,
+    ]);
+    expect({ runCode, runErr }).toEqual({ runCode: 0, runErr: "" });
+    expect(
+      readFileSync(join(dir, "windows", "approvers-applied"), "utf8"),
+    ).toBe(`${NOW / 1000 + 60}\n`);
+    const before = approvers();
+    expect(before).not.toContain("cred-new");
+    // The replay of C1 changes nothing.
+    const replay = await gate(T3, add);
+    expect(replay).toMatchObject({ code: 0, stdout: `ok already ${c1}\n` });
+    expect(approvers()).toBe(before);
+    // Nor does an unseen change signed before C2.
+    const older = await gate(
+      T3,
+      await signedChange(await addFresh(), { issuedAt: NOW + 30_000 }),
+    );
+    expect(older.code).toBe(3);
+    expect(older.stderr).toContain("older than a change");
+    expect(approvers()).toBe(before);
+    // A converge never lowers the watermark.
+    const again = Bun.spawn(
+      [
+        "bash",
+        "-c",
+        `set -euo pipefail\nstaged() { printf '%s.staged' "$1"; }\nput() { mv -f "$1.staged" "$1"; }\nflock() { :; }\n${boxApproversConvergeSh(
+          {
+            approvers: [],
+            consumed: [{ nonce: c1, issuedAt: NOW / 1000 }],
+            approversPath: join(dir, "approvers"),
+            stateDir: join(dir, "windows"),
+          },
+        )}`,
+      ],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    expect(await again.exited).toBe(0);
+    expect(
+      readFileSync(join(dir, "windows", "approvers-applied"), "utf8"),
+    ).toBe(`${NOW / 1000 + 60}\n`);
+  });
+
+  test("converge refuses a change it could not record", () => {
+    expect(() =>
+      boxApproversConvergeSh({
+        approvers: [],
+        consumed: [{ nonce: "nonce-x; rm -rf /", issuedAt: 1 }],
+      }),
+    ).toThrow("not nonce-<32 hex>");
+    expect(() =>
+      boxApproversConvergeSh({
+        approvers: [],
+        consumed: [{ nonce: freshNonce(), issuedAt: 1.5 }],
+      }),
+    ).toThrow("not epoch seconds");
+  });
+
+  const refusals: [
+    string,
+    () => Promise<string>,
+    string,
+    { argv?: string[]; at?: number; before?: () => Promise<void> }?,
+  ][] = [
+    [
+      "a change through a site's tier-2 account",
+      async () => signedChange(await addFresh()),
+      "tier-3 key only",
+      { argv: T2 },
+    ],
+    [
+      "an unknown signer",
+      async () =>
+        signedChange(await addFresh(), {
+          key: fresh,
+          credentialId: "cred-nobody",
+        }),
+      "not one of this box's approvers",
+    ],
+    [
+      "a tampered statement",
+      async () =>
+        signedChange(await addFresh(), {
+          tamper: (st) => st.replace("new Mac", "old Mac"),
+        }),
+      "signed another statement",
+    ],
+    [
+      "an expired change",
+      async () => signedChange(await addFresh()),
+      "ran out",
+      { at: NOW + 61 * 60_000 },
+    ],
+    [
+      "a change valid longer than main allows",
+      async () => signedChange(await addFresh(), { ttlMs: 2 * 3_600_000 }),
+      "valid longer than 60 min",
+    ],
+    [
+      "a change older than one the box applied",
+      async () => signedChange(await addFresh(), { issuedAt: NOW }),
+      "older than a change this box already applied",
+      {
+        at: NOW + 11 * 60_000,
+        before: async () => {
+          const later = await gate(
+            T3,
+            await signedChange(
+              { remove: "cred-nobody" },
+              { issuedAt: NOW + 10 * 60_000 },
+            ),
+            NOW + 11 * 60_000,
+          );
+          expect(later.code).toBe(0);
+        },
+      },
+    ],
+    [
+      "removing the last primary",
+      async () => signedChange({ remove: "cred-primary" }),
+      "no primary passkey",
+    ],
+    [
+      "adding a passkey the box holds differently",
+      async () =>
+        signedChange({
+          add: {
+            credentialId: "cred-primary",
+            publicKey: await spki(fresh.publicKey),
+            role: "primary",
+          },
+        }),
+      "already in",
+    ],
+    [
+      "a grant id that is not a nonce",
+      async () => signedChange(await addFresh(), { nonce: GRANT }),
+      "not a nonce",
+    ],
+  ];
+  for (const [what, line, reason, opts] of refusals) {
+    test(`refuses ${what}`, async () => {
+      reset();
+      await opts?.before?.();
+      const before = approvers();
+      const out = await gate(opts?.argv ?? T3, await line(), opts?.at);
+      expect(out.stdout).toBe("");
+      expect(out.code).toBe(3);
+      expect(out.stderr).toContain(reason);
+      expect(approvers()).toBe(before);
+    });
+  }
+});
+
 async function bashSyntax(
   source: string,
 ): Promise<{ code: number; stderr: string }> {
@@ -464,6 +793,7 @@ describe("the window scripts", () => {
         rootOpPublicKey: key("equin-root-op-srv-1"),
         rootOpComment: "equin-root-op-srv-1",
         approvers: [],
+        consumedApproverChanges: [],
         installRoot: "/srv/equin",
         postgres,
       })}`,
@@ -490,6 +820,7 @@ describe("the window scripts", () => {
       rootOpPublicKey: key("equin-root-op-srv-1"),
       rootOpComment: "equin-root-op-srv-1",
       approvers: [],
+      consumedApproverChanges: [],
       installRoot: "/srv/equin",
       postgres,
     });
@@ -511,6 +842,7 @@ describe("the window scripts", () => {
         rootOpPublicKey: key("other-comment"),
         rootOpComment: "equin-root-op-srv-1",
         approvers: [],
+        consumedApproverChanges: [],
         installRoot: "/srv/equin",
         postgres,
       }),

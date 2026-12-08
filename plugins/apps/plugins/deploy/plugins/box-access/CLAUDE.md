@@ -61,7 +61,8 @@ gate re-verifies the signature on **every** command, against
    opens (recorded, and a `systemd-run` timer closes it at `expiresAt`);
    `open` for this tier, site and conversation → runs; `closed` → refused. A grant
    id is a nonce: once closed (or closed before its first use) it never opens.
-   Records are pruned 13 h after they were written, past any statement's life.
+   Records (an approver change's nonce too) are pruned 13 h after they were
+   written, past any statement's life.
 
 The gate journals every command (`SYSLOG_IDENTIFIER=equin-window`, written as
 root: `WINDOW_COMMAND_B64`, grant, tier, site, conversation) before `window-shell`
@@ -86,9 +87,71 @@ names, and both keys and the assertion are readable by any agent on this Mac
 in another conversation's open window — the same bar as main's write tokens
 (accidents become refusals, not a hostile agent). A process detached as root
 (tier 3) or as the run user by other means than the session outlives its
-window. Recovery passkeys (`recovery` lines) cannot open windows; applying a
-signed `approvers.change` on the box itself (recovery without the deploy key)
-is not built: converge rewrites the file from main's table.
+window. Recovery passkeys (`recovery` lines) cannot open windows.
+
+**Approver changes.** `/etc/equin/approvers` is written by converge from
+main's `privileged_approvers`, and kept current between deploys by main: every
+`approvers.change` main applies (a passkey added or removed, signed by a
+primary or the `recovery` passkey) emits `privilegedAccess.approversChanged`,
+and `box-access.approvers-push` sends every unexpired change, oldest first, to
+each server with a tier-3 key and a pinned host key as
+`approvers <b64 auth JSON>` (`encodeApproversChange`). `window-shell 3` routes
+it to the gate; the tier-2 accounts cannot send one. The gate:
+
+1. takes `v = 1`, `kind = approvers.change`, `uses = once`, a grantId
+   `nonce-<32 hex>`; a nonce it already applied answers `ok already` and
+   changes nothing (checked before the signature: its signer may be gone);
+2. `issuedAt` at most 5 min ahead, `expiresAt` in the future and at most 1 h
+   after `issuedAt` (`APPROVERS_CHANGE_TTL_MS`, the same bound main holds);
+3. refuses a change issued before the last one it applied (the
+   `approvers-applied` watermark in the state dir), so a late or replayed
+   earlier change cannot undo a later one;
+4. checks the passkey as for a window (steps 5 and 6 above), from a `primary`
+   or `recovery` line;
+5. applies `scope` (`add` / `remove`, base64url tokens): a remove of a line it
+   lacks is a no-op, an add identical to a line it has is a no-op, an add whose
+   credential is there with another role, site or key is refused; at least one
+   `primary` must remain and at most `APPROVERS_MAX` lines. The watermark is
+   raised first (a crash after it leaves this same change acceptable: the
+   check is strict), then the file is replaced atomically (comment lines
+   kept) and the nonce recorded (pruned with the window records); it journals
+   `WINDOW_EVENT=approvers-change` (nonce, signer, added, removed) and prints
+   `ok applied <nonce>`.
+
+The nonce and token patterns are privileged-access core's
+(`APPROVERS_CHANGE_NONCE_RE`, `PASSKEY_TOKEN_RE`): main's schema holds them
+too, so main never applies a change every box would refuse.
+
+**Converge and the changes.** Converge reads main's approvers and the
+unexpired changes main applied in one read-only snapshot, writes the file
+from the approvers, and marks every one of those changes as taken: its nonce
+record (`applied <time> converge`, as the gate writes one) and the watermark
+raised to the newest one's issuedAt, never lowered. It does so under the
+gate's own lock (`flock` on `/var/lib/equin/windows/.lock`), so a gate run
+applying a change cannot interleave with it. Without the marks, an earlier
+change still unexpired (add X) could be replayed by anyone holding the tier-3
+key after a later one (remove X) reached the box only through converge's
+file, and main never pushes that later one again. Main refuses a change
+issued before the newest it applied, so every change after converge's
+snapshot is at or above the watermark.
+
+**What a signed change exposes.** A signed `approvers.change` can be applied
+on any box for up to 1 h after it was issued. The box does not repeat main's
+other checks (the new passkey's registration, its label, whether the passkey
+to remove exists): it trusts the signature. So a signed change body (the
+statement with its assertion) must never be logged or shown anywhere an
+agent reads it before it expires. A remove of a line the box lacks stays a
+no-op on purpose: converge may have written the file without it first.
+
+Each push run sends every deliverable change, so a retry or a collapsed run
+is the same run. A server stops at its first refusal (order matters) and the
+job fails naming it; a box whose gate predates approver changes answers
+`no-window` and needs a deploy. A box unreachable until a change expires
+learns it at its next deploy.
+
+The very first passkey still reaches a box only by a deploy: it is trusted on
+first use, and the tier-3 key is readable by any agent on this Mac, so the box
+must never accept an approver nobody it already trusts signed.
 
 **Self-test (step 13).** Without a window, and with a forged one, neither
 `window-shell 2 <site>` (as `equin-site-<site>`) nor `window-shell 3` runs a
@@ -277,29 +340,23 @@ lines still show the sessions.
 
 ## Plugin reference
 
-- Description: Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key).
+- Description: Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key), and an approver passkey added or removed on main is applied on every box (box-access.approvers-push: the box verifies the signed approvers.change itself).
 - Server:
-  - Contributes: `trigger` "box-access.window-close"
-  - Uses:
+  - Contributes:
+    - `trigger` "box-access.approvers-push"
+    - `trigger` "box-access.window-close"
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `auth/privileged-access` ×7
+    - `apps/deploy/servers` ×3
+    - `infra/secrets` ×2
+    - `tasks/tasks-core` ×2
     - `apps/deploy/deployments._deployDeployments`
     - `apps/deploy/health.serverHealth`
-    - `apps/deploy/servers._deployServers`
-    - `apps/deploy/servers.derivePublicKey`
-    - `apps/deploy/servers.generateEd25519Keypair`
-    - `auth/privileged-access.closeConversationGrants`
-    - `auth/privileged-access.grantClosed`
-    - `auth/privileged-access.notifyGrantRequested`
-    - `auth/privileged-access.readGrant`
-    - `auth/privileged-access.requestGrant`
     - `database.db`
     - `infra/events.Trigger`
     - `infra/jobs.defineJob`
     - `infra/mcp.Mcp`
-    - `infra/secrets.getSecret`
-    - `infra/secrets.setSecret`
     - `infra/ssh.sshRun`
-    - `tasks/tasks-core.getAttempt`
-    - `tasks/tasks-core.getConversation`
   - Exports (types): `BoxTier`
   - Exports (values):
     - `ensureInspectPublicKey`
@@ -311,16 +368,24 @@ lines still show the sessions.
     - `mcpTool('request_box_window')`
     - `mcpTool('release_box_window')`
     - `defineJob('box-access.window-close')`
+    - `defineJob('box-access.approvers-push')`
 - Core:
-  - Uses: `infra/secrets.defineSecretNamespace`
+  - Uses:
+    - `auth/privileged-access.APPROVERS_CHANGE_NONCE_RE`
+    - `auth/privileged-access.APPROVERS_CHANGE_TTL_MS`
+    - `auth/privileged-access.APPROVERS_MAX`
+    - `auth/privileged-access.PASSKEY_TOKEN_RE`
+    - `infra/secrets.defineSecretNamespace`
   - Exports (types):
     - `BoxApprover`
+    - `ConsumedApproverChange`
     - `ReleasePostgres`
     - `WindowAuth`
   - Exports (values):
     - `BOX_ACCESS_LIB_DIR`
     - `BOX_APPROVERS_PATH`
     - `BOX_ID_PATH`
+    - `encodeApproversChange`
     - `encodeInspectRequest`
     - `encodeWindowClose`
     - `encodeWindowRequest`

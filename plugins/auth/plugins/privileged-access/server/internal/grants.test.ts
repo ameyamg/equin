@@ -18,13 +18,23 @@ import {
   taskIdKind,
   type ConversationId,
 } from "@plugins/tasks/plugins/task-ids/core";
-import { canonicalJson, grantForStatement, windowStatement } from "../../core";
+import {
+  canonicalJson,
+  grantForStatement,
+  statementTime,
+  windowStatement,
+  type ApproversChangeStatement,
+} from "../../core";
 import {
   boxWindowStatement,
   mainWriteStatement,
 } from "../../core/internal/statement";
 import { ApprovalRefused, approveGrant, denyGrant } from "./approve";
-import { bootstrapApprover } from "./approvers";
+import {
+  bootstrapApprover,
+  changeApprovers,
+  listDeliverableApproverChanges,
+} from "./approvers";
 import {
   closeConversationGrants,
   decideAccountWrite,
@@ -726,6 +736,164 @@ describe("account windows (account.write)", () => {
         now: NOW,
       });
       expect(out.kind).toBe("refused");
+    });
+  });
+});
+
+describe("approver changes", () => {
+  /** A second passkey's registration, and the approvers.change adding it. */
+  async function addition(
+    ttlMs: number,
+    over: { nonce?: string; issuedAt?: Date; credentialId?: string } = {},
+  ) {
+    const pair = await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const publicKey = bytesToBase64url(
+      new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey)),
+    );
+    const auth = new Uint8Array(37);
+    auth.set(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(SITE.rpId))),
+      0,
+    );
+    auth[32] = 0x05;
+    const statement: ApproversChangeStatement = {
+      v: 1,
+      kind: "approvers.change",
+      uses: "once",
+      grantId: over.nonce ?? `nonce-${"ab".repeat(16)}`,
+      issuedAt: statementTime(over.issuedAt ?? NOW),
+      expiresAt: statementTime(
+        new Date((over.issuedAt ?? NOW).getTime() + ttlMs),
+      ),
+      ...SITE,
+      reason: "add the recovery passkey",
+      scope: {
+        add: {
+          credentialId: over.credentialId ?? "cred-2",
+          publicKey,
+          role: "recovery",
+        },
+      },
+    };
+    return {
+      statement: canonicalJson(statement),
+      added: {
+        label: "Proton Pass",
+        clientDataJSON: bytesToBase64url(
+          utf8(
+            JSON.stringify({
+              type: "webauthn.create",
+              challenge: "x",
+              origin: SITE.origin,
+            }),
+          ),
+        ),
+        authenticatorData: bytesToBase64url(auth),
+      },
+    };
+  }
+
+  test("an applied change is stored as signed, for the boxes, until it expires", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const sign = await enrol(tx);
+      const { statement, added } = await addition(60 * 60_000);
+      const proof = await sign(statement);
+      await changeApprovers(tx, { statement, added, proof }, SITE, NOW);
+      const deliverable = await listDeliverableApproverChanges(tx, NOW);
+      expect(deliverable).toEqual([
+        {
+          nonce: `nonce-${"ab".repeat(16)}`,
+          issuedAt: NOW,
+          expiresAt: new Date(NOW.getTime() + 60 * 60_000),
+          auth: {
+            statement,
+            credentialId: proof.credentialId,
+            clientDataJSON: proof.clientDataJSON,
+            authenticatorData: proof.authenticatorData,
+            signature: proof.signature,
+          },
+        },
+      ]);
+      expect(
+        await listDeliverableApproverChanges(
+          tx,
+          new Date(NOW.getTime() + 60 * 60_000),
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  test("a change valid longer than a box would take is refused", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const sign = await enrol(tx);
+      const { statement, added } = await addition(2 * 60 * 60_000);
+      const err = await changeApprovers(
+        tx,
+        { statement, added, proof: await sign(statement) },
+        SITE,
+        NOW,
+      ).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(err).toBeInstanceOf(ApprovalRefused);
+      expect((err as Error).message).toContain("valid longer than 60 min");
+    });
+  });
+
+  const refusal = (p: Promise<void>) =>
+    p.then(
+      () => null,
+      (e: unknown) => e,
+    );
+
+  test("a change signed before one already applied is refused (the boxes apply in issue order)", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const sign = await enrol(tx);
+      const later = await addition(60 * 60_000, {
+        issuedAt: new Date(NOW.getTime() + 60_000),
+      });
+      await changeApprovers(
+        tx,
+        { ...later, proof: await sign(later.statement) },
+        SITE,
+        new Date(NOW.getTime() + 60_000),
+      );
+      const earlier = await addition(60 * 60_000, {
+        nonce: `nonce-${"cd".repeat(16)}`,
+        credentialId: "cred-3",
+      });
+      const err = await refusal(
+        changeApprovers(
+          tx,
+          { ...earlier, proof: await sign(earlier.statement) },
+          SITE,
+          new Date(NOW.getTime() + 60_000),
+        ),
+      );
+      expect(err).toBeInstanceOf(ApprovalRefused);
+      expect((err as Error).message).toContain("check this computer's clock");
+    });
+  });
+
+  test("adding a passkey main already holds is refused", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const sign = await enrol(tx);
+      const dup = await addition(60 * 60_000, { credentialId: "cred-1" });
+      const err = await refusal(
+        changeApprovers(
+          tx,
+          { ...dup, proof: await sign(dup.statement) },
+          SITE,
+          NOW,
+        ),
+      );
+      expect(err).toBeInstanceOf(ApprovalRefused);
+      expect((err as Error).message).toContain("already an approver");
     });
   });
 });

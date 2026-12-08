@@ -84,6 +84,7 @@ describe("the converge script never carries a value", () => {
           "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-root-op-srv-test",
         rootOpComment: "equin-root-op-srv-test",
         approvers: [],
+        consumedApproverChanges: [],
       },
       link: {
         publicKey:

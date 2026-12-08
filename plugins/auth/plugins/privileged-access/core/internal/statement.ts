@@ -104,14 +104,29 @@ export const AccountWriteStatementSchema = z.strictObject({
 export type AccountWriteStatement = z.infer<typeof AccountWriteStatementSchema>;
 
 /**
+ * An approvers.change's `grantId`: the nonce the page mints. The box's gate
+ * (apps/deploy/box-access) is generated from this same pattern.
+ */
+export const APPROVERS_CHANGE_NONCE_RE = /^nonce-[0-9a-f]{32}$/;
+/**
+ * A passkey's credential id or public key in an approvers.change: one
+ * base64url token, as the box's approvers file holds it (one word each). The
+ * box's gate is generated from this same pattern.
+ */
+export const PASSKEY_TOKEN_RE = /^[A-Za-z0-9_-]+$/;
+
+const passkeyToken = z.string().regex(PASSKEY_TOKEN_RE, "not base64url");
+
+/**
  * An `approvers.change` statement (`uses: "once"`): add a passkey, remove
- * one, or both. Its `grantId` is a fresh nonce, refused once seen.
+ * one, or both. Its `grantId` is a fresh nonce, refused once seen. Main
+ * accepts only what every box would apply too (the same patterns).
  */
 export const ApproversChangeStatementSchema = z.strictObject({
   v: z.literal(1),
   kind: z.literal("approvers.change"),
   uses: z.literal("once"),
-  grantId: z.string(),
+  grantId: z.string().regex(APPROVERS_CHANGE_NONCE_RE, "not nonce-<32 hex>"),
   issuedAt: time,
   expiresAt: time,
   origin: z.string(),
@@ -121,12 +136,12 @@ export const ApproversChangeStatementSchema = z.strictObject({
     .strictObject({
       add: z
         .strictObject({
-          credentialId: z.string(),
-          publicKey: z.string(),
+          credentialId: passkeyToken,
+          publicKey: passkeyToken,
           role: z.enum(["primary", "recovery"]),
         })
         .optional(),
-      remove: z.string().optional(),
+      remove: passkeyToken.optional(),
     })
     .refine((s) => s.add !== undefined || s.remove !== undefined, {
       message: "an approvers.change adds or removes a passkey",

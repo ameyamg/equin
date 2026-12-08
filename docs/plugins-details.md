@@ -2618,29 +2618,23 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/type-scale` ×2
                   - `ui/tokens/font-family --font-mono`
                   - `ui/tokens/shadow --shadow-lg`
-        - **`box-access`** — Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key).
+        - **`box-access`** — Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key), and an approver passkey added or removed on main is applied on every box (box-access.approvers-push: the box verifies the signed approvers.change itself).
           - Server:
-            - Contributes: `trigger` "box-access.window-close"
-            - Uses:
+            - Contributes:
+              - `trigger` "box-access.approvers-push"
+              - `trigger` "box-access.window-close"
+            - Uses: 21 symbols — full list in [`plugins/apps/plugins/deploy/plugins/box-access/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/box-access/REFERENCE.md)
+              - `auth/privileged-access` ×7
+              - `apps/deploy/servers` ×3
+              - `infra/secrets` ×2
+              - `tasks/tasks-core` ×2
               - `apps/deploy/deployments._deployDeployments`
               - `apps/deploy/health.serverHealth`
-              - `apps/deploy/servers._deployServers`
-              - `apps/deploy/servers.derivePublicKey`
-              - `apps/deploy/servers.generateEd25519Keypair`
-              - `auth/privileged-access.closeConversationGrants`
-              - `auth/privileged-access.grantClosed`
-              - `auth/privileged-access.notifyGrantRequested`
-              - `auth/privileged-access.readGrant`
-              - `auth/privileged-access.requestGrant`
               - `database.db`
               - `infra/events.Trigger`
               - `infra/jobs.defineJob`
               - `infra/mcp.Mcp`
-              - `infra/secrets.getSecret`
-              - `infra/secrets.setSecret`
               - `infra/ssh.sshRun`
-              - `tasks/tasks-core.getAttempt`
-              - `tasks/tasks-core.getConversation`
             - Exports (types): `BoxTier`
             - Exports (values):
               - `ensureInspectPublicKey`
@@ -2652,16 +2646,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mcpTool('request_box_window')`
               - `mcpTool('release_box_window')`
               - `defineJob('box-access.window-close')`
+              - `defineJob('box-access.approvers-push')`
           - Core:
-            - Uses: `infra/secrets.defineSecretNamespace`
+            - Uses:
+              - `auth/privileged-access.APPROVERS_CHANGE_NONCE_RE`
+              - `auth/privileged-access.APPROVERS_CHANGE_TTL_MS`
+              - `auth/privileged-access.APPROVERS_MAX`
+              - `auth/privileged-access.PASSKEY_TOKEN_RE`
+              - `infra/secrets.defineSecretNamespace`
             - Exports (types):
               - `BoxApprover`
+              - `ConsumedApproverChange`
               - `ReleasePostgres`
               - `WindowAuth`
             - Exports (values):
               - `BOX_ACCESS_LIB_DIR`
               - `BOX_APPROVERS_PATH`
               - `BOX_ID_PATH`
+              - `encodeApproversChange`
               - `encodeInspectRequest`
               - `encodeWindowClose`
               - `encodeWindowRequest`
@@ -18290,9 +18292,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications.useToast`
         - Exports (values): `GrantCard`
       - Server:
-        - Contributes: 24 contributions — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
+        - Contributes: 25 contributions — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
           - `resource.declare` ×16
-          - `fork-data-exclusion` ×5
+          - `fork-data-exclusion` ×6
           - `ids.kind` ×2
           - `trigger` "privileged-access.session-ended"
         - Uses:
@@ -18318,6 +18320,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `plugins/auth/plugins/privileged-access/server/internal/tables.ts`
         - Exports (types):
           - `ApprovePorts`
+          - `ApproversChangedPayload`
+          - `DeliverableApproverChange`
           - `GrantAsk`
           - `GrantClosedPayload`
           - `GrantRecord`
@@ -18328,6 +18332,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `announceAccountWindows`
           - `ApprovalRefused`
           - `approveGrant`
+          - `approversChanged`
           - `closeConversationGrants`
           - `closeGrant`
           - `denyGrant`
@@ -18336,6 +18341,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `grantClosed`
           - `grantSubject`
           - `listApprovers`
+          - `listDeliverableApproverChanges`
           - `notifyGrantRequested`
           - `readBoxWindow`
           - `readGrant`
@@ -18344,6 +18350,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `requireUserBrowser`
         - Register:
           - `defineTriggerEvent('privilegedAccess.grantClosed')`
+          - `defineTriggerEvent('privilegedAccess.approversChanged')`
           - `mcpTool('request_main_write')`
           - `mcpTool('release_main_write')`
           - `mcpTool('request_account_write')`
@@ -18352,6 +18359,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineJob('privileged-access.session-ended')`
           - `defineJob('retention.main_write_watch')`
           - `defineJob('retention.privileged_audit')`
+          - `defineJob('retention.privileged_approver_changes')`
         - Resources:
           - `privileged-access.account-windows` (push, notified, capped: ACCOUNT_WINDOWS_MAX)
           - `privileged-access.approvers` (keyed, window)
@@ -18445,7 +18453,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ApproveGrantBodySchema`
           - `ApproveGrantResponseSchema`
           - `APPROVER_ROLES`
+          - `approverChangeFields`
           - `approverFields`
+          - `APPROVERS_CHANGE_NONCE_RE`
+          - `APPROVERS_CHANGE_TTL_MS`
           - `APPROVERS_MAX`
           - `ApproversChangeStatementSchema`
           - `AUDIT_EVENTS`
@@ -18474,7 +18485,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `mainWriteWatch`
           - `mainWriteWatchEntityRef`
           - `mainWriteWatchFields`
+          - `PASSKEY_TOKEN_RE`
           - `PasskeyProofSchema`
+          - `privilegedApproverChangesEntityRef`
           - `privilegedApprovers`
           - `privilegedApproversEntityRef`
           - `privilegedAudit`

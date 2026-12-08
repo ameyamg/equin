@@ -24,6 +24,7 @@ export {
   ROOT_OP_KEY_NAMESPACE,
 } from "./internal/constants";
 export {
+  encodeApproversChange,
   encodeInspectRequest,
   encodeWindowClose,
   encodeWindowRequest,
@@ -34,7 +35,10 @@ export {
   windowAccessConvergeSh,
   windowSelfTestSh,
 } from "./internal/window-scripts";
-export type { BoxApprover } from "./internal/window-scripts";
+export type {
+  BoxApprover,
+  ConsumedApproverChange,
+} from "./internal/window-scripts";
 export {
   inspectAccessConvergeSh,
   inspectPolkitRule,
