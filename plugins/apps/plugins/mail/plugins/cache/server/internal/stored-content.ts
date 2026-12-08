@@ -15,12 +15,13 @@ import {
  * The stored content's schema version. A body stored by an older one lacks
  * what the contract added since (2: each message's `Sender` header and its
  * DKIM signing domains — the reader's "via <domain>"; 3: the list it came
- * through, `List-Post` — a reply's Reply to list), so it does not answer
+ * through, `List-Post` — a reply's Reply to list; 4: the emoji reaction a
+ * message is, its part no longer listed as a file), so it does not answer
  * an open: the thread is fetched again then (`storedContentCurrent`), as for a
  * reply landed since. Its missing fields load as none meanwhile (an
  * enricher may still read it: no enricher needs them).
  */
-export const CONTENT_SCHEMA = 3;
+export const CONTENT_SCHEMA = 4;
 
 const ParticipantSchema = z.object({
   name: z.string().nullable(),
@@ -59,6 +60,8 @@ export const StoredContentSchema = z.object({
       isDraft: z.boolean(),
       text: BodySchema,
       html: BodySchema,
+      /** Absent on content stored before reactions were read (4). */
+      reaction: z.object({ emoji: z.string() }).nullable().default(null),
       attachments: z.array(
         z.object({
           ref: z.object({

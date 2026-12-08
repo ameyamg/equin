@@ -38,6 +38,12 @@ export type SourceMessage = {
   mailboxes: readonly string[];
   text: Body;
   html: Body;
+  /** The `Message-ID` header (angle brackets included); null: none. */
+  rfc822MessageId: string | null;
+  /** The `In-Reply-To` header: the message a reaction reacts to. */
+  inReplyTo: string | null;
+  /** The emoji reaction this message is; null: an ordinary message. */
+  reaction: ContentMessage["reaction"];
   attachments: readonly SourcePart[];
 };
 
@@ -75,6 +81,9 @@ export function threadMessage(m: ContentMessage): SourceMessage {
     mailboxes: m.mailboxes,
     text: m.text,
     html: m.html,
+    rfc822MessageId: m.rfc822MessageId,
+    inReplyTo: m.inReplyTo,
+    reaction: m.reaction,
     attachments: m.attachments.map((a) => ({
       partId: a.ref.partId,
       filename: a.filename,
@@ -135,6 +144,10 @@ export async function readMessage(
     mailboxes: [],
     text: p.text,
     html: p.html,
+    // An attached message is read alone: nothing is folded onto it.
+    rfc822MessageId: null,
+    inReplyTo: null,
+    reaction: null,
     attachments: p.attachments.map((a, i) => ({
       partId: String(i),
       filename: a.filename,

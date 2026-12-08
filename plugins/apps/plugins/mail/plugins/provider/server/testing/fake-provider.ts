@@ -367,6 +367,7 @@ export function createFakeMailProvider(opts: FakeMailProviderOptions = {}) {
       isDraft: m.isDraft,
       text: m.text === null ? null : { content: m.text, unknownCharset: null },
       html: m.html === null ? null : { content: m.html, unknownCharset: null },
+      reaction: null,
       attachments: m.attachments.map((a, i) => ({
         ref: { messageId: m.id, partId: String(i + 1), handle: a.handle },
         filename: a.filename,

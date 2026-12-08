@@ -259,6 +259,7 @@ The cache and e2e tests run on it, never on Gmail.
     - `MessageId`
     - `MessageListHeaders`
     - `MessageListPage`
+    - `MessageReaction`
     - `OutgoingMessage`
     - `Participant`
     - `SavedDraft`
@@ -281,6 +282,7 @@ The cache and e2e tests run on it, never on Gmail.
     - `isDeclaredMailOp`
     - `isMe`
     - `isNoReplyAddress`
+    - `isReactionPart`
     - `listCursor`
     - `listPostAddress`
     - `MAIL_QUERY_COLUMNS`
@@ -296,7 +298,9 @@ The cache and e2e tests run on it, never on Gmail.
     - `nativeMailboxId`
     - `NO_LIST_HEADERS`
     - `orgDomain`
+    - `parseReactionPart`
     - `providerQuery`
+    - `REACTION_MIME_TYPE`
     - `repliesGoElsewhere`
     - `roleMailboxId`
     - `THREAD_PARTICIPANTS_MAX`

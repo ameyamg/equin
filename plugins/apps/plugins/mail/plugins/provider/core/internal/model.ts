@@ -6,6 +6,7 @@ import type {
   ThreadId,
   ThreadVersion,
 } from "./ids";
+import type { MessageReaction } from "./reaction";
 
 /** An address with its display name (null when the header gave none). */
 export type Participant = { name: string | null; address: string };
@@ -188,6 +189,13 @@ export type MessageContent = {
   isDraft: boolean;
   text: MessageBody | null;
   html: MessageBody | null;
+  /**
+   * The emoji reaction this message is (its reaction part,
+   * `REACTION_MIME_TYPE`, read — the part is then not among `attachments`);
+   * null for a message that is not one. It reacts to the message its
+   * `inReplyTo` names.
+   */
+  reaction: MessageReaction | null;
   attachments: AttachmentMeta[];
 };
 

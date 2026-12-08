@@ -43,6 +43,18 @@ export const ReaderInlineImageSchema = z.object({
 });
 export type ReaderInlineImage = z.infer<typeof ReaderInlineImageSchema>;
 
+/**
+ * One emoji reaction to a message: a reaction message of the thread (Gmail's
+ * email reactions), folded onto the message it replies to.
+ */
+export const ReaderReactionSchema = z.object({
+  emoji: z.string(),
+  from: ParticipantSchema.nullable(),
+  /** ISO instant the reaction was sent. */
+  date: z.string(),
+});
+export type ReaderReaction = z.infer<typeof ReaderReactionSchema>;
+
 /** One message as the reader draws it. */
 export const ReaderMessageSchema = z.object({
   id: z.string(),
@@ -87,6 +99,15 @@ export const ReaderMessageSchema = z.object({
   unknownCharset: z.string().nullable(),
   attachments: wholeList(ReaderAttachmentSchema, {
     reason: "one message's attachments, as the provider lists them",
+  }),
+  /**
+   * The emoji reactions to it, oldest first: each a reaction message of the
+   * thread, drawn here instead of as a message of its own. Empty for a
+   * message read alone (`mailMessage`).
+   */
+  reactions: wholeList(ReaderReactionSchema, {
+    reason:
+      "reaction messages of one thread, itself capped at READER_MESSAGES_MAX",
   }),
 });
 export type ReaderMessage = z.infer<typeof ReaderMessageSchema>;

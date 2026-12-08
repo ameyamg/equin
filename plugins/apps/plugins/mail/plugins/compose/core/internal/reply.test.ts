@@ -52,6 +52,7 @@ function message(over: Partial<MessageContent> = {}): MessageContent {
     isDraft: false,
     text: { content: "Hi,\n\nSigned copy attached.", unknownCharset: null },
     html: null,
+    reaction: null,
     attachments: [
       {
         ref: { messageId: messageId("m2"), partId: "1", handle: "h1" },

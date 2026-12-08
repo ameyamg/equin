@@ -16,6 +16,7 @@ import {
   mailThread,
   type ReaderInlineImage,
   type ReaderMessage,
+  type ReaderReaction,
   type ReaderThread,
 } from "../../core";
 import { messagePreview, remoteImageUrls, renderMailHtml } from "./render";
@@ -26,6 +27,7 @@ import {
   type SourceMessage,
   type SourcePart,
 } from "./message";
+import { foldReactions } from "./reactions";
 import { signMail } from "./sign";
 
 /** A message's inline parts (`cid:` images), one per Content-ID, in order — the `inlineImages` order. */
@@ -42,6 +44,7 @@ function inlineParts(m: SourceMessage): SourcePart[] {
 async function readerMessage(
   threadId: string,
   m: SourceMessage,
+  reactions: ReaderReaction[] = [],
 ): Promise<ReaderMessage> {
   const raw = m.html?.content ?? null;
   let html: string | null = null;
@@ -95,6 +98,7 @@ async function readerMessage(
       size: a.size,
       inline: a.inline,
     })),
+    reactions,
   };
 }
 
@@ -105,7 +109,9 @@ export async function readerThread(
   const { summary, content } = read;
   const threadId = content.id as string;
   const messages = await Promise.all(
-    content.messages.map((m) => readerMessage(threadId, threadMessage(m))),
+    foldReactions(content.messages.map(threadMessage)).map((f) =>
+      readerMessage(threadId, f.message, f.reactions),
+    ),
   );
   return {
     id: threadId,

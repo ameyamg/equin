@@ -11,8 +11,11 @@ import {
   type AttachmentMeta,
   type MessageBody,
   type MessageContent,
+  type MessageReaction,
   type ThreadContent,
+  isReactionPart,
   listPostAddress,
+  parseReactionPart,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import { threadOfGmail } from "./thread-id";
 import {
@@ -155,9 +158,18 @@ async function messageContent(
   const texts: MessageBody[] = [];
   const htmls: MessageBody[] = [];
   const attachments: AttachmentMeta[] = [];
+  let reaction: MessageReaction | null = null;
   for (const part of m.payload ? leaves(m.payload) : []) {
     const type = part.mimeType.toLowerCase();
     const contentType = header(part.headers, "Content-Type");
+    // An emoji reaction's part (the message is a reaction): read, not a
+    // file. One we cannot read stays a file, the message a plain one.
+    if (reaction === null && isReactionPart(type) && !isAttachment(part)) {
+      reaction = parseReactionPart(
+        decodeText(await partBytes(m, part, fetchPart), contentType).content,
+      );
+      if (reaction !== null) continue;
+    }
     // The body is every text/plain and text/html part not marked as an
     // attachment, in order; every other part is an attachment (a PDF, an
     // inline image, a forwarded message, a text/calendar invite).
@@ -231,6 +243,7 @@ async function messageContent(
     isDraft: m.labelIds?.includes("DRAFT") ?? false,
     text,
     html,
+    reaction,
     attachments,
   };
 }

@@ -601,6 +601,10 @@ export function Message({
               </Text>
             ) : null}
             <MessageFiles threadId={threadId} message={m} />
+            <MessageReactions
+              message={m}
+              me={me.kind === "known" ? me.address : null}
+            />
           </Stack>
         </Inset>
       </PinnedFold>
@@ -646,6 +650,53 @@ function MessageFiles({
           attachment={a}
         />
       ))}
+    </Cluster>
+  );
+}
+
+/**
+ * A message's emoji reactions (reaction messages of the thread, folded onto
+ * it by the server) as chips: one per emoji, in the order each was first
+ * sent, with how many sent it — who, on hover — and ringed when the account
+ * is among them. Nothing when it has none.
+ */
+function MessageReactions({
+  message: m,
+  me,
+}: {
+  message: ReaderMessage;
+  me: string | null;
+}): ReactNode {
+  if (m.reactions.length === 0) return null;
+  const byEmoji = new Map<string, ReaderMessage["reactions"]>();
+  for (const r of m.reactions) {
+    byEmoji.set(r.emoji, [...(byEmoji.get(r.emoji) ?? []), r]);
+  }
+  return (
+    <Cluster gap="xs" role="list" aria-label="Reactions">
+      {[...byEmoji].map(([emoji, rs]) => {
+        const names = rs.map((r) =>
+          r.from === null ? "Someone" : fullName(r.from),
+        );
+        const mine =
+          me !== null && rs.some((r) => r.from !== null && isMe(r.from, me));
+        return (
+          <Line
+            key={emoji}
+            role="listitem"
+            title={`${names.join(", ")} reacted ${emoji}`}
+            className={cn(
+              "gap-2xs rounded-full border px-sm py-2xs",
+              mine ? "border-ring" : "border-border",
+            )}
+          >
+            <Rigid aria-hidden>{emoji}</Rigid>
+            <Text variant="caption" className="tabular-nums">
+              {rs.length}
+            </Text>
+          </Line>
+        );
+      })}
     </Cluster>
   );
 }

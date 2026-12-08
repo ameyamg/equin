@@ -518,6 +518,64 @@ describe("Gmail provider: reads", () => {
     ]);
   });
 
+  test("an emoji reaction's part is read as the message's reaction, not a file", async () => {
+    const enc = (t: string) => encodeBase64Url(new TextEncoder().encode(t));
+    const part = (o: object) => ({ filename: "", body: { size: 0 }, ...o });
+    const reactionMessage = (id: string, json: string) =>
+      msg({
+        id,
+        thread: "00000000000000e2",
+        labels: ["INBOX"],
+        at: "1767312000000",
+        from: "a@x.test",
+        mime: "multipart/alternative",
+        extra: {
+          parts: [
+            part({
+              partId: "0",
+              mimeType: "text/plain",
+              body: { size: 5, data: enc("A reacted via Gmail") },
+            }),
+            part({
+              partId: "1",
+              mimeType: "text/vnd.google.email-reaction+json",
+              headers: [
+                {
+                  name: "Content-Type",
+                  value: 'text/vnd.google.email-reaction+json; charset="UTF-8"',
+                },
+              ],
+              body: { size: 30, data: enc(json) },
+            }),
+          ],
+        },
+      });
+    const full = {
+      id: "00000000000000e2",
+      historyId: "9",
+      messages: [
+        reactionMessage("m1", '{"version":1,"emoji":"❤️"}'),
+        // One we cannot read: a plain message, its part a file.
+        reactionMessage("m2", '{"version":2,"emoji":"❤️"}'),
+      ],
+    };
+    const g = gmail((r) =>
+      r.path === `${ME}/threads/00000000000000e2` ? json(200, full) : undefined,
+    );
+    const r = await g.provider.getThreadContent(
+      threadOfGmail("00000000000000e2"),
+    );
+    if (r.kind !== "found") throw new Error("gone");
+    const [read, unread] = r.content.messages;
+    expect(read!.reaction).toEqual({ emoji: "❤️" });
+    expect(read!.attachments).toEqual([]);
+    expect(read!.text?.content).toBe("A reacted via Gmail");
+    expect(unread!.reaction).toBeNull();
+    expect(unread!.attachments.map((a) => a.mimeType)).toEqual([
+      "text/vnd.google.email-reaction+json",
+    ]);
+  });
+
   test("a forwarded message Gmail gave only as its parts is read from the message's raw bytes", async () => {
     const enc = (t: string) => encodeBase64Url(new TextEncoder().encode(t));
     const inner = "From: b@x.test\r\nSubject: Inner\r\n\r\ninner body";

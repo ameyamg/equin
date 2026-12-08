@@ -9,11 +9,13 @@ export {
   ReaderAttachmentSchema,
   ReaderInlineImageSchema,
   ReaderMessageSchema,
+  ReaderReactionSchema,
   ReaderThreadSchema,
   type MailThreadRefusal,
   type ReaderAttachment,
   type ReaderInlineImage,
   type ReaderMessage,
+  type ReaderReaction,
   type ReaderThread,
 } from "./internal/thread";
 export {

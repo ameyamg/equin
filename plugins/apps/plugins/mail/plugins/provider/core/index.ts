@@ -50,6 +50,12 @@ export {
   type ThreadSummaryResult,
 } from "./internal/model";
 export {
+  isReactionPart,
+  parseReactionPart,
+  REACTION_MIME_TYPE,
+  type MessageReaction,
+} from "./internal/reaction";
+export {
   isDeclaredMailOp,
   MAIL_QUERY_COLUMNS,
   MAIL_QUERY_OPS,

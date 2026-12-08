@@ -8423,6 +8423,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MessageId`
               - `MessageListHeaders`
               - `MessageListPage`
+              - `MessageReaction`
               - `OutgoingMessage`
               - `Participant`
               - `SavedDraft`
@@ -8445,6 +8446,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isDeclaredMailOp`
               - `isMe`
               - `isNoReplyAddress`
+              - `isReactionPart`
               - `listCursor`
               - `listPostAddress`
               - `MAIL_QUERY_COLUMNS`
@@ -8460,7 +8462,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `nativeMailboxId`
               - `NO_LIST_HEADERS`
               - `orgDomain`
+              - `parseReactionPart`
               - `providerQuery`
+              - `REACTION_MIME_TYPE`
               - `repliesGoElsewhere`
               - `roleMailboxId`
               - `THREAD_PARTICIPANTS_MAX`
@@ -8659,8 +8663,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `verifyMail`
             - Resources:
               - `mail.inline-images` (push, notified, capped: MAIL_INLINE_IMAGES_MAX)
-              - `mail.message` (push, notified, whole: the DKIM signatures of one message: one or two, whole: the mailboxes one message is in: a handful of labels, whole: the inline images of one message's body, as its parts list them, whole: one message's attachments, as the provider lists them, whole: one message's own address header, as the sender wrote it)
-              - `mail.thread` (push, notified, whole: the mailboxes one thread is in: a handful of labels, capped: READER_MESSAGES_MAX, whole: the DKIM signatures of one message: one or two, whole: the mailboxes one message is in: a handful of labels, whole: the inline images of one message's body, as its parts list them, whole: one message's attachments, as the provider lists them, whole: one message's own address header, as the sender wrote it)
+              - `mail.message` (push, notified, whole: the DKIM signatures of one message: one or two, whole: the mailboxes one message is in: a handful of labels, whole: the inline images of one message's body, as its parts list them, whole: one message's attachments, as the provider lists them, whole: reaction messages of one thread, itself capped at READER_MESSAGES_MAX, whole: one message's own address header, as the sender wrote it)
+              - `mail.thread` (push, notified, whole: the mailboxes one thread is in: a handful of labels, capped: READER_MESSAGES_MAX, whole: the DKIM signatures of one message: one or two, whole: the mailboxes one message is in: a handful of labels, whole: the inline images of one message's body, as its parts list them, whole: one message's attachments, as the provider lists them, whole: reaction messages of one thread, itself capped at READER_MESSAGES_MAX, whole: one message's own address header, as the sender wrote it)
             - Routes:
               - `GET /api/mail/inline/:sig`
               - `GET /api/mail/attachment/:threadId/:messageId/:partId`
@@ -8680,6 +8684,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ReaderAttachment`
               - `ReaderInlineImage`
               - `ReaderMessage`
+              - `ReaderReaction`
               - `ReaderThread`
             - Exports (values):
               - `assertThreadMessageId`
@@ -8700,6 +8705,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ReaderAttachmentSchema`
               - `ReaderInlineImageSchema`
               - `ReaderMessageSchema`
+              - `ReaderReactionSchema`
               - `ReaderThreadSchema`
           - Cross-plugin:
             - Uses tokens:

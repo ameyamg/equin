@@ -33,7 +33,9 @@ import {
   mailboxRoleOf,
   listPostAddress,
   NO_LIST_HEADERS,
+  isReactionPart,
   MailRefusedError,
+  parseReactionPart,
   messageId as toMessageId,
   nativeMailboxId,
   roleMailboxId,
@@ -51,6 +53,7 @@ import {
   type MailQueryColumn,
   type MailWriteTarget,
   type MessageContent,
+  type MessageReaction,
   type OutgoingMessage,
   type ThreadId,
   type ThreadSummaryResult,
@@ -675,16 +678,55 @@ export function createLocalMail({ db }: { db: Db }) {
               ),
             )
             .orderBy(asc(att.messageId), asc(att.partId));
+          // The bytes of each emoji reaction's part (a few bytes of JSON):
+          // the reaction its message is.
+          const reactionParts = parts.filter((p) => isReactionPart(p.mimeType));
+          const reactionBytes =
+            reactionParts.length === 0
+              ? []
+              : await tx
+                  .select({
+                    messageId: att.messageId,
+                    partId: att.partId,
+                    bytes: att.bytes,
+                  })
+                  .from(att)
+                  .where(
+                    inArray(
+                      att.messageId,
+                      reactionParts.map((p) => p.messageId),
+                    ),
+                  );
           const [version] = await tx
             .select({ seq: max(changes.seq) })
             .from(changes)
             .where(eq(changes.threadId, id));
-          return { rows, parts, version };
+          return { rows, parts, reactionBytes, version };
         },
         { isolationLevel: "repeatable read", accessMode: "read only" },
       );
       if (read === null) return { kind: "gone" };
-      const { rows, parts, version } = read;
+      const { rows, parts, reactionBytes, version } = read;
+      // Each message's reaction, and the part it was read from (not a file).
+      const reactions = new Map<
+        string,
+        { partId: string; reaction: MessageReaction }
+      >();
+      for (const p of parts) {
+        if (!isReactionPart(p.mimeType) || reactions.has(p.messageId)) continue;
+        const bytes = reactionBytes.find(
+          (b) => b.messageId === p.messageId && b.partId === p.partId,
+        )?.bytes;
+        if (bytes === undefined) {
+          throw new Error(
+            `local mail: no bytes read for reaction part ${p.partId} of ${p.messageId}`,
+          );
+        }
+        const reaction = parseReactionPart(new TextDecoder().decode(bytes));
+        if (reaction !== null) {
+          reactions.set(p.messageId, { partId: p.partId, reaction });
+        }
+      }
       if (version?.seq === undefined || version.seq === null) {
         throw new Error(`local mail: thread ${id} has no change logged`);
       }
@@ -726,8 +768,13 @@ export function createLocalMail({ db }: { db: Db }) {
               r.html === null
                 ? null
                 : { content: r.html, unknownCharset: r.htmlUnknownCharset },
+            reaction: reactions.get(r.id)?.reaction ?? null,
             attachments: parts
-              .filter((p) => p.messageId === r.id)
+              .filter(
+                (p) =>
+                  p.messageId === r.id &&
+                  p.partId !== reactions.get(r.id)?.partId,
+              )
               .map((p) => ({
                 ref: {
                   messageId: toMessageId(r.id),

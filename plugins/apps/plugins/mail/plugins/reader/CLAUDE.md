@@ -149,6 +149,18 @@ message lists its files. The thread ends with the caller's `footer` (the
 thread pane passes compose's reply box), and the caller's `labels` sit at the
 top of the thread (the thread pane passes the thread's label chips).
 
+## Emoji reactions (`server/internal/reactions.ts`)
+
+A Gmail email reaction is a reply whose `multipart/alternative` carries a
+`text/vnd.google.email-reaction+json` part (`{"version":1,"emoji":"❤️"}`)
+beside a text fallback ("X reacted via Gmail"). The provider reads that part
+as the message's `reaction` (provider core's `parseReactionPart`), and
+`mail.thread` folds each reaction message onto the message its `In-Reply-To`
+names (`foldReactions`): listed there as `reactions`, drawn as one chip per
+emoji with its count (who, on hover; ringed when the account reacted), never
+as a message of its own. A reaction to a message not in the thread stays a
+message. Reading only: sending a reaction is not built.
+
 ## Who sent it (`web/internal/recipients.ts`)
 
 The open message's header: the sender's name, then "via <domain>" when
@@ -236,8 +248,8 @@ the painted body, prefetched vs cold.
     - `verifyMail`
   - Resources:
     - `mail.inline-images` (push, notified, capped: MAIL_INLINE_IMAGES_MAX)
-    - `mail.message` (push, notified, whole: the DKIM signatures of one message: one or two, whole: the mailboxes one message is in: a handful of labels, whole: the inline images of one message's body, as its parts list them, whole: one message's attachments, as the provider lists them, whole: one message's own address header, as the sender wrote it)
-    - `mail.thread` (push, notified, whole: the mailboxes one thread is in: a handful of labels, capped: READER_MESSAGES_MAX, whole: the DKIM signatures of one message: one or two, whole: the mailboxes one message is in: a handful of labels, whole: the inline images of one message's body, as its parts list them, whole: one message's attachments, as the provider lists them, whole: one message's own address header, as the sender wrote it)
+    - `mail.message` (push, notified, whole: the DKIM signatures of one message: one or two, whole: the mailboxes one message is in: a handful of labels, whole: the inline images of one message's body, as its parts list them, whole: one message's attachments, as the provider lists them, whole: reaction messages of one thread, itself capped at READER_MESSAGES_MAX, whole: one message's own address header, as the sender wrote it)
+    - `mail.thread` (push, notified, whole: the mailboxes one thread is in: a handful of labels, capped: READER_MESSAGES_MAX, whole: the DKIM signatures of one message: one or two, whole: the mailboxes one message is in: a handful of labels, whole: the inline images of one message's body, as its parts list them, whole: one message's attachments, as the provider lists them, whole: reaction messages of one thread, itself capped at READER_MESSAGES_MAX, whole: one message's own address header, as the sender wrote it)
   - Routes:
     - `GET /api/mail/inline/:sig`
     - `GET /api/mail/attachment/:threadId/:messageId/:partId`
@@ -257,6 +269,7 @@ the painted body, prefetched vs cold.
     - `ReaderAttachment`
     - `ReaderInlineImage`
     - `ReaderMessage`
+    - `ReaderReaction`
     - `ReaderThread`
   - Exports (values):
     - `assertThreadMessageId`
@@ -277,6 +290,7 @@ the painted body, prefetched vs cold.
     - `ReaderAttachmentSchema`
     - `ReaderInlineImageSchema`
     - `ReaderMessageSchema`
+    - `ReaderReactionSchema`
     - `ReaderThreadSchema`
 - Cross-plugin:
   - Uses tokens:
