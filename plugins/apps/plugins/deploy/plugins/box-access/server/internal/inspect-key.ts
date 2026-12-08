@@ -15,7 +15,7 @@ export type BoxTier = 1 | 2 | 3;
 
 const TIER_KEYS: Record<
   BoxTier,
-  { namespace: SecretNamespace; comment: (serverId: string) => string }
+  { namespace: SecretNamespace<null>; comment: (serverId: string) => string }
 > = {
   1: {
     namespace: INSPECT_KEY_NAMESPACE,

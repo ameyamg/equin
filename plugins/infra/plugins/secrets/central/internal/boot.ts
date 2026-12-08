@@ -1,6 +1,7 @@
 import { initStore } from "./store";
 import { getEncryptionKey } from "./key-store";
 import { migrateLegacyAuthTokens } from "./migrate-auth-tokens";
+import { agentRuns } from "./agent-runs-default";
 import { SecretsKeychainLockedError } from "@plugins/infra/plugins/secrets/core";
 
 let booted = false;
@@ -38,6 +39,19 @@ export async function onReady(): Promise<void> {
     console.error("[secrets] failed to initialize store:", err);
     resolveReady();
     return;
+  }
+
+  // Agent runs a previous central opened: their agents and sockets go before
+  // any handler is reachable (a run is never resumed across a restart — its
+  // opener's close then answers `gone`). A failure here is loud and does not
+  // block the store: the leftovers' keys expire on their own `-t`.
+  try {
+    const swept = await agentRuns.sweep();
+    if (swept > 0)
+      console.log(`[secrets] swept ${swept} leftover agent run(s)`);
+    // eslint-disable-next-line promise-safety/no-bare-catch
+  } catch (err) {
+    console.error("[secrets] sweeping leftover agent runs failed:", err);
   }
 
   try {

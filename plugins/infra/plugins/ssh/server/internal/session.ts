@@ -71,13 +71,19 @@ function connectTimeoutSec(budgetMs: number | null): number {
  * Using the config-keyword form for those two keeps this block program-neutral,
  * which is what leaves the callers with nothing to write but positionals.
  */
-function isolationOptions(opts: {
+export function isolationOptions(opts: {
   target: SshTarget;
+  /** The private key file, or (agent credential) the public key file. */
   keyPath: string;
   knownHostsPath: string;
   budgetMs: number | null;
 }): string[] {
   const { target, keyPath, knownHostsPath, budgetMs } = opts;
+  // The agent arm: ONLY the run's agent socket, never the machine's own; the
+  // identity file is the public half, so IdentitiesOnly offers exactly the one
+  // key the agent was opened for.
+  const agent =
+    target.agent === undefined ? "none" : agentSocket(target.agent.socketPath);
   return [
     // Never prompt for anything: no password, no passphrase, no
     // host-key confirmation. A prompt would block on a TTY read forever.
@@ -88,7 +94,10 @@ function isolationOptions(opts: {
     // authenticate the session, and a "test this key works" check would pass
     // green while proving nothing about the key we were handed.
     //   IdentitiesOnly  — offer ONLY the -i key, no other configured identity.
-    //   IdentityAgent   — ignore the host's ssh-agent entirely.
+    //   IdentityAgent   — ignore the host's ssh-agent entirely (`none`), or,
+    //                     for an agent credential, use that run's socket and
+    //                     nothing else (with IdentitiesOnly and a public -i,
+    //                     only the matching key in it).
     //   -F /dev/null    — ignore ~/.ssh/config AND the system-wide config, so
     //                     no ambient IdentityFile / ProxyJump / ControlMaster
     //                     (a live multiplexed session is the same leak as an
@@ -96,7 +105,7 @@ function isolationOptions(opts: {
     "-o",
     "IdentitiesOnly=yes",
     "-o",
-    "IdentityAgent=none",
+    `IdentityAgent=${agent}`,
     "-F",
     "/dev/null",
     "-o",
@@ -180,15 +189,23 @@ export async function materializeHermetic(
   opts: { budgetMs?: number } = {},
 ): Promise<HermeticHandle> {
   const dir = await mkdtemp(join(tmpdir(), "sg-ssh-"));
-  const keyPath = join(dir, "id");
+  // An agent credential's identity file is the PUBLIC half (`id.pub`): ssh
+  // reads it to pick the agent's key, and there is no private key to write.
+  const keyPath = join(dir, target.agent === undefined ? "id" : "id.pub");
   const knownHostsPath = join(dir, "known_hosts");
   try {
     await Promise.all([
       // OpenSSH refuses a private key readable by anyone else, and requires the
       // file to end in a newline.
-      writeFile(keyPath, ensureTrailingNewline(target.privateKey), {
-        mode: 0o600,
-      }),
+      writeFile(
+        keyPath,
+        ensureTrailingNewline(
+          target.agent === undefined
+            ? target.privateKey
+            : target.agent.publicKey,
+        ),
+        { mode: 0o600 },
+      ),
       // In `learn` mode this starts empty and ssh appends what it accepts.
       writeFile(
         knownHostsPath,
@@ -287,9 +304,15 @@ export async function runHermetic(opts: {
       };
     }
 
-    const kind = classify(exitCode, result.signalCode, result.stderr, result.timedOut, {
-      ownFailureExit,
-    });
+    const kind = classify(
+      exitCode,
+      result.signalCode,
+      result.stderr,
+      result.timedOut,
+      {
+        ownFailureExit,
+      },
+    );
     return {
       ok: false,
       kind,
@@ -309,13 +332,29 @@ export async function runHermetic(opts: {
  * new key (already pinned by a caller that passed `learn` anyway), which is a
  * legitimately-empty success rather than a failure.
  */
-async function readLearnedHostKey(knownHostsPath: string): Promise<string | null> {
+async function readLearnedHostKey(
+  knownHostsPath: string,
+): Promise<string | null> {
   const contents = await readFile(knownHostsPath, "utf8");
   for (const line of contents.split("\n")) {
     const trimmed = line.trim();
     if (trimmed !== "" && !trimmed.startsWith("#")) return trimmed;
   }
   return null;
+}
+
+/**
+ * An agent socket as an `IdentityAgent` value. ssh expands `~`, `%x` tokens and
+ * `${VAR}` there, and a space would end the value: a path holding any of them
+ * is refused rather than handed to ssh to misread.
+ */
+function agentSocket(socketPath: string): string {
+  if (!socketPath.startsWith("/") || /[%$~\s]/.test(socketPath)) {
+    throw new Error(
+      `[ssh] agent socket ${JSON.stringify(socketPath)} must be an absolute path without %, $, ~ or spaces (ssh expands them in IdentityAgent).`,
+    );
+  }
+  return socketPath;
 }
 
 function ensureTrailingNewline(text: string): string {

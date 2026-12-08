@@ -46,7 +46,9 @@ User: the machine watcher's CPU saturation backstop (debug/sentinel).
 
 - Description: Every process on the machine in one pass of syscalls, no spawn: readProcessTable() lists each process this account may read (pid, parent, uid, name, start time and CPU time in ns) through libproc on macOS; schedulingPriority(pid) the highest base priority of its threads (4 when darwinbg — the task's own priority misses darwinbg inherited across a spawn); processArgv0(pid) its argv[0]; processPath(pid) its executable's path; demoteToBackground(pid) puts another process of this account in darwinbg (setpriority PRIO_DARWIN_PROCESS) and reads the priority back. A `ps` spawn can block for many seconds on a machine whose cores are saturated; these calls do not spawn. Says so where it cannot tell (unsupported off macOS).
 - Cross-plugin:
-  - Imported by: `debug/sentinel`
+  - Imported by:
+    - `debug/sentinel`
+    - `infra/secrets`
 - Exemptions:
   - Exempts itself from: `boundaries/no-platform-api` — `core/internal/proc-table.ts` (debt)
 - Core:

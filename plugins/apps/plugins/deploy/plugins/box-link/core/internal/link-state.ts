@@ -26,15 +26,22 @@ export type LinkFailureClass = z.infer<typeof LinkFailureClassSchema>;
 
 /**
  * Why a link is `refused` — the user must act; nothing retries it:
- * the SSH failures a respawn cannot fix (`auth`, `host-key-mismatch`,
- * `forwarding-refused` — sshd's `AllowTcpForwarding no`), and the two set-up
- * steps a link needs before it can dial at all (`no-ssh-key`: the server has
- * no key; `unverified`: its host key was never pinned by a connection check).
+ * the SSH failures a respawn cannot fix (`auth` — the box refused the link
+ * key, `host-key-mismatch`, `forwarding-refused` — the link account's key
+ * line does not permit a site's port), and the two set-up steps a link needs
+ * before it can dial at all (`no-link-key`: this computer has no link key for
+ * the server yet; `unverified`: its host key was never pinned by a connection
+ * check). Deploying a site fixes `auth`, `forwarding-refused` and
+ * `no-link-key`: converge mints and installs the link key and permits every
+ * site's port. `no-ssh-key` is the legacy reason from when the link logged in
+ * with the deploy key: nothing writes it any more, it is kept so rows written
+ * before read back.
  */
 export const LinkRefusalSchema = z.enum([
   "auth",
   "host-key-mismatch",
   "forwarding-refused",
+  "no-link-key",
   "no-ssh-key",
   "unverified",
 ]);

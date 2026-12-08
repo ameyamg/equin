@@ -1,198 +1,241 @@
 import { describe, expect, it } from "bun:test";
 import { z } from "zod";
+import type { SshTarget } from "@plugins/infra/plugins/ssh/server";
 import type {
-  SshRunResult,
-  SshTarget,
-} from "@plugins/infra/plugins/ssh/server";
+  LinkRequest,
+  LinkRequestOutcome,
+} from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key/server";
 import {
-  hostQueryCurlArgv,
-  mapSshAnswer,
+  hostQueryRequest,
+  hostWriteRequest,
+  mapLinkOutcome,
   queryOverSsh,
-  hostWriteCurlArgv,
   writeOverSsh,
   type DeploymentTarget,
+  type QueryDeps,
   type ThisInstanceResponse,
 } from "./query-over-ssh";
 
 const TARGET: SshTarget = {
   host: "box.example",
   port: 22,
-  user: "root",
+  user: "equin-link",
   privateKey: "KEY",
   hostKey: { mode: "pinned", knownHostsLine: "box ssh-ed25519 AAAA" },
 };
 
 const PATH = "/api/host-only/things?q=abc_DEF-123&limit=5";
 
-/** The URL inside the remote shell's single quotes. */
-function unquoted(arg: string): string {
-  expect(arg.startsWith("'") && arg.endsWith("'")).toBe(true);
-  return arg.slice(1, -1);
-}
-
 const ThingsSchema = z.object({ things: z.array(z.string()) }).strict();
 
-type SshFailureResult = Extract<SshRunResult, { ok: false }>;
-
-/** What curl prints on the box: the body, then `-w`'s status line. */
-function ok(body: string, status = 200): SshRunResult {
-  return {
-    ok: true,
-    stdout: `${body}\n${status}`,
-    stderr: "",
-    learnedHostKey: null,
-  };
-}
-
-function fail(
-  kind: SshFailureResult["kind"],
-  exitCode: number | null,
-): SshRunResult {
-  return {
-    ok: false,
-    kind,
-    message: `${kind} happened`,
-    stderr: "raw stderr",
-    exitCode,
-  };
+function answered(body: string | null, status = 200): LinkRequestOutcome {
+  return { kind: "response", status, body };
 }
 
 const noInstance = async (): Promise<ThisInstanceResponse> => {
   throw new Error("this instance must not be asked");
 };
 
-describe("hostQueryCurlArgv", () => {
-  it("curls the install's gateway on loopback, the URL single-quoted", () => {
-    const argv = hostQueryCurlArgv(9100, PATH);
-    expect(argv.slice(0, 6)).toEqual([
-      "curl",
-      "-sS",
-      "-w",
-      "'\\n%{http_code}'",
-      "-m",
-      "10",
-    ]);
-    const url = new URL(unquoted(argv.at(-1)!));
-    expect(url.origin).toBe("http://127.0.0.1:9100");
-    expect(url.pathname).toBe("/api/host-only/things");
-    expect(url.searchParams.get("q")).toBe("abc_DEF-123");
-    // `&` reaches curl inside the quotes, not the remote shell.
-    expect(url.searchParams.get("limit")).toBe("5");
+const noLink: QueryDeps["requestOverLink"] = async () => {
+  throw new Error("the link must not be dialed");
+};
+
+const READY: DeploymentTarget = {
+  kind: "ready",
+  target: TARGET,
+  loopbackPort: 9123,
+};
+
+describe("hostQueryRequest", () => {
+  it("GETs the path as written, with a 10 s answer deadline", () => {
+    expect(hostQueryRequest(PATH)).toEqual({
+      pathAndQuery: PATH,
+      method: "GET",
+      answerMs: 10_000,
+    });
+  });
+
+  it("carries the answer cap", () => {
+    expect(hostQueryRequest(PATH, { maxAnswerBytes: 1024 })).toMatchObject({
+      maxAnswerBytes: 1024,
+    });
+  });
+
+  it("refuses a non-positive or fractional cap", () => {
+    expect(() => hostQueryRequest(PATH, { maxAnswerBytes: 0 })).toThrow();
+    expect(() => hostQueryRequest(PATH, { maxAnswerBytes: 1.5 })).toThrow();
   });
 
   it("refuses a route outside the host-only prefix", () => {
-    expect(() => hostQueryCurlArgv(9100, "/api/things")).toThrow(
+    expect(() => hostQueryRequest("/api/things")).toThrow(
       /outside \/api\/host-only\//,
     );
   });
 
-  it("refuses a path the remote shell would read", () => {
+  it("refuses a path a URL would re-spell", () => {
     for (const path of [
       "/api/host-only/x?q=a b",
-      "/api/host-only/x;rm -rf /",
-      "/api/host-only/x?q=$(id)",
       "/api/host-only/x?q='a'",
-      "/api/host-only/x?q=a\\'b",
-      "/api/host-only/x?q=`id`",
+      "/api/host-only/x?q=a\\b",
+      "/api/host-only/x#frag",
     ]) {
-      expect(() => hostQueryCurlArgv(9100, path)).toThrow(/remote shell/);
+      expect(() => hostQueryRequest(path)).toThrow(/re-spell/);
     }
   });
 });
 
-describe("mapSshAnswer", () => {
+describe("hostWriteRequest", () => {
+  it("POSTs the JSON body, with the write's deadline", () => {
+    expect(hostWriteRequest(PATH, '{"a":1}', { maxSeconds: 120 })).toEqual({
+      pathAndQuery: PATH,
+      method: "POST",
+      answerMs: 120_000,
+      jsonBody: '{"a":1}',
+    });
+    expect(hostWriteRequest(PATH, undefined)).not.toHaveProperty("jsonBody");
+  });
+
+  it("refuses a deadline outside 1..600 and the paths a read refuses", () => {
+    expect(() =>
+      hostWriteRequest(PATH, undefined, { maxSeconds: 0 }),
+    ).toThrow();
+    expect(() =>
+      hostWriteRequest(PATH, undefined, { maxSeconds: 601 }),
+    ).toThrow();
+    expect(() => hostWriteRequest("/api/things", undefined)).toThrow(
+      /outside \/api\/host-only\//,
+    );
+  });
+});
+
+describe("mapLinkOutcome", () => {
   it("parses an answer with the caller's schema", () => {
     expect(
-      mapSshAnswer(ok(JSON.stringify({ things: ["a"] })), PATH, ThingsSchema),
+      mapLinkOutcome(
+        answered(JSON.stringify({ things: ["a"] })),
+        PATH,
+        ThingsSchema,
+      ),
     ).toEqual({ kind: "answer", value: { things: ["a"] } });
   });
 
-  it("names non-JSON stdout as unreadable, never as an empty answer", () => {
-    const mapped = mapSshAnswer(
-      ok("<html>502 Bad Gateway</html>"),
-      PATH,
-      ThingsSchema,
-    );
-    expect(mapped.kind).toBe("unreadable-answer");
-    if (mapped.kind === "unreadable-answer") {
-      expect(mapped.detail).toContain("502 Bad Gateway");
-    }
-  });
-
-  it("names JSON the schema refuses as unreadable", () => {
+  it("names non-JSON and schema-refused answers unreadable, never empty", () => {
     expect(
-      mapSshAnswer(ok(JSON.stringify({ things: 3 })), PATH, ThingsSchema).kind,
+      mapLinkOutcome(answered("<html>502</html>"), PATH, ThingsSchema).kind,
+    ).toBe("unreadable-answer");
+    expect(
+      mapLinkOutcome(answered('{"things":3}'), PATH, ThingsSchema).kind,
     ).toBe("unreadable-answer");
   });
 
-  it("maps a 404 to route-missing: the site's release does not serve it", () => {
-    expect(mapSshAnswer(ok("Not found", 404), PATH, ThingsSchema)).toEqual({
+  it("maps a 404 to route-missing and any other error to curl's 22", () => {
+    expect(mapLinkOutcome(answered("no", 404), PATH, ThingsSchema)).toEqual({
       kind: "route-missing",
       path: PATH,
     });
-  });
-
-  it("maps any other HTTP error to request-failed with its status", () => {
-    expect(mapSshAnswer(ok("boom", 500), PATH, ThingsSchema)).toEqual({
+    expect(mapLinkOutcome(answered("boom", 500), PATH, ThingsSchema)).toEqual({
       kind: "request-failed",
       exitCode: 22,
       stderr: "HTTP 500: boom",
     });
   });
 
-  it("names an answer without a status line as unreadable", () => {
+  it("refuses an answer over the cap unread", () => {
     expect(
-      mapSshAnswer(
-        { ok: true, stdout: "", stderr: "", learnedHostKey: null },
-        PATH,
-        ThingsSchema,
-      ).kind,
+      mapLinkOutcome(answered(null), PATH, ThingsSchema, {
+        maxAnswerBytes: 10,
+      }).kind,
+    ).toBe("unreadable-answer");
+    const big = JSON.stringify({ things: ["€".repeat(400)] });
+    expect(
+      mapLinkOutcome(answered(big), PATH, ThingsSchema, {
+        maxAnswerBytes: 1_000,
+      }).kind,
     ).toBe("unreadable-answer");
   });
 
-  it("maps a failed remote command to request-failed with curl's exit code", () => {
+  it("maps no answer onto the curl code that names why", () => {
+    const cases = [
+      ["refused", 7],
+      ["timeout", 28],
+      ["closed", null],
+    ] as const;
+    for (const [reason, exitCode] of cases) {
+      expect(
+        mapLinkOutcome(
+          { kind: "no-answer", reason, message: "why" },
+          PATH,
+          ThingsSchema,
+        ),
+      ).toEqual({ kind: "request-failed", exitCode, stderr: "why" });
+    }
+  });
+
+  it("names a refused key or port as the link not installed: deploy once", () => {
     expect(
-      mapSshAnswer(fail("command-failed", 22), PATH, ThingsSchema),
+      mapLinkOutcome(
+        {
+          kind: "ssh-failed",
+          failure: "auth",
+          message: "m",
+          stderr: "Permission denied (publickey).",
+        },
+        PATH,
+        ThingsSchema,
+      ),
     ).toEqual({
-      kind: "request-failed",
-      exitCode: 22,
-      stderr: "raw stderr",
+      kind: "link-not-installed",
+      cause: "key-refused",
+      stderr: "Permission denied (publickey).",
+    });
+    expect(
+      mapLinkOutcome(
+        {
+          kind: "ssh-failed",
+          failure: "forwarding-refused",
+          message: "m",
+          stderr: "administratively prohibited",
+        },
+        PATH,
+        ThingsSchema,
+      ),
+    ).toEqual({
+      kind: "link-not-installed",
+      cause: "port-not-permitted",
+      stderr: "administratively prohibited",
     });
   });
 
-  it("maps every SSH-layer failure to ssh-failed with its kind", () => {
-    for (const kind of [
+  it("maps every other SSH failure to ssh-failed with its kind", () => {
+    for (const failure of [
       "dns",
       "unreachable",
       "timeout",
-      "auth",
       "host-key-mismatch",
+      "disconnected",
       "unknown",
     ] as const) {
-      expect(mapSshAnswer(fail(kind, 255), PATH, ThingsSchema)).toEqual({
-        kind: "ssh-failed",
-        failure: kind,
-        message: `${kind} happened`,
-        stderr: "raw stderr",
-      });
+      expect(
+        mapLinkOutcome(
+          { kind: "ssh-failed", failure, message: "m", stderr: "s" },
+          PATH,
+          ThingsSchema,
+        ),
+      ).toEqual({ kind: "ssh-failed", failure, message: "m", stderr: "s" });
     }
   });
 });
 
 describe("queryOverSsh", () => {
-  it("runs the curl against the resolved target and port", async () => {
-    const calls: { target: SshTarget; argv: string[] }[] = [];
+  it("sends the request over the link to the resolved target and port", async () => {
+    const calls: { target: SshTarget; port: number; request: LinkRequest }[] =
+      [];
     const result = await queryOverSsh(
       {
-        resolveDeployment: async () => ({
-          kind: "ready",
-          target: TARGET,
-          loopbackPort: 9123,
-          compositionId: "website",
-        }),
-        sshRun: async (target, argv) => {
-          calls.push({ target, argv });
-          return ok(JSON.stringify({ things: [] }));
+        resolveDeployment: async () => READY,
+        requestOverLink: async (target, port, request) => {
+          calls.push({ target, port, request });
+          return answered(JSON.stringify({ things: [] }));
         },
         fetchThisInstance: noInstance,
       },
@@ -201,83 +244,37 @@ describe("queryOverSsh", () => {
       ThingsSchema,
     );
     expect(result).toEqual({ kind: "answer", value: { things: [] } });
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.target).toBe(TARGET);
-    expect(unquoted(calls[0]!.argv.at(-1)!)).toBe(
-      `http://127.0.0.1:9123${PATH}`,
-    );
+    expect(calls).toEqual([
+      {
+        target: TARGET,
+        port: 9123,
+        request: { pathAndQuery: PATH, method: "GET", answerMs: 10_000 },
+      },
+    ]);
   });
 
-  it("never opens a session when the deployment does not resolve", async () => {
-    const unresolved: DeploymentTarget[] = [
-      { kind: "not-found" },
-      { kind: "no-ssh-key" },
-      { kind: "unverified" },
+  it("never dials when the deployment does not resolve", async () => {
+    const cases: Array<[DeploymentTarget, unknown]> = [
+      [{ kind: "not-found" }, { kind: "not-found" }],
+      [{ kind: "unverified" }, { kind: "unverified" }],
+      [
+        { kind: "no-link-key" },
+        { kind: "link-not-installed", cause: "no-key", stderr: "" },
+      ],
     ];
-    for (const resolved of unresolved) {
-      let ran = false;
+    for (const [resolved, expected] of cases) {
       const result = await queryOverSsh(
         {
           resolveDeployment: async () => resolved,
-          sshRun: async () => {
-            ran = true;
-            return ok("");
-          },
+          requestOverLink: noLink,
           fetchThisInstance: noInstance,
         },
         "dep-1",
         PATH,
         ThingsSchema,
       );
-      expect(result).toEqual(resolved as typeof result);
-      expect(ran).toBe(false);
+      expect(result).toEqual(expected as typeof result);
     }
-  });
-});
-
-describe("maxAnswerBytes", () => {
-  it("asks curl on the box to stop past the cap", () => {
-    const argv = hostQueryCurlArgv(9100, PATH, { maxAnswerBytes: 1024 });
-    const at = argv.indexOf("--max-filesize");
-    expect(at).toBeGreaterThan(0);
-    expect(argv[at + 1]).toBe("1024");
-    // The URL stays the last, quoted argument.
-    expect(unquoted(argv.at(-1)!)).toContain(PATH);
-  });
-
-  it("adds nothing when unset", () => {
-    expect(hostQueryCurlArgv(9100, PATH)).not.toContain("--max-filesize");
-  });
-
-  it("refuses a non-positive or fractional cap", () => {
-    expect(() =>
-      hostQueryCurlArgv(9100, PATH, { maxAnswerBytes: 0 }),
-    ).toThrow();
-    expect(() =>
-      hostQueryCurlArgv(9100, PATH, { maxAnswerBytes: 1.5 }),
-    ).toThrow();
-  });
-
-  it("refuses an oversized answer unread, even when it would parse", () => {
-    const big = JSON.stringify({ things: ["x".repeat(2_000)] });
-    const result = mapSshAnswer(ok(big), PATH, ThingsSchema, {
-      maxAnswerBytes: 1_000,
-    });
-    expect(result.kind).toBe("unreadable-answer");
-    // Within the cap it parses as before.
-    expect(
-      mapSshAnswer(ok(big), PATH, ThingsSchema, { maxAnswerBytes: 10_000 })
-        .kind,
-    ).toBe("answer");
-  });
-
-  it("counts bytes, not characters", () => {
-    // 400 three-byte characters: 400 chars, ~1,200 bytes.
-    const wide = JSON.stringify({ things: ["€".repeat(400)] });
-    expect(
-      mapSshAnswer(ok(wide), PATH, ThingsSchema, { maxAnswerBytes: 1_000 })
-        .kind,
-    ).toBe("unreadable-answer");
   });
 });
 
@@ -285,16 +282,12 @@ describe("queryOverSsh on a this-instance box", () => {
   async function ask(
     response: ThisInstanceResponse,
     path = PATH,
-  ): Promise<{ result: unknown; paths: string[]; ssh: number }> {
+  ): Promise<{ result: unknown; paths: string[] }> {
     const paths: string[] = [];
-    let ssh = 0;
     const result = await queryOverSsh(
       {
         resolveDeployment: async () => ({ kind: "this-instance" }),
-        sshRun: async () => {
-          ssh++;
-          return ok("");
-        },
+        requestOverLink: noLink,
         fetchThisInstance: async (p) => {
           paths.push(p);
           return response;
@@ -304,49 +297,33 @@ describe("queryOverSsh on a this-instance box", () => {
       path,
       ThingsSchema,
     );
-    return { result, paths, ssh };
+    return { result, paths };
   }
 
-  it("parses the gateway's answer without opening SSH", async () => {
-    const { result, paths, ssh } = await ask({
+  it("parses the gateway's answer without dialing", async () => {
+    const { result, paths } = await ask({
       kind: "response",
       status: 200,
       body: JSON.stringify({ things: ["a"] }),
     });
     expect(result).toEqual({ kind: "answer", value: { things: ["a"] } });
     expect(paths).toEqual([PATH]);
-    expect(ssh).toBe(0);
   });
 
-  it("maps a 404 to route-missing", async () => {
-    const { result } = await ask({
-      kind: "response",
-      status: 404,
-      body: "nope",
-    });
-    expect(result).toEqual({ kind: "route-missing", path: PATH });
-  });
-
-  it("maps any other HTTP error to curl's 22", async () => {
-    const { result } = await ask({
-      kind: "response",
-      status: 502,
-      body: "nope",
-    });
-    expect(result).toEqual({
+  it("maps a 404, another HTTP error and a connection failure", async () => {
+    expect(
+      (await ask({ kind: "response", status: 404, body: "nope" })).result,
+    ).toEqual({ kind: "route-missing", path: PATH });
+    expect(
+      (await ask({ kind: "response", status: 502, body: "nope" })).result,
+    ).toEqual({
       kind: "request-failed",
       exitCode: 22,
       stderr: "HTTP 502: nope",
     });
-  });
-
-  it("maps a connection failure to curl's 7", async () => {
-    const { result } = await ask({ kind: "unreachable", message: "refused" });
-    expect(result).toEqual({
-      kind: "request-failed",
-      exitCode: 7,
-      stderr: "refused",
-    });
+    expect(
+      (await ask({ kind: "unreachable", message: "refused" })).result,
+    ).toEqual({ kind: "request-failed", exitCode: 7, stderr: "refused" });
   });
 
   it("still refuses a path outside the host-only prefix", async () => {
@@ -360,71 +337,15 @@ describe("queryOverSsh on a this-instance box", () => {
   });
 });
 
-describe("hostWriteCurlArgv", () => {
-  it("POSTs JSON read from stdin to the install's gateway, the URL quoted last", () => {
-    const argv = hostWriteCurlArgv(9100, "/api/host-only/x/upsert", {
-      hasBody: true,
-    });
-    expect(argv).toEqual([
-      "curl",
-      "-sS",
-      "-w",
-      "'\\n%{http_code}'",
-      "-m",
-      "10",
-      "-X",
-      "POST",
-      "-H",
-      "'content-type: application/json'",
-      "--data-binary",
-      "@-",
-      "'http://127.0.0.1:9100/api/host-only/x/upsert'",
-    ]);
-  });
-
-  it("sends no body flags for a body-less POST, and takes a longer deadline", () => {
-    const argv = hostWriteCurlArgv(9100, PATH, {
-      hasBody: false,
-      maxSeconds: 120,
-    });
-    expect(argv).not.toContain("--data-binary");
-    expect(argv[argv.indexOf("-m") + 1]).toBe("120");
-  });
-
-  it("refuses a deadline outside 1..600 and the paths a read refuses", () => {
-    expect(() =>
-      hostWriteCurlArgv(9100, PATH, { hasBody: false, maxSeconds: 0 }),
-    ).toThrow();
-    expect(() =>
-      hostWriteCurlArgv(9100, PATH, { hasBody: false, maxSeconds: 601 }),
-    ).toThrow();
-    expect(() =>
-      hostWriteCurlArgv(9100, "/api/things", { hasBody: false }),
-    ).toThrow(/outside \/api\/host-only\//);
-    expect(() =>
-      hostWriteCurlArgv(9100, "/api/host-only/x?q=$(id)", { hasBody: false }),
-    ).toThrow(/remote shell/);
-  });
-});
-
 describe("writeOverSsh", () => {
-  it("hands the JSON body to the session's stdin, never to the argv", async () => {
-    const calls: { argv: string[]; stdin: string | undefined }[] = [];
-    const timeouts: (number | undefined)[] = [];
+  it("sends the JSON body as the request's body, with its deadline", async () => {
+    const requests: LinkRequest[] = [];
     const result = await writeOverSsh(
       {
-        resolveDeployment: async (_id, sshTimeoutMs) => {
-          timeouts.push(sshTimeoutMs);
-          return {
-            kind: "ready",
-            target: TARGET,
-            loopbackPort: 9123,
-            compositionId: "website",
-          };
-        },
-        sshRun: async (_target, argv, opts) => {
-          calls.push({ argv, stdin: opts?.stdin });
-          return ok(JSON.stringify({ things: ["done"] }));
+        resolveDeployment: async () => READY,
+        requestOverLink: async (_target, _port, request) => {
+          requests.push(request);
+          return answered(JSON.stringify({ things: ["done"] }));
         },
         fetchThisInstance: noInstance,
       },
@@ -435,13 +356,14 @@ describe("writeOverSsh", () => {
       { maxSeconds: 60 },
     );
     expect(result).toEqual({ kind: "answer", value: { things: ["done"] } });
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.stdin).toBe(
-      JSON.stringify({ secret: "it's $(not) a shell word" }),
-    );
-    expect(calls[0]!.argv.join(" ")).not.toContain("secret");
-    // The session's budget grows with curl's deadline.
-    expect(timeouts[0]).toBe(70_000);
+    expect(requests).toEqual([
+      {
+        pathAndQuery: "/api/host-only/things/put",
+        method: "POST",
+        answerMs: 60_000,
+        jsonBody: JSON.stringify({ secret: "it's $(not) a shell word" }),
+      },
+    ]);
   });
 
   it("POSTs through this instance's gateway for a stand-in box", async () => {
@@ -449,9 +371,7 @@ describe("writeOverSsh", () => {
     const result = await writeOverSsh(
       {
         resolveDeployment: async () => ({ kind: "this-instance" }),
-        sshRun: async () => {
-          throw new Error("no SSH for a stand-in");
-        },
+        requestOverLink: noLink,
         fetchThisInstance: async (path, request) => {
           requests.push({ path, request });
           return { kind: "response", status: 200, body: '{"things":[]}' };
@@ -471,13 +391,11 @@ describe("writeOverSsh", () => {
     ]);
   });
 
-  it("answers an unresolved deployment without a session", async () => {
+  it("answers an unresolved deployment without dialing", async () => {
     const result = await writeOverSsh(
       {
         resolveDeployment: async () => ({ kind: "unverified" }),
-        sshRun: async () => {
-          throw new Error("must not run");
-        },
+        requestOverLink: noLink,
         fetchThisInstance: noInstance,
       },
       "dep-1",

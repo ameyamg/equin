@@ -6,7 +6,6 @@ import { handleUpdate } from "./internal/handle-update";
 import { handleDelete } from "./internal/handle-delete";
 import { handleGenerateKeypair } from "./internal/handle-generate-keypair";
 import { handleImportKeypair } from "./internal/handle-import-keypair";
-import { backfillSshPublicKeys } from "./internal/backfill-ssh-public-keys";
 import {
   serversServed,
   serverSshKeyServed,
@@ -25,7 +24,8 @@ import { IdKinds } from "@plugins/ids/server";
 import { deployServerIdKind } from "../core";
 
 export { _deployServers } from "./internal/tables";
-export { getServerSshPrivateKey } from "./internal/ssh-secret";
+// The deploy key is never read: it is used through an agent run (sealed).
+export { withServerDeployAgent } from "./internal/ssh-secret";
 // A demo's fixture writer gives its server a real key the way Generate key does.
 export { generateServerSshKey } from "./internal/store-ssh-key";
 // box-access mints and reads back each server's inspect key with the same ssh-keygen calls.
@@ -48,7 +48,4 @@ export default {
     ...serverSshKeyServed.declare,
     ...serverSshPublicKeysServed.declare,
   ],
-  onReady: async () => {
-    await backfillSshPublicKeys();
-  },
 } satisfies ServerPluginDefinition;

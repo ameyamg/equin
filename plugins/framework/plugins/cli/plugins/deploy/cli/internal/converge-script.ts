@@ -51,6 +51,7 @@ import {
   type BoxApprover,
   type ReleasePostgres,
 } from "@plugins/apps/plugins/deploy/plugins/box-access/core";
+import { linkAccessConvergeSh } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key/core";
 import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
 
 /**
@@ -949,6 +950,12 @@ export function convergeScript(opts: {
     rootOpComment: string;
     approvers: readonly BoxApprover[];
   };
+  /**
+   * The link key (apps/deploy/box-link/link-key): its public line and every
+   * deployment's loopback port on this server — the only forwards its line
+   * permits. Installed by step 14; checked from the computer after the script.
+   */
+  link: { publicKey: string; loopbackPorts: readonly number[] };
 }): string {
   const {
     install,
@@ -960,6 +967,7 @@ export function convergeScript(opts: {
     secretKeys,
     inspectPublicKey,
     windows,
+    link,
   } = opts;
   const caddyfile = "/etc/caddy/Caddyfile";
   const keyring = "/usr/share/keyrings/caddy-stable-archive-keyring.gpg";
@@ -1248,6 +1256,7 @@ ${inspectAccessConvergeSh({ publicKey: inspectPublicKey, installRoot: INSTALL_RO
 ${inspectSelfTestSh({ postgres: RELEASE_POSTGRES })}
 ${windowAccessConvergeSh({ ...windows, installRoot: INSTALL_ROOT, postgres: RELEASE_POSTGRES })}
 ${windowSelfTestSh(windows)}
+${linkAccessConvergeSh(link)}
 echo "[done] converged $C"
 `;
 }

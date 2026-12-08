@@ -427,6 +427,10 @@
       "name": "@equin/plugin-apps-deploy-box-link-link",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key": {
+      "name": "@equin/plugin-apps-deploy-box-link-link-key",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/deploy/plugins/box-link/plugins/site-row": {
       "name": "@equin/plugin-apps-deploy-box-link-site-row",
       "version": "0.0.1",
@@ -9085,6 +9089,8 @@
     "@equin/plugin-apps-deploy-box-link-box": ["@equin/plugin-apps-deploy-box-link-box@workspace:plugins/apps/plugins/deploy/plugins/box-link/plugins/box"],
 
     "@equin/plugin-apps-deploy-box-link-link": ["@equin/plugin-apps-deploy-box-link-link@workspace:plugins/apps/plugins/deploy/plugins/box-link/plugins/link"],
+
+    "@equin/plugin-apps-deploy-box-link-link-key": ["@equin/plugin-apps-deploy-box-link-link-key@workspace:plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key"],
 
     "@equin/plugin-apps-deploy-box-link-site-row": ["@equin/plugin-apps-deploy-box-link-site-row@workspace:plugins/apps/plugins/deploy/plugins/box-link/plugins/site-row"],
 

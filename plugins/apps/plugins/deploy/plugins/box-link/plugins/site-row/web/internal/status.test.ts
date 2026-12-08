@@ -181,13 +181,13 @@ describe("siteFreshness / siteAlert / siteTitle", () => {
 });
 
 describe("siteAlert on a refused link", () => {
-  it("says why and what to do: re-run the install command, then Retry", () => {
+  it("says why and what to do: deploy the site once", () => {
     expect(
       siteAlert(site({ kind: "refused", reason: "forwarding-refused" }), fmt),
     ).toEqual({
       tone: "critical",
-      lead: "Can't connect: forwarding is disabled on the server",
-      rest: "run the install command from the server's SSH key section again (it now allows the link's loopback forward), then Retry now",
+      lead: "Can't connect: the server does not let the link reach this site yet",
+      rest: "deploy the site once (that permits its port for the link)",
     });
   });
 });

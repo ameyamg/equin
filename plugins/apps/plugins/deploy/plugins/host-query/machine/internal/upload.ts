@@ -6,7 +6,6 @@ import type {
 import type { DataDir } from "@plugins/infra/plugins/paths/core";
 import { deriveInstall } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import type { HostQueryFailure } from "../../core";
-import type { DeploymentTarget } from "../../server/internal/query-over-ssh";
 
 /** What copying one file into a box's data dir answered. */
 export type BoxUploadAnswer =
@@ -61,9 +60,29 @@ export function ensureBoxDirArgv(dir: string, runUser: string): string[] {
   return ["install", "-d", "-m", "750", "-o", runUser, "-g", runUser, dir];
 }
 
+/**
+ * Where an upload goes, resolved for the whole transfer. `ready`'s target
+ * carries the DEPLOY key (root on the box: the dir is made owned by the run
+ * user with `install -o`), as an agent run central holds for this transfer
+ * only — never the key's bytes.
+ */
+export type UploadTarget =
+  | { kind: "not-found" }
+  | { kind: "no-ssh-key" }
+  | { kind: "unverified" }
+  | { kind: "this-instance" }
+  | { kind: "ready"; target: SshTarget; compositionId: string };
+
 /** The effects an upload needs, injected so the sequence is testable without a box. */
 export interface UploadDeps {
-  resolveDeployment: (deploymentId: string) => Promise<DeploymentTarget>;
+  /**
+   * Resolve the deployment and run `onResolved` while its target is usable:
+   * the deploy key's agent run is open for exactly that call.
+   */
+  withDeployment: (
+    deploymentId: string,
+    onResolved: (resolved: UploadTarget) => Promise<BoxUploadAnswer>,
+  ) => Promise<BoxUploadAnswer>;
   sshRun: (target: SshTarget, argv: string[]) => Promise<SshRunResult>;
   sshUpload: (
     target: SshTarget,
@@ -93,7 +112,18 @@ export async function uploadOverSsh(
   localPath: string,
   name: string,
 ): Promise<BoxUploadAnswer> {
-  const resolved = await deps.resolveDeployment(deploymentId);
+  return deps.withDeployment(deploymentId, (resolved) =>
+    uploadTo(deps, resolved, dir, localPath, name),
+  );
+}
+
+async function uploadTo(
+  deps: UploadDeps,
+  resolved: UploadTarget,
+  dir: DataDir,
+  localPath: string,
+  name: string,
+): Promise<BoxUploadAnswer> {
   switch (resolved.kind) {
     case "not-found":
     case "no-ssh-key":

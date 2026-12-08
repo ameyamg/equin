@@ -30,6 +30,8 @@ export function refusalOf(
       return "The deployment is gone.";
     case "no-ssh-key":
       return "The site's server has no SSH key set up in Deploy.";
+    case "link-not-installed":
+      return "This computer's link to the site's server is not installed yet: deploy the site once (Deploy → the site → Deploy), then ask.";
     case "unverified":
       return "The site's server was never verified in Deploy.";
     case "ssh-failed":

@@ -2,9 +2,14 @@
 // `data-dirs/index.ts`, plus the file names inside them. One module so every
 // reader here names a file the same way and no second spelling can appear.
 import type { AppPath } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
-import { legacyAuthDir, secretsDir } from "../../data-dirs";
+import {
+  legacyAuthDir,
+  secretAgentAuditDir,
+  secretAgentRunsDir,
+  secretsDir,
+} from "../../data-dirs";
 
-export { legacyAuthDir, secretsDir };
+export { legacyAuthDir, secretAgentAuditDir, secretAgentRunsDir, secretsDir };
 
 /** The AES-256-GCM secrets blob. */
 export function storePath(): AppPath {

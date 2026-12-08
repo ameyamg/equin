@@ -37,26 +37,29 @@ function shippedLine(site: SiteHealth): string {
 
 /** Why a refused link cannot dial, in the words the user acts on. */
 export const REFUSAL_WORDS: Record<LinkRefusal, string> = {
-  auth: "the server refused this computer's SSH key",
+  auth: "the server refused this computer's link key",
   "host-key-mismatch": "the server's host key changed",
-  "forwarding-refused": "forwarding is disabled on the server",
-  "no-ssh-key": "the server has no SSH key set up",
+  "forwarding-refused": "the server does not let the link reach this site yet",
+  "no-link-key": "this computer has no link key for the server yet",
+  "no-ssh-key": "this computer has no SSH key for the server",
   unverified: "the server's connection was never verified",
 };
 
 /**
- * What the user does about a refused link — the alert's second half. Each
- * ends in Retry now: a refusal is never retried on its own. A server key
- * installed before the box link (`restrict,pty` without forwarding) is
- * `forwarding-refused`; the install command now allows the loopback forward.
+ * What the user does about a refused link — the alert's second half. The
+ * link logs in as the box's `equin-link` account with the link key, which
+ * converge installs (and permits every site's port in): so a refused key, a
+ * site whose port is not permitted yet and a missing key are all fixed by
+ * deploying the site once. A successful deploy run reopens the link itself.
  */
 const REFUSAL_FIX: Record<LinkRefusal, string> = {
-  auth: "install the key again from the server's SSH key section, then Retry now",
+  auth: "deploy the site once (that installs the link key on its server)",
   "host-key-mismatch":
     "verify the connection again from the server's SSH key section if the server was rebuilt, then Retry now",
   "forwarding-refused":
-    "run the install command from the server's SSH key section again (it now allows the link's loopback forward), then Retry now",
-  "no-ssh-key": "set up a key in the server's SSH key section, then Retry now",
+    "deploy the site once (that permits its port for the link)",
+  "no-link-key": "deploy the site once to install the link key",
+  "no-ssh-key": "deploy the site once to install the link key",
   unverified:
     "verify the connection in the server's SSH key section, then Retry now",
 };

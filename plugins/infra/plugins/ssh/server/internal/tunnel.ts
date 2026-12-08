@@ -63,6 +63,7 @@ const TUNNEL_OPTIONS: readonly string[] = [
 export function sshTunnelArgv(
   handle: HermeticHandle,
   forwards: readonly SshForward[],
+  opts: TunnelArgvOptions = {},
 ): string[] {
   if (forwards.length === 0) {
     throw new Error(
@@ -70,8 +71,24 @@ export function sshTunnelArgv(
     );
   }
   const specs = forwards.flatMap((f) => ["-L", forwardSpec(f)]);
+  const log = opts.logFile === undefined ? [] : ["-E", opts.logFile];
   // `--` then the host: with `-N` there is no command after it.
-  return handle.argv("ssh", [...TUNNEL_OPTIONS, ...specs], ["--", handle.host]);
+  return handle.argv(
+    "ssh",
+    [...TUNNEL_OPTIONS, ...log, ...specs],
+    ["--", handle.host],
+  );
+}
+
+/** How a tunnel reports. */
+export interface TunnelArgvOptions {
+  /**
+   * `-E <file>`: ssh appends its diagnostics (the lines the classifiers read)
+   * to this file instead of stderr. For a caller that ends the tunnel itself
+   * (a one-shot forward, stopped once its request is answered): a killed
+   * child's captured stderr is lost with it, the file is not.
+   */
+  logFile?: string;
 }
 
 function forwardSpec({ localSocket, remotePort }: SshForward): string {

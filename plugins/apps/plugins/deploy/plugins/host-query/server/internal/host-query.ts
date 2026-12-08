@@ -3,17 +3,19 @@ import type { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { createSemaphore } from "@plugins/packages/plugins/semaphore/core";
-import { sshRun } from "@plugins/infra/plugins/ssh/server";
 import { _deployDeployments } from "@plugins/apps/plugins/deploy/plugins/deployments/server";
 import { deploymentIdKind } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers/core";
-import { resolveServerSshTarget } from "@plugins/apps/plugins/deploy/plugins/health/server";
+import {
+  requestOverLink,
+  resolveLinkTarget,
+} from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key/server";
 import { namespaceUrl } from "@plugins/infra/plugins/namespace/core";
 import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
 import { deployHostStandIns } from "./tables";
 import {
   CURL_MAX_SECONDS,
-  SSH_TIMEOUT_MS,
+  LINK_CONNECT_MS,
   queryOverSsh,
   type DeploymentTarget,
   type HostQueryAnswer,
@@ -41,12 +43,12 @@ export function withBoxSshSession<T>(session: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Where a deployment's box is and how to reach it — read by the queries here
- * and by `machine/`'s file transfer, so the two cannot resolve it apart.
+ * Where a deployment's box is and how this computer reaches its gateway: the
+ * box's link account (`equin-link`) with the link key, never the deploy key
+ * (root) — a host-only route needs nothing but the loopback port.
  */
 export async function resolveDeployment(
   deploymentId: string,
-  sshTimeoutMs: number = SSH_TIMEOUT_MS,
 ): Promise<DeploymentTarget> {
   const [deployment] = await db
     .select()
@@ -65,27 +67,25 @@ export async function resolveDeployment(
     );
   if (standIn) return { kind: "this-instance" };
 
-  // A reader, not the connection check: it never learns a host key it would
-  // not persist, so an unverified server is refused rather than trusted.
-  const ssh = await resolveServerSshTarget(
-    deployment.serverId,
-    "require-pinned",
-    { timeoutMs: sshTimeoutMs },
-  );
-  switch (ssh.kind) {
+  // Never learns a host key: an unverified server is refused, not trusted.
+  // No link key yet means the server was not deployed since the link key
+  // existed: never a fallback to the deploy key.
+  const link = await resolveLinkTarget(deployment.serverId, {
+    timeoutMs: LINK_CONNECT_MS,
+  });
+  switch (link.kind) {
     case "not-found":
       // FK cascade deletes the deployment with its server, so this is a race.
       return { kind: "not-found" };
-    case "no-key":
-      return { kind: "no-ssh-key" };
-    case "unpinned":
+    case "no-link-key":
+      return { kind: "no-link-key" };
+    case "unverified":
       return { kind: "unverified" };
     case "ready":
       return {
         kind: "ready",
-        target: ssh.target,
+        target: link.target,
         loopbackPort: deployment.loopbackPort,
-        compositionId: deployment.compositionId,
       };
   }
 }
@@ -160,21 +160,23 @@ export async function standInServerIds(): Promise<ReadonlySet<string>> {
 
 /**
  * Ask a deployment's box one host-only route and parse its answer with
- * `schema`. Resolves the deployment's server and pinned SSH target (an
- * unverified server is refused, never trusted), then curls
- * `http://127.0.0.1:<loopbackPort><path>` on the box — through the install's
- * gateway, the one hop `hostOnly` accepts. At most two sessions run at once.
+ * `schema`. Resolves the deployment's server and its link target (the
+ * `equin-link` account, the link key, the pinned host key — an unverified
+ * server is refused, never trusted), then GETs
+ * `http://127.0.0.1:<loopbackPort><path>` over a one-shot forward — through
+ * the install's gateway, the one hop `hostOnly` accepts. At most two sessions
+ * run at once.
  *
- * `path` must be under `/api/host-only/` and need no shell quoting (throws
- * otherwise). The answer is discriminated, never an empty value: the parsed
- * answer, a {@link HostQueryFailure}, or `not-found` for a deployment that no
- * longer exists.
+ * `path` must be under `/api/host-only/` and hold only what a URL carries
+ * verbatim (throws otherwise). The answer is discriminated, never an empty
+ * value: the parsed answer, a {@link HostQueryFailure}, or `not-found` for a
+ * deployment that no longer exists.
  *
- * `opts.maxAnswerBytes` bounds the answer: curl stops past it on the box and
- * a longer answer is refused unread (`unreadable-answer`).
+ * `opts.maxAnswerBytes` bounds the answer: reading stops past it and the
+ * answer is refused unread (`unreadable-answer`).
  *
- * Reads Postgres (deployment row, server, pinned host key, key secret) on
- * every call: the private key and host key may only be read here, at SSH time.
+ * Reads Postgres (deployment row, server, pinned host key) and the link key
+ * on every call: the key may only be read here, when it is used.
  * A server marked with {@link markServerBoxIsThisInstance} is asked through
  * this instance's own gateway instead of over SSH.
  * A live value serving this is therefore a `snapshot` external — the remote
@@ -188,7 +190,7 @@ export function hostOnlyQueryOverSsh<T>(
 ): Promise<HostQueryAnswer<T>> {
   return sshSessions.run(() =>
     queryOverSsh(
-      { resolveDeployment, sshRun, fetchThisInstance },
+      { resolveDeployment, requestOverLink, fetchThisInstance },
       deploymentId,
       path,
       schema,
@@ -199,15 +201,15 @@ export function hostOnlyQueryOverSsh<T>(
 
 /**
  * POST one host-only route of a deployment's box — the write sibling of
- * {@link hostOnlyQueryOverSsh}: `curl -X POST` through the install's gateway
- * on its loopback port, `body` (when not `undefined`) as JSON on the SSH
- * session's stdin (`--data-binary @-`, never in an argv), the answer parsed
- * with `schema`. Same target resolution (`require-pinned`), same failure
- * union, same session semaphore, same stand-in arm (a POST to this instance's
- * own gateway). A route's own refusals are arms of its 200 answer.
+ * {@link hostOnlyQueryOverSsh}: a POST over the link to the install's gateway
+ * on its loopback port, `body` (when not `undefined`) as its JSON body (never
+ * in an argv or a process list), the answer parsed with `schema`. Same target
+ * resolution, same failure union, same session semaphore, same stand-in arm
+ * (a POST to this instance's own gateway). A route's own refusals are arms of
+ * its 200 answer.
  *
- * `opts.maxSeconds` (default 10, at most 600) is curl's deadline for a route
- * whose work grows with a file; the SSH budget follows it.
+ * `opts.maxSeconds` (default 10, at most 600) is the answer's deadline for a
+ * route whose work grows with a file.
  */
 export function hostOnlyWriteOverSsh<T>(
   deploymentId: string,
@@ -218,7 +220,7 @@ export function hostOnlyWriteOverSsh<T>(
 ): Promise<HostQueryAnswer<T>> {
   return sshSessions.run(() =>
     writeOverSsh(
-      { resolveDeployment, sshRun, fetchThisInstance },
+      { resolveDeployment, requestOverLink, fetchThisInstance },
       deploymentId,
       path,
       body,

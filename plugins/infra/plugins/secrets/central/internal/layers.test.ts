@@ -8,7 +8,9 @@ import {
   listKeys,
   WorktreeRefusedError,
   metadataOf,
+  readSealedValue,
   readValue,
+  SealedReadRefusedError,
   upgradeBlob,
   type Access,
 } from "./layers";
@@ -406,5 +408,84 @@ describe("a readable claim for a known main-only namespace", () => {
       expect(resolveWorktreeAccess(ns, MAIN_ONLY)).toEqual(MAIN_ONLY);
     }
     expect(resolveWorktreeAccess("brand-new-ns", READABLE)).toEqual(READABLE);
+  });
+});
+
+describe("a sealed namespace (deploy-ssh)", () => {
+  const SEALED = "deploy-ssh";
+  const sealedAs = (
+    caller: string | null,
+    worktrees: Access["worktrees"] = MAIN_ONLY,
+  ) => as("instance", caller, worktrees);
+
+  test("its value is never read — main, a worktree, an anonymous caller, whatever they declare", () => {
+    const blob = emptyBlob();
+    applyWrite(blob, sealedAs(MAIN_WORKTREE_NAME), SEALED, "srv", "KEY", 1);
+    applyWrite(blob, sealedAs("att-1-abc"), SEALED, "own", "WT-KEY", 2);
+    for (const access of [
+      sealedAs(MAIN_WORKTREE_NAME),
+      sealedAs("att-1-abc"),
+      sealedAs(null),
+      // A checkout re-declaring it readable, or a build that sends nothing.
+      sealedAs("att-1-abc", READABLE),
+      sealedAs(MAIN_WORKTREE_NAME, { kind: "undeclared" }),
+    ]) {
+      expect(() => readValue(blob, access, SEALED, "srv")).toThrow(
+        SealedReadRefusedError,
+      );
+      expect(() => readValue(blob, access, SEALED, "own")).toThrow(
+        SealedReadRefusedError,
+      );
+    }
+  });
+
+  test("writes, has, meta and list keep working", () => {
+    const blob = emptyBlob();
+    applyWrite(blob, sealedAs(MAIN_WORKTREE_NAME), SEALED, "srv", "KEY", 1);
+    expect(metadataOf(blob, sealedAs("att-1-abc"), SEALED, "srv").set).toBe(
+      true,
+    );
+    expect(listKeys(blob, sealedAs(MAIN_WORKTREE_NAME), SEALED)).toEqual([
+      "srv",
+    ]);
+    expect(
+      applyWrite(blob, sealedAs(MAIN_WORKTREE_NAME), SEALED, "srv", null, 2),
+    ).toBe(true);
+    expect(
+      metadataOf(blob, sealedAs(MAIN_WORKTREE_NAME), SEALED, "srv").set,
+    ).toBe(false);
+  });
+
+  test("an agent run's read: main gets main's, a worktree only its own overlay's", () => {
+    const blob = emptyBlob();
+    applyWrite(blob, sealedAs(MAIN_WORKTREE_NAME), SEALED, "srv", "KEY", 1);
+    applyWrite(blob, sealedAs("att-1-abc"), SEALED, "own", "WT-KEY", 2);
+    expect(
+      readSealedValue(blob, sealedAs(MAIN_WORKTREE_NAME), SEALED, "srv"),
+    ).toBe("KEY");
+    expect(readSealedValue(blob, sealedAs("att-1-abc"), SEALED, "own")).toBe(
+      "WT-KEY",
+    );
+    expect(
+      readSealedValue(blob, sealedAs(MAIN_WORKTREE_NAME), SEALED, "nope"),
+    ).toBeUndefined();
+    // Main's key, to anyone else — even one claiming the namespace readable.
+    for (const access of [
+      sealedAs("att-1-abc"),
+      sealedAs("att-1-abc", READABLE),
+      sealedAs("promo-film"),
+      sealedAs(null),
+      sealedAs(null, { kind: "undeclared" }),
+    ]) {
+      expect(() => readSealedValue(blob, access, SEALED, "srv")).toThrow(
+        WorktreeRefusedError,
+      );
+    }
+  });
+
+  test("an agent run's read of an unsealed namespace is a bug, thrown", () => {
+    expect(() => readSealedValue(emptyBlob(), main, NS, "K")).toThrow(
+      /not sealed/,
+    );
   });
 });

@@ -51,4 +51,42 @@ export const legacyAuthDir = defineDataDir({
   },
 });
 
-export default [secretsDir, legacyAuthDir];
+/**
+ * One 0700 dir per open agent run (`<runId>/a.sock`, the ssh-agent's socket,
+ * and the `ssh-add` stderr file): where central serves a sealed SSH key for one
+ * run instead of its bytes (`central/internal/agent-runs.ts`). The key itself
+ * is never written here — it reaches the agent over `ssh-add`'s stdin.
+ */
+export const secretAgentRunsDir = defineDataDir({
+  kind: "services",
+  name: "secret-agents",
+  owner: "infra/secrets",
+  description:
+    "Live ssh-agent sockets central serves sealed SSH keys through, one 0700 dir per open agent run; swept at central's boot",
+  // Live sockets of running agents; central's boot sweep removes every run dir
+  // (their agents are killed), so nothing here outlives the central that made it.
+  reclaim: { kind: "restart" },
+});
+
+/**
+ * The audit of agent runs: one JSONL line per open and per end (who — the
+ * caller's namespace claim —, why, which key, when, how it ended). Never a
+ * value or a digest.
+ */
+export const secretAgentAuditDir = defineDataDir({
+  kind: "logs",
+  name: "secret-agents",
+  owner: "infra/secrets",
+  description:
+    "Audit of the ssh-agent runs central opened for sealed SSH keys (who, why, which key, open and end)",
+  // Observability: losing it costs the record of past runs, never a running one.
+  reclaim: { kind: "safe" },
+  logs: [{ pattern: "agent-runs.jsonl", bound: { kind: "file-sink" } }],
+});
+
+export default [
+  secretsDir,
+  legacyAuthDir,
+  secretAgentRunsDir,
+  secretAgentAuditDir,
+];

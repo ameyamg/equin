@@ -4,6 +4,24 @@ Hermetic OpenSSH client: every invocation dials with EXACTLY the key, host
 and pin it is handed (`isolationOptions` in `server/internal/session.ts`,
 written once). Read that file's header before touching the option block.
 
+## Two credentials, one identity each
+
+`SshTarget` is an `SshEndpoint` (host, port, user, host-key policy, budget)
+plus an `SshCredential`:
+
+- `{ privateKey }` — a key the caller holds (the inspect key, the link key):
+  written 0600 as the scratch dir's `id`, `IdentityAgent=none`.
+- `{ agent: { socketPath, publicKey } }` — a key the caller never holds: an
+  ssh-agent run central serves for a sealed key (`withSecretAgent`,
+  infra/secrets; the deploy key through servers' `withServerDeployAgent`).
+  The public line is written as the scratch dir's `id.pub` and passed as `-i`,
+  and `IdentityAgent=<socketPath>`: with `IdentitiesOnly=yes` ssh signs with
+  exactly that key from exactly that agent — never the machine's own. A
+  socket path ssh would expand (`~`, `%`, `$`, a space) or a relative one is
+  refused.
+
+Every other flag of the block is the same for both (`isolationOptions`).
+
 ## One-shot vs long-lived
 
 | The work | Use |
@@ -18,7 +36,10 @@ written once). Read that file's header before touching the option block.
   OpenSSH keeps the first value of an option, so it cannot override one.
   Without `budgetMs` (no deadline bounds a long-lived ssh), `ConnectTimeout`
   is the 15 s cap. `runHermetic` is this plus `spawnCaptured`.
-- **`sshTunnelArgv(handle, [{ localSocket, remotePort }])`** — `-N`,
+- **`sshTunnelArgv(handle, [{ localSocket, remotePort }], { logFile? })`** —
+  `logFile` adds `-E <file>`: ssh's diagnostics go there, for a caller that
+  stops the tunnel itself (a stopped child's captured stderr is lost —
+  `deploy/box-link/link-key`'s one-shot forward). `-N`,
   `ExitOnForwardFailure=yes`, `ServerAliveInterval=15` /
   `ServerAliveCountMax=3` (a dead peer ends ssh in ~45 s),
   `StreamLocalBindUnlink=yes` (a respawn re-binds over a stale socket), one
@@ -46,13 +67,14 @@ written once). Read that file's header before touching the option block.
 
 ## Plugin reference
 
-- Description: Hermetic SSH client primitive: sshRun (one remote command) and sshUpload (one file, over scp) open a session to (host, port, user) with EXACTLY the private key they are given — IdentitiesOnly + IdentityAgent=none + -F /dev/null keep the machine's own agent, config and multiplexed sessions out, so a connection test proves the key it was handed works — and return a discriminated result whose failures are classified from OpenSSH stderr (dns / unreachable / timeout / auth / host-key-mismatch / command-failed / unknown). Both are built from one shared hermetic invocation, so the isolation flags cannot drift between them. Host-key policy is pinned-or-learn with no 'off'; the key is materialized 0600 into a mkdtemp dir removed in finally. A long-lived ssh is built from the same block: materializeHermetic returns a caller-owned handle (the scratch dir with key and pinned known_hosts, its argv builder, dispose), sshTunnelArgv turns it into a forward-only ssh (-N, local Unix socket → remote loopback TCP port, ExitOnForwardFailure, 15 s keep-alives, StreamLocalBindUnlink; socket paths under macOS's 104-byte sun_path, asserted), and classifyTunnelStderr / classifyTunnelStderrLine read its stderr into its own vocabulary (adds forwarding-refused and disconnected; tunnelFailureRetryable in core says which a respawn can fix). An upload lands on a staging sibling and is renamed over its destination, so it can neither fail because the destination is being executed nor leave a truncated file where a working one was.
+- Description: Hermetic SSH client primitive: sshRun (one remote command) and sshUpload (one file, over scp) open a session to (host, port, user) with EXACTLY the identity they are given — a private key, or an agent socket plus the public half of the one key to use from it (a sealed key served by central's agent run) — IdentitiesOnly + IdentityAgent=none (or that run's socket alone) + -F /dev/null keep the machine's own agent, config and multiplexed sessions out, so a connection test proves the key it was handed works — and return a discriminated result whose failures are classified from OpenSSH stderr (dns / unreachable / timeout / auth / host-key-mismatch / command-failed / unknown). Both are built from one shared hermetic invocation, so the isolation flags cannot drift between them. Host-key policy is pinned-or-learn with no 'off'; the key is materialized 0600 into a mkdtemp dir removed in finally. A long-lived ssh is built from the same block: materializeHermetic returns a caller-owned handle (the scratch dir with key and pinned known_hosts, its argv builder, dispose), sshTunnelArgv turns it into a forward-only ssh (-N, local Unix socket → remote loopback TCP port, ExitOnForwardFailure, 15 s keep-alives, StreamLocalBindUnlink; socket paths under macOS's 104-byte sun_path, asserted), and classifyTunnelStderr / classifyTunnelStderrLine read its stderr into its own vocabulary (adds forwarding-refused and disconnected; tunnelFailureRetryable in core says which a respawn can fix). An upload lands on a staging sibling and is renamed over its destination, so it can neither fail because the destination is being executed nor leave a truncated file where a working one was.
 - Cross-plugin:
   - Imported by:
     - `apps/deploy/box-access`
     - `apps/deploy/box-access/audit`
     - `apps/deploy/box-link`
     - `apps/deploy/box-link/link`
+    - `apps/deploy/box-link/link-key`
     - `apps/deploy/health`
     - `apps/deploy/host-query`
     - `apps/deploy/ssh-setup`
@@ -63,11 +85,14 @@ written once). Read that file's header before touching the option block.
 - Server:
   - Exports (types):
     - `HermeticHandle`
+    - `SshCredential`
+    - `SshEndpoint`
     - `SshFailure`
     - `SshForward`
     - `SshRunResult`
     - `SshTarget`
     - `SshUploadResult`
+    - `TunnelArgvOptions`
   - Exports (values):
     - `classifyTunnelStderr`
     - `classifyTunnelStderrLine`

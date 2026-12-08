@@ -74,6 +74,11 @@ const script = (hostnames: string[], edge: DeploymentEdge = "direct") =>
       rootOpComment: "equin-root-op-srv-test",
       approvers: [],
     },
+    link: {
+      publicKey:
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-link-srv-test",
+      loopbackPorts: [9100],
+    },
   });
 
 /** Run one bash snippet, returning its status and streams. */

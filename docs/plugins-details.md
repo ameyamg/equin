@@ -2939,6 +2939,49 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `apps/deploy/box-link/site-row`
                   - `apps/deploy/site-mirror/pull`
+            - **`link-key`** — Each server's link key (an instance-scoped, main-only secret — a forward reaches the gateway's loopback port, where an unforwarded request is the owner): readLinkKey(serverId) answers set or missing; ensureLinkKey(serverId) mints the pair on first use — converge's call, the only writer. resolveLinkTarget(serverId) builds the SSH target of the box's equin-link account (address, pinned host key, link key) or says why it cannot (no-link-key: deploy once; unverified; not-found), for the box link's tunnels and host-query alike. requestOverLink(target, port, request) sends one HTTP request to the box gateway's loopback port through the LinkTransport host service (the machine half provides it) and answers the response, no answer (refused / timeout / closed) or the classified ssh failure.
+              - Server:
+                - Contributes: `host-service:deploy.link-key.transport` "deploy.link-key.transport"
+                - Uses:
+                  - `apps/deploy/health.serverHealth`
+                  - `apps/deploy/servers._deployServers`
+                  - `apps/deploy/servers.derivePublicKey`
+                  - `apps/deploy/servers.generateEd25519Keypair`
+                  - `database.db`
+                  - `infra/secrets.getSecret`
+                  - `infra/secrets.setSecret`
+                - Exports (types):
+                  - `LinkRequest`
+                  - `LinkRequestOutcome`
+                  - `LinkTargetResult`
+                  - `LinkTransportImpl`
+                - Exports (values):
+                  - `ensureLinkKey`
+                  - `linkSshTarget`
+                  - `LinkTransport`
+                  - `readLinkKey`
+                  - `requestOverLink`
+                  - `resolveLinkTarget`
+              - Core:
+                - Uses:
+                  - `infra/secrets.defineSecretNamespace`
+                  - `infra/ssh.TUNNEL_REMOTE_HOST`
+                - Exports (values):
+                  - `LINK_ACCOUNT`
+                  - `LINK_KEY_NAMESPACE`
+                  - `LINK_SHELL`
+                  - `linkAccessConvergeSh`
+                  - `linkKeyLine`
+                  - `linkPorts`
+              - Cross-plugin:
+                - Imported by:
+                  - `apps/deploy/box-link/link`
+                  - `apps/deploy/host-query`
+                  - `framework/cli/deploy`
+              - Machine:
+                - Exports (types): `LinkAccessVerdict`
+                - Exports (values): `verifyLinkAccess`
+                - Register: `defineFileWatcher('deploy.link-key.forward-socket')`
             - **`site-row`** — The health report's deployed-site rows: one row per deployment from deploy.site-health (titled by its hostname; ok while live (up to date or behind main — the summary names the commits), info and transitioning while deploying, attention while reconnecting, after a failed deploy or with a release too old for the link, critical while down, unreachable or refused), and its body — the alert (what is wrong, in one sentence) over blocks — drawn from four render slots the owning plugins contribute to — SiteLive.Glance (a line of its own under the summary, collapsed or not: its figure — visitors now), SiteLive.Step (the end of the title line: its next step — Deploy, Restart site), SiteLive.Section (body blocks) and SiteLive.Action (the footer's controls), each told the deployment and its health. Contributes its own Server block (CPU / memory / disk from the last heartbeat, uptime or last heard, dimmed when stale), Retry now and Open site.
               - Web:
                 - Slots:
@@ -3617,7 +3660,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `live.columns.expose` "deploy_servers ← deploy_servers_ext_health"
             - Uses:
               - `apps/deploy/servers._deployServers`
-              - `apps/deploy/servers.getServerSshPrivateKey`
+              - `apps/deploy/servers.withServerDeployAgent`
               - `database.db`
               - `infra/endpoints.HttpError`
               - `infra/endpoints.implement`
@@ -3631,9 +3674,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DeployServerRow`
               - `HostKeyPolicy`
               - `ServerHealthRow`
-              - `ServerSshTargetResult`
+              - `ServerSshEndpointResult`
             - Exports (values):
-              - `resolveServerSshTarget`
+              - `resolveServerSshEndpoint`
               - `serverHealth`
               - `ServerHealthRowSchema`
             - Resources:
@@ -3655,6 +3698,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-access`
               - `apps/deploy/box-access/audit`
               - `apps/deploy/box-link/link`
+              - `apps/deploy/box-link/link-key`
               - `apps/deploy/deployments`
               - `apps/deploy/fixtures`
               - `apps/deploy/host-query`
@@ -3675,7 +3719,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ServerHealthRowSchema`
               - `serverHealthShape`
               - `SshCheckResultSchema`
-        - **`host-query`** — The deploy app's shared pieces for a section that reads its deployment's box over SSH: HostQueryFailureState renders every way the read can fail (no SSH key, unverified host, SSH failure, failed request, unreadable answer) in one vocabulary, and useDeploymentShips(deploymentId, pluginId) answers whether the deployment's composition closure includes a plugin (useShipsGate: the tab gate over it — shown unless the answer is no); useDeploymentShipsEach(deploymentId, pluginIds) answers which of several plugins it ships. hostOnlyQueryOverSsh(deploymentId, path, schema, { maxAnswerBytes? }): resolves a deployment's server and pinned SSH target, curls one host-only route of the install through its own gateway on the loopback port (two SSH sessions at most), refuses an answer over maxAnswerBytes unread (curl --max-filesize on the box, re-checked here), and answers the parsed answer, which of SSH, the request or the answer failed, or not-found. hostOnlyWriteOverSsh(deploymentId, path, body, schema, { maxSeconds? }): the POST sibling — the JSON body on the SSH session's stdin, never in an argv — with the same resolution, failures and stand-in arm. markServerBoxIsThisInstance(serverId) marks a demo's server whose box is this instance: its host-only routes are answered through this instance's own gateway, no SSH (the same answer cap applies); standInServerIds() lists those servers. withBoxSshSession(fn) runs a plugin's own SSH session to a box under the same two-session cap.
+        - **`host-query`** — The deploy app's shared pieces for a section that reads its deployment's box over SSH: HostQueryFailureState renders every way the read can fail (the link not installed yet — deploy once, no deploy key, unverified host, SSH failure, failed request, unreadable answer) in one vocabulary, and useDeploymentShips(deploymentId, pluginId) answers whether the deployment's composition closure includes a plugin (useShipsGate: the tab gate over it — shown unless the answer is no); useDeploymentShipsEach(deploymentId, pluginIds) answers which of several plugins it ships. hostOnlyQueryOverSsh(deploymentId, path, schema, { maxAnswerBytes? }): resolves a deployment's server and its link target (the box's equin-link account with the link key and the pinned host key — never the deploy key), sends one GET of a host-only route to the install's gateway on its loopback port over a one-shot forward (two SSH sessions at most), refuses an answer over maxAnswerBytes unread, and answers the parsed answer, which of the link, SSH, the request or the answer failed (link-not-installed: deploy the site once), or not-found. hostOnlyWriteOverSsh(deploymentId, path, body, schema, { maxSeconds? }): the POST sibling — the JSON body as the request's body, never in an argv — with the same resolution, failures and stand-in arm. markServerBoxIsThisInstance(serverId) marks a demo's server whose box is this instance: its host-only routes are answered through this instance's own gateway, no SSH (the same answer cap applies); standInServerIds() lists those servers. withBoxSshSession(fn) runs a plugin's own SSH session to a box under the same two-session cap.
           - Web:
             - Uses:
               - `network/live.LiveRowResult`
@@ -3696,12 +3740,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useShipsGate`
           - Server:
             - Uses:
+              - `apps/deploy/box-link/link-key.requestOverLink`
+              - `apps/deploy/box-link/link-key.resolveLinkTarget`
               - `apps/deploy/deployments._deployDeployments`
-              - `apps/deploy/health.resolveServerSshTarget`
               - `apps/deploy/servers._deployServers`
               - `database.db`
               - `ids.idRef`
-              - `infra/ssh.sshRun`
             - DB schema: `plugins/apps/plugins/deploy/plugins/host-query/server/internal/tables.ts`
             - Exports (types):
               - `HostQueryAnswer`
@@ -3951,10 +3995,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/entities.defaultNow`
               - `infra/entities.defineEntity`
               - `infra/secrets.deleteSecret`
-              - `infra/secrets.getSecret`
               - `infra/secrets.hasSecret`
               - `infra/secrets.listKeysInNamespace`
+              - `infra/secrets.SecretAgent`
               - `infra/secrets.setSecret`
+              - `infra/secrets.withSecretAgent`
               - `network/live.serveCollection`
               - `network/live.serveValue`
             - DB schema: `plugins/apps/plugins/deploy/plugins/servers/server/internal/tables.ts`
@@ -3963,7 +4008,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `derivePublicKey`
               - `generateEd25519Keypair`
               - `generateServerSshKey`
-              - `getServerSshPrivateKey`
+              - `withServerDeployAgent`
             - Resources:
               - `deploy.server-ssh-key` (push)
               - `deploy.server-ssh-public-keys:rows` (keyed, point)
@@ -4006,6 +4051,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-access`
               - `apps/deploy/box-access/audit`
               - `apps/deploy/box-link/link`
+              - `apps/deploy/box-link/link-key`
               - `apps/deploy/deployments`
               - `apps/deploy/deployments/runs-arm`
               - `apps/deploy/fixtures`
@@ -28721,8 +28767,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 220 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×62
+    - Imported by: 221 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×63
       - `tasks` ×26
       - `conversations` ×22
       - `infra` ×19
@@ -38263,9 +38309,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenReplaySettled`
           - `withNotifyBatch`
       - Cross-plugin:
-        - Imported by: 143 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 144 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
-          - `apps` ×19
+          - `apps` ×20
           - `debug` ×17
           - `tasks` ×16
           - `conversations` ×14
@@ -43146,6 +43192,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `framework/tooling/checks`
           - `framework/tooling/checks/type-check`
           - `infra/host/host-admission`
+          - `infra/secrets`
           - `packages/signal-origin/sink`
           - `primitives/log-channels`
           - `primitives/log-channels/log-files`
@@ -43158,11 +43205,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Register: `file-sink-exit-flush`
     - **`file-watcher`** — defineFileWatcher: the one declared in-process file watcher — a named, described declaration (static policy: extensions, ignore, debounce, ceiling, writesWhileOpen, depth, mainOnly) whose start({dirs, label, onChange, onLost}) — start({files, …}) for a writesWhileOpen one, which follows writes to the named files only (kqueue on darwin, one descriptor per file; every follow of a directory shares one subscription) — opens instances over one @parcel/watcher engine (debounce + ceiling flush; no timer — a dropped event is reported to onLost, the one backstop). Records per declaration its open instances, last change batch and a ring of handler runs for the Background activity catalog (onWatcherActivity / listFileWatchers / fileWatcherRecentRuns). The cli barrel's watchForCommand is the same engine for a foreground command, with no registry. acquireDirWatch({dir, scope, onChange}) is the shared directory-watch hub: refcounted native watches, a dir under a watched root riding its watch (a watcher never moved off a live root: a root opening above leaves it where it is), with subtree or children (depth-1 listing) scope — a children request with no root above it opening only a single-directory watch (depth children), never a recursive one. On macOS a children watch is kqueue's (a descriptor on the dir and each entry, budgeted — a dir past the budget rides FSEvents), so watching / or ~ puts nothing on fseventsd; every other FSEvents watch with no ignore rides the process's stream pool — one stream per watched root, a dir under an open recursive stream riding it, whatever declaration asks (fsEventsStreams reads it).
       - Cross-plugin:
-        - Imported by: 48 plugins — full list in [`plugins/infra/plugins/file-watcher/REFERENCE.md`](../plugins/infra/plugins/file-watcher/REFERENCE.md)
+        - Imported by: 49 plugins — full list in [`plugins/infra/plugins/file-watcher/REFERENCE.md`](../plugins/infra/plugins/file-watcher/REFERENCE.md)
           - `infra` ×16
           - `debug` ×10
+          - `apps` ×5
           - `build` ×5
-          - `apps` ×4
           - `conversations` ×4
           - `framework` ×2
           - `companions/browser-extension`
@@ -44476,8 +44523,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `boundaries/no-platform-api` — `server/internal/sweep.ts` (debt)
         - **`user-path`** — Which host paths a synchronous fs call may touch: AppPath (a path the app owns — its data dirs, its checkout; the only kind a sync fs call in runtime code may take) and UserPath (one the user or their config chose), with the type-aware lint that refuses a sync fs call on any path not proven app-owned — so a macOS Files & Folders prompt can never freeze a backend's JS thread, whether or not anyone marked the user's path.
           - Cross-plugin:
-            - Imported by: 119 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
-              - `infra` ×46
+            - Imported by: 120 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
+              - `infra` ×47
               - `framework` ×23
               - `apps` ×8
               - `debug` ×7
@@ -46643,8 +46690,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `VARIANT_COUNT_CAP`
           - `waitSplit`
       - Cross-plugin:
-        - Imported by: 89 plugins — full list in [`plugins/infra/plugins/runtime-profiler/REFERENCE.md`](../plugins/infra/plugins/runtime-profiler/REFERENCE.md)
-          - `infra` ×25
+        - Imported by: 90 plugins — full list in [`plugins/infra/plugins/runtime-profiler/REFERENCE.md`](../plugins/infra/plugins/runtime-profiler/REFERENCE.md)
+          - `infra` ×26
           - `debug` ×24
           - `apps` ×11
           - `conversations` ×6
@@ -46745,10 +46792,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `HeaderReader`
               - `HeaderSource`
             - Exports (values): `detectBotMitigation`
-    - **`secrets`** — The secrets API every backend calls (getSecret / setSecret / deleteSecret / hasSecret / getSecretMetadata / listKeysInNamespace), through the SecretStore host service (secrets.store) — provided on the computer by the machine half, a client of central's store. No browser host provides it, so nothing that reads secrets runs in one. Encrypted key-value primitive. AES-256-GCM blob at ~/.equin/state/secrets/secrets.json.enc with the master key in the OS keychain (fallback to the .key beside it). Hosted on the central runtime; consumers (auth, config) call /api/secrets/* via the gateway.
+    - **`secrets`** — The secrets API every backend calls (getSecret / setSecret / deleteSecret / hasSecret / getSecretMetadata / listKeysInNamespace, and withSecretAgent — a sealed SSH key used through an ssh-agent run central opens, never read as bytes), through the SecretStore host service (secrets.store) — provided on the computer by the machine half, a client of central's store. No browser host provides it, so nothing that reads secrets runs in one. Encrypted key-value primitive. AES-256-GCM blob at ~/.equin/state/secrets/secrets.json.enc with the master key in the OS keychain (fallback to the .key beside it). Hosted on the central runtime; consumers (auth, config) call /api/secrets/* via the gateway.
       - Server:
         - Contributes: `host-service:secrets.store` "secrets.store"
         - Exports (types):
+          - `ReadableSecretRef`
+          - `SealedSecretRef`
+          - `SecretAgent`
+          - `SecretAgentGrant`
           - `SecretMetadata`
           - `SecretRef`
           - `SecretStoreImpl`
@@ -46764,6 +46815,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SecretsMainOfflineError`
           - `SecretStore`
           - `setSecret`
+          - `withSecretAgent`
       - Machine:
         - Uses: `infra/launcher/gateway-port.resolveGatewayOrigin`
         - Exports (values):
@@ -46775,17 +46827,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/namespace.isNamespace`
           - `packages/list-bound.cappedList`
         - Exports (types):
+          - `ReadableSecretRef`
+          - `SealedSecretRef`
           - `SecretMetadata`
           - `SecretNamespace`
           - `SecretRef`
           - `SecretScope`
+          - `SecretSeal`
           - `SecretWorktreeAccess`
           - `SecretWrite`
         - Exports (values):
           - `defineSecretNamespace`
+          - `isKnownMainOnlySecretNamespace`
+          - `isSealedSecretNamespace`
+          - `KNOWN_MAIN_ONLY_SECRET_NAMESPACE_IDS`
+          - `SEALED_SECRET_NAMESPACE_IDS`
+          - `SECRET_AGENT_MAX_TTL_MS`
           - `SECRET_HISTORY_LIMIT`
           - `SECRET_WORKTREE_ACCESS_KINDS`
+          - `SecretAgentRunIdSchema`
           - `SECRETS_CALLER_HEADER`
+          - `secretsAgentClose`
+          - `secretsAgentOpen`
           - `secretsDelete`
           - `SecretsError`
           - `secretsGet`
@@ -46800,6 +46863,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps/deploy/box-access`
+          - `apps/deploy/box-link/link-key`
           - `apps/deploy/deploy-secrets/approvals`
           - `apps/deploy/health`
           - `apps/deploy/servers`
@@ -46813,7 +46877,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `framework/cli/deploy`
           - `infra/claude-cli/accounts`
       - Exemptions:
-        - Exempts itself from: `paths:no-hardcoded-paths` — `central/index.ts` (sanctioned)
+        - Exempts itself from:
+          - `paths:no-hardcoded-paths` — `central/index.ts` (sanctioned)
+          - `spawn-safety/no-raw-bun-spawn` — `central/internal/agent-runs.ts` (sanctioned)
       - Central:
         - Exports (types):
           - `SecretMetadata`
@@ -46835,6 +46901,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `POST /api/secrets/has`
           - `POST /api/secrets/meta`
           - `POST /api/secrets/list`
+          - `POST /api/secrets/agent/open`
+          - `POST /api/secrets/agent/close`
       - Cli:
         - Exports (values):
           - `centralSecretStore`
@@ -46889,10 +46957,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 120 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
-          - `infra` ×35
+        - Imported by: 122 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+          - `infra` ×36
           - `framework` ×34
-          - `apps` ×11
+          - `apps` ×12
           - `database` ×7
           - `debug` ×5
           - `build` ×2
@@ -46926,6 +46994,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/host/io-health/monitor` (0 debt)
           - `infra/jobs/supervised-job` (0 debt)
           - `infra/launcher` (0 debt)
+          - `infra/secrets` (0 debt)
           - `infra/spawn` (0 debt)
           - `packages/flock` (0 debt)
       - Plugins:
@@ -47020,13 +47089,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `DaemonBundle`
                   - `DaemonBundleSpec`
                 - Exports (values): `bundleDaemon`
-    - **`ssh`** — Hermetic SSH client primitive: sshRun (one remote command) and sshUpload (one file, over scp) open a session to (host, port, user) with EXACTLY the private key they are given — IdentitiesOnly + IdentityAgent=none + -F /dev/null keep the machine's own agent, config and multiplexed sessions out, so a connection test proves the key it was handed works — and return a discriminated result whose failures are classified from OpenSSH stderr (dns / unreachable / timeout / auth / host-key-mismatch / command-failed / unknown). Both are built from one shared hermetic invocation, so the isolation flags cannot drift between them. Host-key policy is pinned-or-learn with no 'off'; the key is materialized 0600 into a mkdtemp dir removed in finally. A long-lived ssh is built from the same block: materializeHermetic returns a caller-owned handle (the scratch dir with key and pinned known_hosts, its argv builder, dispose), sshTunnelArgv turns it into a forward-only ssh (-N, local Unix socket → remote loopback TCP port, ExitOnForwardFailure, 15 s keep-alives, StreamLocalBindUnlink; socket paths under macOS's 104-byte sun_path, asserted), and classifyTunnelStderr / classifyTunnelStderrLine read its stderr into its own vocabulary (adds forwarding-refused and disconnected; tunnelFailureRetryable in core says which a respawn can fix). An upload lands on a staging sibling and is renamed over its destination, so it can neither fail because the destination is being executed nor leave a truncated file where a working one was.
+    - **`ssh`** — Hermetic SSH client primitive: sshRun (one remote command) and sshUpload (one file, over scp) open a session to (host, port, user) with EXACTLY the identity they are given — a private key, or an agent socket plus the public half of the one key to use from it (a sealed key served by central's agent run) — IdentitiesOnly + IdentityAgent=none (or that run's socket alone) + -F /dev/null keep the machine's own agent, config and multiplexed sessions out, so a connection test proves the key it was handed works — and return a discriminated result whose failures are classified from OpenSSH stderr (dns / unreachable / timeout / auth / host-key-mismatch / command-failed / unknown). Both are built from one shared hermetic invocation, so the isolation flags cannot drift between them. Host-key policy is pinned-or-learn with no 'off'; the key is materialized 0600 into a mkdtemp dir removed in finally. A long-lived ssh is built from the same block: materializeHermetic returns a caller-owned handle (the scratch dir with key and pinned known_hosts, its argv builder, dispose), sshTunnelArgv turns it into a forward-only ssh (-N, local Unix socket → remote loopback TCP port, ExitOnForwardFailure, 15 s keep-alives, StreamLocalBindUnlink; socket paths under macOS's 104-byte sun_path, asserted), and classifyTunnelStderr / classifyTunnelStderrLine read its stderr into its own vocabulary (adds forwarding-refused and disconnected; tunnelFailureRetryable in core says which a respawn can fix). An upload lands on a staging sibling and is renamed over its destination, so it can neither fail because the destination is being executed nor leave a truncated file where a working one was.
       - Cross-plugin:
         - Imported by:
           - `apps/deploy/box-access`
           - `apps/deploy/box-access/audit`
           - `apps/deploy/box-link`
           - `apps/deploy/box-link/link`
+          - `apps/deploy/box-link/link-key`
           - `apps/deploy/health`
           - `apps/deploy/host-query`
           - `apps/deploy/ssh-setup`
@@ -47037,11 +47107,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Server:
         - Exports (types):
           - `HermeticHandle`
+          - `SshCredential`
+          - `SshEndpoint`
           - `SshFailure`
           - `SshForward`
           - `SshRunResult`
           - `SshTarget`
           - `SshUploadResult`
+          - `TunnelArgvOptions`
         - Exports (values):
           - `classifyTunnelStderr`
           - `classifyTunnelStderrLine`
@@ -50496,9 +50569,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 100 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
-          - `infra` ×25
-          - `apps` ×17
+        - Imported by: 102 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+          - `infra` ×26
+          - `apps` ×18
           - `debug` ×15
           - `framework` ×13
           - `conversations` ×6
@@ -50854,8 +50927,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `openOwnedFd`
           - `openOwnedFdSync`
       - Cross-plugin:
-        - Imported by: 36 plugins — full list in [`plugins/packages/plugins/owned-fd/REFERENCE.md`](../plugins/packages/plugins/owned-fd/REFERENCE.md)
-          - `infra` ×15
+        - Imported by: 37 plugins — full list in [`plugins/packages/plugins/owned-fd/REFERENCE.md`](../plugins/packages/plugins/owned-fd/REFERENCE.md)
+          - `infra` ×16
           - `framework` ×8
           - `packages` ×4
           - `database` ×2
@@ -50931,7 +51004,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempted by: `debug/heap-snapshot` (0 debt)
     - **`proc-table`** — Every process on the machine in one pass of syscalls, no spawn: readProcessTable() lists each process this account may read (pid, parent, uid, name, start time and CPU time in ns) through libproc on macOS; schedulingPriority(pid) the highest base priority of its threads (4 when darwinbg — the task's own priority misses darwinbg inherited across a spawn); processArgv0(pid) its argv[0]; processPath(pid) its executable's path; demoteToBackground(pid) puts another process of this account in darwinbg (setpriority PRIO_DARWIN_PROCESS) and reads the priority back. A `ps` spawn can block for many seconds on a machine whose cores are saturated; these calls do not spawn. Says so where it cannot tell (unsupported off macOS).
       - Cross-plugin:
-        - Imported by: `debug/sentinel`
+        - Imported by:
+          - `debug/sentinel`
+          - `infra/secrets`
       - Exemptions:
         - Exempts itself from: `boundaries/no-platform-api` — `core/internal/proc-table.ts` (debt)
       - Core:
@@ -50948,8 +51023,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `schedulingPriority`
     - **`process-alive`** — Writer liveness by pid: isProcessAlive(pid) — kill(pid, 0), ESRCH dead, EPERM alive (another account's), anything else thrown, a non-pid refused; isProcessGroupAlive(pgid) the same for kill(-pgid, 0) — and isOrphanedTemp(name, pattern) / writerPidOf: a temp file whose name carries its writer's pid is orphaned exactly when that writer is gone, so a sweep never reaps a live writer's temp across a machine sleep the way an mtime-age grace does.
       - Cross-plugin:
-        - Imported by: 33 plugins — full list in [`plugins/packages/plugins/process-alive/REFERENCE.md`](../plugins/packages/plugins/process-alive/REFERENCE.md)
-          - `infra` ×13
+        - Imported by: 34 plugins — full list in [`plugins/packages/plugins/process-alive/REFERENCE.md`](../plugins/packages/plugins/process-alive/REFERENCE.md)
+          - `infra` ×14
           - `framework` ×10
           - `conversations` ×2
           - `debug` ×2
@@ -51604,10 +51679,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withChangedFilesWork`
           - `withFsCallTally`
       - Cross-plugin:
-        - Imported by: 206 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
+        - Imported by: 207 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
           - `infra` ×60
           - `framework` ×34
-          - `apps` ×19
+          - `apps` ×20
           - `debug` ×17
           - `conversations` ×13
           - `backup` ×11

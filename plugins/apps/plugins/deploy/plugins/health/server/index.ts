@@ -7,11 +7,13 @@ import { handleForgetHostKey } from "./internal/handle-forget-host-key";
 import { checkServerSsh, forgetServerHostKey } from "../shared/endpoints";
 
 export { serverHealth } from "./internal/tables";
-export { resolveServerSshTarget } from "./internal/ssh-target";
+// Where and how to dial a server — no credential: each caller brings its own
+// (the deploy key only through servers' `withServerDeployAgent`).
+export { resolveServerSshEndpoint } from "./internal/ssh-target";
 export type {
   DeployServerRow,
   HostKeyPolicy,
-  ServerSshTargetResult,
+  ServerSshEndpointResult,
 } from "./internal/ssh-target";
 export { ServerHealthRowSchema } from "../shared";
 export type { ServerHealthRow } from "../shared";

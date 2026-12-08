@@ -10,6 +10,7 @@ import {
   emptyBlob,
   listKeys,
   metadataOf,
+  readSealedValue,
   readValue,
   upgradeBlob,
   type Access,
@@ -85,6 +86,15 @@ export function getLocal(
   key: string,
 ): string | undefined {
   return readValue(ensureLoaded(), access, namespace, key);
+}
+
+/** A sealed value, for the agent run that will hold it — `agent-runs.ts` only. */
+export function getSealedLocal(
+  access: Access,
+  namespace: string,
+  key: string,
+): string | undefined {
+  return readSealedValue(ensureLoaded(), access, namespace, key);
 }
 
 export function hasLocal(

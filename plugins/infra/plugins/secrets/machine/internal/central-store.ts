@@ -11,6 +11,8 @@ import {
   secretsList,
   secretsMeta,
   secretsSet,
+  secretsAgentOpen,
+  secretsAgentClose,
   SecretsMainOfflineError,
   SecretsRefusedError,
   SECRETS_CALLER_HEADER,
@@ -172,6 +174,25 @@ function centralStoreAs(caller: () => Namespace | null): SecretStoreImpl {
       return send((headers, origin) =>
         callEndpoint(secretsMeta, {}, { origin, headers, body: refBody(ref) }),
       );
+    },
+    openAgent(ref, opts) {
+      return send((headers, origin) =>
+        callEndpoint(
+          secretsAgentOpen,
+          {},
+          { origin, headers, body: { ...refBody(ref), ...opts } },
+        ),
+      );
+    },
+    async closeAgent(runId) {
+      const { outcome } = await send((headers, origin) =>
+        callEndpoint(
+          secretsAgentClose,
+          {},
+          { origin, headers, body: { runId } },
+        ),
+      );
+      return outcome;
     },
     async listKeys(namespace) {
       const { keys } = await send((headers, origin) =>

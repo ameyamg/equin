@@ -18,6 +18,7 @@ describe("defineSecretNamespace", () => {
       id: "test-ns-same",
       scope: "instance",
       worktrees: MAIN_ONLY,
+      sealed: null,
     } as typeof a);
     expect(b.scope).toBe("instance");
   });
@@ -64,5 +65,39 @@ describe("defineSecretNamespace", () => {
         worktrees: MAIN_ONLY,
       }),
     ).toThrow(/lowercase-hyphen/);
+  });
+});
+
+describe("sealed namespaces", () => {
+  test("a sealed declaration must be in central's record, and a listed one must be sealed", () => {
+    expect(() =>
+      defineSecretNamespace("test-ns-sealed-unlisted", {
+        scope: "instance",
+        worktrees: MAIN_ONLY,
+        sealed: "ssh-key",
+      }),
+    ).toThrow(/does not list it/);
+    expect(() =>
+      defineSecretNamespace("deploy-ssh", {
+        scope: "instance",
+        worktrees: MAIN_ONLY,
+      }),
+    ).toThrow(/declare it sealed/);
+  });
+
+  test("a sealed namespace is main-only", () => {
+    expect(() =>
+      defineSecretNamespace("deploy-ssh", {
+        scope: "instance",
+        worktrees: READABLE,
+        sealed: "ssh-key",
+      }),
+    ).toThrow(/must be "main-only"/);
+    const ns = defineSecretNamespace("deploy-ssh", {
+      scope: "instance",
+      worktrees: MAIN_ONLY,
+      sealed: "ssh-key",
+    });
+    expect(ns.sealed).toBe("ssh-key");
   });
 });

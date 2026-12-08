@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-deploy-box-link-link-key",
+  "description": "Each server's link key: the credential this computer reaches a box's gateway loopback ports with (the box link's tunnels, host-query's reads and writes) — the equin-link account converge installs (no password, nologin shell, a key line that only forwards to the server's deployments' loopback ports and runs no command), the instance-scoped main-only secret it is kept in, the link target built from it, a one-shot HTTP request over a forward, and the check converge runs from this computer after installing it.",
+  "private": true,
+  "version": "0.0.1"
+}

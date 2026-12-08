@@ -1,6 +1,8 @@
 import type { CentralPluginDefinition } from "@plugins/framework/plugins/central-core/core";
 import { onReady } from "./internal/boot";
 import {
+  handleAgentClose,
+  handleAgentOpen,
   handleDelete,
   handleGet,
   handleHas,
@@ -15,6 +17,8 @@ import {
   secretsHas,
   secretsMeta,
   secretsList,
+  secretsAgentOpen,
+  secretsAgentClose,
 } from "@plugins/infra/plugins/secrets/core";
 
 export {
@@ -46,6 +50,8 @@ export default {
     [secretsHas.route]: handleHas,
     [secretsMeta.route]: handleMeta,
     [secretsList.route]: handleList,
+    [secretsAgentOpen.route]: handleAgentOpen,
+    [secretsAgentClose.route]: handleAgentClose,
   },
   onReady,
 } satisfies CentralPluginDefinition;

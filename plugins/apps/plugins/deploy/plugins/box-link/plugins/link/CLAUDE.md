@@ -6,7 +6,9 @@ the boxes. Local only — nothing on a box imports it.
 ## Where it runs
 
 - **Real boxes: main only** (one instance per user holds the real links).
-  One SSH tunnel per server (`deploy.box-link.tunnel`, a `defineDaemon`
+  One SSH tunnel per server, as the box's `equin-link` account with the link
+  key ([`link-key`](../link-key/CLAUDE.md)'s `resolveLinkTarget` — never the
+  deploy key) (`deploy.box-link.tunnel`, a `defineDaemon`
   process, `where: "main"`, backoff 2 s → 2 min, `giveUp: "never"`,
   `healthy: "ready"`), built by `infra/ssh`'s `materializeHermetic` +
   `sshTunnelArgv` with one forward per deployment on that server
@@ -25,8 +27,14 @@ the boxes. Local only — nothing on a box imports it.
   was a connection from the backend to its own namespace, its 15 s beats
   keeping it open forever, so the gateway's idle sweep never stopped the
   backend (five promo-film composition backends held up for days, 2026-11-27).
-- A server without an SSH key or a pinned host key is `refused`
-  (`no-ssh-key` / `unverified`) without dialing.
+- A server without a link key or a pinned host key is `refused`
+  (`no-link-key` / `unverified`) without dialing. Until the user deploys one
+  of its sites once (converge mints the key and installs the account), every
+  real box is `refused (no-link-key)`.
+- **A successful deploy run reopens a `refused` link** from its current
+  target (`onRun`): converge is the fix for `no-link-key`, `auth` and
+  `forwarding-refused`, and the key is a secret — no targets NOTIFY says it
+  appeared.
 
 **What it links follows the database, push-based.** A statement trigger
 (`box-link.targets`, `DbTrigger`) on `deploy_deployments`, `deploy_servers`,

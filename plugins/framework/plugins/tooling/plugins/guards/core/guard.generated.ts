@@ -16,5 +16,6 @@ export const guardEntries: CollectedEntry[] = [
   { pluginPath: "apps/plugins/prototypes", id: "apps.prototypes", loader: () => import("@plugins/apps/plugins/prototypes/guard"), dependsOn: [] },
   { pluginPath: "infra/plugins/claude-cli/plugins/accounts", id: "infra.claude-cli.accounts", loader: () => import("@plugins/infra/plugins/claude-cli/plugins/accounts/guard"), dependsOn: [] },
   { pluginPath: "infra/plugins/mcp/plugins/browser", id: "infra.mcp.browser", loader: () => import("@plugins/infra/plugins/mcp/plugins/browser/guard"), dependsOn: [] },
+  { pluginPath: "infra/plugins/secrets", id: "infra.secrets", loader: () => import("@plugins/infra/plugins/secrets/guard"), dependsOn: [] },
   { pluginPath: "tasks/plugins/task-mandate/plugins/manage-grant", id: "tasks.task-mandate.manage-grant", loader: () => import("@plugins/tasks/plugins/task-mandate/plugins/manage-grant/guard"), dependsOn: [] },
 ];

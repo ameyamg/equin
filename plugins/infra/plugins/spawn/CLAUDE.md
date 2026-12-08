@@ -423,10 +423,10 @@ presence only — **no re-exports**; import from `core/`.
     - `spawnToFile`
     - `watchChildKills`
 - Cross-plugin:
-  - Imported by: 120 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `infra` ×35
+  - Imported by: 122 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra` ×36
     - `framework` ×34
-    - `apps` ×11
+    - `apps` ×12
     - `database` ×7
     - `debug` ×5
     - `build` ×2
@@ -460,6 +460,7 @@ presence only — **no re-exports**; import from `core/`.
     - `infra/host/io-health/monitor` (0 debt)
     - `infra/jobs/supervised-job` (0 debt)
     - `infra/launcher` (0 debt)
+    - `infra/secrets` (0 debt)
     - `infra/spawn` (0 debt)
     - `packages/flock` (0 debt)
 - Sub-plugins:

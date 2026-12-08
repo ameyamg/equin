@@ -1,7 +1,9 @@
-import type {
-  SecretNamespace,
-  SecretScope,
-  SecretWorktreeAccess,
+import {
+  isSealedSecretNamespace,
+  type SecretNamespace,
+  type SecretScope,
+  type SecretSeal,
+  type SecretWorktreeAccess,
 } from "./types";
 
 const NAMESPACE_ID_RE = /^[a-z][a-z0-9-]*$/;
@@ -22,10 +24,28 @@ const declared = new Map<
  * Idempotent for the same declaration (two halves of one plugin may each
  * declare it); a second declaration with ANOTHER scope or worktree access
  * throws — one namespace would be handed out two ways.
+ *
+ * `sealed` (see {@link SecretSeal}) makes the namespace's values unreadable as
+ * bytes: its refs are `SecretRef<SecretSeal>`, which `getSecret` does not
+ * take. It must agree with central's closed record
+ * (`SEALED_SECRET_NAMESPACE_IDS`), which is what central judges by: a
+ * declaration that disagrees throws here, at module load.
  */
 export function defineSecretNamespace(
   id: string,
-  opts: { scope: SecretScope; worktrees: SecretWorktreeAccess },
+  opts: { scope: SecretScope; worktrees: SecretWorktreeAccess; sealed?: never },
+): SecretNamespace<null>;
+export function defineSecretNamespace<Seal extends SecretSeal>(
+  id: string,
+  opts: { scope: SecretScope; worktrees: SecretWorktreeAccess; sealed: Seal },
+): SecretNamespace<Seal>;
+export function defineSecretNamespace(
+  id: string,
+  opts: {
+    scope: SecretScope;
+    worktrees: SecretWorktreeAccess;
+    sealed?: SecretSeal;
+  },
 ): SecretNamespace {
   if (!NAMESPACE_ID_RE.test(id)) {
     throw new Error(
@@ -35,6 +55,19 @@ export function defineSecretNamespace(
   if (opts.worktrees.why.trim() === "") {
     throw new Error(
       `[secrets] namespace "${id}" must say why its worktree access is "${opts.worktrees.kind}" — a refusal quotes it.`,
+    );
+  }
+  const sealed = opts.sealed ?? null;
+  if ((sealed !== null) !== isSealedSecretNamespace(id)) {
+    throw new Error(
+      sealed !== null
+        ? `[secrets] namespace "${id}" is declared sealed, but central's record of sealed namespaces (SEALED_SECRET_NAMESPACE_IDS, infra/secrets core) does not list it — central would hand its values out. Add it there.`
+        : `[secrets] namespace "${id}" is sealed in central's record (SEALED_SECRET_NAMESPACE_IDS) but declared without \`sealed\` — declare it sealed; its values are served only through an agent run.`,
+    );
+  }
+  if (sealed !== null && opts.worktrees.kind !== "main-only") {
+    throw new Error(
+      `[secrets] sealed namespace "${id}" must be "main-only": an agent run is opened only by main or for the caller's own overlay.`,
     );
   }
   const prior = declared.get(id);
@@ -53,6 +86,7 @@ export function defineSecretNamespace(
     id,
     scope: opts.scope,
     worktrees: opts.worktrees,
+    sealed,
   } as SecretNamespace;
 }
 

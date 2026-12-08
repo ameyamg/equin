@@ -232,6 +232,12 @@ replace it on the box.
 - **`readInspectKey`** answers `set` or `missing`. `./equin box` refuses on
   `missing`, and the next deploy fixes that.
 
+The inspect account's slice has no IP, so it cannot reach the gateway's
+loopback port. What does — the box link, host-query — uses the fourth key,
+the **link key** ([`box-link/link-key`](../box-link/plugins/link-key/CLAUDE.md):
+the `equin-link` account, forwards to the deployments' loopback ports only,
+main-only). Neither is the deploy key.
+
 ## The audit
 
 The box is the record:

@@ -263,6 +263,7 @@ as the only escape. Being importable from every runtime *is* the feature.
     - `framework/tooling/checks`
     - `framework/tooling/checks/type-check`
     - `infra/host/host-admission`
+    - `infra/secrets`
     - `packages/signal-origin/sink`
     - `primitives/log-channels`
     - `primitives/log-channels/log-files`

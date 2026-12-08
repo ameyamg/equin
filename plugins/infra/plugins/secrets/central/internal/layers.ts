@@ -19,6 +19,7 @@
 import { z } from "zod";
 import { MAIN_WORKTREE_NAME } from "@plugins/infra/plugins/namespace/core";
 import {
+  isSealedSecretNamespace,
   SECRET_HISTORY_LIMIT,
   SecretsError,
   SecretWriteSchema,
@@ -135,6 +136,20 @@ export class WorktreeRefusedError extends SecretsError {
   }
 }
 
+/**
+ * A read of a sealed namespace's value (`SEALED_SECRET_NAMESPACE_IDS`): refused
+ * to every caller, main and central's own included — its value leaves central
+ * only into an ssh-agent for one run (`agent-runs.ts`).
+ */
+export class SealedReadRefusedError extends SecretsError {
+  constructor(namespace: string) {
+    super(
+      `Secrets: "${namespace}" is sealed — its values (SSH private keys) are never handed out as bytes, to any caller, main included. Use it through an agent run (withSecretAgent, infra/secrets server; for a server's deploy key, withServerDeployAgent in apps/deploy/servers). To investigate a box, use \`./equin box\`.`,
+    );
+    this.name = "SealedReadRefusedError";
+  }
+}
+
 /** Does this namespace hand main's values to a caller that is not main? */
 function handsMainValues(access: Access): boolean {
   return access.main || access.worktrees.kind === "readable";
@@ -181,6 +196,56 @@ export function readEntry(
  * a key nobody set reads as unset, as `has` / `meta` already say.
  */
 export function readValue(
+  blob: StoreBlob,
+  access: Access,
+  namespace: string,
+  key: string,
+): string | undefined {
+  // Judged by central's own record, never the request's declaration: a
+  // checkout re-declaring the namespace unsealed gets the same refusal.
+  if (isSealedSecretNamespace(namespace)) {
+    throw new SealedReadRefusedError(namespace);
+  }
+  return layeredValue(blob, access, namespace, key);
+}
+
+/**
+ * A sealed value, for the agent run that will hold it — the ONLY reader of a
+ * sealed namespace (`agent-runs.ts`). Same layering as {@link readValue}, but
+ * stricter about main's layer: whatever the declared worktree access, a caller
+ * that is not main is handed only its own overlay's value, never main's.
+ */
+export function readSealedValue(
+  blob: StoreBlob,
+  access: Access,
+  namespace: string,
+  key: string,
+): string | undefined {
+  if (!isSealedSecretNamespace(namespace)) {
+    throw new Error(
+      `[secrets] "${namespace}" is not sealed — an agent run is opened only for a sealed namespace's key.`,
+    );
+  }
+  return layeredValue(
+    blob,
+    // Never `readable` for a sealed value: main's layer is main's only.
+    access.main ? access : { ...access, worktrees: sealedAccess(access) },
+    namespace,
+    key,
+  );
+}
+
+function sealedAccess(access: Access): SecretWorktreeAccess {
+  return {
+    kind: "main-only",
+    why:
+      access.worktrees.kind === "undeclared"
+        ? "a sealed SSH key"
+        : access.worktrees.why,
+  };
+}
+
+function layeredValue(
   blob: StoreBlob,
   access: Access,
   namespace: string,

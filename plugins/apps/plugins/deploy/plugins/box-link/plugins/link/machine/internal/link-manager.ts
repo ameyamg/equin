@@ -445,10 +445,24 @@ function streamOf(
   return null;
 }
 
-/** A successful deploy run of an `outdated` box: it may serve the stream now. */
+/**
+ * A successful deploy run: an `outdated` box may serve the stream now, and a
+ * `refused` one may let the link in now — converge mints the link key and
+ * installs the `equin-link` account with every site's port on the server,
+ * which is the fix for `no-link-key`, `auth` and `forwarding-refused`. The
+ * key is a secret, not a row, so no targets NOTIFY says it appeared: the
+ * server is reopened from its current target here.
+ */
 function onRun(run: { deploymentId: string; status: string }): void {
   if (run.status !== "succeeded") return;
   const kind = linkOf(run.deploymentId)?.state.kind;
+  if (kind === "refused") {
+    dispatch(run.deploymentId, { kind: "restart", at: Date.now() });
+    const found = streamOf(run.deploymentId);
+    if (found !== null) forceReopen.add(found.entry.target.serverId);
+    reconcile.trigger();
+    return;
+  }
   // An outdated link starts over: the deploy may have shipped the stream.
   if (kind === "outdated") {
     dispatch(run.deploymentId, { kind: "restart", at: Date.now() });

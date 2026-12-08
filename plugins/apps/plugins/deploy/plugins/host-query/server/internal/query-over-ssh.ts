@@ -1,112 +1,67 @@
 import type { z } from "zod";
+import type { SshTarget } from "@plugins/infra/plugins/ssh/server";
 import type {
-  SshRunResult,
-  SshTarget,
-} from "@plugins/infra/plugins/ssh/server";
+  LinkRequest,
+  LinkRequestOutcome,
+} from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key/server";
 import { HOST_ONLY_PREFIX } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/host-only/core";
-import { LOOPBACK_HOST } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import { CURL_EXIT, type HostQueryFailure } from "../../core";
 
-/** curl's own deadline for the answer, well under the SSH session's. */
+/** How long the box may take to answer a read, once the forward is up. */
 export const CURL_MAX_SECONDS = 10;
-/** The whole SSH attempt: connect + curl's deadline + slack. */
+/**
+ * One SSH session's whole budget: connect + a 10 s answer + slack. The link
+ * dial gets its share ({@link LINK_CONNECT_MS}); `machine/`'s upload bounds
+ * its own sessions with it.
+ */
 export const SSH_TIMEOUT_MS = 20_000;
-
-/** curl's `-w`: the HTTP status on its own last line, after the body. */
-const STATUS_LINE_FORMAT = "\\n%{http_code}";
+/** The link forward's dial: connect and authenticate, before the request. */
+export const LINK_CONNECT_MS = SSH_TIMEOUT_MS - CURL_MAX_SECONDS * 1000;
 
 /** How much of an unparseable answer is echoed back to the UI. */
 const ANSWER_HEAD_CHARS = 300;
 
 /**
- * What a path may hold. `sshRun` joins its argv with spaces into one remote
- * shell command (OpenSSH has no argv-preserving exec), so the URL travels
- * single-quoted — which makes `?` and `&` inert — and anything that could end
- * or escape the quotes (a `'`, a backslash, whitespace, …) is refused rather
- * than escaped. Callers encode their query (base64url, `URLSearchParams`) —
- * both stay inside this alphabet.
+ * What a path may hold: the alphabet a URL path and query carry verbatim.
+ * Callers encode their query (base64url, `URLSearchParams`) — both stay
+ * inside it — so the request that reaches the gateway is exactly the path
+ * the caller wrote, never one a URL parser re-spelled.
  */
-const SHELL_SAFE_PATH = /^[A-Za-z0-9/_.~?=&%+-]+$/;
+const VERBATIM_PATH = /^[A-Za-z0-9/_.~?=&%+-]+$/;
 
 /** What asking one deployment's box answered. */
 export type HostQueryAnswer<T> =
   { kind: "answer"; value: T } | HostQueryFailure | { kind: "not-found" };
 
 /**
- * The command run on the box. It targets the install's GATEWAY on its loopback
- * port, never the backend socket: `hostOnly` requires exactly the one proxy hop
- * the gateway appends, so this is the only path a host-only route answers on.
- *
  * Throws on a path outside the host-only prefix (Caddy does not refuse it
- * publicly, so it is not a host-only route) or one the remote shell would read.
+ * publicly, so it is not a host-only route) or one holding a character a URL
+ * would re-spell (whitespace, a quote, a backslash, …).
  */
-export function hostQueryCurlArgv(
-  loopbackPort: number,
-  path: string,
-  opts: HostQueryOptions = {},
-): string[] {
-  assertShellSafeHostOnlyPath("hostOnlyQueryOverSsh", path);
-  const { maxAnswerBytes } = opts;
-  if (
-    maxAnswerBytes !== undefined &&
-    !(Number.isInteger(maxAnswerBytes) && maxAnswerBytes > 0)
-  ) {
-    throw new Error(
-      `hostOnlyQueryOverSsh: maxAnswerBytes must be a positive integer, got ${maxAnswerBytes}`,
-    );
-  }
-  return [
-    "curl",
-    // No `-f`: an HTTP error is read from the status line `-w` appends, so a
-    // 404 (the site's release does not serve the route) is told apart from
-    // every other error. `\n` is expanded by curl itself.
-    "-sS",
-    "-w",
-    `'${STATUS_LINE_FORMAT}'`,
-    "-m",
-    String(CURL_MAX_SECONDS),
-    // curl stops past the cap (exit 63) when the box declares the size up
-    // front; a chunked answer is bounded only by `-m` here, so the check in
-    // `mapSshAnswer` is the guarantee and this the early stop.
-    ...(maxAnswerBytes === undefined
-      ? []
-      : ["--max-filesize", String(maxAnswerBytes)]),
-    // Quoted for the remote shell `sshRun` joins this into: `&` and `?`
-    // would otherwise background the command or glob.
-    `'http://${LOOPBACK_HOST}:${loopbackPort}${path}'`,
-  ];
-}
-
-/** Throws unless `path` is a host-only route the remote shell reads verbatim. */
-function assertShellSafeHostOnlyPath(caller: string, path: string): void {
+export function assertHostOnlyPath(caller: string, path: string): void {
   if (!path.startsWith(HOST_ONLY_PREFIX)) {
     throw new Error(
-      `${caller}: ${path} is outside ${HOST_ONLY_PREFIX} — only host-only routes are reached over SSH`,
+      `${caller}: ${path} is outside ${HOST_ONLY_PREFIX} — only host-only routes are reached over the link`,
     );
   }
-  if (!SHELL_SAFE_PATH.test(path)) {
+  if (!VERBATIM_PATH.test(path)) {
     throw new Error(
-      `${caller}: ${JSON.stringify(path)} holds characters the remote shell would read — encode the query`,
+      `${caller}: ${JSON.stringify(path)} holds characters a URL would re-spell — encode the query`,
     );
   }
 }
 
-/** The longest a write's curl may wait for its answer (an import hashing a large file). */
+/** The longest a write may wait for its answer (an import hashing a large file). */
 export const CURL_WRITE_MAX_SECONDS_CAP = 600;
 
 /**
- * How a write waits. `maxSeconds`: curl's own deadline for the answer —
+ * How a write waits. `maxSeconds`: the box's deadline for the answer —
  * default {@link CURL_MAX_SECONDS}; a route doing work proportional to a file
  * (an import checking a video's sha256) passes more, up to
- * {@link CURL_WRITE_MAX_SECONDS_CAP}. The SSH session's budget follows it.
+ * {@link CURL_WRITE_MAX_SECONDS_CAP}.
  */
 export interface HostWriteOptions {
   maxSeconds?: number;
-}
-
-/** The SSH budget of a curl allowed `curlSeconds`: connect + curl + slack. */
-export function sshTimeoutFor(curlSeconds: number): number {
-  return SSH_TIMEOUT_MS - CURL_MAX_SECONDS * 1000 + curlSeconds * 1000;
 }
 
 function writeMaxSeconds(opts: HostWriteOptions): number {
@@ -124,34 +79,6 @@ function writeMaxSeconds(opts: HostWriteOptions): number {
 }
 
 /**
- * The command a write runs on the box: a POST to the install's gateway on its
- * loopback port, like {@link hostQueryCurlArgv}'s GET. A JSON body travels on
- * the session's stdin (`--data-binary @-`), never in the argv — so neither
- * the box's process list nor its shell ever reads it, and no quoting applies.
- */
-export function hostWriteCurlArgv(
-  loopbackPort: number,
-  path: string,
-  { hasBody, ...opts }: HostWriteOptions & { hasBody: boolean },
-): string[] {
-  assertShellSafeHostOnlyPath("hostOnlyWriteOverSsh", path);
-  return [
-    "curl",
-    "-sS",
-    "-w",
-    `'${STATUS_LINE_FORMAT}'`,
-    "-m",
-    String(writeMaxSeconds(opts)),
-    "-X",
-    "POST",
-    ...(hasBody
-      ? ["-H", "'content-type: application/json'", "--data-binary", "@-"]
-      : []),
-    `'http://${LOOPBACK_HOST}:${loopbackPort}${path}'`,
-  ];
-}
-
-/**
  * How a read bounds what it takes from the box. `maxAnswerBytes`: an answer
  * longer than this is refused (`unreadable-answer`) before it is parsed — set
  * it whenever the answer carries content strangers wrote.
@@ -160,52 +87,131 @@ export interface HostQueryOptions {
   maxAnswerBytes?: number;
 }
 
+function assertAnswerCap(opts: HostQueryOptions): void {
+  const { maxAnswerBytes } = opts;
+  if (
+    maxAnswerBytes !== undefined &&
+    !(Number.isInteger(maxAnswerBytes) && maxAnswerBytes > 0)
+  ) {
+    throw new Error(
+      `hostOnlyQueryOverSsh: maxAnswerBytes must be a positive integer, got ${maxAnswerBytes}`,
+    );
+  }
+}
+
+/**
+ * The request a read sends over the link: a GET of `path` to the install's
+ * GATEWAY on its loopback port, never the backend socket — `hostOnly`
+ * requires exactly the one proxy hop the gateway appends, so this is the only
+ * path a host-only route answers on.
+ */
+export function hostQueryRequest(
+  path: string,
+  opts: HostQueryOptions = {},
+): LinkRequest {
+  assertHostOnlyPath("hostOnlyQueryOverSsh", path);
+  assertAnswerCap(opts);
+  return {
+    pathAndQuery: path,
+    method: "GET",
+    answerMs: CURL_MAX_SECONDS * 1000,
+    ...(opts.maxAnswerBytes === undefined
+      ? {}
+      : { maxAnswerBytes: opts.maxAnswerBytes }),
+  };
+}
+
+/** The request a write sends: a POST, the JSON body (if any) as its body. */
+export function hostWriteRequest(
+  path: string,
+  jsonBody: string | undefined,
+  opts: HostWriteOptions = {},
+): LinkRequest {
+  assertHostOnlyPath("hostOnlyWriteOverSsh", path);
+  return {
+    pathAndQuery: path,
+    method: "POST",
+    answerMs: writeMaxSeconds(opts) * 1000,
+    ...(jsonBody === undefined ? {} : { jsonBody }),
+  };
+}
+
 function utf8Length(text: string): number {
   return new TextEncoder().encode(text).length;
 }
 
-/** What the SSH layer answered, parsed with `schema` or mapped onto a failure. */
-export function mapSshAnswer<T>(
-  result: SshRunResult,
+/**
+ * What one request over the link answered, parsed with `schema` or mapped
+ * onto a failure:
+ *
+ * - the gateway answered → {@link mapHttpResponse} (an answer over the cap
+ *   is refused unread);
+ * - nothing answered → `request-failed` with the curl code that says the
+ *   same (7: the port refused — the site is not running; 28: the deadline;
+ *   `null`: the connection closed with no answer);
+ * - the box refused the link key, or its key line does not permit this port
+ *   → `link-not-installed` (deploy the site once: converge installs both);
+ * - any other SSH failure → `ssh-failed` with its kind.
+ */
+export function mapLinkOutcome<T>(
+  outcome: LinkRequestOutcome,
   path: string,
   schema: z.ZodType<T>,
   opts: HostQueryOptions = {},
 ): { kind: "answer"; value: T } | HostQueryFailure {
-  if (!result.ok) {
-    // `command-failed` means SSH connected and authenticated and the remote
-    // command — curl — exited non-zero. That is a failure of the request, not
-    // of SSH, and curl's exit code says which (see CURL_EXIT).
-    if (result.kind === "command-failed") {
+  switch (outcome.kind) {
+    case "response":
+      if (outcome.body === null) {
+        return {
+          kind: "unreadable-answer",
+          detail: `The answer is over ${opts.maxAnswerBytes} bytes; it was not read.`,
+        };
+      }
+      return mapHttpResponse(
+        { status: outcome.status, body: outcome.body },
+        path,
+        schema,
+        opts,
+      );
+    case "no-answer":
       return {
         kind: "request-failed",
-        exitCode: result.exitCode,
-        stderr: result.stderr,
+        exitCode:
+          outcome.reason === "refused"
+            ? CURL_EXIT.couldNotConnect
+            : outcome.reason === "timeout"
+              ? CURL_EXIT.timedOut
+              : null,
+        stderr: outcome.message,
       };
-    }
-    return {
-      kind: "ssh-failed",
-      failure: result.kind,
-      message: result.message,
-      stderr: result.stderr,
-    };
+    case "ssh-failed":
+      switch (outcome.failure) {
+        case "auth":
+          return {
+            kind: "link-not-installed",
+            cause: "key-refused",
+            stderr: outcome.stderr,
+          };
+        case "forwarding-refused":
+          return {
+            kind: "link-not-installed",
+            cause: "port-not-permitted",
+            stderr: outcome.stderr,
+          };
+        case "dns":
+        case "unreachable":
+        case "timeout":
+        case "host-key-mismatch":
+        case "disconnected":
+        case "unknown":
+          return {
+            kind: "ssh-failed",
+            failure: outcome.failure,
+            message: outcome.message,
+            stderr: outcome.stderr,
+          };
+      }
   }
-
-  // The status line `-w` appends is always the last line; the body is
-  // everything before it.
-  const cut = result.stdout.lastIndexOf("\n");
-  const status = Number(result.stdout.slice(cut + 1));
-  if (cut < 0 || !Number.isInteger(status) || status === 0) {
-    return {
-      kind: "unreadable-answer",
-      detail: `No HTTP status line after the answer: ${result.stdout.slice(-ANSWER_HEAD_CHARS)}`,
-    };
-  }
-  return mapHttpResponse(
-    { status, body: result.stdout.slice(0, cut) },
-    path,
-    schema,
-    opts,
-  );
 }
 
 /**
@@ -272,17 +278,19 @@ export function parseAnswerBody<T>(
   return { kind: "answer", value: parsed.data };
 }
 
-/** Where a deployment is, and how to reach its box — as far as it resolved. */
+/**
+ * Where a deployment is, and how this computer reaches its gateway — as far
+ * as it resolved. `no-link-key` and `unverified` answer without dialing.
+ */
 export type DeploymentTarget =
   | { kind: "not-found" }
-  | { kind: "no-ssh-key" }
+  | { kind: "no-link-key" }
   | { kind: "unverified" }
   | {
       kind: "ready";
+      /** The box's link account (`equin-link`), with the link key. */
       target: SshTarget;
       loopbackPort: number;
-      /** The install's composition: what names its dirs on the box (`deriveInstall`). */
-      compositionId: string;
     }
   // A demo's stand-in: the box is this instance, asked through its own gateway.
   | { kind: "this-instance" };
@@ -292,7 +300,7 @@ export interface ThisInstanceRequest {
   method: "POST";
   /** The JSON body, already serialized; absent for a body-less POST. */
   body?: string;
-  /** curl's deadline, mirrored. */
+  /** The answer's deadline, as over the link. */
   maxSeconds: number;
 }
 
@@ -301,18 +309,15 @@ export type ThisInstanceResponse =
   | { kind: "response"; status: number; body: string }
   | { kind: "unreachable"; message: string };
 
-/** The two effects a query needs, injected so the mapping is testable without a box. */
+/** The effects a query needs, injected so the mapping is testable without a box. */
 export interface QueryDeps {
-  /** `sshTimeoutMs`: the session's budget (absent: a read's {@link SSH_TIMEOUT_MS}). */
-  resolveDeployment: (
-    deploymentId: string,
-    sshTimeoutMs?: number,
-  ) => Promise<DeploymentTarget>;
-  sshRun: (
+  resolveDeployment: (deploymentId: string) => Promise<DeploymentTarget>;
+  /** One request over the link to the box gateway's `loopbackPort`. */
+  requestOverLink: (
     target: SshTarget,
-    argv: string[],
-    opts?: { stdin?: string },
-  ) => Promise<SshRunResult>;
+    loopbackPort: number,
+    request: LinkRequest,
+  ) => Promise<LinkRequestOutcome>;
   /**
    * `path` on this instance's own gateway (the `this-instance` arm): a GET,
    * or the write `request` describes.
@@ -323,7 +328,7 @@ export interface QueryDeps {
   ) => Promise<ThisInstanceResponse>;
 }
 
-/** The `this-instance` arm: one gateway hop, mapped like the curl's answer. */
+/** The `this-instance` arm: one gateway hop, mapped like the link's answer. */
 export function mapThisInstanceAnswer<T>(
   response: ThisInstanceResponse,
   path: string,
@@ -340,9 +345,17 @@ export function mapThisInstanceAnswer<T>(
   return mapHttpResponse(response, path, schema, opts);
 }
 
-/** Throws unless `path` is a host-only route the SSH arm would also accept. */
-function assertHostOnlyPath(path: string): void {
-  hostQueryCurlArgv(0, path);
+/** A deployment that did not resolve to a box to ask, as the query's answer. */
+function unresolved(
+  resolved: Exclude<DeploymentTarget, { kind: "ready" | "this-instance" }>,
+): HostQueryAnswer<never> {
+  switch (resolved.kind) {
+    case "not-found":
+    case "unverified":
+      return resolved;
+    case "no-link-key":
+      return { kind: "link-not-installed", cause: "no-key", stderr: "" };
+  }
 }
 
 export async function queryOverSsh<T>(
@@ -352,32 +365,39 @@ export async function queryOverSsh<T>(
   schema: z.ZodType<T>,
   opts: HostQueryOptions = {},
 ): Promise<HostQueryAnswer<T>> {
+  const request = hostQueryRequest(path, opts);
   const resolved = await deps.resolveDeployment(deploymentId);
-  if (resolved.kind === "this-instance") {
-    assertHostOnlyPath(path);
-    return mapThisInstanceAnswer(
-      await deps.fetchThisInstance(path),
-      path,
-      schema,
-      opts,
-    );
+  switch (resolved.kind) {
+    case "this-instance":
+      return mapThisInstanceAnswer(
+        await deps.fetchThisInstance(path),
+        path,
+        schema,
+        opts,
+      );
+    case "ready":
+      return mapLinkOutcome(
+        await deps.requestOverLink(
+          resolved.target,
+          resolved.loopbackPort,
+          request,
+        ),
+        path,
+        schema,
+        opts,
+      );
+    case "not-found":
+    case "no-link-key":
+    case "unverified":
+      return unresolved(resolved);
   }
-  if (resolved.kind !== "ready") return resolved;
-  const argv = hostQueryCurlArgv(resolved.loopbackPort, path, opts);
-  return mapSshAnswer(
-    await deps.sshRun(resolved.target, argv),
-    path,
-    schema,
-    opts,
-  );
 }
 
 /**
- * POST one host-only route of a deployment's box, `body` (when given) as JSON
- * on the session's stdin, and parse the answer with `schema` — the write
- * sibling of {@link queryOverSsh}: the same target resolution, the same
- * failure union and the same stand-in arm (a POST to this instance's own
- * gateway).
+ * POST one host-only route of a deployment's box, `body` (when given) as its
+ * JSON body, and parse the answer with `schema` — the write sibling of
+ * {@link queryOverSsh}: the same target resolution, the same failure union
+ * and the same stand-in arm (a POST to this instance's own gateway).
  */
 export async function writeOverSsh<T>(
   deps: QueryDeps,
@@ -387,36 +407,33 @@ export async function writeOverSsh<T>(
   schema: z.ZodType<T>,
   opts: HostWriteOptions = {},
 ): Promise<HostQueryAnswer<T>> {
-  const maxSeconds = writeMaxSeconds(opts);
   const json = body === undefined ? undefined : JSON.stringify(body);
-  const resolved = await deps.resolveDeployment(
-    deploymentId,
-    sshTimeoutFor(maxSeconds),
-  );
-  if (resolved.kind === "this-instance") {
-    assertShellSafeHostOnlyPath("hostOnlyWriteOverSsh", path);
-    return mapThisInstanceAnswer(
-      await deps.fetchThisInstance(path, {
-        method: "POST",
-        maxSeconds,
-        ...(json === undefined ? {} : { body: json }),
-      }),
-      path,
-      schema,
-    );
+  const request = hostWriteRequest(path, json, opts);
+  const resolved = await deps.resolveDeployment(deploymentId);
+  switch (resolved.kind) {
+    case "this-instance":
+      return mapThisInstanceAnswer(
+        await deps.fetchThisInstance(path, {
+          method: "POST",
+          maxSeconds: request.answerMs / 1000,
+          ...(json === undefined ? {} : { body: json }),
+        }),
+        path,
+        schema,
+      );
+    case "ready":
+      return mapLinkOutcome(
+        await deps.requestOverLink(
+          resolved.target,
+          resolved.loopbackPort,
+          request,
+        ),
+        path,
+        schema,
+      );
+    case "not-found":
+    case "no-link-key":
+    case "unverified":
+      return unresolved(resolved);
   }
-  if (resolved.kind !== "ready") return resolved;
-  const argv = hostWriteCurlArgv(resolved.loopbackPort, path, {
-    hasBody: json !== undefined,
-    maxSeconds,
-  });
-  return mapSshAnswer(
-    await deps.sshRun(
-      resolved.target,
-      argv,
-      json === undefined ? undefined : { stdin: json },
-    ),
-    path,
-    schema,
-  );
 }

@@ -10,25 +10,45 @@
  */
 import type { CliAction } from "@plugins/framework/plugins/cli/core";
 import { restartScript } from "./internal/restart-script";
-import { RESTART_MS, resolveTarget, runScript } from "./internal/target";
+import {
+  DEPLOY_AGENT_MARGIN_MS,
+  RESTART_MS,
+  SSH_SHORT_MS,
+  runScript,
+  withTarget,
+} from "./internal/target";
 
 const run: CliAction<[string], { server: string }> = async (
   composition,
   opts,
 ) => {
-  const target = await resolveTarget({ composition, serverRef: opts.server });
-  const { server, install, deployment } = target;
+  // The deploy key is held by central's ssh-agent for this whole invocation
+  // (sized from the verb's SSH budgets) and ended when it returns or exits.
+  return withTarget(
+    {
+      composition,
+      serverRef: opts.server,
+      verb: "restart",
+      ttlMs: RESTART_MS + SSH_SHORT_MS + DEPLOY_AGENT_MARGIN_MS,
+    },
+    async (target) => {
+      const { server, install, deployment } = target;
 
-  console.log(
-    `Restarting "${composition}" on ${server.name} (${server.host}): ${install.unit}`,
+      console.log(
+        `Restarting "${composition}" on ${server.name} (${server.host}): ${install.unit}`,
+      );
+      await runScript(target, {
+        script: restartScript({
+          install,
+          loopbackPort: deployment.loopbackPort,
+        }),
+        remoteName: `equin-restart-${composition}.sh`,
+        timeoutMs: RESTART_MS,
+        what: "restart",
+      });
+      console.log(`\n[done] ${server.name} is serving "${composition}" again.`);
+    },
   );
-  await runScript(target, {
-    script: restartScript({ install, loopbackPort: deployment.loopbackPort }),
-    remoteName: `equin-restart-${composition}.sh`,
-    timeoutMs: RESTART_MS,
-    what: "restart",
-  });
-  console.log(`\n[done] ${server.name} is serving "${composition}" again.`);
 };
 
 export default run;

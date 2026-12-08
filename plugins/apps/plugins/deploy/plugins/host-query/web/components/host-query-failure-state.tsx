@@ -11,10 +11,24 @@ const SSH_FAILURE_TEXT: Record<
   unreachable: "The server refused the connection or cannot be reached.",
   timeout: "The SSH connection timed out.",
   auth: "The server rejected this app's SSH key.",
+  disconnected:
+    "The SSH session to the server dropped before the site answered.",
   "host-key-mismatch":
     "The server presented a different host key than the one pinned — it was reinstalled, or something is intercepting the connection. Check the server's page.",
   "command-failed": "The command on the server failed.",
   unknown: "SSH failed for a reason it did not classify.",
+};
+
+/** Why the box does not let the link in yet, before the one fix (deploy once). */
+const LINK_NOT_INSTALLED_TEXT: Record<
+  Extract<HostQueryFailure, { kind: "link-not-installed" }>["cause"],
+  string
+> = {
+  "no-key": "This computer has no link key for this site's server yet.",
+  "key-refused":
+    "This site's server does not accept this computer's link key yet.",
+  "port-not-permitted":
+    "This site's server does not let this computer's link reach this site yet.",
 };
 
 /** What the reader was asking for, in the words each sentence needs. */
@@ -34,9 +48,9 @@ function curlExplanation(exitCode: number | null): string {
     case CURL_EXIT.timedOut:
       return "The site took too long to answer.";
     case null:
-      return "The request on the server was killed before it finished.";
+      return "The connection to the site closed before it answered.";
     default:
-      return `The request on the server failed (curl exit ${exitCode}).`;
+      return `The request to the site failed (curl exit ${exitCode}).`;
   }
 }
 
@@ -90,7 +104,14 @@ export function HostQueryFailureState({
     case "no-ssh-key":
       return (
         <HostQueryErrorState
-          title={`This deployment's server has no SSH key yet, so its ${subject.reading} cannot be read. Set one up on the server's page.`}
+          title={`This deployment's server has no deploy key yet, so its ${subject.reading} cannot be reached. Set one up on the server's page.`}
+        />
+      );
+    case "link-not-installed":
+      return (
+        <HostQueryErrorState
+          title={`${LINK_NOT_INSTALLED_TEXT[failure.cause]} Deploy this site once (Deploy, at the top of this page): that installs this computer's link key on its server, and then its ${subject.reading} can be read.`}
+          detail={failure.stderr || undefined}
         />
       );
     case "unverified":

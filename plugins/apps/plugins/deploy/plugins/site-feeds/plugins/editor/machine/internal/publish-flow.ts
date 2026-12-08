@@ -87,7 +87,13 @@ export function judgeHostFailure(
       return {
         kind: "refused",
         message:
-          "The site's server has no SSH key yet — set one up on the server's page.",
+          "The site's server has no deploy key yet — set one up on the server's page.",
+      };
+    case "link-not-installed":
+      return {
+        kind: "refused",
+        message:
+          "This computer's link to the site's server is not installed yet — deploy the site once (that installs it).",
       };
     case "unverified":
       return {

@@ -24,7 +24,7 @@ import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import { openShortLivedClient } from "@plugins/database/plugins/admin/server";
 import {
   _deployServers,
-  getServerSshPrivateKey,
+  withServerDeployAgent,
 } from "@plugins/apps/plugins/deploy/plugins/servers/server";
 import { serverHealth } from "@plugins/apps/plugins/deploy/plugins/health/server";
 import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers/core";
@@ -42,6 +42,7 @@ import {
 import {
   sshRun,
   sshUpload,
+  type SshCredential,
   type SshFailure,
   type SshTarget,
 } from "@plugins/infra/plugins/ssh/server";
@@ -81,6 +82,14 @@ export const ACTIVATE_MS = 20 * 60_000;
  * deadline, which a restarted process re-runs from a cold boot.
  */
 export const RESTART_MS = ACTIVATE_MS;
+
+/**
+ * What a verb's deploy-key agent run may hold beyond its own SSH budgets: the
+ * refusals, the HTTP calls to this checkout's backend and the edge purge that
+ * run while it is open. The run's life is the verb's budgets plus this
+ * (central caps it at two hours); an exit before the end ends it at once.
+ */
+export const DEPLOY_AGENT_MARGIN_MS = 15 * 60_000;
 
 /** Health-gate bound: attempts × interval is the whole "not up yet" window. */
 export const READY_ATTEMPTS = 150;
@@ -196,7 +205,11 @@ export interface DeployTarget {
   /** DISCOVERED by the health probe — never a flag, never a stored field. */
   platform: PlatformTag;
   install: InstallLayout;
-  privateKey: string;
+  /**
+   * The deploy key, as central's ssh-agent run holding it for this invocation
+   * (`withServerDeployAgent`) — never its bytes: `deploy-ssh` is sealed.
+   */
+  credential: SshCredential;
   /** TOFU-pinned `known_hosts` line from the last successful probe. */
   knownHostsLine: string;
 }
@@ -342,10 +355,26 @@ function requirePlatform(
   return health.platform;
 }
 
-export async function resolveTarget(opts: {
-  composition: string;
-  serverRef: string;
-}): Promise<DeployTarget> {
+/**
+ * Resolve `(composition, --server)` and run `fn` with the deploy key held by
+ * central's ssh-agent for the whole invocation: the agent run opens once the
+ * refusals that need no key have passed, and ends when `fn` settles — or, on
+ * a refusal's `process.exit`, at the process's exit (`withSecretAgent`). Its
+ * life is `ttlMs` at most, sized by each verb from its own SSH budgets.
+ *
+ * The key is opened as this checkout's namespace: main's for the Deploy app's
+ * deploys (the deployments plugin spawns this CLI in main's checkout), the
+ * worktree's own overlay key elsewhere — main's key is refused to a worktree.
+ */
+export async function withTarget<T>(
+  opts: {
+    composition: string;
+    serverRef: string;
+    verb: "converge" | "ship" | "restart";
+    ttlMs: number;
+  },
+  fn: (target: DeployTarget) => Promise<T>,
+): Promise<T> {
   // The composition name becomes a unix user, a path segment, a systemd
   // instance and part of every remote path this file interpolates into a shell
   // script — so its shape is asserted with the canonical helper BEFORE it is
@@ -375,29 +404,38 @@ export async function resolveTarget(opts: {
     );
   }
 
-  // A CLI process boots no graph: it names the host service the key is read
+  // A CLI process boots no graph: it names the host service the key is used
   // through itself — the secrets store, central's — and, having no runtime
-  // namespace, the namespace it reads as: the checkout's, whose layer holds the
+  // namespace, the namespace it acts as: the checkout's, whose layer holds the
   // key of a server added in this worktree (`deploy-ssh` is instance-scoped).
   provideHostServicesUnbooted([
     SecretStore.provide(centralSecretStoreFor(await deployNamespace())),
   ]);
-  const secret = await getServerSshPrivateKey(server.id);
-  if (!secret.configured) {
-    refuse(
+  const knownHostsLine = health.hostKeyLine;
+  const run = await withServerDeployAgent(
+    server.id,
+    {
+      purpose: `./equin deploy ${opts.verb} ${opts.composition} --server ${server.name}`,
+      ttlMs: opts.ttlMs,
+    },
+    async (credential) => {
+      const deployment = await ensureDeployment(opts.composition, server.id);
+      return fn({
+        deployment,
+        server,
+        platform,
+        install: deriveInstall(opts.composition),
+        credential,
+        knownHostsLine,
+      });
+    },
+  );
+  if (run.kind === "no-key") {
+    return refuse(
       `no SSH key is configured for server "${server.name}" — generate one in the Deploy app first.`,
     );
   }
-
-  const deployment = await ensureDeployment(opts.composition, server.id);
-  return {
-    deployment,
-    server,
-    platform,
-    install: deriveInstall(opts.composition),
-    privateKey: secret.privateKey,
-    knownHostsLine: health.hostKeyLine,
-  };
+  return run.value;
 }
 
 /** An `SshTarget` for this deployment, with the budget for ONE operation. */
@@ -409,7 +447,7 @@ export function sshTargetFor(
     host: target.server.host,
     port: target.server.port,
     user: target.server.sshUser,
-    privateKey: target.privateKey,
+    ...target.credential,
     hostKey: { mode: "pinned", knownHostsLine: target.knownHostsLine },
     timeoutMs,
   };

@@ -3,7 +3,7 @@ import { asc } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import type { SshTarget } from "@plugins/infra/plugins/ssh/server";
 import { _deployDeployments } from "@plugins/apps/plugins/deploy/plugins/deployments/server";
-import { resolveServerSshTarget } from "@plugins/apps/plugins/deploy/plugins/health/server";
+import { resolveLinkTarget } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key/server";
 import { standInServerIds } from "@plugins/apps/plugins/deploy/plugins/host-query/server";
 
 /** One deployment a link serves: its id and the box gateway's loopback port. */
@@ -17,11 +17,14 @@ export interface LinkDeployment {
  *
  * - `stand-in` — a demo's server whose box is THIS instance (host-query's
  *   stand-ins): no tunnel and no connection, its stream is read in-process;
- * - `ssh` — a real box: one tunnel, one forward per deployment. `signature`
- *   names everything the tunnel's argv is built from (address, user, key,
- *   pinned host key, ports): a changed one restarts the tunnel;
- * - `blocked` — a real box the link cannot dial yet: no SSH key, or a host
- *   key never pinned by a connection check.
+ * - `ssh` — a real box: one tunnel, one forward per deployment, as the box's
+ *   link account (`equin-link`) with the link key — never the deploy key.
+ *   `signature` names everything the tunnel's argv is built from (address,
+ *   user, key, pinned host key, ports): a changed one restarts the tunnel;
+ * - `blocked` — a real box the link cannot dial yet: no link key (`no-link-key`:
+ *   none of the server's sites was deployed since the link key existed —
+ *   deploying one mints and installs it), or a host key never pinned by a
+ *   connection check.
  */
 export type LinkTarget =
   | { kind: "stand-in"; serverId: string; deployments: LinkDeployment[] }
@@ -36,20 +39,15 @@ export type LinkTarget =
       kind: "blocked";
       serverId: string;
       deployments: LinkDeployment[];
-      reason: "no-ssh-key" | "unverified";
+      reason: "no-link-key" | "unverified";
     };
 
 function signatureOf(target: SshTarget, deployments: LinkDeployment[]): string {
-  const hostKey =
-    target.hostKey.mode === "pinned" ? target.hostKey.knownHostsLine : "learn";
+  // The whole target (address, user, key, pin), so any change reopens.
   return createHash("sha256")
     .update(
       JSON.stringify([
-        target.host,
-        target.port,
-        target.user,
-        target.privateKey,
-        hostKey,
+        target,
         deployments.map((d) => [d.deploymentId, d.loopbackPort]),
       ]),
     )
@@ -59,8 +57,8 @@ function signatureOf(target: SshTarget, deployments: LinkDeployment[]): string {
 /**
  * What this instance links, per server: every stand-in box, and — only when
  * `realBoxes` (main: one instance per user holds the real links) — every
- * other server, reached over SSH with the same address, key and pinned host
- * key rules as every other reader of the box (`require-pinned`).
+ * other server, reached over SSH with its link target (`link-key`'s
+ * `resolveLinkTarget`: the same one host-query's reads use).
  */
 export async function readLinkTargets(opts: {
   realBoxes: boolean;
@@ -87,20 +85,20 @@ export async function readLinkTargets(opts: {
       continue;
     }
     if (!opts.realBoxes) continue;
-    const ssh = await resolveServerSshTarget(serverId, "require-pinned");
+    const ssh = await resolveLinkTarget(serverId);
     switch (ssh.kind) {
       case "not-found":
         // Deleted since the read above (the deployments cascade with it).
         break;
-      case "no-key":
+      case "no-link-key":
         targets.push({
           kind: "blocked",
           serverId,
           deployments,
-          reason: "no-ssh-key",
+          reason: "no-link-key",
         });
         break;
-      case "unpinned":
+      case "unverified":
         targets.push({
           kind: "blocked",
           serverId,

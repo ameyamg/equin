@@ -20,7 +20,7 @@ Secrets are addressed by `{ namespace, key }`, where `namespace` is a declared `
   - any other namespace reads its overlay, falling through to the base, and writes / deletes only its overlay (a delete is a tombstone, so main's value does not reappear). A seed or a worktree testing Set value gets its own copy and never touches main's;
   - a caller that names no namespace reads the base, and its write is refused — 403 over HTTP (`InstanceWriteRefusedError` in central).
 
-The scope travels on every request body, read off the ref's `SecretNamespace`. The caller's namespace rides in `SECRETS_CALLER_HEADER` (`core/`): `centralSecretStore` stamps `runtimeNamespace()` per call (none when the process declared none — the agent process, a test preload without one); a CLI that acts for a checkout uses `centralSecretStoreFor(ns)` (`./equin deploy` reads its checkout's `deploy-ssh` key). The header is the caller's own claim — an accident guard against our own code, not authentication (single-instance ADR).
+The scope travels on every request body, read off the ref's `SecretNamespace`. The caller's namespace rides in `SECRETS_CALLER_HEADER` (`core/`): `centralSecretStore` stamps `runtimeNamespace()` per call (none when the process declared none — the agent process, a test preload without one); a CLI that acts for a checkout uses `centralSecretStoreFor(ns)` (`./equin deploy` opens its checkout's `deploy-ssh` agent run). The header is the caller's own claim — an accident guard against our own code, not authentication (single-instance ADR).
 
 Central's in-process API (`central/`: auth, `fields/secret/config`'s central half) takes machine namespaces only and throws on an instance one: central serves every namespace and runs as none.
 
@@ -39,10 +39,11 @@ Only main is handed main's values unless the namespace says otherwise. Every nam
 |---|---|---|---|
 | `auth-tokens` | machine | main-only | every account's stored tokens; checkouts get central's narrowed tokens (`auth`'s checkoutAccess) |
 | `config-fields` | machine | main-only | secret config fields: OAuth client secrets, Apple signing / App Store Connect keys |
-| `deploy-ssh` | instance | main-only | each server's deploy (root) key |
+| `deploy-ssh` | instance | main-only, **sealed** | each server's deploy (root) key — never read, only used through an agent run (below) |
 | `deploy-secrets` | instance | main-only | what main deploys to its sites (the Resend key, …) |
 | `deploy-secret-grants` | instance | main-only | the fingerprint HMAC key (with the DB's fingerprints it would confirm a guess) |
 | `site-feeds` | instance | main-only | syndication webhooks / tokens that post publicly |
+| `deploy-link` | instance | main-only | each server's link key: forwards to the box gateway's loopback ports only, where an unforwarded request is the owner (the box link, host-query; `deploy/box-link/link-key`) |
 | `deploy-inspect` | machine | readable | the box's inspect key: read-only, audited (`./equin box`) |
 | `deploy-site` | machine | readable | the box's tier-2 key: runs only inside a window the user signed (`./equin box run --tier 2`) |
 | `deploy-root-op` | machine | readable | the box's tier-3 key: runs only inside a window the user signed (`./equin box run --tier 3`) |
@@ -52,7 +53,59 @@ What breaks for a worktree: `./equin deploy` (the deploy key), the Deploy app's 
 
 The declaration rides on every request (`worktrees`, beside `scope`), like the scope: central judges by the namespace's declaration and the caller's claim (`SECRETS_CALLER_HEADER`). The claim is the caller's own — an accident guard against our own code in a worktree, not authentication. The declaration is checked against central's (main's) closed record of the namespaces that were `main-only` when access was introduced (`central/internal/legacy-scope.ts`): a `readable` claim for one is a 400, so a checkout editing its own declaration past a refusal gets nothing. A request with no declaration (a build from before) is told a main-only value is unset (never refused — its config loader would fail its boot) and its machine writes are refused, except the closed record of the two pre-declaration `readable` namespaces.
 
-A refused read in a checkout: the config-fields loader logs it and shows the field set with an empty value; servers' boot backfill skips main's rows; a release builds unsigned (logged). Everything else surfaces central's message. Only a 403 worded by the store (`Secrets: …`) becomes `SecretsRefusedError`.
+A refused read in a checkout: the config-fields loader logs it and shows the field set with an empty value; a release builds unsigned (logged). Everything else surfaces central's message. Only a 403 worded by the store (`Secrets: …`) becomes `SecretsRefusedError`.
+
+## Sealed namespaces: an ssh-agent per run, never the bytes
+
+A namespace whose values are SSH private keys can be **sealed**:
+`defineSecretNamespace(id, { …, sealed: "ssh-key" })`. Central never returns a
+sealed value over `/api/secrets/get` — to any caller, main and central's own
+in-process callers included (403, `SealedReadRefusedError`, a
+`SecretsRefusedError` in the client). Writes, `has`, `meta` and `list` keep
+working. Today: `deploy-ssh` only, the deploy (root) key. Why: research/2026-11-25-global-box-investigation-access.md §5 —
+the read API was how every reader of the box (and an agent's scratch script)
+came to hold root on it.
+
+- **Central judges by its own closed record**, `SEALED_SECRET_NAMESPACE_IDS`
+  (`core/`), never by the request: a checkout re-declaring the namespace
+  unsealed gets the same refusal. `defineSecretNamespace` throws at load on a
+  declaration that disagrees with the record, and on a sealed namespace that
+  is not `main-only`. Adding one is a reviewed edit of that list (the
+  agent-policy guard reads it too).
+- **A sealed read is a type error.** Refs are `SecretRef<Seal>`; `getSecret`
+  (server and central) takes a `ReadableSecretRef` (`SecretRef<null>`), so a
+  sealed ref does not compile there. Writes, `has`, metadata and listing take
+  any `SecretRef`.
+- **Using the key: `withSecretAgent(ref, { purpose, ttlMs }, fn)`** (server
+  barrel). It asks central to open an **agent run** (`POST
+  /api/secrets/agent/open`): central reads the value with the same layering
+  as a read (main for main's layer; any other caller ONLY its own overlay's,
+  whatever the declared access — never main's), makes a 0700 dir under
+  `services/secret-agents/<runId>`, starts `ssh-agent -a <dir>/a.sock -t
+  <ttl>`, adds the key over `ssh-add -`'s stdin (a pipe — never a file, never
+  HTTP), and answers the socket path, the key's public line (`ssh-add -L`),
+  the agent's pid and the expiry. `fn` gets `{ socketPath, publicKey }` — the
+  `agent` arm of infra/ssh's `SshCredential`. The run is closed (`POST
+  /api/secrets/agent/close`, only by the caller claim that opened it) when
+  `fn` settles; `unset` when the caller's view holds no value.
+- **Bounded.** `ttlMs` is required and capped at `SECRET_AGENT_MAX_TTL_MS`
+  (2 h). The agent's own `-t` drops the key at the ttl even if central dies;
+  central's timer ends the run then (wall time: it is an expiry). A process
+  that exits mid-run (a CLI refusal's `process.exit`) skips its `finally`, so
+  `withSecretAgent` also SIGTERMs the agent from an `exit` hook (only before
+  the expiry — later the pid may be another process's). Central's boot sweeps
+  every run dir a previous central left, killing an agent whose pid still names
+  `ssh-agent`.
+- **Audited.** One JSONL line per open (`caller` — the caller header —,
+  `purpose`, namespace, key, expiry) and per end (`closed` / `expired` /
+  `swept`) in `logs/secret-agents/agent-runs.jsonl` (a file sink). Never a
+  value.
+- **The honest limit.** A process running as the user can still read
+  central's encrypted blob and its key (keychain or `.key`). Sealing removes
+  the API that handed the key out; it does not make the key unreachable.
+- `ssh-add` is the one raw `Bun.spawn` here (`exempt/index.ts`):
+  `spawnCaptured` delivers stdin through a temp file, which would put the key
+  on disk.
 
 ## Write history
 
@@ -78,11 +131,15 @@ On central's first boot after upgrade, `migrateLegacyAuthTokens` decrypts `~/.eq
 
 ## Plugin reference
 
-- Description: The secrets API every backend calls (getSecret / setSecret / deleteSecret / hasSecret / getSecretMetadata / listKeysInNamespace), through the SecretStore host service (secrets.store) — provided on the computer by the machine half, a client of central's store. No browser host provides it, so nothing that reads secrets runs in one. Encrypted key-value primitive. AES-256-GCM blob at ~/.equin/state/secrets/secrets.json.enc with the master key in the OS keychain (fallback to the .key beside it). Hosted on the central runtime; consumers (auth, config) call /api/secrets/* via the gateway.
+- Description: The secrets API every backend calls (getSecret / setSecret / deleteSecret / hasSecret / getSecretMetadata / listKeysInNamespace, and withSecretAgent — a sealed SSH key used through an ssh-agent run central opens, never read as bytes), through the SecretStore host service (secrets.store) — provided on the computer by the machine half, a client of central's store. No browser host provides it, so nothing that reads secrets runs in one. Encrypted key-value primitive. AES-256-GCM blob at ~/.equin/state/secrets/secrets.json.enc with the master key in the OS keychain (fallback to the .key beside it). Hosted on the central runtime; consumers (auth, config) call /api/secrets/* via the gateway.
 - Load-bearing: yes
 - Server:
   - Contributes: `host-service:secrets.store` "secrets.store"
   - Exports (types):
+    - `ReadableSecretRef`
+    - `SealedSecretRef`
+    - `SecretAgent`
+    - `SecretAgentGrant`
     - `SecretMetadata`
     - `SecretRef`
     - `SecretStoreImpl`
@@ -98,6 +155,7 @@ On central's first boot after upgrade, `migrateLegacyAuthTokens` decrypts `~/.eq
     - `SecretsMainOfflineError`
     - `SecretStore`
     - `setSecret`
+    - `withSecretAgent`
 - Machine:
   - Uses: `infra/launcher/gateway-port.resolveGatewayOrigin`
   - Exports (values):
@@ -109,17 +167,28 @@ On central's first boot after upgrade, `migrateLegacyAuthTokens` decrypts `~/.eq
     - `infra/namespace.isNamespace`
     - `packages/list-bound.cappedList`
   - Exports (types):
+    - `ReadableSecretRef`
+    - `SealedSecretRef`
     - `SecretMetadata`
     - `SecretNamespace`
     - `SecretRef`
     - `SecretScope`
+    - `SecretSeal`
     - `SecretWorktreeAccess`
     - `SecretWrite`
   - Exports (values):
     - `defineSecretNamespace`
+    - `isKnownMainOnlySecretNamespace`
+    - `isSealedSecretNamespace`
+    - `KNOWN_MAIN_ONLY_SECRET_NAMESPACE_IDS`
+    - `SEALED_SECRET_NAMESPACE_IDS`
+    - `SECRET_AGENT_MAX_TTL_MS`
     - `SECRET_HISTORY_LIMIT`
     - `SECRET_WORKTREE_ACCESS_KINDS`
+    - `SecretAgentRunIdSchema`
     - `SECRETS_CALLER_HEADER`
+    - `secretsAgentClose`
+    - `secretsAgentOpen`
     - `secretsDelete`
     - `SecretsError`
     - `secretsGet`
@@ -134,6 +203,7 @@ On central's first boot after upgrade, `migrateLegacyAuthTokens` decrypts `~/.eq
 - Cross-plugin:
   - Imported by:
     - `apps/deploy/box-access`
+    - `apps/deploy/box-link/link-key`
     - `apps/deploy/deploy-secrets/approvals`
     - `apps/deploy/health`
     - `apps/deploy/servers`
@@ -147,7 +217,9 @@ On central's first boot after upgrade, `migrateLegacyAuthTokens` decrypts `~/.eq
     - `framework/cli/deploy`
     - `infra/claude-cli/accounts`
 - Exemptions:
-  - Exempts itself from: `paths:no-hardcoded-paths` — `central/index.ts` (sanctioned)
+  - Exempts itself from:
+    - `paths:no-hardcoded-paths` — `central/index.ts` (sanctioned)
+    - `spawn-safety/no-raw-bun-spawn` — `central/internal/agent-runs.ts` (sanctioned)
 - Central:
   - Exports (types):
     - `SecretMetadata`
@@ -169,6 +241,8 @@ On central's first boot after upgrade, `migrateLegacyAuthTokens` decrypts `~/.eq
     - `POST /api/secrets/has`
     - `POST /api/secrets/meta`
     - `POST /api/secrets/list`
+    - `POST /api/secrets/agent/open`
+    - `POST /api/secrets/agent/close`
 - Cli:
   - Exports (values):
     - `centralSecretStore`

@@ -1,4 +1,7 @@
 export type {
+  ReadableSecretRef,
+  SealedSecretRef,
+  SecretSeal,
   SecretRef,
   SecretMetadata,
   SecretNamespace,
@@ -7,6 +10,11 @@ export type {
   SecretWrite,
 } from "./internal/types";
 export {
+  isKnownMainOnlySecretNamespace,
+  isSealedSecretNamespace,
+  KNOWN_MAIN_ONLY_SECRET_NAMESPACE_IDS,
+  SEALED_SECRET_NAMESPACE_IDS,
+  SECRET_AGENT_MAX_TTL_MS,
   SECRET_HISTORY_LIMIT,
   SECRET_WORKTREE_ACCESS_KINDS,
   SecretWriteSchema,
@@ -28,4 +36,7 @@ export {
   secretsHas,
   secretsMeta,
   secretsList,
+  secretsAgentOpen,
+  secretsAgentClose,
+  SecretAgentRunIdSchema,
 } from "./endpoints";

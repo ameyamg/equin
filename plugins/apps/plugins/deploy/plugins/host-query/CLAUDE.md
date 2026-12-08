@@ -8,53 +8,66 @@ free of SSH (that is why it is not part of `host-only`, which ships on the box).
 
 ## Server — `hostOnlyQueryOverSsh(deploymentId, path, schema)`
 
-1. Resolves the deployment row and its server's SSH target through `health`'s
-   `resolveServerSshTarget(…, "require-pinned")` — the same address, key and
-   host-key rules as the connection check; an unverified server is refused,
-   never trusted.
-2. Runs `curl -sS -w '\n%{http_code}' -m 10 'http://127.0.0.1:<loopbackPort><path>'`
-   over SSH. It goes through the install's **gateway**, never the backend
-   socket: `hostOnly` answers only a request with exactly the gateway's one
-   proxy hop. No `-f`: the status line `-w` appends tells a 404 from any other
-   HTTP error.
+1. Resolves the deployment row and its server's **link target**
+   ([`box-link/link-key`](../box-link/plugins/link-key/CLAUDE.md)'s
+   `resolveLinkTarget`): the box's `equin-link` account, the link key, the
+   pinned host key. Never the deploy key (root): a host-only route needs
+   nothing but the gateway's loopback port. An unverified server is refused,
+   never trusted; no link key yet is `link-not-installed` (`no-key`), never a
+   fallback.
+2. GETs `http://127.0.0.1:<loopbackPort><path>` over a one-shot forward
+   (`requestOverLink`, 10 s answer deadline). It reaches the install's
+   **gateway**, never the backend socket: `hostOnly` answers only a request
+   with exactly the gateway's one proxy hop — the same hop a `curl` on the box
+   had.
 3. Parses the body with `schema`.
 
 The answer is `{ kind: "answer", value } | HostQueryFailure | { kind: "not-found" }`,
 never an empty value. The failures (core, `HOST_QUERY_FAILURE_ARMS`):
-`no-ssh-key` · `unverified` · `ssh-failed` (with the SSH failure kind) ·
-`request-failed` (curl's exit code: `CURL_EXIT` 7 site down, 22 an HTTP error
-other than 404, 28 timeout) · `route-missing` (the site answered 404: on the
-box's own hop nothing else 404s a host-only route, so the release it runs does
-not serve this route — deployed before it existed, or its composition does not
-ship it; rendered as "deploy it again", never as a generic HTTP error) ·
-`unreadable-answer`. A consumer spreads the arms beside its own
-answer's in its result schema.
 
-- `path` must sit under `HOST_ONLY_PREFIX` — throws otherwise. `sshRun` joins
-  argv with spaces into one remote shell command, so the URL travels
-  single-quoted (`?` and `&` are inert) and a path holding anything that could
-  leave the quotes (`'`, `\`, whitespace, `$`, backticks…) throws. Encode
-  queries as base64url or `URLSearchParams`.
-- At most two SSH sessions run at once, across every consumer (a semaphore;
-  more readers queue).
-- It reads Postgres (deployment, server, pinned host key, key secret) on every
-  call — the private key may only be read at SSH time. A live value serving it
-  is therefore `source: "external"` with `changes: { snapshot }`: the remote
-  answer has no change signal here, and a `db` arm would label it fresh. The
-  read is undeclared: `no-db-backed-notify` follows the loader into it, so each
-  serving plugin sanctions it in its own `exempt/index.ts`.
+- `link-not-installed { cause, stderr }` — the box does not let this
+  computer's link in yet: `no-key` (none minted), `key-refused` (ssh `auth`:
+  no `equin-link` account yet), `port-not-permitted` (`forwarding-refused`:
+  the site was added after the server's last deploy). One fix for all three:
+  deploy the site once.
+- `no-ssh-key` — no deploy key (the upload's only: it takes root).
+- `unverified` · `ssh-failed` (the SSH failure kind, plus `disconnected`).
+- `request-failed` — no answer or an HTTP error, in curl's codes
+  (`CURL_EXIT`): 7 the port refused (site down), 22 an HTTP error other than
+  404, 28 the deadline, `null` the connection closed with no answer.
+- `route-missing` — the site answered 404: on the box's own hop nothing else
+  404s a host-only route, so its release does not serve this route (rendered
+  as "deploy it again").
+- `unreadable-answer` — not JSON, not the schema, or over `maxAnswerBytes`
+  (left unread).
+
+A consumer spreads the arms beside its own answer's in its result schema.
+
+- `path` must sit under `HOST_ONLY_PREFIX` and hold only what a URL carries
+  verbatim (`[A-Za-z0-9/_.~?=&%+-]`) — throws otherwise. Encode queries as
+  base64url or `URLSearchParams`.
+- At most two SSH sessions run at once, across every consumer and the
+  upload (a semaphore; more readers queue).
+- It reads Postgres (deployment, server, pinned host key) and the link key on
+  every call. A live value serving it is therefore `source: "external"` with
+  `changes: { snapshot }`: the remote answer has no change signal here, and a
+  `db` arm would label it fresh. The read is undeclared: `no-db-backed-notify`
+  follows the loader into it, so each serving plugin sanctions it in its own
+  `exempt/index.ts`.
+- From a worktree, a real box's link key is refused (`main-only`): the read
+  throws central's refusal, as the deploy key's did.
 
 ## Server — `hostOnlyWriteOverSsh(deploymentId, path, body, schema, { maxSeconds? })`
 
-The POST sibling: `curl -sS -w … -m <maxSeconds> -X POST [-H 'content-type:
-application/json' --data-binary @-] '<url>'`, the JSON body on the SSH
-session's **stdin** (never an argv: no quoting, nothing in a process list);
-`body === undefined` sends no body (a route whose question is its `?q=`).
-Same resolution, failure union, path rules, session semaphore and stand-in arm
-(a POST through this instance's gateway). `maxSeconds` (default 10, 1..600)
-is curl's deadline for a route whose work grows with a file; the SSH budget
-follows it (`sshTimeoutFor`). A route's own refusals are arms of its 200
-answer. Argv: `hostWriteCurlArgv`, tested in `query-over-ssh.test.ts`.
+The POST sibling: the JSON body as the request's body (never an argv or a
+process list); `body === undefined` sends none (a route whose question is its
+`?q=`). Same resolution, failure union, path rules, session semaphore and
+stand-in arm (a POST through this instance's gateway). `maxSeconds` (default
+10, 1..600) is the answer's deadline for a route whose work grows with a file.
+A route's own refusals are arms of its 200 answer. Requests:
+`hostQueryRequest` / `hostWriteRequest`, mapping: `mapLinkOutcome`, both in
+`server/internal/query-over-ssh.ts` with the query's three effects injected
+(`query-over-ssh.test.ts`, no box).
 
 ## Machine — `uploadToBoxDataDir(deploymentId, dataDir, localPath, name)`
 
@@ -65,6 +78,12 @@ it, then `sshUpload` lands the file beside its name and renames it in place.
 Answers `uploaded` · `no-ssh-key` · `unverified` · `ssh-failed` · `not-found`.
 A stand-in server copies into this instance's own dir. Pure sequence and
 paths: `machine/internal/upload.ts` (`upload.test.ts`).
+
+`install -o` takes root, so an upload dials with the **deploy key** — unlike
+the read-only queries — and only through servers' `withServerDeployAgent`: an
+ssh-agent run central holds for this one transfer (`UPLOAD_AGENT_TTL_MS`),
+never the key's bytes. It resolves its own target (`resolveServerSshEndpoint`,
+`require-pinned`), so the queries' credential is not shared with it.
 
 ### Stand-in box (demos)
 
@@ -79,9 +98,6 @@ any other HTTP >= 400 -> `request-failed` 22. No SSH key or pinned host key is n
 `deploy/fixtures` (`box: "this-instance"`). `standInServerIds()` lists the
 marked servers (the box link reads their stream in-process, no tunnel and no
 gateway connection); `deployHostStandIns` is exported for the box link's targets trigger.
-
-`server/internal/query-over-ssh.ts` holds the argv, the mapping and the query
-with its two effects injected, tested without a box.
 
 ## Web
 
@@ -106,7 +122,7 @@ Run the tests with `./equin test plugins/apps/plugins/deploy/plugins/host-query`
 
 ## Plugin reference
 
-- Description: The deploy app's shared pieces for a section that reads its deployment's box over SSH: HostQueryFailureState renders every way the read can fail (no SSH key, unverified host, SSH failure, failed request, unreadable answer) in one vocabulary, and useDeploymentShips(deploymentId, pluginId) answers whether the deployment's composition closure includes a plugin (useShipsGate: the tab gate over it — shown unless the answer is no); useDeploymentShipsEach(deploymentId, pluginIds) answers which of several plugins it ships. hostOnlyQueryOverSsh(deploymentId, path, schema, { maxAnswerBytes? }): resolves a deployment's server and pinned SSH target, curls one host-only route of the install through its own gateway on the loopback port (two SSH sessions at most), refuses an answer over maxAnswerBytes unread (curl --max-filesize on the box, re-checked here), and answers the parsed answer, which of SSH, the request or the answer failed, or not-found. hostOnlyWriteOverSsh(deploymentId, path, body, schema, { maxSeconds? }): the POST sibling — the JSON body on the SSH session's stdin, never in an argv — with the same resolution, failures and stand-in arm. markServerBoxIsThisInstance(serverId) marks a demo's server whose box is this instance: its host-only routes are answered through this instance's own gateway, no SSH (the same answer cap applies); standInServerIds() lists those servers. withBoxSshSession(fn) runs a plugin's own SSH session to a box under the same two-session cap.
+- Description: The deploy app's shared pieces for a section that reads its deployment's box over SSH: HostQueryFailureState renders every way the read can fail (the link not installed yet — deploy once, no deploy key, unverified host, SSH failure, failed request, unreadable answer) in one vocabulary, and useDeploymentShips(deploymentId, pluginId) answers whether the deployment's composition closure includes a plugin (useShipsGate: the tab gate over it — shown unless the answer is no); useDeploymentShipsEach(deploymentId, pluginIds) answers which of several plugins it ships. hostOnlyQueryOverSsh(deploymentId, path, schema, { maxAnswerBytes? }): resolves a deployment's server and its link target (the box's equin-link account with the link key and the pinned host key — never the deploy key), sends one GET of a host-only route to the install's gateway on its loopback port over a one-shot forward (two SSH sessions at most), refuses an answer over maxAnswerBytes unread, and answers the parsed answer, which of the link, SSH, the request or the answer failed (link-not-installed: deploy the site once), or not-found. hostOnlyWriteOverSsh(deploymentId, path, body, schema, { maxSeconds? }): the POST sibling — the JSON body as the request's body, never in an argv — with the same resolution, failures and stand-in arm. markServerBoxIsThisInstance(serverId) marks a demo's server whose box is this instance: its host-only routes are answered through this instance's own gateway, no SSH (the same answer cap applies); standInServerIds() lists those servers. withBoxSshSession(fn) runs a plugin's own SSH session to a box under the same two-session cap.
 - Web:
   - Uses:
     - `network/live.LiveRowResult`
@@ -127,12 +143,12 @@ Run the tests with `./equin test plugins/apps/plugins/deploy/plugins/host-query`
     - `useShipsGate`
 - Server:
   - Uses:
+    - `apps/deploy/box-link/link-key.requestOverLink`
+    - `apps/deploy/box-link/link-key.resolveLinkTarget`
     - `apps/deploy/deployments._deployDeployments`
-    - `apps/deploy/health.resolveServerSshTarget`
     - `apps/deploy/servers._deployServers`
     - `database.db`
     - `ids.idRef`
-    - `infra/ssh.sshRun`
   - DB schema: `plugins/apps/plugins/deploy/plugins/host-query/server/internal/tables.ts`
   - Exports (types):
     - `HostQueryAnswer`

@@ -6,13 +6,14 @@ import {
   ensureBoxDirArgv,
   uploadOverSsh,
   type UploadDeps,
+  type UploadTarget,
 } from "./upload";
 
 const TARGET: SshTarget = {
   host: "box.example",
   port: 22,
   user: "root",
-  privateKey: "KEY",
+  agent: { socketPath: "/tmp/sa/a.sock", publicKey: "ssh-ed25519 AAAA" },
   hostKey: { mode: "pinned", knownHostsLine: "box ssh-ed25519 AAAA" },
 };
 
@@ -56,12 +57,8 @@ describe("ensureBoxDirArgv", () => {
 
 function deps(over: Partial<UploadDeps>): UploadDeps {
   return {
-    resolveDeployment: async () => ({
-      kind: "ready",
-      target: TARGET,
-      loopbackPort: 9100,
-      compositionId: "website",
-    }),
+    withDeployment: (_id, onResolved) =>
+      onResolved({ kind: "ready", target: TARGET, compositionId: "website" }),
     sshRun: async () => ({
       ok: true,
       stdout: "",
@@ -137,7 +134,8 @@ describe("uploadOverSsh", () => {
     const copies: string[] = [];
     const answer = await uploadOverSsh(
       deps({
-        resolveDeployment: async () => ({ kind: "this-instance" }),
+        withDeployment: (_id, onResolved) =>
+          onResolved({ kind: "this-instance" }),
         sshRun: async () => {
           throw new Error("no SSH");
         },
@@ -157,7 +155,10 @@ describe("uploadOverSsh", () => {
   it("answers an unresolved deployment as is", async () => {
     expect(
       await uploadOverSsh(
-        deps({ resolveDeployment: async () => ({ kind: "no-ssh-key" }) }),
+        deps({
+          withDeployment: (_id, onResolved) =>
+            onResolved({ kind: "no-ssh-key" } satisfies UploadTarget),
+        }),
         "dep-1",
         DIR,
         "/tmp/f",

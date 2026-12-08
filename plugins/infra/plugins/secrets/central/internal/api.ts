@@ -10,6 +10,7 @@
 // and throw on an instance one (a backend reads and writes those, over HTTP).
 
 import type {
+  ReadableSecretRef,
   SecretMetadata,
   SecretNamespace,
   SecretRef,
@@ -41,7 +42,9 @@ function centralAccess(namespace: SecretNamespace): Access {
   };
 }
 
-export async function getSecret(ref: SecretRef): Promise<string | undefined> {
+export async function getSecret(
+  ref: ReadableSecretRef,
+): Promise<string | undefined> {
   const access = centralAccess(ref.namespace);
   await ready;
   return getLocal(access, ref.namespace.id, ref.key);

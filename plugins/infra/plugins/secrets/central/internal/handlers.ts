@@ -10,11 +10,20 @@ import {
   secretsHas,
   secretsMeta,
   secretsList,
+  secretsAgentOpen,
+  secretsAgentClose,
+  isSealedSecretNamespace,
   SECRETS_CALLER_HEADER,
   type SecretScope,
   type SecretWorktreeAccess,
 } from "@plugins/infra/plugins/secrets/core";
-import { InstanceWriteRefusedError, WorktreeRefusedError } from "./layers";
+import {
+  InstanceWriteRefusedError,
+  SealedReadRefusedError,
+  WorktreeRefusedError,
+} from "./layers";
+import { AgentRunNotYoursError } from "./agent-runs";
+import { agentRuns } from "./agent-runs-default";
 import {
   resolveScope,
   resolveWorktreeAccess,
@@ -25,6 +34,7 @@ import {
   deleteLocal,
   getLocal,
   getMetadataLocal,
+  getSealedLocal,
   hasLocal,
   listKeysLocal,
   setLocal,
@@ -77,7 +87,9 @@ async function refusable<T>(op: () => T | Promise<T>): Promise<T> {
   } catch (err) {
     if (
       err instanceof InstanceWriteRefusedError ||
-      err instanceof WorktreeRefusedError
+      err instanceof WorktreeRefusedError ||
+      err instanceof SealedReadRefusedError ||
+      err instanceof AgentRunNotYoursError
     ) {
       throw new HttpError(403, err.message);
     }
@@ -115,3 +127,50 @@ export const handleMeta = implement(secretsMeta, async ({ body, req }) => {
 export const handleList = implement(secretsList, async ({ body, req }) => {
   return { keys: listKeysLocal(accessOf(req, body), body.namespace) };
 });
+
+/**
+ * Open an ssh-agent run for a sealed key (`agent-runs.ts`). Who may: main for
+ * main's value, any other caller for its own overlay's only — judged by
+ * `getSealedLocal`, which refuses main's layer to a non-main caller whatever
+ * the request declared. The namespace must be sealed in central's own record.
+ */
+export const handleAgentOpen = implement(
+  secretsAgentOpen,
+  async ({ body, req }) => {
+    if (!isSealedSecretNamespace(body.namespace)) {
+      throw new HttpError(
+        400,
+        `Secrets: "${body.namespace}" is not a sealed namespace — read it with getSecret.`,
+      );
+    }
+    const access = accessOf(req, body);
+    const privateKey = await refusable(() =>
+      getSealedLocal(access, body.namespace, body.key),
+    );
+    if (privateKey === undefined) return { kind: "unset" as const };
+    const run = await agentRuns.open({
+      caller: access.caller,
+      namespace: body.namespace,
+      key: body.key,
+      purpose: body.purpose,
+      ttlMs: body.ttlMs,
+      privateKey,
+    });
+    return { kind: "open" as const, ...run };
+  },
+);
+
+export const handleAgentClose = implement(
+  secretsAgentClose,
+  async ({ body, req }) => {
+    const caller = req.headers.get(SECRETS_CALLER_HEADER);
+    if (caller !== null && !isNamespace(caller)) {
+      throw new HttpError(
+        400,
+        `${SECRETS_CALLER_HEADER} "${caller}" is not a namespace.`,
+      );
+    }
+    const outcome = await refusable(() => agentRuns.close(caller, body.runId));
+    return { outcome };
+  },
+);

@@ -85,6 +85,11 @@ describe("the converge script never carries a value", () => {
         rootOpComment: "equin-root-op-srv-test",
         approvers: [],
       },
+      link: {
+        publicKey:
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-link-srv-test",
+        loopbackPorts: [9100],
+      },
     });
     expect(text).toContain("SECRET_KEYS='A_KEY B_KEY'");
     expect(text).toContain('SECRET_ENV_LINES="$(render_secret_env)"');
