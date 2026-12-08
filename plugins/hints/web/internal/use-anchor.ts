@@ -1,5 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useFocusedAppId } from "@plugins/apps-core/web";
 import { autoUpdate } from "@floating-ui/react-dom";
 import { resolveAnchorElement, subscribeAnchors } from "./anchor-registry";
 import { rectOf, sameRect, type HintRect } from "./rect";
@@ -7,16 +6,14 @@ import { rectOf, sameRect, type HintRect } from "./rect";
 /**
  * The element on the page for `key` (null key or none rendered: null).
  * Re-resolved when an anchor registers or leaves, enters or leaves the
- * viewport, and when the focused app changes — the moment a keep-alive tab's
- * copy stops (or starts) rendering. `onScreen`: only one in the viewport.
+ * viewport, and when one starts or stops rendering — a keep-alive tab's copy
+ * hidden as its tab loses focus (`display: none`) is a box change the
+ * registry's ResizeObserver reports. `onScreen`: only one in the viewport.
  */
 export function useAnchorElement(
   key: string | null,
   opts?: { onScreen?: boolean },
 ): HTMLElement | null {
-  // Read for its re-render only: React calls the snapshot below on every
-  // render, so a focus change re-resolves which copy is rendered.
-  useFocusedAppId();
   const onScreen = opts?.onScreen ?? false;
   const resolve = () =>
     key === null ? null : resolveAnchorElement(key, { onScreen });

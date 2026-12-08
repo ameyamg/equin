@@ -41,16 +41,31 @@ export function subscribeAnchors(cb: () => void): () => void {
 }
 
 /**
- * Whether each registered element was rendered when last looked at — so a
- * box change that does not flip it (an ordinary resize) notifies nobody.
+ * Whether each registered element is rendered, as last read in the frame's
+ * after-layout phase (`useHintAnchor`'s ResizeObserver: its first read after
+ * the element mounts, then every box change). The ONLY place the registry
+ * reads layout: registration and resolution read this state, never the DOM.
+ * A read on their path — React's commit and its passive effects — lands
+ * between the commit's DOM writes and forces a full style recalc of the
+ * half-swapped page: a "Back to Desktop" click recomputed the old app's and
+ * the new app's styles inside its handler, then again after the old app
+ * unmounted (report-1796597581-e8nnxm, 220–520 ms). Absent: not looked at
+ * yet, which resolves as not rendered — a tip waits the one frame until its
+ * anchor is laid out. Also so a box change that does not flip it (an ordinary
+ * resize) notifies nobody. A flip is seen only as a box change, so an anchor
+ * must be one whose box changes when it is shown or hidden: not a plain
+ * `display: inline` element (always 0×0 to a ResizeObserver) nor one whose
+ * content box is 0×0 while shown — no anchor today is either.
  */
 const lastRendered = new WeakMap<HTMLElement, boolean>();
 
 /**
- * A registered element's box changed (`useHintAnchor` watches it through the
- * element-size primitive's ResizeObserver): notify when that flipped whether
- * it is rendered. Registration alone cannot see it — the element never
- * re-registers — yet it is how a popover kept mounted while closed (Improve's
+ * A registered element was laid out for the first time or its box changed
+ * (`useHintAnchor` watches it through the element-size primitive's
+ * ResizeObserver, whose callbacks run after layout, where the read is free):
+ * record whether it is rendered, notifying when that is new or flipped.
+ * Registration cannot see it — it runs on the commit path, and the element
+ * never re-registers — yet a flip is how a popover kept mounted while closed (Improve's
  * draft form: registered once, then `display: none` / shown on every close /
  * open), a folded toolbar panel or a keep-alive tab's copy appears and
  * leaves. A `display` change on the element or any ancestor moves its box
@@ -115,7 +130,6 @@ function registerAnchor(
   watchOnScreen(el);
   elements.set(key, [...(elements.get(key) ?? []), el]);
   markIds(el, [...(idsOf.get(el) ?? []), anchorId]);
-  lastRendered.set(el, isRendered(el));
   notify();
   return () => {
     const rest = (elements.get(key) ?? []).filter((e) => e !== el);
@@ -140,6 +154,9 @@ function isRendered(el: HTMLElement): boolean {
 /**
  * The newest rendered element registered under `key`, or null when none is on
  * the page. `onScreen`: only one intersecting the viewport (a tip's anchor).
+ * Read from the registry's state ({@link lastRendered}, `onScreen`), never
+ * from layout: it runs in render (`useSyncExternalStore`'s snapshot) and on
+ * every notify.
  */
 export function resolveAnchorElement(
   key: string,
@@ -149,7 +166,7 @@ export function resolveAnchorElement(
   if (!list) return null;
   for (let i = list.length - 1; i >= 0; i--) {
     const el = list[i]!;
-    if (!isRendered(el)) continue;
+    if (lastRendered.get(el) !== true) continue;
     if (opts?.onScreen && !onScreen.has(el)) continue;
     return el;
   }
@@ -206,13 +223,16 @@ export function useHintAnchor(
         : undefined,
     [key, anchorId, el],
   );
-  // Shown / hidden in place (a kept-mounted popover opening): see `recheckRendered`.
+  // Shown / hidden in place (a kept-mounted popover opening): see
+  // `recheckRendered`. Undebounced: the read runs in the observer's own
+  // delivery, after layout (free, and before the frame paints the flip) —
+  // a debounced one would run in the next frame's rAF, before its layout.
   useResizeObserver(
     () => (key === null ? null : el),
     () => {
       if (el && key !== null) recheckRendered(el);
     },
-    { deps: [el, key] },
+    { deps: [el, key], debounce: false },
   );
   const isHeld = useSyncExternalStore(
     subscribeAnchors,

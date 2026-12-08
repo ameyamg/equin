@@ -254,11 +254,14 @@ component handed an optional anchor registers nothing) returns a callback ref th
 page-global registry (push-based, `useSyncExternalStore`; no selectors,
 polling or MutationObserver). Several elements may register one key (a
 keep-alive tab's hidden copy, the action bar's two hosts): the newest one that
-is actually rendered (`checkVisibility`) wins, re-resolved on registration
-changes, focused-app changes, and **whenever a registered element starts or
-stops being rendered** — one page-wide `ResizeObserver` watches every
-registered element, since a `display` flip on it or an ancestor changes its
-box. That is what makes an element registered ONCE and then hidden / shown
+is actually rendered wins, re-resolved on registration changes and **whenever
+a registered element starts or stops being rendered** — each anchor's
+`ResizeObserver` (element-size) reads `checkVisibility` after layout, on its
+first layout and on every box change, since a `display` flip on it or an
+ancestor changes its box. That after-layout read is the registry's ONLY layout
+read: registering and resolving read the state it recorded, never the DOM — a
+read on React's commit path forced a full style recalc of a half-swapped page
+inside the click that switched apps (report-1796597581-e8nnxm, 220–520 ms). That is what makes an element registered ONCE and then hidden / shown
 in place work: Improve's popover keeps its draft form mounted while closed, so
 opening it ("Try it" → the `ask` step) and closing it unsent (→ `onAnchorLost`,
 back to `improve`) are seen the moment they happen, not at the next unrelated
