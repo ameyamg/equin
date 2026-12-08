@@ -9,6 +9,7 @@
  */
 import type { CliAction } from "@plugins/framework/plugins/cli/core";
 import {
+  INSTALL_ROOT,
   UNIT_TEMPLATE_PATH,
   listenAddress,
   releaseDir,
@@ -81,6 +82,11 @@ const run: CliAction<[string], { server: string; release?: string }> = async (
       // either. `command-failed` means the remote `test` RAN and said no;
       // anything else is an SSH-layer problem and must not be read as "not
       // converged".
+      // The install root, install and releases dirs must be root's (and real
+      // dirs, not links) BEFORE the upload: `mkdir -p` and the upload write
+      // there as root, and a dir the run user could write would let it plant
+      // a symlink that upload follows. A box converged before that rule has
+      // them owned by the run user; its next converge takes them over.
       const converged = await sshRun(sshTargetFor(target, SSH_SHORT_MS), [
         "test",
         "-f",
@@ -88,12 +94,16 @@ const run: CliAction<[string], { server: string; release?: string }> = async (
         "-a",
         "-f",
         install.envFile,
+        ...[INSTALL_ROOT, install.installDir, install.releasesDir].flatMap(
+          (d) => ["-a", "!", "-h", d, "-a", "-O", d],
+        ),
       ]);
       if (!converged.ok) {
         if (converged.kind === "command-failed") {
           refuse(
             `server "${server.name}" is not converged for "${composition}" ` +
-              `(${UNIT_TEMPLATE_PATH} or ${install.envFile} is missing). Run:\n` +
+              `(${UNIT_TEMPLATE_PATH} or ${install.envFile} is missing, or ` +
+              `${INSTALL_ROOT}, ${install.installDir} or ${install.releasesDir} is not root's). Run:\n` +
               `  ./equin deploy converge ${composition} --server ${opts.server}`,
           );
         }

@@ -10,18 +10,26 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  INSTALL_ROOT,
   REMOTE_SCRIPT_SHEBANG,
   deriveInstall,
 } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
-import { SETTLE_GATE_SH, activateScript } from "./activate-script";
+import {
+  ROOT_ONLY_DIRS_SH,
+  SETTLE_GATE_SH,
+  activateScript,
+} from "./activate-script";
 import {
   ACTIVATE_MS,
   READY_ATTEMPTS,
@@ -174,5 +182,142 @@ echo "$status|$SETTLE_DETAIL"`,
     });
     expect(r.status).toBe(2);
     expect(r.detail).toContain("boot: ready");
+  });
+});
+
+/**
+ * Root's writes into a release never follow a symlink another user planted.
+ * The release, releases/ and the install dir must be dirs only root can write
+ * (`root_only_dirs`, before any write); a tier-2 window acts as the run user,
+ * so a dir it owns is one where it could plant the symlink. Runs the generated
+ * script itself, its paths moved under a temp root and `stat` stubbed (this
+ * host is not root): the stub answers uid 1001 for the dirs listed as the run
+ * user's, root (0) for the rest.
+ */
+describe("root writes only in dirs the run user cannot write", () => {
+  let n = 0;
+  const RUN_ID = "run-1";
+  const BINARY = "equin-website";
+
+  async function activate(
+    setup: (paths: {
+      root: string;
+      install: string;
+      releases: string;
+      release: string;
+      victim: string;
+      runUserOwns: (dir: string) => void;
+    }) => void,
+  ) {
+    const dir = join(tmp, `owned-${n++}`);
+    const root = join(dir, "srv");
+    const install = join(root, "website");
+    const releases = join(install, "releases");
+    const release = join(releases, RUN_ID);
+    const victim = join(dir, "victim");
+    mkdirSync(join(dir, "bin"), { recursive: true });
+    mkdirSync(victim);
+    writeFileSync(join(victim, "shadow"), "root's secret\n");
+    const owned = join(dir, "run-user-owned");
+    writeFileSync(owned, "");
+    const stat = join(dir, "bin", "stat");
+    writeFileSync(
+      stat,
+      `#!/bin/bash
+# stat -c '%u %a' DIR
+d="\${@: -1}"
+if grep -qxF "$d" ${owned}; then echo "1001 755"; else echo "0 755"; fi
+`,
+    );
+    chmodSync(stat, 0o755);
+    setup({
+      root,
+      install,
+      releases,
+      release,
+      victim,
+      runUserOwns: (d) =>
+        writeFileSync(owned, `${readFileSync(owned, "utf8")}${d}\n`),
+    });
+    const script = activateScript({
+      install: deriveInstall("website"),
+      runId: RUN_ID,
+      binaryName: BINARY,
+      loopbackPort: 9100,
+    }).replaceAll(INSTALL_ROOT, root);
+    const path = join(dir, "activate.sh");
+    writeFileSync(path, script);
+    const r = await bash(`bash ${path}`, {
+      PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+    });
+    return { ...r, victim };
+  }
+
+  const victimUntouched = (victim: string) => {
+    expect(readFileSync(join(victim, "shadow"), "utf8")).toBe(
+      "root's secret\n",
+    );
+    expect(existsSync(join(victim, "app"))).toBe(false);
+    expect(existsSync(join(victim, "extract-dir"))).toBe(false);
+  };
+
+  test("a release the run user owns, its extract-dir a planted symlink: refused before any write", async () => {
+    const r = await activate(({ release, victim, runUserOwns }) => {
+      mkdirSync(release, { recursive: true });
+      writeFileSync(join(release, BINARY), "bundle");
+      symlinkSync(join(victim, "shadow"), join(release, "extract-dir"));
+      runUserOwns(release);
+    });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("owned by uid 1001");
+    expect(r.stderr).toContain("converge this server first");
+    victimUntouched(r.victim);
+  });
+
+  test("a release dir that is a symlink to another dir: refused, nothing written there", async () => {
+    const r = await activate(({ releases, release, victim }) => {
+      mkdirSync(releases, { recursive: true });
+      writeFileSync(join(victim, BINARY), "bundle");
+      symlinkSync(victim, release);
+    });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("not a dir (a symlink, or missing)");
+    victimUntouched(r.victim);
+  });
+
+  test("releases/ owned by the run user (a box converged before the rule): refused", async () => {
+    const r = await activate(({ releases, release, runUserOwns }) => {
+      mkdirSync(release, { recursive: true });
+      writeFileSync(join(release, BINARY), "bundle");
+      runUserOwns(releases);
+    });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("/releases is owned by uid 1001");
+  });
+
+  test("root-owned dirs pass the guard (the script then stops at the missing upload)", async () => {
+    const r = await activate(({ release }) => {
+      mkdirSync(release, { recursive: true });
+    });
+    expect(r.code).toBe(1);
+    expect(r.stderr).not.toContain("converge this server first");
+    expect(r.stderr).toContain("the upload did not land");
+  });
+
+  test("a group- or world-writable root dir is refused", async () => {
+    for (const mode of ["775", "757", "1777"]) {
+      const r = await bash(
+        `stat() { echo "0 ${mode}"; }
+${ROOT_ONLY_DIRS_SH}
+root_only_dirs ${tmp} && echo pass || echo refused`,
+      );
+      expect(r.stdout.trim()).toBe("refused");
+    }
+    const ok = await bash(
+      `stat() { echo "0 755"; }
+${ROOT_ONLY_DIRS_SH}
+root_only_dirs ${tmp} && echo pass || echo refused`,
+    );
+    expect(ok.stdout.trim()).toBe("pass");
   });
 });

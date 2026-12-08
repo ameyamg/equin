@@ -7,6 +7,7 @@
  * scripts quote their interpolations exactly one way.
  */
 import {
+  INSTALL_ROOT,
   REMOTE_SCRIPT_SHEBANG,
   listenAddress,
   releaseAppPath,
@@ -116,8 +117,13 @@ settle_gate() {
 
 /**
  * `journal_tail` — what a failed gate prints so its log says why: the unit's
- * journal and the gateway's own log. Reads `$UNIT` and `$DATA`, which every
- * script that defines it sets (the activate and restart scripts).
+ * journal and the gateway's own log. Reads `$UNIT`, `$DATA` and `$RUN_USER`,
+ * which every script that defines it sets (the activate and restart scripts).
+ *
+ * The gateway's log is in the data dir, which the run user writes: read as
+ * the run user, so a symlink planted in its place prints only what the run
+ * user could read anyway — read as root it would put any file of the box
+ * (/etc/shadow) in the deploy log.
  */
 export const JOURNAL_TAIL_SH = `journal_tail() {
   echo "--- journalctl -u $UNIT -n 200 ---" >&2
@@ -125,8 +131,32 @@ export const JOURNAL_TAIL_SH = `journal_tail() {
   local gw="$DATA/logs/gateway/gateway.log"
   if [ -f "$gw" ]; then
     echo "--- tail -n 60 $gw ---" >&2
-    tail -n 60 "$gw" >&2 || true
+    runuser -u "$RUN_USER" -- tail -n 60 "$gw" >&2 || true
   fi
+}`;
+
+/**
+ * `root_only_dirs DIR…` — each DIR is a real dir (not a symlink) owned by root
+ * and writable by no one else, or it names the first that is not and fails.
+ *
+ * What makes root's writes into a release safe: a write follows a symlink in
+ * the dir it lands in, so root writes only where no other user can put one.
+ * Its own function so the test can run it, `stat` stubbed (the test host is
+ * not root).
+ */
+export const ROOT_ONLY_DIRS_SH = `root_only_dirs() {
+  local d owner mode
+  for d in "$@"; do
+    if [ -L "$d" ] || [ ! -d "$d" ]; then
+      echo "$d is not a dir (a symlink, or missing): root does not write through it" >&2
+      return 1
+    fi
+    read -r owner mode < <(stat -c '%u %a' "$d")
+    if [ "$owner" != 0 ] || (( 8#$mode & 8#022 )); then
+      echo "$d is owned by uid $owner, mode $mode — not a dir only root can write, so root does not write in it" >&2
+      return 1
+    fi
+  done
 }`;
 
 // ── D4: bundle discovery + the activate script ────────────────────────────────
@@ -172,6 +202,9 @@ exec 1>&2
 
 UNIT=${sq(install.unit)}
 RUN_USER=${sq(install.runUser)}
+INSTALL_ROOT=${sq(INSTALL_ROOT)}
+INSTALL_DIR=${sq(install.installDir)}
+RELEASES_DIR=${sq(install.releasesDir)}
 RELEASE_DIR=${sq(dir)}
 BINARY=${sq(binaryName)}
 APP=${sq(releaseAppPath(install.compositionId, runId))}
@@ -189,6 +222,19 @@ RUN_ID=${sq(runId)}
 # each release by its own ship, read by a later ship's revert.
 EXTRACTED_AT=extract-dir
 
+# Root writes in the release dir (the entrypoint, extract-dir) and in the
+# install dir (\`current\`), so each must be a real dir only root can write:
+# one the run user could write would let it plant a symlink root's write then
+# follows (the run user is the app, and an agent's tier-2 window). Converge
+# makes them so; ship's pre-flight checked the two above the release before the
+# upload. Checked again here, where the writes are, so nothing below depends on
+# a check made in another process.
+${ROOT_ONLY_DIRS_SH}
+root_only_dirs "$INSTALL_ROOT" "$INSTALL_DIR" "$RELEASES_DIR" "$RELEASE_DIR" || {
+  echo "activate: converge this server first (./equin deploy converge)" >&2
+  exit 1
+}
+
 if [ ! -s "$RELEASE_DIR/$BINARY" ]; then
   echo "activate: $RELEASE_DIR/$BINARY is missing or empty — the upload did not land" >&2
   exit 1
@@ -200,7 +246,8 @@ chmod 755 "$RELEASE_DIR/$BINARY"
 # the release dir stays relocatable.
 ln -sfn "$BINARY" "$APP.new"
 mv -fT "$APP.new" "$APP"
-chown -R "$RUN_USER:$RUN_USER" "$RELEASE_DIR"
+# The release stays root's: the run user reads and runs it, never writes it.
+chmod 755 "$RELEASE_DIR"
 
 # What was serving — what a failure restores. Empty on a first ship.
 PREV="$(readlink "$CURRENT" 2>/dev/null || true)"
@@ -230,7 +277,9 @@ if [ ! -x "$EXTRACT/launch" ]; then
   echo "activate: the bundle did not extract (no launch under '$EXTRACT')" >&2
   exit 1
 fi
-printf '%s\\n' "$EXTRACT" > "$RELEASE_DIR/$EXTRACTED_AT"
+printf '%s\\n' "$EXTRACT" > "$RELEASE_DIR/$EXTRACTED_AT.new"
+chmod 644 "$RELEASE_DIR/$EXTRACTED_AT.new"
+mv -fT "$RELEASE_DIR/$EXTRACTED_AT.new" "$RELEASE_DIR/$EXTRACTED_AT"
 echo "[+] extracted to $EXTRACT"
 
 ${JOURNAL_TAIL_SH}
@@ -445,11 +494,13 @@ if [ -n "$cgroup" ] && [ -r "/sys/fs/cgroup$cgroup/cgroup.procs" ]; then
     esac
   done < "/sys/fs/cgroup$cgroup/cgroup.procs"
 fi
+# Removed AS THE RUN USER: the cache is its dir, and root deleting in a tree
+# another user writes is a delete it can be steered through.
 for d in "$CACHE"/*; do
   [ -d "$d" ] || continue
   case "$in_use" in
     *" $d "*) ;;
-    *) rm -rf -- "$d"; echo "[=] pruned the unused extraction $d" ;;
+    *) runuser -u "$RUN_USER" -- rm -rf -- "$d"; echo "[=] pruned the unused extraction $d" ;;
   esac
 done
 

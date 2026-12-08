@@ -19,6 +19,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -446,6 +447,117 @@ describe("convergeScript (shell syntax)", () => {
       const result = await bash(`bash -n ${JSON.stringify(path)}`);
       expect(result.stderr).toBe("");
       expect(result.code).toBe(0);
+    });
+  }
+});
+
+/**
+ * Root writes only where the run user cannot (step 2): the install dir and
+ * releases/ are root's, and a dir root is about to take over that is a
+ * symlink stops the converge before root follows it. The run user is the app
+ * and an agent's tier-2 window, so a dir it could write is one where it could
+ * plant a symlink root's write then follows.
+ */
+describe("convergeScript (root's dirs)", () => {
+  const install = deriveInstall("website");
+
+  test("the install dir and releases/ are root's; only runtime/ and data/ are the run user's", () => {
+    const text = script(["equin.ai"]);
+    for (const dir of ["$INSTALL_DIR", "$RELEASES_DIR"]) {
+      expect(text).toContain(`install -d -m 755 -o root -g root "${dir}"`);
+    }
+    const runUserDirs = [
+      ...text.matchAll(/^install -d .*-o "\$RUN_USER".*$/gm),
+    ].map((m) => m[0]);
+    expect(runUserDirs).toEqual([
+      'install -d -m 755 -o "$RUN_USER" -g "$RUN_USER" "$RUNTIME_DIR"',
+      'install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$DATA_DIR"',
+    ]);
+  });
+
+  /** Step 2 alone, its paths under `root`, `install` recorded instead of run. */
+  async function step2(root: string) {
+    const text = script(["equin.ai"]);
+    const start = text.indexOf("# ── 2. The dir layout.");
+    const end = text.indexOf("# ── 3.");
+    expect(start).toBeGreaterThan(-1);
+    const calls = join(root, "install-calls");
+    const r = await bash(
+      `set -euo pipefail
+install() { echo "install $*" >> ${calls}; }
+chown() { echo "chown $*" >> ${calls}; }
+chmod() { echo "chmod $*" >> ${calls}; }
+INSTALL_ROOT=${root}
+INSTALL_DIR=${root}/${install.compositionId}
+RELEASES_DIR=$INSTALL_DIR/releases
+RUNTIME_DIR=$INSTALL_DIR/runtime
+DATA_DIR=$INSTALL_DIR/data
+RUN_USER=${install.runUser}
+${text.slice(start, end)}`,
+    );
+    return {
+      ...r,
+      calls: existsSync(calls) ? readFileSync(calls, "utf8") : "",
+    };
+  }
+
+  // This host is not root, so every entry here is "not root's" to find —
+  // what a run user's entry is on the box.
+  const layout = (name: string, extra: (dir: string) => void = () => {}) => {
+    const root = join(tmp, `layout-${name}`);
+    const dir = join(root, install.compositionId);
+    for (const d of ["releases", "runtime", "data"]) {
+      mkdirSync(join(dir, d), { recursive: true });
+    }
+    extra(dir);
+    return root;
+  };
+
+  test("a layout of only its own dirs passes", async () => {
+    const r = await step2(layout("clean"));
+    expect(r.stderr).toBe("");
+    expect(r.code).toBe(0);
+  });
+
+  test("an entry of the install dir root did not make stops converge", async () => {
+    const r = await step2(
+      layout("planted", (dir) => symlinkSync("/etc", join(dir, "credentials"))),
+    );
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("credentials is in");
+    expect(r.calls).not.toContain("-o svc-website");
+  });
+
+  test("old releases are taken over in one recursive walk, and converge stops if any is left", async () => {
+    const r = await step2(
+      layout("takeover", (dir) =>
+        mkdirSync(join(dir, "releases", "release-1")),
+      ),
+    );
+    // chown is stubbed, so the entry stays not root's: the check after the
+    // walk must stop converge before the mode pass.
+    expect(r.calls).toContain(
+      `chown -R -h root:root ${join(tmp, "layout-takeover", install.compositionId, "releases")}\n`,
+    );
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("still holds entries root does not own");
+    expect(r.calls).not.toContain("chmod -R");
+  });
+
+  for (const swapped of ["runtime", "data", "releases"]) {
+    test(`a ${swapped}/ swapped for a symlink stops converge before root touches it`, async () => {
+      const root = join(tmp, `layout-${swapped}`);
+      const dir = join(root, install.compositionId);
+      const victim = join(root, "victim");
+      mkdirSync(dir, { recursive: true });
+      mkdirSync(victim);
+      symlinkSync(victim, join(dir, swapped));
+      const r = await step2(root);
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain(`${swapped} is a symlink`);
+      // The install dir is taken first; nothing at or under the swapped one.
+      expect(r.calls).toContain(`-o root -g root ${dir}\n`);
+      expect(r.calls).not.toContain(`${dir}/`);
     });
   }
 });

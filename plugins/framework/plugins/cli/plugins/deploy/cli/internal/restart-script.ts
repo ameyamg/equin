@@ -41,6 +41,7 @@ set -euo pipefail
 exec 1>&2
 
 UNIT=${sq(install.unit)}
+RUN_USER=${sq(install.runUser)}
 UNIT_TEMPLATE=${sq(UNIT_TEMPLATE_PATH)}
 ENV_FILE=${sq(install.envFile)}
 CURRENT=${sq(install.currentLink)}

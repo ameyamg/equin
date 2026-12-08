@@ -38,6 +38,22 @@ main's key). Every `sshRun` / `sshUpload` signs through that agent
 its purpose; it ends when the verb returns, or at the process's exit when a
 refusal calls `process.exit`.
 
+**Root writes only where the run user cannot.** Converge and ship run as root,
+and the run user (`svc-<c>`) is both the app and what an agent's tier-2
+window acts as (`apps/deploy/box-access`). A write follows a symlink in
+the dir it lands in, so root never writes in a dir that user can write:
+- The install dir, `releases/` and every release in it are `root:root`,
+  not writable by group or others: the env file, the credentials,
+  `current`, the uploaded bundle and a release's `extract-dir`. Converge
+  sets this up. It refuses a swapped (symlinked) layout dir or a planted
+  entry, and takes over releases chowned to the run user by older ships.
+  Ship's pre-flight refuses a box that is not set up this way before the
+  upload, and the activate script checks again before it writes
+  (`root_only_dirs`).
+- The run user writes `runtime/` (its extractions) and `data/` only.
+  Root acts there as the run user (`runuser`): pruning extractions,
+  reading the gateway log for a failed gate.
+
 **A restart is a recorded run, not a repair script.** `deploy restart` is what
 the box link's `down` (the server answers SSH, equin does not run) offers as
 *Restart site*: `systemctl restart` of the unit, then the ship's gate —

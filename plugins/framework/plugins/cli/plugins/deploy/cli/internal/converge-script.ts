@@ -1140,9 +1140,64 @@ fi
 #       true without a comparison of its own. data/ is 750: it holds the
 #       Postgres cluster, the config tree and the logs, and only root and the
 #       run user have any business there.
-install -d -m 755 "$INSTALL_ROOT"
-install -d -m 755 -o "$RUN_USER" -g "$RUN_USER" "$INSTALL_DIR" "$RELEASES_DIR" "$RUNTIME_DIR"
+#
+#       Root writes only where the run user cannot. The install dir, releases/
+#       and every release in it are root's: root writes there (the env file,
+#       the credentials, \`current\`, the uploaded bundle, a release's
+#       extract-dir), and a dir the run user could write would let it plant a
+#       symlink root then writes through — from the run user (the app, or an
+#       agent's tier-2 window) to root. The run user writes runtime/ (its
+#       extractions) and data/ only, and root acts in those as the run user
+#       (runuser), never as itself.
+#       A box converged before this rule had the install dir owned by the run
+#       user. Root takes the install dir first, so nothing in it can be swapped
+#       after the checks below; then a dir root is about to take over being a
+#       symlink, or an entry root did not make (every one root makes is
+#       root's), means something was planted, so stop rather than follow it.
+not_a_symlink() {
+  if [ -L "$1" ]; then
+    echo "converge: $1 is a symlink ($(readlink "$1")), not the dir it must be — refusing to follow it as root; inspect the box" >&2
+    exit 1
+  fi
+}
+not_a_symlink "$INSTALL_ROOT"
+not_a_symlink "$INSTALL_DIR"
+install -d -m 755 -o root -g root "$INSTALL_ROOT"
+install -d -m 755 -o root -g root "$INSTALL_DIR"
+for d in "$RELEASES_DIR" "$RUNTIME_DIR" "$DATA_DIR"; do not_a_symlink "$d"; done
+planted="$(find "$INSTALL_DIR" -mindepth 1 -maxdepth 1 ! -uid 0 ! -path "$RELEASES_DIR" ! -path "$RUNTIME_DIR" ! -path "$DATA_DIR" -print -quit)"
+if [ -n "$planted" ]; then
+  echo "converge: $planted is in $INSTALL_DIR but not root's — root writes there, so it does not follow what another user put there; inspect the box" >&2
+  exit 1
+fi
+install -d -m 755 -o root -g root "$RELEASES_DIR"
+install -d -m 755 -o "$RUN_USER" -g "$RUN_USER" "$RUNTIME_DIR"
 install -d -m 750 -o "$RUN_USER" -g "$RUN_USER" "$DATA_DIR"
+# Releases shipped before the rule were chowned to the run user. Taken over
+# by ONE recursive walk each: GNU chown/chmod -R step from each dir they hold
+# open (fts, *at calls) and never follow a symlink below the top, so an entry
+# swapped mid-walk cannot steer them; -h changes a symlink itself. The check
+# between them proves nothing the run user made mid-walk is left, before the
+# mode pass. Nothing to do on a converged box. Root-owned is not trusted: the
+# run user could rewrite these releases until now, and nothing runs one as
+# root (the unit and \`as_app\` run it as the run user).
+not_root_owned() { find "$RELEASES_DIR" -mindepth 1 \\( ! -uid 0 -o ! -gid 0 \\) -print -quit; }
+# Assigned, not tested inline: a find that fails then stops the script.
+left="$(not_root_owned)"
+if [ -n "$left" ]; then
+  # Shut for the takeover: a dir the run user left 0777 can no longer be
+  # reached to swap an entry while the walks run. Briefly 0700, then 0755.
+  chmod 700 "$RELEASES_DIR"
+  chown -R -h root:root "$RELEASES_DIR"
+  left="$(not_root_owned)"
+  if [ -n "$left" ]; then
+    echo "converge: $RELEASES_DIR still holds entries root does not own ($left) — something wrote there while converge took it over; inspect the box" >&2
+    exit 1
+  fi
+  chmod -R go-w "$RELEASES_DIR"
+  chmod 755 "$RELEASES_DIR"
+  echo "[~] releases under $RELEASES_DIR are root's"
+fi
 echo "[=] layout under $INSTALL_DIR"
 
 # ── 3. Base packages. curl is needed by ship's health gate and diffutils by

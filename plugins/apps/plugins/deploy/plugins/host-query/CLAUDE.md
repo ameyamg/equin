@@ -73,8 +73,12 @@ A route's own refusals are arms of its 200 answer. Requests:
 
 Copies one local file into a declared data dir of the box: the dir's place is
 the install's `EQUIN_DIR` (`deriveInstall(compositionId).dataDir`) joined with
-`relativeToDataRoot(dataDir)`; `install -d -m 750 -o svc-<c> -g svc-<c>` makes
-it, then `sshUpload` lands the file beside its name and renames it in place.
+`relativeToDataRoot(dataDir)`. Root never writes in that dir, which is the run
+user's: a symlink it planted would redirect root's write. Instead:
+- `sshUpload` lands the file in a root-only stage (`mktemp -d` under `/var/tmp`).
+- `BOX_DELIVER_SH`, on stdin, has the run user (`runuser`) make the dir (0750)
+  and write the file beside its name, then rename it in place.
+- The stage is removed either way.
 Answers `uploaded` · `no-ssh-key` · `unverified` · `ssh-failed` · `not-found`.
 A stand-in server copies into this instance's own dir. Pure sequence and
 paths: `machine/internal/upload.ts` (`upload.test.ts`).

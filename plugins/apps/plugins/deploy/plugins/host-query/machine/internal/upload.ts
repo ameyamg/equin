@@ -51,19 +51,47 @@ export function boxDataDirPaths(
 }
 
 /**
- * The command that makes the destination dir exist, owned by the install's
- * run user (as the converge script makes its data dir), so the service can
- * read and remove what lands there. `install -d` re-applies owner and mode on
- * an existing dir, and creates the missing parents.
+ * Where an upload lands first: a fresh dir under /var/tmp that `mktemp -d`
+ * makes root's, mode 0700. Never the data dir itself: that dir is the run
+ * user's, and root writing there (scp, or making the dir with `install -d`)
+ * follows a symlink the run user — the app, or an agent's tier-2 window —
+ * planted in its place, e.g. `install -d -o svc-<c>` chowning /etc.
  */
-export function ensureBoxDirArgv(dir: string, runUser: string): string[] {
-  return ["install", "-d", "-m", "750", "-o", runUser, "-g", runUser, dir];
+export const BOX_UPLOAD_STAGE_ARGV = [
+  "mktemp",
+  "-d",
+  "/var/tmp/equin-upload.XXXXXXXXXX",
+];
+const STAGE_PATH = /^\/var\/tmp\/equin-upload\.[A-Za-z0-9]{10}$/;
+
+/**
+ * The delivery, run by root's shell from stdin with argv `<stage> <dir>
+ * <name> <run user>`: root opens only the staged file (in its own 0700 dir);
+ * the RUN USER makes the dir (umask 027: 0750, as converge makes its data
+ * dir) and writes the file beside its name, renamed in place, so the service
+ * can read and remove it. The stage is removed either way.
+ */
+export const BOX_DELIVER_SH = `set -uo pipefail
+stage="$1"; dir="$2"; name="$3"; run_user="$4"
+runuser -u "$run_user" -- bash -c 'set -eu; umask 027; mkdir -p -- "$1"; cat > "$1/.$2.partial"; mv -f -- "$1/.$2.partial" "$1/$2"' deliver "$dir" "$name" < "$stage/$name"
+status=$?
+rm -rf -- "$stage"
+exit "$status"
+`;
+
+/** The argv of the delivery (its script on stdin): every word a checked path or name. */
+export function deliverArgv(
+  stage: string,
+  paths: { dir: string; runUser: string },
+  name: string,
+): string[] {
+  return ["bash", "-s", "--", stage, paths.dir, name, paths.runUser];
 }
 
 /**
  * Where an upload goes, resolved for the whole transfer. `ready`'s target
- * carries the DEPLOY key (root on the box: the dir is made owned by the run
- * user with `install -o`), as an agent run central holds for this transfer
+ * carries the DEPLOY key (root on the box: it stages the file and runs the
+ * delivery as the run user), as an agent run central holds for this transfer
  * only — never the key's bytes.
  */
 export type UploadTarget =
@@ -83,7 +111,11 @@ export interface UploadDeps {
     deploymentId: string,
     onResolved: (resolved: UploadTarget) => Promise<BoxUploadAnswer>,
   ) => Promise<BoxUploadAnswer>;
-  sshRun: (target: SshTarget, argv: string[]) => Promise<SshRunResult>;
+  sshRun: (
+    target: SshTarget,
+    argv: string[],
+    opts?: { stdin?: string },
+  ) => Promise<SshRunResult>;
   sshUpload: (
     target: SshTarget,
     localPath: string,
@@ -138,13 +170,39 @@ async function uploadTo(
         deps.relativeToDataRoot(dir),
         name,
       );
-      const made = await deps.sshRun(
-        resolved.target,
-        ensureBoxDirArgv(paths.dir, paths.runUser),
-      );
+      const made = await deps.sshRun(resolved.target, BOX_UPLOAD_STAGE_ARGV);
       if (!made.ok) return sshFailed(made);
-      const sent = await deps.sshUpload(resolved.target, localPath, paths.file);
-      if (!sent.ok) return sshFailed(sent);
+      const stage = made.stdout.trim();
+      if (!STAGE_PATH.test(stage)) {
+        throw new Error(
+          `uploadToBoxDataDir: mktemp answered ${JSON.stringify(stage)}, not a stage under /var/tmp`,
+        );
+      }
+      const sent = await deps.sshUpload(
+        resolved.target,
+        localPath,
+        `${stage}/${name}`,
+      );
+      if (!sent.ok) {
+        const cleaned = await deps.sshRun(resolved.target, [
+          "rm",
+          "-rf",
+          "--",
+          stage,
+        ]);
+        const failed = sshFailed(sent);
+        if (cleaned.ok || failed.kind !== "ssh-failed") return failed;
+        return {
+          ...failed,
+          message: `${failed.message} (and removing the stage ${stage} failed too: ${cleaned.message})`,
+        };
+      }
+      const delivered = await deps.sshRun(
+        resolved.target,
+        deliverArgv(stage, paths, name),
+        { stdin: BOX_DELIVER_SH },
+      );
+      if (!delivered.ok) return sshFailed(delivered);
       return { kind: "uploaded" };
     }
   }

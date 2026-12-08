@@ -33,9 +33,10 @@ const UPLOAD_AGENT_TTL_MS = UPLOAD_TIMEOUT_MS + SSH_TIMEOUT_MS + 60_000;
  *
  * The dir's place on the box is the install's data root (`deriveInstall`'s
  * `EQUIN_DIR`) joined with the dir's place under any data root
- * (`relativeToDataRoot`); it is made to exist first, owned by the install's
- * run user — which takes root, so this dials with the DEPLOY key, unlike the
- * read-only queries: through central's agent run for this transfer
+ * (`relativeToDataRoot`). The file lands in a root-only stage first and the
+ * run user moves it into its data dir (`BOX_DELIVER_SH`): root never writes
+ * in a dir the run user owns. Running as the run user takes root, so this
+ * dials with the DEPLOY key, unlike the read-only queries: through central's agent run for this transfer
  * (`withServerDeployAgent`), never the key's bytes. Same session semaphore as
  * the queries. A stand-in server (`markServerBoxIsThisInstance`) is answered
  * by copying into this instance's own `dir`.
@@ -50,8 +51,8 @@ export function uploadToBoxDataDir(
     uploadOverSsh(
       {
         withDeployment: (id, onResolved) => withUploadTarget(id, onResolved),
-        sshRun: (target, argv) =>
-          sshRun({ ...target, timeoutMs: SSH_TIMEOUT_MS }, argv),
+        sshRun: (target, argv, opts) =>
+          sshRun({ ...target, timeoutMs: SSH_TIMEOUT_MS }, argv, opts),
         sshUpload,
         copyLocal: async (from, into, file) => {
           await into.ensure();
