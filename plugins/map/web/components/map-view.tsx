@@ -441,11 +441,16 @@ function renderRenderer({
 }: Omit<GateProps, "onNoMap">): ReactNode {
   return (
     <div className="relative size-full">
-      {renderIsolated(
-        GeoMap.Renderer,
-        renderer as unknown as Contribution,
-        props,
-      )}
+      {/* A map takes every drag in its box (pan, pinch), whatever its
+          vendor's markup declares: the browser never pans or pulls the page
+          for a touch on it. The notice beside it keeps the page's. */}
+      <div className="size-full touch-none">
+        {renderIsolated(
+          GeoMap.Renderer,
+          renderer as unknown as Contribution,
+          props,
+        )}
+      </div>
       {notice}
     </div>
   );

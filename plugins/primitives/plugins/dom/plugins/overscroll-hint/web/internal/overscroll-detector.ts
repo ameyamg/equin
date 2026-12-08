@@ -27,6 +27,7 @@ import {
 } from "./bounce-surface";
 import { createPullRefresh, type PullRefreshHost } from "./pull-refresh";
 import { createRubberBand, type RubberBand } from "./rubber-band";
+import { createTouchOwnership } from "./touch-owner";
 import { touchMayPan } from "@plugins/primitives/plugins/dom/plugins/gestures/web";
 
 /** Minimum dominant-axis delta (px) for a frame's batch to count. */
@@ -61,6 +62,9 @@ export function installOverscrollHint(
   refreshHost: PullRefreshHost,
 ): () => void {
   const refresh = createPullRefresh(refreshHost);
+  // Whether the current touch is a pull — decided once, at its first
+  // movement, never mid-gesture (see touch-owner.ts).
+  const ownership = createTouchOwnership();
   let batch: Batch | null = null;
   let bounce: Bounce | null = null;
   let frameId: number | null = null;
@@ -124,12 +128,13 @@ export function installOverscrollHint(
     // pan) never scrolls by design — the touch twin of `defaultPrevented`.
     if (b.touch && !touchMayPan(b.target, axis)) return 0;
     if (hasRoomToScroll(b.target, axis, delta)) return 0;
-    // A finger pulling down past the top is the phone's pull to refresh,
-    // never a bounce: the browser's own when the page scrolls as a
-    // document, else ours (the app's panes scroll their own boxes, so the
-    // browser's never sees the pull).
+    // A finger pulling down past the top never bounces: it is the phone's
+    // pull to refresh when the touch STARTED as one (ours, decided by
+    // `ownership`; the browser's own when the page scrolls as a document),
+    // else nothing — a scroll that reached the top mid-gesture stays a
+    // scroll, and a touch something else held is that thing's.
     if (b.touch && axis === "y" && delta < 0) {
-      if (!browserOwnsPull()) refresh.pull(-delta);
+      if (ownership.owner === "pull") refresh.pull(-delta);
       return 0;
     }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
@@ -212,6 +217,11 @@ export function installOverscrollHint(
   function onTouchStart(event: TouchEvent): void {
     const t = event.touches[0];
     if (!t) return;
+    if (event.touches.length > 1) {
+      // A pinch is never a pull, even one already under way.
+      ownership.multi();
+      refresh.release(false);
+    } else ownership.start(t.clientX, t.clientY, event.defaultPrevented);
     const target = event.target;
     if (target !== null && !touchTargets.has(target)) {
       touchTargets.add(target);
@@ -229,7 +239,12 @@ export function installOverscrollHint(
 
   function onTouchMove(event: TouchEvent): void {
     const t = event.touches[0];
-    if (!t || event.defaultPrevented) return;
+    if (!t) return;
+    const target = event.target;
+    ownership.move(t.clientX, t.clientY, event.defaultPrevented, () =>
+      canPullFrom(target),
+    );
+    if (event.defaultPrevented) return;
     // Finger up = content scrolls down: invert to match the wheel's sign.
     const deltaX = touchX - t.clientX;
     const deltaY = touchY - t.clientY;
@@ -241,6 +256,7 @@ export function installOverscrollHint(
   function onTouchEnd(event: TouchEvent): void {
     if (event.touches.length > 0) return;
     unwatchTouchTargets();
+    ownership.end();
     // A cancelled touch (the browser took it) never refreshes.
     refresh.release(event.type === "touchend");
     touching = false; // released → the band springs back from where it was held
@@ -268,6 +284,43 @@ export function installOverscrollHint(
     endBounce();
     refresh.dispose();
   };
+}
+
+/**
+ * Whether a touch starting on `start` and heading down may be our pull to
+ * refresh. Only where a pull means "this list, from its top" — the app's
+ * analog of the document scroller, a pane's scroll body:
+ *
+ * - the browser does not own the pull (the page does not scroll as a document);
+ * - nothing on the chain keeps vertical drags (`touch-action`: a map, a canvas);
+ * - the chain HAS a vertical scroll area (a full-bleed map, a fitted launcher
+ *   grid has none: there is no list to pull), and none has room upward.
+ */
+function canPullFrom(start: EventTarget | null): boolean {
+  if (!(start instanceof Element)) return false;
+  if (browserOwnsPull()) return false;
+  if (!touchMayPan(start, "y")) return false;
+  let scrollArea = false;
+  for (let node: Element | null = start; node; node = node.parentElement) {
+    if (isVerticalScrollArea(node)) {
+      scrollArea = true;
+      break;
+    }
+  }
+  return scrollArea && !hasRoomToScroll(start, "y", -1);
+}
+
+/**
+ * Whether `node` is a vertical scroll area: it scrolls on y — really (its
+ * content overflows), or by declaration alone when it does not also scroll on
+ * x. CSS turns a `visible` axis into `auto` beside a scrolling one, so a
+ * sideways strip (a chip row, `overflow-x-auto`) computes `overflow-y: auto`
+ * too; with nothing to scroll down it is no list to pull.
+ */
+function isVerticalScrollArea(node: Element): boolean {
+  if (!scrollsOn(node, "y")) return false;
+  if (!scrollsOn(node, "x")) return true;
+  return node instanceof HTMLElement && scrollRange(node, "y") > 0;
 }
 
 /**

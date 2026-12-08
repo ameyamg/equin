@@ -28,6 +28,22 @@ turns solid with an arrowhead once past 64px, and letting go there reloads the
 page (a cancelled touch never does). Once a pull is on it owns the touch until
 release, so pushing back up un-pulls it.
 
+**A touch is a pull only if it started as one** (`web/internal/touch-owner.ts`),
+decided once, at its first movement past an 8px slop, the way the phone
+decides its own: the movement heads down, and from where the touch began
+(`canPullFrom`) there is a vertical scroll area on the chain (a pane's scroll
+body, the app's analog of the document scroller) with no room upward, and
+nothing keeps vertical drags (`touch-action`). A touch whose start or any move
+before the decision was `defaultPrevented` (a swipe, a sheet, a canvas
+holding it), or that a second finger joined (one joining a pull under way
+drops it), is never a pull. A sideways strip is no scroll area, though CSS
+computes its `overflow-y` as `auto` too (`isVerticalScrollArea`). The verdict
+holds until every finger lifts: a scroll that reaches the top mid-gesture
+stays a scroll (it used to turn into a pull there and reload the page), and a
+surface with no scroll area (a full-bleed map, a fitted launcher grid) has
+nothing to pull. A map takes every drag in its box (`map`'s renderer box is
+`touch-none`).
+
 When the page does scroll as a document (`html`/`body` not clipping, and not
 an installed app's window, which has no browser refresh), the pull is left to
 the browser — no disc, no bounce. Prototype: `proto-1794836271-embkl0`.
@@ -174,7 +190,7 @@ mount after boot resolves).
 
 ## Plugin reference
 
-- Description: Wasted-scroll hint: a single invisible global controller (mounted via Core.Root) that plays a small native-feeling rubber-band bounce on a surface when a wheel/trackpad/touch gesture scrolls nothing (not scrollable, or already at the edge). Gestures are batched per frame and a batch is wasted when no scroller on its chain scrolled or has room left; a two-stage physics (a saturating pull, drawn through a critically damped spring) turns bursty trackpad input into one smooth out-and-back. A touch pulling down past the top is the phone's pull to refresh instead: the page stays put, a disc drops in from the top edge and letting go once it is armed reloads the page (left to the browser when the page scrolls as a document). A touch the page claimed with touch-action (a dial, a slider) is never a wasted scroll; and the touch-claim guard enforces the claim — a setPointerCapture on a touch whose touch-action still lets the browser pan both ways is reported (UnclaimedTouchDragError), since the browser would take that drag.
+- Description: Wasted-scroll hint: a single invisible global controller (mounted via Core.Root) that plays a small native-feeling rubber-band bounce on a surface when a wheel/trackpad/touch gesture scrolls nothing (not scrollable, or already at the edge). Gestures are batched per frame and a batch is wasted when no scroller on its chain scrolled or has room left; a two-stage physics (a saturating pull, drawn through a critically damped spring) turns bursty trackpad input into one smooth out-and-back. A touch that STARTS as a pull (its first movement past the slop heads down, from a vertical scroll area at its top, nothing holding the touch: a cancelled start or move, touch-action) is the phone's pull to refresh, decided once per touch (a scroll reaching the top mid-gesture stays a scroll): the page stays put, a disc drops in from the top edge and letting go once it is armed reloads the page (left to the browser when the page scrolls as a document). A touch the page claimed with touch-action (a dial, a slider) is never a wasted scroll; and the touch-claim guard enforces the claim — a setPointerCapture on a touch whose touch-action still lets the browser pan both ways is reported (UnclaimedTouchDragError), since the browser would take that drag.
 - Web:
   - Contributes: `Core.Root` → `OverscrollHintController`
   - Uses:
