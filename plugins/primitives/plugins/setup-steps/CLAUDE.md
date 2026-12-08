@@ -54,6 +54,7 @@
     - `auth/gemini`
     - `auth/google-maps/setup-wizard`
     - `auth/google/setup-wizard`
+    - `auth/runware`
     - `conversations/runtime-sdk`
     - `infra/claude-cli/availability`
     - `integrations/google-maps`

@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-auth-runware",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Runware API key credential for the auth registry: the key image generation calls Runware with."
+}

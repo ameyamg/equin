@@ -1102,7 +1102,7 @@ answers (as a keep-alive one does). Placed by `network/live`'s
     - `unresolved`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/color-palette --destructive`
-  - Imported by: 352 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 353 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×98
     - `conversations` ×50
     - `debug` ×31
@@ -1112,7 +1112,7 @@ answers (as a keep-alive one does). Placed by `network/live`'s
     - `page` ×16
     - `infra` ×12
     - `build` ×9
-    - `auth` ×7
+    - `auth` ×8
     - `apps-core` ×6
     - `active-data` ×5
     - `config_v2` ×4

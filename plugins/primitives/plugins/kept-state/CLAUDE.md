@@ -265,13 +265,13 @@ processes, writes). What is left is work held in ordinary component state, and
     - `writeDraft`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/color-palette --input`
-  - Imported by: 145 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 146 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×42
     - `primitives` ×29
     - `conversations` ×13
     - `fields` ×11
     - `page` ×9
-    - `auth` ×7
+    - `auth` ×8
     - `tasks` ×6
     - `ui` ×5
     - `apps-core` ×3

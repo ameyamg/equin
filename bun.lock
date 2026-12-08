@@ -1906,6 +1906,10 @@
       "name": "@equin/plugin-auth-privileged-access",
       "version": "0.0.1",
     },
+    "plugins/auth/plugins/runware": {
+      "name": "@equin/plugin-auth-runware",
+      "version": "0.0.1",
+    },
     "plugins/backup": {
       "name": "@equin/plugin-backup",
       "version": "0.0.1",
@@ -5653,6 +5657,10 @@
     },
     "plugins/media/plugins/image-gen/plugins/providers/plugins/google": {
       "name": "@equin/plugin-media-image-gen-providers-google",
+      "version": "0.0.1",
+    },
+    "plugins/media/plugins/image-gen/plugins/providers/plugins/runware": {
+      "name": "@equin/plugin-media-image-gen-providers-runware",
       "version": "0.0.1",
     },
     "plugins/media/plugins/media-session": {
@@ -9853,6 +9861,8 @@
 
     "@equin/plugin-auth-privileged-access": ["@equin/plugin-auth-privileged-access@workspace:plugins/auth/plugins/privileged-access"],
 
+    "@equin/plugin-auth-runware": ["@equin/plugin-auth-runware@workspace:plugins/auth/plugins/runware"],
+
     "@equin/plugin-backup": ["@equin/plugin-backup@workspace:plugins/backup"],
 
     "@equin/plugin-backup-runs-arm": ["@equin/plugin-backup-runs-arm@workspace:plugins/backup/plugins/runs-arm"],
@@ -11648,6 +11658,8 @@
     "@equin/plugin-media-image-gen-providers-fake": ["@equin/plugin-media-image-gen-providers-fake@workspace:plugins/media/plugins/image-gen/plugins/providers/plugins/fake"],
 
     "@equin/plugin-media-image-gen-providers-google": ["@equin/plugin-media-image-gen-providers-google@workspace:plugins/media/plugins/image-gen/plugins/providers/plugins/google"],
+
+    "@equin/plugin-media-image-gen-providers-runware": ["@equin/plugin-media-image-gen-providers-runware@workspace:plugins/media/plugins/image-gen/plugins/providers/plugins/runware"],
 
     "@equin/plugin-media-media-session": ["@equin/plugin-media-media-session@workspace:plugins/media/plugins/media-session"],
 

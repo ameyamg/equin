@@ -17993,6 +17993,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Auth.Provider` ← `auth.google-maps.setup-wizard`
       - `Auth.Provider` ← `auth.hooktheory`
       - `Auth.Provider` ← `auth.notion`
+      - `Auth.Provider` ← `auth.runware`
       - `Auth.Integration` ← `apps.mail.providers.gmail`
       - `Auth.Integration` ← `auth.apple-signing.setup-wizard`
       - `Auth.Integration` ← `companions.browser-extension.accounts-row`
@@ -18223,14 +18224,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ui/tokens/type-scale --font-weight-medium`
       - `ui/tokens/type-scale --font-weight-normal`
       - `ui/tokens/type-scale --line-height-caption`
-    - Imported by: 25 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
-      - `auth` ×10
+    - Imported by: 27 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
+      - `auth` ×11
       - `apps` ×5
       - `integrations` ×5
       - `backup` ×2
+      - `media` ×2
       - `companions/browser-extension/accounts-row`
       - `framework/cli/deploy`
-      - `media/image-gen/providers/google`
   - Exemptions:
     - Exempts itself from:
       - `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
@@ -18770,6 +18771,35 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
           - `page-hosts-on-demand` — `web/index.ts` (sanctioned)
+    - **`runware`** — Runware Accounts row: create an API key, add funds, and paste the key, inline in its Accounts pane; central accepts it only once Runware knows it. Runware API-key provider. The key is stored in the central auth token store (encrypted, shared across worktrees), accepted only once Runware knows it (an account read, nothing generated), and handed to worktree builds too (cannot-write: it spends the Runware balance and reads only its own Runware workspace's account), so a worktree can test generation.
+      - Web:
+        - Contributes: `Auth.Provider` "Runware"
+        - Uses:
+          - `auth.Auth`
+          - `auth.useAccountStatus`
+          - `infra/endpoints.getEndpointErrorMessage`
+          - `infra/endpoints.useFetchEndpoint`
+          - `network/live/live-state.foldResource`
+          - `network/live/live-state.ResourceErrorInline`
+          - `primitives/css/spacing.Stack`
+          - `primitives/css/text.Text`
+          - `primitives/css/ui-kit.Button`
+          - `primitives/css/ui-kit.Input`
+          - `primitives/setup-steps.Step`
+          - `primitives/setup-steps.StepDone`
+          - `primitives/setup-steps.StepLink`
+          - `primitives/setup-steps.StepNote`
+          - `primitives/setup-steps.Steps`
+      - Central:
+        - Uses: `auth.registerAuthProvider`
+      - Cross-plugin:
+        - Uses tokens: `ui/tokens/color-palette --destructive`
+        - Imported by: `media/image-gen/providers/runware`
+      - Core:
+        - Exports (values):
+          - `RUNWARE_API_URL`
+          - `RUNWARE_DASHBOARD_URL`
+          - `RUNWARE_PROVIDER_ID`
 
 - **`backup`** — Backup orchestrator UI: run backups, view history, the health report's Backup row (green after a good backup, attention after a failed or partial one or once the schedule misses a whole firing, hollow while no schedule is set), and open one run's detail pane — whose sections (what went into the archive, where it was dispatched to, and the Grant access repair for a target that lost its OAuth token) are contributed by the backup arm. Backup orchestrator: assembles archives from registered backup sources, dispatches to registered storage targets. The assembly runs OUT OF PROCESS as a supervised job's `run` body, so a backend restart mid-`tar` no longer kills the backup.
   - Web:
@@ -43022,7 +43052,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 310 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 311 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×100
           - `conversations` ×37
           - `infra` ×24
@@ -43030,7 +43060,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `debug` ×22
           - `page` ×18
           - `primitives` ×15
-          - `auth` ×9
+          - `auth` ×10
           - `ui` ×8
           - `reports` ×6
           - `framework` ×5
@@ -49498,6 +49528,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `media/image-gen/images`
               - `media/image-gen/providers/fake`
               - `media/image-gen/providers/google`
+              - `media/image-gen/providers/runware`
           - Plugins:
             - **`fake`** — The fake image provider (id fake, model fake/test-pattern): free, deterministic test patterns made on this host — diagonal bands seeded by the prompt, sized as the preset asks, transparent when asked — so the generate_image tool and Image Studio run end to end without a provider account. A prompt holding [fail:<kind>] fails the whole request with that provider error; [fail-last:<kind>] fails only the batch's last image (a partial batch).
               - Server:
@@ -49511,6 +49542,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - **`google`** — Google's Nano Banana image models (Nano Banana 3, Nano Banana Pro) as one ImageGen.Provider, called directly on the Gemini API's Interactions endpoint with the user's Gemini API key — so generations bill the key's Google Cloud project, where a Google AI Pro / Ultra plan's monthly credit pays first. Generate and edit with up to 14 reference images, multi-turn continuation through Google's stored interaction ids, one bounded call per image, cost computed from each interaction's token usage.
               - Server:
                 - Contributes: `image-gen.provider` "google"
+                - Uses:
+                  - `auth.getTokenFromCentral`
+                  - `media/image-gen/providers.ImageGen`
+            - **`runware`** — Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at 1:1 1024×1024, 3:2 1248×832 and 2:3 832×1248, generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never retried. Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable; a task past Runware's 120 s window or our deadline is not retryable, since asking again bills again); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
+              - Server:
+                - Contributes: `image-gen.provider` "runware"
                 - Uses:
                   - `auth.getTokenFromCentral`
                   - `media/image-gen/providers.ImageGen`
@@ -50598,7 +50635,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 352 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 353 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×98
               - `conversations` ×50
               - `debug` ×31
@@ -50608,7 +50645,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `page` ×16
               - `infra` ×12
               - `build` ×9
-              - `auth` ×7
+              - `auth` ×8
               - `apps-core` ×6
               - `active-data` ×5
               - `config_v2` ×4
@@ -51208,7 +51245,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 107 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+        - Imported by: 109 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
           - `infra` ×27
           - `apps` ×19
           - `debug` ×15
@@ -51216,10 +51253,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations` ×6
           - `database` ×4
           - `packages` ×4
+          - `auth` ×3
+          - `media` ×3
           - `network` ×3
-          - `auth` ×2
           - `integrations` ×2
-          - `media` ×2
           - `tasks` ×2
           - `backup/targets/google-drive`
           - `build`
@@ -51393,6 +51430,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `framework/image-import`
           - `media/image-gen/images`
           - `media/image-gen/providers/google`
+          - `media/image-gen/providers/runware`
       - Core:
         - Exports (types):
           - `ImageSize`
@@ -59357,7 +59395,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 501 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 502 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×127
               - `conversations` ×79
               - `primitives` ×60
@@ -59368,7 +59406,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta` ×16
               - `fields` ×15
               - `infra` ×10
-              - `auth` ×8
+              - `auth` ×9
               - `apps-core` ×7
               - `stats` ×7
               - `companions` ×6
@@ -59724,7 +59762,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 476 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 477 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×127
               - `conversations` ×85
               - `primitives` ×51
@@ -59735,7 +59773,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta` ×15
               - `fields` ×13
               - `infra` ×10
-              - `auth` ×8
+              - `auth` ×9
               - `stats` ×7
               - `build` ×5
               - `companions` ×5
@@ -60081,7 +60119,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 512 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 513 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×128
               - `primitives` ×117
               - `conversations` ×54
@@ -60092,7 +60130,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields` ×14
               - `apps-core` ×12
               - `plugin-meta` ×10
-              - `auth` ×8
+              - `auth` ×9
               - `infra` ×8
               - `shell` ×6
               - `build` ×5
@@ -63488,13 +63526,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 145 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+        - Imported by: 146 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
           - `apps` ×42
           - `primitives` ×29
           - `conversations` ×13
           - `fields` ×11
           - `page` ×9
-          - `auth` ×7
+          - `auth` ×8
           - `tasks` ×6
           - `ui` ×5
           - `apps-core` ×3
@@ -66461,6 +66499,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth/gemini`
           - `auth/google-maps/setup-wizard`
           - `auth/google/setup-wizard`
+          - `auth/runware`
           - `conversations/runtime-sdk`
           - `infra/claude-cli/availability`
           - `integrations/google-maps`
@@ -75775,7 +75814,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 641 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 642 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×169
           - `conversations` ×124
           - `primitives` ×60
@@ -75786,7 +75825,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `plugin-meta` ×16
           - `ui` ×13
           - `active-data` ×12
-          - `auth` ×9
+          - `auth` ×10
           - `companions` ×9
           - `infra` ×9
           - `apps-core` ×8
@@ -77126,7 +77165,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 588 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 589 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×133
               - `conversations` ×92
               - `primitives` ×88
@@ -77137,9 +77176,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks` ×20
               - `reports` ×18
               - `fields` ×15
+              - `auth` ×8
               - `active-data` ×7
               - `apps-core` ×7
-              - `auth` ×7
               - `infra` ×7
               - `stats` ×7
               - `reorder` ×6
