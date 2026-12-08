@@ -906,7 +906,7 @@ describe("the window scripts", () => {
         [
           "bash",
           "-c",
-          `set -euo pipefail\nSITE_USER=equin-site-website\nC=website\nwindow_fail=0\n${MUST_REFUSE_SH}must_refuse probe ${JSON.stringify(probe)}\necho "window_fail=$window_fail"`,
+          `set -euo pipefail\nwindow_fail=0\n${MUST_REFUSE_SH}must_refuse probe bash -c ${JSON.stringify(probe)}\necho "window_fail=$window_fail"`,
         ],
         { stdout: "pipe", stderr: "pipe" },
       );
@@ -929,16 +929,128 @@ describe("the window scripts", () => {
     const zero = await judge("echo no-window");
     expect([zero.code, zero.stdout]).toEqual([0, "window_fail=1"]);
     // Refused for another reason.
-    // The probe sees the script's own (unexported) $SITE_USER and $C, as
-    // tier 2's runuser -u "$SITE_USER" needs.
-    expect(
-      await judge(
-        `[ "$SITE_USER" = equin-site-website ] && [ "$C" = website ] && echo no-window >&2; exit 2`,
-      ),
-    ).toEqual({ code: 0, stdout: "window_fail=0", stderr: "" });
     const other = await judge("echo 'window-shell: usage' >&2; exit 2");
     expect([other.code, other.stdout]).toEqual([0, "window_fail=1"]);
     expect(other.stderr).toContain("not refused for want of a window (exit 2)");
+  });
+  test("step 13 as generated passes on a box as designed: every probe reaches its account and site", async () => {
+    // Runs the generated self-test itself, with runuser, sudo, getent and
+    // window-shell stubbed: each stub answers as the real one would on a box
+    // converged as designed, and fails like the real one on a wrong argument.
+    // The probes once lost $SITE_USER and $C in a child shell (runuser -u "",
+    // 2026-12-08, drun-1796750962-i6lise): this run fails on that.
+    const dir = mkdtempSync(join(tmpdir(), "window-selftest-"));
+    try {
+      const bin = join(dir, "bin");
+      const homes = join(dir, "homes");
+      mkdirSync(bin);
+      const stub = (name: string, body: string) => {
+        writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`, {
+          mode: 0o755,
+        });
+      };
+      stub(
+        "runuser",
+        `if [ "$1" != -u ] || [ "$3" != -- ] || [ "$2" != equin-site-website ]; then
+  echo "runuser: user $2 does not exist or the user entry does not contain all the required fields" >&2; exit 1
+fi
+export STUB_AS="$2"; shift 3; exec "$@"`,
+      );
+      stub(
+        "sudo",
+        `[ "\${STUB_AS-}" = equin-site-website ] || { echo "sudo: not the site account" >&2; exit 1; }
+case "$*" in
+  "-n -l /usr/local/lib/equin/window-gate 2 website") exit 0 ;;
+  *) echo "sudo: a password is required" >&2; exit 1 ;;
+esac`,
+      );
+      stub(
+        "getent",
+        `[ "$1" = passwd ] && printf 'svc-website:x:998:998::/srv:/bin/false\nsvc-other:x:997:997::/srv:/bin/false\n'`,
+      );
+      // window-shell: refuses for want of a window — only as the right
+      // account, for the right site, with a request to refuse.
+      stub(
+        "window-shell",
+        `case "\${SSH_ORIGINAL_COMMAND-}" in
+  "echo window-selftest-ran" | "w1 converge-selftest pgr-selftest ${btoa("echo window-selftest-ran")} "?*) ;;
+  *) echo "window-shell: not the probe's request" >&2; exit 2 ;;
+esac
+case "$1" in
+  2) [ "\${STUB_AS-}" = "equin-site-$2" ] && [ "$2" = website ] || { echo "window-shell: tier 2 for $2 runs as equin-site-$2" >&2; exit 2; } ;;
+  3) [ "$#" = 1 ] || { echo "window-shell: tier 3 runs as root, no site" >&2; exit 2; } ;;
+  *) exit 2 ;;
+esac
+echo "no-window: this key runs a command only inside a window" >&2; exit 2`,
+      );
+      const opts = {
+        site: "website",
+        sitePublicKey: key("equin-site-srv-1"),
+        rootOpPublicKey: key("equin-root-op-srv-1"),
+      };
+      for (const [who, tier] of [
+        ["equin-site-website", "2 website"],
+        ["root", "3"],
+      ] as const) {
+        mkdirSync(join(homes, who, ".ssh"), { recursive: true });
+        writeFileSync(
+          join(homes, who, ".ssh", "authorized_keys"),
+          `restrict,command="/usr/local/lib/equin/window-shell ${tier}" ${tier === "3" ? opts.rootOpPublicKey : opts.sitePublicKey}\n`,
+        );
+      }
+      // The box's absolute paths, moved into the scratch dir; each must be
+      // there to move, or this test would stop testing the script.
+      // window-shell: every probe's, never the key lines' (command="…").
+      const shellAt = /(?<!command=")\/usr\/local\/lib\/equin\/window-shell/g;
+      let sh = windowSelfTestSh(opts);
+      expect(sh.match(shellAt)).toHaveLength(4);
+      sh = sh.replace(shellAt, join(bin, "window-shell"));
+      for (const [from, to] of [
+        [
+          '"/home/$SITE_USER/.ssh/authorized_keys"',
+          '"$HOMES/$SITE_USER/.ssh/authorized_keys"',
+        ],
+        [
+          " /root/.ssh/authorized_keys ",
+          ' "$HOMES/root/.ssh/authorized_keys" ',
+        ],
+      ] as const) {
+        expect(sh.includes(from)).toBe(true);
+        sh = sh.replaceAll(from, to);
+      }
+      const run = async (vars: string) => {
+        const proc = Bun.spawn(
+          ["bash", "-c", `set -euo pipefail\n${vars}\n${sh}`],
+          {
+            stdout: "pipe",
+            stderr: "pipe",
+            env: { PATH: `${bin}:${process.env.PATH ?? ""}`, HOMES: homes },
+          },
+        );
+        const [stdout, stderr, code] = await Promise.all([
+          new Response(proc.stdout).text(),
+          new Response(proc.stderr).text(),
+          proc.exited,
+        ]);
+        return { code, stdout: stdout.trim(), stderr };
+      };
+      expect(
+        await run(
+          "C=website\nRUN_USER=svc-website\nSITE_USER=equin-site-website",
+        ),
+      ).toEqual({
+        code: 0,
+        stdout: "[=] tiers 2 and 3: nothing runs without a signed window",
+        stderr: "",
+      });
+      // Without step 12's variables it stops at once, naming the one missing.
+      const missing = await run("C=website\nRUN_USER=svc-website");
+      expect(missing.code).not.toBe(0);
+      expect(missing.stderr).toContain("SITE_USER");
+      expect(missing.stdout).toBe("");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
   test("each site has its own tier-2 account, within a Linux user name's 32 characters", () => {
     expect(siteAccount("website")).toBe("equin-site-website");

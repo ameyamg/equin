@@ -496,25 +496,29 @@ function windowKeyLines(opts: {
 }
 
 /**
- * `must_refuse <what> <command>`: runs the probe and sets `window_fail=1`
+ * `must_refuse <what> <argv...>`: runs the probe and sets `window_fail=1`
  * unless it was refused for want of a window — a non-zero exit with
  * `no-window` in its output, and the probe's marker absent. Runs under the
  * converge script's `set -euo pipefail`, so the refusal's exit status is
  * captured, never left to abort the script (it did, 2026-12-08: the first
  * converge with tiers 2 and 3 exited 2 at the first probe, silently).
- * The probe runs in a child bash, which sees only exported variables: the
- * script's `$SITE_USER` and `$C` (unexported) are handed to it in its env,
- * or tier 2's `runuser -u "$SITE_USER"` names no user (the next converge,
- * 2026-12-08).
+ *
+ * The probe is an argv run in the converge shell, never a string for a child
+ * `bash -c`: a string's `$SITE_USER` / `$C` expanded in a child that never
+ * had them (converge's variables are not exported), so tier 2 probed
+ * `runuser -u ""` and failed every converge (2026-12-08, drun-1796750962-i6lise).
+ * As argv, every variable expands where it is set, and an unset one fails
+ * under `set -u`.
  */
-export const MUST_REFUSE_SH = `must_refuse() { # <what> <command>
-  local out rc=0
-  out="$(SITE_USER="$SITE_USER" C="$C" bash -c "$2" 2>&1)" || rc=$?
+export const MUST_REFUSE_SH = `must_refuse() { # <what> <argv...>
+  local what="$1" out rc=0
+  shift
+  out="$("$@" 2>&1)" || rc=$?
   if printf '%s' "$out" | grep -q 'window-selftest-ran'; then
-    echo "[!!] $1 ran a command — the box is not as designed" >&2
+    echo "[!!] $what ran a command — the box is not as designed" >&2
     window_fail=1
   elif [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q '${NO_WINDOW}'; then
-    echo "[!!] $1 was not refused for want of a window (exit $rc): $out" >&2
+    echo "[!!] $what was not refused for want of a window (exit $rc): $out" >&2
     window_fail=1
   fi
 }
@@ -543,18 +547,21 @@ export function windowSelfTestSh(opts: {
     }),
   );
   const cmd = btoa("echo window-selftest-ran");
+  // sshd's view of the probe: the forced command with the client's request in
+  // SSH_ORIGINAL_COMMAND, as the key's account. Words of must_refuse's argv.
   const probe = (tier: 2 | 3, request: string): string =>
-    `SSH_ORIGINAL_COMMAND=${sq(request)} ${tier === 3 ? `${WINDOW_SHELL_PATH} 3` : `runuser -u "$SITE_USER" -- ${WINDOW_SHELL_PATH} 2 "$C"`}`;
+    `env SSH_ORIGINAL_COMMAND=${sq(request)} ${tier === 3 ? `${sq(WINDOW_SHELL_PATH)} 3` : `runuser -u "$SITE_USER" -- ${sq(WINDOW_SHELL_PATH)} 2 "$C"`}`;
   return `# ── 13. Self-test: no window, no command (tiers 2 and 3).
+: "\${SITE_USER:?step 12 sets it}" "\${RUN_USER:?}" "\${C:?}"
 window_fail=0
 ${MUST_REFUSE_SH}# The keys land only behind their forced command (sshd runs it whatever the
 # client asks): the exact lines, or the probes below prove nothing.
 grep -Fxq ${sq(siteLine)} "/home/$SITE_USER/.ssh/authorized_keys" || { echo "[!!] $SITE_USER's key is not exactly its forced-command line" >&2; window_fail=1; }
 grep -Fxq ${sq(rootLine)} /root/.ssh/authorized_keys || { echo "[!!] root's tier-3 key is not exactly its forced-command line" >&2; window_fail=1; }
-must_refuse "tier 2 without a window" ${sq(probe(2, "echo window-selftest-ran"))}
-must_refuse "tier 2 with a forged window" ${sq(probe(2, `w1 converge-selftest pgr-selftest ${cmd} ${forged}`))}
-must_refuse "tier 3 without a window" ${sq(probe(3, "echo window-selftest-ran"))}
-must_refuse "tier 3 with a forged window" ${sq(probe(3, `w1 converge-selftest pgr-selftest ${cmd} ${forged}`))}
+must_refuse "tier 2 without a window" ${probe(2, "echo window-selftest-ran")}
+must_refuse "tier 2 with a forged window" ${probe(2, `w1 converge-selftest pgr-selftest ${cmd} ${forged}`)}
+must_refuse "tier 3 without a window" ${probe(3, "echo window-selftest-ran")}
+must_refuse "tier 3 with a forged window" ${probe(3, `w1 converge-selftest pgr-selftest ${cmd} ${forged}`)}
 if runuser -u "$SITE_USER" -- sudo -n /bin/true 2>/dev/null; then
   echo "[!!] $SITE_USER can sudo as root beyond its lines — the box is not as designed" >&2
   window_fail=1
