@@ -1,4 +1,4 @@
-// @hash 9860190f95eb
+// @hash 8e2fedda3803
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -11,6 +11,7 @@
     "primitives.data-view:data-view.group-by",
     "primitives.data-view:data-view.fold",
     "primitives.data-view:data-view.expand-all",
-    "primitives.data-view.custom-columns:custom-columns"
+    "primitives.data-view.custom-columns:custom-columns",
+    "primitives.data-view.masonry:data-view.masonry-zoom"
   ]
 }

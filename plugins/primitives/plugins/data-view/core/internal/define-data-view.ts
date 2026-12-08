@@ -41,3 +41,13 @@ export function defineDataView<const Id extends string>(
   }
   return id as DataViewId<Id>;
 }
+
+/**
+ * The key a view instance's own view state is kept under
+ * (`DataViewRenderProps.keep`, a view selection's `keep`): the surface and the
+ * view, so two views never share one. A `Setting` reaching the same state
+ * (`DataViewControlsContextValue.storageKey` / `activeViewId`) derives it here.
+ */
+export function viewKeepOf(storageKey: string, viewId: string): string {
+  return `${storageKey}/${viewId}`;
+}

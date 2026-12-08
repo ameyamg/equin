@@ -20,3 +20,24 @@ export function keepInPlace(
   const moved = anchor.getBoundingClientRect().top - before;
   if (moved !== 0) scroller.scrollTop += moved;
 }
+
+/**
+ * The second half of {@link keepInPlace}, for a change already committed: a
+ * React re-layout moved the anchor by `moved` px (its new top less the one
+ * read before the change — a caller that knows where the anchor lands from
+ * its own numbers, as a windowed layout does for a tile it may not have
+ * drawn), so scroll `scroller` by the same amount and it is back where it
+ * was. The document's scroller scrolls the window. Call it before paint (a
+ * layout effect), so no frame shows the jump.
+ */
+export function keepInPlaceAfter(scroller: HTMLElement, moved: number): void {
+  if (moved === 0) return;
+  if (
+    scroller === document.scrollingElement ||
+    scroller === document.documentElement
+  ) {
+    window.scrollBy(0, moved);
+    return;
+  }
+  scroller.scrollTop += moved;
+}

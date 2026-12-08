@@ -328,6 +328,8 @@ export const LUCIDE_MAP = {
   "phone-iphone": "smartphone",
   "photo-camera": "camera",
   "photo-library": "images",
+  "photo-size-select-large": "image",
+  "photo-size-select-small": "grid-3x3",
   piano: "piano",
   "piano-off": MATERIAL_ONLY,
   "picture-as-pdf": MATERIAL_ONLY,

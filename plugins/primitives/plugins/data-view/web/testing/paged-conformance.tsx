@@ -86,6 +86,10 @@ const columns = (dv: PagedDataView, ks: string[]) =>
  * - a landing whose rows changed size above the reader is anchored: the row
  *   being read stays where it is.
  *
+ * Under a `placed` layout the rows cannot be grown by the test (their view
+ * sizes them from their data), so the landing case checks only that the
+ * reader stays put.
+ *
  * Under a grid layout (`{ columns, linePx }`) two more:
  *
  * - a page that does not fill whole lines (`columns` not dividing it) keeps
@@ -102,7 +106,10 @@ export function describePagedConformance(opts: {
   windowAbove?: number;
 }): void {
   const { view, layout } = opts;
-  const grid = layout === "stack" ? null : layout;
+  const grid = layout === "stack" || "placed" in layout ? null : layout;
+  /** A view placing rows by its own numbers sizes them from their data: a
+   *  test cannot make one taller by layout alone. */
+  const placed = layout !== "stack" && "placed" in layout;
   /** Cards released at the head: whole rows in a stack, a page ending mid-line in a grid. */
   const page = grid === null ? 4 : grid.columns * 2 + 1;
   const total = grid === null ? 12 : grid.columns * 6;
@@ -176,11 +183,12 @@ export function describePagedConformance(opts: {
       await readAt(r.dv);
       r.release(page);
       const top = r.dv.scrollTop();
-      grow(r.dv);
+      if (!placed) grow(r.dv);
       r.land();
       expect(r.dv.placeholders()).toEqual([]);
       expect(r.dv.layoutOf(reader).top).toBe(0);
-      expect(r.dv.scrollTop()).not.toBe(top);
+      // Placed rows land at the size they left with: nothing to anchor.
+      if (!placed) expect(r.dv.scrollTop()).not.toBe(top);
     });
 
     if (grid === null) return;

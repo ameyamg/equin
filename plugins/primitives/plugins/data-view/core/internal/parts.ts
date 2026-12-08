@@ -31,6 +31,7 @@ export const DATA_VIEW_PARTS = [
   "dv.card-caption",
   "dv.card-excerpt",
   "dv.cover-scrim",
+  "dv.masonry-tile",
   "dv.card-title",
   "dv.card-subtitle",
   "dv.card-tokens",

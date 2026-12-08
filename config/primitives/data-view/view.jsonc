@@ -1,4 +1,4 @@
-// @hash 6b9b9e0938e0
+// @hash 267a9bd565f0
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -7,11 +7,12 @@
 //   Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
 //   Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
 // View types in the add menu and the view settings' type picker, top to bottom:
-// the visual ones first (gallery, map), then the tabular ones (table, list), then
+// the visual ones first (gallery, masonry, map), then the tabular ones (table, list), then
 // the launcher grid (icons).
 {
   "items": [
     "primitives.data-view.gallery:gallery",
+    "primitives.data-view.masonry:masonry",
     "primitives.data-view.map:map",
     "primitives.data-view.table:table",
     "primitives.data-view.list:list",

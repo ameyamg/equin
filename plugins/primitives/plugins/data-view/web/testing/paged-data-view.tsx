@@ -40,9 +40,19 @@ import { DataViewSlots } from "../slots";
  *   placeholder is a block of its own between lines. Both column reads a
  *   grid view makes are stubbed to answer `columns`: the gallery and icons
  *   probes' `grid-template-columns` (`columns` tracks, no gap), and every
- *   box's `clientWidth` (`columns` × 200 px).
+ *   box's `clientWidth` (`columns` × 200 px);
+ * - `{ placed: { width } }`: a view that places its rows by its own numbers
+ *   (the masonry) — its region, marked `data-placed-region`, stacks like a
+ *   row at its `style.height`; each row inside it sits at its own
+ *   `style.top` / `style.height` from the region's top (its `style.left` is
+ *   its column); placeholders and other rows stack. Every box's computed
+ *   `width` is `width` px, as a view reads its room.
  */
-export type PagedLayout = "stack" | { columns: number; linePx: number };
+export type PagedLayout =
+  "stack" | { columns: number; linePx: number } | { placed: { width: number } };
+
+/** The attribute a `placed` view's region carries ({@link PagedLayout}). */
+const PLACED_REGION = "data-placed-region";
 
 /** The view under test — passed in, since data-view cannot import its views. */
 export interface PagedViewUnderTest {
@@ -285,10 +295,13 @@ class LaidOutPage {
   writes = 0;
   rowHeight: (key: string) => number | undefined = () => undefined;
   readonly grid: { columns: number; linePx: number } | null;
+  readonly placed: { width: number } | null;
   private readonly undo: (() => void)[] = [];
 
   constructor(layout: PagedLayout) {
-    this.grid = layout === "stack" ? null : { ...layout };
+    this.grid = layout === "stack" || "placed" in layout ? null : { ...layout };
+    this.placed =
+      layout !== "stack" && "placed" in layout ? { ...layout.placed } : null;
   }
 
   /** A stable ref: an inline one is detached through every commit, mid-layout. */
@@ -330,12 +343,16 @@ class LaidOutPage {
 
   /**
    * Every laid-out element's box, in content px — recomputed only when what
-   * it is computed from changed (the elements, a placeholder's height, the
-   * row heights): a windowed grid measures every line on every commit.
+   * it is computed from changed (the elements, their inline styles — a
+   * placeholder's height, a placed row's box —, the row heights): a windowed grid measures every line on every commit.
    */
   layout(): Map<Element, Box> {
-    const atoms = this.laidOut("[data-row-key], [data-grid-pad]");
-    const heights = atoms.map((el) => el.style.height);
+    const atoms = this.laidOut(
+      `[data-row-key], [data-grid-pad], [${PLACED_REGION}]`,
+    );
+    // The whole inline style: a placed view moves a row by its top / left
+    // with the same element and height.
+    const heights = atoms.map((el) => el.style.cssText);
     const memo = this.memo;
     if (
       memo !== null &&
@@ -357,6 +374,34 @@ class LaidOutPage {
     const isPlaceholder = (el: Element) => el.hasAttribute(PLACEHOLDER);
     const keyOf = (el: Element) => el.getAttribute("data-row-key");
     let y = 0;
+    if (this.placed !== null) {
+      const regionTop = new Map<Element, number>();
+      for (const el of this.laidOut(`[data-row-key], [${PLACED_REGION}]`)) {
+        if (el.hasAttribute(PLACED_REGION)) {
+          const height = parseFloat(el.style.height) || 0;
+          regionTop.set(el, y);
+          out.set(el, { top: y, height, column: 0 });
+          y += height;
+          continue;
+        }
+        const region = el.parentElement?.closest(`[${PLACED_REGION}]`);
+        const top = region ? regionTop.get(region) : undefined;
+        if (top !== undefined) {
+          out.set(el, {
+            top: top + parseFloat(el.style.top),
+            height: parseFloat(el.style.height),
+            column: parseFloat(el.style.left),
+          });
+          continue;
+        }
+        const height = isPlaceholder(el)
+          ? parseFloat(el.style.height)
+          : (this.rowHeight(keyOf(el)!) ?? 20);
+        out.set(el, { top: y, height, column: 0 });
+        y += height;
+      }
+      return out;
+    }
     if (this.grid === null) {
       for (const el of this.marked()) {
         const height = isPlaceholder(el)
@@ -515,6 +560,19 @@ class LaidOutPage {
       this.undo.push(() => {
         if (own) Object.defineProperty(Element.prototype, name, own);
         else delete (Element.prototype as Partial<Element>)[name];
+      });
+    }
+    if (this.placed !== null) {
+      const { width } = this.placed;
+      // Every box's room, as `clientWidthPx` reads it.
+      const computed = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+        const style = computed(el, pseudo);
+        Object.defineProperties(style, {
+          width: { configurable: true, value: `${width}px` },
+          boxSizing: { configurable: true, value: "content-box" },
+        });
+        return style;
       });
     }
     if (this.grid !== null) {

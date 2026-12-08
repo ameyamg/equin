@@ -38,6 +38,7 @@ forgot to wait fails loudly instead of binding to the document.
     - `apps/website/shell`
     - `framework/tooling/web-artifacts`
     - `primitives/data-view`
+    - `primitives/data-view/masonry`
     - `primitives/dom/auto-scroll`
     - `primitives/dom/in-view`
     - `primitives/outline/scroll-spy`

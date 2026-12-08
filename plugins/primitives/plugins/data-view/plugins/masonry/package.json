@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-primitives-data-view-masonry",
+  "description": "Masonry view child for the data-view primitive: every row a tile in shortest-column placement, its height from its picture's aspect ratio, with continuous zoom (the Thumbnail size setting, ⌘-scroll, pinch) from large tiles to a contact sheet; windowed for large sets.",
+  "private": true,
+  "version": "0.0.1"
+}

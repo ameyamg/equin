@@ -26,17 +26,21 @@ export const coverHeldAttr = "data-cover-held";
 
 /**
  * For a cover's DETAIL (a badge, a caption): shown on the card-sized cover,
- * hidden on a list row's thumbnail, where it would cover the picture. A cover
+ * hidden on a list row's thumbnail and a contact sheet's cell, where it would
+ * cover the picture. A cover
  * node never knows the size it is drawn at — the frame says so
  * (`data-cover-size`), and this class reads it.
  */
 export const coverDetailClass =
-  "group-data-[cover-size=thumb]/cover-frame:hidden";
+  "group-data-[cover-size=thumb]/cover-frame:hidden group-data-[cover-size=sheet]/cover-frame:hidden";
 
 export interface CoverFrameProps {
   /** `card` — the gallery card's picture (full width, 16/10, lifts on the
-   *  card's hover); `thumb` — a list row's leading thumbnail. */
-  size: "card" | "thumb";
+   *  card's hover); `thumb` — a list row's leading thumbnail; `fill` — the
+   *  whole box its parent sizes, on the parent's corners (a masonry tile,
+   *  sized by its row's aspect ratio); `sheet` — `fill` with no chrome at
+   *  all (no hairline, no hover zoom): a contact sheet's cell. */
+  size: "card" | "thumb" | "fill" | "sheet";
   /** What the frame shows. `null` = a blank tinted frame — a covered surface's
    *  coverless row keeps the size every other row has. */
   content: CoverContent | null;
@@ -61,6 +65,8 @@ const FRAME: Record<CoverFrameProps["size"], string> = {
     "motion-reduce:transition-none",
   ),
   thumb: "size-cover-thumb rounded-md",
+  fill: "size-full rounded-inherit",
+  sheet: "size-full",
 };
 
 /**
@@ -75,11 +81,21 @@ const CONTENT: Record<CoverFrameProps["size"], string> = {
     "motion-safe:group-data-[cover-held=true]/cover:scale-cover-zoom group-data-[cover-held=true]/cover:filter-cover-hover",
   ),
   thumb: "",
+  // The picture zooms on its tile's hover like a card's (the same tokens);
+  // the tile does not lift — it sits among others, edge to edge.
+  fill: cn(
+    "transition-[scale,filter] duration-200 ease-out motion-reduce:transition-none",
+    "motion-safe:group-hover/cover:scale-cover-zoom group-hover/cover:filter-cover-hover",
+    "motion-safe:group-data-[cover-held=true]/cover:scale-cover-zoom group-data-[cover-held=true]/cover:filter-cover-hover",
+  ),
+  sheet: "",
 };
 
 const ICON_SIZE: Record<CoverFrameProps["size"], string> = {
   card: "size-10",
   thumb: "size-5",
+  fill: "size-10",
+  sheet: "size-5",
 };
 
 function CoverImage({
@@ -178,7 +194,8 @@ export function CoverFrame({
       ) : (
         <Layer className={CONTENT[size]}>{content.node}</Layer>
       )}
-      <Layer
+      {size === "sheet" ? null : (
+        <Layer
         decorative
         // The hairline is drawn OVER the content (an inset ring on the frame
         // itself would paint under an opaque image), on the frame's own
@@ -187,7 +204,8 @@ export function CoverFrame({
         // On the card's hover it takes `coverRingHover` (default the resting
         // ink, so it does not change).
         className="rounded-inherit ring-1 ring-inset ring-cover-ring transition-colors group-hover/cover:ring-cover-ring-hover"
-      />
+        />
+      )}
       {children}
     </Clip>
   );

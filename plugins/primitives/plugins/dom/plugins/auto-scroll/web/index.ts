@@ -31,7 +31,7 @@ export type {
 export { KeepScrollAcross } from "./keep-scroll-across";
 export { KeepAnchorAcross } from "./keep-anchor-across";
 export type { KeepAnchorAcrossProps } from "./keep-anchor-across";
-export { keepInPlace } from "./keep-in-place";
+export { keepInPlace, keepInPlaceAfter } from "./keep-in-place";
 export { holdScrollRoom } from "./hold-scroll-room";
 export type { HoldScrollRoomOptions, ScrollRoomHold } from "./hold-scroll-room";
 export type { KeepScrollAcrossProps } from "./keep-scroll-across";

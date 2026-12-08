@@ -54,6 +54,7 @@ import {
   type DataViewFoldedRows,
   type ViewRowDropConfig,
   type ViewState,
+  viewKeepOf,
 } from "../../core";
 import type { ResolvedViewInstance } from "@plugins/primitives/plugins/data-view/plugins/view-core/web";
 import { DataViewSlots, type DataViewContribution } from "../slots";
@@ -978,13 +979,18 @@ function DataViewBodyInner<TRow>(
       );
     },
   );
-  const updateViewOptions = useEventCallback(
+  // Bound to the view it is handed to, never the latest active one: a view
+  // saving late (a gesture's debounced write, on unmount) after the surface
+  // switched views still writes its own row.
+  const updateView = viewModel.actions.updateView;
+  const updateViewOptions = useCallback(
     (patch: Readonly<Record<string, unknown>>) =>
-      viewModel.actions.updateView(
+      updateView(
         activeViewId,
-        patch as unknown as Parameters<typeof viewModel.actions.updateView>[1],
+        patch as unknown as Parameters<typeof updateView>[1],
         { merge: true },
       ),
+    [updateView, activeViewId],
   );
   const hideField = useEventCallback((fieldId: string) =>
     viewModel.setProperties(
@@ -1010,7 +1016,7 @@ function DataViewBodyInner<TRow>(
   );
   // The key the active view keeps its own view state under, in the place
   // this renders in (`DataViewRenderProps.keep`; the selection's too).
-  const viewKeep = `${storageKey}/${activeViewId}`;
+  const viewKeep = viewKeepOf(storageKey, activeViewId);
   const viewSelection = useMemo(
     () =>
       selection && {

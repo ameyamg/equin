@@ -699,6 +699,7 @@ export const browserHost = {
     "primitives.data-view.icons",
     "primitives.data-view.list",
     "primitives.data-view.map",
+    "primitives.data-view.masonry",
     "primitives.data-view.table",
     "primitives.data-view.view-core",
     "primitives.data-view.view-order",

@@ -7001,6 +7001,10 @@
       "name": "@equin/plugin-primitives-data-view-map",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/data-view/plugins/masonry": {
+      "name": "@equin/plugin-primitives-data-view-masonry",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/data-view/plugins/table": {
       "name": "@equin/plugin-primitives-data-view-table",
       "version": "0.0.1",
@@ -12280,6 +12284,8 @@
     "@equin/plugin-primitives-data-view-list": ["@equin/plugin-primitives-data-view-list@workspace:plugins/primitives/plugins/data-view/plugins/list"],
 
     "@equin/plugin-primitives-data-view-map": ["@equin/plugin-primitives-data-view-map@workspace:plugins/primitives/plugins/data-view/plugins/map"],
+
+    "@equin/plugin-primitives-data-view-masonry": ["@equin/plugin-primitives-data-view-masonry@workspace:plugins/primitives/plugins/data-view/plugins/masonry"],
 
     "@equin/plugin-primitives-data-view-table": ["@equin/plugin-primitives-data-view-table@workspace:plugins/primitives/plugins/data-view/plugins/table"],
 

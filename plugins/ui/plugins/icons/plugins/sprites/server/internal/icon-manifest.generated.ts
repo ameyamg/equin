@@ -294,6 +294,8 @@ export const ICON_MANIFEST: {
     "phone-iphone",
     "photo-camera",
     "photo-library",
+    "photo-size-select-large",
+    "photo-size-select-small",
     "piano",
     "piano-off",
     "picture-as-pdf",

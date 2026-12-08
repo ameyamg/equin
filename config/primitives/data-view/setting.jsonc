@@ -1,4 +1,4 @@
-// @hash 9860190f95eb
+// @hash 8e2fedda3803
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -19,8 +19,10 @@
 // Sections of a DataView's settings panel, top to bottom. The panel puts view-scope
 // settings before surface-wide ones whatever this order; within each scope:
 // which fields show, how rows group, which fold — then custom columns (surface-wide).
+// The masonry's Thumbnail size leads: it is the one thing a masonry view is tuned by.
 {
   "items": [
+    "primitives.data-view.masonry:data-view.masonry-zoom",
     "primitives.data-view:data-view.properties",
     "primitives.data-view:data-view.group-by",
     "primitives.data-view:data-view.fold",

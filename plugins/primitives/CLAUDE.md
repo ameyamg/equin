@@ -42,7 +42,7 @@ the user explicitly approved that specific placement.
   - **`css`** [test helpers] [exempt] [58 sub-plugins] — Umbrella for global CSS layout primitives (named-slot rows, grids, clusters, overlays) with the shrink hierarchy baked into one place.
   - **`cursor-pagination`** — Cursor-pagination primitive: the error-gated useInfiniteScroll observer + InfiniteScrollFooter (load-more spinner / Retry / sentinel), and the ScrollSentinel component. The pages themselves come…
   - **`data-table`** [exempt] — Sortable/filterable flex-layout data table primitive.
-  - **`data-view`** [test helpers] [exempt] [11 sub-plugins] — Notion-like multi-view data surface: one typed field schema rendered through swappable views with per-view sort/search/filter.
+  - **`data-view`** [test helpers] [exempt] [12 sub-plugins] — Notion-like multi-view data surface: one typed field schema rendered through swappable views with per-view sort/search/filter.
   - **`date-picker`** — Themed date-picker primitive: <Calendar> month grid, <TimeField> native clock input, <DatePickerPanel> (presets + calendar + time + clear), and <DatePickerPopover>. Day math lives in core/ and is…
   - **`detail-sections`** [exempt] — Factory for extensible detail-view section slots with built-in Reorder DnD.
   - **`diff-view`** [1 sub-plugin] — Generic side-by-side / text diff renderer primitive. Exposes TextDiff (two in-memory strings), DiffView/DiffOrImageView (worktree file vs a git ref), DiffRenderer, and the shiki token helpers.

@@ -1788,6 +1788,8 @@ export interface DataViewRenderProps<TRow> {
    * Merges `patch` into THIS view's stored options (its config row's view
    * value — the keys the view reads back from `options`), e.g. the table's
    * `columnWidths` / `frozenUpTo`. A key set to `undefined` is dropped.
+   * Bound to the view it was handed to: called after the surface switched
+   * views (a debounced save, an unmount), it still writes this view's row.
    */
   updateViewOptions: (patch: Readonly<Record<string, unknown>>) => void;
   /**

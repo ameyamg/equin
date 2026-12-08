@@ -1,4 +1,4 @@
-// @hash 6b9b9e0938e0
+// @hash 267a9bd565f0
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -11,6 +11,7 @@
     "primitives.data-view.icons:icons",
     "primitives.data-view.list:list",
     "primitives.data-view.map:map",
+    "primitives.data-view.masonry:masonry",
     "primitives.data-view.table:table"
   ]
 }

@@ -287,6 +287,7 @@ each, moved, never drawn twice — and unfolds once the row has room again.
     - `primitives/data-view`
     - `primitives/data-view/gallery`
     - `primitives/data-view/icons`
+    - `primitives/data-view/masonry`
     - `primitives/multi-select`
     - `primitives/tree`
     - `shell/health-report`

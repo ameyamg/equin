@@ -432,6 +432,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `JumpToBottomButton`
     - `KeepAnchorAcross`
     - `keepInPlace`
+    - `keepInPlaceAfter`
     - `KeepScrollAcross`
     - `KeepScrollScope`
     - `restoreScrollOffset`
@@ -450,8 +451,8 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
   - Uses tokens:
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --spacing`
-  - Imported by: 34 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives` ×13
+  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives` ×14
     - `apps` ×9
     - `conversations` ×6
     - `apps-core/tab-surface`

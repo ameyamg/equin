@@ -127,6 +127,7 @@ The pane's shared content inset is not here: it is density's `contentInset`
     - `primitives/data-view`
     - `primitives/data-view/gallery`
     - `primitives/data-view/list`
+    - `primitives/data-view/masonry`
     - `primitives/data-view/table`
     - `primitives/data-view/view-core`
   - Imported by:
@@ -137,6 +138,7 @@ The pane's shared content inset is not here: it is density's `contentInset`
     - `primitives/data-table`
     - `primitives/data-view`
     - `primitives/data-view/gallery`
+    - `primitives/data-view/masonry`
     - `primitives/data-view/table`
     - `primitives/data-view/view-core`
     - `ui/tokens/data-view/customizer`
