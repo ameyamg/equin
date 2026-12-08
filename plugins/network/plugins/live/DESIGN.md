@@ -241,9 +241,12 @@ Why the rules in [CLAUDE.md](CLAUDE.md) are what they are. Read before changing 
 - **Window overload last.** The resource vocabulary infers a collection
   factory from the last overload's return type; a single top-level
   conditional return type would hide it.
-- **`baseExposures: false`** exists for a boot-preloaded set whose base
-  exposure is write-hot (the Queue's active conversations leave usage off):
-  folding it would recompute the set on every write.
+- **`baseExposures: false | "pushed-sets"`** exists for a boot-preloaded set
+  whose base exposures include a write-hot one (the Queue's conversations
+  leave usage off): folding it would recompute the set on every write.
+  `"pushed-sets"` keeps the write-cold ones, each exposure declaring its own
+  claim (`exposes.pushedSets: { reason }`) — the collection cannot name an
+  exposure (collection–consumer separation), so the exposure decides.
 - **Arm `order` is stated by each arm** so the band order is the surface's
   choice, never plugin load order.
 

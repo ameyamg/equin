@@ -34,7 +34,12 @@ import {
 } from "@plugins/network/plugins/live/core";
 import { readingKeySql } from "@plugins/network/plugins/live/plugins/filter/server";
 import { foldColumns } from "./encode-row";
-import { exposedBinding, exposureFolds } from "./exposure-folds";
+import {
+  exposedBinding,
+  exposureFolds,
+  reachesExposures,
+  type ExposureReach,
+} from "./exposure-folds";
 import type { ExposingExtension } from "./serve-columns";
 import type { PreloadRows } from "./preload-rows";
 import {
@@ -295,9 +300,13 @@ export function compileAllSpecs<Row, B extends string = never>(
   // The exposures its `exposes` reaches (`./exposure-folds`), each joined
   // under its slice and projected flat under its wire names, then folded into
   // `$columns[<slice>]` by `wire.encodeRow`.
-  const exposes = collection.exposes ?? null;
+  const reach: ExposureReach = {
+    exposes: collection.exposes ?? null,
+    pushedExposes: collection.pushedExposes ?? null,
+  };
+  const reaches = reachesExposures(reach);
   const folds = exposureFolds(
-    exposes,
+    reach,
     table,
     opts.joins ?? [],
     exposed,
@@ -444,7 +453,7 @@ export function compileAllSpecs<Row, B extends string = never>(
   // The row a loader returns, as the wire carries it: the fold, then each
   // wired field's codec (a NULL stays `null`).
   const encodeRow = (row: Record<string, unknown>): Record<string, unknown> => {
-    const out = exposes === null ? { ...row } : fold(row);
+    const out = reaches ? fold(row) : { ...row };
     for (const [name, codec] of wired) {
       const value = out[name];
       if (value !== null && value !== undefined)
@@ -462,14 +471,14 @@ export function compileAllSpecs<Row, B extends string = never>(
         pinned: boolean;
       }
     | undefined => {
-    if (exposes === null && wired.size === 0) return undefined;
+    if (!reaches && wired.size === 0) return undefined;
     return {
       encodeRow,
       // The fold is pinned by its id (and its code is `liveReadCode`'s); a
       // codec named by field only is not.
       pinned: wired.size === 0,
       ids: {
-        ...(exposes === null ? {} : { [LIVE_COLUMNS_KEY]: foldId }),
+        ...(reaches ? { [LIVE_COLUMNS_KEY]: foldId } : {}),
         ...Object.fromEntries(
           [...wired.keys()].map((name) => [name, "column-wire-codec"]),
         ),

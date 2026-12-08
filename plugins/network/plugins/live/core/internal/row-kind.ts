@@ -41,6 +41,7 @@ export interface RowKind<Row, Id extends string = string> {
   /** A kind's rows are no entity's and reach none. */
   readonly from: null;
   readonly exposes: null;
+  readonly pushedExposes: null;
   /** Phantom — the row a list of the kind holds (at least these fields). */
   readonly __row?: Row;
 }
@@ -74,6 +75,7 @@ export function rowKind<
     fields: fields as LiveFields<keyof OF & string>,
     from: null,
     exposes: null,
+    pushedExposes: null,
   });
 }
 

@@ -1,7 +1,11 @@
 import { z } from "zod";
-import { liveCollection } from "@plugins/network/plugins/live/core";
+import {
+  exposedColumns,
+  liveCollection,
+} from "@plugins/network/plugins/live/core";
 import { parsedTextField } from "@plugins/fields/plugins/text/plugins/config/core";
 import { defineExtensionShape } from "@plugins/infra/plugins/entity-extensions/core";
+import { conversationsEntityRef } from "@plugins/tasks/plugins/tasks-core/core";
 
 export const PHASE_ORDER = [
   "research",
@@ -53,6 +57,17 @@ export const ProgressSourceSchema = z.enum(["heuristic", "push"]);
 // row both come from this shape. The `default`s are wire defaults only — the
 // columns have no DB default, and every write sets both. `updatedAt` is the one
 // timestamp put on the wire.
+//
+// It EXPOSES the phase to every list whose rows are conversations (`exposes`,
+// `base`), so a row's progress ring is drawn from the row itself — in the same
+// read and the same boot snapshot — never from a per-row read that lands after
+// it. A conversation with no side row reads the "research" default, so its
+// PRESENCE is exposed beside it: `classified: false` is "no phase classified
+// yet", which the ring draws as nothing.
+//
+// `pushedSets`: the queue's boot-preloaded sets fold it (they keep the
+// write-hot usage exposure off) — the phase only advances, so a conversation's
+// exposed values change at most once per phase.
 export const conversationProgressShape = defineExtensionShape({
   key: "conversationId",
   fields: {
@@ -60,7 +75,32 @@ export const conversationProgressShape = defineExtensionShape({
     source: parsedTextField(ProgressSourceSchema, { default: "heuristic" }),
   },
   wireTimestamps: ["updatedAt"],
+  exposes: {
+    parent: conversationsEntityRef,
+    name: "progress",
+    fields: {
+      phase: {
+        label: "Progress",
+        options: {
+          research: { label: PHASE_LABELS.research },
+          design: { label: PHASE_LABELS.design },
+          implementation: { label: PHASE_LABELS.implementation },
+          pushed: { label: PHASE_LABELS.pushed },
+        },
+      },
+    },
+    presence: { id: "classified", label: "Progress classified" },
+    pushedSets: {
+      reason:
+        "at most 4 phase changes per conversation lifetime: the phase only advances (machine/internal/progress-watch.ts upserts only a forward move; server/internal/push-job.ts writes `pushed` on a push, a later push re-writing the same value)",
+    },
+  },
 });
+
+/** The exposed progress, as every row of a conversation list carries it (`$columns`). */
+export const conversationProgressColumns = exposedColumns(
+  conversationProgressShape.exposure,
+);
 export const ConversationProgressSchema = conversationProgressShape.schema;
 export type ConversationProgress = z.infer<typeof ConversationProgressSchema>;
 

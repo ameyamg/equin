@@ -567,10 +567,14 @@ export const pushRows = liveCollection("pushes", {
 // They reach their TASK (`related`, over the owner joins' `task` lookup):
 // every field a task extension exposes (its track) rides each row under
 // `$columns`, so the Queue filters and groups by it in memory with no list
-// code. The conversation's own exposures (`baseExposures: false`) are left off
-// on purpose: usage upserts on every transcript append, and folding it into
-// this boot-preloaded set would push a diff to every client per append — the
-// Queue shows no usage.
+// code. Of the conversation's own exposures, only those declaring themselves
+// write-cold (`exposes.pushedSets`) fold (`baseExposures: "pushed-sets"`):
+// these sets are boot-preloaded, so every side-row write is a diff pushed to
+// every client — usage upserts on every transcript append and declares none,
+// so the Queue never carries it. Which exposures those are is theirs to
+// declare, never named here (the progress phase rides each row, so its ring
+// is drawn with the row). They ride `$columns` for their owners' readers; no
+// Queue query names their columns (the set's `exposes` leaves them out).
 const QUEUE_RELATED = { task: tasksEntityRef } as const;
 
 /** The conversation fields the Queue lists, in list order. */
@@ -619,7 +623,7 @@ export const conversationsActive = liveCollection("conversations-active.v2", {
   fields: CONVERSATION_QUEUE_OWN_FIELDS,
   carry: CONVERSATION_QUEUE_CARRY,
   related: QUEUE_RELATED,
-  baseExposures: false,
+  baseExposures: "pushed-sets",
   id: "id",
   all: {
     orderBy: [["createdAt", "desc"]],
@@ -640,7 +644,7 @@ export const conversationsSystem = liveCollection("conversations-system.v2", {
   fields: CONVERSATION_QUEUE_OWN_FIELDS,
   carry: CONVERSATION_QUEUE_CARRY,
   related: QUEUE_RELATED,
-  baseExposures: false,
+  baseExposures: "pushed-sets",
   id: "id",
   all: {
     orderBy: [["createdAt", "desc"]],
@@ -671,7 +675,7 @@ export const conversationsGone = liveCollection("conversations-gone.v2", {
   fields: CONVERSATION_QUEUE_OWN_FIELDS,
   carry: CONVERSATION_QUEUE_CARRY,
   related: QUEUE_RELATED,
-  baseExposures: false,
+  baseExposures: "pushed-sets",
   id: "id",
   sortable: ["endedAt"],
   default: { orderBy: [["endedAt", "desc"]], limit: RECENT_GONE_LIMIT },

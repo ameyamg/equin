@@ -923,9 +923,9 @@ conversationHistory.fields.status;
   like an entity field).
 - **`from` an extension shape** (`defineExtensionShape`): rows are the shape's
   wire row; no exposures; `collection.from` is `null`.
-- **Exposures** fold from `from` (`exposes.base`) unless `baseExposures: false`
-  (for a boot-preloaded set whose base exposure is write-hot); `related` adds
-  the lookup aliases. Lookup-only collections reach none.
+- **Exposures** fold from `from` (`exposes.base`) unless `baseExposures`
+  says otherwise (*Exposed fields*); `related` adds the lookup aliases.
+  Lookup-only collections reach none.
 - **Overloads.** Three, window LAST: the resource vocabulary infers a
   collection factory from the last overload's return type — keep it last.
 - **Presentation — `FieldPresentation.Register({ owner, fields })`**
@@ -1026,9 +1026,25 @@ declared default (`COALESCE`), else NULL. User-defined custom columns are
 ## Exposed fields — `exposes` / `LiveColumns.Expose` / `exposedColumns`
 
 - **Declare** on the extension: `defineExtensionShape({ exposes: { parent,
-  name, fields, presence? } })` (each field's `label`, `as`, `options`;
-  `presence` = side row exists). The collection declares only the entities it
-  reaches (`from`, `related`); neither names the other.
+  name, fields, presence?, pushedSets? } })` (each field's `label`, `as`,
+  `options`; `presence` = side row exists; `pushedSets: { reason }` below).
+  The collection declares only the entities it reaches (`from`, `related`);
+  neither names the other.
+- **Pushed sets — `baseExposures`.** A boot-preloaded or `all` set pushes
+  every row write to every client, so a write-hot base exposure (usage: one
+  upsert per transcript append) must stay off it. The collection never names
+  an exposure; each exposure states whether it may ride one:
+  - absent: every base exposure folds.
+  - `false`: none (`related` ones still fold).
+  - `"pushed-sets"`: only base exposures declaring `pushedSets: { reason }`
+    (a non-empty claim about the write rate — conversation-progress: at most
+    4 phase changes per conversation). One declaring none never folds, so the
+    default is safe. They ride `$columns` for the exposure's own readers
+    (`exposedColumns(x).read(row)`, which throws on a missing slice), but the
+    base relation sits in the collection's `pushedExposes`, not its
+    `exposes`: no query, and no list's derived fields, name their columns.
+    Folded by `server/internal/exposure-folds.ts`. Used by the Queue's
+    `conversations-active` / `-system` / `-gone`.
 - **Serve.** The extension's plugin contributes `LiveColumns.Expose(ext)`. A
   collection reaching an entity is DEFERRED and folds every reached exposure at
   `bindDeferredResources` (`server/internal/exposure-folds.ts`): `base` →
@@ -1245,11 +1261,22 @@ a member of the host's batch (`web/internal/row-batch.tsx`): ONE
 `useLive(c, { ids })` per collection over the ids wanted by rows on screen
 (chunked at `maxIds`), each member handed its row as its own `{ id }` read
 would be (`[row]` → found, `[]` → not found; predictions drawn once, by the
-`{ ids }` read). The set follows the screen; an id answered before keeps its
-answer while a new set loads, and a member held off screen keeps the last
-answer it drew. `onReaders` fires once a read is drawn in a row (the list
-starts measuring then). Outside a host a `LiveRowScope` is a pass-through.
-Pinned by `web/__tests__/row-scope.test.tsx`.
+`{ ids }` read). The set follows the screen (data-view hands the rows NEAR
+it); an id answered before keeps its answer while a new set loads, a member
+held off screen keeps the last answer it drew, and an id nobody reads any more
+keeps its last answer in a bounded LRU (`RELEASED_ANSWERS_MAX`, 1,000 per
+list): a row scrolled back to — remounted or back on screen — draws it at
+once, refreshed when its set answers (never a made-up value: an id never
+answered starts `loading`). `onReaders` fires once a read is drawn in a row
+(the list starts measuring then). Outside a host a `LiveRowScope` is a
+pass-through. Pinned by `web/__tests__/row-scope.test.tsx`.
+
+**Measuring the lag — the `row-reads` clientLog channel**
+(`web/internal/row-read-lag.ts`), off unless the page's debug flag
+`s:live.row-read-lag:` is set: per row, drawn / seen → published to its host
+(`settle` lines) and published / seen → its reads' first answer (`tuple` /
+`field` lines, with a batched set's size and how many of its ids it loaded
+again). Read by data-view's `e2e/row-read-lag.ts`.
 
 ## Values — `liveValue` / `serveValue` / `useLive(value)`
 
@@ -1754,12 +1781,13 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
   - Slots:
     - `FieldPresentation.Register`
     - `ClientFields.Resolve`
-  - Slot contributors: 49 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `FieldPresentation.Register` ×45
+  - Slot contributors: 50 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `FieldPresentation.Register` ×46
     - `ClientFields.Resolve` ×4
-  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×18
     - `primitives/dom/reload-readiness.holdReload`
+    - `primitives/dom/web-storage.defineStore`
     - `primitives/loading.Loading`
     - `primitives/log-channels.clientLog`
     - `primitives/networking.useTransport`
@@ -1791,10 +1819,13 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `LiveValueListOptions`
     - `LiveValuePagesOptions`
     - `LiveValueTupleRead`
+    - `MeasuredRows`
     - `PagesTruncation`
     - `PresentationOwner`
     - `RowPatch`
     - `RowPatchHandle`
+    - `RowReadLag`
+    - `RowTiming`
     - `RowViewProps`
     - `SendLaneKey`
     - `StoredClientFieldsResolution`
@@ -1812,10 +1843,12 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `collectionPresentationKey`
     - `enqueueOnSendLane`
     - `FieldPresentation`
+    - `lagMs`
     - `LiveRowScope`
     - `LiveRowsHost`
     - `mapRow`
     - `mintVisibleRange`
+    - `noteRowsMeasured`
     - `optimisticDivergenceReportSink`
     - `optimisticRejectionSink`
     - `presentationOwnerKey`
@@ -1823,7 +1856,10 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `REJECTION_MESSAGE_MAX`
     - `renderClientFieldsResolver`
     - `resourceSendLaneKey`
+    - `ROW_READS_CHANNEL`
     - `rowOrStale`
+    - `RowReadLagContext`
+    - `rowReadLagOn`
     - `RowView`
     - `useClientFieldsResolvers`
     - `useClockParam`

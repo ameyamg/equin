@@ -33,6 +33,7 @@ import {
   LiveRowsHost,
   useLive,
 } from "@plugins/network/plugins/live/web";
+import { RowBatch } from "../internal/row-batch";
 
 const ROW_FIELDS = {
   id: textField({ label: "Id" }),
@@ -266,5 +267,119 @@ describe("a list's row reads", () => {
       </live.Wrapper>,
     );
     await waitFor(() => expect(subs(v.key)).toEqual([`${v.key} {"id":"y"}`]));
+  });
+
+  it("a row scrolled back to draws its last answer at once — kept across unmount — and the set it rejoins refreshes it", async () => {
+    const c = collection();
+    const live = createLiveStateHarness();
+    const subs = observedTuples(live);
+    const seen = new Map<string, unknown>();
+    const drawn: unknown[] = [];
+    function Probe({ id }: { id: string }) {
+      const r = useLive(c, { id });
+      seen.set(id, r);
+      if (id === "r1") drawn.push(r);
+      return null;
+    }
+    const List = (props: {
+      onScreen: ReadonlySet<string>;
+      mounted: readonly string[];
+    }) => (
+      <live.Wrapper>
+        <LiveRowsHost onScreen={props.onScreen} onReaders={() => {}}>
+          {props.mounted.map((k) => (
+            <LiveRowScope key={k} rowKey={k}>
+              <Probe id={k} />
+            </LiveRowScope>
+          ))}
+        </LiveRowsHost>
+      </live.Wrapper>
+    );
+    const view = render(
+      <List onScreen={new Set(["r1", "r2"])} mounted={["r1", "r2"]} />,
+    );
+    await waitFor(() =>
+      expect(subs(`${c.key}:rows`)).toEqual([`${c.key}:rows {"ids":"r1,r2"}`]),
+    );
+    act(() => {
+      live.queryClient.setQueryData(
+        queryKeyFor(`${c.key}:rows`, { ids: "r1,r2" }),
+        [row(1), row(2)],
+      );
+    });
+    await waitFor(() =>
+      expect(seen.get("r1")).toMatchObject({ found: true, row: row(1) }),
+    );
+    // r1 scrolls away and its row unmounts (a windowed list): its id is
+    // released, its member's own memory gone with it.
+    view.rerender(<List onScreen={new Set(["r2"])} mounted={["r2"]} />);
+    await waitFor(() =>
+      expect(subs(`${c.key}:rows`)).toEqual([`${c.key}:rows {"ids":"r2"}`]),
+    );
+    // Back: the remounted row draws its last answer from its first render,
+    // while the set it rejoins loads.
+    drawn.length = 0;
+    view.rerender(
+      <List onScreen={new Set(["r1", "r2"])} mounted={["r1", "r2"]} />,
+    );
+    expect(drawn[0]).toMatchObject({
+      status: "ready",
+      found: true,
+      row: row(1),
+    });
+    await waitFor(() =>
+      expect(subs(`${c.key}:rows`)).toContain(`${c.key}:rows {"ids":"r1,r2"}`),
+    );
+    for (const d of drawn) expect(d).toMatchObject({ status: "ready" });
+    // The set's answer refreshes it.
+    const moved = { ...row(1), n: 100 };
+    act(() => {
+      live.queryClient.setQueryData(
+        queryKeyFor(`${c.key}:rows`, { ids: "r1,r2" }),
+        [moved, row(2)],
+      );
+    });
+    await waitFor(() =>
+      expect(seen.get("r1")).toMatchObject({ found: true, row: moved }),
+    );
+  });
+
+  it("released answers are bounded: past the cap the least recently released is forgotten, and an id never answered keeps none", () => {
+    const c = collection();
+    const batch = new RowBatch(null, 2);
+    const refetch = () => Promise.resolve();
+    const answer = (ids: string[]) => {
+      batch.publish(c, ids, {
+        status: "ready",
+        data: ids.map((id) => ({ id, n: Number(id.slice(1)) })),
+        refetch,
+      });
+    };
+    const releases = ["r1", "r2", "r3"].map((id) => {
+      const release = batch.want(c, id);
+      answer([id]);
+      return release;
+    });
+    const loading = batch.want(c, "r4");
+    batch.publish(c, ["r4"], { status: "loading", refetch });
+    for (const release of releases) release();
+    loading();
+    expect(batch.read(c.key, "r1")).toBeUndefined();
+    expect(batch.read(c.key, "r2")).toMatchObject({
+      status: "ready",
+      data: [row(2)],
+    });
+    expect(batch.read(c.key, "r3")).toMatchObject({ data: [row(3)] });
+    expect(batch.read(c.key, "r4")).toBeUndefined();
+    // Wanted again, a kept answer is the batch's until its tuple answers…
+    batch.want(c, "r2");
+    batch.publish(c, ["r2"], { status: "loading", refetch });
+    expect(batch.read(c.key, "r2")).toMatchObject({ data: [row(2)] });
+    // …which replaces it.
+    batch.publish(c, ["r2"], { status: "ready", data: [], refetch });
+    expect(batch.read(c.key, "r2")).toMatchObject({
+      status: "ready",
+      data: [],
+    });
   });
 });

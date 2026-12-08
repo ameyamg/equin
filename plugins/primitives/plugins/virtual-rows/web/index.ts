@@ -1,6 +1,7 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
 export {
+  OVERSCAN_PX as VIRTUAL_ROWS_OVERSCAN_PX,
   VirtualRows,
   useVirtualRows,
   virtualKeyProps,

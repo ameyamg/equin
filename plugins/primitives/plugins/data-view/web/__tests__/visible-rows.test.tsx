@@ -17,17 +17,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, renderHook } from "@testing-library/react";
 import { useState } from "react";
 import {
+  ROW_READ_MARGIN_PX,
+  ROW_READ_PUBLISH_MS,
   useVisibleRowKeys,
   visibleRowsOf,
 } from "../internal/use-visible-row-keys";
+import { VIRTUAL_ROWS_OVERSCAN_PX } from "@plugins/primitives/plugins/virtual-rows/web";
 import { usePagesViewport } from "../internal/pages-viewport";
 import { heldRowKeysProps } from "../../core";
 
 class FakeIntersectionObserver {
   static live: FakeIntersectionObserver | null = null;
+  /** Every observer built, in order (the near watcher is built first). */
+  static all: FakeIntersectionObserver[] = [];
   observed = new Set<Element>();
-  constructor(public cb: IntersectionObserverCallback) {
+  constructor(
+    public cb: IntersectionObserverCallback,
+    public options?: IntersectionObserverInit,
+  ) {
     FakeIntersectionObserver.live = this;
+    FakeIntersectionObserver.all.push(this);
   }
   observe(el: Element): void {
     this.observed.add(el);
@@ -73,12 +82,15 @@ function Rows(props: {
   onSizes?: (s: ReturnType<typeof useVisibleRowKeys>) => void;
   /** Rows drawn away from their place (a fold row's members). */
   away?: ReadonlySet<string>;
+  /** Measure the rows near the screen too. */
+  near?: boolean;
 }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const onScreen = useVisibleRowKeys(
     host,
     props.reads ?? [props.keys],
     props.away,
+    props.near,
   );
   props.onKeys(onScreen.keys);
   props.onSizes?.(onScreen);
@@ -94,6 +106,7 @@ function Rows(props: {
 }
 
 beforeEach(() => {
+  FakeIntersectionObserver.all = [];
   vi.useFakeTimers();
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
 });
@@ -449,5 +462,86 @@ describe("usePagesViewport", () => {
     expect(result.current.sink).toBe(sink);
     act(() => sink.report({ kind: "none" }));
     expect(result.current.viewport.kind).toBe("none");
+  });
+});
+
+describe("useVisibleRowKeys — the rows near the screen (row reads)", () => {
+  type Seen = ReturnType<typeof useVisibleRowKeys>;
+  const keysOf = (k: Seen["nearKeys"]) =>
+    k === "measuring" ? k : [...k].sort();
+
+  it("a second watcher widens the scroller's box by the virtual list's overscan; the near set names the rows within it, the strict set is unchanged", async () => {
+    let seen: Seen | null = null;
+    render(
+      <Rows
+        keys={["a", "b", "c", "d"]}
+        near
+        onKeys={() => {}}
+        onSizes={(s) => (seen = s)}
+      />,
+    );
+    const [near, strict] = FakeIntersectionObserver.all;
+    expect(FakeIntersectionObserver.all).toHaveLength(2);
+    expect(near!.options?.rootMargin).toBe(`${ROW_READ_MARGIN_PX}px 0px`);
+    expect(ROW_READ_MARGIN_PX).toBe(VIRTUAL_ROWS_OVERSCAN_PX);
+    expect(near!.observed.size).toBe(4);
+    act(() => {
+      strict!.show(["b"]);
+      near!.show(["a", "b", "c"]);
+    });
+    // Leading edge: the near set is published at once…
+    expect(keysOf(seen!.nearKeys)).toEqual(["a", "b", "c"]);
+    // …while the strict one still settles.
+    expect(seen!.keys).toBe("measuring");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    expect(keysOf(seen!.keys)).toEqual(["b"]);
+    expect(keysOf(seen!.pagingKeys)).toEqual(["b"]);
+    expect(keysOf(seen!.nearKeys)).toEqual(["a", "b", "c"]);
+  });
+
+  it("publishes on a throttle, leading and trailing — never waiting for the rows to hold still", async () => {
+    let seen: Seen | null = null;
+    render(
+      <Rows
+        keys={["a", "b", "c", "d"]}
+        near
+        onKeys={() => {}}
+        onSizes={(s) => (seen = s)}
+      />,
+    );
+    const near = FakeIntersectionObserver.all[0]!;
+    act(() => near.show(["a"]));
+    expect(keysOf(seen!.nearKeys)).toEqual(["a"]);
+    // Within the period: held for the trailing edge.
+    act(() => near.show(["a", "b"]));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ROW_READ_PUBLISH_MS / 2);
+    });
+    act(() => near.show(["b", "c"]));
+    expect(keysOf(seen!.nearKeys)).toEqual(["a"]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ROW_READ_PUBLISH_MS / 2);
+    });
+    expect(keysOf(seen!.nearKeys)).toEqual(["b", "c"]);
+    // Crossings that keep coming publish every period (a scroll that never
+    // stops), not once it stops.
+    for (const keys of [["c"], ["c", "d"], ["d"]]) {
+      act(() => near.show(keys));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ROW_READ_PUBLISH_MS);
+      });
+      expect(keysOf(seen!.nearKeys)).toEqual(keys);
+    }
+  });
+
+  it("not asked for: no second watcher, and the near set stays measuring", () => {
+    let seen: Seen | null = null;
+    render(
+      <Rows keys={["a", "b"]} onKeys={() => {}} onSizes={(s) => (seen = s)} />,
+    );
+    expect(FakeIntersectionObserver.all).toHaveLength(1);
+    expect(seen!.nearKeys).toBe("measuring");
   });
 });

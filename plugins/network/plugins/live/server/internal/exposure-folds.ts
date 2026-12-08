@@ -25,33 +25,63 @@ import type { ExposingExtension } from "./serve-columns";
 // a write to the side row routes `reverse` through the same chain the lookup's
 // probe reads). Shared by the window form and the `all` form, so the two
 // cannot reach an entity two ways.
+//
+// A relation in `pushedExposes` (`baseExposures: "pushed-sets"`) is joined the
+// same way, but folds only the exposures declaring `pushedSets` — write-cold
+// enough to ride a set that pushes every row write to every client.
+
+/** What a collection's rows reach: its `exposes`, and the relations folding only `pushedSets` exposures. */
+export interface ExposureReach {
+  readonly exposes: LiveExposes | null;
+  readonly pushedExposes?: LiveExposes | null;
+}
+
+/** Whether a collection's rows reach any entity (so carry `$columns`, and bind deferred). */
+export function reachesExposures(reach: ExposureReach): boolean {
+  return reach.exposes !== null || (reach.pushedExposes ?? null) !== null;
+}
 
 /** One exposure a collection folds: its column set and the join that reads it. */
 export interface ExposureFold {
   readonly handle: LiveExposedColumns;
   readonly join: ExtensionJoin;
+  /**
+   * Whether a query may name its columns (filter, sort, group, count): reached
+   * through `exposes`. `false` for one reached through `pushedExposes` — it
+   * rides the rows' `$columns` only, as the collection's codec (which names
+   * the entities of `exposes` alone) refuses a query bringing it.
+   */
+  readonly queryable: boolean;
 }
 
 /**
- * Resolve a collection's `exposes` against its base table and declared joins,
- * and pick the served exposures it reaches. Every relation is checked whether
+ * Resolve a collection's `exposes` (and `pushedExposes`) against its base
+ * table and declared joins, and pick the served exposures it reaches — through
+ * a `pushedExposes` relation, only those declaring `pushedSets`. Every relation is checked whether
  * or not an exposure reaches it, so a declaration cannot drift from its bind:
  * `base` must be the entity's table, any other relation a lookup join over it.
  * Throws (`fail`) on a relation that resolves to no such join, and on a slice
  * or a field name that two folded sets — or a row field and a set — share.
  */
 export function exposureFolds(
-  exposes: LiveExposes | null,
+  { exposes, pushedExposes }: ExposureReach,
   base: PgTable,
   joins: readonly { kind: string; alias: string }[],
   served: readonly ExposingExtension[],
   taken: { fields: readonly string[]; sets: readonly string[] },
   fail: (message: string) => never,
 ): ExposureFold[] {
-  if (exposes === null) return [];
+  if (exposes === null && (pushedExposes ?? null) === null) return [];
   const baseName = getTableName(base);
   const reach = new Map<string, LookupJoin | null>();
-  for (const [relation, ref] of Object.entries(exposes)) {
+  /** The entities reached through a `pushedExposes` relation. */
+  const pushedOnly = new Set<string>(
+    Object.values(pushedExposes ?? {}).map((ref) => ref.name),
+  );
+  for (const [relation, ref] of [
+    ...Object.entries(exposes ?? {}),
+    ...Object.entries(pushedExposes ?? {}),
+  ]) {
     if (relation === BASE_RELATION) {
       if (baseName !== ref.name) {
         fail(
@@ -96,6 +126,8 @@ export function exposureFolds(
     }
     const via = reach.get(exposure.parent.name);
     if (via === undefined) continue;
+    if (pushedOnly.has(exposure.parent.name) && exposure.pushedSets === null)
+      continue;
     const { slice } = exposure;
     if (sets.has(slice) || slice === LIVE_COLUMNS_KEY) {
       fail(
@@ -126,7 +158,11 @@ export function exposureFolds(
         );
       }
     }
-    folds.push({ handle: exposedColumns(exposure), join });
+    folds.push({
+      handle: exposedColumns(exposure),
+      join,
+      queryable: !pushedOnly.has(exposure.parent.name),
+    });
   }
   return folds;
 }

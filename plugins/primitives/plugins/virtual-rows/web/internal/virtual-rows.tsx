@@ -39,7 +39,7 @@ import { useRowFold } from "@plugins/primitives/plugins/virtual-rows/plugins/row
  * lines, which drew every short section of a grouped gallery whole. The
  * window's rows are that distance in rows of the size the rows measured.
  */
-const OVERSCAN_PX = 320;
+export const OVERSCAN_PX = 320;
 
 /** How far past its window a fold in flight draws (rows) — enough for any
  *  viewport's worth of rows sliding through, without drawing a whole subtree. */

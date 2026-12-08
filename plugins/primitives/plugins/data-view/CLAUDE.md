@@ -1285,7 +1285,8 @@ const { pages, paging } = useLivePagesPaging(conversationsGone, {});
   internal `NO_VIEWPORT`.
   - **One measurement per DataView** (`web/internal/use-visible-row-keys.ts`): one
     IntersectionObserver over every `[data-row-key]` element; published after rows
-    hold still 250 ms (`SETTLE_MS`), at most 1 s (`MAX_WAIT_MS`).
+    hold still 250 ms (`SETTLE_MS`), at most 1 s (`MAX_WAIT_MS`). Pages follow
+    this strict set; a row's own reads follow the near set (*Per-row reads*).
   - **A measurement vouches only for the rows it saw** — keyed by an epoch of the
     reads' keys; `measuring` until a settle after commit; never an empty set with no
     marked rows drawn.
@@ -2520,11 +2521,18 @@ a `ResourceResult<Row | null>`, `undefined` off screen):
 ```
 
 - The body makes ONE `useLive(value, tuples, { release: "now" })` per such field
-  (`web/internal/row-reads.tsx`, `RowReadsHost`) over the rows ON SCREEN — the
-  `useVisibleRowKeys` measurement (settled, so a fling reads none of the rows it
-  flies past; the last measurement held while the next is taken) — and releases
-  a row's tuple the moment it leaves. Subscriptions are bounded by what the list
-  shows, never by its length or how far it was scrolled.
+  (`web/internal/row-reads.tsx`, `RowReadsHost`) over the rows NEAR the screen —
+  `useVisibleRowKeys`' `nearKeys`: a second watcher over the same rows, its
+  root the rows' scroller widened by `ROW_READ_MARGIN_PX` (the virtual list's
+  overscan, `VIRTUAL_ROWS_OVERSCAN_PX`: every row a windowed list mounts ahead
+  of the screen, none it has not), published on a leading + trailing throttle
+  (`ROW_READ_PUBLISH_MS`, 200 ms — never a settle: B0 measured the settle
+  keeping a row ~300–480 ms p50, up to 1 s, past its entry), the last set held
+  while the next is taken — and releases a row's tuple the moment it leaves.
+  So a row is read before it scrolls in, a fling reads at most one bounded set
+  per period, and subscriptions are bounded by the rows within the viewport
+  and the margin on either side, never by the list's length or how far it was
+  scrolled. Pages keep the strict, settled set.
 - A row off screen, or whose `params` is `null`, is handed `loading`.
 - The body synthesizes the field's `cell` / `token` from `rowRead.cell`, so every
   view draws it; `rowRead` beside an own `cell` / `token` throws.
@@ -2561,12 +2569,11 @@ measurement):
   screen.
 - **Measured only once a row reads**: the body measures rows on screen when
   a field declares `rowRead` or a live read is first drawn in a row
-  (`onReaders`); a list whose rows read nothing watches nothing. A list
-  measured for its rows alone (no paged read) publishes its first
-  measurement as soon as every row has its first entry (no fling to settle
-  at mount); later changes settle as above. Under a paged read the first
-  measurement settles too (its pages follow it), and a row inserted at the
-  head (a new epoch) reads once the next measurement settles (250 ms–1 s).
+  (`onReaders`); a list whose rows read nothing watches nothing. The
+  near set publishes its first measurement as soon as every row has its first
+  entry, then at most every `ROW_READ_PUBLISH_MS`, whatever the paged read's
+  settle does. A row scrolled back to draws its last answer at once (the
+  batch's released-answer LRU, `network/live`).
 - A row's open `detail` is not the row's (it is on screen while its row may
   not be) and an alias row of a nested table reads unscoped (its real row is
   the one measured). A view drawn without its body (a unit test) reads as any
@@ -3046,8 +3053,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 181 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `network/live` ×26
+  - Uses: 189 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×11
     - `primitives/slot-render` ×8
@@ -3072,6 +3079,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/css/sticky` ×2
     - `primitives/cursor-pagination` ×2
     - `primitives/dom/after-layout` ×2
+    - `primitives/dom/auto-scroll` ×2
     - `primitives/dom/input-mode` ×2
     - `primitives/hover-reveal` ×2
     - `primitives/latest-ref` ×2
@@ -3079,6 +3087,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/shortcuts` ×2
     - `primitives/sortable-list` ×2
     - `primitives/virtual-rows/row-fold` ×2
+    - `primitives/virtual-rows` ×2
     - `fields/date/format.useDateFormatter`
     - `fields.Fields`
     - `ids.IdKinds`
@@ -3099,8 +3108,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/css/surface.Surface`
     - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/css/yield.yieldClass`
-    - `primitives/dom/auto-scroll.KeepAnchorAcross`
     - `primitives/dom/in-view.createInViewWatcher`
+    - `primitives/dom/page-styles.usePageStylesApplied`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/dom/viewport-insets.VIEWPORT_INSETS_CLASS`
     - `primitives/dom/web-storage.defineStore`
@@ -3111,7 +3120,6 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/pane/back-claim.useClaimBack`
     - `primitives/relative-time.useNow`
     - `primitives/tree.useRowControls`
-    - `primitives/virtual-rows.offscreenSkipClass`
     - `shell/notifications.useToast`
     - `shell/toast.isInToast`
     - `ui/icons.Icon`

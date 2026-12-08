@@ -11,6 +11,8 @@
  * - the values fold into `$columns[<slice>]`; the window filters, sorts,
  *   groups and counts by them;
  * - an `all` set folds them too, and its definition moves with the fold;
+ * - `baseExposures: "pushed-sets"` folds only the base exposures declaring
+ *   `pushedSets` (and every related one), outside the queryable `exposes`;
  * - boot: both forms are deferred and bound with the contributions;
  * - the bind's refusals.
  *
@@ -579,6 +581,226 @@ describe("exposed columns — the `all` form", () => {
     );
     const rows = (await specs.all.loader({})) as Record<string, unknown>[];
     expect(rows[0]![LIVE_COLUMNS_KEY]).toEqual({});
+  });
+});
+
+// A base exposure declaring itself write-cold enough to ride a pushed set.
+const progress = defineExtension(
+  conversations,
+  "progress",
+  defineExtensionShape({
+    key: "conversationId",
+    fields: {
+      phase: enumTextField(["research", "pushed"] as const, {
+        label: "Phase",
+        default: "research",
+      }),
+    },
+    exposes: {
+      parent: conversationsRef,
+      name: "progress",
+      fields: { phase: {} },
+      pushedSets: { reason: "test: written once per phase" },
+    },
+  }),
+  { columns: { phase: { default: "research" } } },
+);
+const PHASE = "xp_conversations_ext_progress.phase";
+
+describe('exposed columns — `baseExposures: "pushed-sets"`', () => {
+  const setOf = (baseExposures: false | "pushed-sets" | undefined) =>
+    liveCollection(`test.live.exposed-pushed-${n++}`, {
+      from: conversationsRef,
+      pick: ["id", "title", "createdAt"],
+      ...(baseExposures === undefined ? {} : { baseExposures }),
+      related: { task: tasksRef },
+      id: "id",
+      all: {
+        orderBy: [["createdAt", "desc"]],
+        unbounded: { reason: "test", budget: 1000 },
+      },
+      preload: "boot",
+    });
+  const loadWith = async (c: ReturnType<typeof setOf>) => {
+    // A raw read's row is exactly its projection: each exposure's column
+    // only where the statement joins its slice.
+    const joined = (
+      sql: string,
+      slice: string,
+      wire: string,
+      value: unknown,
+    ) => (sql.includes(`"${slice}"`) ? { [wire]: value } : {});
+    const recording = recordingQueryDb((q) =>
+      q.sql.includes("__id")
+        ? []
+        : [
+            {
+              id: "c1",
+              title: "t",
+              createdAt: "2026-10-12T10:00:00.000Z",
+              ...joined(q.sql, "xp_tasks_ext_track", TRACK, "sidequest"),
+              ...joined(
+                q.sql,
+                "xp_conversations_ext_progress",
+                PHASE,
+                "pushed",
+              ),
+              ...joined(q.sql, "xp_conversations_ext_usage", COST, 3),
+            },
+          ],
+    );
+    const specs = compileCollection(
+      c,
+      { from: conversations, joins: ownerJoins, db: recording.db },
+      [],
+      [track, usage, progress],
+    );
+    const rows = (await specs.all.loader({})) as Record<string, unknown>[];
+    return {
+      columns: rows[0]![LIVE_COLUMNS_KEY],
+      sql: recording.calls[0]!.sql,
+    };
+  };
+
+  test("folds the base exposures declaring `pushedSets` — and only those — beside every related one", async () => {
+    const c = setOf("pushed-sets");
+    // The base relation is not one a query may name: only `related` reaches.
+    expect(c.exposes).toEqual({ task: tasksRef });
+    expect(c.pushedExposes).toEqual({ base: conversationsRef });
+    const { columns, sql } = await loadWith(c);
+    expect(columns).toEqual({
+      xp_tasks_ext_track: { track: "sidequest" },
+      xp_conversations_ext_progress: { phase: "pushed" },
+    });
+    expect(sql).toContain('"xp_conversations_ext_progress"');
+    expect(sql).not.toContain('"xp_conversations_ext_usage"');
+    // The exposure's own reader reads its slice off the row.
+    const progressCols = exposedColumns(progress.exposure);
+    expect(progressCols.read({ $columns: columns as never })).toEqual({
+      phase: "pushed",
+    });
+  });
+
+  test("`false` folds no base exposure, pushed-sets or not; absent folds every one", async () => {
+    const none = setOf(false);
+    expect(none.pushedExposes).toBeNull();
+    expect((await loadWith(none)).columns).toEqual({
+      xp_tasks_ext_track: { track: "sidequest" },
+    });
+    const every = setOf(undefined);
+    expect(every.pushedExposes).toBeNull();
+    expect((await loadWith(every)).columns).toEqual({
+      xp_tasks_ext_track: { track: "sidequest" },
+      xp_conversations_ext_usage: { cost: 3 },
+      xp_conversations_ext_progress: { phase: "pushed" },
+    });
+  });
+
+  test("a window over it serves the reads the Done section makes — the default page, a filter on a related exposure, the count — and its rows carry the pushed slice", async () => {
+    // `conversations-gone`'s shape: a counted window over the base entity,
+    // reaching its task, folding only the pushed-sets base exposures.
+    const c = liveCollection(`test.live.exposed-pushed-gone-${n++}`, {
+      from: conversationsRef,
+      pick: ["id", "title", "createdAt"],
+      related: { task: tasksRef },
+      baseExposures: "pushed-sets",
+      id: "id",
+      sortable: ["createdAt"],
+      default: { orderBy: [["createdAt", "desc"]], limit: 10 },
+      maxLimit: 30,
+      count: true,
+    });
+    const created = new Date("2026-10-12T10:00:00.000Z");
+    const recording = recordingQueryDb((q) =>
+      q.sql.includes("count(")
+        ? [{ count: 1 }]
+        : [
+            {
+              id: "c1",
+              title: "t",
+              createdAt: created,
+              [TRACK]: "main",
+              [PHASE]: "pushed",
+              __row_key_0: "2026-10-12 10:00:00+00",
+              __row_key_1: "c1",
+            },
+          ],
+    );
+    const specs = compileCollection(
+      c,
+      { from: conversations, joins: ownerJoins, db: recording.db },
+      [],
+      [track, usage, progress],
+    );
+    const window = compileWindowQuery(c.window, specs.window).serverOpts;
+    // The params exactly as the client encodes them: no `columns` brought
+    // (the default page), and one bringing a related exposure's.
+    const plain = c.window.window.encode();
+    const filtered = c.window.window.encode({
+      where: { [TRACK]: "main" } as never,
+      columns: [trackCols],
+    });
+    for (const params of [plain, filtered]) {
+      expect(() => window.validateParams!(params)).not.toThrow();
+    }
+    const [row] = (await window.loader(plain)) as Record<string, unknown>[];
+    expect(row![LIVE_COLUMNS_KEY]).toEqual({
+      xp_tasks_ext_track: { track: "main" },
+      xp_conversations_ext_progress: { phase: "pushed" },
+    });
+    expect(recording.calls[0]!.sql).not.toContain("xp_conversations_ext_usage");
+    for (const count of [
+      c.count.count.encode({}),
+      c.count.count.encode({
+        where: { [TRACK]: "main" } as never,
+        columns: [trackCols],
+      }),
+    ]) {
+      expect(() => specs.count!.validateParams!(count)).not.toThrow();
+    }
+    // A grouping by a related exposure decodes; by the pushed one it does not.
+    expect(() =>
+      specs.groups.validateParams!(
+        c.groups.groups.encode({
+          groupBy: TRACK as never,
+          columns: [trackCols],
+        }),
+      ),
+    ).not.toThrow();
+  });
+
+  test("a query naming a pushed-sets exposure's column is refused at encode", () => {
+    const c = liveCollection(`test.live.exposed-pushed-window-${n++}`, {
+      from: conversationsRef,
+      pick: ["id", "title", "createdAt"],
+      baseExposures: "pushed-sets",
+      id: "id",
+      sortable: ["createdAt"],
+      default: { orderBy: [["createdAt", "desc"]], limit: 10 },
+      maxLimit: 30,
+    });
+    expect(c.exposes).toBeNull();
+    expect(() =>
+      c.window.window.encode({
+        columns: [exposedColumns(progress.exposure)],
+        where: { [PHASE]: "pushed" },
+      } as never),
+    ).toThrow(/does not reach/);
+  });
+
+  test("an exposure declaring an empty `pushedSets.reason` is refused", () => {
+    expect(() =>
+      defineExtensionShape({
+        key: "conversationId",
+        fields: { phase: textField({ label: "Phase" }) },
+        exposes: {
+          parent: conversationsRef,
+          name: "progress",
+          fields: { phase: {} },
+          pushedSets: { reason: " " },
+        },
+      }),
+    ).toThrow(/pushedSets.reason/);
   });
 });
 

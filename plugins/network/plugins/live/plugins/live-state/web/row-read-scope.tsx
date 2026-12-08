@@ -50,6 +50,8 @@ export interface RowReadScopeState {
   held: boolean;
   /** The gate of the row's list. */
   gate: RowReadGate;
+  /** The key of the (innermost) row. */
+  rowKey: string;
 }
 
 const RowReadScopeContext = createContext<RowReadScopeState | null>(null);
@@ -100,7 +102,7 @@ export function RowReadScope({
     () => gate.onScreen(rowKey),
   );
   const held = (parent?.held ?? false) || !onScreen;
-  const value = useMemo(() => ({ held, gate }), [held, gate]);
+  const value = useMemo(() => ({ held, gate, rowKey }), [held, gate, rowKey]);
   return (
     <RowReadScopeContext.Provider value={value}>
       {children}

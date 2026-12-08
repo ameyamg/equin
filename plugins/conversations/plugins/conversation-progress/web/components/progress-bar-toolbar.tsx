@@ -10,7 +10,7 @@ import { useProgressFor } from "../internal/use-progress";
 export function ProgressBarToolbar() {
   const { convId } = conversationPane.useParams();
   const conversation = rowOrStale(useConversationById(convId));
-  const result = useProgressFor(convId);
+  const result = useProgressFor({ id: convId });
   if (!conversation) return null;
   if (conversation.kind === "agent") return null;
   // Nothing while loading, nothing when no progress is classified yet.
@@ -24,13 +24,12 @@ export function ProgressBarToolbar() {
         refetch={result.refetch}
       />
     );
-  if (!result.found) return null;
-  const progress = result.row;
+  if (result.data === null) return null;
   return (
     <Inline gap="none">
       <SegmentedProgressBar
         steps={PHASE_STEPS}
-        activeStep={progress.phase}
+        activeStep={result.data}
         summary={PROGRESS_SUMMARY}
       />
     </Inline>

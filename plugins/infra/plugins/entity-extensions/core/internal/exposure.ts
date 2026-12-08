@@ -27,6 +27,13 @@ import { listBoundsOf } from "@plugins/packages/plugins/list-bound/core";
 // from whether the side row exists at all (a page is starred iff it has a
 // `starred` row): `exposes.presence: { id, label, values? }`, a boolean, or one
 // of two literals (`values: { present: "agent", absent: "user" }`).
+//
+// An exposure is folded into every collection reaching its parent — except a
+// boot-preloaded / `all` set that keeps its base entity's exposures off
+// (`network/live`'s `baseExposures`): such a set pushes a diff to every client
+// per side-row write, so it folds only the exposures that DECLARE themselves
+// write-cold enough (`exposes.pushedSets: { reason }`, a claim about their
+// write rate). An exposure declaring none never reaches one.
 
 /** What a parent with no side row reads for an exposed field: a literal the wire carries, or NULL. */
 export type ExposedAbsent = string | number | boolean | null;
@@ -71,6 +78,16 @@ export interface ExposedPresenceDecl {
   options?: Readonly<Record<string, ExposedOption>>;
 }
 
+/**
+ * An exposure's claim that its side rows are written rarely enough to ride a
+ * PUSHED set — a boot-preloaded or `all` collection whose every row write is a
+ * diff to every client (`network/live`'s `baseExposures: "pushed-sets"`).
+ */
+export interface ExposedPushedSets {
+  /** Why its writes are cold: a measured or code-bounded write rate (non-empty). */
+  readonly reason: string;
+}
+
 /** The `exposes` of an extension shape: its parent entity, its name, the fields it exposes. */
 export interface ExposesDecl {
   /** The parent entity — `defineExtension` asserts it is the parent table. */
@@ -79,6 +96,11 @@ export interface ExposesDecl {
   name: string;
   fields?: { readonly [field: string]: ExposedFieldDecl };
   presence?: ExposedPresenceDecl;
+  /**
+   * The exposure may fold into a pushed set (see {@link ExposedPushedSets}).
+   * Absent: only sets that take every base exposure fold it.
+   */
+  pushedSets?: ExposedPushedSets;
 }
 
 /** An exposed column field's wire value: the stored value, `| null` unless its default is declared. */
@@ -215,6 +237,8 @@ export interface EntityExposure<
   readonly fields: { readonly [K in keyof R & string]: ExposedField<R[K]> };
   /** The slice as a row: every exposed field's wire schema. */
   readonly row: ExposureRowSchema<R>;
+  /** Declared write-cold enough to ride a pushed set (`exposes.pushedSets`); `null` = never folded into one. */
+  readonly pushedSets: ExposedPushedSets | null;
 }
 
 const ID_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -349,6 +373,16 @@ export function resolveExposure(
       "it exposes nothing — an exposure exposes at least one field, or its presence.",
     );
   }
+  const pushedSets = exposes.pushedSets ?? null;
+  if (
+    pushedSets !== null &&
+    (typeof pushedSets.reason !== "string" ||
+      pushedSets.reason.trim().length === 0)
+  ) {
+    fail(
+      "`pushedSets.reason` is empty — say why its side rows are written rarely enough to ride a pushed set (a write rate).",
+    );
+  }
   const row = z.object(shape);
   // An exposed field reaches every row of every list of its parent, so each
   // list it holds carries its bound like a collection's own row does
@@ -363,5 +397,7 @@ export function resolveExposure(
     slice: `${exposes.parent.name}_ext_${exposes.name}`,
     fields: Object.freeze(resolved),
     row: row as unknown as ExposureRowSchema<Record<string, unknown>>,
+    pushedSets:
+      pushedSets === null ? null : Object.freeze({ reason: pushedSets.reason }),
   });
 }

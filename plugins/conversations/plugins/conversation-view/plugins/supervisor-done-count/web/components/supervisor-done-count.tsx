@@ -1,8 +1,12 @@
-import { exposedColumns } from "@plugins/network/plugins/live/core";
+import {
+  exposedColumns,
+  type ContributedColumns,
+} from "@plugins/network/plugins/live/core";
 import { mapRow, useLive } from "@plugins/network/plugins/live/web";
 import {
   combineResources,
   mapResource,
+  readyResource,
   ResourceErrorInline,
   type ResourceResult,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
@@ -21,34 +25,58 @@ import { useTask } from "@plugins/tasks/web";
 import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { useMemo } from "react";
 
+// The mandate exposure's columns: a row reaching its task carries the task's
+// effective mandate (`$columns`), and the done count filters by `sourceTaskId`.
+const mandateColumns = exposedColumns(taskMandateShape.exposure);
+
 /**
  * Whether `taskId` is a supervisor's root — its task STATES a mandate that is
  * a kind of supervisor (the plain one, a role session's, any mandate built on
  * it), read from the mandate definitions' lineage; a worker below it inherits
  * the mandate and is not one. Loading until the mandate is known; read live,
  * so a mandate changed mid-conversation moves it.
+ *
+ * The task's effective mandate is read from the row when the row carries its
+ * task's exposures (`$columns` — a missing slice throws, never a second read),
+ * else by the task's id.
  */
 function useIsSupervisorRoot(
   taskId: string | null | undefined,
+  columns: ContributedColumns | undefined,
 ): ResourceResult<boolean> {
   const id = taskId ?? null;
-  const mandate = useLive(taskMandates, { id });
+  const mandate = useLive(taskMandates, {
+    id: columns === undefined ? id : null,
+  });
   const definitions = useLive(mandateDefinitions);
+  const fromRow =
+    columns === undefined
+      ? undefined
+      : mandateColumns.read({ $columns: columns });
+  const rowStated =
+    fromRow === undefined
+      ? undefined
+      : id !== null && fromRow.sourceTaskId === id
+        ? fromRow.mandateId
+        : null;
   return useMemo(
     () =>
       mapResource(
         combineResources({
-          stated: mapRow(mandate, (r) =>
-            id !== null && r != null && r.sourceTaskId === id
-              ? r.mandateId
-              : null,
-          ),
+          stated:
+            rowStated === undefined
+              ? mapRow(mandate, (r) =>
+                  id !== null && r != null && r.sourceTaskId === id
+                    ? r.mandateId
+                    : null,
+                )
+              : readyResource(rowStated),
           definitions,
         }),
         ({ stated, definitions: defs }) =>
           stated !== null && mandateIsKindOf(defs, stated, supervisorMandate),
       ),
-    [mandate, definitions, id],
+    [mandate, definitions, id, rowStated],
   );
 }
 
@@ -58,28 +86,38 @@ function useIsSupervisorRoot(
  * beside it in the same worktree: a side chat states a mandate of its own
  * (`mandateRef`, a plain `interactive`) and is no supervisor, whatever its
  * task is.
+ *
+ * Each fact is read from the row when the row carries it — its own
+ * `mandateRef` (the Queue's rows), its task's mandate (`$columns`, every list
+ * row reaching its task) — so a list row needs no read of its own; else by id
+ * (an id read with `null` reads nothing, so the hooks' order stays fixed).
  */
 export function useIsSupervisorConversation(conv: {
   id: string;
   taskId?: string | null;
+  mandateRef?: string | null;
+  $columns?: ContributedColumns;
 }): ResourceResult<boolean> {
-  const row = useLive(conversationsById, { id: conv.id });
-  const root = useIsSupervisorRoot(conv.taskId);
+  const carried = conv.mandateRef;
+  const row = useLive(conversationsById, {
+    id: carried === undefined ? conv.id : null,
+  });
+  const root = useIsSupervisorRoot(conv.taskId, conv.$columns);
   return useMemo(
     () =>
       mapResource(
         combineResources({
-          ownMandate: mapRow(row, (r) => (r == null ? null : r.mandateRef)),
+          ownMandate:
+            carried === undefined
+              ? mapRow(row, (r) => (r == null ? null : r.mandateRef))
+              : readyResource(carried),
           root,
         }),
         ({ ownMandate, root: isRoot }) => ownMandate === null && isRoot,
       ),
-    [row, root],
+    [row, root, carried],
   );
 }
-
-// The mandate exposure's columns, so the read can filter by `sourceTaskId`.
-const mandateColumns = exposedColumns(taskMandateShape.exposure);
 
 /** The ring's radius in its 14-unit box, and its circumference. */
 const R = 5;

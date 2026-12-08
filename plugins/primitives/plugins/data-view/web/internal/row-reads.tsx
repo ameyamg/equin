@@ -1,6 +1,16 @@
-import { createContext, useContext, useMemo, type ReactNode } from "react";
 import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  lagMs,
   LiveRowsHost,
+  RowReadLagContext,
   useLive,
   type LiveValueListOptions,
   type LiveValueTupleRead,
@@ -321,6 +331,28 @@ function ReadValueField(props: {
     list,
     RELEASE_NOW,
   );
+  // The `row-reads` measurement (network/live's `row-read-lag`): each row's
+  // first answer in its visit. One tuple per row here — no whole-set reload.
+  const lag = useContext(RowReadLagContext);
+  useEffect(() => {
+    if (lag === null) return;
+    const now = performance.now();
+    const rows: [string, number, number | null][] = [];
+    tuples.keys.forEach((k, i) => {
+      const r = Array.isArray(results) ? results[i] : results;
+      if (!answeredRead(r)) return;
+      const a = lag.answered(`field:${field.id}`, k, now);
+      if (a !== null) rows.push([k, a[0], a[1]]);
+    });
+    if (rows.length === 0) return;
+    lag.log({
+      k: "field",
+      src: field.id,
+      read: "value",
+      n: tuples.keys.length,
+      rows,
+    });
+  }, [lag, tuples, results, field.id]);
   const reads = useMemo(() => {
     // A value that needs the computer, under a transport without it: the
     // whole list is that one answer — every row's.
@@ -357,6 +389,9 @@ function ReadRowField(props: {
     return { byKey, ids: [...new Set(byKey.values())].sort() };
   }, [spec, visible]);
   const idKey = wanted.ids.join("\n");
+  // The `row-reads` measurement: the ids the last `{ ids }` read answered —
+  // what the next one (a new set) loads again.
+  const answeredIdsRef = useRef<ReadonlySet<string>>(NO_IDS);
   // No row on screen names one: nothing to read.
   if (idKey === "") {
     return (
@@ -366,7 +401,13 @@ function ReadRowField(props: {
     );
   }
   return (
-    <IdsRead key={idKey} collection={spec.collection} wanted={wanted}>
+    <IdsRead
+      key={idKey}
+      field={field.id}
+      collection={spec.collection}
+      wanted={wanted}
+      answeredIdsRef={answeredIdsRef}
+    >
       {(byRow) => (
         <WithReads before={before} field={field.id} byRow={byRow}>
           {children}
@@ -383,15 +424,43 @@ type Keyed = { readonly [k: string]: unknown };
  * changes under it), each wanting row handed the row its id names.
  */
 function IdsRead(props: {
+  field: string;
   collection: LiveCollection<unknown, unknown, string>;
   wanted: { byKey: ReadonlyMap<string, string>; ids: readonly string[] };
+  answeredIdsRef: { current: ReadonlySet<string> };
   children: (byRow: ReadonlyMap<string, unknown>) => ReactNode;
 }): ReactNode {
-  const { collection, wanted, children } = props;
+  const { field, collection, wanted, answeredIdsRef, children } = props;
   const read = useLive(
     collection as LiveCollection<Keyed, Record<string, never>, string>,
     { ids: wanted.ids },
   ) as ResourceResult<readonly Keyed[]>;
+  // The `row-reads` measurement: this set's read, mounted per set — so it
+  // loads every id again, answered before or not.
+  const lag = useContext(RowReadLagContext);
+  const [since] = useState(() => performance.now());
+  const doneRef = useRef(false);
+  useEffect(() => {
+    if (lag === null || doneRef.current || read.status === "loading") return;
+    doneRef.current = true;
+    const now = performance.now();
+    const rows: [string, number, number | null][] = [];
+    for (const key of wanted.byKey.keys()) {
+      const a = lag.answered(`field:${field}`, key, now);
+      if (a !== null) rows.push([key, a[0], a[1]]);
+    }
+    const before = answeredIdsRef.current;
+    lag.log({
+      k: "tuple",
+      src: `field:${field}`,
+      status: read.status,
+      n: wanted.ids.length,
+      reloaded: wanted.ids.filter((id) => before.has(id)).length,
+      ms: lagMs(now - since),
+      rows,
+    });
+    answeredIdsRef.current = new Set(wanted.ids);
+  }, [lag, read, wanted, field, since, answeredIdsRef]);
   const idField = collection.id as string;
   const byRow = useMemo(() => {
     const out = new Map<string, unknown>();
@@ -425,6 +494,17 @@ function WithReads(props: {
 }
 
 const NO_ROW_READS: ReadonlyMap<string, unknown> = new Map();
+const NO_IDS: ReadonlySet<string> = new Set();
+
+/** Whether a row read has answered (anything but loading — an error too). */
+function answeredRead(r: unknown): boolean {
+  return (
+    typeof r === "object" &&
+    r !== null &&
+    "status" in r &&
+    (r as { status: unknown }).status !== "loading"
+  );
+}
 
 /** What a row handed no read gets: none (off screen, or reading nothing). */
 const NOT_READ = undefined;

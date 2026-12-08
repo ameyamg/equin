@@ -4,6 +4,7 @@ export {
   PHASE_ORDER,
   PHASE_STEPS,
   PROGRESS_SUMMARY,
+  conversationProgressColumns,
   conversationProgressShape,
 } from "./internal/schemas";
 export type { ConversationProgress } from "./internal/schemas";

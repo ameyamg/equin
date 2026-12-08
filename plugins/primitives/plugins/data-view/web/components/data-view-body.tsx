@@ -1637,24 +1637,23 @@ function DataViewBodyInner<TRow>(
   const pagesHeld = folded.held;
   // A member drawn away from its place takes no room there.
   const away = useMemo(() => new Set(folded.away), [folded.away]);
-  const {
-    keys: visibleKeys,
-    pagingKeys,
-    advances,
-    rowPitch,
-  } = useVisibleRowKeys(
+  const rowsRead = readsRows || rowsHoldReads;
+  const { nearKeys, pagingKeys, advances, rowPitch } = useVisibleRowKeys(
     rowsHost,
-    viewportReads ?? (readsRows || rowsHoldReads ? ROW_READS_ONLY : null),
+    viewportReads ?? (rowsRead ? ROW_READS_ONLY : null),
     away,
+    rowsRead,
   );
-  // The rows a row read reads: the last settled measurement, held while the
-  // next one is taken (a new epoch is `measuring`) — re-measuring after the
-  // rows change must not release every tuple and read it again.
+  // The rows a row read reads: the rows NEAR the screen (read before they
+  // scroll in, on a throttle — `useVisibleRowKeys`' `nearKeys`), the last
+  // published set held while none is (`measuring`) — re-measuring after the
+  // rows change must not release every tuple and read it again. Pages follow
+  // the strict, settled set (`pagingKeys`).
   const [rowsOnScreen, setRowsOnScreen] = useState<ReadonlySet<string> | null>(
     null,
   );
-  if (visibleKeys !== "measuring" && visibleKeys !== rowsOnScreen) {
-    setRowsOnScreen(visibleKeys);
+  if (nearKeys !== "measuring" && nearKeys !== rowsOnScreen) {
+    setRowsOnScreen(nearKeys);
   }
   // The room the rows last took: a query starting over holds it while it
   // loads, so the page never shrinks under a reader scrolled down.

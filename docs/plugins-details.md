@@ -22673,26 +22673,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --spacing`
         - Imported by: `conversations`
-    - **`conversation-progress`** — 4-step progress bar (started → designed → implemented → pushed) in the conversation toolbar and sidebar chip. Tracks each conversation through four phases (research → design → implementation → pushed): serves the per-conversation progress row and marks every conversation of an attempt pushed when its work lands. The git heuristic that classifies the first three phases runs in the machine half.
+    - **`conversation-progress`** — 4-step progress bar (started → designed → implemented → pushed) in the conversation toolbar and sidebar chip (drawn from the row's exposed phase when the list folds it), and the Progress field of every conversation list. Tracks each conversation through four phases (research → design → implementation → pushed): serves the per-conversation progress row, exposes its phase (and whether one is classified) to every conversation list (LiveColumns.Expose — the queue's pushed sets too, as it declares pushedSets), and marks every conversation of an attempt pushed when its work lands. The git heuristic that classifies the first three phases runs in the machine half.
       - Web:
         - Contributes:
           - `conversationPane.Actions` "progress" → `ProgressBarToolbar`
           - `Item.Chips` → `ProgressBarRow`
+          - `FieldPresentation.Register` "exposure:conversations_ext_progress"
         - Uses:
           - `conversations.useConversationById`
           - `conversations/conversation-ui/item.Item`
           - `conversations/conversation-view.conversationPane`
           - `conversations/conversation-view/supervisor-done-count.SupervisorDoneCount`
           - `conversations/conversation-view/supervisor-done-count.useIsSupervisorConversation`
-          - `network/live.LiveRowResult`
+          - `network/live.FieldPresentation`
+          - `network/live.mapRow`
           - `network/live.rowOrStale`
           - `network/live.useLive`
+          - `network/live/live-state.readyResource`
           - `network/live/live-state.ResourceErrorInline`
+          - `network/live/live-state.ResourceResult`
           - `primitives/css/inline.Inline`
           - `ui/segmented-progress-bar.SegmentedProgressBar`
       - Server:
         - Contributes:
           - `resource.declare` "conversation-progress:rows"
+          - `live.columns.expose` "conversations ← conversations_ext_progress"
           - `trigger` "conversation-progress.classify"
           - `trigger` "conversation-progress.mark-pushed"
           - `conversations.close.teardown` "conversation-progress.unfollow"
@@ -22701,6 +22706,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/entity-extensions.defineExtension`
           - `infra/events.Trigger`
           - `infra/jobs.defineJob`
+          - `network/live.LiveColumns`
           - `network/live.serveCollection`
           - `tasks/tasks-core._conversations`
           - `tasks/tasks-core.pushLanded`
@@ -22715,11 +22721,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses:
           - `fields/text/config.parsedTextField`
           - `infra/entity-extensions.defineExtensionShape`
+          - `network/live.exposedColumns`
           - `network/live.liveCollection`
+          - `tasks/tasks-core.conversationsEntityRef`
         - Exports (types):
           - `ConversationPhase`
           - `ConversationProgress`
         - Exports (values):
+          - `conversationProgressColumns`
           - `conversationProgressRows`
           - `conversationProgressShape`
           - `PHASE_ORDER`
@@ -26773,6 +26782,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `network/live/live-state.combineResources`
               - `network/live/live-state.mapResource`
+              - `network/live/live-state.readyResource`
               - `network/live/live-state.ResourceErrorInline`
               - `network/live/live-state.ResourceResult`
               - `primitives/css/badge.Badge`
@@ -43127,6 +43137,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ExposedPresence`
           - `ExposedPresenceDecl`
           - `ExposedPresenceValues`
+          - `ExposedPushedSets`
           - `ExposesDecl`
           - `ExposureRow`
           - `ExposureRowSchema`
@@ -46215,7 +46226,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 161 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 162 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×40
           - `framework` ×29
           - `apps` ×23
@@ -46223,10 +46234,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `build` ×8
           - `conversations` ×8
           - `backup` ×4
+          - `primitives` ×4
           - `database` ×3
           - `packages` ×3
           - `plugin-meta` ×3
-          - `primitives` ×3
           - `release` ×3
           - `reports` ×3
           - `tasks` ×3
@@ -49405,12 +49416,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `FieldPresentation.Register`
           - `ClientFields.Resolve`
-        - Slot contributors: 49 contributors — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `FieldPresentation.Register` ×45
+        - Slot contributors: 50 contributors — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `FieldPresentation.Register` ×46
           - `ClientFields.Resolve` ×4
-        - Uses: 23 symbols — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Uses: 24 symbols — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `network/live/live-state` ×18
           - `primitives/dom/reload-readiness.holdReload`
+          - `primitives/dom/web-storage.defineStore`
           - `primitives/loading.Loading`
           - `primitives/log-channels.clientLog`
           - `primitives/networking.useTransport`
@@ -49442,10 +49454,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LiveValueListOptions`
           - `LiveValuePagesOptions`
           - `LiveValueTupleRead`
+          - `MeasuredRows`
           - `PagesTruncation`
           - `PresentationOwner`
           - `RowPatch`
           - `RowPatchHandle`
+          - `RowReadLag`
+          - `RowTiming`
           - `RowViewProps`
           - `SendLaneKey`
           - `StoredClientFieldsResolution`
@@ -49463,10 +49478,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `collectionPresentationKey`
           - `enqueueOnSendLane`
           - `FieldPresentation`
+          - `lagMs`
           - `LiveRowScope`
           - `LiveRowsHost`
           - `mapRow`
           - `mintVisibleRange`
+          - `noteRowsMeasured`
           - `optimisticDivergenceReportSink`
           - `optimisticRejectionSink`
           - `presentationOwnerKey`
@@ -49474,7 +49491,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `REJECTION_MESSAGE_MAX`
           - `renderClientFieldsResolver`
           - `resourceSendLaneKey`
+          - `ROW_READS_CHANNEL`
           - `rowOrStale`
+          - `RowReadLagContext`
+          - `rowReadLagOn`
           - `RowView`
           - `useClientFieldsResolvers`
           - `useClockParam`
@@ -60052,8 +60072,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 181 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `network/live` ×26
+        - Uses: 189 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×11
           - `primitives/slot-render` ×8
@@ -60078,6 +60098,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/sticky` ×2
           - `primitives/cursor-pagination` ×2
           - `primitives/dom/after-layout` ×2
+          - `primitives/dom/auto-scroll` ×2
           - `primitives/dom/input-mode` ×2
           - `primitives/hover-reveal` ×2
           - `primitives/latest-ref` ×2
@@ -60085,6 +60106,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/shortcuts` ×2
           - `primitives/sortable-list` ×2
           - `primitives/virtual-rows/row-fold` ×2
+          - `primitives/virtual-rows` ×2
           - `fields/date/format.useDateFormatter`
           - `fields.Fields`
           - `ids.IdKinds`
@@ -60105,8 +60127,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/surface.Surface`
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/css/yield.yieldClass`
-          - `primitives/dom/auto-scroll.KeepAnchorAcross`
           - `primitives/dom/in-view.createInViewWatcher`
+          - `primitives/dom/page-styles.usePageStylesApplied`
           - `primitives/dom/scroll-reveal.focusElement`
           - `primitives/dom/viewport-insets.VIEWPORT_INSETS_CLASS`
           - `primitives/dom/web-storage.defineStore`
@@ -60117,7 +60139,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/pane/back-claim.useClaimBack`
           - `primitives/relative-time.useNow`
           - `primitives/tree.useRowControls`
-          - `primitives/virtual-rows.offscreenSkipClass`
           - `shell/notifications.useToast`
           - `shell/toast.isInToast`
           - `ui/icons.Icon`
@@ -61977,6 +61998,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/pages/vision`
               - `apps/website/shell`
               - `framework/tooling/web-artifacts`
+              - `primitives/data-view`
               - `primitives/dom/auto-scroll`
               - `primitives/dom/in-view`
               - `primitives/outline/scroll-spy`
@@ -62251,11 +62273,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SCOPE_PATTERN`
               - `SCOPE_SEPARATOR`
           - Cross-plugin:
-            - Imported by: 60 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
+            - Imported by: 61 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
               - `primitives` ×18
               - `apps` ×14
               - `conversations` ×6
               - `apps-core` ×3
+              - `network` ×2
               - `reports` ×2
               - `screenshot` ×2
               - `tasks` ×2
@@ -62267,7 +62290,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `layouts/miller`
               - `map`
               - `music/background`
-              - `network/live/live-state`
               - `page/editor`
               - `shell/global-action-bar`
               - `wish`
@@ -67502,6 +67524,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `offscreenSkipClass`
           - `unboundedWindowReportSink`
           - `useVirtualRows`
+          - `VIRTUAL_ROWS_OVERSCAN_PX`
           - `virtualKeyProps`
           - `VirtualRows`
       - Cross-plugin:

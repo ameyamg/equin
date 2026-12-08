@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -11,6 +12,7 @@ import {
 import {
   createRowReadGate,
   RowReadScope,
+  useRowReadScope,
   type ResourceResult,
   type RowReadGate,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
@@ -19,6 +21,13 @@ import {
   idKeyOf,
   type LiveRowsCollection,
 } from "@plugins/network/plugins/live/core";
+import {
+  lagMs,
+  RowReadLag,
+  RowReadLagContext,
+  rowReadLagOn,
+  type TupleTiming,
+} from "./row-read-lag";
 
 // A list's rows read by id, one read per collection (task-1795743274-oyeezx,
 // decision D27). Every `useLive(c, { id })` drawn inside a list row
@@ -33,6 +42,18 @@ import {
 // drops it — a new `{ ids }` tuple, its old one released at once. A row whose
 // id was already answered keeps that answer while the new tuple loads, so a
 // row on screen never flashes back to loading when another row scrolls in.
+// An id nobody reads any more keeps its last answer in a bounded LRU
+// (`RELEASED_ANSWERS_MAX`): a row scrolled back to — remounted, or back on
+// screen — draws it at once, and the tuple it rejoins refreshes it. A known
+// earlier answer, live again within one round trip; an id never answered
+// still starts as loading.
+
+/**
+ * How many released ids' last answers a list's batch keeps, across its
+ * collections: the rows a reader is likely to scroll back to. A count, never
+ * a time: a list left alone holds what it held.
+ */
+export const RELEASED_ANSWERS_MAX = 1000;
 
 /** One row's answer, as the `:rows` read of its one id would be: `[row]` or `[]`. */
 type RowAnswer = ResourceResult<readonly unknown[]>;
@@ -56,13 +77,38 @@ export class RowBatch {
     { collection: AnyRowsCollection; ids: Map<string, number> }
   >();
   private readonly answers = new Map<string, RowAnswer>();
+  /**
+   * The last answer of each id nobody wants now, least recently released
+   * first (a Map keeps insertion order), at most `releasedMax`.
+   */
+  private readonly released = new Map<string, RowAnswer>();
   private readonly listeners = new Map<string, Set<() => void>>();
   private readonly wantedListeners = new Set<() => void>();
   private snapshot: readonly BatchWanted[] = [];
+  /**
+   * The `row-reads` measurement (`./row-read-lag`), `null` when off: for
+   * each wanted id, when it was first wanted and by which rows.
+   */
+  private readonly wants = new Map<
+    string,
+    { at: number; rowKeys: Map<string, number> }
+  >();
 
-  /** A member wants `id` of `collection` read; the returned call releases it. */
-  want(collection: AnyRowsCollection, id: string): () => void {
+  constructor(
+    readonly lag: RowReadLag | null = null,
+    private readonly releasedMax: number = RELEASED_ANSWERS_MAX,
+  ) {}
+
+  /**
+   * A member wants `id` of `collection` read; the returned call releases it.
+   * `rowKey` is the row it is drawn in (for the `row-reads` measurement).
+   */
+  want(collection: AnyRowsCollection, id: string, rowKey?: string): () => void {
     const ck = collection.key;
+    const untrack =
+      this.lag === null || rowKey === undefined
+        ? null
+        : this.trackWant(memberKey(ck, id), rowKey);
     let entry = this.wanted.get(ck);
     if (entry === undefined) {
       entry = { collection, ids: new Map() };
@@ -71,8 +117,20 @@ export class RowBatch {
     const ids = entry.ids;
     const n = ids.get(id) ?? 0;
     ids.set(id, n + 1);
-    if (n === 0) this.wantedMoved();
+    if (n === 0) {
+      // Wanted again: its last answer is the batch's answer until the
+      // tuple it joins answers (kept over that tuple's loading).
+      const k = memberKey(ck, id);
+      const kept = this.released.get(k);
+      if (kept !== undefined) {
+        this.released.delete(k);
+        this.answers.set(k, kept);
+        this.noteRevived(ck, id, rowKey);
+      }
+      this.wantedMoved();
+    }
     return () => {
+      untrack?.();
       const left = (ids.get(id) ?? 1) - 1;
       if (left > 0) {
         ids.set(id, left);
@@ -82,16 +140,79 @@ export class RowBatch {
       if (ids.size === 0 && this.wanted.get(ck)?.ids === ids) {
         this.wanted.delete(ck);
       }
-      // Nobody reads it any more: its answer goes (a member that comes back
-      // keeps its own last answer meanwhile).
-      this.answers.delete(memberKey(ck, id));
+      // Nobody reads it any more: its answer is kept as released (a known
+      // answer only — a loading one says nothing).
+      const k = memberKey(ck, id);
+      const last = this.answers.get(k);
+      this.answers.delete(k);
+      if (last !== undefined && last.status !== "loading")
+        this.keepReleased(k, last);
       this.wantedMoved();
     };
   }
 
+  private keepReleased(k: string, answer: RowAnswer): void {
+    this.released.delete(k);
+    this.released.set(k, answer);
+    while (this.released.size > this.releasedMax) {
+      const oldest = this.released.keys().next().value;
+      if (oldest === undefined) break;
+      this.released.delete(oldest);
+    }
+  }
+
+  /** The `row-reads` measurement: a row drew a kept answer as it was wanted. */
+  private noteRevived(ck: string, id: string, rowKey?: string): void {
+    const lag = this.lag;
+    if (lag === null || rowKey === undefined) return;
+    const a = lag.answered(ck, rowKey, performance.now());
+    if (a === null) return;
+    lag.log({
+      k: "tuple",
+      src: ck,
+      status: "kept",
+      n: 0,
+      reloaded: null,
+      ms: null,
+      rows: [[rowKey, id, a[0], 0, a[1]]],
+    });
+  }
+
+  private trackWant(k: string, rowKey: string): () => void {
+    let w = this.wants.get(k);
+    if (w === undefined) {
+      w = { at: performance.now(), rowKeys: new Map() };
+      this.wants.set(k, w);
+    }
+    const entry = w;
+    entry.rowKeys.set(rowKey, (entry.rowKeys.get(rowKey) ?? 0) + 1);
+    return () => {
+      const n = (entry.rowKeys.get(rowKey) ?? 1) - 1;
+      if (n > 0) entry.rowKeys.set(rowKey, n);
+      else entry.rowKeys.delete(rowKey);
+      if (entry.rowKeys.size === 0 && this.wants.get(k) === entry) {
+        this.wants.delete(k);
+      }
+    };
+  }
+
+  /**
+   * How many of `ids` (of the collection keyed `ck`) hold an answer now —
+   * what a new tuple over them loads again (the `row-reads` measurement).
+   */
+  answeredCount(ck: string, ids: readonly string[]): number {
+    let n = 0;
+    for (const id of ids) {
+      const a = this.answers.get(memberKey(ck, id));
+      if (a !== undefined && a.status !== "loading") n += 1;
+    }
+    return n;
+  }
+
   /** The answer `id` of the collection keyed `ck` last had; `undefined`: none yet. */
   read(ck: string, id: string): RowAnswer | undefined {
-    return this.answers.get(memberKey(ck, id));
+    const k = memberKey(ck, id);
+    return this.answers.get(k) ?? this.released.get(k);
   }
 
   subscribe(ck: string, id: string, onChange: () => void): () => void {
@@ -125,8 +246,16 @@ export class RowBatch {
     collection: AnyRowsCollection,
     ids: readonly string[],
     result: ResourceResult<readonly unknown[]>,
+    /** The tuple's timing (the `row-reads` measurement; `null` when off). */
+    tuple: TupleTiming | null = null,
   ): void {
     const ck = collection.key;
+    const lag = this.lag;
+    const now = lag === null ? 0 : performance.now();
+    // [row key, id, published → answer, wanted → answer, on screen →
+    // answer (null: answered before it came on screen)] per row answered
+    // for the first time in its visit.
+    const firsts: [string, string, number, number, number | null][] = [];
     const keyOf = idKeyOf(collection.id);
     const rowsOf = (rows: readonly unknown[]): Map<string, unknown> =>
       new Map(rows.map((r) => [keyOf(r), r]));
@@ -187,9 +316,41 @@ export class RowBatch {
         }
       }
       if (next === prev) continue;
+      if (
+        lag !== null &&
+        next.status !== "loading" &&
+        (prev === undefined || prev.status === "loading")
+      ) {
+        const w = this.wants.get(k);
+        if (w !== undefined) {
+          for (const rowKey of w.rowKeys.keys()) {
+            const a = lag.answered(ck, rowKey, now);
+            if (a !== null) {
+              firsts.push([rowKey, id, a[0], lagMs(now - w.at), a[1]]);
+            }
+          }
+        }
+      }
       this.answers.set(k, next);
       for (const l of [...(this.listeners.get(k) ?? [])]) l();
     }
+    if (lag === null) return;
+    const answeredTuple =
+      tuple !== null && !tuple.done && result.status !== "loading";
+    if (answeredTuple) tuple.done = true;
+    if (!answeredTuple && firsts.length === 0) return;
+    lag.log({
+      k: "tuple",
+      src: ck,
+      status: result.status,
+      // The tuple's ids, and how many of them were answered before it
+      // started (loaded again whole: the set moved).
+      n: ids.length,
+      reloaded: tuple?.reloaded ?? null,
+      // The tuple handed to its read → this answer.
+      ms: tuple === null ? null : lagMs(now - tuple.since),
+      rows: firsts,
+    });
   }
 
   private wantedMoved(): void {
@@ -237,7 +398,8 @@ export function LiveRowsHost({
 }): ReactNode {
   const [host] = useState(() => {
     const gate = createRowReadGate();
-    return { gate, batch: new RowBatch(), setOnScreen: gate.set };
+    const lag = rowReadLagOn() ? new RowReadLag() : null;
+    return { gate, batch: new RowBatch(lag), setOnScreen: gate.set, lag };
   });
   const read = useSyncExternalStore(
     host.gate.subscribeRead,
@@ -250,6 +412,7 @@ export function LiveRowsHost({
   // In the commit: a row's scope reads the gate in render, so the set it
   // reads must be the one this render was given before any row re-renders.
   useLayoutEffect(() => {
+    host.lag?.published(onScreen);
     host.setOnScreen(onScreen);
   }, [host, onScreen]);
   const wanted = useSyncExternalStore(
@@ -259,7 +422,9 @@ export function LiveRowsHost({
   );
   return (
     <RowsHostContext.Provider value={host}>
-      {children}
+      <RowReadLagContext.Provider value={host.lag}>
+        {children}
+      </RowReadLagContext.Provider>
       {wanted.flatMap((w) =>
         chunksOf(w.ids, w.collection.rows.point.maxIds).map((ids, i) => (
           <BatchRead
@@ -312,8 +477,23 @@ function BatchRead({
   const result = useLive(collection, { ids }) as ResourceResult<
     readonly unknown[]
   >;
+  // The `row-reads` measurement: when this slot's id set last changed.
+  const tuple = useRef<TupleTiming | null>(null);
   useEffect(() => {
-    batch.publish(collection, ids, result);
+    let timing: TupleTiming | null = null;
+    if (batch.lag !== null) {
+      const key = ids.join("\n");
+      if (tuple.current?.key !== key) {
+        tuple.current = {
+          key,
+          since: performance.now(),
+          reloaded: batch.answeredCount(collection.key, ids),
+          done: false,
+        };
+      }
+      timing = tuple.current;
+    }
+    batch.publish(collection, ids, result, timing);
   }, [batch, collection, ids, result]);
   return null;
 }
@@ -341,10 +521,11 @@ export function useBatchedRow(
   wanting: boolean,
 ): RowAnswer {
   const ck = collection.key;
+  const rowKey = useRowReadScope()?.rowKey;
   useEffect(() => {
     if (batch === null || id === null || !wanting) return;
-    return batch.want(collection, id);
-  }, [batch, collection, id, wanting]);
+    return batch.want(collection, id, rowKey);
+  }, [batch, collection, id, wanting, rowKey]);
   const subscribe = useCallback(
     (onChange: () => void) =>
       batch === null || id === null
@@ -357,8 +538,8 @@ export function useBatchedRow(
   const answer = useSyncExternalStore(subscribe, read, read);
   // The last answer this member drew for its id: what it keeps showing while
   // it has none better — held (its row off screen), and back on screen until
-  // the new set answers (the batch forgot the id when the row left, so its
-  // first answer then is `loading`, which never replaces a known one).
+  // the new set answers (a `loading` never replaces a known one). A member
+  // mounted anew draws the batch's kept answer for a released id instead.
   const [kept, setKept] = useState<{ id: string; answer: RowAnswer } | null>(
     null,
   );

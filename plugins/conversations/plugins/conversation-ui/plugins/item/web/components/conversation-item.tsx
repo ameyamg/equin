@@ -28,6 +28,7 @@ import { findScrollParent } from "@plugins/primitives/plugins/dom/plugins/auto-s
 import { Item } from "../slots";
 import { useRowReadScope } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { convStatusDot } from "./conv-status-dot";
+import type { ContributedColumns } from "@plugins/network/plugins/live/core";
 
 function ChipsSlot({ conv }: { conv: ConversationItemConv }) {
   const items = Item.Chips.useContributions();
@@ -99,6 +100,18 @@ export type ConversationItemConv = {
   /** The plugin id that launched it — what a system conversation's meta names. */
   launchedFrom?: string | null;
   taskId?: string | null;
+  /**
+   * The mandate the conversation states itself (a side chat's), when the row
+   * carries it (the Queue's rows do) — absent: not carried, never "none".
+   */
+  mandateRef?: string | null;
+  /**
+   * The exposed fields a list row carries (`network/live` exposures, by
+   * slice) — present on a row of a list reaching an entity (the Queue, the
+   * History), so a chip reads its own slice from the row, never with a read
+   * of its own. Absent on a conversation held outside a list.
+   */
+  $columns?: ContributedColumns;
 };
 
 export type ConversationItemProps = {

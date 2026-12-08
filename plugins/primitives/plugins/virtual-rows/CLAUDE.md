@@ -127,6 +127,7 @@
     - `offscreenSkipClass`
     - `unboundedWindowReportSink`
     - `useVirtualRows`
+    - `VIRTUAL_ROWS_OVERSCAN_PX`
     - `virtualKeyProps`
     - `VirtualRows`
 - Cross-plugin:

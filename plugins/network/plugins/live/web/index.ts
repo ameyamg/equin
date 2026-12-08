@@ -4,6 +4,18 @@ import { ClientFields as ClientFieldsSlots } from "./internal/client-fields";
 
 export { useLive } from "./internal/use-live";
 export { LiveRowScope, LiveRowsHost } from "./internal/row-batch";
+export {
+  lagMs,
+  noteRowsMeasured,
+  RowReadLagContext,
+  rowReadLagOn,
+  ROW_READS_CHANNEL,
+} from "./internal/row-read-lag";
+export type {
+  MeasuredRows,
+  RowReadLag,
+  RowTiming,
+} from "./internal/row-read-lag";
 export { useLiveReader } from "./internal/use-live-reader";
 export { useClockParam, useClockPin } from "./internal/use-clock";
 export type { LiveAnswer, LiveReader } from "./internal/use-live-reader";

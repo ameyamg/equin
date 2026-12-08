@@ -16,6 +16,7 @@ export type {
   ExposedPresence,
   ExposedPresenceDecl,
   ExposedPresenceValues,
+  ExposedPushedSets,
   ExposesDecl,
   ExposureRow,
   ExposureRowSchema,

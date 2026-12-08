@@ -15,7 +15,7 @@ import { useProgressFor } from "../internal/use-progress";
  * supervisor's progress is its tree's.
  */
 export function ProgressBarRow({ conv }: { conv: ConversationItemConv }) {
-  const result = useProgressFor(conv.id);
+  const result = useProgressFor(conv);
   const supervisor = useIsSupervisorConversation(conv);
   if (conv.kind === "agent") return null;
   if (supervisor.status === "loading") return null;
@@ -41,12 +41,11 @@ export function ProgressBarRow({ conv }: { conv: ConversationItemConv }) {
         refetch={result.refetch}
       />
     );
-  if (!result.found) return null;
-  const progress = result.row;
+  if (result.data === null) return null;
   return (
     <SegmentedProgressBar
       steps={PHASE_STEPS}
-      activeStep={progress.phase}
+      activeStep={result.data}
       summary={PROGRESS_SUMMARY}
       compact
     />

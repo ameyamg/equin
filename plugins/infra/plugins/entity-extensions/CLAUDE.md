@@ -263,6 +263,7 @@ Never hand-edit the generated SQL to interleave the DML: the push-time hand-edit
     - `ExposedPresence`
     - `ExposedPresenceDecl`
     - `ExposedPresenceValues`
+    - `ExposedPushedSets`
     - `ExposesDecl`
     - `ExposureRow`
     - `ExposureRowSchema`

@@ -36,26 +36,31 @@ has moved on. So it is NOT read per turn:
 
 ## Plugin reference
 
-- Description: 4-step progress bar (started → designed → implemented → pushed) in the conversation toolbar and sidebar chip. Tracks each conversation through four phases (research → design → implementation → pushed): serves the per-conversation progress row and marks every conversation of an attempt pushed when its work lands. The git heuristic that classifies the first three phases runs in the machine half.
+- Description: 4-step progress bar (started → designed → implemented → pushed) in the conversation toolbar and sidebar chip (drawn from the row's exposed phase when the list folds it), and the Progress field of every conversation list. Tracks each conversation through four phases (research → design → implementation → pushed): serves the per-conversation progress row, exposes its phase (and whether one is classified) to every conversation list (LiveColumns.Expose — the queue's pushed sets too, as it declares pushedSets), and marks every conversation of an attempt pushed when its work lands. The git heuristic that classifies the first three phases runs in the machine half.
 - Web:
   - Contributes:
     - `conversationPane.Actions` "progress" → `ProgressBarToolbar`
     - `Item.Chips` → `ProgressBarRow`
+    - `FieldPresentation.Register` "exposure:conversations_ext_progress"
   - Uses:
     - `conversations.useConversationById`
     - `conversations/conversation-ui/item.Item`
     - `conversations/conversation-view.conversationPane`
     - `conversations/conversation-view/supervisor-done-count.SupervisorDoneCount`
     - `conversations/conversation-view/supervisor-done-count.useIsSupervisorConversation`
-    - `network/live.LiveRowResult`
+    - `network/live.FieldPresentation`
+    - `network/live.mapRow`
     - `network/live.rowOrStale`
     - `network/live.useLive`
+    - `network/live/live-state.readyResource`
     - `network/live/live-state.ResourceErrorInline`
+    - `network/live/live-state.ResourceResult`
     - `primitives/css/inline.Inline`
     - `ui/segmented-progress-bar.SegmentedProgressBar`
 - Server:
   - Contributes:
     - `resource.declare` "conversation-progress:rows"
+    - `live.columns.expose` "conversations ← conversations_ext_progress"
     - `trigger` "conversation-progress.classify"
     - `trigger` "conversation-progress.mark-pushed"
     - `conversations.close.teardown` "conversation-progress.unfollow"
@@ -64,6 +69,7 @@ has moved on. So it is NOT read per turn:
     - `infra/entity-extensions.defineExtension`
     - `infra/events.Trigger`
     - `infra/jobs.defineJob`
+    - `network/live.LiveColumns`
     - `network/live.serveCollection`
     - `tasks/tasks-core._conversations`
     - `tasks/tasks-core.pushLanded`
@@ -78,11 +84,14 @@ has moved on. So it is NOT read per turn:
   - Uses:
     - `fields/text/config.parsedTextField`
     - `infra/entity-extensions.defineExtensionShape`
+    - `network/live.exposedColumns`
     - `network/live.liveCollection`
+    - `tasks/tasks-core.conversationsEntityRef`
   - Exports (types):
     - `ConversationPhase`
     - `ConversationProgress`
   - Exports (values):
+    - `conversationProgressColumns`
     - `conversationProgressRows`
     - `conversationProgressShape`
     - `PHASE_ORDER`

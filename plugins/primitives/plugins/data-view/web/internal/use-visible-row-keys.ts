@@ -4,6 +4,14 @@ import {
   afterLayout,
   watchMutations,
 } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
+import { findScrollParent } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { usePageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
+import { VIRTUAL_ROWS_OVERSCAN_PX } from "@plugins/primitives/plugins/virtual-rows/web";
+import {
+  noteRowsMeasured,
+  rowReadLagOn,
+  type RowTiming,
+} from "@plugins/network/plugins/live/web";
 import { HELD_ROW_KEYS_ATTR, type DataViewVisibleRows } from "../../core";
 
 /**
@@ -16,8 +24,18 @@ export type VisibleRowKeys = "measuring" | ReadonlySet<string>;
 
 /** What the rows on screen say: which they are, and how much room each takes. */
 export interface RowsOnScreen {
-  /** The rows on screen: what a row read reads (`rowRead`). */
+  /** The rows on screen, settled: what pages follow. */
   keys: VisibleRowKeys;
+  /**
+   * The rows NEAR the screen — within {@link ROW_READ_MARGIN_PX} of the
+   * scroller's visible box — published on a throttle
+   * ({@link ROW_READ_PUBLISH_MS}), not a settle: what a row's own reads
+   * follow (`rowRead`, `LiveRowScope`), so a row is read before it scrolls
+   * in. `measuring` until the first publish, and always unless asked for
+   * (`useVisibleRowKeys`' `near`). Never what pages follow: a fling would
+   * page every page it flies past.
+   */
+  nearKeys: VisibleRowKeys;
   /**
    * The rows whose pages must stay live: `keys`, plus every row a row on
    * screen holds (a closed fold row's members, `HELD_ROW_KEYS_ATTR`) —
@@ -64,6 +82,23 @@ const SETTLE_MS = 250;
  * often, so its viewport cannot freeze at the last quiet moment.
  */
 const MAX_WAIT_MS = 1000;
+/**
+ * How far past the scroller's visible box a row counts as near, for its own
+ * reads: the virtual list's overscan, so every row a windowed list mounts
+ * ahead of the screen is read ahead of it, and no row it has not mounted is
+ * counted (a wider margin would name rows not drawn). The bound on a list's
+ * row reads: the rows within the viewport and this margin on either side.
+ */
+export const ROW_READ_MARGIN_PX = VIRTUAL_ROWS_OVERSCAN_PX;
+/**
+ * How often the near set publishes at most, leading and trailing: a row
+ * crossing into the margin is read within this of the crossing, while a fling
+ * reads at most one set per period — each bounded by the margin — rather than
+ * every row it flies past. Measured (research/2026-12-08-…-on-the-row.md,
+ * B0): the strict set's settle kept a row waiting ~300–480 ms (p50) and up to
+ * ~1 s after it was seen; its reads then answered in 10–30 ms.
+ */
+export const ROW_READ_PUBLISH_MS = 200;
 const ROW_SELECTOR = "[data-row-key]";
 
 /** A measurement, and the rows it was taken over. */
@@ -109,6 +144,12 @@ export function useVisibleRowKeys(
    * named, measured or not — and they stay out of the pitch.
    */
   away: ReadonlySet<string> = NO_AWAY,
+  /**
+   * Measure the rows near the screen too (`nearKeys`): the list's rows read
+   * on their own. A list measured for its pages alone watches the strict set
+   * only.
+   */
+  near = false,
 ): RowsOnScreen {
   const epoch = useMemo(
     () =>
@@ -117,6 +158,10 @@ export function useVisibleRowKeys(
   );
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [sizes, setSizes] = useState<Sizes>(NO_SIZES);
+  const [nearSet, setNearSet] = useState<ReadonlySet<string> | null>(null);
+  // The near watcher's root is the rows' scroller, decided by the page's
+  // styles: none is known before they apply.
+  const styled = usePageStylesApplied();
   const epochRef = useRef(epoch);
   const readsRef = useRef(reads);
   const awayRef = useRef(away);
@@ -124,10 +169,18 @@ export function useVisibleRowKeys(
   const enabled = epoch !== null;
   useEffect(() => {
     if (!enabled || container === null) return;
+    if (near && !styled) return;
     const intersecting = new Set<Element>();
     /** Enrolled rows still waiting for their first entry. */
     const unmeasured = new Set<Element>();
     const enrolled = new WeakSet<Element>();
+    // The `row-reads` measurement (network/live's `row-read-lag`), `null`
+    // when off: when each row was enrolled (drawn) and last came on screen.
+    const timing =
+      near && rowReadLagOn() ? new WeakMap<Element, number>() : null;
+    /** The `row-reads` measurement: each row on screen, from when (its visit). */
+    const seen = new Map<string, number>();
+    const list = timing === null ? "" : listLabelOf(container);
     let timer: ReturnType<typeof setTimeout> | null = null;
     /** Cancels the after-layout read a fired timer queued. */
     let cancelRead: (() => void) | null = null;
@@ -211,11 +264,90 @@ export function useVisibleRowKeys(
           : 0,
       );
     };
+    // The rows near the screen (`nearKeys`): a second watcher over the same
+    // rows, its root the rows' scroller widened by the margin, published on
+    // a leading + trailing throttle.
+    const nearIntersecting = new Set<Element>();
+    const nearUnmeasured = new Set<Element>();
+    let nearTimer: ReturnType<typeof setTimeout> | null = null;
+    let nearPending = false;
+    /** Whether a near set was published (false: not yet, or nothing to say). */
+    const publishNear = (): boolean => {
+      for (const el of nearUnmeasured) {
+        if (!el.isConnected) nearUnmeasured.delete(el);
+      }
+      // A row's first entry is on its way: its entry publishes again.
+      if (nearUnmeasured.size > 0) return false;
+      // Nothing drawn: nothing to say about the rows (not "none of them").
+      if (container.querySelector(ROW_SELECTOR) === null) return false;
+      const next = new Set<string>();
+      for (const el of nearIntersecting) {
+        if (!el.isConnected) {
+          nearIntersecting.delete(el);
+          continue;
+        }
+        const key = el.getAttribute("data-row-key");
+        if (key !== null) next.add(key);
+      }
+      if (timing !== null) {
+        const rows = new Map<string, RowTiming>();
+        for (const el of nearIntersecting) {
+          const key = el.getAttribute("data-row-key");
+          const drawnAt = timing.get(el);
+          if (key !== null && drawnAt !== undefined) {
+            rows.set(key, { drawnAt, seenAt: seen.get(key) ?? null });
+          }
+        }
+        noteRowsMeasured(next, { at: performance.now(), list, rows, seen });
+      }
+      setNearSet((prev) =>
+        prev !== null && sameKeys(prev, next) ? prev : next,
+      );
+      return true;
+    };
+    const nearChanged = () => {
+      if (nearTimer !== null) {
+        nearPending = true;
+        return;
+      }
+      nearPending = false;
+      publishNear();
+      nearTimer = setTimeout(() => {
+        nearTimer = null;
+        if (nearPending) nearChanged();
+      }, ROW_READ_PUBLISH_MS);
+    };
+    // Constructed before the strict one (a test's fake observer names the
+    // last one built).
+    const nearWatcher = near
+      ? createInViewWatcher(
+          (entries) => {
+            for (const e of entries) {
+              nearUnmeasured.delete(e.target);
+              if (e.isIntersecting) nearIntersecting.add(e.target);
+              else nearIntersecting.delete(e.target);
+            }
+            nearChanged();
+          },
+          {
+            root: nearRootOf(container),
+            rootMargin: `${ROW_READ_MARGIN_PX}px 0px`,
+          },
+        )
+      : null;
     const watcher = createInViewWatcher((entries) => {
       for (const e of entries) {
         unmeasured.delete(e.target);
         if (e.isIntersecting) intersecting.add(e.target);
         else intersecting.delete(e.target);
+        if (timing !== null) {
+          // A row's visit on screen starts at its first crossing in.
+          const key = e.target.getAttribute("data-row-key");
+          if (key !== null) {
+            if (!e.isIntersecting) seen.delete(key);
+            else if (!seen.has(key)) seen.set(key, e.time);
+          }
+        }
       }
       settle();
     });
@@ -224,6 +356,11 @@ export function useVisibleRowKeys(
       enrolled.add(el);
       unmeasured.add(el);
       watcher.observe(el);
+      if (nearWatcher !== null) {
+        nearUnmeasured.add(el);
+        timing?.set(el, performance.now());
+        nearWatcher.observe(el);
+      }
     };
     const enrollUnder = (node: Node) => {
       if (!(node instanceof Element)) return;
@@ -248,6 +385,7 @@ export function useVisibleRowKeys(
           // been re-keyed.
           enrollUnder(container);
           settle();
+          if (nearWatcher !== null) nearChanged();
           return;
         }
         let rekeyed = false;
@@ -260,7 +398,10 @@ export function useVisibleRowKeys(
             r.addedNodes.forEach(enrollUnder);
           }
         }
-        if (rekeyed) settle();
+        if (rekeyed) {
+          settle();
+          if (nearWatcher !== null) nearChanged();
+        }
       },
     );
     settleRef.current = settle;
@@ -269,10 +410,12 @@ export function useVisibleRowKeys(
       settleRef.current = null;
       if (timer !== null) clearTimeout(timer);
       cancelRead?.();
+      if (nearTimer !== null) clearTimeout(nearTimer);
       stopMutations();
       watcher.disconnect();
+      nearWatcher?.disconnect();
     };
-  }, [container, enabled]);
+  }, [container, enabled, near, styled]);
   // A new epoch: re-measure — in the commit, so no settle armed before its
   // rows were drawn can publish under it.
   useLayoutEffect(() => {
@@ -297,11 +440,35 @@ export function useVisibleRowKeys(
       : null;
   const keys = current === null ? "measuring" : current.keys;
   const pagingKeys = current === null ? "measuring" : current.paging;
+  const nearKeys = near && enabled && nearSet !== null ? nearSet : "measuring";
   const { advances, rowPitch } = sizes;
   return useMemo(
-    () => ({ keys, pagingKeys, advances, rowPitch }),
-    [keys, pagingKeys, advances, rowPitch],
+    () => ({ keys, nearKeys, pagingKeys, advances, rowPitch }),
+    [keys, nearKeys, pagingKeys, advances, rowPitch],
   );
+}
+
+/**
+ * The near watcher's root: the rows' scroller — an inner scroller clips what
+ * is past its edge, so a margin around the viewport would not reach the rows
+ * it hides. The document's own scroller is the viewport (`null`): as a root
+ * `<html>` measures against its whole, unclipped height.
+ */
+function nearRootOf(container: HTMLElement): Element | null {
+  const found = findScrollParent(container);
+  return found === document.scrollingElement ||
+    found === document.documentElement
+    ? null
+    : found;
+}
+
+/**
+ * What a list is called in the `row-reads` log: the nearest labelled
+ * ancestor's label (a sidebar section, a pane), else "unlabelled".
+ */
+function listLabelOf(container: HTMLElement): string {
+  const label = container.closest("[aria-label]")?.getAttribute("aria-label");
+  return label != null && label !== "" ? label : "unlabelled";
 }
 
 /** The advances kept, and the pitch of the last settle that measured any. */

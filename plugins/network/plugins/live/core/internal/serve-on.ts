@@ -755,6 +755,7 @@ export type AnyCollection = {
   scopedColumns?: boolean;
   arms?: unknown;
   exposes?: unknown;
+  pushedExposes?: unknown;
 };
 
 type ZodSafeParse =
@@ -1185,7 +1186,9 @@ export function compileExternalCollection(
   }
   // An exposing collection's rows carry the fold of the exposures served on
   // this host — none on an external one (`ExternalSourceRow`).
-  const folds = (collection.exposes ?? null) !== null;
+  const folds =
+    (collection.exposes ?? null) !== null ||
+    (collection.pushedExposes ?? null) !== null;
   const form =
     collection.all !== undefined
       ? "all"

@@ -113,7 +113,9 @@ import { scopedTuples } from "./scoped-tuple";
 import {
   exposedBinding,
   exposureFolds,
+  reachesExposures,
   type ExposureFold,
+  type ExposureReach,
 } from "./exposure-folds";
 import { rowEncodeOf } from "./encode-row";
 import {
@@ -650,16 +652,24 @@ export function compileCollection<
   // The exposures its `exposes` reaches (`./exposure-folds`): each folds
   // through its own extension join, its fields by name — reached by entity,
   // never named by the collection.
-  const exposes = collection.exposes ?? null;
+  const reach: ExposureReach = {
+    exposes: collection.exposes ?? null,
+    pushedExposes: collection.pushedExposes ?? null,
+  };
   const folds = exposureFolds(
-    exposes,
+    reach,
     table,
     opts.joins ?? [],
     exposed,
     { fields: collection.rowKeys, sets: handles.map((h) => h.name) },
     fail,
   );
-  const exposedHandles: LiveColumnsDeclaration[] = folds.map((f) => f.handle);
+  // The sets a query may name: a pushed-only fold (`pushedExposes`) rides the
+  // rows but is no column of the collection's vocabulary — handing it to the
+  // codec's decode would refuse every query (it is checked against `exposes`).
+  const exposedHandles: LiveColumnsDeclaration[] = folds
+    .filter((f) => f.queryable)
+    .map((f) => f.handle);
   // Every set folded into `$columns`: the exposures.
   const foldedSets: {
     handle: LiveColumnsDeclaration;
@@ -669,7 +679,7 @@ export function compileCollection<
   }[] = folds.map((f) => ({ handle: f.handle, join: f.join, fold: f }));
   handles.push(...exposedHandles);
   // A row carries `$columns` when it reaches an entity others may expose on.
-  const foldsColumns = exposes !== null;
+  const foldsColumns = reachesExposures(reach);
   // A tree's materialized child count is joined by the collection itself
   // (`childCount.of.join()`), so its count can only be read joined.
   const childCount = (opts as { childCount?: TreeChildCountBinding })
@@ -728,7 +738,10 @@ export function compileCollection<
     );
   }
   for (const set of scoped) {
-    if (handles.some((h) => h.name === set.name)) {
+    if (
+      handles.some((h) => h.name === set.name) ||
+      foldedSets.some((c) => c.handle.name === set.name)
+    ) {
       fail(
         `two column sets are named "${set.name}" — a set's name prefixes its wire names`,
       );
@@ -962,7 +975,13 @@ export function compileCollection<
   // What a row goes through on its way to the wire (`./encode-row`): wired
   // fields encoded, exposed values folded into `$columns[set][field]`.
   const withEncode = rowEncodeOf({
-    sets: handles.map((h) => h.name),
+    // Every folded set — a pushed-only one too, which no query names.
+    sets: [
+      ...new Set([
+        ...handles.map((h) => h.name),
+        ...foldedSets.map((c) => c.handle.name),
+      ]),
+    ],
     foldedFields,
     wired,
     foldsColumns,
@@ -1535,7 +1554,10 @@ export function serveAnyCollection<
     // What a follow copies of the set (its plan, from the compile — read
     // only once bound for a deferred one).
     let followable: () => AllCollectionSpecs<Row, string>["followable"];
-    const deferred = (collection.exposes ?? null) !== null;
+    const deferred = reachesExposures({
+      exposes: collection.exposes ?? null,
+      pushedExposes: collection.pushedExposes ?? null,
+    });
     if (!deferred) {
       const specs = compileAllSpecs(scoped, allOpts);
       all = defineResource(scoped.all, specs.all);
@@ -1604,7 +1626,10 @@ export function serveAnyCollection<
   }
   if (
     (collection as { scopedColumns?: boolean }).scopedColumns === true ||
-    (collection.exposes ?? null) !== null
+    reachesExposures({
+      exposes: collection.exposes ?? null,
+      pushedExposes: collection.pushedExposes ?? null,
+    })
   ) {
     return serveDeferred(collection, opts);
   }
@@ -1968,7 +1993,7 @@ function serveDeferred<
       collection,
       opts,
       collection.scopedColumns ? LiveColumns.Scoped.getContributions() : [],
-      collection.exposes === null ? [] : LiveColumns.Expose.getContributions(),
+      reachesExposures(collection) ? LiveColumns.Expose.getContributions() : [],
     ));
   const window = deferredWindowQueryResource(
     collection.window,
