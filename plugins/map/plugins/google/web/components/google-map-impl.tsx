@@ -65,6 +65,7 @@ import { PinCanvas } from "./pin-canvas";
 import { createPinOverlay } from "./overlay-pin";
 import { flyCamera } from "../internal/fly-camera";
 import { attachWheelZoom } from "../internal/wheel-zoom";
+import { attachDoubleTapZoom } from "../internal/double-tap-zoom";
 import { useConfig } from "@plugins/config_v2/web";
 import { googleMapConfig } from "../../shared/config";
 
@@ -264,6 +265,7 @@ function GoogleMapCanvas({
           ) : null}
           {mapId === null ? null : <RasterNotice />}
           <WheelZoom />
+          <DoubleTapZoom />
           <FocusCamera
             overlays={overlays}
             focusId={focusId}
@@ -424,6 +426,16 @@ function WheelZoom() {
       detach?.();
     };
   }, [map, speed]);
+  return null;
+}
+
+/** One-finger zoom (double-tap, then drag), which Google's JS map lacks. */
+function DoubleTapZoom() {
+  const map = useMap();
+  useEffect(() => {
+    if (map === null) return;
+    return attachDoubleTapZoom(map);
+  }, [map]);
   return null;
 }
 

@@ -48876,7 +48876,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GeoMap.Renderer` "Google Maps" → `LazyBoundary`
           - `ExternalHosts.Declare` "maps.googleapis.com, maps.gstatic.com, mapsresources-pa.googleapis.com, fonts.googleapis.com, fonts.gstatic.com"
           - `LiveMapSetup.MapIdPreview` → `MapIdPreview`
-        - Uses: 31 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
+        - Uses: 33 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
           - `integrations/google-maps` ×5
           - `map` ×5
           - `map/pin-layer` ×3
@@ -48889,6 +48889,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/center.Center`
           - `primitives/css/surface.Surface`
           - `primitives/css/text.Text`
+          - `primitives/dom/gestures.claimPress`
+          - `primitives/dom/input-mode.isFingerPointer`
           - `primitives/dom/render-mode.useBrowserValue`
           - `primitives/icon-button.IconButton`
           - `primitives/latest-ref.useLatestRef`
@@ -61495,6 +61497,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens: `ui/tokens/color-palette --primary`
             - Imported by:
               - `layouts/full-pane`
+              - `map/google`
               - `primitives/css/ui-kit`
               - `primitives/dom/overscroll-hint`
               - `primitives/multi-select`
@@ -61592,15 +61595,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useMobileView`
               - `useTouchMode`
           - Cross-plugin:
-            - Imported by: 28 plugins — full list in [`plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md)
+            - Imported by: 29 plugins — full list in [`plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md)
               - `primitives` ×9
               - `apps` ×5
               - `tasks` ×3
               - `apps-core` ×2
               - `layouts` ×2
+              - `map` ×2
               - `shell` ×2
               - `hints`
-              - `map`
               - `media/player`
               - `ui/theme-engine`
               - `wish`

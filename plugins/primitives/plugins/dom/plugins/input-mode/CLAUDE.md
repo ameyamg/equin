@@ -190,15 +190,15 @@ Safe-area insets, `viewport-fit=cover` and the on-screen keyboard:
     - `useMobileView`
     - `useTouchMode`
 - Cross-plugin:
-  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 29 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×9
     - `apps` ×5
     - `tasks` ×3
     - `apps-core` ×2
     - `layouts` ×2
+    - `map` ×2
     - `shell` ×2
     - `hints`
-    - `map`
     - `media/player`
     - `ui/theme-engine`
     - `wish`

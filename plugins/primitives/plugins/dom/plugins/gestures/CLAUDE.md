@@ -277,6 +277,7 @@ wants it.
   - Uses tokens: `ui/tokens/color-palette --primary`
   - Imported by:
     - `layouts/full-pane`
+    - `map/google`
     - `primitives/css/ui-kit`
     - `primitives/dom/overscroll-hint`
     - `primitives/multi-select`
