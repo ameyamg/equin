@@ -17,6 +17,7 @@ import {
   VIEWPORT_INSETS_CLASS,
   useBottomReserve,
 } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/web";
+import { useIsPhone } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 
 /**
  * Sonner's own `VIEWPORT_OFFSET` default, restated here because the stack-action
@@ -55,6 +56,12 @@ function Toasts() {
       ? `max(calc(${gap}px + var(--inset-bottom)), ${floating + STACK_GAP + gap - VIEWPORT_OFFSET}px)`
       : `calc(${gap}px + var(--inset-bottom))`;
   const stackBottom = above(VIEWPORT_OFFSET + reserved);
+  // On a phone the bottom edge is where the thumb works (bottom sheets, the
+  // composer, the ⋯ button): the stack hangs from the top instead, under the
+  // notch, the dismiss-all strip in a reserved band above the front toast.
+  const phone = useIsPhone();
+  const top = (gap: number) => `calc(${gap}px + var(--safe-top))`;
+  const stackTop = top(VIEWPORT_OFFSET + reserved);
 
   return (
     // The stack and its dismiss-all strip share ONE layer, so no other surface
@@ -91,8 +98,9 @@ function Toasts() {
           )}
           // Above what covers the bottom edge: the home bar, or the
           // on-screen keyboard while it is up (viewport insets).
-          offset={{ bottom: stackBottom }}
-          mobileOffset={{ bottom: stackBottom }}
+          position={phone ? "top-center" : "bottom-right"}
+          offset={phone ? { top: stackTop } : { bottom: stackBottom }}
+          mobileOffset={phone ? { top: stackTop } : { bottom: stackBottom }}
           style={
             {
               // Sonner's own stylesheet pins the list at z-index 999999999;
@@ -111,10 +119,14 @@ function Toasts() {
           ref={actionsRef}
           // eslint-disable-next-line layout/no-adhoc-layout -- viewport-corner fixed strip, anchored to the same inset as sonner's own fixed toast list
           className={cn(VIEWPORT_INSETS_CLASS, "fixed")}
-          style={{
-            right: VIEWPORT_OFFSET,
-            bottom: above(VIEWPORT_OFFSET),
-          }}
+          style={
+            phone
+              ? {
+                  right: VIEWPORT_OFFSET,
+                  top: top(VIEWPORT_OFFSET),
+                }
+              : { right: VIEWPORT_OFFSET, bottom: above(VIEWPORT_OFFSET) }
+          }
           // The stack's own chrome, named so a screenshot that leaves the
           // toasts out leaves it out too (e2e-harness's TOAST_STRIP).
           data-toast-strip=""

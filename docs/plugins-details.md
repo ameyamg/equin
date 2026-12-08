@@ -61330,15 +61330,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useMobileView`
               - `useTouchMode`
           - Cross-plugin:
-            - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md)
+            - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md)
               - `primitives` ×9
               - `apps` ×5
               - `apps-core` ×2
               - `layouts` ×2
+              - `shell` ×2
               - `hints`
               - `map`
               - `media/player`
-              - `shell/global-action-bar`
               - `ui/theme-engine`
               - `wish`
           - Exemptions:
@@ -69867,7 +69867,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes:
           - `Core.Root` → `ToasterHost`
           - `ZStack.Layer` "Toasts and their Dismiss all strip"
-        - Uses: 21 symbols — full list in [`plugins/shell/plugins/toast/REFERENCE.md`](../plugins/shell/plugins/toast/REFERENCE.md)
+        - Uses: 22 symbols — full list in [`plugins/shell/plugins/toast/REFERENCE.md`](../plugins/shell/plugins/toast/REFERENCE.md)
           - `primitives/css/ui-kit` ×3
           - `apps-core/chrome-theme` ×2
           - `primitives/dom/viewport-insets` ×2
@@ -69878,6 +69878,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/css/z-layers/stack.defineZLayer`
           - `primitives/dom/element-size.useElementSize`
+          - `primitives/dom/input-mode.useIsPhone`
           - `primitives/latest-ref.useEventCallback`
           - `primitives/log-channels.clientLog`
           - `primitives/scope/tab-id.getTabId`

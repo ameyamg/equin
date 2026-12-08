@@ -9,7 +9,7 @@
   - Contributes:
     - `Core.Root` → `ToasterHost`
     - `ZStack.Layer` "Toasts and their Dismiss all strip"
-  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×3
     - `apps-core/chrome-theme` ×2
     - `primitives/dom/viewport-insets` ×2
@@ -20,6 +20,7 @@
     - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/css/z-layers/stack.defineZLayer`
     - `primitives/dom/element-size.useElementSize`
+    - `primitives/dom/input-mode.useIsPhone`
     - `primitives/latest-ref.useEventCallback`
     - `primitives/log-channels.clientLog`
     - `primitives/scope/tab-id.getTabId`
