@@ -27,7 +27,7 @@ export interface SectionBodyProps {
 
 /**
  * The body band of one DataView section: the ONE box that pays the ambient rail
- * (`rail-follow`) for the section's content, with the section's fold line as its
+ * (`part-at-text`) for the section's content, with the section's fold line as its
  * last row.
  *
  * The fold line lives here, not beside the band, so it lands wherever the view's
@@ -36,7 +36,7 @@ export interface SectionBodyProps {
  * in), and the fold line is a `Row` in the same band, so its caption sits on the
  * rows' content column; a gallery's cards sit on the rail, and so does the fold
  * line's pill. When the fold line was a free-standing band carrying its own
- * `rail-follow`, that class replaced its row padding, and in the list it drew one
+ * `part-at-text`, that class replaced its row padding, and in the list it drew one
  * row pad left of every row it closed.
  *
  * It is also why a view cannot forget the fold line: rendering a section body IS
@@ -53,7 +53,7 @@ export interface SectionBodyProps {
  * no rows to stand above.
  *
  * Its content must not follow the rail again — the band has paid it, and a
- * nested `rail-follow` pays it twice (the rail guard's nested-follower check).
+ * nested `part-at-text` pays it twice (the rail guard's nested-follower check).
  */
 export function SectionBody({
   section,
@@ -65,7 +65,7 @@ export function SectionBody({
   const empty = children == null || children === false;
   if (empty && !folds && !section.paging) return null;
   return (
-    <div className={cn("rail-follow", !empty && className)}>
+    <div className={cn("part-at-text", !empty && className)}>
       {section.paging && !empty ? (
         <PagePlaceholders placeholders={section.paging.placeholders.before} />
       ) : null}

@@ -277,20 +277,21 @@ const ROW_HIGHLIGHT: Record<DataTablePresentation, string> = {
   outline: "bg-accent [--scrim:var(--accent)]",
 };
 
-/** The inline inset every subgrid row takes (`rail-follow`'s, floor included:
- *  the pane's `--pane-inset` — its edge — else, outside any pane, the chrome pad). */
-const RAIL_START =
-  "var(--rail-owed-start, var(--rail-start, var(--pane-inset, var(--chrome-pad-x))))";
-const RAIL_END =
-  "var(--rail-owed-end, var(--rail-end, var(--pane-inset, var(--chrome-pad-x))))";
+/** The inline inset every subgrid row takes: what is still owed here (the
+ *  surface parts' edge protocol, `--part-owed-*` — what the `text` placement,
+ *  `part-at-text`, pays: 0 in a region that paid, the surface's text distance
+ *  in one that did not, the pane's edge in a bare pane, the chrome pad outside
+ *  every surface). */
+const OWED_START = "var(--part-owed-start)";
+const OWED_END = "var(--part-owed-end)";
 /**
  * An outline row is the tree row's pill ON the rail: the rail is its margin
- * (the pill starts where a `rail-follow` band's content does), and the pill
+ * (the pill starts where a `part-at-text` band's content does), and the pill
  * pads its own content by the tree row's inset — so its label sits where a
  * `TreeRowChrome` row's does.
  */
 const OUTLINE_INSET: CSSProperties = {
-  marginInline: `${RAIL_START} ${RAIL_END}`,
+  marginInline: `${OWED_START} ${OWED_END}`,
   paddingInline: "var(--space-xs)",
 };
 /** A nested outline row: its tree head pays the lead inset itself (the tree
@@ -314,8 +315,8 @@ const FROZEN_GAP: CSSProperties = {
 };
 const LEAD_EDGE: CSSProperties = {
   ...FROZEN_GAP,
-  marginLeft: `calc(-1 * ${RAIL_START})`,
-  paddingLeft: RAIL_START,
+  marginLeft: `calc(-1 * ${OWED_START})`,
+  paddingLeft: OWED_START,
 };
 /** A body row's frozen cell: opaque — the surface, under the row's own tint —
  *  so it matches the row at rest, hovered, selected or highlighted. */
@@ -374,21 +375,21 @@ function frozenCell(c: number): CSSProperties {
  * so its rows, group bands and footers pay no rail again — the frame (its
  * padding) and each row's own padding are the inset.
  */
-const SOFT_BOX: CSSProperties = { marginInline: `${RAIL_START} ${RAIL_END}` };
-/** The inline inset the enclosing region already PAID on each side: its rail
- *  less what it still owes (0 under a `rail-owe-` owner or no region at all). */
-const PAID_START =
-  "calc(var(--rail-start, 0px) - var(--rail-owed-start, var(--rail-start, 0px)))";
-const PAID_END =
-  "calc(var(--rail-end, 0px) - var(--rail-owed-end, var(--rail-end, 0px)))";
+const SOFT_BOX: CSSProperties = { marginInline: `${OWED_START} ${OWED_END}` };
+/** The inline inset the enclosing region already PAID on each side: how far
+ *  out its edge is from the table's box (the edge protocol's
+ *  `--part-out-edge-*`: 0 in a region that owes, under a padder, or with no
+ *  region at all). */
+const PAID_START = "var(--part-out-edge-start)";
+const PAID_END = "var(--part-out-edge-end)";
 /**
  * A grid / outline table's box in a region that paid its rail (a pane's
  * `flow` body, a detail-sections card): it cancels what
  * was paid (a negative margin, to the region's edge) and hands it back as OWED,
- * so every `rail-follow` row spans the region — its fill and rules full-bleed —
+ * so every `part-at-text` row spans the region — its fill and rules full-bleed —
  * and pays the rail as padding, its text still on the rail. Where nothing was
- * paid the margin is 0 and the owed value is the region's own (or invalid with
- * no region, so rows fall back as before): the table is unchanged there.
+ * paid the margin is 0 and the owed value is the region's own: the table is
+ * unchanged there.
  */
 const dtBleedStartVar = defineScriptVar({
   name: "--dt-bleed-start",
@@ -400,27 +401,44 @@ const dtBleedEndVar = defineScriptVar({
   reach: "subtree",
   why: "written on the table's box, read below it by the .dt-grid's padding and each full-span row's margin (data-table.css)",
 });
+const dtOwedStartVar = defineScriptVar({
+  name: "--dt-owed-start",
+  reach: "subtree",
+  why: "written on the table's box, read by the grid below it, which hands it to its rows as what they owe (--part-owed-start)",
+});
+const dtOwedEndVar = defineScriptVar({
+  name: "--dt-owed-end",
+  reach: "subtree",
+  why: "written on the table's box, read by the grid below it, which hands it to its rows as what they owe (--part-owed-end)",
+});
 const REGION_BLEED: CSSProperties = {
   marginInline: `calc(-1 * ${PAID_START}) calc(-1 * ${PAID_END})`,
   // What was cancelled, for the grid and its rows (data-table.css): the grid
   // pads by it and every row bleeds by it, so no column moves.
   ...dtBleedStartVar.style(PAID_START),
   ...dtBleedEndVar.style(PAID_END),
+  // What the rows owe once the box stepped out: what it cancelled plus what
+  // was owed already. Computed HERE, on the box above the grid that
+  // publishes it: an element cannot read `--part-owed-*` and redeclare it at
+  // once (the device `Part.Full` uses).
+  ...dtOwedStartVar.style(`calc(${PAID_START} + ${OWED_START})`),
+  ...dtOwedEndVar.style(`calc(${PAID_END} + ${OWED_END})`),
 };
 /** The owed half, on the grid INSIDE the bled box: declared on the box itself
  *  it would be what the box's own margin reads (a var resolves against its
  *  element's declaration), cancelling nothing. */
 const REGION_OWED: CSSProperties = {
-  ...railOwedStartVar.style("var(--rail-start)"),
-  ...railOwedEndVar.style("var(--rail-end)"),
-  // The same hand-back in the surface parts' terms (surface-parts "the edge
-  // protocol"): the grid's content edge is the region's, and its rows owe what
-  // a follower pays here — the rail's formula, read on the grid, where the two
-  // declarations above are part of it.
+  // In the edge protocol's terms: the grid's content edge is the region's
+  // (nothing left to step out by), and its rows owe what the box computed.
   ...partOutEdgeStartVar.style("0px"),
   ...partOutEdgeEndVar.style("0px"),
-  ...partOwedStartVar.style(RAIL_START),
-  ...partOwedEndVar.style(RAIL_END),
+  ...partOwedStartVar.style("var(--dt-owed-start)"),
+  ...partOwedEndVar.style("var(--dt-owed-end)"),
+  // The same hand-back in the rail's terms, for what still reads the rail
+  // below a table (a pane root or a theme scope in a cell: `part-owed-floor`).
+  // Nothing in the table reads it; it goes with the rail (the plan's task 10).
+  ...railOwedStartVar.style("var(--rail-start)"),
+  ...railOwedEndVar.style("var(--rail-end)"),
 };
 const SOFT_GRID_RAIL: CSSProperties = {
   ...railOwedStartVar.style("0px"),
@@ -889,7 +907,7 @@ export function DataTable<TRow>({
           {...foldProps}
           {...(measure ? virtualKeyProps(rowKey(row, i)) : null)}
           // eslint-disable-next-line layout/no-adhoc-layout -- full-span line spanning the subgrid table's column tracks (a tree's placeholder child)
-          className="col-span-full rail-follow"
+          className="col-span-full part-at-text"
         >
           <PinToView active={pinBands}>{span}</PinToView>
         </div>
@@ -1029,7 +1047,7 @@ export function DataTable<TRow>({
                   ? [OUTLINE_HEADER_CLASS, "items-center"]
                   : soft
                     ? "h-soft-header mb-soft-header items-center"
-                    : [rowPad, "rail-follow"],
+                    : [rowPad, "part-at-text"],
               )}
               style={{
                 top: stickyHeaderOffset,
@@ -1347,7 +1365,7 @@ function DataTableRowImpl<TRow>({
         // An outline row is the tree row's pill instead: its block padding
         // is the tree row's, its rail a margin (`OUTLINE_INSET`). A soft row
         // pads itself (`p-soft-row`, in its look); its box paid the rail.
-        outline ? "py-xs" : soft ? undefined : [rowPad, "rail-follow"],
+        outline ? "py-xs" : soft ? undefined : [rowPad, "part-at-text"],
         // Reveals the trailing RowActions cluster; its bundled `relative` also
         // hosts the decoration overlay (a positioned row with `z-index: auto`
         // lays out and stacks identically, so it is inert on plain rows).
@@ -1364,7 +1382,7 @@ function DataTableRowImpl<TRow>({
               ...(tree ? OUTLINE_INSET_NESTED : OUTLINE_INSET),
               ...(tree?.pillIndent
                 ? {
-                    marginLeft: `calc(${RAIL_START} + ${tree.pillIndent(row)})`,
+                    marginLeft: `calc(${OWED_START} + ${tree.pillIndent(row)})`,
                   }
                 : undefined),
               ...decorationStyle,
@@ -1969,7 +1987,7 @@ function renderGroupHeader<TRow>(
       // The band IS a subgrid row here (like a data row, same rail), so
       // the label cells below land in the body's own column tracks.
       // eslint-disable-next-line layout/no-adhoc-layout -- first group header is a full-span subgrid row inheriting the host's column tracks
-      className="col-span-full grid grid-cols-subgrid items-center rail-follow"
+      className="col-span-full grid grid-cols-subgrid items-center part-at-text"
       style={labels.style}
     >
       <div
@@ -1990,7 +2008,7 @@ function renderGroupHeader<TRow>(
       mask
       layer="raised"
       // eslint-disable-next-line layout/no-adhoc-layout -- full-span sticky group-header row spanning the subgrid table's column tracks
-      className="col-span-full rail-follow"
+      className="col-span-full part-at-text"
       // Pinned on the left too, as wide as the table's box: a sideways
       // scroll leaves the label (and its count) in view.
       style={pinBand ? GROUP_BAND_PIN : undefined}

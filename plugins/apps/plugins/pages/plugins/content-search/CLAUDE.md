@@ -49,7 +49,6 @@
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --popover-border`
-    - `ui/tokens/density --chrome-pad-x`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --radius`

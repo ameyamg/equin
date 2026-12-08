@@ -313,8 +313,8 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MAIL_UPCOMING_SOURCE`
     - `MAIL_UPCOMING_VIEW`
 - Cross-plugin:
-  - Uses tokens: 27 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/density` ×10
+  - Uses tokens: 26 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/density` ×9
     - `ui/tokens/color-palette` ×6
     - `ui/tokens/type-scale` ×6
     - `ui/tokens/shape` ×3

@@ -255,7 +255,7 @@ leaves; elsewhere the group is its own card, ghosted while closed.
 ## Grouping
 
 Under group-by the grouped branch renders through the shared **`<GroupedSections>`**
-chrome, which owns the `rail-follow` header inset and the
+chrome, which owns the `part-at-text` header inset and the
 pinned group header (only the current one; siblings swap) for every flat view. The policy lives in the data-view
 parent, not here; see its CLAUDE.md ("Grouped sections: one pipeline, one chrome").
 
@@ -440,9 +440,9 @@ conditional hook.
     - `defineListStepper`
     - `useListStepper`
 - Cross-plugin:
-  - Uses tokens: 22 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 21 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/color-palette` ×9
-    - `ui/tokens/density` ×6
+    - `ui/tokens/density` ×5
     - `ui/tokens/data-view` ×3
     - `ui/tokens/shape` ×2
     - `ui/tokens/shadow --shadow-md`

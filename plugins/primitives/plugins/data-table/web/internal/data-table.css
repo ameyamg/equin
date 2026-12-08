@@ -8,7 +8,7 @@
      position they had before the box bled;
    - every full-span row (header, data row, group band, footer) takes the same
      negative margin, so its box — its rule, its fills — spans the region;
-   - the row pays the rail as padding (`rail-follow`, owed = the rail).
+   - the row pays the rail as padding (`part-at-text`, owed = the rail).
 
    A subgrid row's margin and padding are added to the margins of the cells in
    its edge tracks, so the -bleed and +rail cancel out on those cells: the
@@ -42,10 +42,10 @@
    region's block padding and the card's border it would read as an empty row.
    In an OPEN region (a pane part's body, `rail-document`: a pane body that runs on into whatever
    follows the table) the closing rule stays, as it does where the table does
-   not bleed at all. Every rail region publishes `--rail-edge` (`closed`, or
-   `open` for the document region); every element is a style container, so the
-   query reads the grid's values. */
-@container (not style(--dt-bleed-start: 0px)) and (not style(--rail-edge: open)) {
+   not bleed at all. Every region publishes `--part-end` (`closed`, or `open`
+   for the document region) in the surface parts' edge protocol; every element
+   is a style container, so the query reads the grid's values. */
+@container (not style(--dt-bleed-start: 0px)) and (not style(--part-end: open)) {
   .dt-grid > :nth-last-child(1 of [data-row-key]) {
     border-bottom-color: transparent;
   }

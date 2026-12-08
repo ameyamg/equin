@@ -250,7 +250,6 @@ see `data-view/CLAUDE.md` ("The rail") and `data-table/CLAUDE.md`.
     - `ui/tokens/data-view --soft-thumb-radius`
     - `ui/tokens/data-view --soft-thumb-w`
     - `ui/tokens/data-view --title-cell-line-gap`
-    - `ui/tokens/density --chrome-pad-x`
     - `ui/tokens/density --space-xl`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/density --tree-pill-indent`

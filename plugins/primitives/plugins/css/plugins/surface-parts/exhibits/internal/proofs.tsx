@@ -114,7 +114,7 @@ const traps = isolatedExhibit({
 // string, a `display: contents` wrapper (slot-render puts one around every
 // contribution), a plain wrapper box (a `Stack`, a component's own root), and
 // every kind of padder that is no part — `Inset`, a raw padding utility, a
-// rail region of the old contract, a `rail-follow` band — and a cell that
+// rail region of the old contract, a `part-at-text` band — and a cell that
 // does not span the region (a row `Stack`, a `Grid`). Through a wrapper that
 // is no padder a Full still reaches the region's edge and loose text is still
 // on `text`; under a padder or in a cell, a Full stays inside it.
@@ -166,7 +166,7 @@ const wrappers = isolatedExhibit({
             <Band />
           </Part.Full>
         </div>
-        <div className="rail-follow">
+        <div className="part-at-text">
           <Probe id="follow-origin" />
           <Part.Full data-geo="follow-full">
             <Band />
@@ -492,7 +492,7 @@ function virtualRows(id: string, scrolled: boolean): Exhibit {
 // ── Rail compatibility: the old contract's children in a new region ───
 //
 // Region exhibits: the harness supplies the children (its kit: a bare input,
-// button and text, a `display: contents` wrapper, a `rail-follow` follower
+// button and text, a `display: contents` wrapper, a `part-at-text` follower
 // band and a `rail-bleed` row) and asserts every one's content on the rail
 // the region published. So each new region is, in the old contract's terms, a
 // paid region: an unmigrated child does what it does in a document pane today.
@@ -545,7 +545,7 @@ function OldChildren({ id }: { id: string }) {
   return (
     <>
       <Probe id={`${id}-loose`} />
-      <div className="rail-follow">
+      <div className="part-at-text">
         <Probe id={`${id}-follower`} />
         <div className="rail-bleed" data-geo={`${id}-bleed-in-follower`}>
           <Probe id={`${id}-bleed-in-follower-text`} />
@@ -585,7 +585,7 @@ const railOnEdge = isolatedExhibit({
             <Inset pad="md">
               <Probe id="padder" />
               <Part.Full>
-                <div className="rail-follow">
+                <div className="part-at-text">
                   <Probe id="padded-full-follower" />
                 </div>
               </Part.Full>
@@ -597,7 +597,7 @@ const railOnEdge = isolatedExhibit({
             <div>
               <OldChildren id="fill" />
               <Part.Full data-geo="fill-full">
-                <div className="rail-follow">
+                <div className="part-at-text">
                   <Probe id="fill-full-follower" />
                 </div>
               </Part.Full>
@@ -608,7 +608,7 @@ const railOnEdge = isolatedExhibit({
       <Part.Card title="Card">
         <Probe id="card-text" />
         <Part.Full data-geo="card-full">
-          <div className="rail-follow">
+          <div className="part-at-text">
             <Probe id="card-full-follower" />
           </div>
         </Part.Full>
@@ -742,7 +742,7 @@ const cardBody = isolatedExhibit({
       <Part.Pane layout="flow">
         <Part.Card title="Events" layout="fill">
           <div data-geo="fill-child">
-            <div className="rail-follow">
+            <div className="part-at-text">
               <Probe id="fill-follower" />
             </div>
           </div>

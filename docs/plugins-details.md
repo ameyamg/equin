@@ -2066,7 +2066,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Exemptions:
         - Exempts itself from:
           - `surface-parts/no-spacing-in-feature` — `plugins/analytics/plugins/dashboard/web/components/ranked-panel.tsx`, `plugins/analytics/plugins/sessions/web/components/replay-player.tsx`, `plugins/analytics/plugins/sessions/web/components/session-lane.tsx`, `plugins/analytics/plugins/sessions/web/components/session-timeline.tsx`, `plugins/analytics/plugins/sessions/web/components/sessions-section.tsx`, `plugins/analytics/plugins/sessions/web/components/sessions-toolbar.tsx`, `plugins/box-link/plugins/site-row/exhibits/internal/site-row-exhibit.tsx`, `plugins/box-link/plugins/site-row/web/components/site-row.tsx`, `plugins/deploy-history/web/components/activity-page.tsx`, `plugins/deployments/web/components/site-banner.tsx`, `plugins/deployments/web/components/site-card.tsx`, `plugins/deployments/web/components/site-overview.tsx`, `plugins/deployments/web/components/site-page.tsx`, `plugins/deployments/web/components/sites-index.tsx`, `plugins/health/web/components/verify-connection.tsx`, `plugins/remote-deploy/web/components/site-parts.tsx`, `plugins/servers/web/components/delete-server-dialog.tsx`, `plugins/servers/web/components/server-create-form.tsx`, `plugins/servers/web/components/server-header.tsx`, `plugins/site-feeds/plugins/editor/web/components/feeds-page.tsx`, `plugins/site-messages/plugins/mail-flow/exhibits/internal/email-row-exhibit.tsx`, `plugins/ssh-setup/web/components/generate-key-step.tsx` (debt)
-          - `rail/no-rail-in-feature` — `plugins/analytics/plugins/sessions/web/components/sessions-toolbar.tsx` (debt)
           - `rail/no-rail-in-feature` — `plugins/deployments/web/components/site-card.tsx` (debt)
       - Core:
         - Exports (values): `DEPLOY_CATEGORY_ID`
@@ -2636,9 +2635,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `startedAtKeyText`
                   - `visitsKeyText`
               - Cross-plugin:
-                - Uses tokens: 28 vars — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md)
+                - Uses tokens: 27 vars — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md)
                   - `ui/tokens/color-palette` ×13
-                  - `ui/tokens/density` ×9
+                  - `ui/tokens/density` ×8
                   - `ui/tokens/shape` ×2
                   - `ui/tokens/type-scale` ×2
                   - `ui/tokens/font-family --font-mono`
@@ -9548,8 +9547,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MAIL_UPCOMING_SOURCE`
               - `MAIL_UPCOMING_VIEW`
           - Cross-plugin:
-            - Uses tokens: 27 vars — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
-              - `ui/tokens/density` ×10
+            - Uses tokens: 26 vars — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
+              - `ui/tokens/density` ×9
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
@@ -9767,7 +9766,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --popover-border`
-              - `ui/tokens/density --chrome-pad-x`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-sm`
               - `ui/tokens/shape --radius`
@@ -10141,10 +10139,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.symbol`
             - Exports (values): `pagesApp`
           - Cross-plugin:
-            - Uses tokens: 25 vars — full list in [`plugins/apps/plugins/pages/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/pages/plugins/shell/REFERENCE.md)
+            - Uses tokens: 24 vars — full list in [`plugins/apps/plugins/pages/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/pages/plugins/shell/REFERENCE.md)
               - `ui/tokens/type-scale` ×8
               - `ui/tokens/color-palette` ×6
-              - `ui/tokens/density` ×6
+              - `ui/tokens/density` ×5
               - `ui/tokens/shadow` ×2
               - `ui/tokens/shape` ×2
               - `ui/tokens/sidebar-metrics --sidebar-icon-size`
@@ -10920,7 +10918,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/density --chrome-pad-x`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-md`
               - `ui/tokens/density --space-xs`
@@ -13120,9 +13117,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `toLinkText`
               - `updateSong`
           - Cross-plugin:
-            - Uses tokens: 34 vars — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
+            - Uses tokens: 33 vars — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
               - `ui/tokens/categorical` ×10
-              - `ui/tokens/density` ×10
+              - `ui/tokens/density` ×9
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/color-palette` ×5
               - `ui/tokens/shape` ×2
@@ -19246,7 +19243,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ui/tokens/color-palette --destructive-solid-foreground`
       - `ui/tokens/color-palette --foreground`
       - `ui/tokens/color-palette --muted-foreground`
-      - `ui/tokens/density --chrome-pad-x`
       - `ui/tokens/density --control-gap-sm`
       - `ui/tokens/density --space-sm`
       - `ui/tokens/shape --pill-pad-extra`
@@ -19612,7 +19608,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --primary`
           - `ui/tokens/color-palette --primary-text`
           - `ui/tokens/color-palette --success`
-          - `ui/tokens/density --chrome-pad-x`
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/font-family --font-mono`
@@ -20066,7 +20061,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/color-palette --subtle-foreground`
           - `ui/tokens/color-palette --success`
-          - `ui/tokens/density --chrome-pad-x`
           - `ui/tokens/density --space-xs`
           - `ui/tokens/font-family --font-mono`
           - `ui/tokens/type-scale --font-weight-normal`
@@ -27004,7 +26998,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `conversationRowAnchor`
           - Cross-plugin:
             - Uses tokens:
-              - `ui/tokens/density --chrome-pad-x`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/shape --spacing`
               - `ui/tokens/sidebar-palette --sidebar-border`
@@ -58437,14 +58430,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/rail.railOwedEndVar`
               - `primitives/css/rail.railOwedStartVar`
               - `primitives/css/rail.railStartVar`
+              - `primitives/css/surface-parts.partOwedEndVar`
+              - `primitives/css/surface-parts.partOwedStartVar`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit`
               - `primitives/css/ui-kit.Button`
               - `primitives/css/ui-kit.Input`
               - `primitives/dom/after-layout.afterLayout`
               - `primitives/dom/box-presence.generatesBox`
-          - Cross-plugin:
-            - Uses tokens: `ui/tokens/density --chrome-pad-x`
           - Exemptions:
             - Exempts itself from:
               - `boundaries/no-platform-api` — `web/internal/build-measurer-page.ts`, `web/internal/build-page.ts`, `web/internal/measure-page.ts` (debt)
@@ -58795,7 +58788,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `RAIL_TEXT_START_VAR`
               - `railClass`
           - Cross-plugin:
-            - Uses tokens: `ui/tokens/density --chrome-pad-x`
             - Imported by:
               - `primitives/css/column`
               - `primitives/css/control-panel`
@@ -58807,7 +58799,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Exemptions:
             - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
             - Exempted by:
-              - `apps/deploy` (2 debt)
+              - `apps/deploy` (1 debt)
               - `apps/file-explorer` (1 debt)
               - `apps/mail` (1 debt)
               - `apps/pages` (2 debt)
@@ -59345,11 +59337,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/surface-parts` ×27
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
-            - Imported by: 32 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+            - Imported by: 33 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `debug` ×10
               - `apps` ×6
+              - `primitives` ×5
               - `tasks` ×5
-              - `primitives` ×4
               - `conversations` ×3
               - `auth`
               - `backup`
@@ -60105,11 +60097,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DATA_TABLE_VIRTUALIZE_THRESHOLD`
           - `DataTable`
       - Cross-plugin:
-        - Uses tokens: 49 vars — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
+        - Uses tokens: 48 vars — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
           - `ui/tokens/data-view` ×23
           - `ui/tokens/color-palette` ×9
-          - `ui/tokens/density` ×7
           - `ui/tokens/type-scale` ×7
+          - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
           - `ui/tokens/font-family --letter-spacing`
         - Imported by:
@@ -60787,7 +60779,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --input`
-              - `ui/tokens/density --chrome-pad-x`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-xs`
@@ -61042,9 +61033,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `defineListStepper`
               - `useListStepper`
           - Cross-plugin:
-            - Uses tokens: 22 vars — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
+            - Uses tokens: 21 vars — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
               - `ui/tokens/color-palette` ×9
-              - `ui/tokens/density` ×6
+              - `ui/tokens/density` ×5
               - `ui/tokens/data-view` ×3
               - `ui/tokens/shape` ×2
               - `ui/tokens/shadow --shadow-md`
@@ -61122,7 +61113,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/data-view --soft-thumb-radius`
               - `ui/tokens/data-view --soft-thumb-w`
               - `ui/tokens/data-view --title-cell-line-gap`
-              - `ui/tokens/density --chrome-pad-x`
               - `ui/tokens/density --space-xl`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/density --tree-pill-indent`
@@ -63593,7 +63583,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/color-palette --muted`
           - `ui/tokens/color-palette --muted-foreground`
-          - `ui/tokens/density --chrome-pad-x`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
@@ -68089,7 +68078,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/density --chrome-pad-x`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-xs`
@@ -72037,7 +72025,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --muted`
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/color-palette --primary`
-          - `ui/tokens/density --chrome-pad-x`
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --radius`
@@ -77028,9 +77015,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 375 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+            - Tokens used by: 373 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
               - `apps` ×81
-              - `primitives` ×75
+              - `primitives` ×73
               - `conversations` ×50
               - `ui` ×30
               - `debug` ×27

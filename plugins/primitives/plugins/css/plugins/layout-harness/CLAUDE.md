@@ -60,7 +60,7 @@ existed. Each member covers a distinct way a region gets it wrong:
 | `bare-button` | a shrink-to-fit control, where the input stretches to fill |
 | `bare-text` | prose with no chrome of its own for a per-child rule to inset |
 | `contents-wrapped` | how a CONTRIBUTED panel arrives — `renderIsolated` wraps every contribution in a `display: contents` span, transparent to layout and opaque to selectors, so a region insetting via `> * + *` matches nothing |
-| `follower` | the **other topology** — a `rail-follow` band that insets ITSELF (data-view's shape). The only member that applies anything, so the only one that can catch a double-pay: put it under a region that also pads and 24px becomes 48px unless `--rail-owed-*` is honoured |
+| `follower` | the **other topology** — a `part-at-text` band that insets ITSELF (data-view's shape). The only member that applies anything, so the only one that can catch a double-pay: put it under a region that also pads and 24px becomes 48px unless what the region says is owed (`--part-owed-*`, published beside `--rail-owed-*`) is honoured |
 | `bled-row` | the escape: `rail-bleed` cancels the inset and re-applies it as one class, and the content must come back to the same rail |
 
 `railAlignment` itself is topology-blind — it measures content against
@@ -106,8 +106,8 @@ declaration on the region itself would lose to the region's own):
 - **`railOverride`** re-publishes the rail as `0px`. The children stay where the
   region put them; only the claimed number moves. So a green result would mean
   the oracle was merely checking the children agree with each other.
-- **`railOwedOverride`** forces `--rail-owed-*` back to the full rail, which only
-  a `rail-follow` child reads — reproducing the double-pay (24px → 48px) while
+- **`railOwedOverride`** forces `--rail-owed-*` and `--part-owed-*` back to the full rail, which only
+  a follower (`part-at-text`) child reads — reproducing the double-pay (24px → 48px) while
   every inheriting sibling stays put. It can only be satisfied by the `follower`
   member, so it fails loudly the moment the debt stops being paid.
 
@@ -487,14 +487,14 @@ somehow is not.
     - `primitives/css/rail.railOwedEndVar`
     - `primitives/css/rail.railOwedStartVar`
     - `primitives/css/rail.railStartVar`
+    - `primitives/css/surface-parts.partOwedEndVar`
+    - `primitives/css/surface-parts.partOwedStartVar`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit`
     - `primitives/css/ui-kit.Button`
     - `primitives/css/ui-kit.Input`
     - `primitives/dom/after-layout.afterLayout`
     - `primitives/dom/box-presence.generatesBox`
-- Cross-plugin:
-  - Uses tokens: `ui/tokens/density --chrome-pad-x`
 - Exemptions:
   - Exempts itself from:
     - `boundaries/no-platform-api` — `web/internal/build-measurer-page.ts`, `web/internal/build-page.ts`, `web/internal/measure-page.ts` (debt)

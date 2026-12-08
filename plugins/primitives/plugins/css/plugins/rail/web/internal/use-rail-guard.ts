@@ -33,7 +33,8 @@ const EPSILON = 0.5;
  * alignment check below reports.
  */
 const BLEED_SELECTOR = '[class~="rail-bleed"]';
-const FOLLOW_SELECTOR = '[class~="rail-follow"]';
+// A follower: the surface parts' `text` placement, or its legacy rail name.
+const FOLLOW_SELECTOR = '[class~="part-at-text"], [class~="rail-follow"]';
 
 /**
  * Resolve a rail custom property to PIXELS as `host` sees it, **by laying it

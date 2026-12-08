@@ -133,17 +133,40 @@ rail's follower chain, `--part-end` = `--rail-edge`):
 | the control panel (`cp-panel`, an inline `cp-group`) | out-edge = its rail, each side its own |
 | a pane root, `Part.Pane`'s box, an exhibit stage (`part-owed-floor`) and every theme scope root | owed = the rail's floor chain: the pane's inset, else the chrome pad |
 
-**Nothing reads the protocol for a region the rail opened yet**: primitives
-still read the rail (the plan, `research/2026-12-07-global-one-spacing-system-rail-deletion.md`,
-moves them one family at a time). Where the two disagree on purpose:
+**Who reads the protocol** (the plan,
+`research/2026-12-07-global-one-spacing-system-rail-deletion.md`, moves
+primitives off the rail one family at a time):
+
+| reader | reads |
+| --- | --- |
+| `Part.Full`, `Part.State` | out-edge, owed |
+| the `text` placement, `part-at-text` (below): DataView's bands, a table's rows, `Loading`'s skeletons, the sidebar's menus | owed |
+| DataTable: its box steps out by out-edge and hands `out-edge + owed` to its rows; an outline pill's and a soft box's margin; the closing rule under the last row | out-edge, owed, `--part-end` |
+| a box pinned beside a sideways-scrolling table (`scroll.css`) | out-edge |
+| still on the rail: a nested section's guides (DataView), bleeds and rules (`rail-bleed`, `rail-band`: task 4), the control panel's classes (task 5), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant | |
+
+**The placements.** A primitive or a declared local part that must stand on an
+edge writes a placement class; feature code never does (lint
+`surface-parts/no-spacing-in-feature` refuses `part-at-*`).
+
+- `part-at-text` (an `@utility` in ui-kit's `app.css`, in the `px` merge
+  group): pays what is still owed (`padding-inline: --part-owed-*`), opens no
+  region. In a region that paid it pays nothing. It does not yet clear the
+  debt for its children: a follower inside a follower pays twice (the child
+  rule is the plan's next step). A box that hands a slot to feature code pays
+  for it this way, so the slot takes bare content (DataView's toolbar band and
+  `notice`).
+- `part-at-edge` (`parts.css`): what `Part.Full` wears.
+
+Where the protocol and the rail disagree on purpose:
 
 - the step-out distance under a padder that is no region (below): the parts
   read 0, the rail still carries its region's number (the rail's second trap);
 - a `Full`'s own box: the rail changes on the `Full`, the parts on its children;
 - a `Full` hands unmigrated followers one floor for both sides
   (`--pane-inset`, the start's);
-- inside a part's bar: the bar paid, so the parts owe 0; the rail says nothing
-  there and a rail follower pays the pane's floor.
+- inside a part's bar: the bar paid, so the parts owe 0 and a follower pays
+  nothing; the rail says nothing there and its chain gives the pane's floor.
 
 `./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/edge-parity.ts`
 compares the two at every element of a list of screens; the exhibits
@@ -180,9 +203,9 @@ The two distances are the surface's skin: a panel is `space-xs` + `padRowX`
 
 **The parts sit on the rail; feature code does not.** A `flow` or `page`
 region publishes the rail's variables as a paid region, and a `fill` body or a
-`Full` publishes none (the pane-edge floor), so the primitives that follow the
-rail (DataView, DataTable, `Loading`, `Placeholder`) stand where they did
-before the parts. That is the primitives' business: feature code states a
+`Full` publishes none (the pane-edge floor), so the primitives that still read
+the rail (bleeds, `Placeholder`, the control panel, overlay hosts) stand where
+they did before the parts. That is the primitives' business: feature code states a
 surface and never a `rail-*` class.
 
 ## The look comes from the app: the token group
@@ -432,11 +455,11 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `ui/tokens/surface-parts` ×27
     - `ui/tokens/density` ×10
     - `ui/tokens/color-palette` ×6
-  - Imported by: 32 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 33 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `debug` ×10
     - `apps` ×6
+    - `primitives` ×5
     - `tasks` ×5
-    - `primitives` ×4
     - `conversations` ×3
     - `auth`
     - `backup`

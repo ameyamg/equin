@@ -261,7 +261,8 @@ async function probe(page: Page): Promise<Report> {
       if (o.classList.contains("part-full")) return "a Full's own box";
       if (parent?.classList.contains("part-full") === true)
         return owed ? "the end side under a Full" : "under a Full";
-      if (has(o, /^rail-follow$/)) return "under a follower band";
+      if (has(o, /^(rail-follow|part-at-text)$/))
+        return "under a follower band";
       if (has(o, /^rail-(bleed|band)$/)) return "under a bleed or a band";
       if (has(o, PAD_UTILITY))
         return `under a padder (${[...o.classList].filter((c) => PAD_UTILITY.test(c)).join(" ")})`;
@@ -346,7 +347,7 @@ async function probe(page: Page): Promise<Report> {
         const cs = getComputedStyle(a);
         const padL = px(cs.paddingLeft);
         const padR = px(cs.paddingRight);
-        if (has(a, /^rail-follow$/) && (padL > 0 || padR > 0)) {
+        if (has(a, /^(rail-follow|part-at-text)$/) && (padL > 0 || padR > 0)) {
           flags.push(`nested-follower:${padL}`);
           break;
         }
@@ -368,7 +369,7 @@ async function probe(page: Page): Promise<Report> {
     for (const el of all) {
       const parent = el.parentElement ?? el;
       const cl = el.classList;
-      if (cl.contains("rail-follow")) {
+      if (cl.contains("rail-follow") || cl.contains("part-at-text")) {
         const rail = pair(el, "--rr-owed");
         const proto = pair(el, "--part-owed");
         const primitive = followerPrimitive(el);
@@ -400,7 +401,7 @@ async function probe(page: Page): Promise<Report> {
         const flags: string[] = [];
         if (rail[0] === 0 && rail[1] === 0 && (owed[0] > 0 || owed[1] > 0))
           flags.push(`unpaid-body:${owed[0]}`);
-        const band = parent.closest(".rail-follow");
+        const band = parent.closest(".rail-follow, .part-at-text");
         if (band !== null && !same(rail, proto))
           flags.push(
             `in-follower-band:${px(getComputedStyle(band).paddingLeft)}`,

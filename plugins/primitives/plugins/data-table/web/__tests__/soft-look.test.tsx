@@ -47,7 +47,7 @@ describe("DataTable soft presentation", () => {
     expect(r.className).toContain("p-soft-row");
     expect(r.className).toContain("rounded-soft-row");
     expect(r.className).not.toContain("border-b");
-    expect(r.className).not.toContain("rail-follow");
+    expect(r.className).not.toContain("part-at-text");
     // The hairline: only under another soft row, hidden around the hover.
     expect(r.className).toContain("[[data-soft-row]+&]:before:block");
     expect(r.className).toContain("[[data-soft-row]:hover+&]:before:hidden");
@@ -84,10 +84,13 @@ describe("DataTable soft presentation", () => {
   it("puts the box on the rail and owes its contents none", () => {
     renderTable("soft");
     const box = document.querySelector<HTMLElement>('[data-part="t"]')!;
-    expect(box.getAttribute("style")).toContain("--pane-inset");
+    // The box stands on what the surface still owes (a margin).
+    expect(box.style.marginInline).toBe(
+      "var(--part-owed-start) var(--part-owed-end)",
+    );
     expect(box.className).toContain("rounded-soft-frame");
     const grid = box.firstElementChild as HTMLElement;
-    expect(grid.style.getPropertyValue("--rail-owed-start")).toBe("0px");
+    expect(grid.style.getPropertyValue("--part-owed-start")).toBe("0px");
     expect(grid.className).toContain("gap-x-soft");
   });
 });
@@ -99,7 +102,7 @@ describe("DataTable grid presentation (unchanged by soft)", () => {
     // No hard-coded label look: the case, tracking, type and ink are tokens.
     expect(h.className).not.toMatch(/\buppercase\b|tracking-wider|text-3xs/);
     expect(h.className).toContain("border-b");
-    expect(h.className).toContain("rail-follow");
+    expect(h.className).toContain("part-at-text");
     expect(h.style.getPropertyValue("--role-pick")).toBe(
       "var(--column-header-role, caption)",
     );
@@ -110,12 +113,18 @@ describe("DataTable grid presentation (unchanged by soft)", () => {
     const r = row("a");
     expect(r.hasAttribute("data-soft-row")).toBe(false);
     expect(r.className).toContain("border-b border-border/30 text-caption");
-    expect(r.className).toContain("rail-follow");
+    expect(r.className).toContain("part-at-text");
     const box = document.querySelector<HTMLElement>('[data-part="t"]')!;
     expect(box.getAttribute("class")).toBe(null);
-    // In a region that paid its rail the box bleeds back to the region's edge
-    // (what was paid: rail less owed — 0 with no region or an owing one)…
-    expect(box.getAttribute("style")).toContain("--rail-owed-start");
+    // In a region that paid its inset the box steps out to the region's edge
+    // (the edge protocol's out-edge distance: 0 with no region or an owing
+    // one) and computes what its rows then owe…
+    expect(box.style.marginInline).toBe(
+      "calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end))",
+    );
+    expect(box.style.getPropertyValue("--dt-owed-start")).toBe(
+      "calc(var(--part-out-edge-start) + var(--part-owed-start))",
+    );
     const grid = box.firstElementChild as HTMLElement;
     // The grid look bleeds its rows without moving a column (data-table.css).
     expect(grid.className.split(" ").sort()).toEqual([
@@ -127,10 +136,11 @@ describe("DataTable grid presentation (unchanged by soft)", () => {
       // The resize edge line's positioning context.
       "relative",
     ]);
-    // …and its grid hands the rail back as owed, so the rows pay it inside the
-    // bled box (declared on the box, its own margin would read it).
-    expect(grid.style.getPropertyValue("--rail-owed-start")).toBe(
-      "var(--rail-start)",
+    // …and its grid hands that back as owed, so the rows pay it inside the
+    // box (declared on the box, its own margin would read it).
+    expect(grid.style.getPropertyValue("--part-owed-start")).toBe(
+      "var(--dt-owed-start)",
     );
+    expect(grid.style.getPropertyValue("--part-out-edge-start")).toBe("0px");
   });
 });

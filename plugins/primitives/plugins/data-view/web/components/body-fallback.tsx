@@ -52,7 +52,7 @@ export function BodyFallback(props: {
       // In place of the view, like the `rows` skeleton: a follower lands it on
       // the bands' edge (the body opens no region of its own).
       return (
-        <div className="rail-follow">
+        <div className="part-at-text">
           <Placeholder tone="error">
             {state.error instanceof FilterError
               ? `This filter is too large to run: ${state.error.message}`

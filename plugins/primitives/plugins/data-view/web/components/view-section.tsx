@@ -145,7 +145,7 @@ export function ViewSection(props: {
           // a quiet group header does. It also takes any section spacing the
           // theme adds beyond the row's own padding, so the row's hover fill
           // covers the label row and not the gap above it.
-          className="rail-follow pt-section-head-band pb-section-head-band"
+          className="part-at-text pt-section-head-band pb-section-head-band"
         >
           <SectionHeaderRow
             variant={header}

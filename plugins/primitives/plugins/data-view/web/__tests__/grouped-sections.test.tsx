@@ -201,9 +201,9 @@ describe("GroupedSections — group header", () => {
     const header = screen.getByRole("button", { name: "Queue6" });
     // The header row itself follows no rail (its own `p-row` stays), so its
     // label lands on the rows' text column; its sticky band pays the rail.
-    expect(header.className).not.toContain("rail-follow");
+    expect(header.className).not.toContain("part-at-text");
     expect(header.className).toContain("p-row");
-    expect(header.closest(".rail-follow")).not.toBeNull();
+    expect(header.closest(".part-at-text")).not.toBeNull();
   });
 });
 

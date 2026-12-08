@@ -134,7 +134,7 @@ export const REGION_CHILDREN: RegionChild[] = [
     //
     // Two topologies exist in this repo. In most places the region pads and its
     // children inherit by doing nothing — the four members above. In data-view
-    // the inverse holds: the bands inset themselves with `rail-follow` and the
+    // the inverse holds: the bands inset themselves with `part-at-text` and the
     // container does not pad. Put a follower under a region that DOES pad and it
     // applies the inset a second time; 24px silently becomes 48px. That is why
     // the rail publishes a second pair, `--rail-owed-*` — what a follower still
@@ -154,7 +154,7 @@ export const REGION_CHILDREN: RegionChild[] = [
     // mechanism that put it there.
     id: "follower",
     node: (
-      <div className="rail-follow">
+      <div className="part-at-text">
         <Probe id="follower">
           <Text variant="body">A band that insets itself</Text>
         </Probe>

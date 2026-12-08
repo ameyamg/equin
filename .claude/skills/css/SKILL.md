@@ -105,7 +105,7 @@ floats over the label.
 </PaneChrome>
 ```
 
-The rail (`rail-<step>`, `rail-follow`, `rail-bleed`, `--rail-*`) is what the shared primitives are built on, and the parts publish it for them. It is private to `plugins/primitives` and `plugins/ui`: read [`css/rail`](../../../plugins/primitives/plugins/css/plugins/rail/CLAUDE.md) only when writing or debugging a primitive (lint `rail/no-rail-in-feature`; a state in a list's place in a `fill` pane is a `PaneMessage`, not a `rail-follow` box).
+The rail (`rail-<step>`, `rail-bleed`, `--rail-*`) and the edge protocol's placements (`part-at-text`: a band that pays what its surface still owes) are what the shared primitives are built on, and the parts publish it for them. It is private to `plugins/primitives` and `plugins/ui`: read [`css/rail`](../../../plugins/primitives/plugins/css/plugins/rail/CLAUDE.md) only when writing or debugging a primitive (lint `rail/no-rail-in-feature`; a state in a list's place in a `fill` pane is a `PaneMessage`, not a `part-at-text` / `rail-follow` box; a custom DataView toolbar or `notice` is bare content, the DataView pays its inset).
 
 ## Layout primitives
 

@@ -16,7 +16,10 @@ import { at, DIMS, EndProbe, Probe } from "./kit";
 // Each region holds four METERS, two per question, one reading the rail and
 // one reading the parts:
 //
-//   owed   what a follower pays      rail: `rail-follow`
+//   owed   what a follower pays      rail: the follower chain the rail's
+//                                          `rail-follow` paid until the
+//                                          plan's task 3 (owed → rail → the
+//                                          pane's edge → the chrome pad)
 //                                    parts: padding of `--part-owed-*`
 //   edge   what a bleeding table     rail: `rail-start − owed` (data-table's
 //          cancels                         own formula)
@@ -30,7 +33,10 @@ import { at, DIMS, EndProbe, Probe } from "./kit";
 
 const KEEP = transient("an exhibit's scroller");
 
-const RAIL_OWED: CSSProperties = {};
+const RAIL_OWED: CSSProperties = {
+  paddingInline:
+    "var(--rail-owed-start, var(--rail-start, var(--pane-inset, var(--chrome-pad-x)))) var(--rail-owed-end, var(--rail-end, var(--pane-inset, var(--chrome-pad-x))))",
+};
 const PARTS_OWED: CSSProperties = {
   paddingInline: "var(--part-owed-start) var(--part-owed-end)",
 };
@@ -65,12 +71,22 @@ function Meters({ id }: { id: string }) {
   return (
     <>
       <Probe id={`${id}-loose`} />
-      <Meter id={`${id}-rail-owed`} className="rail-follow" style={RAIL_OWED} />
+      <Meter id={`${id}-rail-owed`} style={RAIL_OWED} />
       <Meter id={`${id}-parts-owed`} style={PARTS_OWED} />
+      {/* The follower itself (the `text` placement): it reads the parts. */}
+      <Meter id={`${id}-follow`} className="part-at-text" style={{}} />
       <Meter id={`${id}-rail-edge`} style={RAIL_EDGE} />
       <Meter id={`${id}-parts-edge`} style={PARTS_EDGE} />
     </>
   );
+}
+
+/** A follower pays what the parts say is owed, at both ends. */
+function follows(id: string) {
+  return [
+    at(`${id}-follow-start`, 0, `${id}-parts-owed-start`),
+    at(`${id}-follow-end`, 0, `${id}-parts-owed-end`),
+  ];
 }
 
 /** The parts' meters stand where the rail's do, at both ends. */
@@ -78,6 +94,7 @@ function parity(id: string) {
   return [
     at(`${id}-parts-owed-start`, 0, `${id}-rail-owed-start`),
     at(`${id}-parts-owed-end`, 0, `${id}-rail-owed-end`),
+    ...follows(id),
     at(`${id}-parts-edge-start`, 0, `${id}-rail-edge-start`),
     at(`${id}-parts-edge-end`, 0, `${id}-rail-edge-end`),
   ];
@@ -208,7 +225,7 @@ const railRegions = isolatedExhibit({
           (a follower does not clear the debt, in either system). */}
       <Kind>
         <div className="rail-owe-lg">
-          <div className="rail-follow">
+          <div className="part-at-text">
             <div className="rail-x-sm">
               <Meters id="region-in-follower" />
             </div>
@@ -364,11 +381,13 @@ const surfaces = isolatedExhibit({
       ...owing("pane-fill", 16),
       ...owing("pane-fill-full", 16),
       // A bar paid its inset: in the parts' terms nothing is owed inside it.
-      // The rail says nothing in a bar, so a rail follower pays the pane's
+      // The rail says nothing in a bar, so the rail's chain gives the pane's
       // floor there (the one kind where the two differ, on purpose: a State
-      // in a bar must not be inset twice).
+      // in a bar must not be inset twice). A follower reads the parts since
+      // the plan's task 3: in a bar it pays nothing.
       at("pane-bar-parts-owed-start", 0, "pane-bar-loose"),
       at("pane-bar-rail-owed-start", 16, "pane-bar-loose"),
+      ...follows("pane-bar"),
       at("pane-bar-parts-edge-start", 0, "pane-bar-rail-edge-start"),
       at("pane-bar-parts-edge-end", 0, "pane-bar-rail-edge-end"),
       ...parity("panel-flow"),

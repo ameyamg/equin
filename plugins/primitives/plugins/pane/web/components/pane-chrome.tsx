@@ -63,7 +63,7 @@ const closeIcon = symbol("close");
 const arrowBackIcon = symbol("arrow-back");
 
 /**
- * Every pane root's floor for the `rail-follow` bands in its body: the pane
+ * Every pane root's floor for the `part-at-text` bands in its body: the pane
  * edge, the header's own inset (density `documentPadX`, `px-chrome-pane`, its
  * lead glyph hung onto it), so a title never moves when the same slot switches
  * between two kinds of pane and a body's bands stand on the header's edge. A

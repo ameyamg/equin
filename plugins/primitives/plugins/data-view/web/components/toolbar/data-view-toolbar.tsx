@@ -580,6 +580,16 @@ export function DataViewToolbar({
   // max-content (below the one it is drawn above), and the band flipped
   // between them every frame (report-1795711185-g5kpk7: a 59/s loop on Home).
   // Under a definite width (most hosts) neither changes anything.
+  // The band pays the surface's inset for whatever is drawn in it (the `text`
+  // placement, `part-at-text`): an arrangement — the default bar or a
+  // surface's own — and the compact fold hand over bare content and state no
+  // inset. Not a floating band: its cards stand on the surface's edge, at
+  // the inset the overlay arrangement states itself.
+  const bandPaid = floating ? (
+    bandBody
+  ) : (
+    <div className="part-at-text">{bandBody}</div>
+  );
   const bandContent = (
     <div
       ref={measureRef}
@@ -587,7 +597,7 @@ export function DataViewToolbar({
       className="grid grid-cols-[minmax(0,1fr)]"
       style={narrow ? BAND_NARROW : undefined}
     >
-      {bandBody}
+      {bandPaid}
       <div aria-hidden style={BAND_SIZER} />
     </div>
   );

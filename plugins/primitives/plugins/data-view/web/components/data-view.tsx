@@ -384,7 +384,7 @@ export function DataViewShellFrame(props: {
   const withoutInstance = (content: ReactNode): ReactNode =>
     sectioned ? (
       <Stack gap="none" ref={rootRef}>
-        <div className="rail-follow py-md">{content}</div>
+        <div className="part-at-text py-md">{content}</div>
       </Stack>
     ) : hosted ? (
       <Stack gap="none" ref={rootRef} className={rootClassName}>
@@ -404,7 +404,7 @@ export function DataViewShellFrame(props: {
           creators={creators}
           createLabel={createLabel}
         />
-        <div className="rail-follow py-md">{content}</div>
+        <div className="part-at-text py-md">{content}</div>
       </Stack>
     );
 
@@ -621,7 +621,7 @@ function ShellToolbar(props: {
     <Sticky
       edge="top"
       // eslint-disable-next-line layout/no-adhoc-layout -- horizontal toolbar row of variable-content controls; no named-slot primitive maps
-      className="bg-background flex items-center gap-sm py-sm rail-follow"
+      className="bg-background flex items-center gap-sm py-sm part-at-text"
     >
       {title ? (
         <Text as="div" variant="label">

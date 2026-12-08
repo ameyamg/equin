@@ -28,7 +28,9 @@ import {
  * (`rail-follow`, the chrome pad here), so the column is the prototype's
  * 860px day cards plus that rail on each side — and the toolbar's row pays
  * the same rail ({@link MAIL_ROW}), so the search box is exactly as wide as
- * the cards.
+ * the cards. The DataView's band pays the surface's inset around the whole
+ * toolbar, so in a window narrower than the column the search box is one rail
+ * narrower than the cards on each side (a follower inside a follower).
  */
 export const MAIL_MEASURE = "calc(53.75rem + 2 * var(--chrome-pad-x))";
 
@@ -52,7 +54,7 @@ function MailToolbar({
   foldedControls,
 }: ToolbarParts): ReactNode {
   return (
-    <Stack gap="none" className="px-xl rail-follow">
+    <Stack gap="none">
       {/* The floating action bar's line: it stays centred on the search line
           while the rules row grows under it. */}
       <ToolbarLine>

@@ -37,7 +37,7 @@ value.
   content (its header stays on the pane edge): `parts.css` gives each
   `.part-pane[data-layout="fill"]`
   `--pane-inset: var(--content-inset, var(--document-pad-x))` and
-  `rail-follow` floors at it
+  `part-at-text` floors at it
   (`var(--rail-owed-start, var(--rail-start, var(--pane-inset, var(--chrome-pad-x))))`).
   Unset, it is the pane edge, as in every other pane.
 - `contentInsetContainer` (`--content-inset-container`, `normal` |
@@ -80,9 +80,9 @@ value.
   - Exports (values): `densityGroup`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shape --radius`
-  - Tokens used by: 375 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Tokens used by: 373 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×81
-    - `primitives` ×75
+    - `primitives` ×73
     - `conversations` ×50
     - `ui` ×30
     - `debug` ×27

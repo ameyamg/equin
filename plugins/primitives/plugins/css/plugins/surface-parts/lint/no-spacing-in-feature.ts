@@ -18,6 +18,9 @@ const createRule = lintRuleCreator(import.meta.url);
  *     `p-card`, `px-chrome`);
  *   - no margin class (`m-*`, `mx-auto`, `-mt-2`, the `my-flow-*` roles) and
  *     no `space-x-*` / `space-y-*`;
+ *   - no placement class of the edge protocol (`part-at-text`, any
+ *     `part-at-*`): a placement is how a primitive or a declared local part
+ *     stands on a surface's edge, and it pads;
  *   - no `<Inset>`, no `insetClass()`;
  *   - no `padding*` / `margin*` key in a `style` object.
  *
@@ -54,6 +57,8 @@ const MARGIN = /^-?m(?:[xytrblse]|bs|be)?-./;
 /** An arbitrary property: `[padding:4px]`, `[margin-inline:auto]`. */
 const ARBITRARY = /(?:^|:)\[(?:padding|margin)[a-z-]*:/;
 const SPACE = /^-?space-[xy]-./;
+/** A placement of the surface parts' edge protocol (`part-at-text`). */
+const PLACEMENT = /^part-at-./;
 
 /** `padding`, `paddingInline`, `marginTop`, `padding-left`, … as an object key. */
 const STYLE_KEY = /^(?:padding|margin)(?:$|[A-Z-])/;
@@ -64,6 +69,8 @@ function kindOf(token: string): string | null {
   if (PAD.test(token)) return "a padding class";
   if (MARGIN.test(token)) return "a margin class";
   if (SPACE.test(token)) return "a space-between class";
+  if (PLACEMENT.test(token))
+    return "a placement of the edge protocol (private to primitives and local parts)";
   return null;
 }
 

@@ -35,6 +35,8 @@ ruleTester.run("no-spacing-in-feature", rule, {
     { code: `const el = <div className="mx-auto" />;`, errors: spacing },
     { code: `const el = <div className="-mt-2" />;`, errors: spacing },
     { code: `const el = <div className="space-y-2" />;`, errors: spacing },
+    // A placement of the edge protocol pads: a primitive's, not feature code's.
+    { code: `const el = <div className="part-at-text" />;`, errors: spacing },
     {
       code: `const el = <div className={cn("flex", "py-sm")} />;`,
       errors: spacing,

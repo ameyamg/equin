@@ -53,7 +53,6 @@ heading above it. The compact fold (`density="compact"` or a toolbar under
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --input`
-    - `ui/tokens/density --chrome-pad-x`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/density --space-xs`

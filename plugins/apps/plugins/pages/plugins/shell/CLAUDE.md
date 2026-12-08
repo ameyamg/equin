@@ -38,10 +38,10 @@
     - `ui/icons.symbol`
   - Exports (values): `pagesApp`
 - Cross-plugin:
-  - Uses tokens: 25 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 24 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/type-scale` ×8
     - `ui/tokens/color-palette` ×6
-    - `ui/tokens/density` ×6
+    - `ui/tokens/density` ×5
     - `ui/tokens/shadow` ×2
     - `ui/tokens/shape` ×2
     - `ui/tokens/sidebar-metrics --sidebar-icon-size`

@@ -31,11 +31,8 @@
      pinned box keeps that inset on both sides instead of running into it. */
   :where([data-scroll-x-path] > :not([data-scroll-x-path], [data-scrolls-x])) {
     position: sticky;
-    left: calc(var(--rail-start, 0px) - var(--rail-owed-start, var(--rail-start, 0px)));
-    max-width: calc(
-      100cqi - var(--rail-start, 0px) + var(--rail-owed-start, var(--rail-start, 0px)) -
-        var(--rail-end, 0px) + var(--rail-owed-end, var(--rail-end, 0px))
-    );
+    left: var(--part-out-edge-start);
+    max-width: calc(100cqi - var(--part-out-edge-start) - var(--part-out-edge-end));
   }
 }
 

@@ -74,8 +74,9 @@ the `rail-*` utilities in `app.css` (see the RAIL section there, and
 still pays.** They are two questions, and one number cannot answer both: in the
 inverted topology (data-view — the bands inset themselves, the container does
 not) a container that pads *and* publishes a non-zero rail is telling every band
-inside it to pay again, which doubles the inset. `rail-follow` reads owed → rail
-→ chrome pad; `rail-bleed` reads only the applied pair, which is what makes it
+inside it to pay again, which doubles the inset. A follower (`part-at-text`)
+reads what is owed from the surface parts' edge protocol (`--part-owed-*`,
+which every rail class publishes beside the rail's pair); `rail-bleed` reads only the applied pair, which is what makes it
 land on the region edge under either topology.
 
 The block pair exists for `scroll-edge-fade`'s sticky edge strips: a sticky inset
@@ -86,9 +87,9 @@ alone cannot tell it. Per edge, not one shared number — a host with asymmetric
 block padding would otherwise have one of its two strips silently wrong.
 
 Unlike the colour pair, the rail vars have **no `:root` default**, and must not
-gain one: every read carries its own fallback (`var(--rail-start, 0px)`, or the
-chrome pad for `rail-follow`), and a `0px` default would make all of them dead
-code — every pane would go flush. "Nobody opened a region here" must stay
+gain one: every read carries its own fallback (`var(--rail-start, 0px)`), the
+floor chain `part-owed-floor` evaluates ends on the chrome pad, and a `0px`
+default would make all of them dead code — every pane would go flush. "Nobody opened a region here" must stay
 distinguishable from "someone opened one of width zero".
 
 `--hover-fill` exists because a **transparent** control has no surface of its own:

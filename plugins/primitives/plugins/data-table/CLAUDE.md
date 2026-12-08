@@ -2,12 +2,13 @@
 
 `DataTable` declares compact (`xs`) control density by default, so badges in cells and row-action buttons render at the smallest tier. Overridable via the `controlSize` prop.
 
-## Row inset: the ambient rail
+## Row inset: what the surface still owes
 
 Every subgrid row — the column header, each data row, each `col-span-full` group
-header — carries `py-row rail-follow`: block padding from the row density token
-(`--pad-row-y`), inline padding from the ambient rail
-(`var(--rail-start, var(--chrome-pad-x))`). There is no per-table opt-out, and
+header — carries `py-row part-at-text`: block padding from the row density token
+(`--pad-row-y`), inline padding from the surface parts' edge protocol
+(`--part-owed-*`: what nobody applied yet). The table reads no rail variable
+(since 2026-12-08, the plan's task 3). There is no per-table opt-out, and
 column alignment holds for the same reason the old fixed padding worked: every
 row reads the _same_ value.
 
@@ -20,21 +21,23 @@ instead — which is the point: the table stops being the one band that ignores 
 `wide` / `page` body, a `detail-sections` card body — a part region,
 `rail-<step>` / `rail-document` owe nothing), a follower would pay 0 and the rows would sit flush on the rail with
 no gutter for their fills. So a grid / outline table's box cancels what its
-region paid (`REGION_BLEED`: a negative inline margin of rail − owed, to the
-region's edge, published as `--dt-bleed-*`) and its grid hands it back as
-owed (`REGION_OWED`). In the grid look (`data-table.css`, `dt-grid`) the grid
+region paid (`REGION_BLEED`: a negative inline margin of `--part-out-edge-*`, to the
+region's edge, published as `--dt-bleed-*`, with what the rows then owe computed
+beside it as `--dt-owed-*` = out-edge + owed) and its grid hands that back as
+owed (`REGION_OWED`: `--part-owed-*`, and `--part-out-edge-*: 0px`). Under a padder that is no region the out-edge
+distance is 0: the table stays inside the padder. In the grid look (`data-table.css`, `dt-grid`) the grid
 then pads itself by the bleed and every full-span row takes the same negative
 margin: a subgrid row's margin and padding add to its edge cells' margins, so
 the -bleed and the row's +rail cancel there and **no column moves or narrows**
 — rows, rules, fills and the frozen cells span the region, text on the
 rail. (Paying the rail on the row alone takes it out of the first and last
 tracks: Studio's fixed 2rem `#` column lost 16px and wrapped its label.) A
-grid table bleeding in a CLOSED region (`--rail-edge: closed` — a section card
+grid table bleeding in a CLOSED region (`--part-end: closed` — a section card
 body, ending at the card's edge) draws no rule under its last row: edge to edge
 right above the region's block padding it would read as an empty row. In an
 OPEN region (`rail-document`: a pane body that runs on past the table) the
 closing rule stays (a container style query on the registered
-`--dt-bleed-start` and on `--rail-edge`). An outline row is a pill on the rail
+`--dt-bleed-start` and on `--part-end`). An outline row is a pill on the rail
 (its own margin), so it takes only the owed rail. Under a `rail-owe-` owner or
 with no region the paid amount is 0 and nothing changes. The owed half sits on
 the grid, not the box: declared on the box it would be what the box's own
@@ -174,7 +177,7 @@ on the row, `rolePickClass(fallback, false)` on each cell). The table's
 box is the optional frame (`rounded-soft-frame p-soft-frame shadow-soft-frame
 bg-soft-frame-fill border-soft-frame-border`, all none by default, an
 inline-size container) and sits ON the rail as a margin; the grid inside sets
-`--rail-owed-*: 0px`, so rows, group bands and footers pay no rail again. Wider
+`--part-owed-*: 0px`, so rows, group bands and footers pay no rail again. Wider
 than its box it scrolls sideways like a grid table (no frozen columns: a soft
 row pads itself); a revealed cluster takes the trailing track as in grid. The
 windowed body's first estimate is 48px (`softRowH`'s default). The grid and
@@ -434,11 +437,11 @@ step renders, to check a caller.
     - `DATA_TABLE_VIRTUALIZE_THRESHOLD`
     - `DataTable`
 - Cross-plugin:
-  - Uses tokens: 49 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 48 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/data-view` ×23
     - `ui/tokens/color-palette` ×9
-    - `ui/tokens/density` ×7
     - `ui/tokens/type-scale` ×7
+    - `ui/tokens/density` ×6
     - `ui/tokens/shape` ×2
     - `ui/tokens/font-family --letter-spacing`
   - Imported by:

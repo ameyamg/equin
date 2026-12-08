@@ -28,6 +28,10 @@ import {
   railOwedStartVar,
   railStartVar,
 } from "@plugins/primitives/plugins/css/plugins/rail/web";
+import {
+  partOwedEndVar,
+  partOwedStartVar,
+} from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 
 // ── The browser side of the geometry harness ────────────────────────
 //
@@ -462,9 +466,11 @@ function applyMutation(scope: HTMLElement, mutate: FixtureMutation): void {
       // the same breath as the padding), so only a declaration BELOW it reaches
       // the children.
       //
-      // Only a `rail-follow` child reads the debt, so this moves exactly one
-      // member and leaves the rest untouched — which is what makes a red result
-      // here mean "the follower double-paid" and nothing else.
+      // Only a follower (`part-at-text`) reads the debt, so this moves exactly
+      // one member and leaves the rest untouched — which is what makes a red
+      // result here mean "the follower double-paid" and nothing else. The
+      // follower reads the debt in the surface parts' terms (`--part-owed-*`,
+      // which the region publishes beside the rail's), so both are overridden.
       const marker = scope.querySelector<HTMLElement>(`[${RAIL_MARKER_ATTR}]`);
       if (!marker) {
         throw new Error(
@@ -473,6 +479,8 @@ function applyMutation(scope: HTMLElement, mutate: FixtureMutation): void {
       }
       railOwedStartVar.set(marker, mutate.value);
       railOwedEndVar.set(marker, mutate.value);
+      partOwedStartVar.set(marker, mutate.value);
+      partOwedEndVar.set(marker, mutate.value);
       break;
     }
     case "shrinkSlots": {

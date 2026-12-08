@@ -78,7 +78,7 @@ export function HiddenRowsFooter({
   const named = values.slice(0, MAX_NAMED_VALUES);
   const more = values.length - named.length;
   return (
-    <div className="rail-follow" {...dataPart("dv.hidden-rows")}>
+    <div className="part-at-text" {...dataPart("dv.hidden-rows")}>
       <Row
         size="sm"
         icon={<Icon icon={hiddenIcon} className="text-faint-foreground" />}

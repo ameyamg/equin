@@ -21,6 +21,9 @@
 //   ./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/css-swap.ts \
 //     --states "$EQUIN_SCRATCH/states.json" --css-from http://equin.localhost:<port> \
 //     [--css-from-path /agents/tasks] [--match .part-at-edge] [--out report.json] [--shots <dir>] [--settle 400]
+//
+// A state is `surface-shots.ts`'s: `path`, `expand`, `open`, and `force` (one
+// live read put into its loading or failed state before the measure).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Page } from "playwright";
@@ -32,6 +35,7 @@ import {
   withBrowser,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import { waitForScreenReady } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
+import { forceLiveRead } from "@plugins/network/plugins/live/plugins/live-state/e2e";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 
 export const e2e = {
@@ -49,6 +53,15 @@ const stateSchema = z.object({
   path: z.string(),
   expand: z.array(z.string()).optional(),
   open: z.array(z.string()).optional(),
+  /** One live read of the loaded screen put into its loading or failed state
+   *  (`surface-shots.ts`'s `force`, without `armed`): a skeleton, an error. */
+  force: z
+    .object({
+      key: z.string(),
+      params: z.record(z.string(), z.string()).optional(),
+      to: z.enum(["loading", "error"]),
+    })
+    .optional(),
 });
 
 const statesFile = arg("states", "");
@@ -270,6 +283,14 @@ await withBrowser(async (h) => {
           await page.keyboard.press(step.slice("key:".length));
         else await page.locator(step).first().click();
         await page.waitForTimeout(600);
+      }
+      if (state.force !== undefined) {
+        await forceLiveRead(page, {
+          key: state.force.key,
+          params: state.force.params,
+          to: state.force.to,
+        });
+        await page.waitForTimeout(500);
       }
       await measure(page, "own");
       const file = state.name.replace(/[^\w.-]+/g, "_");

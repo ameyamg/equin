@@ -84,16 +84,16 @@ describe("SectionBody — fold line", () => {
 
 // The alignment contract: the band pays the rail ONCE, and the fold line is a row
 // INSIDE it that pays none of its own — so it lands where the band's entries
-// land. A fold line carrying `rail-follow` itself is what drew it one row pad
+// land. A fold line carrying `part-at-text` itself is what drew it one row pad
 // left of the list rows it closed.
 describe("SectionBody — geometry", () => {
   it("puts the fold line in the same rail-paying band as the entries", () => {
     renderBody({});
     const band = screen.getByText("rows").parentElement!;
     const line = screen.getByRole("button", { name: "… 3 more" });
-    expect(band.className).toContain("rail-follow");
+    expect(band.className).toContain("part-at-text");
     expect(band.contains(line)).toBe(true);
-    expect(line.className).not.toContain("rail-follow");
+    expect(line.className).not.toContain("part-at-text");
     expect(line.className).toContain("p-row");
   });
 
@@ -102,7 +102,7 @@ describe("SectionBody — geometry", () => {
     const band = screen.getByRole("button", {
       name: "… 3 more",
     }).parentElement!;
-    expect(band.className).toContain("rail-follow");
+    expect(band.className).toContain("part-at-text");
     expect(band.className).not.toContain("py-sm");
   });
 

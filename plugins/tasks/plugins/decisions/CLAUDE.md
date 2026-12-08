@@ -462,7 +462,6 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
-    - `ui/tokens/density --chrome-pad-x`
     - `ui/tokens/density --space-md`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --radius`

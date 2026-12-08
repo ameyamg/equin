@@ -414,7 +414,7 @@
   --part-owed-start: 0px;
   --part-owed-end: 0px;
   --part-end: closed;
-  /* In today's terms a PAID region: an unmigrated `rail-follow` band adds
+  /* In today's terms a PAID region: a follower band (`part-at-text`) adds
      nothing, a `rail-bleed` reaches the edge (css/rail). */
   --rail-edge: closed;
   --rail-start: var(--part-out-edge-start);
@@ -550,7 +550,7 @@
   scrollbar-gutter: auto;
 }
 /* Card and panel `fill`: the same state one surface down. What a
-   `rail-follow` band in it pays is the SURFACE's own text distance, and the
+   `part-at-text` band in it pays is the SURFACE's own text distance, and the
    body is as tall as its one child (a panel hugs a short list). */
 .part-panel[data-layout="fill"] > .part-scroll > .part-region,
 .part-region[data-surface="card"][data-layout="fill"] {
@@ -571,7 +571,7 @@
 /* Full: a block on `edge`. Inside it the surface has applied nothing, which
    is the state of a pane body today: no rail is published (`initial` makes
    every `var(--rail-*, …)` take its fallback) and `--pane-inset`, the floor a
-   `rail-follow` band pays, is the distance the Full stepped out by plus what
+   `part-at-text` band pays, is the distance the Full stepped out by plus what
    was already owed (a Full in a `fill` body). So an unmigrated DataView or a
    `Loading` skeleton placed on `edge` keeps the surface's gutter, and nothing
    inside a Full can step out again. */
@@ -602,6 +602,15 @@
   --part-out-fill-end: 0px;
   --part-out-edge-start: 0px;
   --part-out-edge-end: 0px;
+}
+
+/* A Full pinned beside a sideways-scrolling table (`css/scroll`: the off-path
+   children of the path) already stands on the edge: the pin's inset is the
+   region's out distance, which a Full resets for its children, not on
+   itself. */
+[data-scroll-x-path] > .part-full {
+  left: 0;
+  max-width: 100cqi;
 }
 
 /* State: text standing in for content, on `text`. */

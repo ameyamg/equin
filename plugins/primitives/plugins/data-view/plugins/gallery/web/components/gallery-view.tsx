@@ -401,7 +401,7 @@ export function GalleryView(props: DataViewRenderProps<unknown>): ReactNode {
   // Grouped: the shared pinned/stacking group-header chrome (identical to the
   // list's — the header is the same navigational aid whether the group holds rows
   // or cards). GroupedSections follows the ambient rail too, so each header
-  // sits on the same rail as the grid body (which also reads `rail-follow`).
+  // sits on the same rail as the grid body (which also reads `part-at-text`).
   return (
     <GroupedSections
       sections={sections}

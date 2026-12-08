@@ -798,7 +798,7 @@ function SidebarGroupContent({
 }
 
 /**
- * `rail-follow`: the menu applies the rail inset its sidebar region still owes
+ * `part-at-text`: the menu applies the rail inset its sidebar region still owes
  * (the app shell publishes `rail-owe-sidebar`), so every menu lands on the sidebar's
  * rail without the caller writing a padding class — and cannot forget one.
  */
@@ -808,7 +808,7 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
       data-slot="sidebar-menu"
       data-sidebar="menu"
       className={cn(
-        "flex w-full min-w-0 flex-col gap-none rail-follow",
+        "flex w-full min-w-0 flex-col gap-none part-at-text",
         className,
       )}
       {...props}

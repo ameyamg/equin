@@ -119,7 +119,7 @@ is the model behind them.
 | `rail-panel` · `rail-document` | the same, at a role's token instead of a ramp step: a popover's `--popover-pad`; a document body's reading inset (`--document-pad-x` / `-top` / `-bottom`) |
 | `rail-x-pane` | an inline region on the pane's own text edge (`--pane-inset`, the pane edge its header pads by; `--document-pad-x` outside any pane), no block padding: `PaneMessage`, a message standing in for a pane's content, starts where the header title does |
 | `rail-owe-<step>` | open a region and hand the bill on: publish, pay nothing. The inverted topology; the app-shell sidebar is its live user |
-| `rail-follow` | pay what is owed, publish nothing. Falls back owed → rail → pane inset → chrome pad |
+| `part-at-text` (legacy name in feature debt: `rail-follow`) | the follower: pay what is owed, publish nothing. **No longer a rail class**: it is the surface parts' `text` placement and reads the edge protocol (`--part-owed-*`), which every rail region and every floor publishes (the pane's inset, else the chrome pad). Since 2026-12-08 (plan task 3) no follower, table row or table bleed reads a rail variable |
 | `rail-bleed` | the escape: cancel and re-apply, as one class |
 | `rail-band` | the escape for a rule strip: cancel the rail, re-apply the TEXT rail (`Band`, an overlay panel's `header` / `footer`) |
 | `rail-rows` | declare a row host: the text rail is one row pad past the rail |
@@ -215,7 +215,7 @@ Three narrow rules, each naming its replacement
   per-site disable saying so.
 - `rail/no-adhoc-band` — one element with a top/bottom border and a `px-*` /
   `py-*`. A strip whose inline inset is the rail's (`rail-band`, `rail-bleed`,
-  `rail-follow`) is not ad hoc.
+  `part-at-text`, `rail-follow`) is not ad hoc.
 - `rail/no-pad-under-owner` — a `p-*` / `px-*` on the root of content placed in
   a region owner (a `Column inset` region, a padded overlay panel's children
   and strips), same file only.
@@ -244,8 +244,8 @@ are silent: the layout is plausible, no rule is broken anywhere you can point at
 and the only evidence is an inset applied twice or a box escaping its parent.
 `useRailGuard` (`web/`) reports all three off the live DOM.
 
-- **Nested followers each pay.** `rail-follow` cannot clear the debt for its
-  descendants: reading `--rail-owed-start` while declaring it on the same element
+- **Nested followers each pay.** A follower (`part-at-text`) cannot clear the debt for its
+  descendants: reading `--part-owed-start` while declaring it on the same element
   resolves against its own declaration, so an inner follower re-applies the full
   inset. Followers are siblings, never ancestors of one another. The commonest
   accidental route in is a sub-region `<Loading>` — its skeleton bands follow the
@@ -302,7 +302,6 @@ now zero: approximately right in a screenshot, wrong in the DOM. Enforced by
     - `RAIL_TEXT_START_VAR`
     - `railClass`
 - Cross-plugin:
-  - Uses tokens: `ui/tokens/density --chrome-pad-x`
   - Imported by:
     - `primitives/css/column`
     - `primitives/css/control-panel`
@@ -314,7 +313,7 @@ now zero: approximately right in a screenshot, wrong in the DOM. Enforced by
 - Exemptions:
   - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
   - Exempted by:
-    - `apps/deploy` (2 debt)
+    - `apps/deploy` (1 debt)
     - `apps/file-explorer` (1 debt)
     - `apps/mail` (1 debt)
     - `apps/pages` (2 debt)

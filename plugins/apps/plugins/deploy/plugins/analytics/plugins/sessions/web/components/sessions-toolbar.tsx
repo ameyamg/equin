@@ -33,7 +33,7 @@ import { seconds } from "../internal/load";
  */
 function SessionsToolbar(parts: ToolbarParts): ReactNode {
   return (
-    <Stack gap="none" className="rail-follow pt-smd">
+    <Stack gap="none" className="pt-smd">
       <Summary />
       <PillsToolbar {...parts} className="pb-smd" />
       <AxisRow />

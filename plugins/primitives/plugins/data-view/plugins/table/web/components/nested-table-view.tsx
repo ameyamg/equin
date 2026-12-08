@@ -1092,7 +1092,7 @@ export function NestedTableView(
             </DropBackground>
           </NestedRowContext>
           {addLabel != null && (
-            <div className="rail-follow">
+            <div className="part-at-text">
               <TreeRootAdd
                 label={addLabel}
                 onAdd={() => void model.createAtRoot(null)}

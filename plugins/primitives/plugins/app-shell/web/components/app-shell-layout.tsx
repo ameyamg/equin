@@ -413,10 +413,10 @@ export function AppShellLayout({
     // no hover at all.
     // `rail-owe-sidebar` sets the sidebar's rail to its own sidebar-metrics
     // `sidebarRail` (default `--space-sm`) instead of
-    // the `rail-follow` fallback (the pane-header `--chrome-pad-x`), so any
+    // the `part-at-text` fallback (the pane-header `--chrome-pad-x`), so any
     // DataView rendered in a sidebar sits on the sidebar's pill rail: band
     // chrome (toolbar, section headers) at the rail, row pills inset by it —
-    // and every `SidebarMenu` pays the same debt via its own `rail-follow`, so
+    // and every `SidebarMenu` pays the same debt via its own `part-at-text`, so
     // nav rows and DataView rows land on one rail with nobody writing `px-sm`. `--pad-row-x` ≡ `--space-sm` at
     // every density, so row content lands on the same rail as nav icon/label.
     //

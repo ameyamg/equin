@@ -559,7 +559,7 @@ put `overflow-*` on the body root:
   of pane. A leading icon control (the sidebar toggle, Back) hangs into that
   inset by its own (`[data-pane-lead]`, pulled by the `sm` icon button's
   inset), so its glyph — not its box — stands on the edge. Every pane root
-  publishes the same edge as `--pane-inset`, the floor every `rail-follow`
+  publishes the same edge as `--pane-inset`, the floor every `part-at-text`
   band in its body follows (a DataView's toolbar, list rows, a table's rows),
   so with nothing said a body's bands stand on the header's edge too. There
   is no per-pane or per-header inset to set; a theme moves every pane's edge
@@ -592,7 +592,7 @@ together (Prototypes, Sonata):
 
 - `contentInset`: `parts.css` gives every `.part-pane[data-layout="fill"]`
   `--pane-inset: var(--content-inset, <the pane edge>)`, and every
-  `rail-follow` band in the body floors at it
+  `part-at-text` band in the body floors at it
   ([`rail`](../css/plugins/rail/CLAUDE.md)). Unset ⇒ the pane edge.
 - `contentInsetContainer` (`normal` | `inline-size`): makes each such pane an
   inline-size container, so a `cqi` in `contentInset` is a fraction of the

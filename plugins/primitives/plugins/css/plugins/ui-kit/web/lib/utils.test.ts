@@ -213,10 +213,14 @@ it("SectionCard: rail-x-lg pb-lg composes — different axes", () => {
   expect<string>(result).toContain("pb-lg");
 });
 
-it("data-table: py-row rail-follow composes — different axes", () => {
-  const result = cn("py-row rail-follow");
+it("data-table: py-row part-at-text composes — different axes", () => {
+  const result = cn("py-row part-at-text");
   expect<string>(result).toContain("py-row");
-  expect<string>(result).toContain("rail-follow");
+  expect<string>(result).toContain("part-at-text");
+});
+
+it("part-at-text is an inline padder: a later px-* replaces it whole", () => {
+  expect<string>(cn("part-at-text py-sm", "px-md")).toBe("py-sm px-md");
 });
 
 it("a variant-prefixed icon-auto never conflicts with a bare size-*", () => {

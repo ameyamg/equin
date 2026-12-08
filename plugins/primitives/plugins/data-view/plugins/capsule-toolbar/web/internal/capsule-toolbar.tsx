@@ -37,7 +37,7 @@ function CapsuleToolbar({
   creators,
 }: ToolbarParts): ReactNode {
   return (
-    <Center axis="horizontal" className="py-sm rail-follow">
+    <Center axis="horizontal" className="py-sm">
       {/* One padding on every side, and no fixed height: the pill is its
           controls plus that padding, so each round control (the chip, the
           circles, create) sits concentric in the pill — the same gap above,

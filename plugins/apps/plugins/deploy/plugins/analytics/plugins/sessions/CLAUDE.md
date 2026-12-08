@@ -304,9 +304,9 @@ Mockup: `proto-1794566734-a58es0`.
     - `startedAtKeyText`
     - `visitsKeyText`
 - Cross-plugin:
-  - Uses tokens: 28 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 27 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/color-palette` ×13
-    - `ui/tokens/density` ×9
+    - `ui/tokens/density` ×8
     - `ui/tokens/shape` ×2
     - `ui/tokens/type-scale` ×2
     - `ui/tokens/font-family --font-mono`

@@ -154,7 +154,7 @@ export const densityGroup = defineTokenGroup("density", {
     values: PICK_FAMILIES,
   },
   // The inline inset the bands of a `fill` pane stand on (a DataView's
-  // toolbar and its content: `--pane-inset`, `rail-follow`'s floor), for
+  // toolbar and its content: `--pane-inset`, `part-at-text`'s floor), for
   // every `<PaneChrome layout="fill">` of the app; the pane header stays on
   // the pane edge, `documentPadX`. Default `initial` = UNSET: the floor is the
   // pane edge. A length relative to the pane, e.g.

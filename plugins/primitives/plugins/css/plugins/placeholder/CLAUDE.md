@@ -6,7 +6,7 @@ content: a padded region's rail, or the rows' text edge in a row host
 with nothing padding it sits flush — give that spot an owner (a region; a
 state standing in for a pane's content is a `PaneMessage`, on the pane header's
 edge), never an inset on the Placeholder. Its `py-sm` is its own vertical room:
-an owner around it adds no block padding of its own. Not `rail-follow`:
+an owner around it adds no block padding of its own. Not `part-at-text`:
 nested followers would pay twice. A centred empty state is `<Center>` around it
 (block rhythm only, e.g. `py-xl`); a failed read is `ResourceErrorInline`.
 

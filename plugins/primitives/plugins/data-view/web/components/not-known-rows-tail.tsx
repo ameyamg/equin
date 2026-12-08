@@ -27,7 +27,7 @@ export function NotKnownRowsTail({
   const labels = [...new Set(rows.map((r) => r.field.label))];
   const of = labels.length === 1 ? ` (${labels[0]})` : "";
   return (
-    <Stack gap="xs" className="rail-follow" data-testid="not-known-rows-tail">
+    <Stack gap="xs" className="part-at-text" data-testid="not-known-rows-tail">
       {checking.length > 0 ? (
         <Loading
           variant="spinner"

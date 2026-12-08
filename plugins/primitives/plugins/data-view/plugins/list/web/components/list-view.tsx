@@ -1569,7 +1569,7 @@ function ListCaptions({
     })
   );
   return (
-    <div className="rail-follow" data-list-captions="">
+    <div className="part-at-text" data-list-captions="">
       <Row
         size={config.rowSize}
         icon={

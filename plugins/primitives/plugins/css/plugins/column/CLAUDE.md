@@ -63,7 +63,7 @@ Only present slots render — an absent slot produces no region and no phantom g
   Content dropped in declares no inset of its own (`rail/no-pad-under-owner`).
   Exclusive with `scrollBody={false}` (tsc): the managed `Scroll` is what owns
   the body's region. Each region owns rather than follows on purpose — a
-  follower region (the app-shell sidebar's `rail-owe` + `rail-follow` split)
+  follower region (the app-shell sidebar's `rail-owe` + `part-at-text` split)
   makes every follower inside it, a DataView's bands, pay twice.
 - **`rules`** — the hairline under the header and over the footer, drawn by
   the column across its full width (never a `border-b px-* py-*` in the slot).
@@ -79,7 +79,7 @@ two lists, a summary over a log. It bleeds its hairline to the region's edge
 and puts its content on the region's **text rail** (`rail-band`): the rail in a
 plain region, one row pad further in for a row host (`rail-rows` — a menu, an
 `OverlayPanel rows`, `Column inset`). Outside any region it pads by the pane
-floor `rail-follow` uses. Block padding is fixed (`py-sm`).
+floor `part-at-text` uses. Block padding is fixed (`py-sm`).
 
 Not a surface's first or last strip — that is the surface's own `header` /
 `footer` (`OverlayPanel` / `PopoverContent` / `DropdownMenuContent`, or a

@@ -359,7 +359,7 @@ of representative and the count badge.
   paging stalls silently.
 - **Why there is no exported `FoldLine`.** A view cannot forget the line or put
   it on a different edge than its entries. `SectionBody` is the one band that
-  pays the rail, so the line's content must not `rail-follow` again.
+  pays the rail, so the line's content must not `part-at-text` again.
 - **Why the fold editor uses `useFilterPanelStack()`.** A pushed page replaces
   the root's subtree. Without re-entering the scope, a nested group opened from
   the fold editor edits the view's filter instead of `fold.keep`.

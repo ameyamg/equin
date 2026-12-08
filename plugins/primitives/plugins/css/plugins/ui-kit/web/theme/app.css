@@ -1896,31 +1896,14 @@
   padding-inline: var(--rail-start, 0px) var(--rail-end, 0px);
 }
 
-/* FOLLOW — pay whatever the region says is still OWED, without opening a region
- * of your own. For the inverted topology, where the container deliberately does
- * not pad and each band insets itself instead (data-view's toolbar / bodies /
- * group headers).
- * The chain is owed → rail → chrome pad, and each arm is a different question
- * answered honestly:
- *   - owed is set        ⇒ the region said what is left to pay. Pay exactly it.
- *                          A paying owner sets it to 0, so a band inside a
- *                          `rail-lg` container adds NOTHING and the pane is
- *                          inset once, not twice.
- *   - only the rail set  ⇒ a hand-published region (a style object). Treat the
- *                          rail as owed — see `rail-owe-<step>`.
- *   - neither            ⇒ no region at all. Fall back to the pane's edge
- *                          (`--pane-inset`, published by every `PaneChrome`
- *                          root: the pane edge `documentPadX`, the header's own
- *                          inset — or a `fill` pane's
- *                          `contentInset` when its theme sets one), so a band
- *                          lines up with its pane's header; outside any pane,
- *                          the chrome pad.
- * It is in the `px` group, not a rail group: it consumes a rail, never owns one
- * — and note it deliberately does NOT clear the debt for its own descendants.
- * It cannot: reading `--rail-owed-start` while also declaring it on the same
- * element would resolve against its own declaration, not the region's. So two
- * NESTED followers each pay, exactly as two nested gutter classes did before. */
-@utility rail-follow { padding-inline: var(--rail-owed-start, var(--rail-start, var(--pane-inset, var(--chrome-pad-x)))) var(--rail-owed-end, var(--rail-end, var(--pane-inset, var(--chrome-pad-x)))); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } /* twmerge: extend px */
+/* FOLLOW — the legacy name of the surface parts' `text` placement
+ * (`part-at-text`, under "PART RESET" below): the same declarations, kept for
+ * the feature files that still write it (the debt list of
+ * `rail/no-rail-in-feature`) and deleted with the last of them. It reads the
+ * edge protocol (`--part-owed-*`), not the rail: since the plan's task 3
+ * (research/2026-12-07-global-one-spacing-system-rail-deletion.md) no follower
+ * reads a rail variable. Primitives write `part-at-text`. */
+@utility rail-follow { padding-inline: var(--part-owed-start) var(--part-owed-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } /* twmerge: extend px */
 
 /* THE TEXT RAIL — where a region's TEXT starts, as opposed to where its
  * boxes start. In most regions the two are one edge: every rail class above
@@ -3127,6 +3110,24 @@
  * order in the stylesheet — with both at one class of specificity the reset
  * won, and a table inside stopped bleeding (the plan's risk 2). */
 @utility part-reset { :where(&) { --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } } /* twmerge: standalone -- two custom properties, no box property; composes with everything. */
+/* `part-at-text` is the `text` PLACEMENT of the edge protocol: a box that pays
+ * what is still OWED here (`--part-owed-*`) without opening a region of its
+ * own. For the inverted topology, where the container deliberately does not
+ * pad and each band insets itself (data-view's toolbar, bodies and group
+ * headers, a table's rows, a `Loading` skeleton, the sidebar's menus). In a
+ * region that paid it pays nothing; in one that owes (a `fill` body, a `Full`,
+ * the sidebar, a bare pane, outside every surface) it pays that region's text
+ * distance. The variables are registered (initial 0px) and every region and every
+ * floor publishes, so the read carries no fallback.
+ * It is a padder that is no region: it resets the step-out distances like any
+ * padding utility, and it is in the `px` group (a later `px-*` replaces it
+ * whole). It does NOT yet clear the debt for its own children (an element
+ * cannot read a variable and redeclare it at once): a follower inside a
+ * follower pays twice. The child rule that closes that is the plan's next
+ * step and moves the sites that nest today.
+ * Private to primitives and declared local parts: feature code states a
+ * surface, and hands bare content to the slots a primitive pays for. */
+@utility part-at-text { padding-inline: var(--part-owed-start) var(--part-owed-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } /* twmerge: extend px */
 /* `part-owed-floor` publishes what a box placed here still OWES, in the surface
  * parts' terms, where no part region and no rail class says it: the rail's own
  * formula for a follower (`rail-follow`: owed → rail → the pane's edge → the

@@ -804,7 +804,7 @@ It owns:
 - per-section `CollapsibleProvider`;
 - the header.
 
-Headers sit on the rail via `rail-follow` — no per-view header inset.
+Headers sit on the rail via `part-at-text` — no per-view header inset.
 
 **A section that leaves folds out (`query`).** A section whose rows all
 leave under the same rows query (Mail's day Done all) is held, inert, while
@@ -1487,8 +1487,9 @@ interface ToolbarParts {
 - **The host keeps**: the `<Sticky>` band (`mask`, `layer="nav"`), the fade, the
   measurement and `--dv-header-offset`, `hoverRevealGroup`, control
   applicability/order, and the **compact fold** (`density="compact"` or band under
-  `COMPACT_BREAKPOINT` renders it whatever the arrangement). The arrangement owns its
-  row box and `rail-follow`.
+  `COMPACT_BREAKPOINT` renders it whatever the arrangement). The band also pays the
+  surface's inset around the slot (`part-at-text`); the arrangement owns its
+  row box and hands bare content.
 - **The band's intrinsic width is form-independent**: its content box is one
   `minmax(0, 1fr)` track (min-content 0) holding a zero-height sizer
   `COMPACT_BREAKPOINT` wide (max-content ≥ the breakpoint). In a host sized
@@ -2939,8 +2940,15 @@ UI: **"Properties"** in View settings (`MdTune`) "Current view" — a `view`-sco
 ## The rail (the inverted topology)
 
 Every horizontal band the DataView owns (toolbar, bodies, group headers, table rows,
-skeletons) applies `rail-follow`. **The DataView container itself never pads — its
+skeletons) applies `part-at-text`: the surface parts' `text` placement, which pays
+what the surface still owes (`--part-owed-*`). No band reads a rail variable. **The DataView container itself never pads — its
 bands do** (making `PaneChrome` a region owner would inset full-bleed panes).
+
+- **The DataView pays for the slots it hands out.** The toolbar band pays the
+  inset around whatever arrangement is drawn in it (`ToolbarArrangement.component`,
+  the default bar or a surface's own: bare content, no inset; an `overlay`
+  arrangement insets its own cards), and the `notice` is drawn in a paying band.
+  Feature code passes bare content to both.
 
 - **Feature code hosts a DataView in a surface and writes no rail class**
   ([`surface-parts`](../css/plugins/surface-parts/CLAUDE.md)): a pane that is one

@@ -454,3 +454,64 @@ Run it (an example: the full run was 20 app roots in two processes, and a states
 ./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/rail-readers.ts \
   --crawl /agents,/settings,/debug --max-links 45 --out "$EQUIN_SCRATCH/readers.json"
 ```
+
+## 2026-12-08: task 3 built (task-1796751638-i8v0w0)
+
+### Answer in short
+
+Lists, tables and skeletons no longer read the rail. No pixel moved on a real screen. Rail tokens in source: 193 before, 138 after. The step that closes trap 1 (a follower clears the debt for its children) is **not** in this push: it moves Mail's toolbar, so it waits for the user's go.
+
+### What reads what now
+
+| Reader | Before | Now |
+|---|---|---|
+| The `text` placement, `part-at-text` (new `@utility`, `px` merge group): DataView's bands, DataTable's rows, `Loading`'s rows and cards skeletons, the sidebar's menus | `rail-follow`: the four-arm chain `--rail-owed-*` → `--rail-start` → `--pane-inset` → `--chrome-pad-x` | `--part-owed-*` alone |
+| DataTable's box (step out) | `--rail-start` − owed | `--part-out-edge-*` |
+| DataTable's rows after the step out | `--rail-owed-*: var(--rail-start)` on the grid | the box computes `--dt-owed-*` = out-edge + owed, the grid declares `--part-owed-*: var(--dt-owed-*)` and out-edge 0 (an element cannot read and redeclare the same variable) |
+| An outline pill's margin, a soft box's margin | the rail's chain | `--part-owed-*` |
+| The closing rule under a grid table's last row | `--rail-edge` | `--part-end` |
+| A box pinned beside a sideways-scrolling table (`scroll.css`) | `--rail-start` − owed | `--part-out-edge-*` |
+| DataView's toolbar slot | each toolbar component wrote `rail-follow` | the band pays (`part-at-text` around the slot); a toolbar hands bare content. Deploy's sessions toolbar lost its rail class and its debt entry |
+
+`rail-follow` still exists, as an alias with the same declarations, for the feature files that write it (debt). The lint refuses `part-at-*` in feature code.
+
+### Proof
+
+| What | Result |
+|---|---|
+| Stylesheet half (`css-swap.ts --css-from` main), 129 states, 475,570 elements | 0 moved. Two exceptions, neither a real screen: a chart in transition on Debug's profiling (0.02px), and the parity exhibit's follower in a part's bar (below) |
+| `rail-readers.ts`, 459 states (popups included) | 17,799 followers, 372 edge fades, 216 scroll pins, 317 table bleeds, 1,189 table rows: 0 differ |
+| DOM half (the toolbar band), `surface-shots.ts` before and after on one worktree, 145 states | 117 screens: 0 moved. 28 screens (Debug, Deploy, Plugins) differ by live data; a second capture of the same build differs the same way |
+| After the rebase onto main's protocol change (03df160007: the six distances registered `*`, resolved by each reader): `rail-readers.ts`, 479 states | 15,247 followers, 191 scroll pins, 290 table bleeds: 0 differ on a real screen (3 probes differ in the parity exhibit: the follower in a bar, below) |
+| `edge-parity.ts`, 129 states | no unexpected origin |
+| `keyboard-scroll.ts`, 82 paths | 51 ok, 27 with nothing to scroll, 4 fail (`/agents`, a conversation, Debug's recovery and events test); the same 4 fail the same way on main |
+| By eye, an independent agent: the 126 swap pairs by pixel compare, 40 before / after pairs looked at | no layout change |
+| `rail:tokens-only-shrink` | 193 → 138 |
+
+### What changed on purpose
+
+- A follower inside a part's bar pays nothing: the bar paid. The rail's chain gave the pane's floor there (16px, twice). No real screen has one (task 2); the parity exhibit asserts it.
+
+### Not done, and why
+
+- **The child rule** (`part-at-text > * { --part-owed-*: 0px }`). It moves three things, so it is a second push after the user's go: Mail's thread-list toolbar (12px, a follower in a follower), the truncated notice of the commit diff (16px), and DataTable's frozen lead cell, which reads owed inside a follower row and must first read a variable the row publishes.
+- **A nested section's guides** (`nested-section-indent.tsx`) still read the rail. Their chain has no pane-inset arm, so in a pane the guides start at the chrome pad (12px) while the rows' text starts at the pane's inset (16px, or the theme's `contentInset`). On the protocol they would move right by that difference (found by the diff review, not opened by any capture). A fix, but a move: with the second push.
+- The chrome-pad floor stays (4 screens stand on it, Mail's whole list).
+- DataView's floating-bar padder is untouched: a floating toolbar gets no band padding.
+
+### Not covered
+
+- 16 states the swap could not open: the global action bar's popups and a column header menu (click timeouts), five forced loading states. `rail-readers.ts` did open the action bar's popups.
+- On the 28 screens whose data changes between captures, the DOM half is shown by the stylesheet half and the reader crawl only.
+- A grid table inside a padder (`px-*`) inside a paid region: the rail said step out by the region's rail (its second trap), the protocol says 0, so rules and fills would stop at the padder. The crawl found no such table (317 bleeds, 0 differ); one on a screen it did not open would change.
+- `surface-parts-compat.ts` (the DataView and `Loading` exhibit in a region) could not run: its table rows never appear, on main's build as well as this one.
+- One window size, one colour scheme, Chromium.
+
+### What tasks 4 and 5 must know
+
+- Bleeds, bands and the control panel still read the rail. DataTable's grid still publishes `--rail-owed-*` for them (it goes with task 10).
+- `rail-follow` and `part-at-text` are the same declarations. A feature file that leaves `rail-follow` needs a surface, not the new class.
+- A scroll pin reads out-edge on the pinned child itself, not on its parent. A `Part.Full` resets out-edge for its children only, so `parts.css` pins a `Full` at 0 itself.
+- The parity exhibit's rail meter is now the rail's chain written inline (no class reads it any more).
+- `css-swap.ts` takes `force` (a read put in its loading or failed state before the measure).
+- `rail-readers.ts` finds a follower by either class name.

@@ -2063,7 +2063,7 @@ function DataViewBodyInner<TRow>(
                 No spacing of its own: a notice with nothing to say renders
                 nothing and must leave no gap, so the notice owns its margin. */}
             {notice != null ? (
-              <div className="rail-follow">{notice}</div>
+              <div className="part-at-text">{notice}</div>
             ) : null}
             <ControlSizeProvider key={activeViewId} size="xs">
               {/* The box the rows on screen are measured in, and the region
@@ -2177,12 +2177,12 @@ function DataViewBodyInner<TRow>(
                         ) : null}
                         {typeof footnote === "function" ? (
                           tailState === null ? null : (
-                            <div className="rail-follow">
+                            <div className="part-at-text">
                               {footnote(tailState)}
                             </div>
                           )
                         ) : footnote != null ? (
-                          <div className="rail-follow">{footnote}</div>
+                          <div className="part-at-text">{footnote}</div>
                         ) : null}
                       </RowReadsHost>
                     </>
@@ -2407,7 +2407,7 @@ function PageNotices(props: {
       : String(value);
   };
   return (
-    <Stack gap="xs" className="rail-follow py-xs">
+    <Stack gap="xs" className="part-at-text py-xs">
       {notices.map((n) => (
         <Placeholder
           key={n.key}

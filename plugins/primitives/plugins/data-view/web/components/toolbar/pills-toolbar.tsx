@@ -29,9 +29,11 @@ export interface PillsLayoutProps {
    * reachable. Default `false` (an in-flow band).
    */
   overlay?: boolean;
-  /** The row's own inset — the arrangement's. Default `"py-toolbar
-   *  rail-follow"` (the in-flow band: on the rail, the data-view token
-   *  group's `toolbarPadY` above and below — `sm` by default). */
+  /** The row's own inset — the arrangement's. Default `"py-toolbar"` (the
+   *  in-flow band: the data-view token group's `toolbarPadY` above and below
+   *  — `sm` by default). The inline inset is not the row's: the host's band
+   *  pays the surface's (`DataViewToolbar`); an overlay arrangement, whose
+   *  band pays nothing, states its own here. */
   className?: string;
   /** Inline style for the row (an inset computed from the aside's reach). */
   style?: CSSProperties;
@@ -261,7 +263,7 @@ export function PillsRow(
 ): ReactNode {
   const {
     overlay = false,
-    className = "py-toolbar rail-follow",
+    className = "py-toolbar",
     style,
     lead,
     views,

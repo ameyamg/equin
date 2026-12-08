@@ -138,7 +138,7 @@ export interface GroupedSectionsProps {
  * showing through; `raised` sits above the (relative, in manual-order) rows while
  * the toolbar's `nav` keeps the headers sliding under it at the hand-off.
  *
- * The header's horizontal inset is the ambient **rail** (`rail-follow`),
+ * The header's horizontal inset is the ambient **rail** (`part-at-text`),
  * the same rail every view body reads, paid by the sticky BAND while the header
  * row keeps its own `p-row` inside it — so the label lands on the rows' TEXT
  * column (rail + row pad), a caption over the rows, and there is no per-view
@@ -416,7 +416,7 @@ function SectionFrame({
         // outside the rail like the body's.
         // A dragged block is lifted: the header's band is opaque already
         // (`mask`); both halves cast the shadow.
-        className={cn(depth === 0 && "rail-follow", blockDragging && LIFTED)}
+        className={cn(depth === 0 && "part-at-text", blockDragging && LIFTED)}
         // The room between two groups (`groupGap`, default 0) opens above
         // every header but the first. A margin on the header, not a gap on
         // the Stack: header and body are both its children, and a gap would
@@ -424,7 +424,7 @@ function SectionFrame({
         style={{ ...(first ? undefined : GROUP_GAP_STYLE), ...blockStyle }}
       >
         <NestedSectionIndent depth={depth}>
-          {depth > 0 ? <div className="rail-follow">{target}</div> : target}
+          {depth > 0 ? <div className="part-at-text">{target}</div> : target}
         </NestedSectionIndent>
       </StickyStackItem>
       {sort ? (

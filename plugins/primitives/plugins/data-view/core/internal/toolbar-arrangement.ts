@@ -96,6 +96,11 @@ export interface ToolbarParts {
  * host still owns the sticky band, its measurement, the hover-reveal group and
  * the compact fold — an arrangement only decides the wide layout, so no
  * arrangement can break a narrow pane.
+ *
+ * The host's band also pays the surface's inline inset for the arrangement
+ * (the `text` placement): `component` hands over bare content and states no
+ * inset of its own — no padding, no rail class. Only an {@link overlay}
+ * arrangement, whose band floats and pays nothing, insets its own cards.
  */
 export interface ToolbarArrangement {
   /** Stable name, for debugging and tests. */

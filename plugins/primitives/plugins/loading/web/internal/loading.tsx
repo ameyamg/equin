@@ -151,7 +151,7 @@ export function Loading({
           aria-busy="true"
           aria-label="Loading"
           gap="sm"
-          className={cn("loading-delayed rail-follow py-sm", className)}
+          className={cn("loading-delayed part-at-text py-sm", className)}
         >
           <RailLoadingMark />
           {label !== undefined && (
@@ -170,7 +170,7 @@ export function Loading({
           role="status"
           aria-busy="true"
           aria-label="Loading"
-          className={cn("loading-delayed rail-follow py-sm", className)}
+          className={cn("loading-delayed part-at-text py-sm", className)}
         >
           <RailLoadingMark />
           <Grid minCellWidth="200px" gap="lg" className="rail:hidden">

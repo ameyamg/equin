@@ -35,7 +35,12 @@ const createRule = lintRuleCreator(import.meta.url);
  */
 const RULE_EDGE = /^border-[tby]$/;
 const STRIP_PAD = /^p[xy]-/;
-const RAIL_INSET = new Set(["rail-band", "rail-bleed", "rail-follow"]);
+const RAIL_INSET = new Set([
+  "rail-band",
+  "rail-bleed",
+  "rail-follow",
+  "part-at-text",
+]);
 
 export default function buildRule({
   collectTokens,
