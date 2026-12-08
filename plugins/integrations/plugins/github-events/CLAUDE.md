@@ -71,10 +71,17 @@ to the `github-events` log channel beside it.
   each reconnect it makes itself), `pingForwarderHook` asks GitHub for another
   (`POST repos/<r>/hooks/<id>/pings`). And any delivery the current forwarder
   signed also marks it `connected` (owing the catch-up a ping would have).
+  **The ping is owed until GitHub accepts one** (`forwarderPings`, the same
+  owed-work ledger as the catch-up): until then the forwarder stays
+  `connecting` (not confirmed yet). A `gh` call a machine sleep cut — begun
+  in a dark wake, its 30 s bound spent at the next wake (2026-12-08, twice on
+  equinai/pgbouncer-embedded) — is asked again at once and logged, not
+  reported; a wake asks again for any still owed; a connect (ping or
+  delivery) or the forwarder's death settles it.
 - `ping` (on connect): the forwarder is `connected`, and one **catch-up** runs:
   each watched workflow's 10 newest runs and, for a releases watch, the 5
   newest releases (`gh api`), through the same upserts. Never on a timer.
-  **A catch-up is owed until one succeeds** (`machine/internal/catch-up-owed.ts`):
+  **A catch-up is owed until one succeeds** (`machine/internal/owed-work.ts`):
   a failed one is run again at the repo's next ping and at the next machine
   wake (machine-sleep's `onSleepReadingChanged`). An attempt the machine
   slept through (its sleep clock moved between its start and its failure)

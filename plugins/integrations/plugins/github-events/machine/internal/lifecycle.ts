@@ -3,6 +3,7 @@ import { isMain } from "@plugins/infra/plugins/runtime-identity/core";
 import { getWorktreeRoot } from "@plugins/infra/plugins/spawn/core";
 import { watchedRepos } from "../../server";
 import {
+  forwarderPings,
   markForwardersOff,
   markNotSetUp,
   startForwarders,
@@ -13,22 +14,18 @@ import { reportServerError } from "@plugins/framework/plugins/server-core/core";
 import { onSleepReadingChanged } from "@plugins/infra/plugins/host/plugins/machine-sleep/server";
 import { crashFieldsOf } from "@plugins/packages/plugins/error-subject/core";
 import { clockStampNow } from "@plugins/packages/plugins/sleep-clock/core";
-import { defineLogSink } from "@plugins/primitives/plugins/log-channels/server";
 import { catchUp } from "./catch-up";
-import { createCatchUpLedger } from "./catch-up-owed";
-
-export const githubEventsLog = defineLogSink({
-  id: "github-events",
-  description:
-    "GitHub event forwarding on main: a catch-up a machine sleep cut off, and that it was run again; a refused delivery with the running forwarders' repos and hook ids.",
-});
+import { githubEventsLog } from "./log";
+import { createOwedWork } from "./owed-work";
 
 /**
- * The catch-ups owed by the running forwarders (`./catch-up-owed`): a ping
+ * The catch-ups owed by the running forwarders (`./owed-work`): a ping
  * owes one, a wake retries what is still owed.
  */
-export const catchUps = createCatchUpLedger({
-  catchUp: (repo) => catchUp(runningGh(), repo),
+export const catchUps = createOwedWork({
+  name: "github-events.catch-up",
+  what: (repo) => `catching up ${repo}`,
+  run: (repo) => catchUp(runningGh(), repo),
   // Only the sleep half: the ledger compares two sleep readings, no wall instant.
   sleepStamp: () => clockStampNow().sleep,
   report: (repo, err) =>
@@ -67,7 +64,10 @@ export async function startGitHubEvents(): Promise<void> {
   const tools = await resolveGhTools();
   if (tools.kind === "not-set-up") return markNotSetUp(tools.reason, tools.fix);
   ghBin = tools.tools.gh;
-  stopWakeRetry = onSleepReadingChanged(() => catchUps.retryOwed());
+  stopWakeRetry = onSleepReadingChanged(() => {
+    forwarderPings.retryOwed();
+    catchUps.retryOwed();
+  });
   startForwarders(tools.tools, watchedRepos());
 }
 

@@ -17,12 +17,15 @@ import {
 import { FORWARDED_EVENTS } from "./events";
 import { reportServerError } from "@plugins/framework/plugins/server-core/core";
 import { crashFieldsOf } from "@plugins/packages/plugins/error-subject/core";
+import { clockStampNow } from "@plugins/packages/plugins/sleep-clock/core";
 import {
   FORWARDER_READY_LINE,
   forwardArgv,
   pingForwarderHook,
   type GhTools,
 } from "./gh";
+import { githubEventsLog } from "./log";
+import { createOwedWork } from "./owed-work";
 import { hookIdOf, type ForwarderHook } from "./refusal";
 import { signatureMatches } from "./signature";
 
@@ -113,8 +116,45 @@ function setState(
   changed();
 }
 
-/** GitHub pinged `repo`'s forwarder: it is connected. */
+/**
+ * The pings the running forwarders owe (`./owed-work`): a forwarder whose
+ * socket is open owes a ping until GitHub accepts one, or until it is
+ * connected some other way. While owed it stays `connecting` — not confirmed
+ * yet. A `gh` call a machine sleep cut (begun in a dark wake, its 30 s bound
+ * spent at the next wake: report-1796708391-8i70kn, report-1796721464-crfnj4)
+ * is asked again at once and logged; a wake asks again for any still owed;
+ * a failure an awake machine met is reported.
+ */
+export const forwarderPings = createOwedWork({
+  name: "github-events.ping",
+  what: (repo) => `asking GitHub to ping ${repo}'s forwarder hook`,
+  run: pingCurrentStart,
+  // Only the sleep half: the ledger compares two sleep readings, no wall instant.
+  sleepStamp: () => clockStampNow().sleep,
+  report: (repo, err) =>
+    reportServerError({
+      message: `[github-events] asking GitHub to ping ${repo}'s forwarder hook failed (it stays connecting until a delivery arrives, asked again at its next reconnect or the next wake): ${err instanceof Error ? err.message : String(err)}`,
+      ...crashFieldsOf(err, `github-events:ping:${repo}`),
+    }),
+  log: (line) => githubEventsLog.publish(line),
+});
+
+/** The gh binary the forwarders run with; `null` while none runs. */
+let pingGh: string | null = null;
+
+/** Ask GitHub to ping `repo`'s current start's hook, and learn its id. */
+async function pingCurrentStart(repo: string): Promise<void> {
+  const f = forwarders.get(repo);
+  if (f === undefined || pingGh === null) return;
+  const secret = f.secret;
+  const hookId = await pingForwarderHook(pingGh, repo);
+  // Still this start's: a respawn mints a new secret first.
+  if (f.secret === secret) f.hookId = hookId;
+}
+
+/** GitHub pinged `repo`'s forwarder: it is connected, and owes no ping. */
 export function markConnected(repo: string): void {
+  forwarderPings.settle(repo);
   setState(repo, "connected", null);
 }
 
@@ -141,10 +181,13 @@ function onTransition(repo: string, t: DaemonTransition): void {
       // Running is not connected: GitHub's ping says that.
       return;
     case "respawning":
+      // Its hook went with it: the next start owes a ping of its own.
+      forwarderPings.settle(repo);
       setState(repo, "reconnecting", f.lastLine ?? t.lastError);
       return;
     case "gave-up":
     case "exited":
+      forwarderPings.settle(repo);
       setState(repo, "failed", f.lastLine ?? t.lastError);
       return;
     case "stopped":
@@ -167,6 +210,7 @@ export function startForwarders(
   repos: readonly string[],
 ): void {
   setup = { kind: "on" };
+  pingGh = tools.gh;
   const url = deliveryUrl();
   for (const repo of repos) {
     if (forwarders.has(repo)) continue;
@@ -203,19 +247,7 @@ export function startForwarders(
         if (text !== "") forwarder.lastLine = text;
         // Its socket is open: ask for the ping the hook's creation may have
         // sent before anyone listened (`pingForwarderHook`).
-        if (text !== FORWARDER_READY_LINE) return;
-        const secret = forwarder.secret;
-        void pingForwarderHook(tools.gh, repo).then(
-          (hookId) => {
-            // Still this start's: a respawn mints a new secret first.
-            if (forwarder.secret === secret) forwarder.hookId = hookId;
-          },
-          (err: unknown) =>
-            reportServerError({
-              message: `[github-events] asking GitHub to ping ${repo}'s forwarder hook failed (it stays connecting until a delivery arrives): ${err instanceof Error ? err.message : String(err)}`,
-              ...crashFieldsOf(err, `github-events:ping:${repo}`),
-            }),
-        );
+        if (text === FORWARDER_READY_LINE) forwarderPings.owe(repo);
       },
       onState: (t) => onTransition(repo, t),
     });
@@ -229,6 +261,8 @@ export async function stopForwarders(): Promise<void> {
   const running = [...instances.values()];
   instances.clear();
   forwarders.clear();
+  forwarderPings.forgetAll();
+  pingGh = null;
   await Promise.all(running.map((i) => i.stop()));
   setup = { kind: "off" };
   changed();

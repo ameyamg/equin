@@ -16,7 +16,8 @@ import {
 } from "./forwarders";
 import { addFailedJob, deleteRelease, upsertRelease } from "./ingest";
 import { followJobRun, ingestRun } from "./job-run";
-import { catchUps, githubEventsLog, runningGh } from "./lifecycle";
+import { catchUps, runningGh } from "./lifecycle";
+import { githubEventsLog } from "./log";
 import { unsignedDelivery } from "./refusal";
 
 function isDeliveryEvent(name: string | null): name is DeliveryEvent {
@@ -64,7 +65,7 @@ async function ingest(
       assertSameRepo(signer, d.repository.full_name);
       markConnected(signer);
       // Off the delivery's path: the forwarder waits on this answer. Owed
-      // until one succeeds (`./catch-up-owed`).
+      // until one succeeds (`./owed-work`).
       catchUps.owe(signer);
       return;
     }

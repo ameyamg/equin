@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SleepStamp } from "@plugins/packages/plugins/sleep-clock/plugins/stamp/core";
-import { createCatchUpLedger } from "./catch-up-owed";
+import { createOwedWork } from "./owed-work";
 
 const REPO = "equinai/equin";
 
@@ -11,8 +11,10 @@ function harness(opts: { clock?: "readable" | "unreadable" } = {}) {
   const calls: string[] = [];
   const reports: { repo: string; message: string }[] = [];
   const logs: string[] = [];
-  const ledger = createCatchUpLedger({
-    catchUp: (repo) => {
+  const ledger = createOwedWork({
+    name: "test.owed",
+    what: (repo) => `catching up ${repo}`,
+    run: (repo) => {
       calls.push(repo);
       const step = steps.shift();
       return step === undefined ? Promise.resolve() : step();
@@ -48,7 +50,7 @@ function harness(opts: { clock?: "readable" | "unreadable" } = {}) {
 const RESET =
   "read tcp 192.168.1.8:61039->20.250.119.72:443: read: connection reset by peer";
 
-describe("catch-up ledger", () => {
+describe("owed work", () => {
   test("a ping runs the catch-up; success pays it off", async () => {
     const h = harness();
     h.ledger.owe(REPO);
@@ -152,6 +154,36 @@ describe("catch-up ledger", () => {
     await h.ledger.idle(REPO);
     expect(h.reports).toEqual([]);
     expect(h.calls).toEqual([REPO]);
+    h.ledger.retryOwed();
+    await h.ledger.idle(REPO);
+    expect(h.calls).toEqual([REPO]);
+  });
+
+  test("a ping whose own 30 s bound expired across a sleep is asked again, not reported (report-1796708391-8i70kn)", async () => {
+    const h = harness();
+    h.failNext(
+      "Command failed (killed by SIGTERM from this call's own 30 s deadline, after 30.0 s awake and 0.04 s of CPU): gh api -X POST repos/equinai/pgbouncer-embedded/hooks/722156813/pings",
+      4_344_000,
+    );
+    h.succeedNext();
+    h.ledger.owe(REPO);
+    await h.ledger.idle(REPO);
+    expect(h.calls).toEqual([REPO, REPO]);
+    expect(h.reports).toEqual([]);
+    expect(h.logs[0]).toContain("cut by a 4344 s machine sleep");
+    expect(h.ledger.owed()).toEqual([]);
+  });
+
+  test("settled mid-attempt (connected another way, or its forwarder died): its failure is neither reported nor retried", async () => {
+    const h = harness();
+    let fail!: (err: Error) => void;
+    h.holdNext(new Promise<void>((_, reject) => (fail = reject)));
+    h.ledger.owe(REPO);
+    h.ledger.settle(REPO);
+    fail(new Error("expected one forwarder hook, found 0"));
+    await h.ledger.idle(REPO);
+    expect(h.reports).toEqual([]);
+    expect(h.ledger.owed()).toEqual([]);
     h.ledger.retryOwed();
     await h.ledger.idle(REPO);
     expect(h.calls).toEqual([REPO]);
