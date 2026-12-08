@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { headerOffsetVar, measureVar } from "../internal/script-vars";
 import { useElementSize } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
@@ -11,11 +12,7 @@ import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import { fillClasses } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { spaceLength } from "@plugins/primitives/plugins/css/plugins/space-ramp/core";
-import {
-  DATA_VIEW_HEADER_OFFSET_VAR,
-  DATA_VIEW_MEASURE_VAR,
-  type DataViewReserve,
-} from "../../core";
+import { DATA_VIEW_HEADER_OFFSET_VAR, type DataViewReserve } from "../../core";
 import { useIsPhone } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
   DataViewControlsProvider,
@@ -120,9 +117,7 @@ export function BandSurface(props: {
       </div>
     );
   const measureStyle: CSSProperties | undefined =
-    measure === undefined
-      ? undefined
-      : ({ [DATA_VIEW_MEASURE_VAR]: measure } as CSSProperties);
+    measure === undefined ? undefined : measureVar.style(measure);
   const [asideRef, asideWidth] = useElementSize((s) => s.width);
   const [asideEndRef, asideEndWidth] = useElementSize((s) => s.width);
   const hasAside = aside !== undefined;
@@ -186,9 +181,7 @@ export function BandSurface(props: {
               <Stack
                 gap="none"
                 className="h-full"
-                style={
-                  { [DATA_VIEW_HEADER_OFFSET_VAR]: "0px" } as CSSProperties
-                }
+                style={headerOffsetVar.style("0px")}
               >
                 <Scroll fill>{children}</Scroll>
               </Stack>

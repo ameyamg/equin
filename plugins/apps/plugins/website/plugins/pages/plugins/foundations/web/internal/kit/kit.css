@@ -30,8 +30,8 @@
 
 /* ---------- state gating (kit.js go): a piece with data-in shows only in its states ---------- */
 .k-root .k-off { display: none !important; }
-/* a piece that just appeared fades in; parts inside it marked k-in follow after their --d */
-.k-enter, .k-enter .k-in { animation: k-in var(--k-med) var(--k-ease) var(--d, 0s) backwards; }
+/* a piece that just appeared fades in; parts inside it marked k-in follow after their --k-delay */
+.k-enter, .k-enter .k-in { animation: k-in var(--k-med) var(--k-ease) var(--k-delay, 0s) backwards; }
 /* data-still: a piece that appears without fading in (it continues one that just left, like a growing arc) */
 .k-enter[data-still] { animation: none; }
 .k-root[data-running] [data-busy] { pointer-events: none; opacity: .5; }
@@ -45,7 +45,7 @@
 .k-sw.k-sel .k-box { fill: color-mix(in srgb, var(--k-accent) 14%, var(--k-soft)); stroke: var(--k-accent); stroke-width: var(--k-line-w); }
 .k-sw.k-sel .k-t, .k-sw.k-sel .k-tb, .k-sw.k-sel .k-tm { fill: var(--k-accent); }
 .k-sw.k-sel .k-ic { stroke: var(--k-accent); }
-.k-sw.k-sel .k-in { animation: k-in var(--k-med) var(--k-ease) var(--d, 0s) backwards; }
+.k-sw.k-sel .k-in { animation: k-in var(--k-med) var(--k-ease) var(--k-delay, 0s) backwards; }
 .k-sw-dim:not(.k-sel) { opacity: .55; }
 .k-sw-faint:not(.k-sel) { opacity: .3; }
 .k-sw-pulse.k-sel { animation: k-pulse 2s ease-in-out infinite; }
@@ -97,8 +97,8 @@
 .k-sw.k-sel .k-link, .k-link.k-sw.k-sel, .k-root .k-link.k-hl { stroke: var(--k-accent); stroke-width: var(--k-acc-w); }
 .k-cover { fill: none; stroke: var(--k-bg); stroke-width: 5; stroke-dasharray: 100 100; stroke-dashoffset: -100; }
 .k-link.k-enter { animation: none; }
-.k-enter .k-cover, .k-sw.k-sel .k-cover, .k-link.k-hl > .k-cover { animation: k-uncover var(--k-draw) ease-out var(--d, 0s) backwards; }
-.k-link.k-hl > .k-in { animation: k-in var(--k-med) var(--k-ease) var(--d, 0s) backwards; }
+.k-enter .k-cover, .k-sw.k-sel .k-cover, .k-link.k-hl > .k-cover { animation: k-uncover var(--k-draw) ease-out var(--k-delay, 0s) backwards; }
+.k-link.k-hl > .k-in { animation: k-in var(--k-med) var(--k-ease) var(--k-delay, 0s) backwards; }
 .k-spin { transform-box: fill-box; transform-origin: center; animation: k-spin 1s linear infinite; }
 .k-pulse { animation: k-pulse 2s ease-in-out infinite; }
 
@@ -157,10 +157,10 @@
 .k-inv { fill: none; stroke: var(--k-soft); stroke-width: var(--k-acc-w); stroke-linecap: round; stroke-linejoin: round; }
 .k-hit { fill: transparent; }
 
-/* ---------- entering motion for a piece that appears (both run inside .k-enter, after their --d) ---------- */
+/* ---------- entering motion for a piece that appears (both run inside .k-enter, after their --k-delay) ---------- */
 /* a bar filling left to right over --len (a progress bar) */
-.k-enter .k-grow { transform-box: fill-box; transform-origin: left center; animation: k-grow var(--len, 1s) ease-in-out var(--d, 0s) backwards; }
+.k-enter .k-grow { transform-box: fill-box; transform-origin: left center; animation: k-grow var(--len, 1s) ease-in-out var(--k-delay, 0s) backwards; }
 @keyframes k-grow { from { transform: scaleX(0); } }
 /* a mark falling into place from --fall above (a ball dropping onto a shelf) */
-.k-enter .k-fall { animation: k-fall var(--k-draw) cubic-bezier(.5, 0, 1, 1) var(--d, 0s) backwards; }
+.k-enter .k-fall { animation: k-fall var(--k-draw) cubic-bezier(.5, 0, 1, 1) var(--k-delay, 0s) backwards; }
 @keyframes k-fall { from { transform: translateY(calc(-1px * var(--fall, 40))); } }

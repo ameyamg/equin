@@ -78,6 +78,17 @@ import type {
   DataTableTree,
 } from "./types";
 import { useDataTable } from "./use-data-table";
+import {
+  partOutEdgeEndVar,
+  partOutEdgeStartVar,
+  partOwedEndVar,
+  partOwedStartVar,
+} from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+import {
+  railOwedEndVar,
+  railOwedStartVar,
+} from "@plugins/primitives/plugins/css/plugins/rail/web";
 import { frozenLeftVar, useColumnFit } from "./use-column-fit";
 import { usePinnedTracks } from "./use-pinned-tracks";
 import {
@@ -379,34 +390,44 @@ const PAID_END =
  * paid the margin is 0 and the owed value is the region's own (or invalid with
  * no region, so rows fall back as before): the table is unchanged there.
  */
-const REGION_BLEED = {
+const dtBleedStartVar = defineScriptVar({
+  name: "--dt-bleed-start",
+  reach: "subtree",
+  why: "written on the table's box, read below it by the .dt-grid's padding, each full-span row's margin and the last-rule style query (data-table.css)",
+});
+const dtBleedEndVar = defineScriptVar({
+  name: "--dt-bleed-end",
+  reach: "subtree",
+  why: "written on the table's box, read below it by the .dt-grid's padding and each full-span row's margin (data-table.css)",
+});
+const REGION_BLEED: CSSProperties = {
   marginInline: `calc(-1 * ${PAID_START}) calc(-1 * ${PAID_END})`,
   // What was cancelled, for the grid and its rows (data-table.css): the grid
   // pads by it and every row bleeds by it, so no column moves.
-  "--dt-bleed-start": PAID_START,
-  "--dt-bleed-end": PAID_END,
-} as CSSProperties;
+  ...dtBleedStartVar.style(PAID_START),
+  ...dtBleedEndVar.style(PAID_END),
+};
 /** The owed half, on the grid INSIDE the bled box: declared on the box itself
  *  it would be what the box's own margin reads (a var resolves against its
  *  element's declaration), cancelling nothing. */
-const REGION_OWED = {
-  "--rail-owed-start": "var(--rail-start)",
-  "--rail-owed-end": "var(--rail-end)",
+const REGION_OWED: CSSProperties = {
+  ...railOwedStartVar.style("var(--rail-start)"),
+  ...railOwedEndVar.style("var(--rail-end)"),
   // The same hand-back in the surface parts' terms (surface-parts "the edge
   // protocol"): the grid's content edge is the region's, and its rows owe what
   // a follower pays here — the rail's formula, read on the grid, where the two
   // declarations above are part of it.
-  "--part-out-edge-start": "0px",
-  "--part-out-edge-end": "0px",
-  "--part-owed-start": RAIL_START,
-  "--part-owed-end": RAIL_END,
-} as CSSProperties;
-const SOFT_GRID_RAIL = {
-  "--rail-owed-start": "0px",
-  "--rail-owed-end": "0px",
-  "--part-owed-start": "0px",
-  "--part-owed-end": "0px",
-} as CSSProperties;
+  ...partOutEdgeStartVar.style("0px"),
+  ...partOutEdgeEndVar.style("0px"),
+  ...partOwedStartVar.style(RAIL_START),
+  ...partOwedEndVar.style(RAIL_END),
+};
+const SOFT_GRID_RAIL: CSSProperties = {
+  ...railOwedStartVar.style("0px"),
+  ...railOwedEndVar.style("0px"),
+  ...partOwedStartVar.style("0px"),
+  ...partOwedEndVar.style("0px"),
+};
 /** The soft header's inline inset: its rows' own padding, so labels sit over
  *  their cells. */
 const SOFT_HEADER_INSET: CSSProperties = {

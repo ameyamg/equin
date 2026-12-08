@@ -1,4 +1,5 @@
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
+import { headerOffsetVar } from "../internal/script-vars";
 import { useElementSize } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import {
@@ -31,7 +32,6 @@ import {
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
-  DATA_VIEW_HEADER_OFFSET_VAR,
   type CreateOption,
   type QuickFilter,
   type SectionsToolbarForms,
@@ -189,11 +189,7 @@ export function ViewSection(props: {
           </SectionHeaderRow>
         </Sticky>
         <CollapsibleContent
-          style={
-            {
-              [DATA_VIEW_HEADER_OFFSET_VAR]: `${stickyOffsetPx(headerHeight)}px`,
-            } as CSSProperties
-          }
+          style={headerOffsetVar.style(`${stickyOffsetPx(headerHeight)}px`)}
         >
           {children}
         </CollapsibleContent>

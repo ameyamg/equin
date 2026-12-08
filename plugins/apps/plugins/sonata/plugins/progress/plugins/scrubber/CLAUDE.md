@@ -22,7 +22,7 @@
     - `SonataProgress.Describe` ← `apps.sonata.progress.keys`
     - `SonataProgress.Describe` ← `apps.sonata.progress.sections`
   - Contributes: `SonataPlayer.Transport` "progress-bar" → `ProgressBar`
-  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/coords` ×4
     - `primitives/slot-render` ×3
     - `apps/sonata/session` ×2
@@ -33,6 +33,7 @@
     - `primitives/css/layer.Layer`
     - `primitives/css/line.Line`
     - `primitives/css/rigid.rigidClass`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`

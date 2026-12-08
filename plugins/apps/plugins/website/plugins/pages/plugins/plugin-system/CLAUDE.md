@@ -18,7 +18,7 @@ at the options picked on it: `block: #63a5f8`, `swap: #fb923c`,
   feature removed, then the database swapped; Standalone apps: three builds lit
   one after the other, each for the same stretch). The fourth build, the
   personal system, lights as Personal OS's card comes in. A held step's height is in
-  proportion to its stretch's length (`--span`), so every stretch plays at one
+  proportion to its stretch's length (`--ps-span`), so every stretch plays at one
   pace.
 - The scroll never runs on a still picture behind a still card: a held card
   rests nowhere (the picture moves from the pixel it sticks to the pixel it
@@ -56,7 +56,7 @@ React renders the markup ONCE (`components/plugin-system-zoom.tsx`: the hero,
 then the memoised zoom with no props) and hands the DOM to imperative owners,
 exactly as the prototype's script owned its page. Never let React re-render it.
 
-- `internal/scroll.ts` — the scroll skeleton: the page's measures (`--screen`,
+- `internal/scroll.ts` — the scroll skeleton: the page's measures (`--ps-screen`,
   `--ps-head`), scroll → p, the cards' lit state, the chapter strip. Everything
   scrolls inside the PANE: reads go through the pane's scroll container
   (`findScrollParent`), never `window`. The skeleton mounts once the page's
@@ -116,6 +116,7 @@ Analytics: each chapter card records `section_reach` as `plugin-system/<key>`
     - `apps/website/shell.WebsiteHero`
     - `apps/website/shell.WebsiteLearnLink`
     - `apps/website/shell.websitePagePart`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/theme-boundary.Theme`
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/element-size.useResizeObserver`

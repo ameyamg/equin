@@ -80,12 +80,13 @@ path showed `… › leaf` with hundreds of pixels standing empty.)
 - Web:
   - Slots: `BreadcrumbSlots.Separator`
   - Slot contributors: `BreadcrumbSlots.Separator` ← `ui.breadcrumb-separator`
-  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×9
     - `primitives/dom/element-size` ×2
     - `primitives/css/fill.fillClasses`
     - `primitives/css/line.Line`
     - `primitives/css/rigid.rigidClass`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/spacing.Stack`
     - `primitives/css/yield.yieldClass`
     - `primitives/link-gesture.activationProps`

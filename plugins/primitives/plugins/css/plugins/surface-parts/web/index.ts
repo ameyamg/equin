@@ -15,6 +15,12 @@ export {
   type PartStandInProps,
   type PartStateProps,
 } from "./internal/parts";
+export {
+  partOutEdgeEndVar,
+  partOutEdgeStartVar,
+  partOwedEndVar,
+  partOwedStartVar,
+} from "./internal/script-vars";
 
 export default {
   description:

@@ -1,6 +1,21 @@
 import type React from "react";
 import type { ScaleDegree } from "../core";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import "./chord-box.css";
+
+/** A chord's degree colour. */
+const fnVar = defineScriptVar({
+  name: "--fn",
+  reach: "subtree",
+  why: "the chord paints and what is drawn inside a painted box read it (the numeral's ink fallback, chord-chart / overlay / keyboard-row pieces, the .chord-tone pair)",
+});
+
+/** How deep a chord's solid tile is. */
+const fnDepthVar = defineScriptVar({
+  name: "--fn-depth",
+  reach: "subtree",
+  why: ".chord-tone derives --fn-bg from it, on whichever element of the painted box carries the class",
+});
 
 /**
  * How deep each degree's solid tile is: the share of the chord colour kept
@@ -31,7 +46,7 @@ export function chordToneStyle(
   degree: ScaleDegree | null,
 ): React.CSSProperties {
   return {
-    "--fn": chordColour(degree),
-    "--fn-depth": degree === null ? NO_KEY.depth : TILE_DEPTH[degree],
-  } as React.CSSProperties;
+    ...fnVar.style(chordColour(degree)),
+    ...fnDepthVar.style(degree === null ? NO_KEY.depth : TILE_DEPTH[degree]),
+  };
 }

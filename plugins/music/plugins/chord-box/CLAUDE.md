@@ -8,6 +8,7 @@
 - Web:
   - Uses:
     - `primitives/css/overlay.Overlay`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/spacing.Stack`
     - `primitives/css/ui-kit.cn`
   - Exports (types):

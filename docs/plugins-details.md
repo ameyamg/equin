@@ -5991,7 +5991,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Shortcuts.Shortcut` "floating.toggle-pin (ctrl+alt+p)"
               - `Shortcuts.Shortcut` "floating.window-to-next-desktop (ctrl+alt+shift+pagedown)"
               - `Shortcuts.Shortcut` "floating.window-to-prev-desktop (ctrl+alt+shift+pageup)"
-            - Uses: 52 symbols — full list in [`plugins/apps/plugins/desktop/plugins/windows/REFERENCE.md`](../plugins/apps/plugins/desktop/plugins/windows/REFERENCE.md)
+            - Uses: 53 symbols — full list in [`plugins/apps/plugins/desktop/plugins/windows/REFERENCE.md`](../plugins/apps/plugins/desktop/plugins/windows/REFERENCE.md)
               - `primitives/css/ui-kit` ×8
               - `apps-core/surface` ×4
               - `apps/desktop/shell` ×4
@@ -6013,6 +6013,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/fill.Fill`
               - `primitives/css/line.Line`
               - `primitives/css/rigid.rigidClass`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/text.Text`
               - `primitives/dom/auto-scroll.cloneWithScroll`
               - `primitives/dom/web-storage.defineStore`
@@ -6065,7 +6066,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/desktop/switcher`
               - `apps/website/landing/screenshot`
           - Exemptions:
-            - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/floating-foreground.tsx`, `web/components/floating-tabs-bridge.tsx`, `web/components/window-snapshot.tsx`, `web/floating-placement.tsx` (debt)
+            - Exempts itself from:
+              - `react-compiler:no-silent-skips` — `web/components/floating-foreground.tsx`, `web/components/floating-tabs-bridge.tsx`, `web/components/window-snapshot.tsx`, `web/floating-placement.tsx` (debt)
+              - `css-var-safety/no-raw-css-var-write` — `web/components/window-snapshot.tsx` (sanctioned)
     - **`events`** — Events — track events from pluggable sources in one database.
       - Exemptions:
         - Exempts itself from: `surface-parts/no-spacing-in-feature` — `plugins/sources/plugins/source-detail/plugins/runs/plugins/caveats/web/components/caveats-section.tsx`, `plugins/sources/plugins/source-detail/plugins/runs/plugins/model-call/web/components/model-call-section.tsx` (debt)
@@ -7150,7 +7153,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "config"
               - `row-actions` "remove-favorite" → `RemoveFavoriteAction`
               - `FileBrowserSlots.RowActions` "add-to-favorites" → `AddToFavoritesAction`
-            - Uses: 34 symbols — full list in [`plugins/apps/plugins/file-explorer/plugins/places/REFERENCE.md`](../plugins/apps/plugins/file-explorer/plugins/places/REFERENCE.md)
+            - Uses: 35 symbols — full list in [`plugins/apps/plugins/file-explorer/plugins/places/REFERENCE.md`](../plugins/apps/plugins/file-explorer/plugins/places/REFERENCE.md)
               - `primitives/data-view` ×6
               - `apps/file-explorer/browser` ×5
               - `primitives/css/ui-kit` ×5
@@ -7161,6 +7164,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/paths/file-systems.useFileSystems`
               - `network/live/live-state.foldResource`
               - `network/live.useLive`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/scroll.Scroll`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
@@ -7805,7 +7809,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pane.Register` "isle"
               - `ConfigV2.WebRegister` "isle"
               - `BackgroundMusic.Source` "isle"
-            - Uses: 39 symbols — full list in [`plugins/apps/plugins/isle/plugins/world-view/REFERENCE.md`](../plugins/apps/plugins/isle/plugins/world-view/REFERENCE.md)
+            - Uses: 40 symbols — full list in [`plugins/apps/plugins/isle/plugins/world-view/REFERENCE.md`](../plugins/apps/plugins/isle/plugins/world-view/REFERENCE.md)
               - `apps/isle/renderer` ×8
               - `config_v2` ×4
               - `apps-core/tabs` ×3
@@ -7823,6 +7827,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/endpoints.useEndpointMutation`
               - `network/live.useLive`
               - `primitives/css/motion.prefersReducedMotion`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/dom/element-size.useElementSize`
               - `primitives/dom/scroll-reveal.focusElement`
           - Server:
@@ -7877,6 +7882,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/app-shell.AppShellBrand`
               - `primitives/css/control-panel.ControlPanelForm`
               - `primitives/css/control-panel.ControlPanelPopover`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/dom/audio-context.AudioGraphContext`
               - `primitives/dom/audio-context.openAudioContext`
               - `primitives/dom/audio-context.OwnedAudioContext`
@@ -7916,8 +7922,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `pentatonicHz`
           - Cross-plugin:
             - Imported by: `apps/keyboard-party/shell`
-          - Exemptions:
-            - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/party-stage.tsx` (debt)
         - **`shell`** — App shell for Keyboard Party: registers the /keyboard-party app entry, whose one page is the party stage. On a phone its ⋯ opens only on a two-second hold, and holds Party settings.
           - Web:
             - Contributes:
@@ -9707,6 +9711,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/pane.useOpenPane`
               - `search/quick-find.QuickFindDialog`
               - `ui/icons.Icon`
+              - `ui/tokens/sidebar-metrics.sidebarRowPadXVar`
           - Server:
             - Contributes:
               - `trigger` "pages.search.reindex"
@@ -10104,6 +10109,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/slot-render.defineRenderSlot`
               - `ui/icons.Icon`
               - `ui/theme-engine.ThemeEngine`
+              - `ui/tokens/sidebar-metrics.sidebarRowPadXVar`
             - Exports (values):
               - `Pages`
               - `PagesSidebarRow`
@@ -12733,7 +12739,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SonataPlayer.Display` "Chord grid" → `ChordChart`
               - `ConfigV2.WebRegister` "config"
               - `Sonata.ViewOption` "chord-chart-lyrics"
-            - Uses: 25 symbols — full list in [`plugins/apps/plugins/sonata/plugins/chord-chart/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/chord-chart/REFERENCE.md)
+            - Uses: 26 symbols — full list in [`plugins/apps/plugins/sonata/plugins/chord-chart/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/chord-chart/REFERENCE.md)
               - `apps/sonata/rich/chord-label` ×3
               - `apps/sonata/session` ×3
               - `apps/sonata/lyric-line` ×2
@@ -12747,6 +12753,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/center.Center`
               - `primitives/css/column.Column`
               - `primitives/css/placeholder.Placeholder`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/text.Text`
               - `primitives/dom/scroll-reveal.revealElement`
               - `primitives/loading.Loading`
@@ -12945,7 +12952,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pane.Register` "sonata-library"
               - `Pane.Register` "sonata-player"
               - `Pane.Register` "sonata-song-peek"
-            - Uses: 109 symbols — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
+            - Uses: 110 symbols — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
               - `primitives/pane` ×16
               - `apps/sonata/document` ×7
               - `network/live` ×7
@@ -12993,6 +13000,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/slot-render.defineRenderSlot`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
+              - `ui/tokens/density.controlHeightLgVar`
             - Exports (types):
               - `LinkPreviewResult`
               - `OpenSong`
@@ -13216,6 +13224,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2.ConfigV2`
               - `config_v2.useConfig`
               - `music/chord-box.chordToneStyle`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/scroll.Scroll`
               - `primitives/dom/scroll-reveal.revealElement`
           - Server:
@@ -13226,8 +13235,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chord-palette --chord-outside`
               - `ui/tokens/color-palette --primary`
               - `ui/tokens/color-palette --ring`
-          - Exemptions:
-            - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/lyrics-hud.tsx` (debt)
         - **`mini-player`** — Sonata's mini player: <SonataMiniPlayer> — one song (a library song or a file's bytes) in a player of its own, drawn as the immersive player scaled down and wearing Sonata's theme wherever it is hosted: the falling notes fill the box, an optional header band floats over their top, and the progression capsule (play, the timeline, loop) floats in glass. One loading state until the display has drawn, then everything at once and it plays. Shared by the file viewer's MIDI preview and the song peek pane.
           - Web:
             - Uses:
@@ -13896,7 +13903,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `SonataProgress.Describe` ← `apps.sonata.progress.keys`
                   - `SonataProgress.Describe` ← `apps.sonata.progress.sections`
                 - Contributes: `SonataPlayer.Transport` "progress-bar" → `ProgressBar`
-                - Uses: 22 symbols — full list in [`plugins/apps/plugins/sonata/plugins/progress/plugins/scrubber/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/progress/plugins/scrubber/REFERENCE.md)
+                - Uses: 23 symbols — full list in [`plugins/apps/plugins/sonata/plugins/progress/plugins/scrubber/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/progress/plugins/scrubber/REFERENCE.md)
                   - `primitives/css/coords` ×4
                   - `primitives/slot-render` ×3
                   - `apps/sonata/session` ×2
@@ -13907,6 +13914,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/layer.Layer`
                   - `primitives/css/line.Line`
                   - `primitives/css/rigid.rigidClass`
+                  - `primitives/css/script-var.defineScriptVar`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/text.Text`
                   - `primitives/css/ui-kit.cn`
@@ -16054,6 +16062,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                     - Uses:
                       - `framework/browser-server/demo/scope.useDemoHostControl`
                       - `primitives/css/motion.prefersReducedMotion`
+                      - `primitives/css/script-var.defineScriptVar`
                       - `primitives/css/text.Text`
                       - `primitives/css/ui-kit.Button`
                       - `primitives/css/ui-kit.ControlSizeProvider`
@@ -16204,7 +16213,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `WebsiteHeader` "apps" → `AppsNavItem`
                   - `ThemeEngine.SubTheme` "equin closing"
                   - `ThemeEngine.SubTheme` "equin gallery"
-                - Uses: 35 symbols — full list in [`plugins/apps/plugins/website/plugins/pages/plugins/apps/REFERENCE.md`](../plugins/apps/plugins/website/plugins/pages/plugins/apps/REFERENCE.md)
+                - Uses: 36 symbols — full list in [`plugins/apps/plugins/website/plugins/pages/plugins/apps/REFERENCE.md`](../plugins/apps/plugins/website/plugins/pages/plugins/apps/REFERENCE.md)
                   - `apps/website/shell` ×6
                   - `primitives/css/ui-kit` ×4
                   - `primitives/pane` ×3
@@ -16219,6 +16228,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/fill.Fill`
                   - `primitives/css/grid.Grid`
                   - `primitives/css/rigid.rigidClass`
+                  - `primitives/css/script-var.defineScriptVar`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/surface.Surface`
                   - `primitives/css/text.Text`
@@ -16334,11 +16344,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `Website.LearnEntry` "Foundations" → `FoundationsNavItem`
                   - `ThemeEngine.SubTheme` "iceberg sea header"
                   - `ThemeEngine.SubTheme` "iceberg sky header"
-                - Uses: 21 symbols — full list in [`plugins/apps/plugins/website/plugins/pages/plugins/foundations/REFERENCE.md`](../plugins/apps/plugins/website/plugins/pages/plugins/foundations/REFERENCE.md)
+                - Uses: 23 symbols — full list in [`plugins/apps/plugins/website/plugins/pages/plugins/foundations/REFERENCE.md`](../plugins/apps/plugins/website/plugins/pages/plugins/foundations/REFERENCE.md)
                   - `apps/website/shell` ×6
                   - `primitives/dom/auto-scroll` ×3
                   - `primitives/pane` ×3
                   - `apps/deploy/analytics/collect` ×2
+                  - `primitives/css/script-var` ×2
                   - `primitives/dom/in-view` ×2
                   - `primitives/dom/element-size.useResizeObserver`
                   - `primitives/dom/page-styles.usePageStylesApplied`
@@ -16403,6 +16414,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/website/shell.WebsiteHero`
                   - `apps/website/shell.WebsiteLearnLink`
                   - `apps/website/shell.websitePagePart`
+                  - `primitives/css/script-var.defineScriptVar`
                   - `primitives/css/theme-boundary.Theme`
                   - `primitives/dom/auto-scroll.findScrollParent`
                   - `primitives/dom/element-size.useResizeObserver`
@@ -16452,6 +16464,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/website/shell.WebsiteHeader`
                   - `apps/website/shell.WebsiteHero`
                   - `apps/website/shell.websitePagePart`
+                  - `primitives/css/script-var.defineScriptVar`
                   - `primitives/css/ui-kit.Button`
                   - `primitives/dom/viewport-insets.useBottomReserve`
                   - `primitives/pane.defineRoute`
@@ -16573,6 +16586,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - Web:
                     - Uses:
                       - `apps/website/shell.websitePagePart`
+                      - `primitives/css/script-var.defineScriptVar`
                       - `primitives/dom/element-size.useResizeObserver`
                       - `primitives/dom/in-view.createInViewWatcher`
                       - `reports/render-loop.AnimationHost`
@@ -16673,6 +16687,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/website/shell.WebsiteNavLink`
                   - `apps/website/shell.websitePagePart`
                   - `apps/website/shell.WebsiteScrollCue`
+                  - `primitives/css/script-var.defineScriptVar`
                   - `primitives/dom/auto-scroll.findScrollParent`
                   - `primitives/dom/element-size.useResizeObserver`
                   - `primitives/dom/in-view.createInViewWatcher`
@@ -16981,6 +16996,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `network/live/live-state.combineResources`
       - `network/live/live-state.mapResource`
       - `network/live/live-state.ResourceResult`
+      - `primitives/css/script-var.defineScriptVar`
       - `primitives/pane.currentRoutePath`
       - `primitives/pane.stripBasePath`
       - `primitives/pane.useSurfaceAppId`
@@ -17003,6 +17019,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `SurfaceContribution`
       - `TabBarContribution`
     - Exports (values):
+      - `appRailWidthVar`
       - `Apps`
       - `homeApp`
       - `isTabApp`
@@ -17033,9 +17050,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `APP_RAIL_WIDTH`
       - `documentTitle`
   - Cross-plugin:
-    - Imported by: 68 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+    - Imported by: 69 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
       - `apps` ×32
-      - `apps-core` ×17
+      - `apps-core` ×18
       - `ui` ×6
       - `companions` ×4
       - `config_v2` ×2
@@ -17437,12 +17454,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Web:
             - Contributes: `AppRailFraming.Variant` "Hidden" → `HiddenFraming`
             - Uses:
+              - `apps-core.appRailWidthVar`
               - `apps-core/app-rail-framing.AppRailFraming`
               - `primitives/css/spacing.Stack`
         - **`rail`** — App-rail framing — the default 2.5rem icon rail.
           - Web:
             - Contributes: `AppRailFraming.Variant` "Rail" → `RailFraming`
             - Uses:
+              - `apps-core.appRailWidthVar`
               - `apps-core/app-rail-framing.AppRailFraming`
               - `apps-core/app-rail.AppRail`
               - `primitives/css/spacing.Stack`
@@ -17522,9 +17541,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`layout`** — Apps layout: the Core.Root composition wiring the tab bar, rail framing, and surface together, with the default-app redirect and document-title sync.
       - Web:
         - Contributes: `Core.Root` → `AppsLayout`
-        - Uses: 29 symbols — full list in [`plugins/apps-core/plugins/layout/REFERENCE.md`](../plugins/apps-core/plugins/layout/REFERENCE.md)
+        - Uses: 30 symbols — full list in [`plugins/apps-core/plugins/layout/REFERENCE.md`](../plugins/apps-core/plugins/layout/REFERENCE.md)
           - `apps-core/tabs` ×9
-          - `apps-core` ×6
+          - `apps-core` ×7
           - `primitives/pane` ×4
           - `primitives/css/ui-kit` ×2
           - `apps-core/tab-surface.AppTabsBody`
@@ -21003,7 +21022,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ConfigNavSlots.Field` → `AutoMergedNavField`
           - `ConfigNavSlots.Field` → `AutoMergeReviewedNavField`
           - `ConfigNavSlots.Notice` → `AutoMergeNavNotice`
-        - Uses: 26 symbols — full list in [`plugins/config_v2/plugins/auto-merge/REFERENCE.md`](../plugins/config_v2/plugins/auto-merge/REFERENCE.md)
+        - Uses: 27 symbols — full list in [`plugins/config_v2/plugins/auto-merge/REFERENCE.md`](../plugins/config_v2/plugins/auto-merge/REFERENCE.md)
           - `config_v2/settings` ×4
           - `infra/endpoints` ×3
           - `network/live/live-state` ×3
@@ -21015,6 +21034,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.useLive`
           - `primitives/css/fill.Fill`
           - `primitives/css/rigid.rigidClass`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/scroll.Scroll`
           - `primitives/css/spacing.Stack`
           - `primitives/css/text.Text`
@@ -23525,7 +23545,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `JsonlRowActions.Item` "timestamp" → `TimestampAction`
               - `JsonlRowActions.Item` "raw-json" → `RawJsonAction`
-            - Uses: 59 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
+            - Uses: 60 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
               - `network/live/live-state` ×11
               - `primitives/dom/auto-scroll` ×7
               - `conversations/conversation-view/pending-turn` ×6
@@ -23541,6 +23561,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/line.Line`
               - `primitives/css/motion.Arrival`
               - `primitives/css/pin.Pin`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/scroll.Scroll`
               - `primitives/css/spacing.Stack`
               - `primitives/css/sticky.Sticky`
@@ -40070,6 +40091,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/theme-engine` (1 debt)
                   - `ui/tokens/type-scale` (1 debt)
             - **`context-safety`** — context-safety lint rule: no-unstable-context-value
+            - **`css-var-safety`** — css-var-safety lint rules: no-raw-css-var-write — a script write of a CSS custom property goes through a declared var (primitives/css/script-var), which names who reads it.
+              - Exemptions:
+                - Exempted by:
+                  - `apps/desktop/windows` (0 debt)
+                  - `primitives/css/script-var` (0 debt)
+                  - `primitives/embed/frame/agent` (0 debt)
             - **`detached-work-safety`** — detached-work-safety lint rule: no-untracked-detached-work
               - Exemptions:
                 - Exempted by:
@@ -40660,7 +40687,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Shortcuts.Shortcut` "hints.tour-back (ArrowLeft)"
       - `Shortcuts.Shortcut` "hints.tour-end (Escape)"
       - `Shortcuts.Shortcut` "hints.tour-next (ArrowRight)"
-    - Uses: 33 symbols — full list in [`plugins/hints/REFERENCE.md`](../plugins/hints/REFERENCE.md)
+    - Uses: 34 symbols — full list in [`plugins/hints/REFERENCE.md`](../plugins/hints/REFERENCE.md)
       - `network/live/live-state` ×3
       - `primitives/css/ui-kit` ×3
       - `primitives/dom/element-size` ×3
@@ -40672,6 +40699,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `network/live.useLive`
       - `primitives/css/coords.Placed`
       - `primitives/css/fill.Fill`
+      - `primitives/css/script-var.defineScriptVar`
       - `primitives/css/text.Text`
       - `primitives/css/theme-boundary.Theme`
       - `primitives/css/viewport-overlay.ViewportOverlay`
@@ -49317,6 +49345,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Web:
         - Uses:
           - `primitives/css/overlay.Overlay`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/spacing.Stack`
           - `primitives/css/ui-kit.cn`
         - Exports (types):
@@ -52981,7 +53010,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Editor.TurnInto` ×2
           - `Editor.BlockMenuItem` ← `page.open-as-page`
         - Contributes: `IdKinds.Kind` "block"
-        - Uses: 103 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
+        - Uses: 104 symbols — full list in [`plugins/page/plugins/editor/REFERENCE.md`](../plugins/page/plugins/editor/REFERENCE.md)
           - `network/live/live-state` ×6
           - `primitives/text-editor/caret-trigger` ×5
           - `primitives/undo-redo` ×5
@@ -53016,6 +53045,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
           - `primitives/css/row.Row`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/surface.Surface`
           - `primitives/css/text.Text`
           - `primitives/css/viewport-overlay.ViewportOverlay`
@@ -57092,13 +57122,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CHROME_PHONE_ATTR`
     - **`adaptive-bar`** — Overflow as relocation, not transformation: a bar that asks each widget for a smaller form of itself and moves the rest — as themselves, ONE live instance each, never rendered twice — into an always-mounted panel. Each occupant owns one stable portal container the bar re-parents imperatively, so a relocated slider is still the same slider mid-drag; measurement reads the real nodes, and every policy (which forms exist, how eagerly to yield) comes from the widget through action-presentation rather than from the host.
       - Web:
-        - Uses: 25 symbols — full list in [`plugins/primitives/plugins/adaptive-bar/REFERENCE.md`](../plugins/primitives/plugins/adaptive-bar/REFERENCE.md)
+        - Uses: 26 symbols — full list in [`plugins/primitives/plugins/adaptive-bar/REFERENCE.md`](../plugins/primitives/plugins/adaptive-bar/REFERENCE.md)
           - `primitives/css/ui-kit` ×6
           - `primitives/dom/element-size` ×3
           - `primitives/action-presentation/action-form` ×2
           - `primitives/css/fill.fillClasses`
           - `primitives/css/grow-relay.useRequestGrow`
           - `primitives/css/rigid.rigidClass`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/spacing.Stack`
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/css/yield.yieldClass`
@@ -57218,7 +57249,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slot contributors:
           - `AppShell.Framing` ← `ui.sidebar-framing`
           - `AppShell.Brand` ← `apps-core.app-launcher`
-        - Uses: 45 symbols — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+        - Uses: 46 symbols — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
           - `primitives/css/ui-kit` ×18
           - `primitives/pane` ×5
           - `primitives/collapsible` ×3
@@ -57233,6 +57264,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/inline.Inline`
           - `primitives/css/pin.Pin`
           - `primitives/css/rigid.rigidClass`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/scroll.Scroll`
           - `primitives/css/yield.yieldClass`
           - `primitives/dom/auto-scroll.KeepScrollScope`
@@ -57288,6 +57320,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/cluster.Cluster`
           - `primitives/css/control-panel.ControlPanel`
           - `primitives/css/control-panel.ControlPanelPopover`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/ui-kit.cn`
           - `primitives/css/ui-kit.ControlSize`
           - `primitives/css/ui-kit.DensityControlled`
@@ -57383,12 +57416,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Web:
         - Slots: `BreadcrumbSlots.Separator`
         - Slot contributors: `BreadcrumbSlots.Separator` ← `ui.breadcrumb-separator`
-        - Uses: 21 symbols — full list in [`plugins/primitives/plugins/breadcrumb/REFERENCE.md`](../plugins/primitives/plugins/breadcrumb/REFERENCE.md)
+        - Uses: 22 symbols — full list in [`plugins/primitives/plugins/breadcrumb/REFERENCE.md`](../plugins/primitives/plugins/breadcrumb/REFERENCE.md)
           - `primitives/css/ui-kit` ×9
           - `primitives/dom/element-size` ×2
           - `primitives/css/fill.fillClasses`
           - `primitives/css/line.Line`
           - `primitives/css/rigid.rigidClass`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/spacing.Stack`
           - `primitives/css/yield.yieldClass`
           - `primitives/link-gesture.activationProps`
@@ -58281,6 +58315,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`layout-harness`** — Layout-primitive geometry harness, web half: the bare measurer page and the bun:test geometry suite that measure every geometry-gated exhibit across its width sweep.
           - Web:
             - Uses:
+              - `primitives/css/rail.railEndVar`
+              - `primitives/css/rail.railOwedEndVar`
+              - `primitives/css/rail.railOwedStartVar`
+              - `primitives/css/rail.railStartVar`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit`
               - `primitives/css/ui-kit.Button`
@@ -58454,6 +58492,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`motion`** — How floating surfaces move: <Presence> keeps a leaving surface drawn until its exit has run (and cross-fades a keyed swap), useSizeMotion tweens a surface's size when its content changes, useFlowMotion fades a newly shown in-flow item in and glides the siblings it displaces, useEnterMotion fades in an element its owner places itself (a canvas frame) when it arrives, prefersReducedMotion, <Arrival> eases a row that arrives while the reader watches into a flow of rows (slot opens, row fades in), useTransitionHold / openTransitionHolds (a view transition's new picture waits, bounded, until a surface mounted in its update has painted — a map's tiles), <Reveal> eases content that appears in a drawn surface open with a fade and an accent wash — plus the no-unanimated-surface-exit lint rule.
           - Web:
             - Uses:
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/dom/after-layout.afterLayout`
               - `primitives/dom/after-layout.AfterLayoutRead`
               - `primitives/dom/after-layout.watchMutations`
@@ -58613,8 +58652,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`radius`** — Corner-radius standard: the token-driven rounded-* scale and its enforcing lint rule (no-adhoc-radius).
         - **`rail`** — Web half of the rail contract: useRailGuard, the dev-only structural guard a region owner attaches to its own box. It measures every child's content edge against the rail the region published and names whoever applied an inset on top of it — the double-inset that looks reasonable at every call site and is only visible as content indented twice.
           - Web:
-            - Uses: `primitives/dom/box-presence.generatesBox`
-            - Exports (values): `useRailGuard`
+            - Uses:
+              - `primitives/css/script-var.defineScriptVar`
+              - `primitives/dom/box-presence.generatesBox`
+            - Exports (values):
+              - `railEndVar`
+              - `railOwedEndVar`
+              - `railOwedStartVar`
+              - `railStartVar`
+              - `useRailGuard`
           - Core:
             - Uses:
               - `primitives/css/space-ramp.rampClass`
@@ -58635,7 +58681,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `primitives/css/column`
               - `primitives/css/control-panel`
+              - `primitives/css/layout-harness`
               - `primitives/css/ui-kit`
+              - `primitives/data-table`
               - `primitives/data-view`
               - `primitives/detail-sections`
           - Exemptions:
@@ -58773,6 +58821,32 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ScriptState`
               - `StateAttribute`
             - Exports (values): `defineScriptState`
+        - **`script-var`** — Script-written CSS custom properties, declared with their reach: defineScriptVar({ name, reach: "self" }) registers the var non-inherited (CSS.registerProperty, syntax *, so var() fallbacks read as before) and a write restyles only its element; reach "subtree" keeps it inherited — descendants read it — with a written why. The handle sets, clears, reads and spreads it into a JSX style (style(value)); defineScriptVarFamily names a family by prefix. The only spelling of a script write of a custom property (css-var-safety/no-raw-css-var-write); script-var:declarations keeps one literal declaration per name.
+          - Cross-plugin:
+            - Imported by: 40 plugins — full list in [`plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md)
+              - `primitives` ×17
+              - `apps` ×14
+              - `ui` ×2
+              - `apps-core`
+              - `config_v2/auto-merge`
+              - `conversations/conversation-view/jsonl-viewer`
+              - `hints`
+              - `music/chord-box`
+              - `page/editor`
+              - `shell/toast`
+          - Exemptions:
+            - Exempts itself from: `css-var-safety/no-raw-css-var-write` — `web/internal/script-var.ts` (sanctioned)
+          - Web:
+            - Exports (types):
+              - `CssVarName`
+              - `ScriptVar`
+              - `ScriptVarDeclaration`
+              - `ScriptVarFamily`
+              - `ScriptVarReach`
+              - `ScriptVarValue`
+            - Exports (values):
+              - `defineScriptVar`
+              - `defineScriptVarFamily`
         - **`scroll`** — Scroll-container layout primitive: <Scroll axis fill> owns overflow AND the flex-child fill policy (min-h-0 flex-1) as one role.
           - Web:
             - Uses:
@@ -58836,7 +58910,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/control-panel`
         - **`slider`** — Thin-track range slider: a themed range input that normalizes its own fill against (min, max) — so a range other than 0–1 cannot paint a fill that disagrees with its thumb — and owns the optional `detent` home position, both the tick on the track and the magnetic snap onto it.
           - Web:
-            - Uses: `primitives/css/ui-kit.cn`
+            - Uses:
+              - `primitives/css/script-var.defineScriptVar`
+              - `primitives/css/ui-kit.cn`
             - Exports (types): `SliderProps`
             - Exports (values): `Slider`
           - Cross-plugin:
@@ -59119,6 +59195,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/collapsible.FoldMotion`
               - `primitives/collapsible.useCollapsible`
               - `primitives/css/row.SectionHeaderRow`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/scroll.Scroll`
               - `primitives/css/scroll.ScrollKeep`
               - `primitives/css/text.Text`
@@ -59139,18 +59216,23 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PartPaneProps`
               - `PartStandInProps`
               - `PartStateProps`
-            - Exports (values): `Part`
+            - Exports (values):
+              - `Part`
+              - `partOutEdgeEndVar`
+              - `partOutEdgeStartVar`
+              - `partOwedEndVar`
+              - `partOwedStartVar`
           - Cross-plugin:
             - Uses tokens: 43 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `ui/tokens/surface-parts` ×27
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
-            - Imported by: 31 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+            - Imported by: 32 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `debug` ×10
               - `apps` ×6
               - `tasks` ×5
+              - `primitives` ×4
               - `conversations` ×3
-              - `primitives` ×3
               - `auth`
               - `backup`
               - `infra/background/catalog`
@@ -59259,6 +59341,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`text`** — Semantic typography primitive: <Text variant tone as> (or <Text pick> — a role the theme picks per part through three tokens, applied by one CSS if() class) picks a frozen size/line-height/weight role from the typography token group (incl. the eyebrow/section-label role). The single sanctioned home for text hierarchy; raw text-size/leading-* is banned by no-adhoc-typography.
           - Web:
             - Uses:
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.MENU_LABEL_PAINT`
               - `primitives/css/ui-kit.textStepFor`
@@ -59436,7 +59519,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`ui-kit`** — Global UI kit: the cn() class-merge util, the 14 shadcn/ui primitives (on a phone — `useIsPhone()`: a real phone, or a tab in Mobile view — popovers, menus, listboxes and dialogs draw as bottom sheets by themselves: full width, a scrim, a grabber a finger drags down to dismiss, clear of the home bar and lifted by the keyboard; `phone="anchored"` keeps one beside its anchor), BottomSheet (the same sheet used directly for an app panel, modal or not), DetentSheet (a sheet standing on the bottom edge of its box at peek / half / full — dragged between them, the view behind it live, its resting height reported for the padding of a map), the theme/app.css global stylesheet, and the ControlSize affordance-sizing context, and the page's input modality (pointer / keyboard) the focus-ring utilities read.
           - Web:
             - Contributes: `Core.Root` → `InputModalityTracker`
-            - Uses: 35 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses: 36 symbols — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `primitives/overlay/popup-open` ×5
               - `primitives/dom/gestures` ×4
               - `primitives/dom/after-layout` ×2
@@ -59450,6 +59533,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/action-presentation/action-form.ActionFormShield`
               - `primitives/css/motion.useSizeMotion`
               - `primitives/css/rail.useRailGuard`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/dom/auto-scroll/resize-anchor.useAnchorAcrossResize`
               - `primitives/dom/box-presence.generatesBox`
               - `primitives/dom/viewport-insets.useReserveBottom`
@@ -59483,6 +59567,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `TooltipSide`
               - `WithTooltipProps`
             - Exports (values):
+              - `anchorHeightVar`
+              - `anchorWidthVar`
+              - `availableHeightVar`
+              - `availableWidthVar`
               - `BottomSheet`
               - `Button`
               - `ButtonGroup`
@@ -59871,12 +59959,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications`
     - **`data-table`** — Sortable/filterable flex-layout data table primitive.
       - Web:
-        - Uses: 44 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
+        - Uses: 52 symbols — full list in [`plugins/primitives/plugins/data-table/REFERENCE.md`](../plugins/primitives/plugins/data-table/REFERENCE.md)
           - `primitives/css/ui-kit` ×13
           - `primitives/multi-select` ×5
+          - `primitives/css/surface-parts` ×4
           - `primitives/css/sticky/stack` ×3
           - `primitives/css/text` ×3
           - `primitives/dom/element-size` ×3
+          - `primitives/css/rail` ×2
+          - `primitives/css/script-var` ×2
           - `primitives/css/sticky` ×2
           - `primitives/link-gesture` ×2
           - `primitives/row-actions` ×2
@@ -59975,7 +60066,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 178 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 180 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×26
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×11
@@ -60022,6 +60113,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
           - `primitives/css/rigid.rigidClass`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/scroll.Scroll`
           - `primitives/css/surface.Surface`
           - `primitives/css/viewport-overlay.ViewportOverlay`
@@ -60043,6 +60135,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications.useToast`
           - `shell/toast.isInToast`
           - `ui/icons.Icon`
+          - `ui/tokens/density.controlHeightSmVar`
         - Exports (types):
           - `CardFields`
           - `CardMetaProps`
@@ -60794,7 +60887,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`list`** — List view child for the data-view primitive: a compact single-row-per-item list (Row primitive) with field-driven label/subtitle/trailing, active-row highlight, and hover item actions. j / k step the rows (`stepKeys`); with a stepper (`defineListStepper`) the step is published to the rest of the surface (`useListStepper`) — a reader pane's Done opening the next item.
           - Web:
             - Contributes: `DataViewSlots.View` "List" → `ListView`
-            - Uses: 112 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
+            - Uses: 113 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/list/REFERENCE.md)
               - `primitives/data-view` ×57
               - `primitives/rank-reorder` ×9
               - `primitives/multi-select` ×7
@@ -60815,6 +60908,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/pin.Pin`
               - `primitives/css/rigid.rigidClass`
               - `primitives/css/row.Row`
+              - `primitives/css/script-var.defineScriptVarFamily`
               - `primitives/css/sticky.Sticky`
               - `primitives/css/surface.Surface`
               - `primitives/css/text.Text`
@@ -60884,7 +60978,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`table`** — Table view for data-view: maps the typed field schema to data-table columns with host-controlled sort, and nests its rows (a tree is a table with no columns) when the source has a hierarchy.
           - Web:
             - Contributes: `DataViewSlots.View` "Table" → `TableView`
-            - Uses: 97 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md)
+            - Uses: 98 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/table/REFERENCE.md)
               - `primitives/data-view` ×47
               - `primitives/tree` ×20
               - `primitives/data-table` ×7
@@ -60904,6 +60998,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/yield.yieldClass`
               - `primitives/dom/input-mode.useIsPhone`
               - `ui/icons.Icon`
+              - `ui/tokens/density.treeIndentVar`
             - Exports (types): `TableViewOptions`
           - Cross-plugin:
             - Uses tokens:
@@ -61868,6 +61963,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes: `Core.Root` → `OverscrollHintController`
             - Uses:
               - `primitives/css/center.Center`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/viewport-overlay.describeElement`
               - `primitives/css/viewport-overlay.ViewportOverlay`
               - `primitives/dom/gestures.touchMayPan`
@@ -62350,6 +62446,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Exempts itself from:
                   - `scroll-safety/no-adhoc-scroll-write` — `core/frame-agent.ts` (sanctioned)
                   - `dom-access-safety/no-root-style-write` — `core/frame-agent.ts` (sanctioned)
+                  - `css-var-safety/no-raw-css-var-write` — `core/frame-agent.ts` (sanctioned)
               - Core:
                 - Exports (types):
                   - `DocumentScroll`
@@ -64288,6 +64385,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`floating-surface`** — Focus-less anchored floating surface: positions a panel against any virtual anchor (a caret or selection rect, a hovered element, a point) via Floating UI (flip + scroll-follow), rendering the shared OverlayPanel inside a ViewportOverlay, without ever taking focus. A sibling to popover for transient surfaces that must not take focus (caret menus, hover previews, peeks, selection toolbars).
           - Web:
             - Uses:
+              - `primitives/css/ui-kit.anchorHeightVar`
+              - `primitives/css/ui-kit.anchorWidthVar`
+              - `primitives/css/ui-kit.availableHeightVar`
+              - `primitives/css/ui-kit.availableWidthVar`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.OverlayPanel`
               - `primitives/css/ui-kit.PopoverMaxHeight`
@@ -64370,7 +64471,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `createHoverIntent`
         - **`image-viewer`** — One full-screen image viewer for every image in the app: ViewerThumbnail (the capped inline thumbnail that always shows the whole image, with a tiny-icon shape and a size badge; a given width / height reserves its box before it loads, and a chip is one fixed height; `marked` rings it in a tone, inside its own box) and useImageViewerTrigger (for callers that keep their own <img>) open it; ThumbnailPlaceholder holds a thumbnail's box while its source is not known yet; an image that does not load shows MissingImage (its name, and whether the file is gone or only unreadable, with Retry) and leaves the gallery — useImageLoad gives a caller with its own <img> the same load state, and useImageProbe answers it off-DOM for a caller that must know before it renders; ImageGallery makes every thumbnail inside one ← / → set in page order and renders the viewer inside its own React tree; ImageViewer is the controlled viewer itself — fit, click-to-close, wheel/pinch zoom, drag pan, minimap, copy/download/open, a docked thumbnail strip, a grid of every image with a tile-size slider, a control-less full-screen slideshow, keyboard-isolated. A ViewerThumbnail outside any gallery is its own gallery of one; useImageViewerTrigger requires one.
           - Web:
-            - Uses: 59 symbols — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
+            - Uses: 60 symbols — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
               - `primitives/css/ui-kit` ×6
               - `primitives/kept-state` ×3
               - `primitives/networking` ×3
@@ -64393,6 +64494,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/line.Line`
               - `primitives/css/pin.Pin`
               - `primitives/css/placeholder.Placeholder`
+              - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/scroll.Scroll`
               - `primitives/css/slider.Slider`
               - `primitives/css/text.Text`
@@ -64840,7 +64942,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `welcomePane.Actions` "title" → `PaneTitleItem`
           - `workflow-node.actions` "title" → `PaneTitleItem`
           - `worktreeCleanupPane.Actions` "title" → `PaneTitleItem`
-        - Uses: 51 symbols — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Uses: 52 symbols — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `primitives/css/ui-kit` ×4
           - `primitives/slot-render` ×4
           - `network/live/live-state` ×3
@@ -64856,6 +64958,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/overlay.Overlay`
           - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/spacing.Stack`
           - `primitives/css/sticky.Sticky`
           - `primitives/css/surface.Surface`
@@ -66374,6 +66477,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses:
                   - `primitives/css/center.Center`
                   - `primitives/css/coords.Placed`
+                  - `primitives/css/script-var.defineScriptVar`
                   - `primitives/css/scroll.Scroll`
                   - `primitives/css/spacing.Inset`
                   - `primitives/dom/element-size.layoutHeightPx`
@@ -70287,13 +70391,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes:
           - `Core.Root` → `ToasterHost`
           - `ZStack.Layer` "Toasts and their Dismiss all strip"
-        - Uses: 22 symbols — full list in [`plugins/shell/plugins/toast/REFERENCE.md`](../plugins/shell/plugins/toast/REFERENCE.md)
+        - Uses: 23 symbols — full list in [`plugins/shell/plugins/toast/REFERENCE.md`](../plugins/shell/plugins/toast/REFERENCE.md)
           - `primitives/css/ui-kit` ×3
           - `apps-core/chrome-theme` ×2
           - `primitives/dom/viewport-insets` ×2
           - `primitives/overlay/portal-host` ×2
           - `primitives/scope/render-origin` ×2
           - `audience.useAudience`
+          - `primitives/css/script-var.defineScriptVar`
           - `primitives/css/theme-boundary.Theme`
           - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/css/z-layers/stack.defineZLayer`
@@ -76740,7 +76845,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`density`** — Density token group (padding intents, control heights, the spacing ramp). Its customizer section is the `customizer` child.
           - Web:
             - Contributes: `ThemeEngine.TokenGroup` "Density"
-            - Uses: `ui/theme-engine.ThemeEngine`
+            - Uses:
+              - `primitives/css/script-var.defineScriptVar`
+              - `ui/theme-engine.ThemeEngine`
+            - Exports (values):
+              - `controlHeightLgVar`
+              - `controlHeightSmVar`
+              - `treeIndentVar`
           - Core:
             - Uses:
               - `primitives/css/text.PICK_EMPHASES`
@@ -76786,21 +76897,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tag-tree/picker`
               - `upstream`
               - `wish/github-issue`
-            - Imported by:
+            - Imported by: 21 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×14
+              - `primitives` ×2
               - `apps-core/chrome-theme`
-              - `apps/agent-manager/shell`
-              - `apps/browser/shell`
-              - `apps/file-explorer/browser`
-              - `apps/file-explorer/shell`
-              - `apps/home/new-app`
-              - `apps/mail/shell`
-              - `apps/pages/shell`
-              - `apps/prototypes/canvas`
-              - `apps/prototypes/shell`
-              - `apps/sonata/shell`
-              - `apps/website/pages/apps`
-              - `apps/website/pages/download`
-              - `apps/website/shell`
               - `companions/panel`
               - `hints`
               - `media/player`
@@ -77303,7 +77403,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`sidebar-metrics`** — Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap — no type: the nav label is the `label` role). Its customizer section is the `customizer` child.
           - Web:
             - Contributes: `ThemeEngine.TokenGroup` "Sidebar Metrics"
-            - Uses: `ui/theme-engine.ThemeEngine`
+            - Uses:
+              - `primitives/css/script-var.defineScriptVar`
+              - `ui/theme-engine.ThemeEngine`
+            - Exports (values): `sidebarRowPadXVar`
           - Core:
             - Uses: `ui/theme-engine.defineTokenGroup`
             - Exports (types): `SidebarMetricsTokenValues`
@@ -77334,6 +77437,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/agent-manager/shell`
               - `apps/file-explorer/shell`
               - `apps/mail/shell`
+              - `apps/pages/content-search`
               - `apps/pages/shell`
               - `ui/tokens/sidebar-metrics/customizer`
           - Plugins:

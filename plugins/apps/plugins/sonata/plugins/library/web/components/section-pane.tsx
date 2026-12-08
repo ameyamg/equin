@@ -4,9 +4,9 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type RefObject,
 } from "react";
+import { controlHeightLgVar } from "@plugins/ui/plugins/tokens/plugins/density/web";
 import {
   Sonata,
   SonataSectionItem,
@@ -229,9 +229,7 @@ function useDockMorph(
  * largest control (`lg`): the rail re-states `lg` for itself, so its buttons
  * still size from the ambient density and stay squares like every other.
  */
-const railControlSize = {
-  "--control-height-lg": `${RAIL_BUTTON}px`,
-} as CSSProperties;
+const railControlSize = controlHeightLgVar.style(`${RAIL_BUTTON}px`);
 
 /** The collapsed dock: a glass column of section icons. */
 function SectionRail() {

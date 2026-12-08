@@ -1,10 +1,4 @@
-import {
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import type {
   FlowEdge,
   FlowNode,
@@ -17,7 +11,7 @@ import {
   useResizeObserver,
 } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { participantHue } from "../hues";
+import { mmdHueVar, participantHue } from "../hues";
 import { iconFor, nodeIcon } from "../icons";
 import {
   arrivalAngle,
@@ -102,11 +96,7 @@ export function Flowchart({ diagram }: { diagram: FlowchartModel }) {
           <Placed
             key={group.id}
             className="mmd-flow-group"
-            style={
-              {
-                "--mmd-hue": participantHue(groupHue.get(group.id)! + 2),
-              } as CSSProperties
-            }
+            style={mmdHueVar.style(participantHue(groupHue.get(group.id)! + 2))}
             x={{ center: box.x, size: box.width }}
             y={{ center: box.y, size: box.height }}
           >

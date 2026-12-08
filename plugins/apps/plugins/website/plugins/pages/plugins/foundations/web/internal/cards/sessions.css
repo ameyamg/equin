@@ -1,7 +1,7 @@
 [data-card="sessions"] .ss-type {
   transform-box: fill-box;
   transform-origin: left center;
-  animation: ss-type 3.6s var(--k-ease) var(--d, 0s) infinite backwards;
+  animation: ss-type 3.6s var(--k-ease) var(--k-delay, 0s) infinite backwards;
 }
 @keyframes ss-type {
   0% {

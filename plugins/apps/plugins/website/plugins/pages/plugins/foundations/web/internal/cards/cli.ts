@@ -59,7 +59,7 @@ export const cliCard = defineCard({
       `<g data-in="0 1 2" data-replay>` +
       STEPS.map(
         (_, j) =>
-          `<g class="k-in" style="--d:${(0.35 + j * 0.5).toFixed(2)}s"><rect x="${SX}" y="${SY[j] ?? 0}" width="${SW}" height="${SH + 6}" rx="${k.R.md}" class="k-acc"/>` +
+          `<g class="k-in" style="--k-delay:${(0.35 + j * 0.5).toFixed(2)}s"><rect x="${SX}" y="${SY[j] ?? 0}" width="${SW}" height="${SH + 6}" rx="${k.R.md}" class="k-acc"/>` +
           k.check(SX + SW - 22, (SY[j] ?? 0) + 16, 1) +
           `</g>`,
       ).join("") +

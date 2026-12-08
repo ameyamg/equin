@@ -42,6 +42,21 @@ import { useSurfaceTabId } from "@plugins/primitives/plugins/scope/plugins/surfa
 import { KeepScrollScope } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { AppShellBrand, useHasAppShellBrand } from "./app-shell-brand";
 import { useRecordSidebarDrawn } from "../internal/sidebar-presence";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** The sidebar's ground, re-published for what paints over it (a pinned bar's mask, a badge's cut-out ring). */
+const chromeMaskVar = defineScriptVar({
+  name: "--chrome-mask",
+  reach: "subtree",
+  why: "a surface token: every bg-chrome-mask inside the sidebar (sticky bars, cut-out rings) reads the sidebar's ground from it",
+});
+
+/** The sidebar's hover step, re-published for the ghost controls inside it. */
+const hoverFillVar = defineScriptVar({
+  name: "--hover-fill",
+  reach: "subtree",
+  why: "a surface token: every ghost control and row inside the sidebar hovers to it (bg-hover-fill)",
+});
 
 /**
  * Where a nav entry goes, as DATA: a pane and its params, opened as the root
@@ -416,13 +431,11 @@ export function AppShellLayout({
     <div
       className="rail-owe-sidebar"
       {...IconMotionRegion}
-      style={
-        {
-          display: "contents",
-          "--chrome-mask": "var(--sidebar)",
-          "--hover-fill": "var(--sidebar-accent)",
-        } as React.CSSProperties
-      }
+      style={{
+        display: "contents",
+        ...chromeMaskVar.style("var(--sidebar)"),
+        ...hoverFillVar.style("var(--sidebar-accent)"),
+      }}
     >
       {/* The sidebar's keep scope: its scrollers (each `<Scroll>` is kept by
           default, under its call site) keep their offsets across a reload,

@@ -200,26 +200,27 @@ function inTextEntry(el: Element): boolean {
   return host !== null && host.getAttribute("contenteditable") !== "false";
 }
 
-/** Inline style that keeps iOS from selecting the word under a held finger
- *  and from drawing its callout, while a claimed press is down. */
-const HOLD_STYLE = ["-webkit-user-select", "-webkit-touch-callout"] as const;
-
 /**
  * Hold selection off on the pressed element (where iOS would start it) —
- * never on `<html>`, whose every write restyles the whole page. Returns the
- * release, which puts back whatever inline value the element had.
+ * never on `<html>`, whose every write restyles the whole page: inline
+ * `-webkit-user-select` and `-webkit-touch-callout` keep iOS from selecting
+ * the word under a held finger and from drawing its callout, while a claimed
+ * press is down. Returns the release, which puts back whatever inline value
+ * the element had. Each property is spelled out (not a loop over names), so
+ * every write names a standard property the custom-property lint can read.
  */
 function holdSelection(el: Element): () => void {
   if (!(el instanceof HTMLElement || el instanceof SVGElement)) return () => {};
   const style = el.style;
-  const before = HOLD_STYLE.map((prop) => style.getPropertyValue(prop));
-  for (const prop of HOLD_STYLE) style.setProperty(prop, "none");
+  const select = style.getPropertyValue("-webkit-user-select");
+  const callout = style.getPropertyValue("-webkit-touch-callout");
+  style.setProperty("-webkit-user-select", "none");
+  style.setProperty("-webkit-touch-callout", "none");
   return () => {
-    HOLD_STYLE.forEach((prop, i) => {
-      const was = before[i];
-      if (was) style.setProperty(prop, was);
-      else style.removeProperty(prop);
-    });
+    if (select) style.setProperty("-webkit-user-select", select);
+    else style.removeProperty("-webkit-user-select");
+    if (callout) style.setProperty("-webkit-touch-callout", callout);
+    else style.removeProperty("-webkit-touch-callout");
   };
 }
 

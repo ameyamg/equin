@@ -4,6 +4,34 @@ import { clamp01 } from "./kit/math";
 import { all, one } from "./kit/svg";
 import type { Chapter } from "./ladder";
 import { mountZoom } from "./zoom";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** The reading line, on the root: read only by the e2e scripts, from the root's own inline style. */
+const readVar = defineScriptVar({ name: "--vs-read", reach: "self" });
+/** The pane's viewport height, written on the root. */
+const screenVar = defineScriptVar({
+  name: "--vs-screen",
+  reach: "subtree",
+  why: "the hero, the ladder, the pinned stage and the steps inside the root size themselves in screens (vision-zoom.css)",
+});
+/** The site header's height over the page, written on the root. */
+const headVar = defineScriptVar({
+  name: "--vs-head",
+  reach: "subtree",
+  why: "the hero, the ladder and the layer strip inside the root sit under the header by it (vision-zoom.css)",
+});
+/** How far the hero has dissolved, 0 → 1, written on the root each scroll frame. */
+const heroVar = defineScriptVar({
+  name: "--vs-hero",
+  reach: "subtree",
+  why: "the hero inside the root fades and lifts by it, and the pinned stage brightens by it (vision-zoom.css)",
+});
+/** How far the zoom has passed a chapter, 0…1, written on its strip segment's button. */
+const fillVar = defineScriptVar({
+  name: "--vs-fill",
+  reach: "subtree",
+  why: "the button's own ::after bar is drawn by it, and a pseudo-element only inherits an inherited property",
+});
 
 /**
  * The page's scroll skeleton: the hero, then the ladder pulled up under it — a
@@ -20,9 +48,9 @@ import { mountZoom } from "./zoom";
  * naturally stops to read. Published as `--vs-read` for the e2e scripts.
  *
  * Everything is read from the PANE's scroll container, never the window: the
- * "screen" is its viewport (`--screen`), the header the part of it the site
+ * "screen" is its viewport (`--vs-screen`), the header the part of it the site
  * header takes (`--vs-head`), and the hero dissolves over its first 60%
- * (`--h`). One measure per frame of scrolling; nothing runs while idle.
+ * (`--vs-hero`). One measure per frame of scrolling; nothing runs while idle.
  */
 export interface LadderScroll {
   /** The pane's viewport, or the page, changed size. */
@@ -59,8 +87,7 @@ export function mountLadderScroll(
       cards[0]!.getBoundingClientRect().top - scrollerTop() < screen() * 0.82,
   });
 
-  const publishReadingLine = () =>
-    root.style.setProperty("--vs-read", `${zoom.readingLine()}px`);
+  const publishReadingLine = () => readVar.set(root, `${zoom.readingLine()}px`);
   publishReadingLine();
 
   const onSeg = (e: MouseEvent) => {
@@ -71,10 +98,10 @@ export function mountLadderScroll(
 
   // the page's measures, as the stylesheet reads them
   function fit() {
-    root.style.setProperty("--screen", `${screen()}px`);
+    screenVar.set(root, `${screen()}px`);
     const head =
       root.getBoundingClientRect().top - scrollerTop() + scroller.scrollTop;
-    root.style.setProperty("--vs-head", `${Math.max(0, head)}px`);
+    headVar.set(root, `${Math.max(0, head)}px`);
   }
 
   let lastLayer = -1;
@@ -113,11 +140,9 @@ export function mountLadderScroll(
 
     // the hero dissolves into the zoom over the first 60% of a screen
     const y = scroller.scrollTop;
-    root.style.setProperty("--h", clamp01(y / (s * 0.6)).toFixed(3));
+    heroVar.set(root, clamp01(y / (s * 0.6)).toFixed(3));
     // the layer strip: one segment per chapter, filling as the zoom passes it
-    segs.forEach((b, i) =>
-      b.style.setProperty("--fill", clamp01(p - i + 1).toFixed(3)),
-    );
+    segs.forEach((b, i) => fillVar.set(b, clamp01(p - i + 1).toFixed(3)));
     if (active !== lastLayer) {
       lastLayer = active;
       num.textContent = `0${active}`;

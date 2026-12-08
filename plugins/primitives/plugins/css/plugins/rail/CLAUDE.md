@@ -277,8 +277,15 @@ now zero: approximately right in a screenshot, wrong in the DOM. Enforced by
 
 - Description: Web half of the rail contract: useRailGuard, the dev-only structural guard a region owner attaches to its own box. It measures every child's content edge against the rail the region published and names whoever applied an inset on top of it — the double-inset that looks reasonable at every call site and is only visible as content indented twice.
 - Web:
-  - Uses: `primitives/dom/box-presence.generatesBox`
-  - Exports (values): `useRailGuard`
+  - Uses:
+    - `primitives/css/script-var.defineScriptVar`
+    - `primitives/dom/box-presence.generatesBox`
+  - Exports (values):
+    - `railEndVar`
+    - `railOwedEndVar`
+    - `railOwedStartVar`
+    - `railStartVar`
+    - `useRailGuard`
 - Core:
   - Uses:
     - `primitives/css/space-ramp.rampClass`
@@ -299,7 +306,9 @@ now zero: approximately right in a screenshot, wrong in the DOM. Enforced by
   - Imported by:
     - `primitives/css/column`
     - `primitives/css/control-panel`
+    - `primitives/css/layout-harness`
     - `primitives/css/ui-kit`
+    - `primitives/data-table`
     - `primitives/data-view`
     - `primitives/detail-sections`
 - Exemptions:

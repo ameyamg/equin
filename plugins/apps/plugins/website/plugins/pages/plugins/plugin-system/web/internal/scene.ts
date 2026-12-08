@@ -1,5 +1,6 @@
 import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { createInViewWatcher } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { CHAPTERS, isSpan } from "./chapters";
 import { clamp01, lerp, smooth, type Vec3 } from "./math";
 import { createRenderer, type RGB } from "./renderer";
@@ -17,6 +18,13 @@ import {
   type Block,
   type Tower,
 } from "./world";
+
+/** How far an app's name has taken the build's colour, 0…1: written on its label. */
+const litVar = defineScriptVar({
+  name: "--ps-lit",
+  reach: "subtree",
+  why: "the app label's name, dot and leader line inside it take the build's colour by it (plugin-system-zoom.css)",
+});
 
 /**
  * The picture: the world drawn at a place p on the page's timeline. Where
@@ -73,7 +81,7 @@ interface Label {
   last: number;
   w: number;
   h: number;
-  /** How far an app's name has taken the build's colour, as last written (--lit). */
+  /** How far an app's name has taken the build's colour, as last written (--ps-lit). */
   tint: number;
 }
 
@@ -1010,7 +1018,7 @@ export function mountScene(opts: SceneOptions): Scene {
       const tint = by === LAST ? 0 : Math.round(lit * m * 20) / 20;
       if (tint !== l.tint) {
         l.tint = tint;
-        l.el.style.setProperty("--lit", String(tint));
+        litVar.set(l.el, String(tint));
       }
       // the app under the pointer names its own build, and shows whatever the build lit
       const mineHov = hovApp === t && hovK > 0;

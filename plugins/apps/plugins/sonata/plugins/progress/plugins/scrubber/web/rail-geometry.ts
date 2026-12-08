@@ -1,4 +1,5 @@
 import type { Extent } from "@plugins/primitives/plugins/css/plugins/coords/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 
 /**
  * Geometry of the progression rail — the single source of truth for where the
@@ -9,19 +10,23 @@ import type { Extent } from "@plugins/primitives/plugins/css/plugins/coords/web"
  *
  * The rail thickens on hover/drag. Rather than every marker tracking that
  * state, the thickness is a CSS custom property the scrubber sets on the
- * slider (`RAIL_THICKNESS_VAR`: 6px at rest, 10px hot), and the extents below
+ * slider (`railThicknessVar`: 6px at rest, 10px hot), and the extents below
  * are written against it — so every on-rail mark follows the thickening with
  * no React state and no per-marker code.
  */
 
 /** The custom property holding the rail's current thickness. */
-export const RAIL_THICKNESS_VAR = "--sonata-rail-h";
+export const railThicknessVar = defineScriptVar({
+  name: "--sonata-rail-h",
+  reach: "subtree",
+  why: "every on-rail mark placed inside the slider (the rail, bar notches, via RAIL_HEIGHT / RAIL_BAND_Y) sizes against it",
+});
 /** Rail thickness at rest and while hovered/dragged. */
 export const RAIL_REST = "6px";
 export const RAIL_HOT = "10px";
 
 /** Rail thickness, as a LENGTH (follows hover). */
-export const RAIL_HEIGHT = `var(${RAIL_THICKNESS_VAR}, ${RAIL_REST})`;
+export const RAIL_HEIGHT = `var(--sonata-rail-h, ${RAIL_REST})`;
 
 /**
  * The vertical extent that makes a placed box exactly cover the rail's band:

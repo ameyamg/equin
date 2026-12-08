@@ -47,7 +47,7 @@
   position: sticky;
   top: 0;
   z-index: 0;
-  height: var(--screen, 100vh);
+  height: var(--ps-screen, 100vh);
   width: 100%;
   overflow: hidden;
   background: var(--ps-ground);
@@ -150,31 +150,31 @@
   left: auto;
   right: 0;
 }
-/* an app's name takes the build's colour as far as its tower is lit (--lit, 0…1) */
+/* an app's name takes the build's colour as far as its tower is lit (--ps-lit, 0…1) */
 .plugin-system .psys-lbl.is-app b {
   color: color-mix(
     in srgb,
-    var(--ps-pick) calc(var(--lit, 0) * 100%),
+    var(--ps-pick) calc(var(--ps-lit, 0) * 100%),
     var(--ps-white)
   );
 }
 .plugin-system .psys-lbl.is-app i {
   background: color-mix(
     in srgb,
-    var(--ps-pick) calc(var(--lit, 0) * 100%),
+    var(--ps-pick) calc(var(--ps-lit, 0) * 100%),
     var(--ps-block)
   );
   box-shadow: 0 0 10px
     color-mix(
       in srgb,
-      var(--ps-pick) calc(var(--lit, 0) * 100%),
+      var(--ps-pick) calc(var(--ps-lit, 0) * 100%),
       var(--ps-block)
     );
 }
 .plugin-system .psys-lbl.is-app i + span::before {
   background: color-mix(
     in srgb,
-    color-mix(in srgb, var(--ps-pick) calc(var(--lit, 0) * 100%), var(--ps-block)),
+    color-mix(in srgb, var(--ps-pick) calc(var(--ps-lit, 0) * 100%), var(--ps-block)),
     transparent 40%
   );
 }
@@ -187,34 +187,34 @@
 .plugin-system .psys-track {
   position: relative;
   z-index: 10;
-  margin-top: calc(-1 * var(--screen, 100vh));
+  margin-top: calc(-1 * var(--ps-screen, 100vh));
   pointer-events: none;
 }
 .plugin-system .psys-step {
-  min-height: calc(var(--screen, 100vh) * 1.25);
+  min-height: calc(var(--ps-screen, 100vh) * 1.25);
   display: flex;
   align-items: center;
   padding: 0 clamp(32px, 6vw, 120px);
 }
 .plugin-system .psys-step:first-child {
-  min-height: var(--screen, 100vh);
+  min-height: var(--ps-screen, 100vh);
 }
 /* more scroll for the transition into the chapter */
 .plugin-system .psys-step.is-long {
-  min-height: calc(var(--screen, 100vh) * 3.2);
+  min-height: calc(var(--ps-screen, 100vh) * 3.2);
 }
 .plugin-system .psys-step:last-child {
-  min-height: calc(var(--screen, 100vh) * 1.6);
+  min-height: calc(var(--ps-screen, 100vh) * 1.6);
 }
 /* a chapter that plays a stretch of the picture: its card stays in place meanwhile, for
-   scroll in proportion to the stretch's length (--span), so every stretch plays at one pace */
+   scroll in proportion to the stretch's length (--ps-span), so every stretch plays at one pace */
 .plugin-system .psys-step.is-hold {
-  min-height: calc(var(--screen, 100vh) * (1 + 1.8 * var(--span, 1)));
+  min-height: calc(var(--ps-screen, 100vh) * (1 + 1.8 * var(--ps-span, 1)));
   align-items: flex-start;
 }
 .plugin-system .psys-step.is-hold .psys-card {
   position: sticky;
-  top: calc(var(--screen, 100vh) * 0.5 - 70px);
+  top: calc(var(--ps-screen, 100vh) * 0.5 - 70px);
 }
 /* copy: plain text on the page, no card */
 .plugin-system .psys-card {
@@ -252,10 +252,10 @@
 @media (max-width: 760px) {
   .plugin-system .psys-step {
     align-items: flex-end;
-    padding-bottom: calc(var(--screen, 100vh) * 0.12);
+    padding-bottom: calc(var(--ps-screen, 100vh) * 0.12);
   }
   .plugin-system .psys-step:last-child {
-    padding-bottom: calc(var(--screen, 100vh) * 0.55);
+    padding-bottom: calc(var(--ps-screen, 100vh) * 0.55);
   }
   .plugin-system .psys-card {
     width: 100%;
@@ -265,7 +265,7 @@
   }
   .plugin-system .psys-step.is-hold .psys-card {
     top: auto;
-    bottom: calc(var(--screen, 100vh) * 0.12);
+    bottom: calc(var(--ps-screen, 100vh) * 0.12);
   }
 }
 
@@ -333,7 +333,7 @@
   top: 8px;
   height: 2px;
   border-radius: 2px;
-  width: calc(var(--fill, 0) * 100%);
+  width: calc(var(--ps-fill, 0) * 100%);
   background: linear-gradient(90deg, var(--primary), var(--chart-1));
   box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 36%, transparent);
 }

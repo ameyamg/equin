@@ -1,5 +1,27 @@
-import { useId, type CSSProperties } from "react";
+import { useId } from "react";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import "./agent-crew.css";
+
+const agentDelayVar = defineScriptVar({
+  name: "--agent-delay",
+  reach: "subtree",
+  why: "a robot's flip, arms and bubbles below time their animations from it; .iceberg-agents declares its default for the whole crew",
+});
+const agentTravelVar = defineScriptVar({
+  name: "--agent-travel",
+  reach: "subtree",
+  why: ".iceberg-agents declares its default, inherited by every robot (agent-crew.css)",
+});
+const agentTripVar = defineScriptVar({
+  name: "--agent-trip",
+  reach: "subtree",
+  why: "a robot's flip and arms below run their animations over it; .iceberg-agents declares its default",
+});
+const agentScaleVar = defineScriptVar({
+  name: "--agent-scale",
+  reach: "subtree",
+  why: ".iceberg-agents declares its default, inherited by every robot (agent-crew.css)",
+});
 
 /**
  * The bottom of the iceberg: the agents that built everything above it, as
@@ -58,29 +80,25 @@ export function AgentCrew() {
           <span
             key={x}
             className="iceberg-agents-loose"
-            style={
-              {
-                left: `${x}%`,
-                width: r * 2,
-                height: r * 2,
-                "--agent-delay": `${d}s`,
-              } as CSSProperties
-            }
+            style={{
+              left: `${x}%`,
+              width: r * 2,
+              height: r * 2,
+              ...agentDelayVar.style(`${d}s`),
+            }}
           />
         ))}
         {CREW.map(([x, carry, travel, t, d, sc]) => (
           <div
             key={x}
             className={`iceberg-agent ${carry ? "iceberg-agent-carrier" : "iceberg-agent-patrol"}`}
-            style={
-              {
-                left: `${x}%`,
-                "--agent-travel": `${travel}px`,
-                "--agent-trip": `${t}s`,
-                "--agent-delay": `${d}s`,
-                "--agent-scale": sc,
-              } as CSSProperties
-            }
+            style={{
+              left: `${x}%`,
+              ...agentTravelVar.style(`${travel}px`),
+              ...agentTripVar.style(`${t}s`),
+              ...agentDelayVar.style(`${d}s`),
+              ...agentScaleVar.style(sc),
+            }}
           >
             <div className="iceberg-agent-flip">
               <Robot
@@ -194,11 +212,7 @@ function Robot({
             cy="18"
             r={1.6 + (b % 1)}
             className="ra-bubble"
-            style={
-              {
-                "--agent-delay": `${(b + (-delay % 1.7)).toFixed(2)}s`,
-              } as CSSProperties
-            }
+            style={agentDelayVar.style(`${(b + (-delay % 1.7)).toFixed(2)}s`)}
           />
         ))}
       </g>

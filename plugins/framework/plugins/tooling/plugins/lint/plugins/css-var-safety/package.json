@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-framework-tooling-lint-css-var-safety",
+  "version": "0.0.1",
+  "private": true,
+  "description": "css-var-safety lint rules: no-raw-css-var-write — a script write of a CSS custom property goes through a declared var (primitives/css/script-var), which names who reads it."
+}

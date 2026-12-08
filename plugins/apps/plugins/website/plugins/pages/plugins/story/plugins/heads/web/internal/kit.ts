@@ -1,5 +1,28 @@
 import { createInViewWatcher } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
 import { STORY_PALETTE_DECLS } from "@plugins/apps/plugins/website/plugins/pages/plugins/story/core";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/* A robot's own pace, set on its .ag at random so no two move in step: wave period / delay, hammer period / delay. */
+const botWavePeriodVar = defineScriptVar({
+  name: "--bot-wp",
+  reach: "subtree",
+  why: "the robot's waving arm inside its .ag runs its animation by it",
+});
+const botWaveDelayVar = defineScriptVar({
+  name: "--bot-wd",
+  reach: "subtree",
+  why: "the robot's waving arm inside its .ag starts its animation by it",
+});
+const botHammerPeriodVar = defineScriptVar({
+  name: "--bot-hp",
+  reach: "subtree",
+  why: "the robot's hammer and sparks inside its .ag run their animations by it",
+});
+const botHammerDelayVar = defineScriptVar({
+  name: "--bot-hd",
+  reach: "subtree",
+  why: "the robot's hammer, sparks, tapping hand and code lines inside its .ag start their animations by it",
+});
 
 /* The kit both head figures are drawn with — the head, the robot, the travelling thought — ported verbatim
    from the prototype's `heads.js` (`proto-1794207359-w7ez6h`, at its default `head: profile`).
@@ -154,7 +177,7 @@ const BOT_CSS = `
     /* waiting / calling: a "!" and, now and then, a wave */
     .wait .bang, .call .bang, .done .bang { opacity: 1; }
     .armR { transform-box: view-box; transform-origin: 21px 26px; }
-    .wait .armR, .call .armR { animation: wave var(--wp, 3.2s) ease-in-out var(--wd, 0s) infinite; }
+    .wait .armR, .call .armR { animation: wave var(--bot-wp, 3.2s) ease-in-out var(--bot-wd, 0s) infinite; }
     @keyframes wave { 0%, 58%, 100% { transform: rotate(0deg); } 66%, 82% { transform: rotate(-120deg); } 74%, 90% { transform: rotate(-150deg); } }
     .call .armR { animation-duration: 1.1s; }
     @keyframes waveFast { 0%, 100% { transform: rotate(-115deg); } 50% { transform: rotate(-155deg); } }
@@ -165,18 +188,18 @@ const BOT_CSS = `
     .spin { transform-box: fill-box; transform-origin: center; animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .work.busy.hammer .ham, .work.busy.hammer .anvil, .work.busy.hammer .sparks { opacity: 1; } .work.busy.hammer .armR { opacity: 0; }
-    .ham { transform-box: view-box; transform-origin: 21px 26px; transform: rotate(16deg); animation: hammer var(--hp, .62s) cubic-bezier(.5,0,.6,1) var(--hd, 0s) infinite; }
+    .ham { transform-box: view-box; transform-origin: 21px 26px; transform: rotate(16deg); animation: hammer var(--bot-hp, .62s) cubic-bezier(.5,0,.6,1) var(--bot-hd, 0s) infinite; }
     @keyframes hammer { 0% { transform: rotate(16deg); } 50% { transform: rotate(-2deg); } 72% { transform: rotate(77deg); } 80% { transform: rotate(70deg); } 100% { transform: rotate(16deg); } }
     .sparks { transform-box: fill-box; transform-origin: 0 100%; }
-    .work.busy.hammer .sparks { animation: spark var(--hp, .62s) linear var(--hd, 0s) infinite; }
+    .work.busy.hammer .sparks { animation: spark var(--bot-hp, .62s) linear var(--bot-hd, 0s) infinite; }
     @keyframes spark { 0%, 70% { opacity: 0; transform: scale(.4); } 74% { opacity: 1; transform: scale(.9); } 92% { opacity: 0; transform: scale(1.35); } 100% { opacity: 0; } }
     .work.busy.screen .scr, .work.busy.screen .tap { opacity: 1; } .work.busy.screen .armL { opacity: 0; }
     .tap { transform-box: view-box; transform-origin: 9px 25.5px; }
-    .work.busy.screen .tap { animation: tap .32s ease-in-out var(--hd, 0s) infinite alternate; }
+    .work.busy.screen .tap { animation: tap .32s ease-in-out var(--bot-hd, 0s) infinite alternate; }
     @keyframes tap { from { transform: rotate(-6deg); } to { transform: rotate(10deg); } }
     .code { stroke-width: 1.3; stroke-dasharray: 9 9; stroke-dashoffset: 9; }
-    .work.busy.screen .code { animation: type 1.5s steps(5) var(--hd, 0s) infinite; }
-    .work.busy.screen .c2 { animation-delay: calc(var(--hd, 0s) - .5s); } .work.busy.screen .c3 { animation-delay: calc(var(--hd, 0s) - 1s); }
+    .work.busy.screen .code { animation: type 1.5s steps(5) var(--bot-hd, 0s) infinite; }
+    .work.busy.screen .c2 { animation-delay: calc(var(--bot-hd, 0s) - .5s); } .work.busy.screen .c3 { animation-delay: calc(var(--bot-hd, 0s) - 1s); }
     @keyframes type { 0% { stroke-dashoffset: 9; } 80%, 100% { stroke-dashoffset: 0; } }
     /* attention */
     .review, .loud, .idea { color: var(--hl); }
@@ -192,10 +215,10 @@ export function makeBot(
   const el = document.createElement("div");
   el.className = "ag";
   el.innerHTML = `<div class="fig">${BOT}</div>`;
-  el.style.setProperty("--wp", rnd(2.6, 4.2).toFixed(2) + "s");
-  el.style.setProperty("--wd", (-rnd(0, 4)).toFixed(2) + "s");
-  el.style.setProperty("--hp", rnd(0.52, 0.72).toFixed(2) + "s");
-  el.style.setProperty("--hd", (-rnd(0, 1.5)).toFixed(2) + "s");
+  botWavePeriodVar.set(el, rnd(2.6, 4.2).toFixed(2) + "s");
+  botWaveDelayVar.set(el, (-rnd(0, 4)).toFixed(2) + "s");
+  botHammerPeriodVar.set(el, rnd(0.52, 0.72).toFixed(2) + "s");
+  botHammerDelayVar.set(el, (-rnd(0, 1.5)).toFixed(2) + "s");
   parent.insertBefore(el, before ?? null);
   return el;
 }

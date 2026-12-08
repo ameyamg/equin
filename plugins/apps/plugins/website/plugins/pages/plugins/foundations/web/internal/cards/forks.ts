@@ -31,7 +31,7 @@ export const forksCard = defineCard({
       `<g data-in="1 2">` +
       X.map(
         (x, i) =>
-          `<g class="k-in" style="--d:${0.45 + i * 0.3}s">${k.cylinder(x, FY, FW, `agent ${i + 1}`)}</g>`,
+          `<g class="k-in" style="--k-delay:${0.45 + i * 0.3}s">${k.cylinder(x, FY, FW, `agent ${i + 1}`)}</g>`,
       ).join("") +
       `</g>`;
     // the agents at work: their copy changes, yours does not
@@ -40,7 +40,7 @@ export const forksCard = defineCard({
       EDITED.map((i, j) => {
         const x = X[i] ?? 0;
         return (
-          `<g class="k-in" style="--d:${0.2 + j * 0.5}s"><path d="M${x} ${FY} v26 a${FW / 2} 6 0 0 0 ${FW} 0 v-26" class="k-lit"/>` +
+          `<g class="k-in" style="--k-delay:${0.2 + j * 0.5}s"><path d="M${x} ${FY} v26 a${FW / 2} 6 0 0 0 ${FW} 0 v-26" class="k-lit"/>` +
           k.text(x + FW / 2, FY + 19.5, `agent ${i + 1}`, "k-tb k-ta") +
           k.text(x + FW / 2, FY + 48, "changed", "k-ts k-ta") +
           `</g>`

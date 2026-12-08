@@ -23,6 +23,7 @@ everything across a resize, and gets a still under reduced motion.
 - Web:
   - Uses:
     - `apps/website/shell.websitePagePart`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/in-view.createInViewWatcher`
     - `reports/render-loop.AnimationHost`

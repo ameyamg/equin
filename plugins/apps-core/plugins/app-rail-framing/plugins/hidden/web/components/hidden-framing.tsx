@@ -1,5 +1,6 @@
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import type { RailFramingProps } from "@plugins/apps-core/core";
+import { appRailWidthVar } from "@plugins/apps-core/web";
 
 /**
  * Hidden rail: no app switcher. No rail sibling, so `body` (and the sidebar
@@ -13,7 +14,7 @@ export function HiddenFraming({ body }: RailFramingProps) {
       direction="row"
       gap="none"
       className="h-full min-h-0"
-      style={{ "--app-rail-width": "0px" } as React.CSSProperties}
+      style={appRailWidthVar.style("0px")}
     >
       {body}
     </Stack>

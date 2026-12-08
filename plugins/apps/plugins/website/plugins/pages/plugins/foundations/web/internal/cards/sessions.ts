@@ -59,7 +59,7 @@ export const sessionsCard = defineCard({
         k.icon("terminal", SX + 13, cy, 12, "k-ta") +
         TYPED.map(
           ([dy, w], j) =>
-            `<line x1="${SX + 26}" x2="${SX + 26 + w}" y1="${cy - 4 + dy}" y2="${cy - 4 + dy}" class="k-code ss-type" style="--d:${(d + j * 0.6).toFixed(1)}s"/>`,
+            `<line x1="${SX + 26}" x2="${SX + 26 + w}" y1="${cy - 4 + dy}" y2="${cy - 4 + dy}" class="k-code ss-type" style="--k-delay:${(d + j * 0.6).toFixed(1)}s"/>`,
         ).join("") +
         k.spinner(SX + SW - 12, cy, 5);
     });

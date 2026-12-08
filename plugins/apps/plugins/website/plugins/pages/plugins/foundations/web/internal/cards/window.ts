@@ -1,5 +1,13 @@
 import { defineCard, type CardCtx } from "../kit/types";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import "./window.css";
+
+/** Where the page is, 0–1: written on .wn, read by the scrollbar's thumb and band inside it (window.css). */
+const wnPosVar = defineScriptVar({
+  name: "--wn-pos",
+  reach: "subtree",
+  why: "the scrollbar's .wn-thumb and .wn-band inside .wn place themselves by it (window.css)",
+});
 
 /**
  * Windowed loading: a ten-million-row page in a small viewport; only the rows
@@ -58,7 +66,7 @@ const draw = (D: WindowData) => {
     });
   }
   D.rows.style.transform = `translateY(${-(D.pos - first) * RH}px)`;
-  D.wn.style.setProperty("--x", String(D.pos / MAX));
+  wnPosVar.set(D.wn, String(D.pos / MAX));
 };
 
 /** Move to `pos`: at once, or gliding there over GLIDE ms (one frame at a time, through ctx). */
@@ -104,7 +112,7 @@ export const windowCard = defineCard<WindowData>({
       return `<span class="wn-rw"><span class="wn-n">${label(r)}</span><span>${NAMES[r % NAMES.length]}</span><span class="k-bar" style="width:${barW(r)}"></span></span>`;
     }).join("");
     return (
-      `<span class="k-html wn" style="--x:${START / MAX}">` +
+      `<span class="k-html wn" style="--wn-pos:${START / MAX}">` +
       `<span class="k-panel wn-vp" tabindex="0" aria-label="A page of ten million rows: scroll it"><span class="wn-rows">${rows}</span><span class="wn-cnt">${LOADED} loaded</span></span>` +
       `<span class="wn-side"><span class="wn-lab"><b>10,000,000</b><br>rows</span>` +
       `<span class="wn-trk" tabindex="0" aria-label="Scrollbar"><span class="wn-band"></span><span class="wn-thumb"></span></span></span></span>`

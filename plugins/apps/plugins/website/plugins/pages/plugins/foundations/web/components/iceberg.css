@@ -60,8 +60,8 @@
   --berg-agent-floor-line: rgba(169, 184, 202, 0.14);
   --berg-agent-name: #6c7889;
 
-  --svh: 1vh;
-  --fit: 1;
+  --berg-svh: 1vh;
+  --berg-fit: 1;
   position: relative;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -113,14 +113,14 @@
   z-index: 0;
 }
 
-/* ---------- the hero: the sky (hero + the apps) fills exactly the first screen; --fit shrinks it when short ---------- */
+/* ---------- the hero: the sky (hero + the apps) fills exactly the first screen; --berg-fit shrinks it when short ---------- */
 .iceberg-hero {
-  padding: calc(clamp(20px, calc(7 * var(--svh)), 120px) * var(--fit)) 16px 0;
+  padding: calc(clamp(20px, calc(7 * var(--berg-svh)), 120px) * var(--berg-fit)) 16px 0;
   text-align: center;
   color: var(--berg-ink);
 }
 .iceberg-hero h1 {
-  margin: 0 auto calc(clamp(8px, calc(2 * var(--svh)), 16px) * var(--fit));
+  margin: 0 auto calc(clamp(8px, calc(2 * var(--berg-svh)), 16px) * var(--berg-fit));
   max-width: 14ch;
   font-weight: 700;
   font-size: clamp(44px, 7cqw, 88px);
@@ -147,7 +147,7 @@
   --website-scroll-cue-ink: var(--berg-ink-2);
   --website-scroll-cue-hover: var(--berg-ink);
   --website-scroll-cue-glow: var(--berg-blue-2);
-  margin: calc(clamp(2px, calc(1 * var(--svh)), 16px) * var(--fit)) auto 0;
+  margin: calc(clamp(2px, calc(1 * var(--berg-svh)), 16px) * var(--berg-fit)) auto 0;
 }
 
 /* ---------- the Components / Harness key under the title: each filters to its half ---------- */
@@ -156,7 +156,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin-top: calc(clamp(10px, calc(2.4 * var(--svh)), 22px) * var(--fit));
+  margin-top: calc(clamp(10px, calc(2.4 * var(--berg-svh)), 22px) * var(--berg-fit));
 }
 .iceberg-split-key button {
   display: inline-flex;
@@ -238,15 +238,15 @@
 }
 /* the apps: on the sky */
 .iceberg-layer[data-i="0"] {
-  padding-top: calc(clamp(16px, calc(4 * var(--svh)), 64px) * var(--fit));
-  padding-bottom: calc(clamp(18px, calc(4.5 * var(--svh)), 72px) * var(--fit));
+  padding-top: calc(clamp(16px, calc(4 * var(--berg-svh)), 64px) * var(--berg-fit));
+  padding-bottom: calc(clamp(18px, calc(4.5 * var(--berg-svh)), 72px) * var(--berg-fit));
 }
 .iceberg-layer[data-i="0"] .iceberg-layer-head {
-  margin-bottom: calc(clamp(12px, calc(2.8 * var(--svh)), 28px) * var(--fit));
+  margin-bottom: calc(clamp(12px, calc(2.8 * var(--berg-svh)), 28px) * var(--berg-fit));
   color: var(--berg-ink);
 }
 .iceberg-layer[data-i="0"] .iceberg-layer-head h2 {
-  font-size: calc(clamp(24px, calc(5 * var(--svh)), 40px) * var(--fit));
+  font-size: calc(clamp(24px, calc(5 * var(--berg-svh)), 40px) * var(--berg-fit));
   margin: 6px 0 4px;
 }
 .iceberg-layer[data-i="0"] .iceberg-layer-head p {
@@ -262,30 +262,23 @@
 
 /* ---------- the pieces: pills on their layer's row ---------- */
 /* A row's widths, set by the scene on each row (`sizeItems`) and read by the
- * row alone: registered as NOT inherited, so writing them restyles the row,
- * never every piece and card drawing inside it (an unregistered custom
- * property inherits — one write restyled ~2,400 elements of the page). */
-@property --row {
-  syntax: "*";
-  inherits: false;
-}
-@property --row-open {
-  syntax: "*";
-  inherits: false;
-}
+ * row alone: declared reach "self" (scene.ts), so registered NOT inherited and
+ * writing them restyles the row, never every piece and card drawing inside it
+ * (an unregistered custom property inherits — one write restyled ~2,400
+ * elements of the page). */
 .iceberg-pieces {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin: 0 auto;
-  max-width: var(--row, none);
+  max-width: var(--berg-row, none);
 }
 .iceberg-pieces:has(> .iceberg-item.open) {
-  max-width: var(--row-open, none);
+  max-width: var(--berg-row-open, none);
 }
 .iceberg-layer[data-i="0"] .iceberg-pieces {
-  gap: calc(8px * var(--fit));
+  gap: calc(8px * var(--berg-fit));
 }
 .iceberg-item {
   display: inline-flex;
@@ -297,7 +290,7 @@
   border-radius: 999px;
   padding: 0.5em 1.05em;
   font-weight: 500;
-  font-size: calc(var(--fs, 16px) * (0.9 - var(--i, 0) * 0.03));
+  font-size: calc(var(--berg-piece-fs, 16px) * (0.9 - var(--berg-piece-layer, 0) * 0.03));
   color: #dfe5ec;
   background: rgba(9, 14, 24, 0.86);
   border: 1px solid rgba(120, 170, 255, 0.12);
@@ -336,7 +329,7 @@
   color: #fff;
 }
 .iceberg-layer[data-i="0"] .iceberg-item {
-  font-size: calc(var(--fs, 16px) * 0.9 * max(var(--fit), 0.8));
+  font-size: calc(var(--berg-piece-fs, 16px) * 0.9 * max(var(--berg-fit), 0.8));
   color: #1a2433;
   background: #fff;
   border-color: rgba(11, 18, 32, 0.09);
@@ -396,14 +389,14 @@
 
 /* ---------- a piece opens in place, inside the berg ----------
    The pill grows into a card where it sits; its neighbours reflow around it and the berg is redrawn to fit.
-   Each open card is as wide as its own text wants (--ow): short pieces make small cards, long ones wider, so a
+   Each open card is as wide as its own text wants (--berg-piece-ow): short pieces make small cards, long ones wider, so a
    layer unfolds into a loose cloud rather than a column of equal tiles. A card with a drawing is the kit's
    width (data-cw, set by the kit when it mounts). */
 .iceberg-item.open {
   flex-direction: column;
   align-items: stretch;
   gap: 5px;
-  width: var(--ow, auto);
+  width: var(--berg-piece-ow, auto);
   max-width: 100%;
   padding: 12px 15px 14px;
   border-radius: 16px;

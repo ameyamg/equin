@@ -136,7 +136,7 @@ Slim, always-loaded index of every plugin. Shows only `name — description`; lo
         - **`generated-artifacts`** — The repo's generated artifacts as data: GENERATED_ARTIFACTS (each committed path pattern a build or migration generate writes, with the .gitattributes merge driver that resolves it)…
         - **`guards`** [exempt] [5 sub-plugins] — Claude Code PreToolUse guards: safety checks that intercept tool calls before execution
         - **`import-closure`** [exempt] — Static import-closure measurement (importClosure): the exact repo modules an entrypoint loads, the tree-shaken live subset, the npm specifiers it reaches, and the import chain to any one module…
-        - **`lint`** [test helpers] [exempt] [40 sub-plugins] — Global ESLint rules (promise-safety) and discovery helpers for the ESLint config
+        - **`lint`** [test helpers] [exempt] [41 sub-plugins] — Global ESLint rules (promise-safety) and discovery helpers for the ESLint config
         - **`provision`** — Install-time provisioning registry + runner: discovers each plugin's provision/index.ts and runs it during postinstall.
         - **`react-compiler`** [1 sub-plugin] — Enables the React Compiler (Babel) across the frontend via a vite/ build contribution; presence of this folder is the on/off switch.
         - **`test-layout`** [test helpers] [exempt] [1 sub-plugin] — The canonical bun:test ⇄ vitest split as data (core), enforced as the test-layout:runner-split check.
@@ -288,7 +288,7 @@ Slim, always-loaded index of every plugin. Shows only `name — description`; lo
     - **`relocate`** [exempt] [1 sub-plugin] — `./equin plugin move <from> <to>` — relocate or rename a plugin (and every descendant) in one step: git mv the folder and its config dir, then rewrite every reference the plugin-refs locator finds…
     - **`token-usage`** [exempt] — Which theme tokens a plugin's source uses, and which plugin owns each one: the static defineTokenGroup reader (owner + CSS vars) and the token-usage scanner (literal var(--x) plus Tailwind classes…
 
-- **`primitives`** [test helpers] [exempt] [257 sub-plugins] — Umbrella for cross-cutting client-side primitives used by feature plugins: pane router, tree, live state, networking, editable fields, syntax highlighting, launch buttons.
+- **`primitives`** [test helpers] [exempt] [258 sub-plugins] — Umbrella for cross-cutting client-side primitives used by feature plugins: pane router, tree, live state, networking, editable fields, syntax highlighting, launch buttons.
 
 - **`release`** [exempt] [3 sub-plugins] — Release engine web presence: eagerly registers the boot-critical release.previews live value so boot-snapshot can hydrate it before first paint, independent of the (lazy) Studio release UI. Local…
 

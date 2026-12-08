@@ -1,7 +1,7 @@
 import type { IconRef } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import type { CSSProperties } from "react";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
+import { sidebarRowPadXVar } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/web";
 
 /**
  * How loud a sidebar action row reads: `muted` for a quiet create affordance
@@ -19,9 +19,7 @@ const TONE_CLASS: Record<PagesSidebarRowTone, string> = {
  * A `nav` row keeps the body row's inline padding here (`p-row`'s), so the
  * footer's glyphs stay where they were before the rows became `nav` rows.
  */
-const ROW_PAD_STYLE = {
-  "--sidebar-row-pad-x": "var(--pad-row-x)",
-} as CSSProperties;
+const ROW_PAD_STYLE = sidebarRowPadXVar.style("var(--pad-row-x)");
 
 /**
  * A Pages sidebar action row ("New page", "Trash"): the sidebar's row height

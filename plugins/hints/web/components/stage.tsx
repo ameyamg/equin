@@ -21,6 +21,7 @@ import {
 } from "../internal/placement";
 import { keepInside, type HintRect } from "../internal/rect";
 import "./hints.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 
 /** A box the stage draws around: a rect in the frame's coordinates and its corner radius. */
 export interface StageBox {
@@ -98,6 +99,19 @@ const GLIDE_MS = 450;
  */
 const RING_PX = 2;
 
+/** `GLIDE_MS` for hints.css: read only by `.hint-stage`'s own `--hint-glide`. */
+const hintGlideMsVar = defineScriptVar({
+  name: "--hint-glide-ms",
+  reach: "self",
+});
+
+/** `RING_PX` for hints.css: the ring line's width. */
+const hintRingVar = defineScriptVar({
+  name: "--hint-ring",
+  reach: "subtree",
+  why: "the stage's spotlight (.hint-spot) and halos (.hint-halo) draw their ring line with it",
+});
+
 /**
  * Where a ringed piece is drawn: its box kept {@link RING_PX} inside the
  * frame, so the ring line around it is never cut by the window's edge. Only
@@ -125,12 +139,10 @@ export function HintStage({ scene }: { scene: StageScene }) {
     <div
       ref={frameRef}
       className="hint-stage"
-      style={
-        {
-          "--hint-glide-ms": `${GLIDE_MS}ms`,
-          "--hint-ring": `${RING_PX}px`,
-        } as React.CSSProperties
-      }
+      style={{
+        ...hintGlideMsVar.style(`${GLIDE_MS}ms`),
+        ...hintRingVar.style(`${RING_PX}px`),
+      }}
     >
       <Spot spot={scene.spot} frame={frame} />
       {scene.spot.mode === "cover" && <div className="hint-blocker" />}

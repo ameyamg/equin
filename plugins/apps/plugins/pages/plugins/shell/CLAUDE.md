@@ -28,6 +28,7 @@
     - `primitives/slot-render.defineRenderSlot`
     - `ui/icons.Icon`
     - `ui/theme-engine.ThemeEngine`
+    - `ui/tokens/sidebar-metrics.sidebarRowPadXVar`
   - Exports (values):
     - `Pages`
     - `PagesSidebarRow`

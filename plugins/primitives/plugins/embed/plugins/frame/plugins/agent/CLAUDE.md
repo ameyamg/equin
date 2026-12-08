@@ -26,6 +26,7 @@ The model and the rules live in the parent's CLAUDE.md (`primitives/embed/frame`
   - Exempts itself from:
     - `scroll-safety/no-adhoc-scroll-write` — `core/frame-agent.ts` (sanctioned)
     - `dom-access-safety/no-root-style-write` — `core/frame-agent.ts` (sanctioned)
+    - `css-var-safety/no-raw-css-var-write` — `core/frame-agent.ts` (sanctioned)
 - Core:
   - Exports (types):
     - `DocumentScroll`

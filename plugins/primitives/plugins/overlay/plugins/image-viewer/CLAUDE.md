@@ -90,7 +90,7 @@ then never draws a 30-megapixel original where a copy will do
   `src`; `src` stays the original for copy / download / open.
 
 **Grid resize** (slider, + / −, ⌘-scroll, pinch) renders no tile: the grid
-writes `--tile` straight onto its element from a store subscription, tiles are
+writes `--viewer-tile` straight onto its element from a store subscription, tiles are
 memoized, captions are a container query, wheel factors are applied once a
 frame, the tile under the pointer (or the selected one) keeps its place on
 screen, and the preference is saved once the change settles.
@@ -153,7 +153,7 @@ handler, the `?` sheet and the button tooltips all read.
 
 - Description: One full-screen image viewer for every image in the app: ViewerThumbnail (the capped inline thumbnail that always shows the whole image, with a tiny-icon shape and a size badge; a given width / height reserves its box before it loads, and a chip is one fixed height; `marked` rings it in a tone, inside its own box) and useImageViewerTrigger (for callers that keep their own <img>) open it; ThumbnailPlaceholder holds a thumbnail's box while its source is not known yet; an image that does not load shows MissingImage (its name, and whether the file is gone or only unreadable, with Retry) and leaves the gallery — useImageLoad gives a caller with its own <img> the same load state, and useImageProbe answers it off-DOM for a caller that must know before it renders; ImageGallery makes every thumbnail inside one ← / → set in page order and renders the viewer inside its own React tree; ImageViewer is the controlled viewer itself — fit, click-to-close, wheel/pinch zoom, drag pan, minimap, copy/download/open, a docked thumbnail strip, a grid of every image with a tile-size slider, a control-less full-screen slideshow, keyboard-isolated. A ViewerThumbnail outside any gallery is its own gallery of one; useImageViewerTrigger requires one.
 - Web:
-  - Uses: 59 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
     - `primitives/kept-state` ×3
     - `primitives/networking` ×3
@@ -176,6 +176,7 @@ handler, the `?` sheet and the button tooltips all read.
     - `primitives/css/line.Line`
     - `primitives/css/pin.Pin`
     - `primitives/css/placeholder.Placeholder`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/slider.Slider`
     - `primitives/css/text.Text`

@@ -1,6 +1,12 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
 export { useRailGuard } from "./internal/use-rail-guard";
+export {
+  railEndVar,
+  railOwedEndVar,
+  railOwedStartVar,
+  railStartVar,
+} from "./internal/script-vars";
 
 export default {
   description:

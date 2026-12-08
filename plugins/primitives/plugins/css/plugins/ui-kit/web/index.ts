@@ -16,6 +16,12 @@ export {
   type PopoverPadding,
   type PopoverMaxHeight,
 } from "./theme/popover-width";
+export {
+  anchorHeightVar,
+  anchorWidthVar,
+  availableHeightVar,
+  availableWidthVar,
+} from "./theme/positioner-vars";
 
 export {
   ControlSizeProvider,

@@ -10,6 +10,7 @@ import {
   ControlSizeProvider,
   Separator,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { controlHeightSmVar } from "@plugins/ui/plugins/tokens/plugins/density/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
@@ -227,9 +228,7 @@ function useViewsFit(enabled: boolean): {
  * `toolbarControlH` (the density's own `sm` by default): a theme sizes its
  * toolbar pills here, never by resizing every `sm` control of the app.
  */
-const toolbarControlSize = {
-  "--control-height-sm": "var(--toolbar-control-h)",
-} as CSSProperties;
+const toolbarControlSize = controlHeightSmVar.style("var(--toolbar-control-h)");
 
 /**
  * The two-pill row every DataView toolbar is drawn as — wide and in the

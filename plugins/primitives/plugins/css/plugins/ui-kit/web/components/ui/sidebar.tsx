@@ -2,6 +2,7 @@
 
 import { useClaimBack } from "@plugins/primitives/plugins/pane/plugins/back-claim/web";
 import * as React from "react";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -61,6 +62,24 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
     />
   );
 }
+
+/** The sidebar's width, written on the wrapper (and on the mobile sheet):
+ *  the panel, its gap and its rail below read it. */
+const sidebarWidthVar = defineScriptVar({
+  name: "--sidebar-width",
+  reach: "subtree",
+  why: "written on the sidebar wrapper / mobile sheet, read by the sidebar gap, container and panel inside it (w-(--sidebar-width) and the offcanvas offsets)",
+});
+const sidebarWidthIconVar = defineScriptVar({
+  name: "--sidebar-width-icon",
+  reach: "subtree",
+  why: "written on the sidebar wrapper, read by the gap and the container inside it in the collapsed icon form",
+});
+/** A menu skeleton's text width: its own `max-w-(--skeleton-width)`. */
+const skeletonWidthVar = defineScriptVar({
+  name: "--skeleton-width",
+  reach: "self",
+});
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -258,13 +277,11 @@ function SidebarProvider({
     <SidebarContext.Provider value={contextValue}>
       <div
         data-slot="sidebar-wrapper"
-        style={
-          {
-            "--sidebar-width": SIDEBAR_WIDTH,
-            "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
-            ...style,
-          } as React.CSSProperties
-        }
+        style={{
+          ...sidebarWidthVar.style(SIDEBAR_WIDTH),
+          ...sidebarWidthIconVar.style(SIDEBAR_WIDTH_ICON),
+          ...style,
+        }}
         className={cn(
           // The surface the rail form is chosen by (`sidebar-surface`): its
           // geometry is a container query on this box, so the first paint of
@@ -327,11 +344,7 @@ function Sidebar({
           data-slot="sidebar"
           data-mobile="true"
           className="w-(--sidebar-width) bg-sidebar p-none text-sidebar-foreground [&>button]:hidden"
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
+          style={sidebarWidthVar.style(SIDEBAR_WIDTH_MOBILE)}
           side={side}
         >
           <SheetHeader className="sr-only">
@@ -969,11 +982,7 @@ function SidebarMenuSkeleton({
       <Skeleton
         className="h-4 max-w-(--skeleton-width) flex-1"
         data-sidebar="menu-skeleton-text"
-        style={
-          {
-            "--skeleton-width": width,
-          } as React.CSSProperties
-        }
+        style={skeletonWidthVar.style(width)}
       />
     </div>
   );

@@ -12,6 +12,14 @@ import { setAttr, svgEl } from "../kit/svg";
 import type { LiveFrame } from "./frame";
 import { NODE, simpleApp, sphere } from "./orbit-kit";
 import type { FlyingApp, Home, HomePlace } from "./os-orbit";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** Chapter 4's line weight as the zoom shrinks it, written on its holder. */
+const zo4KVar = defineScriptVar({
+  name: "--zo4-k",
+  reach: "subtree",
+  why: "the rings, trails and shared apps' lines inside the holder thicken by it (vision-zoom.css .zo4-*, .zb-shared)",
+});
 
 /**
  * Chapter 4 — shared: your orbit in the middle, everyone's own orbit drifting
@@ -406,10 +414,7 @@ export function mountShared(
   render();
   return {
     update(p) {
-      holder.style.setProperty(
-        "--zo4-k",
-        Math.pow(r, Math.min(0, p - 4)).toFixed(3),
-      );
+      zo4KVar.set(holder, Math.pow(r, Math.min(0, p - 4)).toFixed(3));
       q5 = NODE.fade(p);
       mg = Math.max(0, Math.min(1, (p - 4.3) / 0.6));
       render();

@@ -392,6 +392,7 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `primitives/collapsible.FoldMotion`
     - `primitives/collapsible.useCollapsible`
     - `primitives/css/row.SectionHeaderRow`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/scroll.ScrollKeep`
     - `primitives/css/text.Text`
@@ -412,18 +413,23 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `PartPaneProps`
     - `PartStandInProps`
     - `PartStateProps`
-  - Exports (values): `Part`
+  - Exports (values):
+    - `Part`
+    - `partOutEdgeEndVar`
+    - `partOutEdgeStartVar`
+    - `partOwedEndVar`
+    - `partOwedStartVar`
 - Cross-plugin:
   - Uses tokens: 43 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/surface-parts` ×27
     - `ui/tokens/density` ×10
     - `ui/tokens/color-palette` ×6
-  - Imported by: 31 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 32 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `debug` ×10
     - `apps` ×6
     - `tasks` ×5
+    - `primitives` ×4
     - `conversations` ×3
-    - `primitives` ×3
     - `auth`
     - `backup`
     - `infra/background/catalog`

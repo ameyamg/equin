@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useElementSize } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { Sticky } from "@plugins/primitives/plugins/css/plugins/sticky/web";
 import { useInView } from "@plugins/primitives/plugins/dom/plugins/in-view/web";
@@ -6,6 +6,14 @@ import { Theme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/we
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { PaneScroll } from "./pane-scroll";
 import "./floating-header.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** The floating bar's height, published on the pane's scroll. */
+const paneHeaderHeightVar = defineScriptVar({
+  name: "--pane-header-height",
+  reach: "subtree",
+  why: "a page inside the scroll sizes itself to what the bar leaves of the window (the website's live demo frame)",
+});
 
 /**
  * The class a floating header's own rule wears (`PaneChrome`'s header row):
@@ -98,12 +106,10 @@ export function FloatingHeaderScroll({
   return (
     <PaneScroll
       ref={scrollRef}
-      style={
-        {
-          scrollPaddingTop: barHeight,
-          "--pane-header-height": `${barHeight}px`,
-        } as CSSProperties
-      }
+      style={{
+        scrollPaddingTop: barHeight,
+        ...paneHeaderHeightVar.style(`${barHeight}px`),
+      }}
     >
       <div ref={topRef} aria-hidden />
       {theme === undefined ? (

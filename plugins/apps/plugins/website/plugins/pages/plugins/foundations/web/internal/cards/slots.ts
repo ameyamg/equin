@@ -54,7 +54,7 @@ export const slotsCard = defineCard({
     // plugging in: the link draws itself, then the button shows in the toolbar
     const plug = (i: 0 | 1 | 2, icon: LucideName, states: string) =>
       k.link(cx[i], Y[2], ix[i], Y[1] + H, { kind: "plugs", in: states }) +
-      `<g data-in="${states}"><g class="k-in" style="--d:.6s">${k.icon(icon, ix[i], icy, 13, "k-ta")}</g></g>`;
+      `<g data-in="${states}"><g class="k-in" style="--k-delay:.6s">${k.icon(icon, ix[i], icy, 13, "k-ta")}</g></g>`;
     s +=
       plug(0, "hammer", "1 2 3") +
       plug(1, "lightbulb", "2 3") +

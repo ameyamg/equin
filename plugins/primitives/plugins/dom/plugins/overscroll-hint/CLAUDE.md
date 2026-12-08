@@ -195,6 +195,7 @@ mount after boot resolves).
   - Contributes: `Core.Root` → `OverscrollHintController`
   - Uses:
     - `primitives/css/center.Center`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/viewport-overlay.describeElement`
     - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/dom/gestures.touchMayPan`

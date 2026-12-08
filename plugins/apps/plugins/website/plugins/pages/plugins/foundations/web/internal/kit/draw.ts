@@ -246,8 +246,8 @@ export class Kit {
       (shot ? ` data-shot="${shot}" data-d="${delay}"` : "") +
       (a ? ` data-a="${a}" data-b="${b}"` : "");
     return (
-      `<g class="${cls}"${data}><path d="${d}"/><path d="${d}" pathLength="100" class="k-cover" style="--d:${delay}s"/>` +
-      `<path d="${hd}" class="k-in" style="--d:${+(delay + DRAW - 0.05).toFixed(2)}s"/>` +
+      `<g class="${cls}"${data}><path d="${d}"/><path d="${d}" pathLength="100" class="k-cover" style="--k-delay:${delay}s"/>` +
+      `<path d="${hd}" class="k-in" style="--k-delay:${+(delay + DRAW - 0.05).toFixed(2)}s"/>` +
       (send ? this.token(d, { delay }) : "") +
       `</g>`
     );

@@ -9,7 +9,14 @@ import {
 import { FOLLOW_MOTION_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/follow-motion/core";
 import { prefersReducedMotion } from "./reduced-motion";
 import { arrivalDelayMs } from "./arrival-timing";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import "./arrival.css";
+
+const arrivalDelayVar = defineScriptVar({
+  name: "--arrival-delay",
+  reach: "subtree",
+  why: "written on the .arrival-batch wrapper, read by the wrapper's own open AND by its child's rise (.arrival-cue > *, arrival.css)",
+});
 
 /**
  * One row's place in a BATCH — the rows one write added together (an agent's
@@ -122,9 +129,9 @@ export function Arrival({ arrived, children }: ArrivalProps) {
       : "arrival-enter";
   const style: CSSProperties | undefined =
     active && staged
-      ? ({
-          "--arrival-delay": `${arrivalDelayMs(entering.step, entering.steps)}ms`,
-        } as CSSProperties)
+      ? arrivalDelayVar.style(
+          `${arrivalDelayMs(entering.step, entering.steps)}ms`,
+        )
       : undefined;
   return (
     <div

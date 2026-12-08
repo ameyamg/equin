@@ -18,6 +18,30 @@ import {
   useBottomReserve,
 } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/web";
 import { useIsPhone } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+// Sonner's input vars: its own stylesheet reads them on each toast (`[data-sonner-toast]`)
+// below the toaster list they are written on. The names are sonner's, not ours.
+const sonnerNormalBgVar = defineScriptVar({
+  name: "--normal-bg",
+  reach: "subtree",
+  why: "sonner's stylesheet paints each toast (a child of the toaster list) with it",
+});
+const sonnerNormalTextVar = defineScriptVar({
+  name: "--normal-text",
+  reach: "subtree",
+  why: "sonner's stylesheet colours each toast's text (a child of the toaster list) with it",
+});
+const sonnerNormalBorderVar = defineScriptVar({
+  name: "--normal-border",
+  reach: "subtree",
+  why: "sonner's stylesheet draws each toast's border (a child of the toaster list) with it",
+});
+const sonnerBorderRadiusVar = defineScriptVar({
+  name: "--border-radius",
+  reach: "subtree",
+  why: "sonner's stylesheet rounds each toast (a child of the toaster list) with it",
+});
 
 /**
  * Sonner's own `VIEWPORT_OFFSET` default, restated here because the stack-action
@@ -101,19 +125,17 @@ function Toasts() {
           position={phone ? "top-center" : "bottom-right"}
           offset={phone ? { top: stackTop } : { bottom: stackBottom }}
           mobileOffset={phone ? { top: stackTop } : { bottom: stackBottom }}
-          style={
-            {
-              // Sonner's own stylesheet pins the list at z-index 999999999;
-              // inside the layer that would paint it over the popups the
-              // layer hosts. `auto` leaves it at the layer's own level, under
-              // them.
-              zIndex: "auto",
-              "--normal-bg": "var(--popover)",
-              "--normal-text": "var(--popover-foreground)",
-              "--normal-border": "var(--border)",
-              "--border-radius": "var(--radius)",
-            } as React.CSSProperties
-          }
+          style={{
+            // Sonner's own stylesheet pins the list at z-index 999999999;
+            // inside the layer that would paint it over the popups the
+            // layer hosts. `auto` leaves it at the layer's own level, under
+            // them.
+            zIndex: "auto",
+            ...sonnerNormalBgVar.style("var(--popover)"),
+            ...sonnerNormalTextVar.style("var(--popover-foreground)"),
+            ...sonnerNormalBorderVar.style("var(--border)"),
+            ...sonnerBorderRadiusVar.style("var(--radius)"),
+          }}
         />
         <div
           ref={actionsRef}

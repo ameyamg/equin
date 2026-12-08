@@ -8,6 +8,7 @@
 - Web:
   - Contributes: `AppRailFraming.Variant` "Hidden" → `HiddenFraming`
   - Uses:
+    - `apps-core.appRailWidthVar`
     - `apps-core/app-rail-framing.AppRailFraming`
     - `primitives/css/spacing.Stack`
 

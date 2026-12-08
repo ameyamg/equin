@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
 import {
   oklchCss,
@@ -18,10 +17,17 @@ import { Icon } from "@plugins/ui/plugins/icons/web";
 import { useRevealOnActive } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { track } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/collect/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { downloadPane } from "@plugins/apps/plugins/website/plugins/pages/plugins/download/web";
 import { tryLivePath } from "../internal/try-live";
 import type { AppCategory } from "../../core";
 import type { CatalogApp } from "../internal/catalog";
+
+const appTintVar = defineScriptVar({
+  name: "--app-tint",
+  reach: "subtree",
+  why: "the card's drawn picture below (its accent line and first tile) is tinted with it",
+});
 
 /**
  * One app of the gallery: its picture, its tile and name, what it does, and
@@ -57,9 +63,7 @@ export function AppCard({
   const appLinkProps = useAppLinkProps();
   const livePath = tryLivePath(app);
   // The app's tile colour, read by the drawn picture's accent (see the CSS).
-  const tint = {
-    "--app-tint": oklchCss(WEBSITE_TILE_COLORS[app.color]),
-  } as CSSProperties;
+  const tint = appTintVar.style(oklchCss(WEBSITE_TILE_COLORS[app.color]));
   return (
     <Card
       ref={revealRef}

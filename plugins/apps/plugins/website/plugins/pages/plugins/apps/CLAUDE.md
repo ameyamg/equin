@@ -79,7 +79,7 @@ shell never names this page. The homepage's applications layer opens it.
     - `WebsiteHeader` "apps" → `AppsNavItem`
     - `ThemeEngine.SubTheme` "equin closing"
     - `ThemeEngine.SubTheme` "equin gallery"
-  - Uses: 35 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 36 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/website/shell` ×6
     - `primitives/css/ui-kit` ×4
     - `primitives/pane` ×3
@@ -94,6 +94,7 @@ shell never names this page. The homepage's applications layer opens it.
     - `primitives/css/fill.Fill`
     - `primitives/css/grid.Grid`
     - `primitives/css/rigid.rigidClass`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/spacing.Stack`
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`

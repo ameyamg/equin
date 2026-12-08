@@ -46,7 +46,7 @@ export const migrationsCard = defineCard({
       `<g data-in="2">${k.text(C[2], LY + 15, "phone", "k-tb k-ta", "start")}</g>`;
     ROWS.forEach(([n, e], i) => {
       const y = LY + 22 + i * 21;
-      s += `<g data-in="2"><rect x="${RX + 4}" y="${y}" width="${RW - 8}" height="18" rx="3" class="k-lit k-in" style="--d:${0.15 + i * 0.25}s"/></g>`;
+      s += `<g data-in="2"><rect x="${RX + 4}" y="${y}" width="${RW - 8}" height="18" rx="3" class="k-lit k-in" style="--k-delay:${0.15 + i * 0.25}s"/></g>`;
       s +=
         k.text(C[0], y + 12.5, n, "k-t", "start") +
         k.text(C[1], y + 12.5, e, "k-ts", "start");

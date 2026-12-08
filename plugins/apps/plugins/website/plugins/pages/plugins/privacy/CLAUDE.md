@@ -48,6 +48,7 @@ records or how long it keeps it is a change to this page.
     - `apps/website/shell.WebsiteHeader`
     - `apps/website/shell.WebsiteHero`
     - `apps/website/shell.websitePagePart`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/ui-kit.Button`
     - `primitives/dom/viewport-insets.useBottomReserve`
     - `primitives/pane.defineRoute`

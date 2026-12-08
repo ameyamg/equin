@@ -42,6 +42,7 @@ export type ExemptableRuleId =
   | "context-safety/no-unstable-context-value"
   | "control-panel/no-adhoc-panel-body"
   | "control-panel/no-row-in-panel"
+  | "css-var-safety/no-raw-css-var-write"
   | "daemon/no-raw-worker"
   | "data-files/no-direct-store"
   | "data-view/no-adhoc-row-list"
@@ -276,6 +277,7 @@ export type ExemptableRuleId =
 
 /** Declared `noDebt` by their owner: a sanctioned exemption only. */
 export type SanctionedOnlyRuleId = 
+  | "css-var-safety/no-raw-css-var-write"
   | "dom-access-safety/no-module-scope-dom"
   | "dom-access-safety/no-render-time-dom"
   | "e2e-harness/no-request-interception"

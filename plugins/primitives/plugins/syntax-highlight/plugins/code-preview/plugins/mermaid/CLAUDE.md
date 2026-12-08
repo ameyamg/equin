@@ -10,6 +10,7 @@
   - Uses:
     - `primitives/css/center.Center`
     - `primitives/css/coords.Placed`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/spacing.Inset`
     - `primitives/dom/element-size.layoutHeightPx`

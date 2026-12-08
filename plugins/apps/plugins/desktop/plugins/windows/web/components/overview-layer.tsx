@@ -1,15 +1,17 @@
-import type { CSSProperties } from "react";
 import { Apps } from "@plugins/apps-core/web";
 import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { useFloatingWindows } from "../hooks/use-floating-windows";
 import { useDesktop, useOverviewSlots } from "../internal/desktop-runtime";
 import { exitOverview } from "../window-commands";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 
 /** The window corner (mockup `--r-win`), scaled with each window. */
 const WINDOW_RADIUS = 12;
 /** The hover ring's width in window pixels (mockup `.is-overview .win:hover::after`). */
 const RING = 4;
+/** The hover ring's width, scaled: the click target's own `hover:shadow-[…var(--ov-ring)…]` draws it. */
+const ringVar = defineScriptVar({ name: "--ov-ring", reach: "self" });
 
 /**
  * The overview label's look (mockup `.ov-label`): a dark frosted pill over the
@@ -63,16 +65,14 @@ export function OverviewLayer() {
               }}
               // eslint-disable-next-line layout/no-adhoc-layout -- the click target over a window's place in the overview grid, positioned from the layout
               className="absolute transition-shadow duration-150 hover:shadow-[inset_0_0_0_var(--ov-ring)_var(--primary)]"
-              style={
-                {
-                  left: slot.rect.x,
-                  top: slot.rect.y,
-                  width: slot.rect.w,
-                  height: slot.rect.h,
-                  borderRadius: WINDOW_RADIUS * slot.scale,
-                  "--ov-ring": `${RING * slot.scale}px`,
-                } as CSSProperties
-              }
+              style={{
+                left: slot.rect.x,
+                top: slot.rect.y,
+                width: slot.rect.w,
+                height: slot.rect.h,
+                borderRadius: WINDOW_RADIUS * slot.scale,
+                ...ringVar.style(`${RING * slot.scale}px`),
+              }}
             />
             <Text
               variant="label"

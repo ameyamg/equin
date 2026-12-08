@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { observeSectionReach } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/collect/web";
 import { findScrollParent } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { usePageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
@@ -10,7 +10,11 @@ import {
   mountPluginSystemScroll,
   type PluginSystemScroll,
 } from "../internal/scroll";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import "./plugin-system-zoom.css";
+
+/** A held chapter's stretch length: read by its own .psys-step.is-hold for its scroll height. */
+const spanVar = defineScriptVar({ name: "--ps-span", reach: "self" });
 
 /**
  * The plugin system page: the heading, then how equin is put together as one
@@ -108,11 +112,7 @@ const ZoomMarkup = memo(function ZoomMarkup() {
               .filter(Boolean)
               .join(" ")}
             id={`chapter-${c.key}`}
-            style={
-              isSpan(c.p)
-                ? ({ "--span": c.p[1] - c.p[0] } as CSSProperties)
-                : undefined
-            }
+            style={isSpan(c.p) ? spanVar.style(c.p[1] - c.p[0]) : undefined}
           >
             <article className="psys-card">
               <h2 className="psys-card-title">{c.title}</h2>

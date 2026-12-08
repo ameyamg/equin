@@ -29,6 +29,7 @@ import {
   useHomeApp,
   useInstallRoutePrefixes,
   matchAppForPath,
+  appRailWidthVar,
 } from "@plugins/apps-core/web";
 import {
   TabsProvider,
@@ -88,7 +89,7 @@ function RaillessFraming({ body }: Pick<RailFramingProps, "body">) {
       direction="row"
       gap="none"
       className="h-full min-h-0"
-      style={{ "--app-rail-width": "0px" } as React.CSSProperties}
+      style={appRailWidthVar.style("0px")}
     >
       {body}
     </Stack>

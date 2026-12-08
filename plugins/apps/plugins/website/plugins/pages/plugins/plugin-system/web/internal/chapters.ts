@@ -16,7 +16,7 @@ export interface Chapter {
   body: string;
   /**
    * Where the chapter stands on the picture's timeline, or the stretch it plays.
-   * A stretch gets scroll in proportion to its length (`--span`), so every
+   * A stretch gets scroll in proportion to its length (`--ps-span`), so every
    * stretch plays at one pace.
    */
   p: number | readonly [number, number];

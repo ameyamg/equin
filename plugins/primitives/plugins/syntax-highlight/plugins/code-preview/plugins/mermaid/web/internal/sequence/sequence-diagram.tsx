@@ -8,9 +8,21 @@ import type {
   SequenceParticipant,
 } from "../../../core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { participantHue } from "../hues";
+import { mmdHueVar, participantHue } from "../hues";
 import { actorIcon, iconFor, participantIcon } from "../icons";
 import "./sequence.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** The participant count and the narrowest a column may be: `.mmd-seq` folds them into its own `--mmd-cols` and `min-width`. */
+const mmdNVar = defineScriptVar({ name: "--mmd-n", reach: "self" });
+const mmdColMinVar = defineScriptVar({ name: "--mmd-col-min", reach: "self" });
+
+/** A block's nesting depth. */
+const mmdDepthVar = defineScriptVar({
+  name: "--mmd-depth",
+  reach: "subtree",
+  why: "the block's own ::before frame and its sections (their divider and head) inset by it",
+});
 
 /**
  * A sequence diagram drawn natively: one grid column per participant (its card
@@ -43,7 +55,7 @@ export function SequenceDiagram({ diagram }: { diagram: SequenceModel }) {
     <div
       className="mmd-seq"
       data-hovering={hot ? "" : undefined}
-      style={{ "--mmd-n": n, "--mmd-col-min": `${colMin}px` } as CSSProperties}
+      style={{ ...mmdNVar.style(n), ...mmdColMinVar.style(`${colMin}px`) }}
     >
       <div className="mmd-seq-grid mmd-seq-lifelines" aria-hidden>
         {diagram.participants.map((p) => (
@@ -82,7 +94,7 @@ function isHot(ctx: Ctx, item: SequenceMessage | SequenceNote): boolean {
 }
 
 function hueStyle(i: number): CSSProperties {
-  return { "--mmd-hue": participantHue(i) } as CSSProperties;
+  return mmdHueVar.style(participantHue(i));
 }
 
 function ParticipantCard({
@@ -284,13 +296,11 @@ function Block({
     <div
       className="mmd-seq-block"
       data-type={item.type}
-      style={
-        {
-          gridRow,
-          gridColumn: `${lo - offset + 1} / ${hi - offset + 2}`,
-          "--mmd-depth": depth,
-        } as CSSProperties
-      }
+      style={{
+        gridRow,
+        gridColumn: `${lo - offset + 1} / ${hi - offset + 2}`,
+        ...mmdDepthVar.style(depth),
+      }}
     >
       {item.sections.map((section, i) => (
         <div

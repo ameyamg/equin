@@ -29,9 +29,9 @@ export const triggersCard = defineCard({
       // fired: the link lights and sends a token to the job, which lights up, fills its progress bar and checks off
       s +=
         `<g data-in="${i}">` +
-        `<g class="k-in" style="--d:.55s">${job("k-box")}${job("k-lit")}${k.text(236, m + 4, d, "k-tb k-ta")}</g>` +
-        `<rect x="182" y="${y + 24}" width="108" height="3" rx="1.5" class="k-accf k-grow" style="--d:.65s;--len:1.1s"/>` +
-        `<g class="k-in" style="--d:1.75s">${k.check(280, m, 1.1)}</g></g>`;
+        `<g class="k-in" style="--k-delay:.55s">${job("k-box")}${job("k-lit")}${k.text(236, m + 4, d, "k-tb k-ta")}</g>` +
+        `<rect x="182" y="${y + 24}" width="108" height="3" rx="1.5" class="k-accf k-grow" style="--k-delay:.65s;--len:1.1s"/>` +
+        `<g class="k-in" style="--k-delay:1.75s">${k.check(280, m, 1.1)}</g></g>`;
     });
     return k.svg(140, s);
   },

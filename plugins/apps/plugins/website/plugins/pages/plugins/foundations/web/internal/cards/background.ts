@@ -35,7 +35,7 @@ export const backgroundCard = defineCard({
       // the row that just ran: lit, its dot pulsing, its last run now
       s +=
         `<g data-in="${i}"><rect x="${X + 4}" y="${y + 2}" width="${W - X - 8}" height="${RH - 4}" rx="${k.R.sm}" class="k-lit"/>` +
-        `<g class="k-in" style="--d:.5s">${k.text(C3, m + 3.5, "✓ just now", "k-ts k-ta", "end")}</g></g>`;
+        `<g class="k-in" style="--k-delay:.5s">${k.text(C3, m + 3.5, "✓ just now", "k-ts k-ta", "end")}</g></g>`;
       s += `<circle cx="${X + 12}" cy="${m}" r="3.5" class="k-accf k-sw-pulse" data-on="${i}"/>`;
       s += `<g data-in="${others}">${k.text(C3, m + 3.5, last, "k-ts k-mute", "end")}</g>`;
       s +=

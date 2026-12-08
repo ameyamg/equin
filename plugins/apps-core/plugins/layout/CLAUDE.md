@@ -13,9 +13,9 @@ what is contributed or configured: no tab bar, and the railless framing.
 - Load-bearing: yes
 - Web:
   - Contributes: `Core.Root` → `AppsLayout`
-  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps-core/tabs` ×9
-    - `apps-core` ×6
+    - `apps-core` ×7
     - `primitives/pane` ×4
     - `primitives/css/ui-kit` ×2
     - `apps-core/tab-surface.AppTabsBody`

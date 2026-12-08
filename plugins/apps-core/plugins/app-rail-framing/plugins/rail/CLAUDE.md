@@ -8,6 +8,7 @@
 - Web:
   - Contributes: `AppRailFraming.Variant` "Rail" → `RailFraming`
   - Uses:
+    - `apps-core.appRailWidthVar`
     - `apps-core/app-rail-framing.AppRailFraming`
     - `apps-core/app-rail.AppRail`
     - `primitives/css/spacing.Stack`

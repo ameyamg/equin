@@ -1,7 +1,8 @@
 import { useSlotOrder } from "@plugins/primitives/plugins/slot-render/web";
+import { headerOffsetVar } from "../internal/script-vars";
 import { useProvidedViews } from "./data-view-views";
 import type { SealContributions } from "@plugins/framework/plugins/web-sdk/core";
-import { type CSSProperties, type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useElementSize } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import {
   Sticky,
@@ -16,7 +17,6 @@ import {
   type ResourceUnavailable,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
 import {
-  DATA_VIEW_HEADER_OFFSET_VAR,
   type CreateOption,
   type DataViewDensity,
   type DataViewId,
@@ -596,11 +596,7 @@ export function DataViewShellFrame(props: {
       className={rootClassName}
       // Publish the measured sticky-toolbar height so grouped views stack their
       // own sticky group headers directly below it (see DATA_VIEW_HEADER_OFFSET_VAR).
-      style={
-        {
-          [DATA_VIEW_HEADER_OFFSET_VAR]: `${stickyOffsetPx(toolbarHeight)}px`,
-        } as CSSProperties
-      }
+      style={headerOffsetVar.style(`${stickyOffsetPx(toolbarHeight)}px`)}
     >
       {children(activeInstance, chrome, viewModel)}
     </Stack>

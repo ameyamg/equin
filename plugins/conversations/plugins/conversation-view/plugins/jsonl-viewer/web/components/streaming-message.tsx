@@ -3,6 +3,7 @@ import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-
 import { FOLLOW_MOTION_ATTR } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/plugins/follow-motion/core";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { useStreamingStandIns } from "../use-streaming-stand-ins";
 import { EventRow } from "./event-row";
 import { StreamingRowProvider } from "./streaming-row-context";
@@ -63,6 +64,9 @@ export function StreamingMessage({
   );
 }
 
+/** The frame's measured height: read by the frame alone (streaming-message.css). */
+const easedHeight = defineScriptVar({ name: "--eased-height", reach: "self" });
+
 /**
  * Eases to its content's height as it grows — so the transcript glides rather
  * than stepping a line at a time. Stamped `FOLLOW_MOTION_ATTR`, so a
@@ -82,8 +86,7 @@ function EasedHeight({ children }: { children: ReactNode }) {
     () => {
       const outer = frame.current;
       const inner = content.current;
-      if (outer && inner)
-        outer.style.setProperty("--eased-height", `${inner.offsetHeight}px`);
+      if (outer && inner) easedHeight.set(outer, `${inner.offsetHeight}px`);
     },
     // Undebounced: the easing starts on the frame the content grew.
     { debounce: false },

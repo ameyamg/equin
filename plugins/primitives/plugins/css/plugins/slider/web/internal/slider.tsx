@@ -1,7 +1,20 @@
 import type { ChangeEvent, CSSProperties, ReactElement } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type { Passthrough } from "@plugins/primitives/plugins/passthrough/core";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import "./slider.css";
+
+const sliderFillVar = defineScriptVar({
+  name: "--slider-fill",
+  reach: "subtree",
+  why: "written on the .slider wrapper, read by its .slider-input child's track and thumb pseudo-elements (slider.css)",
+});
+
+const sliderDetentVar = defineScriptVar({
+  name: "--slider-detent",
+  reach: "subtree",
+  why: "written on the .slider wrapper, read by the .slider-detent mark inside it (slider.css)",
+});
 
 export interface SliderProps extends Passthrough<HTMLInputElement> {
   /** Current value, in the caller's own units — anywhere in `[min, max]`. */
@@ -118,11 +131,12 @@ export function Slider({
     onValueChange(snapToDetent(raw, value, detent, zone));
   };
 
-  const style = {
-    "--slider-fill": toPercent(value, min, max),
-    "--slider-detent":
-      detent === undefined ? undefined : toPercent(detent, min, max),
-  } as CSSProperties;
+  const style: CSSProperties = {
+    ...sliderFillVar.style(toPercent(value, min, max)),
+    ...(detent === undefined
+      ? undefined
+      : sliderDetentVar.style(toPercent(detent, min, max))),
+  };
 
   return (
     <span

@@ -6,6 +6,7 @@ import { VIEWPORT_INSETS_CLASS } from "@plugins/primitives/plugins/dom/plugins/v
 import { useReserveBottom } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/web";
 import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { SURFACE_LEVELS } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/surface";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/lib/utils";
 
@@ -20,6 +21,14 @@ const DETENTS: readonly SheetDetent[] = ["full", "half", "peek"];
 
 /** A sheet thrown down past its peek: gone (when it may be) — else back to peek. */
 type Rest = SheetDetent | "dismissed";
+
+/**
+ * How far the finger has carried the sheet from its rest, written per touch
+ * move on the sheet and read by its own `translate` — so it reaches nothing
+ * below. Inherited, each move restyled the whole sheet: ~16,600 elements
+ * with the Places list in it, frames of 117 ms at a 4× CPU throttle.
+ */
+const sheetOffset = defineScriptVar({ name: "--sheet-offset", reach: "self" });
 
 /** The settle: the same curve a sheet's own entry draws. */
 const SETTLE = "translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -169,7 +178,7 @@ export function DetentSheet({
     const sheet = sheetRef.current;
     if (sheet === null) return;
     sheet.style.transition = SETTLE;
-    sheet.style.removeProperty("--sheet-offset");
+    sheetOffset.clear(sheet);
     if (rest === "dismissed") {
       onDismiss?.();
       return;
@@ -186,7 +195,7 @@ export function DetentSheet({
       // Never above full; below the peek only when it may go.
       const floor = onDismiss === undefined ? restY("peek") : height;
       const at = Math.min(floor, Math.max(0, y + offset));
-      sheet.style.setProperty("--sheet-offset", `${at - y}px`);
+      sheetOffset.set(sheet, `${at - y}px`);
     },
     onRelease({ offset, velocity }: { offset: number; velocity: number }) {
       if (y === null) return;

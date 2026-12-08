@@ -5,7 +5,13 @@ import { privacyPage } from "../../core";
 import { privacyPane } from "../panes";
 import { ConsentAnswers } from "./consent-answers";
 import { useBottomReserve } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import "./privacy.css";
+
+const consentFloatingVar = defineScriptVar({
+  name: "--consent-floating",
+  reach: "self",
+});
 
 /**
  * The consent prompt (`Website.Layer`): one plain sentence and the two
@@ -35,7 +41,7 @@ export function ConsentPrompt() {
     <aside
       className="consent-prompt"
       aria-label="Cookie consent"
-      style={{ "--consent-floating": `${floating}px` } as React.CSSProperties}
+      style={consentFloatingVar.style(`${floating}px`)}
     >
       <p>
         We use cookies to improve our services. Read our{" "}

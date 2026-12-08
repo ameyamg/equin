@@ -9,6 +9,10 @@ import {
   type Placement,
 } from "@floating-ui/react-dom";
 import {
+  anchorHeightVar,
+  anchorWidthVar,
+  availableHeightVar,
+  availableWidthVar,
   cn,
   OverlayPanel,
   type PopoverWidth,
@@ -188,9 +192,9 @@ export function FloatingSurface({
           // Reproduce the CSS vars base-ui's Positioner exposes, so the
           // `max-w-(--available-width)` width roles and the `--available-height`
           // max-height clamp keep working unchanged.
-          const style = elements.floating.style;
-          style.setProperty("--available-width", `${availableWidth}px`);
-          style.setProperty("--available-height", `${availableHeight}px`);
+          const floating = elements.floating;
+          availableWidthVar.set(floating, `${availableWidth}px`);
+          availableHeightVar.set(floating, `${availableHeight}px`);
           // `--anchor-*` is the other half of what base-ui publishes: the width
           // roles that size to the trigger read it. Snapped to device pixels the
           // same way base-ui does, so a panel matched to its anchor lands on the
@@ -201,8 +205,8 @@ export function FloatingSurface({
             (Math.round((x + aw) * dpr) - Math.round(x * dpr)) / dpr;
           const anchorHeight =
             (Math.round((y + ah) * dpr) - Math.round(y * dpr)) / dpr;
-          style.setProperty("--anchor-width", `${anchorWidth}px`);
-          style.setProperty("--anchor-height", `${anchorHeight}px`);
+          anchorWidthVar.set(floating, `${anchorWidth}px`);
+          anchorHeightVar.set(floating, `${anchorHeight}px`);
         },
       }),
     ],

@@ -16,6 +16,7 @@ import { hush, PartyAudio } from "../internal/audio";
 import { PartyEffects, type PartyOptions } from "../internal/effects";
 import { PartyControls } from "./party-controls";
 import "./party.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 
 interface Bead {
@@ -58,6 +59,9 @@ function asVoice(value: string): PartyOptions["voice"] {
   if (!voice) throw new Error(`Keyboard Party: unknown voice "${value}"`);
   return voice;
 }
+
+/** A key's or a bead's hue, read by its own background (party.css). */
+const kpHueVar = defineScriptVar({ name: "--kp-hue", reach: "self" });
 
 /**
  * The party: one focused stage where every key plays its effect.
@@ -164,13 +168,13 @@ export function PartyStage() {
           className={started ? "kp-hello kp-hello-gone" : "kp-hello"}
           aria-hidden
         >
-          <div className="kp-hello-key" style={{ ["--kp-hue" as string]: 340 }}>
+          <div className="kp-hello-key" style={kpHueVar.style(340)}>
             A
           </div>
-          <div className="kp-hello-key" style={{ ["--kp-hue" as string]: 35 }}>
+          <div className="kp-hello-key" style={kpHueVar.style(35)}>
             B
           </div>
-          <div className="kp-hello-key" style={{ ["--kp-hue" as string]: 155 }}>
+          <div className="kp-hello-key" style={kpHueVar.style(155)}>
             C
           </div>
         </div>
@@ -178,11 +182,7 @@ export function PartyStage() {
         {config.trail ? (
           <div className="kp-trail" aria-hidden>
             {beads.map((b) => (
-              <div
-                key={b.id}
-                className="kp-bead"
-                style={{ ["--kp-hue" as string]: b.hue }}
-              >
+              <div key={b.id} className="kp-bead" style={kpHueVar.style(b.hue)}>
                 {b.label}
               </div>
             ))}

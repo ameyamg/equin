@@ -7,6 +7,8 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/lib/utils
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/ui/button";
 import { usePortalForwardedAttrs } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/portal-forward";
 import { OverlayPanel } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/overlay-panel";
+import { availableHeightVar } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/positioner-vars";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { usePopupOpenMirror } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/popup-open-mirror";
 import { usePortalContainer } from "@plugins/primitives/plugins/overlay/plugins/portal-host/web";
 import { VIEWPORT_INSETS_CLASS } from "@plugins/primitives/plugins/dom/plugins/viewport-insets/core";
@@ -126,6 +128,8 @@ const DIALOG_SIZES = {
  */
 const DIALOG_TOP = "min(20vh, 8rem)";
 const DIALOG_BOTTOM_GAP = "2rem";
+/** Read by the popup's own `top-(--dialog-top)`, on the element it is written on. */
+const dialogTopVar = defineScriptVar({ name: "--dialog-top", reach: "self" });
 
 /**
  * On a phone a dialog is a TALL bottom sheet (decision D13): as tall as its
@@ -223,15 +227,15 @@ function DialogContent({
           }
           style={
             sheet
-              ? ({
-                  "--available-height": SHEET_DIALOG_HEIGHT,
-                } as React.CSSProperties)
-              : ({
-                  "--dialog-top": DIALOG_TOP,
+              ? availableHeightVar.style(SHEET_DIALOG_HEIGHT)
+              : {
+                  ...dialogTopVar.style(DIALOG_TOP),
                   // Declared here, with the offset it is derived from, so the two can
                   // no longer drift apart (see DIALOG_TOP). The panel inherits it.
-                  "--available-height": `calc(100dvh - ${DIALOG_TOP} - ${DIALOG_BOTTOM_GAP})`,
-                } as React.CSSProperties)
+                  ...availableHeightVar.style(
+                    `calc(100dvh - ${DIALOG_TOP} - ${DIALOG_BOTTOM_GAP})`,
+                  ),
+                }
           }
           {...props}
         >

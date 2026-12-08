@@ -143,6 +143,7 @@ so ⌘/middle-click opens a desktop in a new browser tab.
     - `network/live/live-state.combineResources`
     - `network/live/live-state.mapResource`
     - `network/live/live-state.ResourceResult`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/pane.currentRoutePath`
     - `primitives/pane.stripBasePath`
     - `primitives/pane.useSurfaceAppId`
@@ -165,6 +166,7 @@ so ⌘/middle-click opens a desktop in a new browser tab.
     - `SurfaceContribution`
     - `TabBarContribution`
   - Exports (values):
+    - `appRailWidthVar`
     - `Apps`
     - `homeApp`
     - `isTabApp`
@@ -195,9 +197,9 @@ so ⌘/middle-click opens a desktop in a new browser tab.
     - `APP_RAIL_WIDTH`
     - `documentTitle`
 - Cross-plugin:
-  - Imported by: 68 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 69 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×32
-    - `apps-core` ×17
+    - `apps-core` ×18
     - `ui` ×6
     - `companions` ×4
     - `config_v2` ×2

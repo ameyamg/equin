@@ -1,7 +1,6 @@
 import {
   Fragment,
   useRef,
-  type CSSProperties,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -16,6 +15,7 @@ import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { TrailSeparator } from "./trail-separator";
 import { useTrailMotion } from "./trail-motion";
 import "./breadcrumb.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import {
   BreadcrumbPlaces,
   CrumbPlacesMenu,
@@ -32,6 +32,13 @@ import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 
 const moreHorizIcon = symbol("more-horiz");
+
+/** The leaf's colour, where a demoted crumb's `breadcrumb-dim` starts from. */
+const leafColorVar = defineScriptVar({
+  name: "--breadcrumb-leaf-color",
+  reach: "subtree",
+  why: "the crumbs inside the trail start the breadcrumb-dim keyframe (breadcrumb.css) from it",
+});
 
 export interface BreadcrumbSegment {
   key: string;
@@ -353,9 +360,7 @@ export function Breadcrumb({
         textClass,
       )}
       style={
-        leafColor === undefined
-          ? undefined
-          : ({ "--breadcrumb-leaf-color": leafColor } as CSSProperties)
+        leafColor === undefined ? undefined : leafColorVar.style(leafColor)
       }
     >
       {prefix.length > 0 && (

@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useState,
-  type CSSProperties,
-  type ReactElement,
-} from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import {
   autoUpdate,
   flip,
@@ -18,6 +13,10 @@ import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import "./overflow-sheet.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** The sheet's measured top: `.adaptive-bar-sheet` caps its own height with it. */
+const sheetTopVar = defineScriptVar({ name: "--sheet-top", reach: "self" });
 
 export interface OverflowPanelProps {
   open: boolean;
@@ -295,15 +294,13 @@ function SheetPanel({
           className="adaptive-bar-sheet"
           // Measured geometry, inline; `display: none` rides with it for the
           // same reason as the fit panel's (one switch, agreeing with `inert`).
-          style={
-            {
-              display: shown && place !== null ? undefined : "none",
-              top: place?.top,
-              paddingInlineStart: place?.insetStart,
-              paddingInlineEnd: place?.insetEnd,
-              "--sheet-top": `${place?.top ?? 0}px`,
-            } as CSSProperties
-          }
+          style={{
+            display: shown && place !== null ? undefined : "none",
+            top: place?.top,
+            paddingInlineStart: place?.insetStart,
+            paddingInlineEnd: place?.insetEnd,
+            ...sheetTopVar.style(`${place?.top ?? 0}px`),
+          }}
         >
           <div ref={dockRef} className="adaptive-bar-sheet-dock" />
         </div>

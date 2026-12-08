@@ -78,6 +78,10 @@ needs the surface element.
 - Description: Focus-less anchored floating surface: positions a panel against any virtual anchor (a caret or selection rect, a hovered element, a point) via Floating UI (flip + scroll-follow), rendering the shared OverlayPanel inside a ViewportOverlay, without ever taking focus. A sibling to popover for transient surfaces that must not take focus (caret menus, hover previews, peeks, selection toolbars).
 - Web:
   - Uses:
+    - `primitives/css/ui-kit.anchorHeightVar`
+    - `primitives/css/ui-kit.anchorWidthVar`
+    - `primitives/css/ui-kit.availableHeightVar`
+    - `primitives/css/ui-kit.availableWidthVar`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.OverlayPanel`
     - `primitives/css/ui-kit.PopoverMaxHeight`

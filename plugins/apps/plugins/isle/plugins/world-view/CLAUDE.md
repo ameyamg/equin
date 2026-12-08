@@ -42,7 +42,7 @@ channels — nothing here files one itself:
     - `Pane.Register` "isle"
     - `ConfigV2.WebRegister` "isle"
     - `BackgroundMusic.Source` "isle"
-  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 40 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/isle/renderer` ×8
     - `config_v2` ×4
     - `apps-core/tabs` ×3
@@ -60,6 +60,7 @@ channels — nothing here files one itself:
     - `infra/endpoints.useEndpointMutation`
     - `network/live.useLive`
     - `primitives/css/motion.prefersReducedMotion`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/dom/element-size.useElementSize`
     - `primitives/dom/scroll-reveal.focusElement`
 - Server:

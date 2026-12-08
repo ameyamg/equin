@@ -4,6 +4,31 @@ import { CHAPTERS, isSpan } from "./chapters";
 import { all, clamp01, lerp, one } from "./math";
 import type { RGB } from "./renderer";
 import { mountScene } from "./scene";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** The pane's viewport height, written on the page root. */
+const screenVar = defineScriptVar({
+  name: "--ps-screen",
+  reach: "subtree",
+  why: "the pinned stage, the track and every chapter step inside the root size themselves in screens (plugin-system-zoom.css)",
+});
+/** The site header's height over the page, written on the page root. */
+const headVar = defineScriptVar({
+  name: "--ps-head",
+  reach: "subtree",
+  why: "the chapter strip inside the root is pinned under the header by it (plugin-system-zoom.css)",
+});
+/** The same height, on .plugin-system-page: it pulls itself up under the header by it. */
+const pageHeadVar = defineScriptVar({
+  name: "--ps-page-head",
+  reach: "self",
+});
+/** How far the page has passed a chapter, 0…1, written on its strip segment's button. */
+const fillVar = defineScriptVar({
+  name: "--ps-fill",
+  reach: "subtree",
+  why: "the button's own ::after bar is drawn by it, and a pseudo-element only inherits an inherited property",
+});
 
 /**
  * The page's scroll skeleton: the heading, then a pinned stage (the picture)
@@ -19,7 +44,7 @@ import { mountScene } from "./scene";
  * then, so a still picture would read as the end of the page).
  *
  * Everything is read from the PANE's scroll container, never the window: the
- * "screen" is its viewport (`--screen`), and the header is the part of it the
+ * "screen" is its viewport (`--ps-screen`), and the header is the part of it the
  * site header takes (`--ps-head`). One measure per frame of scrolling; nothing
  * runs here while idle.
  */
@@ -71,14 +96,14 @@ export function mountPluginSystemScroll(root: HTMLElement): PluginSystemScroll {
 
   // the page's measures, as the stylesheet reads them
   function fit() {
-    root.style.setProperty("--screen", `${screen()}px`);
+    screenVar.set(root, `${screen()}px`);
     head = Math.max(
       0,
       root.getBoundingClientRect().top - scrollerTop() + scroller.scrollTop,
     );
-    root.style.setProperty("--ps-head", `${head}px`);
+    headVar.set(root, `${head}px`);
     // the night also runs under the floating header: the page is pulled up by the header's height
-    page?.style.setProperty("--ps-page-head", `${head}px`);
+    if (page) pageHeadVar.set(page, `${head}px`);
   }
   // the stage is sized from the screen: fit the page's measures before the scene lays itself out in it
   fit();
@@ -173,9 +198,7 @@ export function mountPluginSystemScroll(root: HTMLElement): PluginSystemScroll {
     const on = Math.round(sp);
     steps.forEach((st, i) => st.classList.toggle("is-on", i === on));
     // the chapter strip: one segment per chapter, filling as the page passes it
-    segs.forEach((b, i) =>
-      b.style.setProperty("--fill", clamp01(sp - i + 1).toFixed(3)),
-    );
+    segs.forEach((b, i) => fillVar.set(b, clamp01(sp - i + 1).toFixed(3)));
     if (on !== lastOn) {
       lastOn = on;
       label.textContent = CHAPTERS[on]!.name;

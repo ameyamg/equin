@@ -22,6 +22,12 @@ import type { HarnessWindow } from "./harness-window";
 // measured page paints with the exact tokens/utilities the live app uses.
 import "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/app.css";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
+import {
+  railEndVar,
+  railOwedEndVar,
+  railOwedStartVar,
+  railStartVar,
+} from "@plugins/primitives/plugins/css/plugins/rail/web";
 
 // ── The browser side of the geometry harness ────────────────────────
 //
@@ -446,8 +452,8 @@ function applyMutation(scope: HTMLElement, mutate: FixtureMutation): void {
           `railOverride mutation: no [${RAIL_MARKER_ATTR}] in the fixture subtree — railOverride only applies to region fixtures, whose children the harness itself supplies`,
         );
       }
-      marker.style.setProperty("--rail-start", mutate.value);
-      marker.style.setProperty("--rail-end", mutate.value);
+      railStartVar.set(marker, mutate.value);
+      railEndVar.set(marker, mutate.value);
       break;
     }
     case "railOwedOverride": {
@@ -465,8 +471,8 @@ function applyMutation(scope: HTMLElement, mutate: FixtureMutation): void {
           `railOwedOverride mutation: no [${RAIL_MARKER_ATTR}] in the fixture subtree — railOwedOverride only applies to region fixtures, whose children the harness itself supplies`,
         );
       }
-      marker.style.setProperty("--rail-owed-start", mutate.value);
-      marker.style.setProperty("--rail-owed-end", mutate.value);
+      railOwedStartVar.set(marker, mutate.value);
+      railOwedEndVar.set(marker, mutate.value);
       break;
     }
     case "shrinkSlots": {

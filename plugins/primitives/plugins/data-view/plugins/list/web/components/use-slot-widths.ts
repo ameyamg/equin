@@ -9,11 +9,20 @@ import {
 import { useResizeObserverSet } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { fitAlignedColumns } from "@plugins/primitives/plugins/data-table/core";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
+import { defineScriptVarFamily } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 
-/** The CSS variable holding trailing slot `index`'s width, on the list root. */
+/** The CSS variable holding trailing slot `index`'s width, on the list root.
+ *  The same spelling as `slotWidthVars`, for the readers' `var(…)`. */
 export function slotWidthVar(index: number): string {
   return `--list-slot-w-${index}`;
 }
+
+/** Trailing slot widths, written on the list root. */
+const slotWidthVars = defineScriptVarFamily({
+  prefix: "--list-slot-w-",
+  reach: "subtree",
+  why: "written once on the list root, read by that trailing slot's span on every row below it (list-view.tsx min-width), so a row never re-renders for it",
+});
 
 /** A slot element's ref: starts measuring it, returns its release. */
 export type SlotRef = (el: HTMLElement | null) => (() => void) | undefined;
@@ -100,8 +109,8 @@ export function useSlotWidths(
     const s = state.current;
     if (s.root === null) return;
     const w = s.max.get(`${s.key}\u0000${index}`);
-    if (w === undefined) s.root.style.removeProperty(slotWidthVar(index));
-    else s.root.style.setProperty(slotWidthVar(index), `${w}px`);
+    if (w === undefined) slotWidthVars.of(index).clear(s.root);
+    else slotWidthVars.of(index).set(s.root, `${w}px`);
   }, []);
 
   const refit = useCallback(

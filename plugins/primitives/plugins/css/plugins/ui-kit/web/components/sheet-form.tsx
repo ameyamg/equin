@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { useIsPhone } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
   useSwipe,
@@ -127,6 +128,14 @@ const SHEET_ATTR = "data-sheet-mover";
 /** Stamps the element a sheet's drag moves. */
 export const sheetMover = { [SHEET_ATTR]: "" } as const;
 
+/**
+ * Where the finger holds the sheet (a whole `translate`, `0 <px>`), written
+ * per touch move on the sheet itself and read by its own `sheet-motion`
+ * (app.css) — so it reaches nothing below: a write restyles the sheet box,
+ * not the list inside it.
+ */
+const sheetDrag = defineScriptVar({ name: "--sheet-drag", reach: "self" });
+
 function sheetOf(el: Element | null): HTMLElement | null {
   return el?.closest<HTMLElement>(`[${SHEET_ATTR}]`) ?? null;
 }
@@ -134,7 +143,7 @@ function sheetOf(el: Element | null): HTMLElement | null {
 /** Back to rest: no drag offset, no leftover transition. */
 function clearDrag(sheet: HTMLElement | null): void {
   if (!sheet) return;
-  sheet.style.removeProperty("--sheet-drag");
+  sheetDrag.clear(sheet);
   sheet.style.removeProperty("transition");
 }
 
@@ -142,7 +151,7 @@ function clearDrag(sheet: HTMLElement | null): void {
 function settle(sheet: HTMLElement | null): void {
   if (!sheet) return;
   sheet.style.setProperty("transition", "translate 200ms ease-out");
-  sheet.style.removeProperty("--sheet-drag");
+  sheetDrag.clear(sheet);
 }
 
 /**
@@ -202,7 +211,7 @@ export function SheetTop({
       if (!sheet) return;
       sheet.style.removeProperty("transition");
       // Up is not a direction a sheet goes: it holds at its place.
-      sheet.style.setProperty("--sheet-drag", `0 ${Math.max(0, offset)}px`);
+      sheetDrag.set(sheet, `0 ${Math.max(0, offset)}px`);
     },
     onSwipe(direction) {
       const sheet = sheetOf(ref.current);

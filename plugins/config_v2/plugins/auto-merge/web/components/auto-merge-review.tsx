@@ -15,6 +15,7 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { RelativeTime } from "@plugins/primitives/plugins/relative-time/web";
 import { DeveloperMark } from "@plugins/audience/plugins/developer-mark/web";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import {
   acknowledgeAutoMerge,
   PAIR_COLUMNS,
@@ -32,6 +33,20 @@ import {
 } from "../../core";
 import { useAnnounceRefused } from "./undo-refused";
 import "./auto-merge-review.css";
+
+/** The diff's column count: the grid's own min-width and every row's track list. */
+const amrColumnsVar = defineScriptVar({
+  name: "--amr-n",
+  reach: "subtree",
+  why: "the grid's rows (.amr-row, .amr-colhead, .amr-subhead) lay out their columns from it",
+});
+
+/** A row's nesting depth: the indent of its cells. */
+const amrDepthVar = defineScriptVar({
+  name: "--amr-d",
+  reach: "subtree",
+  why: "a sub-heading's cells (.amr-subhead > div) indent from the depth written on the sub-heading",
+});
 
 // Two columns are your file (before and after the merge), two are the
 // shipped defaults (before and after the update): say which in each name.
@@ -287,10 +302,7 @@ export function AutoMergeReview({
       </div>
       <div className="amr-diff">
         <Scroll axis="x">
-          <div
-            className="amr-grid"
-            style={{ "--amr-n": cols.length } as React.CSSProperties}
-          >
+          <div className="amr-grid" style={amrColumnsVar.style(cols.length)}>
             <div className="amr-colhead">
               <div />
               {cols.map((c) => (
@@ -341,7 +353,7 @@ function DiffRow({
   toggle: (id: string, open: boolean) => void;
   choice: (attn: BothAttention, className: string) => ReactNode;
 }) {
-  const depth = { "--amr-d": row.depth } as React.CSSProperties;
+  const depth = amrDepthVar.style(row.depth);
   if (row.kind === "subhead")
     return (
       <div className="amr-subhead" style={depth}>

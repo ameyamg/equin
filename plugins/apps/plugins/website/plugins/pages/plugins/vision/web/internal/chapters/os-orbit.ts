@@ -5,6 +5,14 @@ import { circ, rect, setAttr, svgEl } from "../kit/svg";
 import type { ApartWindow, Place } from "./apart";
 import { IN } from "./geometry";
 import { simpleApp, sphere } from "./orbit-kit";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** Chapter 3's line weight as the zoom shrinks it, written on its holder. */
+const zoKVar = defineScriptVar({
+  name: "--zo-k",
+  reach: "subtree",
+  why: "the plain shapes' lines and glows inside the holder thicken by it (vision-zoom.css .zo-plain)",
+});
 
 /**
  * Chapter 3 — the desktop as an orbit: its apps float freely on a slowly
@@ -629,8 +637,8 @@ export function mountOrbitDesktop(
     const away = 1 - smooth((P - 4.15) / 0.5);
     if (holder instanceof SVGElement) {
       holder.style.opacity = away.toFixed(3);
-      holder.style.setProperty(
-        "--zo-k",
+      zoKVar.set(
+        holder,
         Math.pow(ZOOM4, Math.max(0, Math.min(1, P - 3))).toFixed(3),
       );
     }

@@ -6,6 +6,25 @@ import {
 import type { CardRuntime } from "../kit/runtime";
 import { drawBergIn } from "./berg";
 import { depthReadout, maxHalf, rowWidths } from "./geometry";
+import {
+  defineScriptVar,
+  type ScriptVar,
+} from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** A row's widths, set on each row (`sizeItems`) and read by the row alone (iceberg.css `.iceberg-pieces`). */
+const rowVar = defineScriptVar({ name: "--berg-row", reach: "self" });
+const rowOpenVar = defineScriptVar({ name: "--berg-row-open", reach: "self" });
+/** The sky's sizing, set on the hero and the apps layer (`setSky`). */
+const skySvhVar = defineScriptVar({
+  name: "--berg-svh",
+  reach: "subtree",
+  why: "the hero's title, scroll cue and key, and the apps layer's heading and pieces, size themselves from it (iceberg.css)",
+});
+const skyFitVar = defineScriptVar({
+  name: "--berg-fit",
+  reach: "subtree",
+  why: "the hero's title, scroll cue and key, and the apps layer's heading, pieces and pills, shrink by it (iceberg.css)",
+});
 
 /**
  * The iceberg page's behaviour, ported from the prototype's page script: the
@@ -106,8 +125,8 @@ export function mountIcebergScene({
     layers.forEach((sec, i) => {
       const { row, open } = rowWidths(W, i, layers.length);
       const rowEl = q<HTMLElement>(sec, ".iceberg-pieces");
-      rowEl.style.setProperty("--row", row + "px");
-      rowEl.style.setProperty("--row-open", open + "px");
+      rowVar.set(rowEl, row + "px");
+      rowOpenVar.set(rowEl, open + "px");
       // on a phone the heading's text stays on the ice, where its colours were chosen for
       q<HTMLElement>(sec, ".iceberg-layer-head").style.maxWidth =
         W < 640 && i > 0 ? Math.max(row, 240) + "px" : "";
@@ -135,9 +154,9 @@ export function mountIcebergScene({
   // custom property inherits, so a write on the scene restyles every element
   // of the page — every open card's drawing — each time the fit below is
   // tried (~2,500 elements, ~130 ms a try on a phone).
-  const setSky = (name: "--svh" | "--fit", value: string) => {
-    hero.style.setProperty(name, value);
-    L0.style.setProperty(name, value);
+  const setSky = (v: ScriptVar, value: string) => {
+    v.set(hero, value);
+    v.set(L0, value);
   };
 
   // The first screen is all sky: the waterline lands exactly at its bottom edge, so any scroll brings up the water.
@@ -147,13 +166,13 @@ export function mountIcebergScene({
     const opened = [...L0.querySelectorAll(".iceberg-item.open")];
     opened.forEach((el) => el.classList.remove("open"));
     const H = screenHeight();
-    setSky("--svh", H / 100 + "px");
+    setSky(skySvhVar, H / 100 + "px");
     // shrink until the sky fits the screen (never below .55)
     let fit = 1;
-    setSky("--fit", "1");
+    setSky(skyFitVar, "1");
     while (L1.offsetTop > H && fit > 0.56) {
       fit -= 0.05;
-      setSky("--fit", fit.toFixed(2));
+      setSky(skyFitVar, fit.toFixed(2));
     }
     // room to spare: split it above and below the title, so the tip keeps its shape
     const spare = H - L1.offsetTop;

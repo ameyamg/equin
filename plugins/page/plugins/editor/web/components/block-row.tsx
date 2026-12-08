@@ -24,6 +24,14 @@ import {
   isSelectAllKey,
 } from "../internal/select-all-ladder";
 import "./block-document-scale.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** Where a row's first line is centred, measured from the row's top edge. */
+const gutterFirstLineCenterVar = defineScriptVar({
+  name: "--gutter-first-line-center",
+  reach: "subtree",
+  why: "the row's rail controls (.block-gutter-control) and container decoration (.block-anchor) inside it seat on it",
+});
 
 /** One empty body line plus the standard row padding — the childless-anchor box. */
 const ONE_EMPTY_LINE = "calc(var(--space-xs) * 2 + var(--doc-lh-body))";
@@ -242,8 +250,8 @@ export function BlockRow({
             paddingRight: framePadX(seat.padFrames),
             paddingTop: framePadY(seat.padFramesOpening),
             paddingBottom: framePadY(seat.padFramesClosing),
-            "--gutter-first-line-center": firstLineCenter,
-          } as CSSProperties
+            ...gutterFirstLineCenterVar.style(firstLineCenter),
+          } satisfies CSSProperties
         }
       >
         <SelectionMarker isSelected={isSelected} />
@@ -318,8 +326,8 @@ export function BlockRow({
           paddingRight: framePadX(seat.padFrames),
           paddingTop: framePadY(seat.padFramesOpening),
           paddingBottom: framePadY(seat.padFramesClosing),
-          "--gutter-first-line-center": firstLineCenter,
-        } as CSSProperties
+          ...gutterFirstLineCenterVar.style(firstLineCenter),
+        } satisfies CSSProperties
       }
     >
       <SelectionMarker isSelected={isSelected} />

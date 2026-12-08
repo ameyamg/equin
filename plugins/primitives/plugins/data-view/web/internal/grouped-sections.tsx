@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode } from "react";
+import { sectionOffsetVar } from "./script-vars";
 import {
   useRankDragState,
   useRankGroupDropTarget,
@@ -19,7 +20,6 @@ import {
 } from "@plugins/primitives/plugins/collapsible/web";
 import {
   DATA_VIEW_HEADER_OFFSET_VAR,
-  DATA_VIEW_SECTION_OFFSET_VAR,
   visibleSections,
   sectionsHoldingRow,
   dataPart,
@@ -386,7 +386,7 @@ function SectionFrame({
     <CollapsibleContent
       className={holdsDrag ? DRAG_UNSEAL : "isolate"}
       data-holds-drag={holdsDrag && !sort ? "" : undefined}
-      style={{ [DATA_VIEW_SECTION_OFFSET_VAR]: below } as CSSProperties}
+      style={sectionOffsetVar.style(below)}
       {...dataPart("dv.group")}
       {...(sort ? {} : foldProps)}
     >

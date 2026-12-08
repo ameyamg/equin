@@ -483,6 +483,10 @@ somehow is not.
 - Description: Layout-primitive geometry harness, web half: the bare measurer page and the bun:test geometry suite that measure every geometry-gated exhibit across its width sweep.
 - Web:
   - Uses:
+    - `primitives/css/rail.railEndVar`
+    - `primitives/css/rail.railOwedEndVar`
+    - `primitives/css/rail.railOwedStartVar`
+    - `primitives/css/rail.railStartVar`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit`
     - `primitives/css/ui-kit.Button`

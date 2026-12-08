@@ -90,7 +90,9 @@ flex share or a height): the wrapper is the column.
 
 - Description: Thin-track range slider: a themed range input that normalizes its own fill against (min, max) — so a range other than 0–1 cannot paint a fill that disagrees with its thumb — and owns the optional `detent` home position, both the tick on the track and the magnetic snap onto it.
 - Web:
-  - Uses: `primitives/css/ui-kit.cn`
+  - Uses:
+    - `primitives/css/script-var.defineScriptVar`
+    - `primitives/css/ui-kit.cn`
   - Exports (types): `SliderProps`
   - Exports (values): `Slider`
 - Cross-plugin:

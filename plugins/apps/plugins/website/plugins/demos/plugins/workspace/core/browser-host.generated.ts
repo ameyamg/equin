@@ -668,6 +668,7 @@ export const browserHost = {
     "primitives.css.resizable",
     "primitives.css.rigid",
     "primitives.css.row",
+    "primitives.css.script-var",
     "primitives.css.scroll",
     "primitives.css.selection-indicator",
     "primitives.css.slider",

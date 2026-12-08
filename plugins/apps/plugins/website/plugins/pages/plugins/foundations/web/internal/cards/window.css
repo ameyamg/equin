@@ -11,7 +11,7 @@
 [data-card="window"] .wn-lab { font-size: var(--k-fs-sm); text-align: center; line-height: 1.25; }
 [data-card="window"] .wn-trk { position: relative; flex: 1; width: 22px; border-radius: var(--k-r-sm); cursor: ns-resize; touch-action: none;
   background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--k-ink) 16%, transparent) 0 1.5px, transparent 1.5px 4px); border: 1px solid color-mix(in srgb, var(--k-ink) 22%, transparent); }
-[data-card="window"] .wn-thumb, [data-card="window"] .wn-band { position: absolute; height: 16px; top: calc(var(--x, 0) * (100% - 16px)); }
+[data-card="window"] .wn-thumb, [data-card="window"] .wn-band { position: absolute; height: 16px; top: calc(var(--wn-pos, 0) * (100% - 16px)); }
 [data-card="window"] .wn-thumb { left: -4px; right: -4px; border-radius: 4px; box-sizing: border-box; background: color-mix(in srgb, var(--k-accent) 30%, var(--k-soft)); border: 1.5px solid var(--k-accent); }
 [data-card="window"] .wn-thumb::after { content: ""; position: absolute; left: 7px; right: 7px; top: 5px; height: 3px; border-top: 1px solid var(--k-accent); border-bottom: 1px solid var(--k-accent); }
 [data-card="window"] .wn-band { right: -10px; width: 4px; border-radius: 2px; background: var(--k-accent); }

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { HostProgress } from "@plugins/framework/plugins/browser-server/core";
 import type { DemoBoot } from "@plugins/framework/plugins/browser-server/plugins/demo/plugins/scope/web";
 import {
@@ -9,9 +9,21 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Logo } from "@plugins/ui/plugins/logo/web";
 import { LOGO } from "@plugins/ui/plugins/logo/core";
 import { useConfirmDialog } from "@plugins/primitives/plugins/overlay/plugins/imperative-dialog/plugins/confirm/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import "./demo-boot-screen.css";
 
 const MB = 1024 * 1024;
+
+const bootFromVar = defineScriptVar({
+  name: "--demo-boot-from",
+  reach: "subtree",
+  why: "the progress bar's .demo-boot-fill below paints its gradient from it",
+});
+const bootToVar = defineScriptVar({
+  name: "--demo-boot-to",
+  reach: "subtree",
+  why: "the progress bar's .demo-boot-fill below paints its gradient from it",
+});
 
 /**
  * How much of the boot is done, 0–1, weighed from the worker's facts: the
@@ -61,9 +73,9 @@ const isStarting = (progress: HostProgress | null): boolean =>
  */
 export function DemoBootScreen({ state }: { state: DemoBoot }): ReactNode {
   const colours = {
-    "--demo-boot-from": LOGO.gradient.from,
-    "--demo-boot-to": LOGO.gradient.to,
-  } as CSSProperties;
+    ...bootFromVar.style(LOGO.gradient.from),
+    ...bootToVar.style(LOGO.gradient.to),
+  };
   return (
     <div className="demo-boot" style={colours} data-demo-boot={state.kind}>
       <div className="demo-boot-body">

@@ -4,7 +4,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type RefObject,
 } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -28,6 +27,17 @@ import type { ViewerImage } from "../internal/types";
 import type { ViewController } from "../internal/view-controller";
 import { ViewStore } from "../internal/view-store";
 import { ThumbImg } from "./thumb-img";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/**
+ * The tile size, written on the grid per resize frame (a pinch, a ⌘-scroll).
+ * Namespaced: companions' panel tile has a `--tile` of its own.
+ */
+const tileVar = defineScriptVar({
+  name: "--viewer-tile",
+  reach: "subtree",
+  why: "written on the grid, read by the grid's own track minimum AND by every tile inside it (its contain-intrinsic-size)",
+});
 
 /** Below this aspect (height ÷ width) a tile shows the whole image; above it
  *  — a full-page screenshot — the top of it, like the transcript thumbnail. */
@@ -53,7 +63,7 @@ function tileEdge(tile: number): number {
 const POINTER_ANCHOR_MS = 300;
 
 // Memoized with an index-keyed callback pair, so a resize — which only moves
-// the grid's `--tile` — re-renders no tile, and a selection move re-renders two.
+// the grid's `--viewer-tile` — re-renders no tile, and a selection move re-renders two.
 const GridTile = memo(function GridTile({
   image,
   index,
@@ -89,7 +99,7 @@ const GridTile = memo(function GridTile({
       onClick={() => onOpen(index)}
       // Off-screen tiles skip layout and paint; the intrinsic size keeps the
       // scrollbar honest meanwhile.
-      className="group/tile @container block w-full text-left [contain-intrinsic-size:auto_var(--tile)] [content-visibility:auto] focus-visible:outline-none"
+      className="group/tile @container block w-full text-left [contain-intrinsic-size:auto_var(--viewer-tile)] [content-visibility:auto] focus-visible:outline-none"
     >
       <Stack gap="xs">
         <Clip
@@ -134,7 +144,7 @@ const GridTile = memo(function GridTile({
  * Every image as tiles on a solid ground, below the top bar and above the
  * toolbar. The store's `tile` is the slider's minimum tile width — the browser
  * packs as many columns as fit. A resize is written straight onto the grid as
- * `--tile`, never through React, and keeps the tile under the pointer (or the
+ * `--viewer-tile`, never through React, and keeps the tile under the pointer (or the
  * selected one) where it was on screen. ⌘-scroll or a pinch on the grid
  * resizes the tiles, at most once a frame; a plain scroll scrolls it.
  * Selection is the viewer's own index: focusing a tile selects it, clicking
@@ -187,9 +197,7 @@ export function ImageGrid({
       const grid = gridRef.current;
       const scroller = scrollRef.current;
       if (!grid || !scroller) return;
-      keepInPlace(scroller, anchor(), () =>
-        grid.style.setProperty("--tile", `${tile}px`),
-      );
+      keepInPlace(scroller, anchor(), () => tileVar.set(grid, `${tile}px`));
       setEdge((e) => Math.max(e, tileEdge(tile)));
     });
   }, [store, gridRef, anchor]);
@@ -261,12 +269,12 @@ export function ImageGrid({
       >
         <Grid
           ref={gridRef}
-          minCellWidth="min(var(--tile), 100%)"
+          minCellWidth="min(var(--viewer-tile), 100%)"
           gap="md"
           aria-label="All images"
           role="group"
           // The starting size; every later one is written by the resize writer.
-          style={{ "--tile": `${initialTile}px` } as CSSProperties}
+          style={tileVar.style(`${initialTile}px`)}
         >
           {images.map((image, i) => (
             <GridTile

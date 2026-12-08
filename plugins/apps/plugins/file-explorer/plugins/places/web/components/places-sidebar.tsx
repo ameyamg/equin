@@ -1,6 +1,7 @@
 import { absolutePath } from "@plugins/infra/plugins/host-account/core";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import {
   DataView,
   defineDataView,
@@ -141,9 +142,12 @@ const NAV_ICON_GAP = {
  * The active place wears the sidebar's hover wash, not the app's selection
  * fill (that is the tree's accent-soft blue).
  */
-const SIDEBAR_SELECTION = {
-  "--selected": "var(--sidebar-accent)",
-} as CSSProperties;
+const selectedVar = defineScriptVar({
+  name: "--selected",
+  reach: "subtree",
+  why: "the color-palette token every selected row below inherits; overridden here for the list's rows",
+});
+const SIDEBAR_SELECTION = selectedVar.style("var(--sidebar-accent)");
 
 /**
  * The Places sidebar: the places of every `FileExplorer.Places` source as a

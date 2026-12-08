@@ -435,11 +435,11 @@
   display: grid;
   place-items: center;
   background: var(--isle-hue, #000);
-  clip-path: circle(0% at var(--ix, 50%) var(--iy, 50%));
+  clip-path: circle(0% at var(--isle-iris-x, 50%) var(--isle-iris-y, 50%));
   transition: clip-path 0.8s cubic-bezier(0.7, 0, 0.3, 1);
 }
 .isle-iris.isle-on {
-  clip-path: circle(150% at var(--ix, 50%) var(--iy, 50%));
+  clip-path: circle(150% at var(--isle-iris-x, 50%) var(--isle-iris-y, 50%));
 }
 .isle-iris-app {
   text-align: center;

@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { Sticky } from "@plugins/primitives/plugins/css/plugins/sticky/web";
 import { Pin } from "@plugins/primitives/plugins/css/plugins/pin/web";
 import { spaceLength } from "@plugins/primitives/plugins/css/plugins/space-ramp/core";
@@ -114,7 +115,12 @@ function bandStage({ width }: { width: number }): BandStage {
  * (`searchIconSize` / `searchIconInk`, on the field's leading pin — its first
  * child). Every default is the `filled` field's own look.
  */
-const BAND_NARROW = { "--dv-band-narrow": "yes" } as CSSProperties;
+const bandNarrowVar = defineScriptVar({
+  name: "--dv-band-narrow",
+  reach: "subtree",
+  why: "written on the toolbar band, read by a create button anywhere inside it through a container style query (creators-control.tsx), which queries its parent's inherited value",
+});
+const BAND_NARROW = bandNarrowVar.style("yes");
 
 /**
  * The band's zero-height sizer: its max-content is at least

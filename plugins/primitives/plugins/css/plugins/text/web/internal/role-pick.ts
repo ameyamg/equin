@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import {
   CSS_IF_SUPPORTS,
   ROLE_PICK_CLASS,
@@ -44,11 +45,29 @@ import {
 export const ROLE_PICK_SCOPE_ON_PARENT =
   typeof CSS === "undefined" || !CSS.supports(CSS_IF_SUPPORTS);
 
-/** The generic vars a part's scope sets — read by the `role-pick` classes. */
-const ROLE_PICK_VAR = "--role-pick";
-const ROLE_EMPHASIS_VAR = "--role-emphasis";
-const ROLE_FAMILY_VAR = "--role-family";
-const ROLE_STEP_VAR = "--role-step";
+/** The generic vars a part's scope sets — read by the `role-pick` classes
+ *  (ui-kit app.css) on the text element, which may sit below the scope (and
+ *  must, for the style-query fallback, which reads its parent's vars). */
+const rolePickVar = defineScriptVar({
+  name: "--role-pick",
+  reach: "subtree",
+  why: "a pick scope sits on the text element or an ancestor; the role-pick classes read it on the text (if()) or through a style query on its parent",
+});
+const roleEmphasisVar = defineScriptVar({
+  name: "--role-emphasis",
+  reach: "subtree",
+  why: "a pick scope sits on the text element or an ancestor; the role-pick classes read it on the text (if()) or through a style query on its parent",
+});
+const roleFamilyVar = defineScriptVar({
+  name: "--role-family",
+  reach: "subtree",
+  why: "a pick scope sits on the text element or an ancestor; the role-pick classes read it on the text (if()) or through a style query on its parent",
+});
+const roleStepVar = defineScriptVar({
+  name: "--role-step",
+  reach: "subtree",
+  why: "a pick scope sits on the text element or an ancestor; the role-pick-compact class reads it on the text (if()) or through a style query on its parent",
+});
 
 /** The fallback rung itself: what an unset scope (no `--role-pick`) draws. */
 const FALLBACK_CLASS: Record<PickRung, string> = {
@@ -103,12 +122,13 @@ export function rolePickClass(fallback: PickRung, compact = false): string {
  */
 export function rolePickScope(part: RolePart): CSSProperties {
   return {
-    [ROLE_PICK_VAR]: `var(${part.role}, ${part.fallback})`,
-    [ROLE_EMPHASIS_VAR]: `var(${part.emphasis}, role)`,
-    [ROLE_FAMILY_VAR]: `var(${part.family}, role)`,
+    ...rolePickVar.style(`var(${part.role}, ${part.fallback})`),
+    ...roleEmphasisVar.style(`var(${part.emphasis}, role)`),
+    ...roleFamilyVar.style(`var(${part.family}, role)`),
     // Always set (`ambient` when the part has no step token), so the compact
     // class's two exclusive conditions cover every case.
-    [ROLE_STEP_VAR]:
+    ...roleStepVar.style(
       part.step === undefined ? "ambient" : `var(${part.step}, ambient)`,
-  } as CSSProperties;
+    ),
+  };
 }

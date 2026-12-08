@@ -5,6 +5,10 @@ import {
 } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { useScrollsSideways } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { floorAtLabel } from "../../core";
+import {
+  defineScriptVar,
+  defineScriptVarFamily,
+} from "@plugins/primitives/plugins/css/plugins/script-var/web";
 
 /** The narrowest the first column of a NESTED table gets — the tree's own
  *  label floor, so a deep row keeps a readable name (past it the table
@@ -197,22 +201,22 @@ export function useColumnFit(
     tracks,
     boxStyle:
       overflowing && sidewaysRoom.scroller === "own"
-        ? ({
+        ? {
             overflowX: "auto",
             // What a full-span band pins to (`SPAN_PIN`): the box's visible
             // width — the box is no container (an inline-size container
             // contributes no width to a box sized by its content, a popover).
-            "--dt-view-w": `${sidewaysRoom.available}px`,
-          } as CSSProperties)
+            ...dtViewWidthVar.style(`${sidewaysRoom.available}px`),
+          }
         : undefined,
     frozenStyle:
       sidewaysRoom && sidewaysRoom.frozenLefts.length > 0
-        ? (Object.fromEntries(
-            sidewaysRoom.frozenLefts.map((px, i) => [
-              frozenLeftVar(i + 1),
-              `${px}px`,
-            ]),
-          ) as CSSProperties)
+        ? Object.assign(
+            {},
+            ...sidewaysRoom.frozenLefts.map((px, i) =>
+              frozenLeftVars.of(i + 1).style(`${px}px`),
+            ),
+          )
         : undefined,
     containerRef: setContainer,
     gridRef: setGrid,
@@ -220,10 +224,23 @@ export function useColumnFit(
 }
 
 /** The CSS var a frozen column's cells read their pin offset from (column 0
- *  pins at 0 and reads none). */
+ *  pins at 0 and reads none). The same spelling as `frozenLeftVars`. */
 export function frozenLeftVar(column: number): string {
   return `--dt-frz-${column}`;
 }
+
+/** Written on the grid, read by each frozen column's sticky cells. */
+const frozenLeftVars = defineScriptVarFamily({
+  prefix: "--dt-frz-",
+  reach: "subtree",
+  why: "written on the grid, read by every sticky cell of that frozen column (the grid's descendants)",
+});
+
+const dtViewWidthVar = defineScriptVar({
+  name: "--dt-view-w",
+  reach: "subtree",
+  why: "written on the table's own scrolling box, read by every full-span band's content inside it (SPAN_PIN, data-table.tsx)",
+});
 
 /**
  * Where frozen columns 1…n-1 pin: each at the summed width of the columns

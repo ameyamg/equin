@@ -39,6 +39,7 @@ full screen means the browser's to a visitor.
   - Uses:
     - `framework/browser-server/demo/scope.useDemoHostControl`
     - `primitives/css/motion.prefersReducedMotion`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.Button`
     - `primitives/css/ui-kit.ControlSizeProvider`

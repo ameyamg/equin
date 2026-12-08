@@ -40,18 +40,18 @@
   position: relative;
 }
 
-/* ---- the hero: the first screen, dissolving into the zoom as the page moves (--h, 0 → 1) ---- */
+/* ---- the hero: the first screen, dissolving into the zoom as the page moves (--vs-hero, 0 → 1) ---- */
 .vision-zoom-hero {
   position: relative;
   z-index: 5;
-  min-height: calc(var(--screen, 100vh) - var(--vs-head, 0px));
+  min-height: calc(var(--vs-screen, 100vh) - var(--vs-head, 0px));
   display: flex;
   flex-direction: column;
   justify-content: center;
   /* with the heading's own band padding (72px over, 36px under), the heading sits where the design centres it */
   padding: 0 0 108px;
-  opacity: calc(1 - var(--h, 0));
-  transform: translateY(calc(var(--h, 0) * -40px));
+  opacity: calc(1 - var(--vs-hero, 0));
+  transform: translateY(calc(var(--vs-hero, 0) * -40px));
   pointer-events: none;
 }
 .vision-zoom-hero > * {
@@ -70,7 +70,7 @@
 /* ---- the ladder, pulled up under the hero so the zoom starts from it ---- */
 .vision-zoom .vs {
   position: relative;
-  margin-top: calc(-1 * var(--screen, 100vh) + var(--vs-head, 0px));
+  margin-top: calc(-1 * var(--vs-screen, 100vh) + var(--vs-head, 0px));
 }
 
 /* The pinned stage: one screen, behind the copy. */
@@ -78,10 +78,10 @@
   position: sticky;
   top: 0;
   z-index: 0;
-  height: var(--screen, 100vh);
+  height: var(--vs-screen, 100vh);
   width: 100%;
   overflow: hidden;
-  opacity: calc(0.28 + 0.72 * var(--h, 0));
+  opacity: calc(0.28 + 0.72 * var(--vs-hero, 0));
   -webkit-mask-image: linear-gradient(#000 82%, transparent);
   mask-image: linear-gradient(#000 82%, transparent);
 }
@@ -90,23 +90,23 @@
 .vision-zoom .vs-track {
   position: relative;
   z-index: 10;
-  margin-top: calc(-1 * var(--screen, 100vh));
+  margin-top: calc(-1 * var(--vs-screen, 100vh));
   pointer-events: none;
 }
 .vision-zoom .vs-step {
-  min-height: calc(var(--screen, 100vh) * 1.1);
+  min-height: calc(var(--vs-screen, 100vh) * 1.1);
   display: flex;
   align-items: center;
   justify-content: flex-start;
   padding: 0 clamp(16px, 6vw, 80px);
 }
 .vision-zoom .vs-step:first-child {
-  min-height: calc(var(--screen, 100vh) * 2);
-  padding-top: calc(var(--screen, 100vh) * 0.5);
-  padding-bottom: calc(var(--screen, 100vh) * 0.3);
+  min-height: calc(var(--vs-screen, 100vh) * 2);
+  padding-top: calc(var(--vs-screen, 100vh) * 0.5);
+  padding-bottom: calc(var(--vs-screen, 100vh) * 0.3);
 }
 .vision-zoom .vs-step:last-child {
-  min-height: calc(var(--screen, 100vh) * 1.3);
+  min-height: calc(var(--vs-screen, 100vh) * 1.3);
 }
 /* copy: plain text on the page, no card */
 .vision-zoom .vs-card {
@@ -186,7 +186,7 @@
   }
   .vision-zoom .vs-card {
     position: relative;
-    top: calc(var(--screen, 100vh) * 0.3);
+    top: calc(var(--vs-screen, 100vh) * 0.3);
     max-width: 520px;
     width: 100%;
   }
@@ -259,7 +259,7 @@
   top: 8px;
   height: 2px;
   border-radius: 2px;
-  width: calc(var(--fill, 0) * 100%);
+  width: calc(var(--vs-fill, 0) * 100%);
   background: linear-gradient(90deg, var(--primary), var(--chart-1));
   box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 36%, transparent);
 }

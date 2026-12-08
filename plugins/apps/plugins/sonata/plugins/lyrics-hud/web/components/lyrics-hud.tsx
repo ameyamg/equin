@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import {
   useCursorSelector,
   useSession,
@@ -42,6 +43,13 @@ interface Row {
   /** Index in the flat `lines` list (what the cursor selectors return). */
   index: number;
 }
+
+/** The lane's ground behind each line's words (`.sonata-lyric-words`' halo). */
+const lyricsHaloVar = defineScriptVar({
+  name: "--lyrics-halo",
+  reach: "subtree",
+  why: "the words of every row in the corner's list read it for their halo (lyrics-hud.css)",
+});
 
 /**
  * The lyrics corner — a Sonata HUD, a third of the way down the roll's right
@@ -151,7 +159,10 @@ function LyricsCorner({ lines }: { lines: LyricAnnotation[] }) {
     <div
       ref={cornerRef}
       className="lyrics-hud"
-      style={{ color: lane.laneInk }}
+      // The lane's ground also haloes the words, so a note passing behind one
+      // cannot cut through it — set here, above both the backing and the
+      // list the words are in.
+      style={{ color: lane.laneInk, ...lyricsHaloVar.style(lane.laneBg) }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {/* The backing: the lane's ground, mostly opaque, over a light blur,
@@ -161,9 +172,6 @@ function LyricsCorner({ lines }: { lines: LyricAnnotation[] }) {
         className="lyrics-hud-backing"
         style={{
           backgroundColor: `color-mix(in oklab, ${lane.laneBg} 72%, transparent)`,
-          // The lane's ground also haloes the words, so a note passing behind
-          // one cannot cut through it.
-          ["--lyrics-halo" as string]: lane.laneBg,
         }}
       />
       <Scroll

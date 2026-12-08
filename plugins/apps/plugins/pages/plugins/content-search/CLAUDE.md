@@ -15,6 +15,7 @@
     - `primitives/pane.useOpenPane`
     - `search/quick-find.QuickFindDialog`
     - `ui/icons.Icon`
+    - `ui/tokens/sidebar-metrics.sidebarRowPadXVar`
 - Server:
   - Contributes:
     - `trigger` "pages.search.reindex"

@@ -135,6 +135,7 @@ color palette.
     - `primitives/css/cluster.Cluster`
     - `primitives/css/control-panel.ControlPanel`
     - `primitives/css/control-panel.ControlPanelPopover`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.ControlSize`
     - `primitives/css/ui-kit.DensityControlled`

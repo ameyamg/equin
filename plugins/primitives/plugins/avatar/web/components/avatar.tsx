@@ -4,7 +4,7 @@ import {
   type ControlSize,
   type DensityControlled,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { forwardRef, type CSSProperties } from "react";
+import { forwardRef } from "react";
 import {
   runtimeSymbol,
   type IconRef,
@@ -21,10 +21,14 @@ import {
   avatarSoftClass,
   avatarSolidClass,
 } from "../internal/colors";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import {
   useAvatarPresentation,
   type AvatarPresentation,
 } from "../internal/presentation";
+
+/** A `fill` colour, painted by the box's own AVATAR_FILL_* classes (background and colour). */
+const avatarFillVar = defineScriptVar({ name: "--avatar-fill", reach: "self" });
 
 export interface AvatarProps extends DensityControlled {
   /**
@@ -245,7 +249,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
       // Marks the box as an avatar for a container that sizes a track to it
       // (a control panel's icon column, `cp-panel` in ui-kit's app.css).
       data-avatar=""
-      style={custom ? ({ "--avatar-fill": fill } as CSSProperties) : undefined}
+      style={custom ? avatarFillVar.style(fill) : undefined}
       // eslint-disable-next-line layout/no-adhoc-layout -- rigid avatar disc: a flex-centred shrink-0 leaf, inline-level as a badge (it sits inline in flex rows; Center is block-level grid and would break inline placement), block-level as a tile (Geometry.block)
       className={cn(
         // A size container, so the glyph's `cqh` share resolves against the box.

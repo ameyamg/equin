@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   useActivateApp,
   useSurfaceFocused,
@@ -69,6 +63,13 @@ import { isleAmbient } from "../internal/music";
 import { useIsleWorld, type Resident } from "../internal/use-isle-world";
 import { useStageDeadline } from "../internal/stage-deadline";
 import "./isle.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** An app's tile hue, read by the element it is written on (the prompt icon, the iris). */
+const isleHueVar = defineScriptVar({ name: "--isle-hue", reach: "self" });
+/** Where the iris opens from / closes onto, read by the iris's own clip-path. */
+const irisXVar = defineScriptVar({ name: "--isle-iris-x", reach: "self" });
+const irisYVar = defineScriptVar({ name: "--isle-iris-y", reach: "self" });
 
 const playIcon = symbol("play-arrow");
 const placeIcon = symbol("landscape");
@@ -679,7 +680,7 @@ export function IsleView() {
           >
             <span
               className="isle-prompt-icon"
-              style={{ "--isle-hue": nearR.app.hue } as CSSProperties}
+              style={isleHueVar.style(nearR.app.hue)}
             >
               <Icon icon={nearR.entry.app.icon} />
             </span>
@@ -710,13 +711,11 @@ export function IsleView() {
       {entering ? (
         <div
           className={entering.on ? "isle-iris isle-on" : "isle-iris"}
-          style={
-            {
-              "--isle-hue": entering.r.app.hue,
-              "--ix": `${entering.x}px`,
-              "--iy": `${entering.y}px`,
-            } as CSSProperties
-          }
+          style={{
+            ...isleHueVar.style(entering.r.app.hue),
+            ...irisXVar.style(`${entering.x}px`),
+            ...irisYVar.style(`${entering.y}px`),
+          }}
           onTransitionEnd={(e) => {
             if (e.target !== e.currentTarget || !entering.on) return;
             runActivation(activate(entering.r.entry), entering.gesture);
@@ -737,11 +736,11 @@ export function IsleView() {
           }
           style={
             returning.through
-              ? ({
-                  "--isle-hue": returning.through.r.app.hue,
-                  "--ix": `${returning.through.x}px`,
-                  "--iy": `${returning.through.y}px`,
-                } as CSSProperties)
+              ? {
+                  ...isleHueVar.style(returning.through.r.app.hue),
+                  ...irisXVar.style(`${returning.through.x}px`),
+                  ...irisYVar.style(`${returning.through.y}px`),
+                }
               : undefined
           }
           onTransitionEnd={(e) => {

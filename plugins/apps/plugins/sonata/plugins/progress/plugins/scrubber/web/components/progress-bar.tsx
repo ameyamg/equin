@@ -28,7 +28,7 @@ import {
   RAIL_HEIGHT,
   RAIL_HOT,
   RAIL_REST,
-  RAIL_THICKNESS_VAR,
+  railThicknessVar,
   ZONE_HEIGHT,
 } from "../rail-geometry";
 import { railSegments, segmentAt, segmentFill, snapBeat } from "../lane-layout";
@@ -210,10 +210,8 @@ export function ProgressBar() {
   // (`RAIL_HEIGHT`), written here so hover/drag thicken the whole rail with no
   // React state and no per-marker code.
   const setRailHot = useCallback((hot: boolean) => {
-    sliderRef.current?.style.setProperty(
-      RAIL_THICKNESS_VAR,
-      hot ? RAIL_HOT : RAIL_REST,
-    );
+    const slider = sliderRef.current;
+    if (slider) railThicknessVar.set(slider, hot ? RAIL_HOT : RAIL_REST);
   }, []);
 
   // Light up the segment under the pointer (a data attribute its classes read).

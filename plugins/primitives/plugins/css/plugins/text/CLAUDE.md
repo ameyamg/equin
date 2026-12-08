@@ -263,6 +263,7 @@ to reconcile them; they never needed reconciling.
 - Description: Semantic typography primitive: <Text variant tone as> (or <Text pick> — a role the theme picks per part through three tokens, applied by one CSS if() class) picks a frozen size/line-height/weight role from the typography token group (incl. the eyebrow/section-label role). The single sanctioned home for text hierarchy; raw text-size/leading-* is banned by no-adhoc-typography.
 - Web:
   - Uses:
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.MENU_LABEL_PAINT`
     - `primitives/css/ui-kit.textStepFor`

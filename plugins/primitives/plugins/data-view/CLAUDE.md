@@ -3046,7 +3046,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 178 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 180 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×26
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×11
@@ -3093,6 +3093,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/css/pin.Pin`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/css/rigid.rigidClass`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/css/scroll.Scroll`
     - `primitives/css/surface.Surface`
     - `primitives/css/viewport-overlay.ViewportOverlay`
@@ -3114,6 +3115,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `shell/notifications.useToast`
     - `shell/toast.isInToast`
     - `ui/icons.Icon`
+    - `ui/tokens/density.controlHeightSmVar`
   - Exports (types):
     - `CardFields`
     - `CardMetaProps`

@@ -32,7 +32,10 @@ agent manager's conversation rows and view switcher) sizes it with the same
 - Description: Sidebar metrics token group (panel width, nav row height, padding, icon size, icon gap — no type: the nav label is the `label` role). Its customizer section is the `customizer` child.
 - Web:
   - Contributes: `ThemeEngine.TokenGroup` "Sidebar Metrics"
-  - Uses: `ui/theme-engine.ThemeEngine`
+  - Uses:
+    - `primitives/css/script-var.defineScriptVar`
+    - `ui/theme-engine.ThemeEngine`
+  - Exports (values): `sidebarRowPadXVar`
 - Core:
   - Uses: `ui/theme-engine.defineTokenGroup`
   - Exports (types): `SidebarMetricsTokenValues`
@@ -63,6 +66,7 @@ agent manager's conversation rows and view switcher) sizes it with the same
     - `apps/agent-manager/shell`
     - `apps/file-explorer/shell`
     - `apps/mail/shell`
+    - `apps/pages/content-search`
     - `apps/pages/shell`
     - `ui/tokens/sidebar-metrics/customizer`
 - Sub-plugins:

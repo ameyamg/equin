@@ -1,12 +1,4 @@
-import {
-  memo,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type CSSProperties,
-  type Ref,
-} from "react";
+import { memo, useId, useLayoutEffect, useMemo, useRef, type Ref } from "react";
 import { findScrollParent } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { usePageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
@@ -17,6 +9,7 @@ import {
 } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/collect/web";
 import { WebsiteScrollCue } from "@plugins/apps/plugins/website/plugins/shell/web";
 import { InlineAnimationHost } from "@plugins/reports/plugins/render-loop/web";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
 import { CARDS } from "../internal/cards";
 import { AgentCrew } from "./agent-crew";
 import { LAYERS, type IcebergPiece } from "../internal/iceberg/data";
@@ -28,6 +21,20 @@ import {
   type IcebergScene,
   type OpenedPiece,
 } from "../internal/iceberg/scene";
+
+/** A piece's layer index, font size and open width: read by the .iceberg-item it is written on (iceberg.css). */
+const pieceLayerVar = defineScriptVar({
+  name: "--berg-piece-layer",
+  reach: "self",
+});
+const pieceFontVar = defineScriptVar({
+  name: "--berg-piece-fs",
+  reach: "self",
+});
+const pieceOpenWidthVar = defineScriptVar({
+  name: "--berg-piece-ow",
+  reach: "self",
+});
 import { createCardRuntime } from "../internal/kit/runtime";
 import "../internal/kit/kit.css";
 import "./iceberg.css";
@@ -256,10 +263,10 @@ function Piece({
   open: boolean;
 }) {
   const style = {
-    "--i": layer,
-    "--fs": `${PIECE_FONT[piece.weight]}px`,
-    "--ow": `${openWidth(piece.desc, piece.weight)}px`,
-  } as CSSProperties;
+    ...pieceLayerVar.style(layer),
+    ...pieceFontVar.style(`${PIECE_FONT[piece.weight]}px`),
+    ...pieceOpenWidthVar.style(`${openWidth(piece.desc, piece.weight)}px`),
+  };
   return (
     <button
       type="button"

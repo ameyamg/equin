@@ -31,6 +31,7 @@ export {
 } from "./internal/surface-prefix";
 export { useCurrentAppId } from "./use-current-app-id";
 export { setFocusedApp, useFocusedAppId } from "./internal/focused-app-store";
+export { appRailWidthVar } from "./internal/rail-width";
 export type { Placement } from "../core";
 
 export default {

@@ -103,11 +103,12 @@ variables.
     - `Website.LearnEntry` "Foundations" → `FoundationsNavItem`
     - `ThemeEngine.SubTheme` "iceberg sea header"
     - `ThemeEngine.SubTheme` "iceberg sky header"
-  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/website/shell` ×6
     - `primitives/dom/auto-scroll` ×3
     - `primitives/pane` ×3
     - `apps/deploy/analytics/collect` ×2
+    - `primitives/css/script-var` ×2
     - `primitives/dom/in-view` ×2
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/page-styles.usePageStylesApplied`

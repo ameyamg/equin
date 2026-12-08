@@ -1,11 +1,11 @@
 import { LiveRowScope } from "@plugins/network/plugins/live/web";
+import { treeIndentVar } from "@plugins/ui/plugins/tokens/plugins/density/web";
 import {
   createContext,
   use,
   useCallback,
   useEffect,
   useMemo,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import {
@@ -120,7 +120,7 @@ const linkIcon = symbol("link");
 
 /** A phone's tree indent: a shallow step per level (the theme's — 24px in the
  *  file explorer — would eat a 390px row's title by the third level). */
-const PHONE_INDENT = { "--tree-indent": "0.75rem" } as CSSProperties;
+const PHONE_INDENT = treeIndentVar.style("0.75rem");
 
 /** The widest a row's `trailing` gets before it clips (see its use). */
 const TRAILING_CAP = { maxWidth: "12rem" } as const;

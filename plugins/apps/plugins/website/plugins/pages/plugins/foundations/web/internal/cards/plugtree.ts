@@ -1,5 +1,6 @@
 import { curve } from "../kit/draw";
 import { defineCard, type CardCtx, type KitElement } from "../kit/types";
+import { kitDelayVar } from "../kit/vars";
 
 type Piece = readonly [id: string, label: string];
 type Rect = readonly [x: number, y: number, w: number, h: number];
@@ -141,8 +142,8 @@ const layout = (ctx: Ctx, open: readonly string[], opened = "") => {
       toggle.textContent = open.includes(id) ? "−" : "+";
     }
     if (OWNER[id] === opened) {
-      n.style.setProperty(
-        "--d",
+      kitDelayVar.set(
+        n,
         `${(KIDS[opened] ?? []).findIndex(([c]) => c === id) * 0.05}s`,
       );
       n.classList.add("k-enter");

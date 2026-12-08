@@ -11,7 +11,7 @@ options <id>`) before porting a change; only those picks are implemented.
 
 - The heading (`WebsiteHero`, "A vision for applications") fills the first
   screen of the pane and fades / lifts away over the first 60% of a scroll
-  (`--h`); the ladder is pulled up under it, so the zoom starts from it. A V
+  (`--vs-hero`); the ladder is pulled up under it, so the zoom starts from it. A V
   at the foot of that screen (the site's `WebsiteScrollCue`, placed by
   `.vision-zoom-cue`) arrives just after first paint, bobs, reads the first
   chapter when clicked, and leaves at the first scroll.
@@ -45,7 +45,7 @@ exactly as the prototype's scripts owned theirs. Never let React re-render the
 ladder.
 
 - `internal/ladder-scroll.ts` — the scroll skeleton: the page's measures
-  (`--screen`, `--vs-head`, `--h`), scroll → p, the cards' lit state, the
+  (`--vs-screen`, `--vs-head`, `--vs-hero`), scroll → p, the cards' lit state, the
   layer strip. Everything scrolls inside the PANE: reads go through the pane's
   scroll container (`findScrollParent`), never `window`. It mounts once the
   page's stylesheet applies (`dom/page-styles`): a tab reloaded in the
@@ -129,6 +129,7 @@ renders below the zoom.
     - `apps/website/shell.WebsiteNavLink`
     - `apps/website/shell.websitePagePart`
     - `apps/website/shell.WebsiteScrollCue`
+    - `primitives/css/script-var.defineScriptVar`
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/in-view.createInViewWatcher`

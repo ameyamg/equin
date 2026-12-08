@@ -15,6 +15,8 @@
  * styles straight onto it.
  */
 
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
 /** Travel (px) the disc asymptotes to, however far the finger goes. */
 export const MAX_TRAVEL = 96;
 /** Travel (px) past which letting go refreshes. */
@@ -25,6 +27,13 @@ const REST = 16;
 export const DISC = 40;
 /** The arc's circumference (r = 7) — its dash length. */
 export const ARC_LENGTH = 44;
+
+/** Written on the disc per pull move; read by the arc's SVG path inside it. */
+const pullArcOffsetVar = defineScriptVar({
+  name: "--pull-arc-offset",
+  reach: "subtree",
+  why: "written on the pull disc, read by the arc path inside it (strokeDashoffset, overscroll-hint-controller.tsx)",
+});
 /** How long the disc takes to settle (retract or rest), ms. */
 const SETTLE_MS = 260;
 
@@ -70,10 +79,7 @@ export function createPullRefresh(host: PullRefreshHost): PullRefresh {
     el.style.transform = `translateY(${y}px) rotate(${travel * 3}deg)`;
     el.style.opacity = String(Math.min(1, travel / 32));
     const progress = Math.min(1, travel / ARM_TRAVEL);
-    el.style.setProperty(
-      "--pull-arc-offset",
-      String(ARC_LENGTH * (1 - progress * 0.85)),
-    );
+    pullArcOffsetVar.set(el, String(ARC_LENGTH * (1 - progress * 0.85)));
     el.toggleAttribute("data-armed", travel >= ARM_TRAVEL);
   }
 

@@ -63,7 +63,13 @@ value.
 - Description: Density token group (padding intents, control heights, the spacing ramp). Its customizer section is the `customizer` child.
 - Web:
   - Contributes: `ThemeEngine.TokenGroup` "Density"
-  - Uses: `ui/theme-engine.ThemeEngine`
+  - Uses:
+    - `primitives/css/script-var.defineScriptVar`
+    - `ui/theme-engine.ThemeEngine`
+  - Exports (values):
+    - `controlHeightLgVar`
+    - `controlHeightSmVar`
+    - `treeIndentVar`
 - Core:
   - Uses:
     - `primitives/css/text.PICK_EMPHASES`
@@ -109,21 +115,10 @@ value.
     - `tag-tree/picker`
     - `upstream`
     - `wish/github-issue`
-  - Imported by:
+  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×14
+    - `primitives` ×2
     - `apps-core/chrome-theme`
-    - `apps/agent-manager/shell`
-    - `apps/browser/shell`
-    - `apps/file-explorer/browser`
-    - `apps/file-explorer/shell`
-    - `apps/home/new-app`
-    - `apps/mail/shell`
-    - `apps/pages/shell`
-    - `apps/prototypes/canvas`
-    - `apps/prototypes/shell`
-    - `apps/sonata/shell`
-    - `apps/website/pages/apps`
-    - `apps/website/pages/download`
-    - `apps/website/shell`
     - `companions/panel`
     - `hints`
     - `media/player`

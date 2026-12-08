@@ -4653,6 +4653,10 @@
       "name": "@equin/plugin-framework-tooling-lint-context-safety",
       "version": "0.0.1",
     },
+    "plugins/framework/plugins/tooling/plugins/lint/plugins/css-var-safety": {
+      "name": "@equin/plugin-framework-tooling-lint-css-var-safety",
+      "version": "0.0.1",
+    },
     "plugins/framework/plugins/tooling/plugins/lint/plugins/detached-work-safety": {
       "name": "@equin/plugin-framework-tooling-lint-detached-work-safety",
       "version": "0.0.1",
@@ -6815,6 +6819,10 @@
     },
     "plugins/primitives/plugins/css/plugins/script-state": {
       "name": "@equin/plugin-primitives-css-script-state",
+      "version": "0.0.1",
+    },
+    "plugins/primitives/plugins/css/plugins/script-var": {
+      "name": "@equin/plugin-primitives-css-script-var",
       "version": "0.0.1",
     },
     "plugins/primitives/plugins/css/plugins/scroll": {
@@ -11151,6 +11159,8 @@
 
     "@equin/plugin-framework-tooling-lint-context-safety": ["@equin/plugin-framework-tooling-lint-context-safety@workspace:plugins/framework/plugins/tooling/plugins/lint/plugins/context-safety"],
 
+    "@equin/plugin-framework-tooling-lint-css-var-safety": ["@equin/plugin-framework-tooling-lint-css-var-safety@workspace:plugins/framework/plugins/tooling/plugins/lint/plugins/css-var-safety"],
+
     "@equin/plugin-framework-tooling-lint-detached-work-safety": ["@equin/plugin-framework-tooling-lint-detached-work-safety@workspace:plugins/framework/plugins/tooling/plugins/lint/plugins/detached-work-safety"],
 
     "@equin/plugin-framework-tooling-lint-dom-access-safety": ["@equin/plugin-framework-tooling-lint-dom-access-safety@workspace:plugins/framework/plugins/tooling/plugins/lint/plugins/dom-access-safety"],
@@ -12148,6 +12158,8 @@
     "@equin/plugin-primitives-css-row": ["@equin/plugin-primitives-css-row@workspace:plugins/primitives/plugins/css/plugins/row"],
 
     "@equin/plugin-primitives-css-script-state": ["@equin/plugin-primitives-css-script-state@workspace:plugins/primitives/plugins/css/plugins/script-state"],
+
+    "@equin/plugin-primitives-css-script-var": ["@equin/plugin-primitives-css-script-var@workspace:plugins/primitives/plugins/css/plugins/script-var"],
 
     "@equin/plugin-primitives-css-scroll": ["@equin/plugin-primitives-css-scroll@workspace:plugins/primitives/plugins/css/plugins/scroll"],
 

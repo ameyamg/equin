@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
 import { PageIcon } from "@plugins/page/plugins/editor/web";
@@ -7,6 +7,7 @@ import { QuickFindDialog } from "@plugins/search/plugins/quick-find/web";
 import { pageDetailPane } from "@plugins/apps/plugins/pages/plugins/page-tree/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { sidebarRowPadXVar } from "@plugins/ui/plugins/tokens/plugins/sidebar-metrics/web";
 
 const searchIcon = symbol("search");
 
@@ -15,9 +16,9 @@ const searchIcon = symbol("search");
  * scales with the density preset — set as the `nav` row's own inset, which the
  * icon rail drops (the glyph centred), where a `paddingLeft` would stay.
  */
-const FIELD_STYLE = {
-  "--sidebar-row-pad-x": "calc(var(--space-sm) + var(--space-2xs))",
-} as CSSProperties;
+const FIELD_STYLE = sidebarRowPadXVar.style(
+  "calc(var(--space-sm) + var(--space-2xs))",
+);
 
 /**
  * Sidebar "Search" trigger: a filled, field-shaped button (32px, hairline

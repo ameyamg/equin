@@ -49,6 +49,14 @@ import { revealElement } from "@plugins/primitives/plugins/dom/plugins/scroll-re
 import { chordChartConfig } from "../../shared/config";
 import { lyricRows, type RowLyric } from "../lyric-rows";
 import "./chord-chart.css";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+
+/** Where the playhead is in the active bar (0…1), written per cursor move. */
+const progressVar = defineScriptVar({
+  name: "--chord-chart-progress",
+  reach: "subtree",
+  why: "the bar's beat line (.chord-chart-beatline, a child of the bar) is placed by it",
+});
 
 /** Props the player's `SonataPlayer.Display.Dispatch` passes to the chosen
  *  display. The cursor is not a prop: it is read from the cursor store, so a
@@ -223,10 +231,7 @@ function ChordChartInner({ score }: ChordChartProps) {
     const bar = bars[activeBar];
     if (!el || !bar) return;
     const apply = () =>
-      el.style.setProperty(
-        "--chord-chart-progress",
-        String(barProgress(bar, cursor.getBeat())),
-      );
+      progressVar.set(el, String(barProgress(bar, cursor.getBeat())));
     apply();
     return cursor.subscribe(apply);
   }, [cursor, bars, activeBar]);
