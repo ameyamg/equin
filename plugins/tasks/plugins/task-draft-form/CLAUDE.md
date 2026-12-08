@@ -28,21 +28,24 @@ The head card honors one extra knob:
   don't inherit existing dependencies". The form builds them as the head card's
   `DependencyExtras`; nothing about them renders under the card.
 
-Every filed card carries the URL of the page the draft is about — there is no
-toggle. The server hands it to the task's agents as the `source-page`
-system-prompt section (`tasks/task-source-url`), worded as where the user was,
-not as what the request is about.
+Every filed card carries the page the draft is about — its URL and how it was
+drawn (`FiledPage`: input-mode's `PageView` — phone layout or not, a real phone
+or Mobile view on a desktop, touch, mouse, the viewport) — there is no toggle.
+The server hands both to the task's agents as the `source-page` system-prompt
+section (`tasks/task-source-url`), worded as where the user was, not as what
+the request is about.
 
 ## The page a draft is about: `DraftPage`
 
 Which page that is comes from the `DraftPage` context (`draft-page.ts`):
-`{ readUrl, picker }`. Without a provider it is THIS document —
-`window.location.href`, read when the popover opens, and elements picked in
-place — so every surface inside the app says nothing. A surface that is not
-itself the page wraps its drafts in `DraftPageProvider`: a companion about
-another tab supplies that tab's URL and a `remote` picker (`pick()` resolving
-the element's `UiContextMeta`); one about no page (the menu-bar tray) passes
-`NO_DRAFT_PAGE`. A task carries a URL only when there is a `readUrl`, and the
+`{ read, picker }`. Without a provider it is THIS document —
+`window.location.href` and `readPageView()`, read when the popover opens, and
+elements picked in place — so every surface inside the app says nothing. A
+surface that is not itself the page wraps its drafts in `DraftPageProvider`: a
+companion about another tab supplies that tab's URL (view `null`: it cannot see
+how the tab is drawn) and a `remote` picker (`pick()` resolving the element's
+`UiContextMeta`); one about no page (the menu-bar tray) passes
+`NO_DRAFT_PAGE`. A task carries a page only when there is a `read`, and the
 element picker (`wish/element-picker`'s
 `TaskDraftFormSlots.Action`) renders only when there is a `picker` — each reads
 the context itself, so no host passes a prop and the form names no contributor.
@@ -146,7 +149,7 @@ it is handed and knows no tour.
 - Web:
   - Slots: `TaskDraftFormSlots.Action`
   - Slot contributors: `TaskDraftFormSlots.Action` ← `wish.element-picker`
-  - Uses: 49 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 50 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `tasks/launch-options` ×7
     - `primitives/kept-state` ×6
     - `infra/endpoints` ×3
@@ -165,6 +168,7 @@ it is handed and knows no tour.
     - `primitives/css/pin.Pin`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
+    - `primitives/dom/input-mode.readPageView`
     - `primitives/dom/web-storage.defineStore`
     - `primitives/icon-button.IconButton`
     - `primitives/loading.Loading`
@@ -178,6 +182,7 @@ it is handed and knows no tour.
     - `CardDraft`
     - `DraftPage`
     - `DraftPagePicker`
+    - `FiledPage`
     - `SubmitArgs`
     - `SubmitOutcome`
     - `TaskDraftActionProps`

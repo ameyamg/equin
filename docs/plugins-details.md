@@ -34474,11 +34474,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 159 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 160 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
       - `apps` ×33
       - `conversations` ×12
-      - `tasks` ×9
+      - `tasks` ×10
       - `infra` ×6
       - `debug` ×5
       - `page` ×4
@@ -35847,10 +35847,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
-            - Imported by: 52 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
+            - Imported by: 53 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
               - `apps` ×15
               - `conversations` ×8
-              - `tasks` ×6
+              - `tasks` ×7
               - `debug` ×5
               - `infra` ×5
               - `page` ×4
@@ -61582,6 +61582,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `isFingerPointer`
               - `readIsPhone`
+              - `readPageView`
               - `setMobileView`
               - `setTouchMode`
               - `useHasMouse`
@@ -61591,9 +61592,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useMobileView`
               - `useTouchMode`
           - Cross-plugin:
-            - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md)
+            - Imported by: 28 plugins — full list in [`plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/input-mode/REFERENCE.md)
               - `primitives` ×9
               - `apps` ×5
+              - `tasks` ×3
               - `apps-core` ×2
               - `layouts` ×2
               - `shell` ×2
@@ -61608,13 +61610,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/pages/plugin-system` (0 debt)
               - `primitives/dom/input-mode` (0 debt)
           - Core:
-            - Exports (types): `TouchMode`
+            - Exports (types):
+              - `PageView`
+              - `TouchMode`
             - Exports (values):
+              - `describePageView`
               - `forcedTouchMode`
               - `INSTALLED_WINDOW_QUERY`
               - `MOBILE_VIEW_ATTRIBUTE`
               - `MOBILE_VIEW_EVENT`
               - `MOUSE_QUERY`
+              - `PageViewSchema`
               - `PHONE_QUERY`
               - `PHONE_WIDTH`
               - `resolveTouch`
@@ -70873,6 +70879,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `infra/endpoints.dateString`
       - `infra/endpoints.defineEndpoint`
       - `network/live.liveValue`
+      - `primitives/dom/input-mode.PageViewSchema`
       - `tasks/task-subject.TaskSubjectSchema`
       - `tasks/tasks-core.ConversationSchema`
       - `tasks/tasks-core.TASK_AUTHOR_KINDS`
@@ -73476,7 +73483,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Web:
         - Slots: `TaskDraftFormSlots.Action`
         - Slot contributors: `TaskDraftFormSlots.Action` ← `wish.element-picker`
-        - Uses: 49 symbols — full list in [`plugins/tasks/plugins/task-draft-form/REFERENCE.md`](../plugins/tasks/plugins/task-draft-form/REFERENCE.md)
+        - Uses: 50 symbols — full list in [`plugins/tasks/plugins/task-draft-form/REFERENCE.md`](../plugins/tasks/plugins/task-draft-form/REFERENCE.md)
           - `tasks/launch-options` ×7
           - `primitives/kept-state` ×6
           - `infra/endpoints` ×3
@@ -73495,6 +73502,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/pin.Pin`
           - `primitives/css/spacing.Stack`
           - `primitives/css/text.Text`
+          - `primitives/dom/input-mode.readPageView`
           - `primitives/dom/web-storage.defineStore`
           - `primitives/icon-button.IconButton`
           - `primitives/loading.Loading`
@@ -73508,6 +73516,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CardDraft`
           - `DraftPage`
           - `DraftPagePicker`
+          - `FiledPage`
           - `SubmitArgs`
           - `SubmitOutcome`
           - `TaskDraftActionProps`
@@ -74031,10 +74040,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses:
           - `config_v2.defineConfig`
           - `config_v2/prompts.promptField`
+          - `fields.nullable`
+          - `fields/json/config.jsonField`
           - `fields/text/config.textField`
           - `infra/entity-extensions.defineExtensionShape`
           - `network/live.liveCollection`
           - `network/live.liveValue`
+          - `primitives/dom/input-mode.PageViewSchema`
         - Exports (types): `AttemptSourceUrl`
         - Exports (values):
           - `attemptSourceUrl`

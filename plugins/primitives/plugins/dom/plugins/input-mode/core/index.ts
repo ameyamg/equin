@@ -13,3 +13,4 @@ export {
   touchRule,
   type TouchMode,
 } from "./input-mode";
+export { describePageView, PageViewSchema, type PageView } from "./page-view";

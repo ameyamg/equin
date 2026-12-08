@@ -235,7 +235,7 @@ async function writeFixtureRow(
       return;
     case "task-source-url":
       await fixtureTask(id);
-      await setTaskSourceUrl(id, value);
+      await setTaskSourceUrl(id, { url: value, view: null });
       return;
     case "task-attachment-link": {
       // Toggles the (task, attachment) link: one insert or one delete.

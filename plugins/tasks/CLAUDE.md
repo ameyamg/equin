@@ -94,6 +94,7 @@
     - `infra/endpoints.dateString`
     - `infra/endpoints.defineEndpoint`
     - `network/live.liveValue`
+    - `primitives/dom/input-mode.PageViewSchema`
     - `tasks/task-subject.TaskSubjectSchema`
     - `tasks/tasks-core.ConversationSchema`
     - `tasks/tasks-core.TASK_AUTHOR_KINDS`

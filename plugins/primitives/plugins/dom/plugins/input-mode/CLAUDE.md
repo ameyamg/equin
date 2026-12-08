@@ -51,6 +51,17 @@ The variants are declared in ui-kit's `app.css`, next to `dark:` and `rail:`.
 CSS cannot import the queries, so they are written out there.
 `ui-kit/web/__tests__/input-mode-variants.test.ts` fails if the two differ.
 
+## Page view: the moment, recorded
+
+`readPageView()` (web, not a hook) reads how this page is drawn right now as
+data, `PageView` (core, a zod schema): `phone` (`useIsPhone()`), `mobileView`,
+`touch` (`useIsTouch()`), `mouse` (`useHasMouse()`) and the viewport's
+`width` / `height`. `describePageView(view)` (core) puts it in a few words — "a
+real phone (viewport 390×844)", "a desktop browser in Mobile view (viewport
+390×844)", "a tablet (…)", "a desktop browser (…)". A filed task
+records it with its page (`tasks/task-draft-form`'s `FiledPage`) so its agent
+knows whether the user was on a phone.
+
 ## Has a mouse
 
 `useHasMouse()` (`MOUSE_QUERY`: the primary pointer is fine and hovers)
@@ -169,6 +180,7 @@ Safe-area insets, `viewport-fit=cover` and the on-screen keyboard:
   - Exports (values):
     - `isFingerPointer`
     - `readIsPhone`
+    - `readPageView`
     - `setMobileView`
     - `setTouchMode`
     - `useHasMouse`
@@ -178,9 +190,10 @@ Safe-area insets, `viewport-fit=cover` and the on-screen keyboard:
     - `useMobileView`
     - `useTouchMode`
 - Cross-plugin:
-  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×9
     - `apps` ×5
+    - `tasks` ×3
     - `apps-core` ×2
     - `layouts` ×2
     - `shell` ×2
@@ -195,13 +208,17 @@ Safe-area insets, `viewport-fit=cover` and the on-screen keyboard:
     - `apps/website/pages/plugin-system` (0 debt)
     - `primitives/dom/input-mode` (0 debt)
 - Core:
-  - Exports (types): `TouchMode`
+  - Exports (types):
+    - `PageView`
+    - `TouchMode`
   - Exports (values):
+    - `describePageView`
     - `forcedTouchMode`
     - `INSTALLED_WINDOW_QUERY`
     - `MOBILE_VIEW_ATTRIBUTE`
     - `MOBILE_VIEW_EVENT`
     - `MOUSE_QUERY`
+    - `PageViewSchema`
     - `PHONE_QUERY`
     - `PHONE_WIDTH`
     - `resolveTouch`

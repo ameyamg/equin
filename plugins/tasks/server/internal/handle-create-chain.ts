@@ -126,8 +126,8 @@ export const handleCreateChain = implement(
         // Stored as data, never written into the description: the agent gets it
         // as task-source-url's `source-page` system-prompt section, and "Open
         // app" lands on the page from the same row.
-        if (card.url) {
-          await setTaskSourceUrl(newTask.id, card.url);
+        if (card.page) {
+          await setTaskSourceUrl(newTask.id, card.page);
         }
 
         if (attachments.length > 0) {

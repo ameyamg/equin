@@ -169,7 +169,7 @@ export function WishField({
             target: { kind: "category", categoryId: WISHES_CATEGORY_ID },
             filedFrom,
             relate: undefined,
-            url: page.readUrl?.() ?? null,
+            page: page.read?.() ?? null,
             options: launchOptions,
           }),
         ),

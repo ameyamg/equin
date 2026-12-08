@@ -1,14 +1,23 @@
 import { z } from "zod";
+import { nullable } from "@plugins/fields/core";
+import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
 import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
+import { PageViewSchema } from "@plugins/primitives/plugins/dom/plugins/input-mode/core";
 import { defineExtensionShape } from "@plugins/infra/plugins/entity-extensions/core";
 import { liveCollection, liveValue } from "@plugins/network/plugins/live/core";
 
 // The page a task was filed from, stored in the `tasks_ext_source_url`
 // entity-extension table (1:1 per task). Written once, when the draft form
 // files a task about a page; never edited, and never inherited by subtasks.
+// `view` is how that page was drawn (phone layout, real phone or Mobile view,
+// viewport); null when the filer could not see it (a companion about another
+// tab) or the task was filed before views were recorded.
 export const taskSourceUrlShape = defineExtensionShape({
   key: "taskId",
-  fields: { url: textField() },
+  fields: {
+    url: textField(),
+    view: nullable(jsonField({ schema: PageViewSchema })),
+  },
 });
 
 // Each task's stored source url, by task id — what `attemptSourceUrl`

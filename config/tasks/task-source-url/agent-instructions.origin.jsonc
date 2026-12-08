@@ -1,5 +1,7 @@
-// @hash fa4164a0a373
+// @hash 8e0f59eaf48c
 {
   // Told to a task's agents about the page the task was filed from. Filled at each use: {{url}} (the page's URL).
-  "sourcePage": "The user was on {{url}} when filing this task."
+  "sourcePage": "The user was on {{url}} when filing this task.",
+  // Told to a task's agents about how that page was drawn — a real phone, Mobile view on a desktop, a desktop window — when the filer could see it. Filled at each use: {{view}} (the device the page was on, e.g. 'a real phone (viewport 390×844)').
+  "sourceView": "Filed from {{view}}."
 }

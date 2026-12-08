@@ -5,6 +5,7 @@ import {
 } from "@plugins/infra/plugins/endpoints/web";
 import { extractAttachmentIds } from "@plugins/primitives/plugins/text-editor/plugins/paste-images/web";
 import type { CardDraft } from "../components/task-draft-form";
+import type { FiledPage } from "../draft-page";
 import {
   launchOptionValue,
   type LaunchOptionInfo,
@@ -28,11 +29,11 @@ export interface SubmitArgs {
   filedFrom: PluginId;
   relate: TaskChainRelate | undefined;
   /**
-   * The URL of the page the draft is about; null when it is about none.
-   * Every filed card carries it: the agent is always told the page a task
-   * was filed from (the `source-page` system-prompt section).
+   * The page the draft is about (its URL and how it was drawn); null when it
+   * is about none. Every filed card carries it: the agent is always told the
+   * page a task was filed from (the `source-page` system-prompt section).
    */
-  url: string | null;
+  page: FiledPage | null;
   /**
    * The live launch-option registry. Passed in rather than read here: reading
    * it is a hook, so it belongs in the submitting component and this stays a
@@ -74,7 +75,7 @@ export async function submitChain(
         options: Object.fromEntries(
           args.options.map((o) => [o.id, launchOptionValue(c.options, o)]),
         ),
-        url: args.url ?? undefined,
+        page: args.page ?? undefined,
         attachmentIds: attachmentIds.length > 0 ? attachmentIds : undefined,
         linkedToPrev: i > 0 && !c.linkedToPrev ? false : undefined,
       };

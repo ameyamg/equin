@@ -35,7 +35,7 @@ describe("TaskDraftPickerButton", () => {
 
   it("asks the host for a page elsewhere", () => {
     const { getByRole } = renderUnder({
-      readUrl: () => "https://example.com/",
+      read: () => ({ url: "https://example.com/", view: null }),
       picker: { kind: "remote", pick: () => new Promise(() => {}) },
     });
     expect(getByRole("button", { name: "Attach UI element" })).toBeTruthy();

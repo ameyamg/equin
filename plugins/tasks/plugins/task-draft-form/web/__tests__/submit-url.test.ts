@@ -1,14 +1,17 @@
 /**
- * The filed URL: every card carries the draft page's URL — there is no
- * toggle — and nothing when the draft is about no page.
+ * The filed page: every card carries the draft page's URL and how it was
+ * drawn — there is no toggle — and nothing when the draft is about no page.
  */
 import { describe, expect, it } from "vitest";
 import type { FetchEndpoint } from "@plugins/infra/plugins/endpoints/web";
 import type { TaskChainSubmitBody } from "@plugins/tasks/core";
 import { asPluginId } from "@plugins/framework/plugins/plugin-id/core";
+import type { FiledPage } from "../draft-page";
 import { submitChain } from "../internal/submit";
 
-async function filedUrls(url: string | null): Promise<(string | undefined)[]> {
+async function filedPages(
+  page: FiledPage | null,
+): Promise<(FiledPage | undefined)[]> {
   let body: TaskChainSubmitBody | undefined;
   const fetchEndpoint = (async (_e: unknown, _p: unknown, init: unknown) => {
     body = (init as { body: TaskChainSubmitBody }).body;
@@ -25,19 +28,36 @@ async function filedUrls(url: string | null): Promise<(string | undefined)[]> {
     target: { kind: "root" },
     filedFrom: asPluginId("tasks.task-draft-form"),
     relate: undefined,
-    url,
+    page,
     options: [],
   });
   expect(outcome.ok).toBe(true);
-  return body!.cards.map((c) => c.url);
+  return body!.cards.map((c) => c.page);
 }
 
-describe("submitChain's URL", () => {
-  it("attaches the page's URL to every card", async () => {
-    expect(await filedUrls("http://x/")).toEqual(["http://x/", "http://x/"]);
+const phone: FiledPage = {
+  url: "http://x/",
+  view: {
+    phone: true,
+    mobileView: false,
+    touch: true,
+    mouse: false,
+    width: 390,
+    height: 844,
+  },
+};
+
+describe("submitChain's page", () => {
+  it("attaches the page's URL and view to every card", async () => {
+    expect(await filedPages(phone)).toEqual([phone, phone]);
+  });
+
+  it("attaches a URL whose view the filer could not see", async () => {
+    const page = { url: "http://x/", view: null };
+    expect(await filedPages(page)).toEqual([page, page]);
   });
 
   it("attaches nothing for a draft about no page", async () => {
-    expect(await filedUrls(null)).toEqual([undefined, undefined]);
+    expect(await filedPages(null)).toEqual([undefined, undefined]);
   });
 });

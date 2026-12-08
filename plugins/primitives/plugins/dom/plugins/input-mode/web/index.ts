@@ -7,6 +7,7 @@ import { InputModeAttributes } from "./internal/input-mode";
 export {
   isFingerPointer,
   readIsPhone,
+  readPageView,
   setMobileView,
   setTouchMode,
   useHasMouse,

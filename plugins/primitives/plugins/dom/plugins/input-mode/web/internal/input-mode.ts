@@ -11,6 +11,7 @@ import {
   MOBILE_VIEW_ATTRIBUTE,
   MOBILE_VIEW_EVENT,
   MOUSE_QUERY,
+  type PageView,
   PHONE_QUERY,
   resolveTouch,
   TOUCH_MODE_ATTRIBUTE,
@@ -146,6 +147,27 @@ export function isFingerPointer(pointerType: string): boolean {
  */
 export function readIsPhone(): boolean {
   return window.matchMedia(PHONE_QUERY).matches || readMobileView();
+}
+
+/**
+ * How this page is drawn right now ({@link PageView}), read once (not a
+ * hook): the phone layout and why, how the user points, the viewport. For
+ * code that records the moment — a task filed about the page.
+ */
+export function readPageView(): PageView {
+  const mobileView = readMobileView();
+  return {
+    phone: readIsPhone(),
+    mobileView,
+    touch: resolveTouch({
+      mode: readTouchMode(),
+      mobileView,
+      deviceTouch: window.matchMedia(TOUCH_QUERY).matches,
+    }),
+    mouse: window.matchMedia(MOUSE_QUERY).matches,
+    width: Math.round(window.innerWidth),
+    height: Math.round(window.innerHeight),
+  };
 }
 
 /**

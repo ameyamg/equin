@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PageViewSchema } from "@plugins/primitives/plugins/dom/plugins/input-mode/core";
 
 export const TaskChainTargetSchema = z.discriminatedUnion("kind", [
   // Root task stamped with a category (system filing paths, e.g. Improve).
@@ -27,7 +28,12 @@ export const TaskChainCardSchema = z.object({
   // so this contract does not name a single option. Each value is validated by
   // the registered option's own schema; an unknown id is a 400.
   options: z.record(z.string(), z.unknown()).optional(),
-  url: z.string().optional(),
+  // The page the card was filed from, and how it was drawn (phone layout,
+  // real phone or Mobile view, viewport; null when the filer could not see
+  // it — a companion about another tab).
+  page: z
+    .object({ url: z.string(), view: PageViewSchema.nullable() })
+    .optional(),
   attachmentIds: z.array(z.string()).optional(),
   // When false, this card does not block on the previous card (parallel launch).
   // Omitted means true (sequential, default). Ignored on the head card.

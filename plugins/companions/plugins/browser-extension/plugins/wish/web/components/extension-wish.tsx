@@ -10,15 +10,17 @@ import { WishField } from "@plugins/wish/web";
 
 /**
  * The extension's Wish section (BrowserExtension.Section 'wish'): the wish is
- * about the tab the popup was opened on — its URL is filed with the task. No element picker yet: picking in another tab needs a content
- * script the shell does not have.
+ * about the tab the popup was opened on — its URL is filed with the task.
+ * Not how that tab is drawn (view null): the popup is not the tab. No element
+ * picker yet: picking in another tab needs a content script the shell does
+ * not have.
  */
 export function ExtensionWishSection() {
   const host = useExtensionHost();
   const tab = host.kind === "present" ? host.tab : null;
   const page = useMemo(
     (): DraftPage => ({
-      readUrl: tab === null ? null : () => tab.url,
+      read: tab === null ? null : () => ({ url: tab.url, view: null }),
       picker: null,
     }),
     [tab],

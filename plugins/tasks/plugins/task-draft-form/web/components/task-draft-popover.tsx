@@ -53,7 +53,7 @@ import {
   withDraftDefaults,
 } from "@plugins/tasks/plugins/launch-options/web";
 import { useActiveRelateContext } from "../active-relate-context";
-import { useDraftPage } from "../draft-page";
+import { useDraftPage, type FiledPage } from "../draft-page";
 import { appendSnippet, type TaskDraftInsert } from "../insert-request";
 import { useApplyInsert } from "../use-apply-insert";
 
@@ -231,7 +231,7 @@ function TaskDraftFormContent({
   setAutoFocusId,
   submitting,
   setSubmitting,
-  url,
+  page,
   setOpen,
   closeAfterSubmit,
   submitDraft,
@@ -258,7 +258,7 @@ function TaskDraftFormContent({
   setAutoFocusId: (id: string | null) => void;
   submitting: boolean;
   setSubmitting: (v: boolean) => void;
-  url: string | null;
+  page: FiledPage | null;
   setOpen: (next: boolean) => void;
   closeAfterSubmit: () => void;
   /** Send the draft through `send`; it clears once `send` resolves ok. */
@@ -372,7 +372,7 @@ function TaskDraftFormContent({
           target: effectiveTarget,
           filedFrom,
           relate: effectiveRelate,
-          url,
+          page,
           options: launchOptions,
         }),
       );
@@ -411,7 +411,7 @@ function TaskDraftFormContent({
       heading={heading}
       headerActions={headerActions}
       footerActions={footerActions}
-      pageUrl={url}
+      pageUrl={page?.url ?? null}
       placeholder={placeholder}
       headInsertRef={headInsertRef}
       hintAnchors={hintAnchors}
@@ -474,9 +474,9 @@ export function TaskDraftPopover({
   const keptCards = keptField(draftBinding, "cards");
 
   const [autoFocusId, setAutoFocusId] = useState<string | null>(null);
-  // The URL of the page the draft is about, snapshotted on open; null when it
-  // is about no page.
-  const [url, setUrl] = useState<string | null>(null);
+  // The page the draft is about (its URL and how it was drawn), snapshotted
+  // on open; null when it is about no page.
+  const [filedPage, setFiledPage] = useState<FiledPage | null>(null);
   const page = useDraftPage();
   const [submitting, setSubmitting] = useState(false);
 
@@ -555,13 +555,14 @@ export function TaskDraftPopover({
     setOpen(false);
   };
 
-  // On the open transition, snapshot the draft page's URL (what every filed
-  // task carries — this document's unless a DraftPageProvider says otherwise), focus the last card, and re-arm focus return for this session.
+  // On the open transition, snapshot the draft page (what every filed task
+  // carries — this document's URL and view unless a DraftPageProvider says
+  // otherwise), focus the last card, and re-arm focus return for this session.
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (open && !wasOpenRef.current) {
       returnFocusOnCloseRef.current = true;
-      setUrl(page.readUrl?.() ?? null);
+      setFiledPage(page.read?.() ?? null);
       setAutoFocusId(cards.at(-1)?.localId ?? null);
     }
     wasOpenRef.current = open;
@@ -622,7 +623,7 @@ export function TaskDraftPopover({
             setAutoFocusId={setAutoFocusId}
             submitting={submitting}
             setSubmitting={setSubmitting}
-            url={url}
+            page={filedPage}
             setOpen={setOpen}
             closeAfterSubmit={closeAfterSubmit}
             submitDraft={submitDraft}

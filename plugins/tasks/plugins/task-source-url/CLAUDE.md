@@ -48,10 +48,13 @@
   - Uses:
     - `config_v2.defineConfig`
     - `config_v2/prompts.promptField`
+    - `fields.nullable`
+    - `fields/json/config.jsonField`
     - `fields/text/config.textField`
     - `infra/entity-extensions.defineExtensionShape`
     - `network/live.liveCollection`
     - `network/live.liveValue`
+    - `primitives/dom/input-mode.PageViewSchema`
   - Exports (types): `AttemptSourceUrl`
   - Exports (values):
     - `attemptSourceUrl`

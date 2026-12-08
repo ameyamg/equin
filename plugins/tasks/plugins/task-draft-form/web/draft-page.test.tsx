@@ -3,9 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DraftPageProvider, NO_DRAFT_PAGE, useDraftPage } from "./draft-page";
 
 function Probe() {
-  const { readUrl, picker } = useDraftPage();
+  const { read, picker } = useDraftPage();
   return (
-    <i>{`${readUrl === null ? "no-url" : "url"},${picker?.kind ?? "none"}`}</i>
+    <i>{`${read === null ? "no-url" : "url"},${picker?.kind ?? "none"}`}</i>
   );
 }
 
@@ -29,7 +29,7 @@ describe("useDraftPage", () => {
       renderToStaticMarkup(
         <DraftPageProvider
           value={{
-            readUrl: () => "https://example.com/",
+            read: () => ({ url: "https://example.com/", view: null }),
             picker: { kind: "remote", pick: () => Promise.reject(new Error()) },
           }}
         >

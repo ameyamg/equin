@@ -27,7 +27,7 @@ export { TaskDraftComposer } from "./components/task-draft-composer";
 export type { TaskDraftComposerProps } from "./components/task-draft-composer";
 
 export { DraftPageProvider, NO_DRAFT_PAGE, useDraftPage } from "./draft-page";
-export type { DraftPage, DraftPagePicker } from "./draft-page";
+export type { DraftPage, DraftPagePicker, FiledPage } from "./draft-page";
 
 export { submitChain } from "./internal/submit";
 export type { SubmitArgs, SubmitOutcome } from "./internal/submit";
