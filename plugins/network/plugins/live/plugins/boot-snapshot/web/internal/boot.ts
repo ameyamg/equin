@@ -1,4 +1,9 @@
-import { Core } from "@plugins/framework/plugins/web-sdk/core";
+import {
+  Core,
+  whenPageCanFetch,
+  type BootTaskHandle,
+} from "@plugins/framework/plugins/web-sdk/core";
+import { exponential, withJitter } from "@plugins/packages/plugins/retry/core";
 import {
   sendEndpointRequest,
   readEndpointResponse,
@@ -7,16 +12,14 @@ import { recordPagePrincipal } from "@plugins/framework/plugins/principal/web";
 import { pageTransport } from "@plugins/primitives/plugins/networking/plugins/page-transport/web";
 import { recordBootSpan } from "@plugins/primitives/plugins/perfs/plugins/boot-trace/web";
 import { report } from "@plugins/reports/web";
-import {
-  heldPageUrl,
-  isHeldAnswer,
-} from "@plugins/infra/plugins/health/plugins/backend-held/core";
+import { heldPageUrl } from "@plugins/infra/plugins/health/plugins/backend-held/core";
 import { bootSnapshot } from "../../core";
 import {
   HEAD_REQUEST_GLOBAL,
   type HeadRequest,
 } from "../../shared/head-request";
 import { hydrateAppTuples, hydrateBootSnapshot } from "./hydrate";
+import { readSnapshotReply } from "./reply";
 
 /**
  * The snapshot request the shell's head started (`server/internal/head-request.ts`),
@@ -111,6 +114,24 @@ function showHeldPage(): Promise<never> {
   return new Promise<never>(() => {});
 }
 
+/**
+ * How long the boot waits before asking a server that is not answering
+ * again: 1 s, doubling to at most 15 s (±20 %). Nothing can push "the server
+ * is back" to a page with no connection to it — the box is down or the edge
+ * in front cannot reach it — so this is a bounded probe of a peer the page
+ * does not control: at most one snapshot request per 15 s per tab, and none
+ * while the tab is hidden or offline (`whenPageCanFetch`). The first answer
+ * that is equin's own continues the boot (a reboot is ~1 min).
+ */
+const notAnsweringDelay = withJitter(
+  exponential({ initial: 1_000, max: 15_000 }),
+);
+
+/** Waits out a timer — the probe's pause, never a deadline on our own code. */
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 // Boot-readiness task: fetch every boot-critical resource in ONE request and seed the
 // live-state cache before first paint (no `pending` flash, no WS round-trip).
 //
@@ -120,7 +141,13 @@ function showHeldPage(): Promise<never> {
 // snapshot key with no registered descriptor means a boot-critical resource whose
 // descriptor was not in the eager web import graph — a real bug, surfaced loudly rather
 // than silently lost.
-export async function runBootSnapshot(): Promise<void> {
+//
+// A server that is not answering (`readSnapshotReply`: no answer at all, or a
+// proxy answering for it — Cloudflare's 52x while a box reboots, Caddy's or the
+// gateway's 502/503 while a restart runs) is no failure of the page: the task
+// says so (the boot screen shows the server isn't answering, nothing is
+// reported) and asks again until the server answers, then boots on.
+export async function runBootSnapshot(task?: BootTaskHandle): Promise<void> {
   // Boot belongs to the page: the snapshot always hydrates from the page's own
   // server. A substrate read of live itself (it seeds the cache `useLive`
   // reads), so it is the transport's raw fetch, kept on the contract: the
@@ -131,17 +158,32 @@ export async function runBootSnapshot(): Promise<void> {
   if (head.kind === "taken") bootApp = head.request.app;
   const reqStart =
     head.kind === "taken" ? head.request.startMs : performance.now();
-  const res = await (head.kind === "taken"
-    ? head.request.response
-    : sendEndpointRequest(
-        pageTransport.fetch,
-        bootSnapshot,
-        {},
-        {
-          query: bootApp === null ? {} : { app: bootApp },
-        },
-      ));
-  if (isHeldAnswer(res)) return showHeldPage();
+  const send = () =>
+    sendEndpointRequest(
+      pageTransport.fetch,
+      bootSnapshot,
+      {},
+      {
+        query: bootApp === null ? {} : { app: bootApp },
+      },
+    );
+  let request = head.kind === "taken" ? head.request.response : send();
+  let res: Response;
+  for (let attempt = 0; ; attempt++) {
+    const reply = await readSnapshotReply(request);
+    if (reply.kind === "held") return showHeldPage();
+    if (reply.kind === "answered") {
+      res = reply.res;
+      break;
+    }
+    task?.serverNotAnswering();
+    console.warn(
+      `[boot-snapshot] the server is not answering (${reply.why}); asking again`,
+    );
+    await pause(notAnsweringDelay(attempt));
+    await whenPageCanFetch();
+    request = send();
+  }
   const { caller, resources, tuples, appTuples, timings } =
     await readEndpointResponse(bootSnapshot, res);
   // Who the page's server takes this page for, recorded before anything

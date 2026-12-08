@@ -33,8 +33,12 @@ deleted, so a stray `@/` import is now an unresolved-module error at build time.
   - `components/boot-screen.tsx` — what `App` renders until boot is done (it
     has no `null` state): `waiting` (pending task labels + elapsed, faded in
     after a 3s grace, `BOOT_SCREEN_GRACE_MS`, so a normal boot never shows it), `stuck` (a `block` task
-    past the deadline) or `failed` (one rejected), with Retry / Continue anyway.
-    A failed / overdue task also files a `client-boot-task` report.
+    past the deadline, or one that said its server is not answering through
+    its `BootTaskHandle` — shown at once and never reported) or `failed` (one rejected), with Retry / Continue anyway.
+    A failed / overdue task also files a `client-boot-task` report — an
+    overdue one's held (`OVERDUE_REPORT_HOLD_MS`) until it ends, 2 min pass or
+    `pagehide`, and dropped if the task turns `unanswered` (a proxy answered
+    late for a server that is down).
     A throw in the boot sequence itself before the app renders (e.g. the page
     transport needs an API the browser lacks) is `crashed`: "Couldn't start the
     app" with Retry, and a `client-boot-crash` report — never an endless

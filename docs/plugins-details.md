@@ -40493,6 +40493,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/perfs/page-clock.clockOffset`
           - `primitives/perfs/page-clock.ClockOffset`
         - Exports (types):
+          - `BootTaskHandle`
           - `CompanionFlag`
           - `CompositionIdentity`
           - `Contribution`
@@ -51332,6 +51333,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/launcher`
           - `infra/launcher/login-services`
           - `integrations/gmail/api`
+          - `network/live/boot-snapshot`
           - `primitives/networking`
       - Core:
         - Exports (types): `DelayStrategy`

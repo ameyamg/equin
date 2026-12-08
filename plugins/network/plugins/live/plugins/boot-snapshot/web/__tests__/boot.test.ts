@@ -11,6 +11,8 @@ const reports: { message: string }[] = [];
 let snapshot: unknown;
 let pageFetches = 0;
 const fetchedPaths: string[] = [];
+// Answers the page transport gives before the snapshot, in order.
+const nextAnswers: (() => Promise<Response>)[] = [];
 
 vi.mock(
   "@plugins/primitives/plugins/networking/plugins/page-transport/web",
@@ -20,7 +22,8 @@ vi.mock(
       fetch: async (path: string) => {
         pageFetches += 1;
         fetchedPaths.push(path);
-        return Response.json(snapshot);
+        const next = nextAnswers.shift();
+        return next ? next() : Response.json(snapshot);
       },
     },
   }),
@@ -32,6 +35,11 @@ vi.mock(
     recordBootSpan: () => {},
   }),
 );
+// The probe asks again at once: the tests pin what is asked, not the pacing.
+vi.mock("@plugins/packages/plugins/retry/core", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  withJitter: () => () => 0,
+}));
 vi.mock("@plugins/reports/web", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   report: async (r: { message: string }) => {
@@ -60,7 +68,9 @@ describe("boot snapshot hydration", () => {
     reports.length = 0;
     pageFetches = 0;
     fetchedPaths.length = 0;
+    nextAnswers.length = 0;
     vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   it("hydrates default tuples and every enumerated tuple with its params", async () => {
@@ -140,13 +150,88 @@ describe("boot snapshot hydration", () => {
     ]);
   });
 
-  it("a head request that failed fails the boot task", async () => {
+  it("a head request that got no answer waits for the server, then boots on", async () => {
+    snapshot = { resources: { plain: 1 }, tuples: {}, timings: {} };
     Reflect.set(globalThis, HEAD_REQUEST_GLOBAL, {
       response: Promise.reject(new TypeError("Failed to fetch")),
       startMs: 0,
     });
-    await expect(runBootSnapshot()).rejects.toThrow("Failed to fetch");
+    // Still nothing on the first ask again.
+    nextAnswers.push(() => Promise.reject(new TypeError("Load failed")));
+    const serverNotAnswering = vi.fn();
+    await runBootSnapshot({ serverNotAnswering });
+    expect(serverNotAnswering).toHaveBeenCalledTimes(2);
+    expect(pageFetches).toBe(2);
+    expect(hydrated).toEqual([["plain", undefined, 1]]);
+    expect(reports).toEqual([]);
+  });
+
+  it("Cloudflare's 522 page means waiting: once the server answers, the boot continues; nothing is reported", async () => {
+    snapshot = { resources: { plain: 1 }, tuples: {}, timings: {} };
+    Reflect.set(globalThis, HEAD_REQUEST_GLOBAL, {
+      response: Promise.resolve(
+        new Response(
+          "<!DOCTYPE html><html><title>Connection timed out</title></html>",
+          {
+            status: 522,
+            headers: { "content-type": "text/html; charset=UTF-8" },
+          },
+        ),
+      ),
+      startMs: 0,
+    });
+    // The box is up, its gateway not yet: Caddy's empty 502, then 503.
+    nextAnswers.push(() =>
+      Promise.resolve(new Response(null, { status: 502 })),
+    );
+    nextAnswers.push(() => Promise.resolve(new Response("", { status: 503 })));
+    const serverNotAnswering = vi.fn();
+    await runBootSnapshot({ serverNotAnswering });
+    expect(serverNotAnswering).toHaveBeenCalledTimes(3);
+    // The head's 522, then the 502, the 503 and the snapshot.
+    expect(pageFetches).toBe(3);
+    expect(hydrated).toEqual([["plain", undefined, 1]]);
+    expect(reports).toEqual([]);
+  });
+
+  it("equin's own broken answer still fails the boot task (reported by the boot screen), and is not asked again", async () => {
+    Reflect.set(globalThis, HEAD_REQUEST_GLOBAL, {
+      response: Promise.resolve(new Response("not json", { status: 200 })),
+      startMs: 0,
+    });
+    const serverNotAnswering = vi.fn();
+    await expect(runBootSnapshot({ serverNotAnswering })).rejects.toThrow();
+    expect(serverNotAnswering).not.toHaveBeenCalled();
     expect(pageFetches).toBe(0);
+  });
+
+  it("the gateway's own worded 502 (a backend whose boot failed) still fails the boot task", async () => {
+    Reflect.set(globalThis, HEAD_REQUEST_GLOBAL, {
+      response: Promise.resolve(
+        new Response("backend unavailable: boot failed", { status: 502 }),
+      ),
+      startMs: 0,
+    });
+    const serverNotAnswering = vi.fn();
+    await expect(runBootSnapshot({ serverNotAnswering })).rejects.toThrow(
+      /502.*backend unavailable/,
+    );
+    expect(serverNotAnswering).not.toHaveBeenCalled();
+    expect(pageFetches).toBe(0);
+  });
+
+  it("equin's own refusal (a 500) still fails the boot task", async () => {
+    Reflect.set(globalThis, HEAD_REQUEST_GLOBAL, {
+      response: Promise.resolve(
+        Response.json({ error: "boom" }, { status: 500 }),
+      ),
+      startMs: 0,
+    });
+    const serverNotAnswering = vi.fn();
+    await expect(runBootSnapshot({ serverNotAnswering })).rejects.toThrow(
+      /500/,
+    );
+    expect(serverNotAnswering).not.toHaveBeenCalled();
   });
 
   it("a held backend's answer sends the tab to the held page, keeping its address; nothing hydrates", async () => {

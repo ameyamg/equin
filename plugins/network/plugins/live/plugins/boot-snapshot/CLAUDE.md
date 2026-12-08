@@ -146,6 +146,23 @@ How it works:
   while it is pending (after a 3s grace), turns into a loud `stuck` state past the
   boot deadline and a `failed` state when it rejects (Retry / Continue anyway),
   and files a `client-boot-task` report. Verified by `e2e/boot-stall.ts`.
+- **When the server is not answering** — the request got no answer (the
+  browser's fetch `TypeError`), or a proxy answered for the server with nothing
+  of equin's: Cloudflare's 521–524 (a box rebooting behind the edge, whose
+  cached shell the page loaded from) or an EMPTY 502 / 503 / 504 (Caddy at a
+  box's edge while the gateway is down). The gateway's own worded 502s (a
+  backend whose boot failed) are equin's answer and still fail the task. `web/internal/reply.ts` classifies the reply as a typed
+  `SnapshotReply` before the codec reads a body. The task calls the boot
+  handle's `serverNotAnswering()` (the boot screen shows "The server isn't
+  answering — This page continues on its own…" at once, and nothing is
+  reported) and asks again: 1 s doubling to 15 s, only while the tab is visible
+  and online. Nothing can push "the server is back" to a page with no
+  connection to it. The first answer from equin's own server boots on. Anything
+  else it answers (a 500, a 2xx the codec cannot decode) still fails the task
+  and is reported. A task overdue before a proxy's late answer (Cloudflare's
+  522 comes after ~19 s, past the 15 s boot deadline) files no overdue report:
+  web-core's sequencer holds that report until the task ends, 2 min pass, or
+  the page is hidden away.
 - **When the backend is held** (its answer is a 503 marked `X-Equin-Held`,
   backend-held's `isHeldAnswer`), the page got the app's shell where the
   gateway would have served its held page — an edge in front kept the shell.

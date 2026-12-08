@@ -48,8 +48,12 @@ function viewOf(props: BootScreenProps): View {
       : [],
   );
   if (failures.length) return { kind: "failed", failures };
+  // A task past its deadline, or one that said its server is not answering:
+  // both wait for the server, which continues the page on its own.
   const overdue = blocking
-    .filter((t) => t.outcome.kind === "overdue")
+    .filter(
+      (t) => t.outcome.kind === "overdue" || t.outcome.kind === "unanswered",
+    )
     .map((t) => t.label);
   if (overdue.length) return { kind: "stuck", overdue };
   return {

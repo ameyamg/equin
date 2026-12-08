@@ -299,6 +299,16 @@ export type RootContribution =
   | { component: ComponentType; scope: RootScope; slot?: never }
   | { slot: RootSlot; component?: never; scope?: never };
 
+/** What a running `Core.Boot` task may tell the boot sequencer while it runs. */
+export interface BootTaskHandle {
+  /**
+   * The task's server is not answering yet, and the task keeps waiting for it:
+   * shown as such at once, never reported (neither now nor at the deadline).
+   * The task ends as it would have — resolving boots on, throwing fails.
+   */
+  serverNotAnswering(): void;
+}
+
 export const Core = {
   Root: defineSlot<RootContribution>(),
   // Async boot-readiness tasks. App awaits every Core.Boot `run()` once, before
@@ -313,14 +323,18 @@ export const Core = {
   // paint without it, so the boot screen turns into a loud error state (Retry /
   // Continue anyway) and files a report; `"continue"` — it degrades on its own,
   // so it is reported and boot proceeds without it. A task is never aborted: an
-  // overdue one that later resolves lets boot continue by itself. For per-phase
-  // behavior, use React's own lifecycle inside a contributed component.
+  // overdue one that later resolves lets boot continue by itself. A task that
+  // knows its server is not answering (a proxy in front answered for it, or
+  // nothing did) says so through `run`'s handle and keeps waiting: the boot
+  // screen shows the server isn't answering, and nothing is reported — the
+  // outage is not the page's bug. For per-phase behavior, use React's own
+  // lifecycle inside a contributed component.
   Boot: defineSlot<{
     /** What the user is waiting for, shown on the boot screen ("Boot snapshot"). */
     label: string;
     /** Whether the app may paint without this task when it fails or is overdue. */
     ifUnavailable: "block" | "continue";
-    run: () => Promise<void>;
+    run: (task: BootTaskHandle) => Promise<void>;
   }>(),
 };
 

@@ -1,3 +1,5 @@
+import type { BootTaskHandle } from "@plugins/framework/plugins/web-sdk/core";
+
 // The boot-task sequencer: runs a batch of Core.Boot tasks under one deadline
 // and publishes each task's status, so App can render what boot is waiting on
 // (and how it went wrong) instead of nothing.
@@ -5,20 +7,41 @@
 // A task is never aborted. One past the deadline is marked `overdue` and keeps
 // running: when the server answers late (a wedged backend restarted), it flips
 // to `done` and boot continues by itself, with no reload.
+//
+// A task that knows its server is not answering (`BootTaskHandle`) is marked
+// `unanswered` at once: held like an overdue one, shown as the server not
+// answering, and never reported — a reboot behind an edge is not a page bug.
+//
+// An overdue task is shown at once, but its report is held: a proxy in front
+// may still answer for the server, and only then does the task learn it is not
+// answering (Cloudflare's 522 comes after its ~19 s connect timeout, past the
+// deadline). The held report is filed when the task ends (it was slow), when
+// it is still pending after OVERDUE_REPORT_HOLD_MS, or when the page is
+// hidden away (`pagehide`: the visitor gave up on it); it is dropped if the
+// task turns `unanswered`, or failed (that one is reported as such).
 
-/** How long a boot task may run before it is shown and reported as overdue. */
+/** How long a boot task may run before it is shown as overdue. */
 export const BOOT_TASK_DEADLINE_MS = 15_000;
+
+/**
+ * How long an overdue task's report is held for a proxy's answer. Cloudflare
+ * answers an origin that never replies with 524 after 100 s, its longest wait;
+ * past that no proxy answer is coming, so the task is stuck on its own.
+ */
+export const OVERDUE_REPORT_HOLD_MS = 120_000;
 
 export interface BootTask {
   label: string;
   ifUnavailable: "block" | "continue";
-  run: () => Promise<void>;
+  run: (task: BootTaskHandle) => Promise<void>;
 }
 
 export type BootTaskOutcome =
   | { kind: "pending" }
   | { kind: "done" }
   | { kind: "overdue" }
+  // The task said its server is not answering, and waits for it.
+  | { kind: "unanswered" }
   | { kind: "failed"; message: string };
 
 export interface BootTaskStatus {
@@ -54,6 +77,8 @@ export interface RunBootTasksOptions {
    */
   holdOnBlocking: boolean;
   deadlineMs?: number;
+  /** Tests: OVERDUE_REPORT_HOLD_MS. */
+  overdueReportHoldMs?: number;
 }
 
 function errorMessage(err: unknown): string {
@@ -71,6 +96,7 @@ function isSettled(tasks: readonly BootTaskStatus[], hold: boolean): boolean {
       case "pending":
         return false;
       case "overdue":
+      case "unanswered":
       case "failed":
         return t.ifUnavailable === "continue" || !hold;
     }
@@ -102,13 +128,65 @@ export function runBootTasks(
     resolveSettled();
   };
 
+  // Overdue reports held for a proxy's answer (see the header), by task.
+  const heldOverdue = new Map<
+    number,
+    { problem: BootTaskProblem; timer: ReturnType<typeof setTimeout> }
+  >();
+  const onPageHide = () => {
+    for (const i of [...heldOverdue.keys()]) fileOverdue(i);
+  };
+  const release = (i: number) => {
+    const held = heldOverdue.get(i);
+    if (held === undefined) return null;
+    clearTimeout(held.timer);
+    heldOverdue.delete(i);
+    if (heldOverdue.size === 0 && typeof window !== "undefined")
+      window.removeEventListener("pagehide", onPageHide);
+    return held.problem;
+  };
+  function fileOverdue(i: number) {
+    const problem = release(i);
+    if (problem !== null) opts.onProblem(problem);
+  }
+  const holdOverdue = (i: number) => {
+    // The problem as it stood at the deadline: still pending after that long.
+    const problem: BootTaskProblem = {
+      task: statuses[i]!,
+      elapsedMs: performance.now() - startedAt,
+    };
+    if (heldOverdue.size === 0 && typeof window !== "undefined")
+      window.addEventListener("pagehide", onPageHide);
+    heldOverdue.set(i, {
+      problem,
+      timer: setTimeout(
+        () => fileOverdue(i),
+        opts.overdueReportHoldMs ?? OVERDUE_REPORT_HOLD_MS,
+      ),
+    });
+  };
+
   const update = (i: number, outcome: BootTaskOutcome) => {
     statuses = statuses.map((s, j) => (j === i ? { ...s, outcome } : s));
-    if (outcome.kind === "overdue" || outcome.kind === "failed") {
-      opts.onProblem({
-        task: statuses[i]!,
-        elapsedMs: performance.now() - startedAt,
-      });
+    switch (outcome.kind) {
+      case "overdue":
+        holdOverdue(i);
+        break;
+      case "done":
+        fileOverdue(i);
+        break;
+      case "unanswered":
+        release(i);
+        break;
+      case "failed":
+        release(i);
+        opts.onProblem({
+          task: statuses[i]!,
+          elapsedMs: performance.now() - startedAt,
+        });
+        break;
+      case "pending":
+        break;
     }
     if (done) return;
     opts.onChange?.(statuses);
@@ -128,8 +206,16 @@ export function runBootTasks(
   }, opts.deadlineMs ?? BOOT_TASK_DEADLINE_MS);
 
   tasks.forEach((t, i) => {
+    const handle: BootTaskHandle = {
+      serverNotAnswering: () => {
+        // Only a running task waits: once settled, its outcome stands.
+        const now = statuses[i]!.outcome.kind;
+        if (now === "pending" || now === "overdue")
+          update(i, { kind: "unanswered" });
+      },
+    };
     // A synchronous throw from run() is a failure like any other.
-    const run = (async () => await t.run())();
+    const run = (async () => await t.run(handle))();
     run.then(
       () => update(i, { kind: "done" }),
       (err: unknown) => {

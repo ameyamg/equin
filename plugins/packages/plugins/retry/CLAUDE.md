@@ -13,6 +13,7 @@
     - `infra/launcher`
     - `infra/launcher/login-services`
     - `integrations/gmail/api`
+    - `network/live/boot-snapshot`
     - `primitives/networking`
 - Core:
   - Exports (types): `DelayStrategy`

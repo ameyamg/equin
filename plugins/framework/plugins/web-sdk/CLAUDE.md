@@ -444,6 +444,7 @@ An umbrella is a grouping shell that nests related sub-plugins under `plugins/`.
     - `primitives/perfs/page-clock.clockOffset`
     - `primitives/perfs/page-clock.ClockOffset`
   - Exports (types):
+    - `BootTaskHandle`
     - `CompanionFlag`
     - `CompositionIdentity`
     - `Contribution`

@@ -10,10 +10,13 @@
  *   A. stalled snapshot (returning user) → `waiting` in the first paint,
  *      naming "Boot snapshot"; `stuck` after the deadline; releasing the stall
  *      boots the app by itself.
- *   B. failing snapshot (503) → `failed` at once, the status in the text;
- *      Continue anyway boots the app.
+ *   B. failing snapshot (equin's own 500) → `failed` at once, the status in
+ *      the text; Continue anyway boots the app.
  *   C. normal (warm) reload → the waiting state fades in only if the boot
  *      outlives its grace; a boot inside the grace never shows it.
+ *   D. the server not answering (Cloudflare's 522 page while a box reboots)
+ *      → `stuck` at once ("The server isn't answering"); once the snapshot
+ *      answers, the app boots by itself.
  *
  *   ./equin run plugins/network/plugins/live/plugins/boot-snapshot/e2e/boot-stall.ts [--out /tmp/boot-stall]
  */
@@ -122,26 +125,71 @@ await withBrowser(async (h) => {
     let answeredAt = 0;
     await page.route(SNAPSHOT, async (route) => {
       answeredAt = Date.now();
-      await route.fulfill({ status: 503, body: "wedged (e2e)" });
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "wedged (e2e)" }),
+      });
     });
     await page.goto(pathUrl("/"), { waitUntil: "domcontentloaded" });
     await page
       .locator('[data-boot-state="failed"]')
       .waitFor({ state: "visible", timeout: 60_000 });
-    // From the 503 reaching the page, not from navigation: code loading is
+    // From the 500 reaching the page, not from navigation: code loading is
     // the host's speed, not what this asserts.
     const ms = Date.now() - answeredAt;
-    r.ok("B: failing → failed at once", ms < 2000, `${ms}ms after the 503`);
+    r.ok("B: failing → failed at once", ms < 2000, `${ms}ms after the 500`);
     const text = await page.locator(BOOT).innerText();
     r.ok(
       "B: failed names the task and the status",
-      text.includes("Boot snapshot") && text.includes("503"),
+      text.includes("Boot snapshot") && text.includes("500"),
       text,
     );
     await snap(page, out, "b-failed");
     await page.getByRole("button", { name: "Continue anyway" }).click();
     await page.locator(BOOT).waitFor({ state: "detached", timeout: 15_000 });
     r.ok("B: Continue anyway boots the app", true);
+    await page.context().close();
+  }
+
+  // ── D. not answering ────────────────────────────────────────────────────
+  {
+    const { page } = await h.session({
+      label: "not-answering",
+      capture: false,
+    });
+    let down = true;
+    let answeredAt = 0;
+    await page.route(SNAPSHOT, async (route) => {
+      if (!down) return route.continue();
+      if (answeredAt === 0) answeredAt = Date.now();
+      await route.fulfill({
+        status: 522,
+        contentType: "text/html; charset=UTF-8",
+        body: "<!DOCTYPE html><html><title>Connection timed out | 522</title></html>",
+      });
+    });
+    await page.goto(pathUrl("/"), { waitUntil: "domcontentloaded" });
+    await page
+      .locator('[data-boot-state="stuck"]')
+      .waitFor({ state: "visible", timeout: 60_000 });
+    const ms = Date.now() - answeredAt;
+    r.ok(
+      "D: a 522 → not answering at once",
+      ms < 2000,
+      `${ms}ms after the 522`,
+    );
+    const text = await page.locator(BOOT).innerText();
+    r.ok(
+      "D: says the server isn't answering and that the page continues",
+      text.includes("The server isn't answering") &&
+        text.includes("continues on its own"),
+      text,
+    );
+    await snap(page, out, "d-not-answering");
+    down = false;
+    await page.locator(BOOT).waitFor({ state: "detached", timeout: 30_000 });
+    r.ok("D: once the server answers, the app boots by itself", true);
     await page.context().close();
   }
 
