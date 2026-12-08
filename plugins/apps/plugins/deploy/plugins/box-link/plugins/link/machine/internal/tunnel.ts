@@ -122,6 +122,7 @@ export async function openTunnel(
   let finished = false;
   let instance: SupervisedDaemonInstance | null = null;
   let watcher: FileWatcher | null = null;
+  let spawns = 0;
 
   async function finish(): Promise<void> {
     if (finished) return;
@@ -193,8 +194,15 @@ export async function openTunnel(
       },
       onSpawn: (spawned) => {
         ctx = spawned;
-        // The sockets may have been bound before this incarnation was handed
-        // over (a dead one's were removed at its exit, so any found are its).
+        // A respawn's sockets may have been bound before it was handed over
+        // (a dead one's were removed at its exit, so any found are its). The
+        // first incarnation's cannot: the dir is a fresh mkdtemp, watched
+        // before the spawn, and this runs synchronously after it — so every
+        // socket it binds reaches the watcher with `ctx` already set. Not
+        // checked then, which is what kept this lstat pass running past the
+        // boot hook that opens the tunnel (task-1795389662-edvu5d).
+        spawns += 1;
+        if (spawns === 1) return;
         void runTracked("box-link: check a fresh tunnel's sockets", checkReady);
       },
       onState,

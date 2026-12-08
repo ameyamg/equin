@@ -1,5 +1,8 @@
 import { db } from "@plugins/database/server";
-import type { BoxLink } from "@plugins/apps/plugins/deploy/plugins/box-link/core";
+import type {
+  BoxLink,
+  LinkState,
+} from "@plugins/apps/plugins/deploy/plugins/box-link/core";
 import type { ProbedPublicPath, PublicPathOutage } from "../../core";
 import {
   _deployPublicPathOutages,
@@ -11,7 +14,15 @@ import {
 export type KeptBoxLink = Pick<
   BoxLink,
   "lastHeardAt" | "lastBeat" | "lastError" | "hello"
->;
+> & {
+  /**
+   * The state the row holds. Never restored (a link starts over as
+   * `connecting`): the link manager compares against it, so a boot that
+   * lands on the row's record again (a server still refused) does not
+   * rewrite it.
+   */
+  state: LinkState;
+};
 
 /** Every deployment's link as last persisted, for the link manager's boot. */
 export async function readKeptBoxLinks(): Promise<Map<string, KeptBoxLink>> {
@@ -24,6 +35,7 @@ export async function readKeptBoxLinks(): Promise<Map<string, KeptBoxLink>> {
         lastBeat: r.lastBeat,
         lastError: r.lastError,
         hello: r.hello,
+        state: r.state,
       },
     ]),
   );

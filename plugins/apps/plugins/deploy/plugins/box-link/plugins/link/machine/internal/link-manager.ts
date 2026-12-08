@@ -84,6 +84,10 @@ const servers = new Map<string, ServerEntry>();
 const forceReopen = new Set<string>();
 const graceTimers = new Map<string, { until: number; cancel: () => void }>();
 const persistLock = createKeyedMutex("box-link.persist");
+/** What each link's row holds: seeded from the kept rows, kept by every write. */
+const writtenRecords = new Map<string, KeptBoxLink>();
+/** Writes started and not settled yet, so the boot hook can wait for its own. */
+const persisting = new Set<Promise<void>>();
 let kept = new Map<string, KeptBoxLink>();
 let stops: (() => void)[] = [];
 let started = false;
@@ -137,15 +141,40 @@ function armGrace(link: BoxLink): void {
   });
 }
 
-/** Write the link's CURRENT record (so writes landing out of order cannot regress it). */
+/** The row would say the same: everything but `since` (when it got there). */
+function sameRecord(written: KeptBoxLink, link: BoxLink): boolean {
+  const rest = (r: KeptBoxLink) =>
+    JSON.stringify([r.lastHeardAt, r.lastBeat, r.lastError, r.hello]);
+  return (
+    !linkStateChanged(written.state, link.state) && rest(written) === rest(link)
+  );
+}
+
+/**
+ * Write the link's CURRENT record (so writes landing out of order cannot
+ * regress it) — unless its row already holds that state. A link starts over
+ * as `connecting` on every boot and the row is not written for it, so a link
+ * that lands on its row's record again (a server still refused: the same
+ * refusal on every restart of main) has nothing to write.
+ */
 function persist(deploymentId: string): void {
-  void runTracked("box-link: persist a link's state", () =>
+  const write = runTracked("box-link: persist a link's state", () =>
     persistLock.run(deploymentId, async () => {
       const link = linkOf(deploymentId);
       if (link === undefined) return;
+      const written = writtenRecords.get(deploymentId);
+      if (written !== undefined && sameRecord(written, link)) return;
       await writeBoxLinkState(link);
+      writtenRecords.set(deploymentId, link);
     }),
   );
+  // One promise carries the write's outcome: `finally` passes a rejection on,
+  // so a failed write still surfaces — as the boot hook's failure when it
+  // waits for it, as an unhandled rejection otherwise — and only once.
+  const tracked: Promise<void> = write.finally(() =>
+    persisting.delete(tracked),
+  );
+  persisting.add(tracked);
 }
 
 // ── servers ────────────────────────────────────────────────────────────────
@@ -510,6 +539,7 @@ export async function retryLink(deploymentId: string): Promise<RetryOutcome> {
 /** Open every link this instance holds, and follow what changes them. */
 export async function startBoxLinks(): Promise<void> {
   kept = await readKeptBoxLinks();
+  for (const [id, k] of kept) writtenRecords.set(id, k);
   // The public-path probe's records, so a restart mid-outage keeps its miss
   // count (the probe itself is the scheduled public-probe job).
   for (const [id, path] of await readKeptPublicPaths()) setPublicPath(id, path);
@@ -520,6 +550,12 @@ export async function startBoxLinks(): Promise<void> {
     onDeployRunChanged(onRun),
   ];
   await reconcile.run();
+  // What the first reconcile changed is this hook's work: a refusal it
+  // settled is written before the hook returns, not left running into the
+  // restart replay (report-1796738559-gsvq40).
+  // Looped: a write started during the wait (a tunnel refusing) is the
+  // hook's too.
+  while (persisting.size > 0) await Promise.all(persisting);
 }
 
 /** Close every tunnel and stream (the backend is stopping). */
