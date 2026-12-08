@@ -1254,8 +1254,8 @@ ${edge === "cloudflare" && INVALID_WATCH ? INVALID_WATCH_SH : INVALID_WATCH_REMO
 
 ${inspectAccessConvergeSh({ publicKey: inspectPublicKey, installRoot: INSTALL_ROOT, postgres: RELEASE_POSTGRES })}
 ${inspectSelfTestSh({ postgres: RELEASE_POSTGRES })}
-${windowAccessConvergeSh({ ...windows, installRoot: INSTALL_ROOT, postgres: RELEASE_POSTGRES })}
-${windowSelfTestSh(windows)}
+${windowAccessConvergeSh({ ...windows, site: install.compositionId, installRoot: INSTALL_ROOT, postgres: RELEASE_POSTGRES })}
+${windowSelfTestSh({ ...windows, site: install.compositionId })}
 ${linkAccessConvergeSh(link)}
 echo "[done] converged $C"
 `;

@@ -16,7 +16,7 @@ import {
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
 import { uvEnv } from "@plugins/infra/plugins/deps/plugins/python/deps";
-import { encodeWindowRequest } from "../../core";
+import { encodeWindowRequest, siteAccount } from "../../core";
 import { windowGateScript } from "../../core/internal/window-gate";
 import {
   boxApproversFile,
@@ -94,6 +94,7 @@ async function signed(
   over: {
     tier?: 2 | 3;
     server?: string;
+    site?: string;
     conv?: string;
     minutes?: number;
     issuedAt?: number;
@@ -114,7 +115,7 @@ async function signed(
       origin: ORIGIN,
       rpId: RP_ID,
       server: over.server ?? SERVER,
-      site: "website",
+      site: over.site ?? "website",
       tier: over.tier ?? 2,
     }),
   );
@@ -165,13 +166,16 @@ function checkLine(request: string, conv = CONV): string {
   return `check ${conv} ${grant} ${auth} ${cmd}\n`;
 }
 
+/** The gate's argv: tier 2 for a site (as its account's sudo line fixes it), tier 3, or the expiry timer's. */
+const T2 = ["2", "website"];
+const T3 = ["3"];
+
 async function gate(
-  tier: 2 | 3,
+  argv: string[],
   stdin: string,
   at: number = NOW + 60_000,
-  extra: string[] = [],
 ): Promise<{ code: number; stdout: string; stderr: string }> {
-  const proc = Bun.spawn([python, "-I", gatePath, String(tier), ...extra], {
+  const proc = Bun.spawn([python, "-I", gatePath, ...argv], {
     stdin: "pipe",
     stdout: "pipe",
     stderr: "pipe",
@@ -238,7 +242,7 @@ describe("window-gate", () => {
   test("an approved window opens, runs again, then closes for good", async () => {
     resetState();
     const req = await signed();
-    const first = await gate(2, checkLine(req));
+    const first = await gate(T2, checkLine(req));
     // The expiry, then the sha256 of the command it journaled (window-shell
     // runs only a command whose own hash matches).
     const sha = new Bun.CryptoHasher("sha256")
@@ -249,9 +253,12 @@ describe("window-gate", () => {
       stdout: `ok 2026-12-08T11:00:00Z ${sha}\n`,
     });
     expect(first.stderr).toContain(`window ${GRANT} opened`);
-    expect((await gate(2, checkLine(req))).code).toBe(0);
-    expect((await gate(2, `close ${GRANT}\n`)).code).toBe(0);
-    const replay = await gate(2, checkLine(req));
+    expect((await gate(T2, checkLine(req))).code).toBe(0);
+    const closed = await gate(T2, `close ${GRANT}\n`);
+    expect(closed.code).toBe(0);
+    // Its site's account's sessions end with its last window.
+    expect(closed.stderr).toContain("would end equin-site-website's sessions");
+    const replay = await gate(T2, checkLine(req));
     expect(replay.code).toBe(3);
     expect(replay.stderr).toContain("no-window: the window");
     expect(replay.stderr).toContain("is closed");
@@ -259,8 +266,8 @@ describe("window-gate", () => {
 
   test("a window closed before its first use never opens (the grant id is a nonce)", async () => {
     resetState();
-    expect((await gate(3, `close ${GRANT}\n`)).code).toBe(0);
-    const out = await gate(2, checkLine(await signed()));
+    expect((await gate(T3, `close ${GRANT}\n`)).code).toBe(0);
+    const out = await gate(T2, checkLine(await signed()));
     expect(out.code).toBe(3);
     expect(out.stderr).toContain("is closed");
   });
@@ -268,99 +275,146 @@ describe("window-gate", () => {
   test("the expiry timer's call closes it", async () => {
     resetState();
     const req = await signed();
-    expect((await gate(2, checkLine(req))).code).toBe(0);
-    expect((await gate(2, "", NOW + 60_000, ["expire", GRANT])).code).toBe(0);
-    expect((await gate(2, checkLine(req))).stderr).toContain(
+    expect((await gate(T2, checkLine(req))).code).toBe(0);
+    expect((await gate(["expire", GRANT], "")).code).toBe(0);
+    expect((await gate(T2, checkLine(req))).stderr).toContain(
       "closed (expired)",
     );
   });
 
-  const refusals: [string, () => Promise<string>, string, 2 | 3, number?][] = [
+  test("a tier-2 window is its site's alone: another site's account cannot use it", async () => {
+    resetState();
+    const req = await signed();
+    const out = await gate(["2", "blog"], checkLine(req));
+    expect(out.code).toBe(3);
+    expect(out.stderr).toContain("opens a window on website, not blog");
+    // Nor once it is open on its own site.
+    expect((await gate(T2, checkLine(req))).code).toBe(0);
+    expect((await gate(["2", "blog"], checkLine(req))).code).toBe(3);
+  });
+
+  test("a site's account closes only its own site's open window", async () => {
+    resetState();
+    // Not a grant before its first use (that would burn another site's nonce).
+    expect((await gate(["2", "blog"], `close ${GRANT}\n`)).code).toBe(3);
+    const req = await signed();
+    expect((await gate(T2, checkLine(req))).code).toBe(0);
+    const other = await gate(["2", "blog"], `close ${GRANT}\n`);
+    expect(other.code).toBe(3);
+    expect(other.stderr).toContain("not an open tier-2 window of blog");
+    expect((await gate(T2, checkLine(req))).code).toBe(0);
+    expect((await gate(T2, `close ${GRANT}\n`)).code).toBe(0);
+    expect((await gate(T2, checkLine(req))).stderr).toContain("is closed");
+  });
+
+  test("a tier-3 window names its site; root needs no site argument", async () => {
+    resetState();
+    const req = await signed({ tier: 3 });
+    const out = await gate(T3, checkLine(req));
+    expect(out.code).toBe(0);
+    expect(out.stderr).toContain("tier 3 on website");
+    const closed = await gate(T3, `close ${GRANT}\n`);
+    expect(closed.stderr).not.toContain("would end");
+  });
+
+  test("refuses a call it was not built for", async () => {
+    for (const argv of [
+      ["2"],
+      ["3", "website"],
+      ["2", "Bad_Site"],
+      ["expire"],
+    ]) {
+      expect((await gate(argv, "")).code).toBe(4);
+    }
+  });
+
+  const refusals: [string, () => Promise<string>, string, string[], number?][] =
     [
-      "a tampered statement",
-      () =>
-        signed({ tamper: (s) => s.replace("stuck", "fine") }).then((r) =>
-          checkLine(r),
-        ),
-      "signed another statement",
-      2,
-    ],
-    [
-      "another tier",
-      async () => checkLine(await signed({ tier: 3 })),
-      "opens tier 3, not 2",
-      2,
-    ],
-    [
-      "another server",
-      async () => checkLine(await signed({ server: "srv-other" })),
-      "another server",
-      2,
-    ],
-    [
-      "another conversation",
-      async () => checkLine(await signed(), "conv-1796000000-zzzzzz"),
-      "another conversation",
-      2,
-    ],
-    [
-      "an expired window",
-      async () => checkLine(await signed()),
-      "ran out",
-      2,
-      NOW + 61 * 60_000,
-    ],
-    [
-      "a window from the future",
-      async () => checkLine(await signed({ issuedAt: NOW + 3_600_000 })),
-      "issued in the future",
-      2,
-    ],
-    [
-      "a window over 12 h",
-      async () => checkLine(await signed({ minutes: 13 * 60 })),
-      "longer than 12 h",
-      2,
-    ],
-    [
-      "a recovery passkey",
-      async () =>
-        checkLine(
-          await signed({ key: recovery, credentialId: "cred-recovery" }),
-        ),
-      "recovery passkey",
-      2,
-    ],
-    [
-      "an unknown passkey",
-      async () => checkLine(await signed({ credentialId: "cred-nobody" })),
-      "not one of this box's approvers",
-      2,
-    ],
-    [
-      "a signature by another key",
-      async () => checkLine(await signed({ key: recovery })),
-      "signature does not verify",
-      2,
-    ],
-    [
-      "no user verification",
-      async () => checkLine(await signed({ flags: 0x01 })),
-      "UP and UV",
-      2,
-    ],
-    ["garbage", async () => "check - - - -\n", "not a window request", 2],
-    [
-      "a command in a second base64 spelling",
-      async () => checkLine(await signed()).replace(/ (\S+)\n$/, " $1=\n"),
-      "base64",
-      2,
-    ],
-  ];
-  for (const [what, line, reason, tier, at] of refusals) {
+      [
+        "a tampered statement",
+        () =>
+          signed({ tamper: (s) => s.replace("stuck", "fine") }).then((r) =>
+            checkLine(r),
+          ),
+        "signed another statement",
+        T2,
+      ],
+      [
+        "another tier",
+        async () => checkLine(await signed({ tier: 3 })),
+        "opens tier 3, not 2",
+        T2,
+      ],
+      [
+        "another server",
+        async () => checkLine(await signed({ server: "srv-other" })),
+        "another server",
+        T2,
+      ],
+      [
+        "another conversation",
+        async () => checkLine(await signed(), "conv-1796000000-zzzzzz"),
+        "another conversation",
+        T2,
+      ],
+      [
+        "an expired window",
+        async () => checkLine(await signed()),
+        "ran out",
+        T2,
+        NOW + 61 * 60_000,
+      ],
+      [
+        "a window from the future",
+        async () => checkLine(await signed({ issuedAt: NOW + 3_600_000 })),
+        "issued in the future",
+        T2,
+      ],
+      [
+        "a window over 12 h",
+        async () => checkLine(await signed({ minutes: 13 * 60 })),
+        "longer than 12 h",
+        T2,
+      ],
+      [
+        "a recovery passkey",
+        async () =>
+          checkLine(
+            await signed({ key: recovery, credentialId: "cred-recovery" }),
+          ),
+        "recovery passkey",
+        T2,
+      ],
+      [
+        "an unknown passkey",
+        async () => checkLine(await signed({ credentialId: "cred-nobody" })),
+        "not one of this box's approvers",
+        T2,
+      ],
+      [
+        "a signature by another key",
+        async () => checkLine(await signed({ key: recovery })),
+        "signature does not verify",
+        T2,
+      ],
+      [
+        "no user verification",
+        async () => checkLine(await signed({ flags: 0x01 })),
+        "UP and UV",
+        T2,
+      ],
+      ["garbage", async () => "check - - - -\n", "not a window request", T2],
+      [
+        "a command in a second base64 spelling",
+        async () => checkLine(await signed()).replace(/ (\S+)\n$/, " $1=\n"),
+        "base64",
+        T2,
+      ],
+    ];
+  for (const [what, line, reason, argv, at] of refusals) {
     test(`refuses ${what}`, async () => {
       resetState();
-      const out = await gate(tier, await line(), at);
+      const out = await gate(argv, await line(), at);
       expect(out.stdout).toBe("");
       expect(out.code).toBe(3);
       expect(out.stderr).toContain(reason);
@@ -403,6 +457,7 @@ describe("the window scripts", () => {
       siteSqlScript({ installRoot: "/srv/equin", postgres }),
       `put() { :; }\nstaged() { :; }\n${windowAccessConvergeSh({
         serverId: SERVER,
+        site: "website",
         sitePublicKey: key("equin-site-srv-1"),
         rootOpPublicKey: key("equin-root-op-srv-1"),
         rootOpComment: "equin-root-op-srv-1",
@@ -411,6 +466,7 @@ describe("the window scripts", () => {
         postgres,
       })}`,
       windowSelfTestSh({
+        site: "website",
         sitePublicKey: key("equin-site-srv-1"),
         rootOpPublicKey: key("equin-root-op-srv-1"),
       }),
@@ -418,9 +474,16 @@ describe("the window scripts", () => {
       expect(await bashSyntax(source)).toEqual({ code: 0, stderr: "" });
     }
   });
+  test("each site has its own tier-2 account, within a Linux user name's 32 characters", () => {
+    expect(siteAccount("website")).toBe("equin-site-website");
+    expect(siteAccount("a".repeat(21))).toHaveLength(32);
+    expect(() => siteAccount("a".repeat(22))).toThrow("at most 21 characters");
+    expect(() => siteAccount("Web_site")).toThrow("not a composition name");
+  });
   test("root's file keeps every line but the tier-3 one", () => {
     const sh = windowAccessConvergeSh({
       serverId: SERVER,
+      site: "website",
       sitePublicKey: key("equin-site-srv-1"),
       rootOpPublicKey: key("equin-root-op-srv-1"),
       rootOpComment: "equin-root-op-srv-1",
@@ -432,13 +495,16 @@ describe("the window scripts", () => {
       `'restrict,command="/usr/local/lib/equin/window-shell 3" ${key("equin-root-op-srv-1")}'`,
     );
     expect(sh).toContain(
-      `'restrict,command="/usr/local/lib/equin/window-shell 2" ${key("equin-site-srv-1")}'`,
+      `'restrict,command="/usr/local/lib/equin/window-shell 2 website" ${key("equin-site-srv-1")}'`,
     );
+    expect(sh).toContain("SITE_USER='equin-site-website'");
     expect(sh).toContain("grep -v -- ' equin-root-op-srv-1'");
-    expect(sh).toContain("NOPASSWD: /usr/local/lib/equin/window-gate 2");
+    // Both of the gate's arguments are fixed by the account's sudo line.
+    expect(sh).toContain("NOPASSWD: /usr/local/lib/equin/window-gate 2 $C");
     expect(() =>
       windowAccessConvergeSh({
         serverId: SERVER,
+        site: "website",
         sitePublicKey: key("equin-site-srv-1"),
         rootOpPublicKey: key("other-comment"),
         rootOpComment: "equin-root-op-srv-1",

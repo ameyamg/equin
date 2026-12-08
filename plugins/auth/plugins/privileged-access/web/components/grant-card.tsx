@@ -81,8 +81,7 @@ function subjectOf(grant: PrivilegedGrantRow): string {
   if (grant.kind === "main.write") return "change main";
   return grant.boxTier === 3
     ? `run commands as root on ${grant.boxSite ?? "?"}'s server`
-    : // The box has one tier-2 account per server: it reaches every site there.
-      `run commands as the run user of ${grant.boxSite ?? "?"} — and of any other site on its server — (database writes, restarts)`;
+    : `run commands as the run user of ${grant.boxSite ?? "?"} (database writes, restarts)`;
 }
 
 /** The canonical statement approving `grant` now on this page's site. */

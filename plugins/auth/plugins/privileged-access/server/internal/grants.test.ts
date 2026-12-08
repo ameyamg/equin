@@ -441,14 +441,27 @@ describe("box windows", () => {
       const w = await readBoxWindow(tx, {
         conversationId: conv,
         serverId: "srv-1",
+        site: "website",
         tier: 2,
       });
       expect(w.kind).toBe("open");
+      // A window is one site's: the same box's other site is not it.
       expect(
         (
           await readBoxWindow(tx, {
             conversationId: conv,
             serverId: "srv-1",
+            site: "blog",
+            tier: 2,
+          })
+        ).kind,
+      ).toBe("other");
+      expect(
+        (
+          await readBoxWindow(tx, {
+            conversationId: conv,
+            serverId: "srv-1",
+            site: "website",
             tier: 3,
           })
         ).kind,

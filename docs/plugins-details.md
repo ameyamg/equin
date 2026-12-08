@@ -2618,7 +2618,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/type-scale` ×2
                   - `ui/tokens/font-family --font-mono`
                   - `ui/tokens/shadow --shadow-lg`
-        - **`box-access`** — Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 equin-site, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key).
+        - **`box-access`** — Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key).
           - Server:
             - Contributes: `trigger` "box-access.window-close"
             - Uses:
@@ -2682,9 +2682,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `inspectSqlScript`
               - `NO_WINDOW`
               - `ROOT_OP_KEY_NAMESPACE`
-              - `SITE_ACCOUNT`
               - `SITE_KEY_NAMESPACE`
               - `SITE_SQL_PATH`
+              - `siteAccount`
               - `splitInspectStderr`
               - `WINDOW_EXIT_TRAILER`
               - `WINDOW_GATE_PATH`

@@ -29,7 +29,7 @@ const outOption = {
 const tierOption = {
   flags: "--tier <n>",
   description:
-    "1 (default): read-only as equin-inspect. 2: as equin-site (sudo -u svc-<site>, restart the site's unit). 3: as root. Tiers 2 and 3 run only inside a window the user opened: ask with the MCP tool request_box_window.",
+    "1 (default): read-only as equin-inspect. 2: as the site's equin-site-<site> (sudo -u svc-<site>, restart the site's unit). 3: as root. Tiers 2 and 3 run only inside a window the user opened: ask with the MCP tool request_box_window.",
 };
 
 export default defineCliCommand({

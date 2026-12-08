@@ -15,8 +15,16 @@ deploy key.
 
 | Tier | Account (key) | Can do |
 |---|---|---|
-| 2 | `equin-site` (`deploy-site` key) | `sudo -u svc-<site> …` (anything as the run user: its files, its database through `site-sql` as the site's own role), `sudo systemctl restart\|stop\|start equin@<site>[.service]` |
+| 2 | `equin-site-<site>`, one per site (`deploy-site` key) | `sudo -u svc-<site> …` (anything as that site's run user: its files, its database through `site-sql` as the site's own role), `sudo systemctl restart\|stop\|start equin@<site>[.service]` — nothing of another site on the same box |
 | 3 | `root` (`deploy-root-op` key) | anything |
+
+**One tier-2 account per site** (`siteAccount(site)`, core). Its sudoers file
+(`/etc/sudoers.d/equin-site-<site>`) names only its own run user, its own unit
+and the gate with **both** arguments fixed (`window-gate 2 <site>`), and its key
+is forced into `window-shell 2 <site>`; the gate refuses a statement whose
+`scope.site` is not that site. So a window signed for one site cannot act as
+another site on the same box. The name must fit Linux's 32 characters: tier 2
+needs a composition name of at most 21 (converge refuses a longer one).
 
 **Opening one.** The agent calls `request_box_window` (MCP, main only; one box
 window per conversation; 60 min default, 12 h cap). The grant's card (in the
@@ -29,16 +37,19 @@ the agent with how to use it.
 
 **Using it.** `./equin box run --tier N` reads the open grant from main's DB
 (`readBoxWindow`) and sends `w1 <conversation> <grant> <b64 command> <b64 auth>`
-as the key's remote command. Both keys are forced into `window-shell <tier>`
-(`restrict`), which asks **`window-gate`** (python3 + openssl, root: tier 3
-directly, tier 2 through `equin-site ALL=(root) NOPASSWD: window-gate 2`). The
+as the key's remote command (tier 2 logs in as the site's own account). Both
+keys are forced into `window-shell` (`restrict`; `window-shell 2 <site>` /
+`window-shell 3`), which asks **`window-gate`** (python3 + openssl, root: tier
+3 directly, tier 2 through
+`equin-site-<site> ALL=(root) NOPASSWD: window-gate 2 <site>`). The
 gate re-verifies the signature on **every** command, against
 `/etc/equin/approvers` (main's passkeys, written by converge):
 
 1. the credential is a `primary` with the statement's rpId;
 2. `kind = box.window`, `uses = window`, `v = 1`, the request's grant id;
-3. `scope.server` is `/etc/equin/box-id`, `scope.tier` the key's tier, and
-   `requestedBy.conversationId` the request's conversation;
+3. `scope.server` is `/etc/equin/box-id`, `scope.tier` the key's tier,
+   `scope.site` the account's site (tier 2; tier 3 records the statement's),
+   and `requestedBy.conversationId` the request's conversation;
 4. `issuedAt` at most 5 min ahead, `expiresAt` in the future, at most 12 h after
    `issuedAt`, and `scope.notAfter = expiresAt`;
 5. client data: `webauthn.get`, challenge = sha256(statement bytes), origin =
@@ -48,12 +59,12 @@ gate re-verifies the signature on **every** command, against
    (`openssl dgst -verify`);
 7. its record in `/var/lib/equin/windows/<grantId>` (root, 0700): absent → it
    opens (recorded, and a `systemd-run` timer closes it at `expiresAt`);
-   `open` for this tier and conversation → runs; `closed` → refused. A grant
+   `open` for this tier, site and conversation → runs; `closed` → refused. A grant
    id is a nonce: once closed (or closed before its first use) it never opens.
    Records are pruned 13 h after they were written, past any statement's life.
 
 The gate journals every command (`SYSLOG_IDENTIFIER=equin-window`, written as
-root: `WINDOW_COMMAND_B64`, grant, tier, conversation) before `window-shell`
+root: `WINDOW_COMMAND_B64`, grant, tier, site, conversation) before `window-shell`
 runs it (`bash -c`, 600 s, 16 MB stdout), and every refusal. `window-shell`
 adds an end entry and the `@@equin-window-exit <code>` trailer. `site-sql`
 journals each query whole (64 KB at most) before it runs. A refusal prints
@@ -63,10 +74,11 @@ journals each query whole (64 KB at most) before it runs. A refusal prints
 the time running out, the user's Close now); every close emits
 `privilegedAccess.grantClosed`, and `box-access.window-close` sends
 `close <grantId>` through the tier-3 key (its forced command closes without a
-window; retried while the box is unreachable). The box's own timer closes it
-at `expiresAt` regardless. When the last open tier-2 window closes, the gate
-ends `equin-site`'s logind sessions (`loginctl terminate-user`), which takes
-their `sudo -u svc-<site>` children with them.
+window; retried while the box is unreachable; a site's tier-2 account may
+close only its own site's open window). The box's own timer closes it
+at `expiresAt` regardless. When a site's last open tier-2 window closes, the
+gate ends that site's `equin-site-<site>` logind sessions (`loginctl
+terminate-user`), which takes their `sudo -u svc-<site>` children with them.
 
 **What it does not stop.** The window is bound to a conversation id the client
 names, and both keys and the assertion are readable by any agent on this Mac
@@ -79,8 +91,9 @@ signed `approvers.change` on the box itself (recovery without the deploy key)
 is not built: converge rewrites the file from main's table.
 
 **Self-test (step 13).** Without a window, and with a forged one, neither
-`window-shell 2` (as `equin-site`) nor `window-shell 3` runs a command, and
-`equin-site` has no sudo beyond its lines. An approved window needs the user's
+`window-shell 2 <site>` (as `equin-site-<site>`) nor `window-shell 3` runs a
+command; `equin-site-<site>` has no sudo as root beyond its lines, may not run
+the gate for another site, and cannot act as any other `svc-*` run user. An approved window needs the user's
 passkey, which converge never has: that path is tested here
 (`window-gate.test.ts`, real signatures through the real script).
 
@@ -264,7 +277,7 @@ lines still show the sessions.
 
 ## Plugin reference
 
-- Description: Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 equin-site, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key).
+- Description: Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 each site's equin-site-<site>, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key).
 - Server:
   - Contributes: `trigger` "box-access.window-close"
   - Uses:
@@ -328,9 +341,9 @@ lines still show the sessions.
     - `inspectSqlScript`
     - `NO_WINDOW`
     - `ROOT_OP_KEY_NAMESPACE`
-    - `SITE_ACCOUNT`
     - `SITE_KEY_NAMESPACE`
     - `SITE_SQL_PATH`
+    - `siteAccount`
     - `splitInspectStderr`
     - `WINDOW_EXIT_TRAILER`
     - `WINDOW_GATE_PATH`

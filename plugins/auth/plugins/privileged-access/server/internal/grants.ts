@@ -353,12 +353,17 @@ export async function decideMainWrite(
 }
 
 /**
- * A conversation's box window on `serverId` at `tier`, as `./equin box`
+ * A conversation's box window on `site` (of `serverId`) at `tier`, as `./equin box`
  * sends it to the box: open (its statement and assertion), or why not.
  */
 export async function readBoxWindow(
   exec: DbExecutor,
-  args: { conversationId: string; serverId: string; tier: BoxWindowTier },
+  args: {
+    conversationId: string;
+    serverId: string;
+    site: string;
+    tier: BoxWindowTier;
+  },
 ): Promise<
   | { kind: "open"; grant: GrantRecord; statement: string; assertion: string }
   | { kind: "none" }
@@ -383,6 +388,7 @@ export async function readBoxWindow(
   if (
     grant.state !== "open" ||
     grant.boxServerId !== args.serverId ||
+    grant.boxSite !== args.site ||
     grant.boxTier !== args.tier ||
     grant.statement === null ||
     grant.assertion === null

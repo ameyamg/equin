@@ -10,7 +10,7 @@ import {
   SITE_KEY_NAMESPACE,
 } from "../../core";
 
-/** A box-access tier: 1 read-only (equin-inspect), 2 the site (equin-site), 3 root. */
+/** A box-access tier: 1 read-only (equin-inspect), 2 a site (equin-site-<site>, one key per server for every site's account), 3 root. */
 export type BoxTier = 1 | 2 | 3;
 
 const TIER_KEYS: Record<

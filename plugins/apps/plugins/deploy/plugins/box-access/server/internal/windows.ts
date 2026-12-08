@@ -47,7 +47,7 @@ export const requestBoxWindowTool = Mcp.tool({
   name: REQUEST_BOX_WINDOW_TOOL,
   description: `Ask the user for a window to CHANGE a deployed site's box (its server). Reading needs none: \`./equin box run|sql\` (tier 1, read-only) works at any time.
 
-- tier 2: run commands as the account equin-site, which may \`sudo -u svc-<site> …\` (the site's run user: its files, its database through \`./equin box sql --tier 2\`) and \`sudo systemctl restart|stop|start equin@<site>.service\`. Nothing else as root.
+- tier 2: run commands as the site's own account equin-site-<site>, which may \`sudo -u svc-<site> …\` (the site's run user: its files, its database through \`./equin box sql --tier 2\`) and \`sudo systemctl restart|stop|start equin@<site>.service\`. Nothing as another site, nothing else as root.
 - tier 3: run commands as root. Ask for it only when tier 2 cannot do it.
 
 The user approves with a passkey (Touch ID); the box itself checks the signature and records every command. Once approved you are woken: then run \`./equin box run --tier <n> --site <site> '<command>'\`. Reproduce on your own build first; a box window is for what only the deployed site can show or needs.

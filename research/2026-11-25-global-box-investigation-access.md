@@ -5,7 +5,9 @@ Status: **approved (D6, dec-1795635668-dbtes7). Tier 1 built; tiers 2 and 3 buil
 `plugins/apps/plugins/deploy/plugins/box-access/CLAUDE.md`. Differences from §3: a
 window also names its `site` and is bound to the requesting conversation; the
 signature is re-verified on every command, not only the first; tier 2 runs commands
-as `equin-site`, which reaches the run user through `sudo -u svc-<site>`; the
+as one account per site, `equin-site-<site>` (§3 had one `equin-site` per box,
+which would have let a window signed for one site act as every site on the box),
+which reaches only its own run user through `sudo -u svc-<site>`; the
 box-side `approvers.change` (recovery without the deploy key) is not built.
 
 Approvals, approver registration and recovery are **not designed here**: they are the shared

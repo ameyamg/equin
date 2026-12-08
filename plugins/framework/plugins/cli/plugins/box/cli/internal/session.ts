@@ -37,7 +37,7 @@ import {
   INSPECT_EXIT_TRAILER,
   INSPECT_LIMITS,
   NO_WINDOW,
-  SITE_ACCOUNT,
+  siteAccount,
   WINDOW_EXIT_TRAILER,
   WINDOW_LIMITS,
   encodeInspectRequest,
@@ -151,6 +151,7 @@ export async function runOnBox(opts: {
           : await readBoxWindow(db, {
               conversationId,
               serverId: deployment.serverId,
+              site: deployment.compositionId,
               tier: opts.tier,
             });
       return { server: s, health: h, window: w };
@@ -213,7 +214,11 @@ export async function runOnBox(opts: {
     });
   }
   const user =
-    opts.tier === 1 ? INSPECT_ACCOUNT : opts.tier === 2 ? SITE_ACCOUNT : "root";
+    opts.tier === 1
+      ? INSPECT_ACCOUNT
+      : opts.tier === 2
+        ? siteAccount(deployment.compositionId)
+        : "root";
   const limitSec =
     opts.tier === 1 ? INSPECT_LIMITS.timeoutSec : WINDOW_LIMITS.timeoutSec;
   const result = await sshRun(

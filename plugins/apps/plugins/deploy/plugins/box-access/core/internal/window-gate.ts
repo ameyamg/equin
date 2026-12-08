@@ -2,7 +2,7 @@ import {
   BOX_APPROVERS_PATH,
   BOX_ID_PATH,
   NO_WINDOW,
-  SITE_ACCOUNT,
+  SITE_ACCOUNT_PREFIX,
   WINDOW_GATE_PATH,
   WINDOW_JOURNAL_ID,
   WINDOW_LIMITS,
@@ -10,10 +10,12 @@ import {
 } from "./constants";
 
 /**
- * `window-gate <tier>`: the box's own check of a tier-2 / tier-3 window
- * (design §3, "The box verifies the window itself"). python3 + the openssl
- * CLI, both in Ubuntu's base image; run as root (tier 3's forced command
- * calls it directly, tier 2's through one sudoers line fixing its argument).
+ * `window-gate 2 <site>` / `window-gate 3`: the box's own check of a tier-2 /
+ * tier-3 window (design §3, "The box verifies the window itself"). python3 +
+ * the openssl CLI, both in Ubuntu's base image; run as root (tier 3's forced
+ * command calls it directly, each site's tier-2 account through one sudoers
+ * line fixing both arguments — so the site a tier-2 window is checked against
+ * is the account's own, never one the caller names).
  *
  * One request line on stdin:
  * - `check <conversation> <grantId> <base64 auth JSON> <base64 command>` —
@@ -21,16 +23,16 @@ import {
  *   cannot forge or skip it); prints `ok <expiresAt>`;
  * - `close <grantId>` — end the window (unsigned: closing only removes power).
  *
- * `window-gate <tier> expire <grantId>` (argv, root only — sudo's line fixes
- * the argument to the tier alone) is the expiry timer's call.
+ * `window-gate expire <grantId>` (argv, root only — no sudo line allows it)
+ * is the expiry timer's call.
  *
  * The auth JSON is `{ statement, credentialId, clientDataJSON,
  * authenticatorData, signature }`: the canonical statement main's
  * auth/privileged-access built and the user's passkey signed, each binary part
  * base64url. What is checked is the shared design's verifier list
  * (research/2026-11-27-global-main-write-gate-privileged-access.md, "The
- * signed statement") plus this box's scope: its id, the tier, the
- * conversation, and the grant id seen at most once as an opening.
+ * signed statement") plus this box's scope: its id, the tier, the site (tier
+ * 2), the conversation, and the grant id seen at most once as an opening.
  *
  * Exit 0 ok, 3 refused (the reason on stderr, journaled), anything else a fault.
  */
@@ -49,7 +51,7 @@ STATE_DIR = ${JSON.stringify(WINDOW_STATE_DIR)}
 APPROVERS = ${JSON.stringify(BOX_APPROVERS_PATH)}
 BOX_ID = ${JSON.stringify(BOX_ID_PATH)}
 JOURNAL_ID = ${JSON.stringify(WINDOW_JOURNAL_ID)}
-SITE_ACCOUNT = ${JSON.stringify(SITE_ACCOUNT)}
+SITE_ACCOUNT_PREFIX = ${JSON.stringify(SITE_ACCOUNT_PREFIX)}
 SELF = ${JSON.stringify(WINDOW_GATE_PATH)}
 CLOCK_SKEW = ${L.clockSkewSec}
 MAX_WINDOW = ${L.maxWindowSec}
@@ -58,6 +60,7 @@ MAX_WINDOW = ${L.maxWindowSec}
 KEEP_RECORD = MAX_WINDOW + 3600
 CONV_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 GRANT_RE = re.compile(r"^pgr-[A-Za-z0-9-]{1,80}$")
+SITE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 B64URL_RE = re.compile(r"^[A-Za-z0-9_-]*$")
 TIME_RE = re.compile(r"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$")
 # A test points these at a scratch tree and a fixed clock; on the box they are
@@ -91,7 +94,7 @@ def journal(message, fields):
 
 
 def b64url(text, what):
-    if not isinstance(text, str) or not B64URL_RE.match(text):
+    if not isinstance(text, str) or not B64URL_RE.fullmatch(text):
         raise Refused(what + " is not base64url")
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
@@ -118,7 +121,7 @@ def strict_json(raw, what):
 
 
 def epoch(text, what):
-    if not isinstance(text, str) or not TIME_RE.match(text):
+    if not isinstance(text, str) or not TIME_RE.fullmatch(text):
         raise Refused(what + " is not a YYYY-MM-DDTHH:MM:SSZ time")
     try:
         at = datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
@@ -164,8 +167,12 @@ def verify_signature(spki_der, signed, sig_der):
         return r.returncode == 0 and r.stdout.strip() == b"Verified OK"
 
 
-def verify(tier, conv, grant, auth_b64):
-    """The window's statement, checked; its expiry (epoch seconds)."""
+def verify(tier, site, conv, grant, auth_b64):
+    """The window's statement, checked; its expiry (epoch seconds) and site.
+
+    Tier 2's site is its account's (sudo fixes it): the statement must name
+    it. Tier 3 is root on the whole box: its site is the statement's, recorded.
+    """
     try:
         auth = strict_json(base64.b64decode(auth_b64, validate=True), "the window's auth")
     except ValueError:
@@ -189,6 +196,10 @@ def verify(tier, conv, grant, auth_b64):
         raise Refused("the statement opens a window on another server, not " + box_id)
     if type(scope.get("tier")) is not int or scope.get("tier") != tier:
         raise Refused("the statement opens tier " + str(scope.get("tier")) + ", not " + str(tier))
+    if not isinstance(scope.get("site"), str) or not SITE_RE.fullmatch(scope.get("site")):
+        raise Refused("the statement names no site")
+    if site is not None and scope.get("site") != site:
+        raise Refused("the statement opens a window on " + scope.get("site") + ", not " + site)
     by = s.get("requestedBy")
     if not isinstance(by, dict) or by.get("conversationId") != conv:
         raise Refused("the window was granted to another conversation")
@@ -236,7 +247,7 @@ def verify(tier, conv, grant, auth_b64):
     signed = auth_data + hashlib.sha256(client_raw).digest()
     if not verify_signature(b64url(approver["spki"], "the approver's key"), signed, b64url(auth["signature"], "signature")):
         raise Refused("the passkey's signature does not verify")
-    return expires
+    return expires, scope["site"]
 
 
 def record_path(grant):
@@ -262,30 +273,31 @@ def prune():
     cut = now() - KEEP_RECORD
     for name in os.listdir(STATE_DIR):
         p = os.path.join(STATE_DIR, name)
-        if GRANT_RE.match(name) and os.path.getmtime(p) < cut:
+        if GRANT_RE.fullmatch(name) and os.path.getmtime(p) < cut:
             os.unlink(p)
 
 
-def other_open_tier2(grant):
+def other_open_tier2(grant, site):
     t = now()
     for name in os.listdir(STATE_DIR):
-        if name == grant or not GRANT_RE.match(name):
+        if name == grant or not GRANT_RE.fullmatch(name):
             continue
         w = read_record(name)
-        if w and w[0] == "open" and len(w) >= 3 and w[2] == "2" and int(w[1]) > t:
+        if w and w[0] == "open" and len(w) >= 5 and w[2] == "2" and w[4] == site and int(w[1]) > t:
             return True
     return False
 
 
-def end_site_sessions():
-    # Every process tier 2 left behind (its sudo'd children too: they stay in
-    # the login's session scope) ends with its last window.
+def end_site_sessions(site):
+    # Every process a site's tier 2 left behind (its sudo'd children too: they
+    # stay in the login's session scope) ends with its last window.
+    account = SITE_ACCOUNT_PREFIX + site
     if TEST_MODE:
-        sys.stderr.write("journal: would end " + SITE_ACCOUNT + "'s sessions\\n")
+        sys.stderr.write("journal: would end " + account + "'s sessions\\n")
         return
-    r = subprocess.run(["loginctl", "show-user", SITE_ACCOUNT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    r = subprocess.run(["loginctl", "show-user", account], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if r.returncode == 0:
-        subprocess.run(["loginctl", "terminate-user", SITE_ACCOUNT], check=True)
+        subprocess.run(["loginctl", "terminate-user", account], check=True)
 
 
 def close(grant, reason):
@@ -294,8 +306,8 @@ def close(grant, reason):
         return
     write_record(grant, ["closed", now(), reason])
     journal("window " + grant + " closed: " + reason, {"GRANT": grant, "EVENT": "close", "REASON": reason})
-    if w and w[0] == "open" and len(w) >= 3 and w[2] == "2" and not other_open_tier2(grant):
-        end_site_sessions()
+    if w and w[0] == "open" and len(w) >= 5 and w[2] == "2" and SITE_RE.fullmatch(w[4]) and not other_open_tier2(grant, w[4]):
+        end_site_sessions(w[4])
 
 
 def schedule_expiry(tier, grant, expires):
@@ -308,18 +320,18 @@ def schedule_expiry(tier, grant, expires):
     subprocess.run(
         ["systemd-run", "--quiet", "--collect", "--unit=equin-window-expire-" + grant,
          "--on-active=" + str(secs) + "s", "--timer-property=AccuracySec=1s",
-         SELF, str(tier), "expire", grant],
+         SELF, "expire", grant],
         check=True,
     )
 
 
-def check(tier, conv, grant, auth_b64, cmd_b64):
-    expires = verify(tier, conv, grant, auth_b64)
+def check(tier, site, conv, grant, auth_b64, cmd_b64):
+    expires, site = verify(tier, site, conv, grant, auth_b64)
     w = read_record(grant)
     if w is not None and w[0] == "closed":
         raise Refused("the window " + grant + " is closed (" + (w[2] if len(w) > 2 else "?") + ")")
-    if w is not None and (len(w) < 4 or w[2] != str(tier) or w[3] != conv):
-        raise Refused("the window " + grant + " was opened for another tier or conversation")
+    if w is not None and (len(w) < 5 or w[2] != str(tier) or w[3] != conv or w[4] != site):
+        raise Refused("the window " + grant + " was opened for another tier, site or conversation")
     try:
         cmd = base64.b64decode(cmd_b64, validate=True)
     except ValueError:
@@ -331,11 +343,11 @@ def check(tier, conv, grant, auth_b64, cmd_b64):
         # The box's own end of the window is in place before the window is:
         # an open record always has its timer.
         schedule_expiry(tier, grant, expires)
-        write_record(grant, ["open", expires, tier, conv])
-        journal("window " + grant + " opened: tier " + str(tier) + " for " + conv + " until " + str(expires),
-                {"GRANT": grant, "EVENT": "open", "TIER": tier, "CONVERSATION": conv, "EXPIRES": expires})
-    journal("tier " + str(tier) + " " + grant + " " + conv + ": " + cmd.decode("utf-8", "replace")[:500].replace("\\t", " "),
-            {"GRANT": grant, "EVENT": "command", "TIER": tier, "CONVERSATION": conv,
+        write_record(grant, ["open", expires, tier, conv, site])
+        journal("window " + grant + " opened: tier " + str(tier) + " on " + site + " for " + conv + " until " + str(expires),
+                {"GRANT": grant, "EVENT": "open", "TIER": tier, "SITE": site, "CONVERSATION": conv, "EXPIRES": expires})
+    journal("tier " + str(tier) + " " + site + " " + grant + " " + conv + ": " + cmd.decode("utf-8", "replace")[:500].replace("\\t", " "),
+            {"GRANT": grant, "EVENT": "command", "TIER": tier, "SITE": site, "CONVERSATION": conv,
              "COMMAND_SHA256": hashlib.sha256(cmd).hexdigest(), "COMMAND_B64": cmd_b64})
     print("ok " + datetime.datetime.fromtimestamp(expires, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
           + " " + hashlib.sha256(cmd).hexdigest())
@@ -345,33 +357,43 @@ def main():
     if os.getuid() != 0 and not TEST_MODE:
         sys.stderr.write("window-gate: runs as root\\n")
         return 4
-    if len(sys.argv) < 2 or sys.argv[1] not in ("2", "3"):
-        sys.stderr.write("window-gate: usage: window-gate <2|3>, the request on stdin\\n")
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0] == "expire" and GRANT_RE.fullmatch(args[1]):
+        tier, site = None, None
+    elif len(args) == 2 and args[0] == "2" and SITE_RE.fullmatch(args[1]):
+        tier, site = 2, args[1]
+    elif args == ["3"]:
+        tier, site = 3, None
+    else:
+        sys.stderr.write("window-gate: usage: window-gate 2 <site> | window-gate 3 (the request on stdin) | window-gate expire <grantId>\\n")
         return 4
-    tier = int(sys.argv[1])
     os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
     lock = open(os.path.join(STATE_DIR, ".lock"), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
     try:
         prune()
-        if len(sys.argv) == 4 and sys.argv[2] == "expire" and GRANT_RE.match(sys.argv[3]):
-            close(sys.argv[3], "expired")
+        if tier is None:
+            close(args[1], "expired")
             return 0
-        if len(sys.argv) != 2:
-            sys.stderr.write("window-gate: unexpected arguments\\n")
-            return 4
         words = sys.stdin.readline(1 << 20).split()
         try:
-            if len(words) == 2 and words[0] == "close" and GRANT_RE.match(words[1]):
-                close(words[1], "closed by main")
+            if len(words) == 2 and words[0] == "close" and GRANT_RE.fullmatch(words[1]):
+                if site is not None:
+                    # A site's account closes only its own site's open window:
+                    # never another site's, nor a grant before its first use.
+                    w = read_record(words[1])
+                    if not w or w[0] != "open" or len(w) < 5 or w[2] != "2" or w[4] != site:
+                        raise Refused("the window " + words[1] + " is not an open tier-2 window of " + site)
+                close(words[1], "closed by main" if site is None else "closed by " + site + "'s account")
                 return 0
-            if len(words) == 5 and words[0] == "check" and CONV_RE.match(words[1]) and GRANT_RE.match(words[2]):
-                check(tier, words[1], words[2], words[3], words[4])
+            if len(words) == 5 and words[0] == "check" and CONV_RE.fullmatch(words[1]) and GRANT_RE.fullmatch(words[2]):
+                check(tier, site, words[1], words[2], words[3], words[4])
                 return 0
             raise Refused("not a window request")
         except Refused as r:
             g = words[2] if len(words) > 2 else "-"
-            journal("refused tier " + str(tier) + " " + g + ": " + str(r), {"EVENT": "refused", "TIER": tier, "GRANT": g, "REASON": str(r)})
+            journal("refused tier " + str(tier) + (" " + site if site else "") + " " + g + ": " + str(r),
+                    {"EVENT": "refused", "TIER": tier, "SITE": site or "-", "GRANT": g, "REASON": str(r)})
             sys.stderr.write("${NO_WINDOW}: " + str(r) + "\\n")
             return 3
     finally:

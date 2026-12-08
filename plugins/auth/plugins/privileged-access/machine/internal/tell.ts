@@ -71,7 +71,7 @@ Run commands in it until ${until}:
   ./equin box sql --tier 2 --site ${grant.boxSite ?? "?"} '<sql>'   # as the site's own database role: writes land`
       : ""
   }
-${tier === 2 ? "Tier 2 runs as equin-site: `sudo -u svc-<site> …` for the site's files, `sudo systemctl restart|stop|start equin@<site>` for its unit." : "Tier 3 runs as root."} The box verifies the window itself and records every command.
+${tier === 2 ? "Tier 2 runs as equin-site-<site>: `sudo -u svc-<site> …` for the site's files, `sudo systemctl restart|stop|start equin@<site>` for its unit." : "Tier 3 runs as root."} The box verifies the window itself and records every command.
 Call release_box_window the moment you are done.
 </box-window>`;
   }

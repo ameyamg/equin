@@ -94,8 +94,28 @@ export const INSPECT_KEY_NAMESPACE = defineSecretNamespace("deploy-inspect", {
 // verifies each window itself (`window-gate`), from the statement the user
 // signed through auth/privileged-access (grant kind `box.window`).
 
-/** The box account tier 2's key logs in as: the site's run user's power through sudo, nothing more. */
-export const SITE_ACCOUNT = "equin-site";
+/**
+ * The box account tier 2's key logs in as for one site: `equin-site-<site>`,
+ * that site's run user's power through sudo, nothing more. One account per
+ * site, so a window signed for one site cannot act as another site's run user
+ * on the same box: its sudo lines name only its own site, and `window-gate`
+ * checks the statement's `scope.site` against the site its sudo line fixes.
+ */
+export function siteAccount(site: string): string {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(site))
+    throw new Error(
+      `siteAccount: ${JSON.stringify(site)} is not a composition name`,
+    );
+  const name = `${SITE_ACCOUNT_PREFIX}${site}`;
+  // useradd's limit; the run user (svc-<site>) has the same one, 7 chars later.
+  if (name.length > SITE_ACCOUNT_MAX)
+    throw new Error(
+      `siteAccount: ${name} is over ${SITE_ACCOUNT_MAX} characters, a Linux user name's limit: tier 2 needs a composition name of at most ${SITE_ACCOUNT_MAX - SITE_ACCOUNT_PREFIX.length} characters`,
+    );
+  return name;
+}
+export const SITE_ACCOUNT_PREFIX = "equin-site-";
+const SITE_ACCOUNT_MAX = 32;
 
 /** The forced command of the tier-2 and tier-3 keys: `window-shell <tier>`. */
 export const WINDOW_SHELL_PATH = `${BOX_ACCESS_LIB_DIR}/window-shell`;
@@ -143,7 +163,7 @@ export const WINDOW_LIMITS = Object.freeze({
 });
 
 /**
- * Each server's tier-2 key (logs in as {@link SITE_ACCOUNT}) and tier-3 key
+ * Each server's tier-2 key (logs in as each site's {@link siteAccount}) and tier-3 key
  * (logs in as root), keyed by server id. Readable from every checkout like the
  * inspect key: without an open window the box runs nothing for either (the
  * forced command asks `window-gate`), so holding them costs nothing.
