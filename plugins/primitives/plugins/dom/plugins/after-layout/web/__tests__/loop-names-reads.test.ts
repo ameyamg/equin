@@ -48,7 +48,7 @@ describe("afterLayout's loop error", () => {
     document.body.innerHTML = "";
   });
 
-  it("names the element a self-re-queueing read is about", async () => {
+  it("names the element a self-re-queueing read is about, and where it was queued", async () => {
     const { afterLayout, deliverRoot } = await loadAsBrowser();
     document.body.innerHTML =
       '<div data-source="plugins/x/web/row-actions.tsx:480"></div>';
@@ -58,7 +58,10 @@ describe("afterLayout's loop error", () => {
     };
     afterLayout(loop, () => el);
     expect(deliverRoot).toThrow(
-      /after 50 passes.*queued at: row-actions\.tsx:480$/,
+      // Both halves: the element alone (a slot's item box) is the subject of
+      // many readers (report-1796430664-d5vkzl), the frame alone of many
+      // instances.
+      /after 50 passes.*still queued: row-actions\.tsx:480 queued by .*loop-names-reads\.test\.ts:\d+:\d+\)?$/,
     );
   });
 
@@ -69,7 +72,7 @@ describe("afterLayout's loop error", () => {
     }
     queueTheLoop();
     expect(deliverRoot).toThrow(
-      /queued at: .*queueTheLoop.*\(loop-names-reads\.test\.ts:\d+:\d+\)$/,
+      /still queued: .*queueTheLoop.*\(loop-names-reads\.test\.ts:\d+:\d+\)$/,
     );
   });
 
@@ -113,7 +116,7 @@ describe("afterLayout's loop error", () => {
     expect(() =>
       mod.runAsAfterLayout(() => mod.commitInPhase(flip), [deep]),
     ).toThrow(
-      /committed by column\.tsx:3 ×3; read fit\.tsx:40 ×3; resized column\.tsx:3 /,
+      /committed by column\.tsx:3 ×3; read fit\.tsx:40 queued by .*loop-names-reads\.test\.ts:\d+:\d+\)? ×3; resized column\.tsx:3 /,
     );
     release();
   });

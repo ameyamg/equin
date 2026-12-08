@@ -63,9 +63,11 @@ another observer's callback (element-size wraps its callbacks in
 observation mid-delivery, which the browser would defer with a "loop
 completed" error. A read that keeps re-queueing itself throws after 50 passes,
 naming the reads still queued: each by its `about` elements (`data-source`,
-the file:line that rendered it, else tag and class), else by the frame that
-queued it — a stack taken only in a phase's last 3 passes, so a phase that
-settles pays nothing for it (report-1796387248-81y2tz named only the drain).
+the file:line that rendered it, else tag and class) AND the frame that
+queued it ("`row-actions.tsx:480` queued by `useX (…)`") — a stack taken
+only in a phase's last 3 passes, so a phase that settles pays nothing for it.
+Both, because one element is measured by many readers (a slot's item box)
+and a frame names a hook, not which instance.
 A read that throws does not cost the rest of the batch its turn: every read
 runs, then the failures are rethrown (one error, or an `AggregateError`).
 

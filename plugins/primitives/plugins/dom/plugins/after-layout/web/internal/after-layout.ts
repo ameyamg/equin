@@ -16,7 +16,7 @@ interface Entry {
   about: AfterLayoutSubject | undefined;
   /** Where the read was queued — the caller's frame, taken only in a phase's
    * last {@link TRACED_PASSES} passes (see {@link drain}), so the loop error
-   * can say where a read with no subject came from. */
+   * names who queued each read beside what it measures. */
   origin: string | null;
 }
 
@@ -496,7 +496,7 @@ function sourceOf(el: Element): string | null {
  * What drove a settle loop, over its last traced passes: the observations
  * whose held-back response committed (`commitInPhase`) — named by their
  * observed element, which the observer's component rendered or measures —
- * and the reads those commits queued (by their subject, else where they were
+ * and the reads those commits queued (by their subject and where they were
  * queued). Each label counted once per pass it committed in, most first. The
  * resized boxes say what moved; this says whose answer moved them. Short,
  * like {@link describeTrail}.
@@ -506,8 +506,7 @@ function describeDrivers(passes: readonly PassTrace[]): string {
   for (const pass of passes) {
     const labels = new Set<string>();
     for (const obs of pass.responders) labels.add(elementLabel(obs.el));
-    for (const e of pass.reads)
-      labels.add(`read ${subjectOf(e) ?? e.origin ?? "unknown"}`);
+    for (const e of pass.reads) labels.add(`read ${readLabel(e)}`);
     for (const l of labels) counts.set(l, (counts.get(l) ?? 0) + 1);
   }
   if (counts.size === 0) return "none named";
@@ -669,7 +668,7 @@ function drain(): void {
         const looping = pending;
         pending = [];
         throw new Error(
-          `afterLayout: still queueing reads after ${MAX_PASSES} passes in one frame — a read re-queues itself through the commit it causes; queued at: ${describeOrigins(looping)}`,
+          `afterLayout: still queueing reads after ${MAX_PASSES} passes in one frame — a read re-queues itself through the commit it causes; still queued: ${describeOrigins(looping)}`,
         );
       }
       tracing = pass >= MAX_PASSES - TRACED_PASSES;
@@ -732,6 +731,24 @@ function queuedAt(stack: string | undefined): string {
     .replace(/(\(|^)\/(?:[^/()\s]+\/)+/, "$1");
 }
 
+/**
+ * One read as a loop error names it: what it measures AND where it was queued.
+ * Both, because neither says it alone: one element is the subject of many
+ * readers (a slot's item box is measured by the adaptive bar's structure
+ * watch, a nested slot's axis read, a size hook…), and a minified frame names
+ * the hook but not which of its thousand instances. report-1796430664-d5vkzl
+ * named only `render-slot.tsx:158` — every slot item box in the app — and
+ * the reader driving the loop could not be told from it. A read queued before
+ * the traced passes has no frame; one without a subject, only its frame.
+ */
+function readLabel(entry: Entry): string {
+  const subject = subjectOf(entry);
+  if (subject === null) return entry.origin ?? "unknown";
+  return entry.origin === null
+    ? subject
+    : `${subject} queued by ${entry.origin}`;
+}
+
 /** The elements a read is about, labelled; null when it names none. */
 function subjectOf(entry: Entry): string | null {
   if (entry.about === undefined) return null;
@@ -755,7 +772,7 @@ function describeOrigins(entries: readonly Entry[]): string {
   const counts = new Map<string, number>();
   for (const e of entries) {
     if (!e.live) continue;
-    const o = subjectOf(e) ?? e.origin ?? "unknown";
+    const o = readLabel(e);
     counts.set(o, (counts.get(o) ?? 0) + 1);
   }
   if (counts.size === 0) return "only reads cancelled before they ran";
