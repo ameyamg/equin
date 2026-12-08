@@ -1909,6 +1909,7 @@
   {"list":"shell.action-bar.view-option","plugin":"primitives.dom.input-mode.view-option","fact":{"audience":"developer","component":{"$code":true},"id":"touch-mode"}},
   {"list":"shell.action-bar.view-option","plugin":"primitives.dom.viewport-insets.view-option","fact":{"audience":"developer","component":{"$code":true},"id":"keyboard-simulation"}},
   {"list":"shell.health-report.row","plugin":"apps.deploy.box-link.site-row","fact":{"actions":{"$code":true},"component":{"$code":true},"glance":{"$code":true},"id":"sites","kind":"set","title":"Deployed sites","useRows":{"$code":true}}},
+  {"list":"shell.health-report.row","plugin":"apps.deploy.box-os","fact":{"component":{"$code":true},"id":"box-os","kind":"set","title":"Server OS","useRows":{"$code":true}}},
   {"list":"shell.health-report.row","plugin":"apps.mail.health","fact":{"component":{"$code":true},"id":"email","kind":"status","title":"Email","useStatus":{"$code":true}}},
   {"list":"shell.health-report.row","plugin":"apps.mail.sorting","fact":{"id":"mail-sorting","kind":"status","title":"Mail sorting","useStatus":{"$code":true}}},
   {"list":"shell.health-report.row","plugin":"auth.permissions-health","fact":{"component":{"$code":true},"id":"accounts","kind":"status","remedy":{"$code":true},"title":"Accounts","useStatus":{"$code":true}}},

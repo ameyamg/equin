@@ -1,4 +1,4 @@
-// @hash 530896ca32b8
+// @hash e02cc2efe300
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -8,6 +8,7 @@
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
     "apps.deploy.box-link.site-row:sites",
+    "apps.deploy.box-os:box-os",
     "apps.mail.health:email",
     "apps.mail.sorting:mail-sorting",
     "auth.permissions-health:accounts",

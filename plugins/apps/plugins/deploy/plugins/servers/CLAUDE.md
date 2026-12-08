@@ -202,6 +202,7 @@ every private key to recover it is gone).
     - `apps/deploy/box-access/audit`
     - `apps/deploy/box-link/link`
     - `apps/deploy/box-link/link-key`
+    - `apps/deploy/box-os`
     - `apps/deploy/deployments`
     - `apps/deploy/deployments/runs-arm`
     - `apps/deploy/fixtures`
@@ -211,7 +212,9 @@ every private key to recover it is gone).
     - `debug/read-set`
     - `framework/cli/box`
     - `framework/cli/deploy`
-  - Extended by: `apps/deploy/health` (table `deploy_servers_ext_health`)
+  - Extended by:
+    - `apps/deploy/health` (table `deploy_servers_ext_health`)
+    - `apps/deploy/box-os` (table `deploy_servers_ext_os`)
 - Exemptions:
   - Exempts itself from: `boundaries/no-platform-api` — `server/internal/ssh-keygen.ts`, `server/internal/ssh-public-key.ts` (debt)
 - Shared:

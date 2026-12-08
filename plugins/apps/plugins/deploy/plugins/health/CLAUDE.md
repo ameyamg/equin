@@ -131,6 +131,7 @@ is refused main's key (403 with central's reason).
     - `apps/deploy/box-access/audit`
     - `apps/deploy/box-link/link`
     - `apps/deploy/box-link/link-key`
+    - `apps/deploy/box-os`
     - `apps/deploy/deployments`
     - `apps/deploy/fixtures`
     - `apps/deploy/host-query`

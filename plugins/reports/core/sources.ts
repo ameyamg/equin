@@ -99,6 +99,11 @@ export const SERVER_REPORT_SOURCES = [
   // own address, a mail check that never arrived, or the domain's MX / Email
   // Routing rule. An observation of another system, not an error anyone caught.
   "server-mail-flow",
+  // A deployed server's operating system stood behind past its grace
+  // (apps/deploy/box-os): a reboot pending, security updates waiting, apt's
+  // lists stale, Caddy behind, the release's support ending. An observation of
+  // the box, read over its read-only account — not an error anyone caught.
+  "server-box-os",
   // A deploy run whose own script or command broke on the box (apps/deploy/
   // deployments): the CLI connected, ran equin's generated converge / ship /
   // restart step, and it exited non-zero — a bug in equin's deploy code, not a

@@ -210,8 +210,8 @@ probes, is mounted per page.
 - Description: Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.
 - Web:
   - Slots: `HealthReport.Row`
-  - Slot contributors: 22 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `HealthReport.Row` ×22
+  - Slot contributors: 23 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `HealthReport.Row` ×23
   - Contributes: `ActionBar.Lead` → `HealthReportButton`
   - Uses: 38 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/slot-render` ×7
@@ -267,9 +267,9 @@ probes, is mounted per page.
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
     - `ui/tokens/type-scale --font-weight-semibold`
-  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×6
-    - `apps` ×4
+    - `apps` ×5
     - `database` ×2
     - `debug` ×2
     - `auth/permissions-health`

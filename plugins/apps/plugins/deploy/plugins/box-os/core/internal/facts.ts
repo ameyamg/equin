@@ -1,0 +1,122 @@
+import { z } from "zod";
+import { cappedList } from "@plugins/packages/plugins/list-bound/core";
+import { SshFailureKindSchema } from "@plugins/infra/plugins/ssh/core";
+
+/**
+ * At most this many package names are kept per list (counts stay exact):
+ * enough to date every waiting security update a box that keeps up has.
+ */
+export const BOX_OS_PACKAGE_NAMES_MAX = 200;
+
+const packageNames = cappedList(z.string(), { max: BOX_OS_PACKAGE_NAMES_MAX });
+
+/**
+ * What one probe read on the box — every time a box-clock epoch ms. Each
+ * part the box could not answer is a variant of its own, never an empty
+ * value: "no updates" and "could not list updates" are different facts.
+ */
+export const BoxOsFactsSchema = z.object({
+  /** The box's own clock when the probe ran. */
+  readAt: z.number(),
+  os: z.object({
+    /** `/etc/os-release`'s ID (`ubuntu`, `debian`). */
+    id: z.string(),
+    /** VERSION_ID (`24.04`); empty when the release names none. */
+    versionId: z.string(),
+    prettyName: z.string(),
+    /** VERSION_CODENAME (`noble`), null when absent. */
+    codename: z.string().nullable(),
+  }),
+  /** `uname -r`: the kernel running now. */
+  kernel: z.string(),
+  /** When the box last booted (`/proc/stat` btime). */
+  bootedAt: z.number(),
+  /**
+   * `/var/run/reboot-required`, absent when no reboot is pending.
+   * `since` is the file's birth (tmpfs records it): the first update that
+   * asked for this reboot; null where the filesystem keeps no birth time,
+   * and then `lastAskedAt` (its mtime, the latest update that asked) is all
+   * that is known.
+   */
+  reboot: z
+    .object({
+      since: z.number().nullable(),
+      lastAskedAt: z.number(),
+      /** The packages that asked (`reboot-required.pkgs`), deduplicated, in order. */
+      packages: packageNames,
+      packageCount: z.number().int(),
+    })
+    .nullable(),
+  /**
+   * The release's end of standard support, from the box's own
+   * `distro-info-data` (`/usr/share/distro-info/<id>.csv`): `eol-server` when
+   * the table has it, else `eol`. `unknown` says why.
+   */
+  support: z.discriminatedUnion("kind", [
+    z.object({
+      kind: z.literal("known"),
+      /** YYYY-MM-DD. */
+      endsOn: z.string(),
+      /** The table's name for the release (`24.04 LTS`). */
+      release: z.string(),
+    }),
+    z.object({
+      kind: z.literal("unknown"),
+      reason: z.enum(["no-table", "release-not-listed", "no-date"]),
+    }),
+  ]),
+  /**
+   * apt's last list refresh: `update-success-stamp` (Ubuntu's apt hook), else
+   * the mtime of `lists/partial` (touched by every `apt update`); null when
+   * neither exists.
+   */
+  listsUpdatedAt: z.number().nullable(),
+  /** `apt list --upgradable`. */
+  updates: z.discriminatedUnion("kind", [
+    z.object({
+      kind: z.literal("read"),
+      /** Packages whose candidate comes from a `-security` suite. */
+      security: packageNames,
+      securityCount: z.number().int(),
+      /** Every other upgradable package. */
+      otherCount: z.number().int(),
+    }),
+    z.object({ kind: z.literal("unreadable"), detail: z.string() }),
+  ]),
+  /** `apt-cache policy caddy`. */
+  caddy: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("not-installed") }),
+    z.object({
+      kind: z.literal("installed"),
+      installed: z.string(),
+      candidate: z.string(),
+    }),
+  ]),
+});
+export type BoxOsFacts = z.infer<typeof BoxOsFactsSchema>;
+
+/** Why a server's OS could not be read. */
+export const BOX_OS_UNREADABLE_REASONS = [
+  /** A demo's stand-in server: there is no box. */
+  "stand-in",
+  /** No pinned host key: "Verify connection" has never succeeded. */
+  "host-unpinned",
+  /** No inspect key yet: the next deploy of a site on the server mints it. */
+  "no-inspect-key",
+  /** SSH as equin-inspect failed (`sshFailure` says how). */
+  "ssh-failed",
+  /** The command ran and its answer could not be read. */
+  "probe-failed",
+] as const;
+
+/** One probe's outcome, as stored. */
+export const BoxOsReadSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("read"), facts: BoxOsFactsSchema }),
+  z.object({
+    kind: z.literal("unreadable"),
+    reason: z.enum(BOX_OS_UNREADABLE_REASONS),
+    sshFailure: SshFailureKindSchema.nullable(),
+    message: z.string(),
+  }),
+]);
+export type BoxOsRead = z.infer<typeof BoxOsReadSchema>;

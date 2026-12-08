@@ -75,6 +75,7 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/deploy/plugins/analytics/plugins/sessions",
   "apps/plugins/deploy/plugins/box-access/plugins/audit",
   "apps/plugins/deploy/plugins/box-link/plugins/site-row",
+  "apps/plugins/deploy/plugins/box-os",
   "apps/plugins/deploy/plugins/composition",
   "apps/plugins/deploy/plugins/deploy-history",
   "apps/plugins/deploy/plugins/deploy-history/plugins/investigate-failure",

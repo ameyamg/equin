@@ -1,4 +1,4 @@
-// @hash 530896ca32b8
+// @hash e02cc2efe300
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -22,6 +22,8 @@
     "upstream:releases",
     // The sites this computer deployed, one row each (equin.ai): the servers beyond this one.
     "apps.deploy.box-link.site-row:sites",
+    // The servers under those sites: whether each box's OS keeps up (updates, reboot, Caddy).
+    "apps.deploy.box-os:box-os",
     // About the whole machine, not the server you are on.
     "debug.sentinel.health-row:machine-watcher",
     // The server's own work.

@@ -74,6 +74,7 @@ Every other flag of the block is the same for both (`isolationOptions`).
     - `apps/deploy/box-link`
     - `apps/deploy/box-link/link`
     - `apps/deploy/box-link/link-key`
+    - `apps/deploy/box-os`
     - `apps/deploy/health`
     - `apps/deploy/host-query`
     - `framework/cli/box`

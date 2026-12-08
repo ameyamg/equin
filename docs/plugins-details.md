@@ -2731,6 +2731,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens: `ui/tokens/shadow --shadow`
             - Imported by:
               - `apps/deploy/box-access/audit`
+              - `apps/deploy/box-os`
               - `framework/cli/box`
               - `framework/cli/deploy`
           - Exemptions:
@@ -3089,6 +3090,102 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/deploy/deploy-history/investigate-failure`
                   - `apps/deploy/remote-deploy/site-live`
                   - `apps/deploy/site-messages/inbox`
+        - **`box-os`** — The health report's server OS rows: one per registered server ("<server> · OS"), from its last probe — critical for a reboot pending over 30 days or a release within 30 days of (or past) the end of standard support; attention for a reboot pending 3 days, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 180 days or updates unreadable; info while each is still in its grace; ok when the box is up to date (other updates waiting named in the summary); unknown, saying why, when unreadable (no inspect key, no pinned host key, SSH failing); not-applicable when never checked here (only main runs the check, so a worktree's or a demo's dot never greys for it); a reading over a day old keeps its verdict and says its age; absent for a demo's stand-in. Expanded: every fact the probe read and Check now. Owns the deploy_servers_ext_os side-table: each server's last OS probe — read over SSH as equin-inspect with the server's inspect key (one audited command: /etc/os-release, the running kernel and boot time, /var/run/reboot-required and its birth time, the release's end of standard support from the box's distro-info table, apt's last list refresh (Ubuntu's update-success-stamp, else lists/partial), apt list --upgradable split into security and other, apt-cache policy caddy) or why it could not be read — with when each waiting security update (by package) and Caddy behind were first seen. deploy-box-os.check probes every server every six hours on main (the box sends no change signal); POST /api/deploy/servers/:id/os-check probes one now; one server failing never skips the others. A problem past its grace (a reboot pending 3 days, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 30 days or past) files a box-os-behind report per server and problem.
+          - Web:
+            - Contributes: `HealthReport.Row` "Server OS" → `BoxOsDetail`
+            - Uses:
+              - `apps/deploy/servers.servers`
+              - `fields/date/format.useDateFormatter`
+              - `infra/endpoints.useEndpointMutation`
+              - `network/live.useLive`
+              - `network/live/live-state.useCombinedResources`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/line.Line`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+              - `primitives/css/ui-kit.Button`
+              - `primitives/loading.Loading`
+              - `primitives/relative-time.RelativeTime`
+              - `primitives/relative-time.useNow`
+              - `shell/health-report.HealthReport`
+              - `ui/icons.Icon`
+          - Server:
+            - Contributes:
+              - `resource.declare` "deploy.box-os"
+              - `resource.declare` "deploy.box-os:rows"
+              - `report-kind` "box-os-behind"
+            - Uses:
+              - `apps/deploy/box-access.readInspectKey`
+              - `apps/deploy/health.serverHealth`
+              - `apps/deploy/host-query.standInServerIds`
+              - `apps/deploy/host-query.withBoxSshSession`
+              - `apps/deploy/servers._deployServers`
+              - `database.db`
+              - `infra/endpoints.HttpError`
+              - `infra/endpoints.implement`
+              - `infra/entity-extensions.defineExtension`
+              - `infra/jobs.defineJob`
+              - `infra/ssh.sshRun`
+              - `network/live.serveCollection`
+              - `reports.ReportKind`
+              - `reports.ReportRow`
+              - `reports/engine.recordReport`
+            - DB schema: `plugins/apps/plugins/deploy/plugins/box-os/server/internal/tables.ts`
+            - Entity extension of: `apps/deploy/servers` (table `deploy_servers_ext_os`)
+            - Exports (values): `_deployServersOsExt`
+            - Register: `defineJob('deploy-box-os.check')`
+            - Resources:
+              - `deploy.box-os` (keyed)
+              - `deploy.box-os:rows` (keyed, point)
+            - Routes: `POST /api/deploy/servers/:id/os-check`
+          - Core:
+            - Uses:
+              - `fields.nullable`
+              - `fields/date/config.dateField`
+              - `fields/json/config.jsonField`
+              - `infra/endpoints.defineEndpoint`
+              - `infra/entity-extensions.defineExtensionShape`
+              - `infra/ssh.SshFailureKindSchema`
+              - `network/live.liveCollection`
+              - `packages/list-bound.cappedList`
+              - `packages/list-bound.cappedRecord`
+            - Exports (types):
+              - `BoxOsFacts`
+              - `BoxOsLevel`
+              - `BoxOsProblem`
+              - `BoxOsProblemKind`
+              - `BoxOsRead`
+              - `BoxOsReportPayload`
+              - `BoxOsRow`
+              - `BoxOsSince`
+            - Exports (values):
+              - `BOX_OS_PACKAGE_NAMES_MAX`
+              - `BOX_OS_PROBE_COMMAND`
+              - `BOX_OS_PROBLEM_KINDS`
+              - `BOX_OS_REMEDY`
+              - `BOX_OS_REPORT_KIND`
+              - `BOX_OS_REPORT_TAG`
+              - `BOX_OS_THRESHOLDS`
+              - `BOX_OS_UNREADABLE_REASONS`
+              - `BoxOsFactsSchema`
+              - `BoxOsProbeParseError`
+              - `boxOsProblems`
+              - `BoxOsReadSchema`
+              - `boxOsReportFingerprint`
+              - `BoxOsReportPayloadSchema`
+              - `boxOsReportSummary`
+              - `boxOsRows`
+              - `BoxOsRowSchema`
+              - `boxOsShape`
+              - `checkBoxOs`
+              - `nextSince`
+              - `oldestSecuritySeen`
+              - `parseBoxOsProbe`
+              - `spanWords`
+              - `worstLevel`
+          - Cross-plugin:
+            - Uses tokens: `ui/tokens/density --space-sm`
+            - Endpoint callers: `inbox`
         - **`composition`** — Composition section of the site page's Settings tab: which composition this deployment builds and ships, the shape of it (category, entry points, what it extends, how many contributors are opted in), and a cross-app link into that composition's Studio detail pane where its membership is actually edited.
           - Web:
             - Contributes: `DeploymentDetail.Section` "Composition" → `CompositionSection`
@@ -3590,7 +3687,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-link/link` (table `deploy_deployments_ext_box_link`)
               - `apps/deploy/site-messages/inbox` (table `deploy_deployments_ext_messages_seen`)
               - `apps/deploy/box-link/link` (table `deploy_deployments_ext_public_path`)
-            - Endpoint callers: `inbox`
           - Exemptions:
             - Exempts itself from:
               - `paths:no-hardcoded-paths` — `core/derive.ts` (sanctioned)
@@ -3741,6 +3837,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-access/audit`
               - `apps/deploy/box-link/link`
               - `apps/deploy/box-link/link-key`
+              - `apps/deploy/box-os`
               - `apps/deploy/deployments`
               - `apps/deploy/fixtures`
               - `apps/deploy/host-query`
@@ -3813,6 +3910,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/analytics/sessions`
               - `apps/deploy/box-access/audit`
               - `apps/deploy/box-link/link`
+              - `apps/deploy/box-os`
               - `apps/deploy/fixtures`
               - `apps/deploy/site-feeds/editor`
               - `apps/deploy/site-messages/inbox`
@@ -4094,6 +4192,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-access/audit`
               - `apps/deploy/box-link/link`
               - `apps/deploy/box-link/link-key`
+              - `apps/deploy/box-os`
               - `apps/deploy/deployments`
               - `apps/deploy/deployments/runs-arm`
               - `apps/deploy/fixtures`
@@ -4103,7 +4202,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `debug/read-set`
               - `framework/cli/box`
               - `framework/cli/deploy`
-            - Extended by: `apps/deploy/health` (table `deploy_servers_ext_health`)
+            - Extended by:
+              - `apps/deploy/health` (table `deploy_servers_ext_health`)
+              - `apps/deploy/box-os` (table `deploy_servers_ext_os`)
           - Exemptions:
             - Exempts itself from: `boundaries/no-platform-api` — `server/internal/ssh-keygen.ts`, `server/internal/ssh-public-key.ts` (debt)
           - Shared:
@@ -28877,8 +28978,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 222 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×63
+    - Imported by: 223 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×64
       - `tasks` ×26
       - `conversations` ×22
       - `infra` ×19
@@ -34482,9 +34583,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 160 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 161 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
-      - `apps` ×33
+      - `apps` ×34
       - `conversations` ×12
       - `tasks` ×10
       - `infra` ×6
@@ -34927,8 +35028,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `DateFieldDef`
             - Exports (values): `dateField`
           - Cross-plugin:
-            - Imported by: 80 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
-              - `apps` ×25
+            - Imported by: 81 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
+              - `apps` ×26
               - `conversations` ×12
               - `tasks` ×9
               - `infra` ×7
@@ -35041,8 +35142,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 62 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
-              - `apps` ×23
+            - Imported by: 63 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+              - `apps` ×24
               - `debug` ×8
               - `conversations` ×7
               - `infra` ×6
@@ -35855,8 +35956,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
-            - Imported by: 53 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
-              - `apps` ×15
+            - Imported by: 54 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
+              - `apps` ×16
               - `conversations` ×8
               - `tasks` ×7
               - `debug` ×5
@@ -42791,8 +42892,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 307 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×99
+        - Imported by: 308 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×100
           - `conversations` ×37
           - `infra` ×24
           - `tasks` ×24
@@ -42983,8 +43084,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineExtensionShape`
           - `EXTENSION_TIMESTAMPS`
       - Cross-plugin:
-        - Imported by: 51 plugins — full list in [`plugins/infra/plugins/entity-extensions/REFERENCE.md`](../plugins/infra/plugins/entity-extensions/REFERENCE.md)
-          - `apps` ×19
+        - Imported by: 52 plugins — full list in [`plugins/infra/plugins/entity-extensions/REFERENCE.md`](../plugins/infra/plugins/entity-extensions/REFERENCE.md)
+          - `apps` ×20
           - `tasks` ×15
           - `conversations` ×14
           - `page` ×3
@@ -44929,8 +45030,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TOTAL_JOB_SLOTS`
           - `zombieAfterMsFor`
       - Cross-plugin:
-        - Imported by: 113 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
-          - `apps` ×33
+        - Imported by: 114 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
+          - `apps` ×34
           - `conversations` ×19
           - `infra` ×16
           - `debug` ×14
@@ -47212,6 +47313,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/deploy/box-link`
           - `apps/deploy/box-link/link`
           - `apps/deploy/box-link/link-key`
+          - `apps/deploy/box-os`
           - `apps/deploy/health`
           - `apps/deploy/host-query`
           - `framework/cli/box`
@@ -49633,8 +49735,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 396 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×106
+        - Imported by: 397 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×107
           - `conversations` ×76
           - `tasks` ×37
           - `debug` ×36
@@ -50076,8 +50178,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 350 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×97
+            - Imported by: 351 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×98
               - `conversations` ×50
               - `debug` ×31
               - `tasks` ×30
@@ -50935,8 +51037,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 155 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
-          - `apps` ×41
+        - Imported by: 156 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+          - `apps` ×42
           - `debug` ×21
           - `conversations` ×17
           - `infra` ×17
@@ -57999,8 +58101,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 207 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
-              - `apps` ×61
+            - Imported by: 208 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+              - `apps` ×62
               - `primitives` ×35
               - `conversations` ×28
               - `debug` ×18
@@ -58205,8 +58307,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `LineProps`
             - Exports (values): `Line`
           - Cross-plugin:
-            - Imported by: 155 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
-              - `apps` ×50
+            - Imported by: 156 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
+              - `apps` ×51
               - `primitives` ×24
               - `conversations` ×20
               - `debug` ×10
@@ -58790,8 +58892,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 499 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×126
+            - Imported by: 500 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×127
               - `conversations` ×79
               - `primitives` ×60
               - `debug` ×38
@@ -59150,8 +59252,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 474 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×126
+            - Imported by: 475 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×127
               - `conversations` ×85
               - `primitives` ×51
               - `debug` ×39
@@ -59502,8 +59604,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 510 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×127
+            - Imported by: 511 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×128
               - `primitives` ×117
               - `conversations` ×54
               - `page` ×27
@@ -63246,8 +63348,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 253 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×78
+        - Imported by: 254 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×79
           - `conversations` ×26
           - `ui` ×25
           - `primitives` ×21
@@ -65407,8 +65509,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from: `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
     - **`relative-time`** — Formats a Date as a human-readable relative string (just now, Nm ago, Nh ago, Nd ago — or the short now / Nm / Nh / Nd), and a running duration as a clock (m:ss). Exposes formatRelativeTime(), <RelativeTime date={…} />, formatElapsed(), useNow() and <ElapsedTime since={…} />.
       - Cross-plugin:
-        - Imported by: 84 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
-          - `apps` ×30
+        - Imported by: 85 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
+          - `apps` ×31
           - `debug` ×15
           - `conversations` ×11
           - `tasks` ×6
@@ -67955,10 +68057,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 105 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+    - Imported by: 106 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
       - `reports` ×35
       - `debug` ×25
-      - `apps` ×7
+      - `apps` ×8
       - `conversations` ×7
       - `infra` ×7
       - `database` ×5
@@ -68229,10 +68331,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Machine:
         - Uses: `infra/endpoints.implementMachine`
       - Cross-plugin:
-        - Imported by: 41 plugins — full list in [`plugins/reports/plugins/engine/REFERENCE.md`](../plugins/reports/plugins/engine/REFERENCE.md)
+        - Imported by: 42 plugins — full list in [`plugins/reports/plugins/engine/REFERENCE.md`](../plugins/reports/plugins/engine/REFERENCE.md)
           - `debug` ×16
+          - `apps` ×5
           - `conversations` ×5
-          - `apps` ×4
           - `infra` ×4
           - `database` ×3
           - `reports` ×3
@@ -69771,8 +69873,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`health-report`** — Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.
       - Web:
         - Slots: `HealthReport.Row`
-        - Slot contributors: 22 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
-          - `HealthReport.Row` ×22
+        - Slot contributors: 23 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+          - `HealthReport.Row` ×23
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
         - Uses: 38 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
@@ -69828,9 +69930,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-semibold`
-        - Imported by: 23 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Imported by: 24 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `infra` ×6
-          - `apps` ×4
+          - `apps` ×5
           - `database` ×2
           - `debug` ×2
           - `auth/permissions-health`
@@ -75106,8 +75208,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 639 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×168
+        - Imported by: 640 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×169
           - `conversations` ×124
           - `primitives` ×60
           - `page` ×51
@@ -76603,8 +76705,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 374 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×80
+            - Tokens used by: 375 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×81
               - `primitives` ×75
               - `conversations` ×50
               - `ui` ×30

@@ -1,0 +1,184 @@
+
+@@box-os now
+1796744067
+
+@@box-os os-release
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.4 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+
+@@box-os kernel
+6.8.0-136-generic
+
+@@box-os booted
+1785509436
+
+@@box-os reboot
+1786172001 1795675641
+
+@@box-os reboot-pkgs
+linux-image-6.8.0-137-generic
+linux-base
+linux-image-6.8.0-138-generic
+linux-base
+linux-image-6.8.0-139-generic
+linux-base
+libc6
+linux-image-6.8.0-142-generic
+linux-base
+linux-image-6.8.0-146-generic
+linux-base
+linux-image-6.8.0-147-generic
+linux-base
+libc6
+linux-image-6.8.0-149-generic
+linux-base
+linux-image-6.8.0-151-generic
+linux-base
+
+@@box-os distro-info
+version,codename,series,created,release,eol,eol-server,eol-esm,eol-legacy
+4.10,Warty Warthog,warty,2004-03-05,2004-10-20,2006-04-30
+5.04,Hoary Hedgehog,hoary,2004-10-20,2005-04-08,2006-10-31
+5.10,Breezy Badger,breezy,2005-04-08,2005-10-12,2007-04-13
+6.06 LTS,Dapper Drake,dapper,2005-10-12,2006-06-01,2009-07-14,2011-06-01
+6.10,Edgy Eft,edgy,2006-06-01,2006-10-26,2008-04-25
+7.04,Feisty Fawn,feisty,2006-10-26,2007-04-19,2008-10-19
+7.10,Gutsy Gibbon,gutsy,2007-04-19,2007-10-18,2009-04-18
+8.04 LTS,Hardy Heron,hardy,2007-10-18,2008-04-24,2011-05-12,2013-05-09
+8.10,Intrepid Ibex,intrepid,2008-04-24,2008-10-30,2010-04-30
+9.04,Jaunty Jackalope,jaunty,2008-10-30,2009-04-23,2010-10-23
+9.10,Karmic Koala,karmic,2009-04-23,2009-10-29,2011-04-30
+10.04 LTS,Lucid Lynx,lucid,2009-10-29,2010-04-29,2013-05-09,2015-04-30
+10.10,Maverick Meerkat,maverick,2010-04-29,2010-10-10,2012-04-10
+11.04,Natty Narwhal,natty,2010-10-10,2011-04-28,2012-10-28
+11.10,Oneiric Ocelot,oneiric,2011-04-28,2011-10-13,2013-05-09
+12.04 LTS,Precise Pangolin,precise,2011-10-13,2012-04-26,2017-04-28,2017-04-28,2019-04-26
+12.10,Quantal Quetzal,quantal,2012-04-26,2012-10-18,2014-05-16
+13.04,Raring Ringtail,raring,2012-10-18,2013-04-25,2014-01-27
+13.10,Saucy Salamander,saucy,2013-04-25,2013-10-17,2014-07-17
+14.04 LTS,Trusty Tahr,trusty,2013-10-17,2014-04-17,2019-04-25,2019-04-25,2024-04-25,2029-04-26
+14.10,Utopic Unicorn,utopic,2014-04-17,2014-10-23,2015-07-23
+15.04,Vivid Vervet,vivid,2014-10-23,2015-04-23,2016-02-04
+15.10,Wily Werewolf,wily,2015-04-23,2015-10-22,2016-07-28
+16.04 LTS,Xenial Xerus,xenial,2015-10-22,2016-04-21,2021-04-30,2021-04-30,2026-04-23,2031-04-30
+16.10,Yakkety Yak,yakkety,2016-04-21,2016-10-13,2017-07-20
+17.04,Zesty Zapus,zesty,2016-10-13,2017-04-13,2018-01-13
+17.10,Artful Aardvark,artful,2017-04-13,2017-10-19,2018-07-19
+18.04 LTS,Bionic Beaver,bionic,2017-10-19,2018-04-26,2023-05-31,2023-05-31,2028-04-26,2033-04-28
+18.10,Cosmic Cuttlefish,cosmic,2018-04-26,2018-10-18,2019-07-18
+19.04,Disco Dingo,disco,2018-10-18,2019-04-18,2020-01-23
+19.10,Eoan Ermine,eoan,2019-04-18,2019-10-17,2020-07-17
+20.04 LTS,Focal Fossa,focal,2019-10-17,2020-04-23,2025-05-29,2025-05-29,2030-04-23,2035-04-26
+20.10,Groovy Gorilla,groovy,2020-04-23,2020-10-22,2021-07-22
+21.04,Hirsute Hippo,hirsute,2020-10-22,2021-04-22,2022-01-20
+21.10,Impish Indri,impish,2021-04-22,2021-10-14,2022-07-14
+22.04 LTS,Jammy Jellyfish,jammy,2021-10-14,2022-04-21,2027-06-01,2027-06-01,2032-04-21,2037-04-30
+22.10,Kinetic Kudu,kinetic,2022-04-21,2022-10-20,2023-07-20
+23.04,Lunar Lobster,lunar,2022-10-20,2023-04-20,2024-01-25
+23.10,Mantic Minotaur,mantic,2023-04-20,2023-10-12,2024-07-11
+24.04 LTS,Noble Numbat,noble,2023-10-12,2024-04-25,2029-05-31,2029-05-31,2034-04-25,2039-04-28
+24.10,Oracular Oriole,oracular,2024-04-25,2024-10-10,2025-07-10
+25.04,Plucky Puffin,plucky,2024-10-10,2025-04-17,2026-01-15
+25.10,Questing Quokka,questing,2025-04-17,2025-10-09,2026-07-09
+26.04 LTS,Resolute Raccoon,resolute,2025-10-09,2026-04-23,2031-05-29,2031-05-29,2036-04-23,2041-04-30
+26.10,Stonking Stingray,stonking,2026-04-24,2026-10-15,2027-07-15
+27.04,Tenacious T-Rex,tenacious,2026-10-16,2027-04-22,2028-01-20
+
+@@box-os lists-updated
+1796719004
+
+@@box-os upgradable
+Listing...
+apparmor/noble-updates 4.0.1really4.0.1-0ubuntu0.24.04.9 amd64 [upgradable from: 4.0.1really4.0.1-0ubuntu0.24.04.6]
+apport-core-dump-handler/noble-updates 2.28.3-0ubuntu0.1 all [upgradable from: 2.28.1-0ubuntu3.8]
+apport/noble-updates 2.28.3-0ubuntu0.1 all [upgradable from: 2.28.1-0ubuntu3.8]
+base-files/noble-updates 13ubuntu10.5 amd64 [upgradable from: 13ubuntu10.4]
+byobu/noble-updates 6.11-0ubuntu1.1 all [upgradable from: 6.11-0ubuntu1]
+caddy/any-version 2.11.9 amd64 [upgradable from: 2.11.4]
+cloud-init/noble-updates 26.2-0ubuntu1~24.04.2 all [upgradable from: 25.3-0ubuntu1~24.04.1]
+console-setup-linux/noble-updates 1.226ubuntu1.1 all [upgradable from: 1.226ubuntu1]
+console-setup/noble-updates 1.226ubuntu1.1 all [upgradable from: 1.226ubuntu1]
+distro-info/noble-updates 1.7ubuntu0.1 amd64 [upgradable from: 1.7build1]
+dmidecode/noble-updates 3.5-3ubuntu0.2 amd64 [upgradable from: 3.5-3ubuntu0.1]
+gir1.2-glib-2.0/noble-updates 2.80.0-6ubuntu3.10 amd64 [upgradable from: 2.80.0-6ubuntu3.9]
+iproute2/noble-updates 6.1.0-1ubuntu6.4 amd64 [upgradable from: 6.1.0-1ubuntu6.2]
+keyboard-configuration/noble-updates 1.226ubuntu1.1 all [upgradable from: 1.226ubuntu1]
+kpartx/noble-updates 0.9.4-5ubuntu8.2 amd64 [upgradable from: 0.9.4-5ubuntu8.1]
+libapparmor1/noble-updates 4.0.1really4.0.1-0ubuntu0.24.04.9 amd64 [upgradable from: 4.0.1really4.0.1-0ubuntu0.24.04.6]
+libaudit-common/noble-updates 1:3.1.2-2.1ubuntu0.1 all [upgradable from: 1:3.1.2-2.1build1.1]
+libaudit1/noble-updates 1:3.1.2-2.1ubuntu0.1 amd64 [upgradable from: 1:3.1.2-2.1build1.1]
+libgbm1/noble-updates 25.2.8-0ubuntu0.24.04.5 amd64 [upgradable from: 25.2.8-0ubuntu0.24.04.4]
+libgl1-mesa-dri/noble-updates 25.2.8-0ubuntu0.24.04.5 amd64 [upgradable from: 25.2.8-0ubuntu0.24.04.4]
+libglib2.0-0t64/noble-updates 2.80.0-6ubuntu3.10 amd64 [upgradable from: 2.80.0-6ubuntu3.9]
+libglib2.0-bin/noble-updates 2.80.0-6ubuntu3.10 amd64 [upgradable from: 2.80.0-6ubuntu3.9]
+libglib2.0-data/noble-updates 2.80.0-6ubuntu3.10 all [upgradable from: 2.80.0-6ubuntu3.9]
+libglx-mesa0/noble-updates 25.2.8-0ubuntu0.24.04.5 amd64 [upgradable from: 25.2.8-0ubuntu0.24.04.4]
+libicu74/noble-security 74.2-1ubuntu3.3 amd64 [upgradable from: 74.2-1ubuntu3.2]
+libnetplan1/noble-updates 1.1.2-8ubuntu1~24.04.3 amd64 [upgradable from: 1.1.2-8ubuntu1~24.04.2]
+libnftables1/noble-updates 1.0.9-1ubuntu0.2 amd64 [upgradable from: 1.0.9-1ubuntu0.1]
+libnss-systemd/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+libopeniscsiusr/noble-security 2.1.9-3ubuntu5.6 amd64 [upgradable from: 2.1.9-3ubuntu5.4]
+libpam-systemd/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+libparted2t64/noble-security 3.6-4ubuntu0.1 amd64 [upgradable from: 3.6-4build1]
+libplymouth5/noble-updates 24.004.60-1ubuntu7.2 amd64 [upgradable from: 24.004.60-1ubuntu7.1]
+libproc2-0/noble-updates 2:4.0.4-4ubuntu3.3 amd64 [upgradable from: 2:4.0.4-4ubuntu3.2]
+libsystemd-shared/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+libsystemd0/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+libudev1/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+libxmlb2/noble-updates 0.3.24-1~ubuntu0.24.04.1 amd64 [upgradable from: 0.3.18-1]
+libzstd1/noble-security 1.5.5+dfsg2-2ubuntu0.1 amd64 [upgradable from: 1.5.5+dfsg2-2build1.1]
+linux-image-virtual/noble-updates 6.8.0-155.155 amd64 [upgradable from: 6.8.0-151.151]
+linux-libc-dev/noble-updates 6.8.0-155.155 amd64 [upgradable from: 6.8.0-151.151]
+mesa-libgallium/noble-updates 25.2.8-0ubuntu0.24.04.5 amd64 [upgradable from: 25.2.8-0ubuntu0.24.04.4]
+motd-news-config/noble-updates 13ubuntu10.5 all [upgradable from: 13ubuntu10.4]
+multipath-tools/noble-updates 0.9.4-5ubuntu8.2 amd64 [upgradable from: 0.9.4-5ubuntu8.1]
+netplan-generator/noble-updates 1.1.2-8ubuntu1~24.04.3 amd64 [upgradable from: 1.1.2-8ubuntu1~24.04.2]
+netplan.io/noble-updates 1.1.2-8ubuntu1~24.04.3 amd64 [upgradable from: 1.1.2-8ubuntu1~24.04.2]
+nftables/noble-updates 1.0.9-1ubuntu0.2 amd64 [upgradable from: 1.0.9-1ubuntu0.1]
+open-iscsi/noble-security 2.1.9-3ubuntu5.6 amd64 [upgradable from: 2.1.9-3ubuntu5.4]
+open-vm-tools/noble-updates 2:13.0.10-0ubuntu0.24.04.2 amd64 [upgradable from: 2:12.5.0-1~ubuntu0.24.04.2]
+parted/noble-security 3.6-4ubuntu0.1 amd64 [upgradable from: 3.6-4build1]
+plymouth-theme-ubuntu-text/noble-updates 24.004.60-1ubuntu7.2 amd64 [upgradable from: 24.004.60-1ubuntu7.1]
+plymouth/noble-updates 24.004.60-1ubuntu7.2 amd64 [upgradable from: 24.004.60-1ubuntu7.1]
+procps/noble-updates 2:4.0.4-4ubuntu3.3 amd64 [upgradable from: 2:4.0.4-4ubuntu3.2]
+python-apt-common/noble-updates 2.7.7ubuntu5.3 all [upgradable from: 2.7.7ubuntu5.2]
+python3-apport/noble-updates 2.28.3-0ubuntu0.1 all [upgradable from: 2.28.1-0ubuntu3.8]
+python3-apt/noble-updates 2.7.7ubuntu5.3 amd64 [upgradable from: 2.7.7ubuntu5.2]
+python3-distro-info/noble-updates 1.7ubuntu0.1 all [upgradable from: 1.7build1]
+python3-distupgrade/noble-updates 1:24.04.29 all [upgradable from: 1:24.04.28]
+python3-netplan/noble-updates 1.1.2-8ubuntu1~24.04.3 amd64 [upgradable from: 1.1.2-8ubuntu1~24.04.2]
+python3-problem-report/noble-updates 2.28.3-0ubuntu0.1 all [upgradable from: 2.28.1-0ubuntu3.8]
+qemu-guest-agent/noble-updates 1:8.2.2+ds-0ubuntu1.20 amd64 [upgradable from: 1:8.2.2+ds-0ubuntu1.16]
+snapd/noble-updates 2.78+ubuntu24.04 amd64 [upgradable from: 2.76+ubuntu24.04.1]
+systemd-dev/noble-updates 255.4-1ubuntu8.19 all [upgradable from: 255.4-1ubuntu8.18]
+systemd-resolved/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+systemd-sysv/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+systemd-timesyncd/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+systemd/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+tmux/noble-updates 3.4-1ubuntu0.2 amd64 [upgradable from: 3.4-1ubuntu0.1]
+ubuntu-pro-client-l10n/noble-updates 38ubuntu0~24.04 amd64 [upgradable from: 37.2ubuntu~24.04.1]
+ubuntu-pro-client/noble-updates 38ubuntu0~24.04 amd64 [upgradable from: 37.2ubuntu~24.04.1]
+ubuntu-release-upgrader-core/noble-updates 1:24.04.29 all [upgradable from: 1:24.04.28]
+udev/noble-updates 255.4-1ubuntu8.19 amd64 [upgradable from: 255.4-1ubuntu8.18]
+xserver-common/noble-updates 2:21.1.12-1ubuntu1.9 all [upgradable from: 2:21.1.12-1ubuntu1.8]
+xvfb/noble-updates 2:21.1.12-1ubuntu1.9 amd64 [upgradable from: 2:21.1.12-1ubuntu1.8]
+zstd/noble-security 1.5.5+dfsg2-2ubuntu0.1 amd64 [upgradable from: 1.5.5+dfsg2-2build1.1]
+@@rc 0
+
+@@box-os caddy
+caddy:
+  Installed: 2.11.4
+  Candidate: 2.11.9
+
+@@box-os end

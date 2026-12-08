@@ -1,6 +1,6 @@
 {
-  "id": "79c06b68-6ffa-4c06-a11b-d69618519b0b",
-  "prevId": "0abf2298-ec0b-41e9-87c7-9655686146cc",
+  "id": "4b9868c5-5503-48c0-997d-25c09642ba0d",
+  "prevId": "79c06b68-6ffa-4c06-a11b-d69618519b0b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2113,6 +2113,77 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.deploy_servers_ext_os": {
+      "name": "deploy_servers_ext_os",
+      "schema": "",
+      "columns": {
+        "parent_id": {
+          "name": "parent_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read": {
+          "name": "read",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "security_seen": {
+          "name": "security_seen",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "caddy_since": {
+          "name": "caddy_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "deploy_servers_ext_os_parent_id_deploy_servers_id_fk": {
+          "name": "deploy_servers_ext_os_parent_id_deploy_servers_id_fk",
+          "tableFrom": "deploy_servers_ext_os",
+          "tableTo": "deploy_servers",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
         }
       },
       "compositePrimaryKeys": {},

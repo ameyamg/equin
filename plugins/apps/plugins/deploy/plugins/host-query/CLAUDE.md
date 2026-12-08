@@ -178,6 +178,7 @@ Run the tests with `./equin test plugins/apps/plugins/deploy/plugins/host-query`
     - `apps/deploy/analytics/sessions`
     - `apps/deploy/box-access/audit`
     - `apps/deploy/box-link/link`
+    - `apps/deploy/box-os`
     - `apps/deploy/fixtures`
     - `apps/deploy/site-feeds/editor`
     - `apps/deploy/site-messages/inbox`

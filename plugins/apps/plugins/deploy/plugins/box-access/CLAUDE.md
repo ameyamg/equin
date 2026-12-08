@@ -492,6 +492,7 @@ lines still show the sessions.
   - Uses tokens: `ui/tokens/shadow --shadow`
   - Imported by:
     - `apps/deploy/box-access/audit`
+    - `apps/deploy/box-os`
     - `framework/cli/box`
     - `framework/cli/deploy`
 - Exemptions:
