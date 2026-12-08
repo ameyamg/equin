@@ -82,6 +82,7 @@ export function ColorButton() {
 
   return (
     <InlinePopover
+      layout="flow"
       open={open}
       onOpenChange={(next) => (next ? openPopover() : closePopover())}
       width="sm"

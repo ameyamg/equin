@@ -296,7 +296,8 @@ the rule is counted nowhere: do not use one, declare a local part.
 - **A `fill` card clips** on its rounded corners (`overflow: clip`); any other
   card does not, so a focus ring inside it is never cut.
 - **Wide content in a `Full`** overflows the Full; it does not widen it. A panel
-  body then scrolls sideways; a pane body cuts it (a wide table goes through
+  body then scrolls sideways; a pane body and a popover's body
+  (`skin="popover"`) cut it (a wide table goes through
   `data-table`'s own sideways path).
 
 ## Exhibits

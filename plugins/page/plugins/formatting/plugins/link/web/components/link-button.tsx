@@ -96,6 +96,7 @@ export function LinkButton() {
 
   return (
     <InlinePopover
+      layout="flow"
       resetOnClose
       open={open}
       onOpenChange={(next) => (next ? openPopover() : closePopover())}

@@ -119,6 +119,7 @@ export function SourceShows({
       <Theme name={subThemeScope(frameChipsTheme)} surface="none" as={Line}>
         <ControlSizeProvider size="sm">
           <InlinePopover
+            layout="flow"
             open={open}
             onOpenChange={setOpen}
             side="bottom"

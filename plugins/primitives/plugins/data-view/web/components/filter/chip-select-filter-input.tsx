@@ -111,6 +111,7 @@ export function ChipSelectFilterInput(
 
   return (
     <InlinePopover
+      layout="flow"
       resetOnClose
       open={open}
       onOpenChange={setOpen}

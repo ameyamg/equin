@@ -367,7 +367,11 @@ function FadingBody({
   } = useScrollFade<HTMLElement>();
   return (
     <Scroll
-      axis="both"
+      // Vertical only, as the popup's old body was (`overflow-x-hidden`): a
+      // popover is as wide as its host makes it, and content that leaves its
+      // box for a moment (a card dragged sideways in the task-draft popover)
+      // is clipped, not scrolled after.
+      axis="y"
       fill
       keep={keep}
       ref={measureFade}

@@ -1596,9 +1596,17 @@ Checked by hand against main on the Builds popover (`fill`) and Prototypes' vers
 
 Finish the twelve `InlinePopover` sites that fit: cheap, no move expected, and the Builds popover shows what it protects (content flush on a popover edge, which the old `padding="none"` allowed). Do not start the rows and odd-step sites before the user decides between the moves and a rows answer. Do not move menus, dialogs or the control panel: the part would have to be split out from under Card first, for no visible gain.
 
+### Follow-up batch (2026-12-08): the sites that fit
+
+Decision D20 = A landed the pilot as is (08ca0c3b98). Eleven more `InlinePopover` sites are on the part, one prop line each: eight default-padded ones on `flow` (the Wish / task-draft popover, the launch popover, Prototypes' frame source picker, Pages' text colour and link, the enum inline editor, the DataView filter's value picker, the Claude sign-in fix) and three `padding="none"` ones on `fill` (the reorder editor's Add, the folder picker twice), which drops their three `rail/no-unowned-overlay` disables. All eleven were opened on main and on the build: identical element by element, and the same to an independent agent by eye. The three `fill` hosts keep the strips their content writes itself (the folder picker's path bar and footer, the reorder editor's bands); moving those onto the panel's `header` / `footer` is the 4px change noted above and was not done.
+
+**A click-focusable body can change a host's behaviour.** The twelfth site, the UI-context chip, has the same pixels on the part but stays on its old body: inside a task description, a click on the popover's body closed it. Cause: the description editor (`tasks/task-description`, `description-view.tsx`) leaves edit mode when focus leaves its DOM, unless focus comes back into its React tree before a microtask runs. That holds when a popup takes focus from script (on open) and not when a mouse click moves focus between two elements of a portaled popup: the microtask runs between the blur and the focus, the editor unmounts, the chip and its popover go with it. On the old body a click focused nothing new. The real fix is the editor's rule (decide after the focus event, or ask whether the new target is in its React tree), not the part's: any popup with a focusable element opened from that editor has the same bug today. Checked for it everywhere else: on the eleven sites and the pilot's six openable ones, a click on plain content leaves the popover open and its host's state intact (draft text, selection toolbar, inline editor, filter rule), as on main; the only difference is that focus lands on the body's scroller instead of the popup.
+
+`InlinePopover` now has 18 sites on `layout` and 20 on the old arm: the UI-context chip, the 7 rows popovers, the 11 odd-step ones and the date-picker wrapper, which forwards its caller's `padding`.
+
 ### Not done
 
-`InlinePopover`'s old arm stays (31 sites), so `rail/no-unowned-overlay` stays. A part popover's body scrolls sideways where the old popup clipped (the part's body scrolls on both axes); no migrated site has content wider than its popover.
+`InlinePopover`'s old arm stays (20 sites after the follow-up batch), so `rail/no-unowned-overlay` stays. A part popover's body scrolled sideways where the old popup clipped; the follow-up batch made it vertical only, as the old body was. (A card dragged sideways in the Wish popover makes the body scroll after it mid-drag and snap back on drop; that is the drag's auto-scroll and happens on the old body too, measured on main.)
 
 ## Note 2026-12-07: the old pane bodies are gone (task-1796601547-5yoojc)
 

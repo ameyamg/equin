@@ -27,6 +27,7 @@ export function EnumEditor(props: CellEditorProps): ReactNode {
 
   return (
     <InlinePopover
+      layout="flow"
       open={open}
       onOpenChange={(next) => {
         setOpen(next);

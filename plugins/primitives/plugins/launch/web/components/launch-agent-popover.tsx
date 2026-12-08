@@ -387,6 +387,7 @@ export function LaunchAgentPopover({
 
   return (
     <InlinePopover
+      layout="flow"
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}

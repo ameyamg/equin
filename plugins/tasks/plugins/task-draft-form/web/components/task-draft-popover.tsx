@@ -601,6 +601,7 @@ export function TaskDraftPopover({
 
   return (
     <InlinePopover
+      layout="flow"
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}

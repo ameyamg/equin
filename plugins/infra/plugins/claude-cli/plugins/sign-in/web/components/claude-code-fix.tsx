@@ -115,6 +115,7 @@ export function ClaudeCodeFixButton({
 }) {
   return (
     <InlinePopover
+      layout="flow"
       align="end"
       width="settings"
       tooltip={claudeCodeProblem(block)}
