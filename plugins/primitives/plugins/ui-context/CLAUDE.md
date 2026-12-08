@@ -295,6 +295,7 @@ marker is *additive* alongside it; nothing here reads or writes it.
     - `formatOutline`
     - `isBoxlessMarker`
     - `LINEAGE_ATTR`
+    - `lineageOrigin`
     - `nearestOwner`
     - `nearestSource`
     - `NODE_ATTR`
@@ -313,6 +314,7 @@ marker is *additive* alongside it; nothing here reads or writes it.
     - `primitives/adaptive-bar`
     - `primitives/error-boundary`
     - `primitives/ui-context/element-picker`
+    - `primitives/virtual-rows`
     - `reports/crash`
     - `reports/launch-fix`
     - `reports/main-thread-stall`

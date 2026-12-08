@@ -60,6 +60,7 @@ export const SKEW_PROOF: Record<
   "client-adaptive-bar": "none",
   "client-viewport-escape": "none",
   "client-panel-overflow": "none",
+  "client-unbounded-window": "none",
   "client-popover-anchor-lost": "none",
   "client-rail-cell-fault": "none",
   "client-scoped-out-dispatch": "none",

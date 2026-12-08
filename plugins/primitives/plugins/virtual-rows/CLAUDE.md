@@ -74,6 +74,22 @@
   indexes stay at the region's edge while it is away). Measured on the
   Sonata library (four gallery sections, 65 cards): 65 cards mounted → ~29.
 
+- **A window needs a scroller that bounds it, and reports one that does
+  not.** The viewport is the scroller's client box (`findScrollParent`). A
+  scroller that grows with its content (a fill chain broken by a block box,
+  or an `overflow-x-auto` wrapper, which computes `overflow-y: auto` too)
+  makes the viewport the whole region: every row is drawn. `unboundedOverdraw`
+  checks each commit from the virtualizer's numbers and `screen.height` (no
+  layout read; blind to pinch-zoom and the keyboard) — scroller taller than
+  the screen AND drawn rows spanning more than two screens plus overscan — and
+  emits once per window into `unboundedWindowReportSink`
+  (`reports/unbounded-window` files it, keyed by the list's pane and UI-context
+  origin; the list keeps working). Never `reportError`: an error event in
+  a click's dispatch toasts the user, and every window would share one crash
+  fingerprint. A guard; the redesign (window by the visible part of the
+  region) is task-1796748612-onii6d. jsdom's `screen.height` is 0: the check
+  is off in tests unless stubbed.
+
 - **`offscreenSkipClass` — the browser's windowing for what stays
   mounted.** `content-visibility: auto` (+ a 0.5rem `overflow-clip-margin`):
   off screen, the box's content is not styled, laid out or painted, but stays
@@ -88,24 +104,28 @@
 
 ## Plugin reference
 
-- Description: Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
+- Description: Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. A window whose scroller grows with its content (so it draws every row) is reported through unboundedWindowReportSink. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
 - Web:
   - Uses:
     - `primitives/css/coords.Placed`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.railSpaceProps`
+    - `primitives/css/viewport-overlay.describeElement`
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/box-presence.generatesBox`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/page-styles.usePageStylesApplied`
     - `primitives/latest-ref.useLatestRef`
+    - `primitives/ui-context.lineageOrigin`
     - `primitives/virtual-rows/row-fold.useRowFold`
   - Exports (types):
+    - `UnboundedWindowFault`
     - `UseVirtualRowsOptions`
     - `UseVirtualRowsResult`
     - `VirtualRowsProps`
   - Exports (values):
     - `offscreenSkipClass`
+    - `unboundedWindowReportSink`
     - `useVirtualRows`
     - `virtualKeyProps`
     - `VirtualRows`
@@ -118,6 +138,7 @@
     - `primitives/data-view/icons`
     - `primitives/data-view/list`
     - `primitives/icon-picker`
+    - `reports/unbounded-window`
 - Exemptions:
   - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/virtual-rows.tsx` (sanctioned)
 - Sub-plugins:

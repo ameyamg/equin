@@ -44,11 +44,7 @@ import {
   type Span,
   type WidthCache,
 } from "@plugins/primitives/plugins/adaptive-bar/core";
-import {
-  formatLineageNode,
-  formatLineagePath,
-} from "@plugins/primitives/plugins/ui-context/core";
-import { collectLineage } from "@plugins/primitives/plugins/ui-context/web";
+import { lineageOrigin } from "@plugins/primitives/plugins/ui-context/web";
 import type {
   ActionForm,
   ShrinkLadder,
@@ -1170,7 +1166,7 @@ function AdaptiveBarShell({
             kind: "no-slack",
             label,
             overflow,
-            ...originOf(root),
+            ...lineageOrigin(root),
             message: `the row measured 0px wide while occupants were relocated out of it, and it does generate a box — so this is a width its host really gave it. Re-admitting every occupant ${String(MAX_ZERO_RECOVERIES)} times never produced a width the slack probe could judge, so the bar has stopped deciding: everything back in the row, CSS clips. Two hosts reach this. One shrink-wraps to the bar, so every eviction shrinks the width that decides the next one — put the bar where there is room to give: as the growing cell of a single-line row, with no Fill or other flex-1 sibling competing for the same slack, and never inside a shrink-to-content parent (inline-flex, w-fit, Cluster). The other is a row so over-full that the bar's flex-1 cell (base size 0) has nothing left to resolve to — there the fix is the bar's SIBLINGS, which are taking more than the row has. ${relayNote(grow.relays)}`,
           });
         }
@@ -1203,7 +1199,7 @@ function AdaptiveBarShell({
           kind: "no-slack",
           label,
           overflow,
-          ...originOf(root),
+          ...lineageOrigin(root),
           message:
             "the bar's own cell resolved to 0px while it was fully rendered and holding every occupant it has — so the row it sits in is over-full: its other cells' content leaves negative free space, and flex: 1 1 0% resolves this cell to nothing. Everything the bar holds, the ⋯ trigger included, is clipped to invisibility at that width. Nothing was evicted and nothing has been latched: the bar decides again as soon as the row has room. The fix is on the SIBLING cells — make one of them shrinkable (min-w-0, or a truncating leaf) so the row stops over-filling.",
         });
@@ -1303,7 +1299,7 @@ function AdaptiveBarShell({
             kind: "no-slack",
             label,
             overflow,
-            ...originOf(root),
+            ...lineageOrigin(root),
             message: `the bar's own width moves with its own content, so every eviction shrinks the width that decides the next one — a one-way ratchet with an empty row at the end of it. Put it where there is room to give: as the growing cell of a single-line row, with no Fill or other flex-1 sibling competing for the same slack, and never inside a shrink-to-content parent (inline-flex, w-fit, Cluster, or a wrapper that relays shrink but not grow). One adaptive bar per row. ${relayNote(grow.relays)}`,
           });
           return;
@@ -1407,7 +1403,7 @@ function AdaptiveBarShell({
               kind: "empty-rung",
               label,
               overflow,
-              ...originOf(root),
+              ...lineageOrigin(root),
               item: { id, rung, form },
               message: `bar item "${id}" declared a "${form}" form and then rendered nothing as one. That form is not offered to it again: the widget stays at its widest form and leaves the row when the row runs out of room. Render something as "${form}", or stop declaring it — a widget that cannot render a form right now should not be offering it.`,
             });
@@ -1720,7 +1716,7 @@ function AdaptiveBarShell({
             kind: "row-overflow",
             label,
             overflow,
-            ...originOf(root),
+            ...lineageOrigin(root),
             message: `overflows by ${String(Math.round(seen.by * 10) / 10)}px though the fit said it fits — ${evidence}. The widths the fit decided from are not the widths the row actually has.`,
           });
           // Not a settled answer: it floored and surrendered. Falling through
@@ -1777,7 +1773,7 @@ function AdaptiveBarShell({
       failLoudly({
         kind: "no-convergence",
         label,
-        ...originOf(root),
+        ...lineageOrigin(root),
         overflow,
         message: `${stopped}. ${describeEvidence(evidence)} ${remedy} The bar has stopped deciding until the row is genuinely resized.`,
         evidence,
@@ -1902,7 +1898,7 @@ function AdaptiveBarShell({
       kind: "nested-bar",
       label,
       overflow,
-      ...originOf(root),
+      ...lineageOrigin(root),
       message:
         "this bar is rendered INSIDE another adaptive bar's occupant, and one adaptive bar per row is the primitive's contract. Both bars declare themselves min-w-0 flex-1 and ask the row above for its slack, so the inner one takes all of it and the outer one is left measuring its own content — which the outer bar then reports as no-slack, blaming a host that is fine. The inner bar has stopped deciding: every occupant back in the row, CSS clips. Delete it and render its occupants as ordinary children of the widget, so the OUTER bar's ⋯ collapses them; a bar per row is what makes either bar's width mean anything. (An AdaptiveBar.Collapsed nested in a bar is legitimate and never reaches this: it is one shrink-0 ⋯ that measures nothing.)",
     });
@@ -1919,7 +1915,7 @@ function AdaptiveBarShell({
         kind: "iframe-relocation",
         label,
         overflow,
-        ...(root === null ? {} : originOf(root)),
+        ...(root === null ? {} : lineageOrigin(root)),
         message: `bar item "${entry.id}" contains an <iframe> and this browser has no moveBefore(), so relocating it would reload the frame. It is pinned in the row instead.`,
       });
       bump();
@@ -2244,48 +2240,6 @@ function placementKey(placement: ReadonlyMap<string, number | null>): string {
     .map(([id, rung]) => `${id}:${rung === null ? "-" : String(rung)}`)
     .sort()
     .join(",");
-}
-
-/**
- * Where this bar is written.
- *
- * A generic primitive has no name of its own, and the one its consumer gave it
- * (`label`) is not an identity: it defaults to `"More"`, and two unrelated bars
- * on one route take that default today. The DOM already holds the answer — the
- * innermost UI-context node above the bar's root, which resolves to
- * `apps-core.tab-bar@apps.tab-bar` for the app tab strip and
- * `conversations.conversation-view.prompt-templates@prompt-editor.floating-action`
- * for the pinned prompt-template chips. Measured on the live app, not assumed.
- *
- * Deliberately NOT `nearestSource` (the build-stamped `<file>:<line>` the
- * element picker uses), even though it reads like the better name: the nearest
- * stamped element above a bar root is the picker's own marker span, or a
- * primitive the consumer composed — never the consumer. It would have been the
- * same constant for every bar in the app.
- *
- * The full lineage path is carried separately and never fingerprinted: it embeds
- * per-instance region ids, so two conversation panes would split one finding in
- * two — the mirror of the collision this exists to fix.
- *
- * On the fault path only. The walk climbs ancestors and portal chains, which is
- * far too much to pay per pass and exactly nothing to pay per fault.
- */
-function originOf(root: HTMLElement): { origin?: string; originPath?: string } {
-  const nodes = collectLineage(root);
-  const innermost = nodes[nodes.length - 1];
-  const path = formatLineagePath(nodes);
-  // A contribution node is already an id-free name (`plugin@slot`), and
-  // `formatLineageNode` is where that spelling lives — re-spelling it here is
-  // how two consumers of one grammar drift. A region node is NOT usable as it
-  // stands: its spelling carries the per-instance pane/tab id, so it is reduced
-  // to the parts that are the same on every mount.
-  const origin =
-    innermost === undefined
-      ? undefined
-      : innermost.kind === "contribution"
-        ? formatLineageNode(innermost)
-        : `${innermost.pluginId ?? ""}#${innermost.regionKind}`;
-  return { origin, originPath: path === "" ? undefined : path };
 }
 
 function samePlacement(a: Placement, b: Placement): boolean {

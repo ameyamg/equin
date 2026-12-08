@@ -57144,7 +57144,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/latest-ref.useLatestRef`
           - `primitives/overlay/popup-open.PopupOpenScope`
           - `primitives/slot-render.SlotItemLayout`
-          - `primitives/ui-context.collectLineage`
+          - `primitives/ui-context.lineageOrigin`
         - Exports (types):
           - `AdaptiveBarAlign`
           - `AdaptiveBarCollapsedProps`
@@ -57781,11 +57781,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 209 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 210 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×43
               - `debug` ×43
               - `conversations` ×31
-              - `reports` ×21
+              - `reports` ×22
               - `tasks` ×14
               - `primitives` ×11
               - `plugin-meta` ×8
@@ -58271,10 +58271,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlineProps`
             - Exports (values): `Inline`
           - Cross-plugin:
-            - Imported by: 126 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
+            - Imported by: 127 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
               - `apps` ×23
               - `debug` ×23
-              - `reports` ×22
+              - `reports` ×23
               - `primitives` ×14
               - `conversations` ×9
               - `page` ×6
@@ -59826,23 +59826,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `viewportEscapeReportSink`
               - `ViewportOverlay`
           - Cross-plugin:
-            - Imported by:
-              - `apps-core/phone-actions`
-              - `apps-core/surface`
-              - `apps/prototypes/present`
-              - `apps/sonata/audio/metronome`
+            - Imported by: 21 plugins — full list in [`plugins/primitives/plugins/css/plugins/viewport-overlay/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/viewport-overlay/REFERENCE.md)
+              - `primitives` ×7
+              - `apps-core` ×2
+              - `apps` ×2
+              - `hints` ×2
               - `auth/privileged-access`
               - `conversations/before-after`
-              - `hints`
-              - `hints/ask`
               - `infra/health/backend-held`
               - `page/editor`
-              - `primitives/adaptive-bar`
-              - `primitives/data-view`
-              - `primitives/dom/overscroll-hint`
-              - `primitives/overlay/floating-surface`
-              - `primitives/overlay/image-viewer`
-              - `primitives/ui-context/element-picker`
               - `reports/viewport-escape`
               - `screenshot/draw-on-app`
               - `shell/toast`
@@ -65691,9 +65683,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useNow`
     - **`report-sink`** — Web presence for the report-sink primitive; the runtime-agnostic factories live in ./core so both web and server can import them. defineReportSink() is fire-and-forget and holds reports emitted before a handler registers (bounded), replaying them on register; defineRequestSink() returns the handler's answer and never holds. emit() never throws — it is called on error paths. drain(sink, handler) is how a browser collector of another plugin's sink is spelled (a reports.collectors Collector contribution), attached ref-counted per sink.
       - Cross-plugin:
-        - Imported by: 50 plugins — full list in [`plugins/primitives/plugins/report-sink/REFERENCE.md`](../plugins/primitives/plugins/report-sink/REFERENCE.md)
-          - `reports` ×23
-          - `primitives` ×10
+        - Imported by: 52 plugins — full list in [`plugins/primitives/plugins/report-sink/REFERENCE.md`](../plugins/primitives/plugins/report-sink/REFERENCE.md)
+          - `reports` ×24
+          - `primitives` ×11
           - `infra` ×4
           - `network` ×3
           - `debug` ×2
@@ -67247,6 +67239,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `formatOutline`
           - `isBoxlessMarker`
           - `LINEAGE_ATTR`
+          - `lineageOrigin`
           - `nearestOwner`
           - `nearestSource`
           - `NODE_ATTR`
@@ -67265,6 +67258,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/adaptive-bar`
           - `primitives/error-boundary`
           - `primitives/ui-context/element-picker`
+          - `primitives/virtual-rows`
           - `reports/crash`
           - `reports/launch-fix`
           - `reports/main-thread-stall`
@@ -67494,24 +67488,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/data-view/view-core`
           - `primitives/markdown`
           - `primitives/tabbed-view`
-    - **`virtual-rows`** — Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
+    - **`virtual-rows`** — Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. A window whose scroller grows with its content (so it draws every row) is reported through unboundedWindowReportSink. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
       - Web:
         - Uses:
           - `primitives/css/coords.Placed`
           - `primitives/css/ui-kit.cn`
           - `primitives/css/ui-kit.railSpaceProps`
+          - `primitives/css/viewport-overlay.describeElement`
           - `primitives/dom/auto-scroll.findScrollParent`
           - `primitives/dom/box-presence.generatesBox`
           - `primitives/dom/element-size.useResizeObserver`
           - `primitives/dom/page-styles.usePageStylesApplied`
           - `primitives/latest-ref.useLatestRef`
+          - `primitives/ui-context.lineageOrigin`
           - `primitives/virtual-rows/row-fold.useRowFold`
         - Exports (types):
+          - `UnboundedWindowFault`
           - `UseVirtualRowsOptions`
           - `UseVirtualRowsResult`
           - `VirtualRowsProps`
         - Exports (values):
           - `offscreenSkipClass`
+          - `unboundedWindowReportSink`
           - `useVirtualRows`
           - `virtualKeyProps`
           - `VirtualRows`
@@ -67524,6 +67522,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/data-view/icons`
           - `primitives/data-view/list`
           - `primitives/icon-picker`
+          - `reports/unbounded-window`
       - Exemptions:
         - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/virtual-rows.tsx` (sanctioned)
       - Plugins:
@@ -68054,8 +68053,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`reports`** — Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
   - Web:
     - Slots: `Reports.KindView`
-    - Slot contributors: 55 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `Reports.KindView` ×55
+    - Slot contributors: 56 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `Reports.KindView` ×56
     - Contributes:
       - `IdKinds.Kind` "report|crash"
       - `ConfigV2.WebRegister` "reports"
@@ -68214,8 +68213,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 106 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `reports` ×35
+    - Imported by: 107 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `reports` ×36
       - `debug` ×25
       - `apps` ×8
       - `conversations` ×7
@@ -68347,13 +68346,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`collectors`** — The browser's sink collectors, opted into as a set: owns ReportSinks.Collector — a companion keyed by its producer's plugin id (`from`), so a collector ships only where this plugin (named by the reporters pack) AND the producer whose sink it drains both ship — and the host that attaches every collector it sees, at the page root and inside every plugin scope.
       - Web:
         - Slots: `ReportSinks.Collector`
-        - Slot contributors: 21 contributors — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
-          - `ReportSinks.Collector` ×21
+        - Slot contributors: 22 contributors — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
+          - `ReportSinks.Collector` ×22
         - Contributes: `Core.Root` → `SinkCollectors`
         - Exports (values): `ReportSinks`
       - Cross-plugin:
-        - Imported by: 21 plugins — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
-          - `reports` ×21
+        - Imported by: 22 plugins — full list in [`plugins/reports/plugins/collectors/REFERENCE.md`](../plugins/reports/plugins/collectors/REFERENCE.md)
+          - `reports` ×22
     - **`crash`** — Crash report kind: browser crash collector and the Debug → Reports summary view. Crash report kind: validates crash payloads, fingerprints by error + stack, and renders per-crash tasks.
       - Web:
         - Contributes:
@@ -69205,6 +69204,29 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `turnUnconfirmedFingerprint`
           - `TurnUnconfirmedPayloadSchema`
+    - **`unbounded-window`** — Unbounded-window collector: drains virtual-rows' unboundedWindowReportSink into a deduped report whenever a windowed list's scroller grows with its content (so every row is drawn), plus the Debug → Reports summary view. Unbounded-window report kind: validates virtual-rows' fault payloads (a windowed list whose scroller grows with its content, so the window's viewport is the whole list and every row is drawn), fingerprints by the list's pane (innermost UI-context region) + origin (excluding the scroller's description, sizes and counts), and renders a task naming the scroller and how to bound it. Re-arms periodically (6h) since the layout reproduces on every mount.
+      - Web:
+        - Contributes:
+          - `ReportSinks.Collector` "primitives.virtual-rows"
+          - `Reports.KindView` → `UnboundedWindowKindView`
+        - Uses:
+          - `primitives/css/badge.Badge`
+          - `primitives/css/inline.Inline`
+          - `primitives/report-sink.drain`
+          - `primitives/virtual-rows.unboundedWindowReportSink`
+          - `reports.report`
+          - `reports.Reports`
+          - `reports/collectors.ReportSinks`
+      - Server:
+        - Contributes: `report-kind` "unbounded-window"
+        - Uses: `reports.ReportKind`
+      - Cross-plugin:
+        - Uses tokens: `ui/tokens/color-palette --muted-foreground`
+      - Core:
+        - Exports (types): `UnboundedWindowPayload`
+        - Exports (values):
+          - `unboundedWindowFingerprint`
+          - `UnboundedWindowPayloadSchema`
     - **`viewport-escape`** — Viewport-escape collector: drains the viewport-overlay primitive's viewportEscapeReportSink into a deduped report whenever an ancestor stops a viewport-filling box from reaching the viewport (a containing block) or from painting over the chrome beside it (a stacking context), plus the Debug → Reports summary view. Viewport-escape report kind: validates the viewport-overlay auditor's fault payloads (viewport-containing-block = an ancestor's transform/filter/contain made itself the frame of reference, so the box is clipped instead of full-viewport; viewport-stacking-context = an ancestor opened a stacking context, so the box's z-index is compared in the wrong bracket and it stops covering the chrome beside it), fingerprints by fault + subject + blocking element (excluding the message, whose quoted computed value changes every scroll), and renders a per-fault task naming the declaration to remove, scope or make conditional. Re-arms periodically (6h) since the offending declaration reproduces the fault on every activation.
       - Web:
         - Contributes:
@@ -76717,7 +76739,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 586 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 587 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×133
               - `conversations` ×92
               - `primitives` ×88
@@ -76726,7 +76748,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta` ×27
               - `ui` ×27
               - `tasks` ×20
-              - `reports` ×17
+              - `reports` ×18
               - `fields` ×15
               - `active-data` ×7
               - `apps-core` ×7

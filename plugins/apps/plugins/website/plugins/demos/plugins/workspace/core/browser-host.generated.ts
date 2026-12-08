@@ -877,6 +877,7 @@ export const browserHost = {
     "reports.scoped-out-dispatch",
     "reports.theme-resolution",
     "reports.tool-input-drift",
+    "reports.unbounded-window",
     "reports.viewport-escape",
     "reports.web-storage",
     "review",

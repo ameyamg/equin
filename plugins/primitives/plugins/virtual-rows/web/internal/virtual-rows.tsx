@@ -1,4 +1,7 @@
 import { Placed } from "@plugins/primitives/plugins/css/plugins/coords/web";
+import { describeElement } from "@plugins/primitives/plugins/css/plugins/viewport-overlay/web";
+import { defineReportSink } from "@plugins/primitives/plugins/report-sink/core";
+import { lineageOrigin } from "@plugins/primitives/plugins/ui-context/web";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
   cn,
@@ -208,6 +211,88 @@ function boxesAbove(sizer: Element, scroller: Element): Element[] {
 }
 
 const NO_ITEMS: VirtualItem[] = [];
+
+/**
+ * A window that drew rows across a scroller taller than the screen (see
+ * `unboundedOverdraw`): its scroller grows with its content, so nothing is
+ * windowed. Plain data — a report is a POST, read long after the elements
+ * are gone.
+ */
+export interface UnboundedWindowFault {
+  /** Where the list is written: the innermost UI-context node above it
+   *  (`lineageOrigin`), the one stable name a generic list has. */
+  origin?: string;
+  /** The full lineage path (per-instance ids: never fingerprinted). */
+  originPath?: string;
+  /** The innermost region it sits in (`apps.places.places-map#pane`): what
+   *  tells apart two hosts of one generic list contribution. */
+  region?: string;
+  /** The scroller, described (`div.overflow-auto.part-reset…`). */
+  scroller: string;
+  /** Rows drawn, out of the list's rows. */
+  rows: number;
+  items: number;
+  /** The drawn rows' extent, the scroller's viewport and the screen, in px. */
+  extent: number;
+  viewportHeight: number;
+  screenHeight: number;
+  /** The whole finding as one sentence, with what to do. */
+  message: string;
+}
+
+/**
+ * Where an unbounded window goes. A primitive never imports `reports`:
+ * `reports/unbounded-window` drains it into a filed report. Never
+ * `reportError` — an error event raised inside a click's dispatch (a click
+ * that mounts the list) reads as the click failing and toasts the user, and
+ * every window would share one crash fingerprint.
+ */
+export const unboundedWindowReportSink = defineReportSink<UnboundedWindowFault>(
+  "primitives/plugins/virtual-rows:unboundedWindowReportSink",
+);
+
+/**
+ * Whether a window's drawn rows show its scroller does not bound them: the
+ * scroller's viewport is taller than the screen (no box that scrolls can be
+ * — a bounded one is clipped by the screen), AND the rows it drew span more
+ * than a screen beyond what a screen-high viewport plus the overscan draws on
+ * both sides. Both, so a list whose rows all fit in a tall box draws nothing
+ * wasted and passes, and a bounded window with a large caller overscan
+ * (Sonata's notation: 4 systems) never trips on its viewport. Pinned
+ * (`keepMounted`) rows sit anywhere and are left out. `null` when bounded.
+ */
+export function unboundedOverdraw({
+  viewportHeight,
+  screenHeight,
+  drawn,
+  pinned,
+}: {
+  viewportHeight: number | null;
+  screenHeight: number;
+  drawn: readonly VirtualItem[];
+  pinned: readonly number[];
+}): {
+  rows: number;
+  extent: number;
+  viewportHeight: number;
+  screenHeight: number;
+} | null {
+  if (viewportHeight === null || screenHeight <= 0) return null;
+  if (viewportHeight <= screenHeight) return null;
+  let first: VirtualItem | null = null;
+  let last: VirtualItem | null = null;
+  let rows = 0;
+  for (const item of drawn) {
+    if (pinned.includes(item.index)) continue;
+    rows++;
+    if (first === null || item.start < first.start) first = item;
+    if (last === null || item.end > last.end) last = item;
+  }
+  if (first === null || last === null) return null;
+  const extent = last.end - first.start;
+  if (extent <= 2 * screenHeight + 2 * OVERSCAN_PX) return null;
+  return { rows, extent, viewportHeight, screenHeight };
+}
 
 /**
  * Whether a window's region — `[top, bottom)` in its scroller's content
@@ -568,6 +653,51 @@ export function useVirtualRows<T>({
     : pinnedIndexes.length === 0
       ? NO_ITEMS
       : allItems.filter((item) => pinnedIndexes.includes(item.index));
+
+  // A window draws about a screen of rows: what its scroller shows, plus the
+  // overscan. When the scroller grows with its content instead of bounding
+  // it, its viewport is the whole region and every row is drawn — silently
+  // (Places' phone sheet: a 34,140 px scroller, all 449 rows, ~15k elements,
+  // a 0.6–0.9 s load task). Checked after each commit from the virtualizer's
+  // own numbers (no layout read), reported once per window.
+  // Compensates for: the window takes its viewport from the scroller it finds by style, and cannot tell a box that bounds its content from one that grows with it (redesign: task-1796748612-onii6d).
+  const reportedUnbounded = useRef(false);
+  useEffect(() => {
+    if (reportedUnbounded.current || scrollEl === null || drawPastEnd > 0)
+      return;
+    const overdraw = unboundedOverdraw({
+      viewportHeight: virtualizer.scrollRect?.height ?? null,
+      // The device's screen, in CSS px: no layout read (the check runs every
+      // commit), never shorter than the window, and blind to pinch-zoom and
+      // the keyboard (`innerHeight` is the visual viewport on iOS).
+      screenHeight: window.screen.height,
+      drawn: virtualItems,
+      pinned: pinnedIndexes,
+    });
+    if (overdraw === null) return;
+    reportedUnbounded.current = true;
+    const scroller = describeElement(scrollEl);
+    unboundedWindowReportSink.emit({
+      ...(measureRef.current === null ? {} : lineageOrigin(measureRef.current)),
+      scroller,
+      rows: overdraw.rows,
+      items: items.length,
+      extent: overdraw.extent,
+      viewportHeight: overdraw.viewportHeight,
+      screenHeight: overdraw.screenHeight,
+      message:
+        `A windowed list drew ${overdraw.rows} of ${items.length} rows ` +
+        `(${Math.round(overdraw.extent)} px) because its scroller ` +
+        `<${scroller}> is ${Math.round(overdraw.viewportHeight)} px tall on a ` +
+        `${overdraw.screenHeight} px screen: the scroller grows with its ` +
+        `content instead of bounding it, so nothing is windowed. Bound it: ` +
+        `every box between the scroller and a box of known height must pass ` +
+        `the height down (a flex column with flex-1 min-h-0, or h-full), and ` +
+        `a sideways scroller (overflow-x-auto, which computes overflow-y: ` +
+        `auto too) must not sit between the rows and the box that scrolls ` +
+        `them vertically.`,
+    });
+  });
 
   return {
     measureRef,

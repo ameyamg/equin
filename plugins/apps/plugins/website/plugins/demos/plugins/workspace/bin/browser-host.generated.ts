@@ -322,6 +322,7 @@ export const hostEntries: ServerRegistryEntry[] = [
   { pluginPath: "reports/plugins/scoped-out-dispatch", id: "reports.scoped-out-dispatch", loader: () => import("@plugins/reports/plugins/scoped-out-dispatch/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "reports/plugins/theme-resolution", id: "reports.theme-resolution", loader: () => import("@plugins/reports/plugins/theme-resolution/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "reports/plugins/tool-input-drift", id: "reports.tool-input-drift", loader: () => import("@plugins/reports/plugins/tool-input-drift/server"), dependsOn: ["reports"], core: null },
+  { pluginPath: "reports/plugins/unbounded-window", id: "reports.unbounded-window", loader: () => import("@plugins/reports/plugins/unbounded-window/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "reports/plugins/viewport-escape", id: "reports.viewport-escape", loader: () => import("@plugins/reports/plugins/viewport-escape/server"), dependsOn: ["reports"], core: null },
   { pluginPath: "runs", id: "runs", loader: () => import("@plugins/runs/server"), dependsOn: ["network/plugins/live"], core: null },
   { pluginPath: "search/plugins/engine", id: "search.engine", loader: () => import("@plugins/search/plugins/engine/server"), dependsOn: ["database","database/plugins/sql-column","infra/plugins/endpoints","network/plugins/live"], core: null },

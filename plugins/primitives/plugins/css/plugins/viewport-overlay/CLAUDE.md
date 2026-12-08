@@ -191,23 +191,15 @@ looks equivalent and silently discards the caller's.
     - `viewportEscapeReportSink`
     - `ViewportOverlay`
 - Cross-plugin:
-  - Imported by:
-    - `apps-core/phone-actions`
-    - `apps-core/surface`
-    - `apps/prototypes/present`
-    - `apps/sonata/audio/metronome`
+  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives` ×7
+    - `apps-core` ×2
+    - `apps` ×2
+    - `hints` ×2
     - `auth/privileged-access`
     - `conversations/before-after`
-    - `hints`
-    - `hints/ask`
     - `infra/health/backend-held`
     - `page/editor`
-    - `primitives/adaptive-bar`
-    - `primitives/data-view`
-    - `primitives/dom/overscroll-hint`
-    - `primitives/overlay/floating-surface`
-    - `primitives/overlay/image-viewer`
-    - `primitives/ui-context/element-picker`
     - `reports/viewport-escape`
     - `screenshot/draw-on-app`
     - `shell/toast`

@@ -564,7 +564,7 @@ half in the panel reads as two broken navigations.
     - `primitives/latest-ref.useLatestRef`
     - `primitives/overlay/popup-open.PopupOpenScope`
     - `primitives/slot-render.SlotItemLayout`
-    - `primitives/ui-context.collectLineage`
+    - `primitives/ui-context.lineageOrigin`
   - Exports (types):
     - `AdaptiveBarAlign`
     - `AdaptiveBarCollapsedProps`

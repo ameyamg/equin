@@ -156,6 +156,9 @@ export const CLIENT_REPORT_SOURCES = [
   // A popover control panel whose page is wider than the panel
   // (reports/panel-overflow).
   "client-panel-overflow",
+  // A windowed list whose scroller grows with its content, so it draws every
+  // row (reports/unbounded-window).
+  "client-unbounded-window",
   // An open popover's anchor left the document or went display: none
   // (reports/popover-anchor-lost).
   "client-popover-anchor-lost",

@@ -15,6 +15,7 @@ export {
 } from "./internal/lineage-attrs";
 export { collectLineage } from "./internal/collect-lineage";
 export { collectLineageMeta } from "./internal/collect-lineage-meta";
+export { lineageOrigin } from "./internal/lineage-origin";
 export { collectMeta } from "./internal/collect-meta";
 export type {
   CollectOutlineOptions,

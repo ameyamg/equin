@@ -103,8 +103,8 @@ before it) beside the total, worded by `formatReportActivity`
 - Description: Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
 - Web:
   - Slots: `Reports.KindView`
-  - Slot contributors: 55 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Reports.KindView` ×55
+  - Slot contributors: 56 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Reports.KindView` ×56
   - Contributes:
     - `IdKinds.Kind` "report|crash"
     - `ConfigV2.WebRegister` "reports"
@@ -263,8 +263,8 @@ before it) beside the total, worded by `formatReportActivity`
     - `versionSkewExplains`
     - `withoutFitNote`
 - Cross-plugin:
-  - Imported by: 106 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `reports` ×35
+  - Imported by: 107 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `reports` ×36
     - `debug` ×25
     - `apps` ×8
     - `conversations` ×7
@@ -325,6 +325,7 @@ before it) beside the total, worded by `formatReportActivity`
   - **`theme-resolution`** — Theme-resolution collector: drains theme-engine's themeResolutionReportSink into a report whenever a scope's theme cannot be painted as stored (its selected theme does not exist, or a stored theme…
   - **`tool-input-drift`** — Tool-input-drift collector: drains tool-call's toolInputDriftSink into a deduped report whenever a transcript tool card's input schema rejects an input its tool took (the call succeeded) — the…
   - **`turn-unconfirmed`** — Retired turn-unconfirmed report kind's Debug → Reports summary view, kept so existing rows still render: the one-line preview + elapsed + conversation id for a sent turn the browser's old…
+  - **`unbounded-window`** — Unbounded-window collector: drains virtual-rows' unboundedWindowReportSink into a deduped report whenever a windowed list's scroller grows with its content (so every row is drawn), plus the Debug →…
   - **`viewport-escape`** — Viewport-escape collector: drains the viewport-overlay primitive's viewportEscapeReportSink into a deduped report whenever an ancestor stops a viewport-filling box from reaching the viewport (a…
   - **`web-storage`** — Web-storage failure collector: drains the web-storage primitive's storageFailureReportSink into a deduped crash report (source client-storage, one row per owner and reason) for every write refused…
 
