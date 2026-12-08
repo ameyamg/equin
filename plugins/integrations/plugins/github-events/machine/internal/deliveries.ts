@@ -1,9 +1,9 @@
 import { releasesWatched, watchFor } from "../../server";
 import {
   DELIVERY_EVENTS,
-  DeliverySchemas,
   failedJobOf,
   jobRunKey,
+  parseDelivery,
   releaseFacts,
   type DeliveryEvent,
 } from "./events";
@@ -61,7 +61,7 @@ async function ingest(
 ): Promise<void> {
   switch (event) {
     case "ping": {
-      const d = DeliverySchemas.ping.parse(json);
+      const d = parseDelivery("ping", json);
       assertSameRepo(signer, d.repository.full_name);
       markConnected(signer);
       // Off the delivery's path: the forwarder waits on this answer. Owed
@@ -70,7 +70,7 @@ async function ingest(
       return;
     }
     case "workflow_run": {
-      const run = DeliverySchemas.workflow_run.parse(json).workflow_run;
+      const run = parseDelivery("workflow_run", json).workflow_run;
       assertSameRepo(signer, run.repository.full_name);
       const watch = watchFor(signer, run.path);
       if (watch === null) return;
@@ -78,7 +78,7 @@ async function ingest(
       return;
     }
     case "workflow_job": {
-      const d = DeliverySchemas.workflow_job.parse(json);
+      const d = parseDelivery("workflow_job", json);
       assertSameRepo(signer, d.repository.full_name);
       // The run first: a failed job then lands on a stored row.
       await followJobRun(runningGh(), signer, d.workflow_job);
@@ -88,7 +88,7 @@ async function ingest(
       return;
     }
     case "release": {
-      const d = DeliverySchemas.release.parse(json);
+      const d = parseDelivery("release", json);
       assertSameRepo(signer, d.repository.full_name);
       if (!releasesWatched(signer)) return;
       const facts = releaseFacts(signer, d.release);

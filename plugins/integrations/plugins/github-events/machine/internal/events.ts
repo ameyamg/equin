@@ -85,6 +85,23 @@ export const DeliverySchemas = {
   }),
 } as const;
 export type DeliveryEvent = keyof typeof DeliverySchemas;
+
+/**
+ * One delivery's body parsed by its event's schema; a body it refuses throws
+ * naming the event and the fields, so a crash says which delivery it was.
+ */
+export function parseDelivery<E extends DeliveryEvent>(
+  event: E,
+  json: unknown,
+): z.infer<(typeof DeliverySchemas)[E]> {
+  const parsed = DeliverySchemas[event].safeParse(json);
+  if (parsed.success)
+    return parsed.data as z.infer<(typeof DeliverySchemas)[E]>;
+  throw new Error(
+    `[github-events] a ${event} delivery's body is not the shape GitHub documents: ${z.prettifyError(parsed.error)}`,
+    { cause: parsed.error },
+  );
+}
 export const DELIVERY_EVENTS = Object.keys(DeliverySchemas) as DeliveryEvent[];
 
 /** The events a forwarder forwards (`ping` comes on its own). */

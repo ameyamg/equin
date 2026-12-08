@@ -8,7 +8,10 @@ import {
   type GitHubJobPayload,
   type GitHubRunPayload,
 } from "./events";
-import { ghApi } from "./gh";
+import { readRunAttempt, unreadableRunReader } from "./attempt-read";
+import { ghApi, ghApiFound } from "./gh";
+import { catchUps } from "./lifecycle";
+import { githubEventsLog } from "./log";
 import { reportIfFailed, upsertRun } from "./ingest";
 
 /**
@@ -41,6 +44,9 @@ export async function ingestRun(
  * nothing else, so the releases row waited until main's next restart's
  * catch-up. A job's delivery names its run; the run's state is one REST read.
  *
+ * The attempt of a run GitHub just created may not be served yet
+ * (`readRunAttempt`); then the run is read later (`unreadableRunReader`).
+ *
  * A completed job whose run still reads in progress may be the last one: the
  * attempt's jobs are read, and when every one has completed the run is
  * ingested as ended (`runEndedByJobs`).
@@ -51,7 +57,19 @@ export async function followJobRun(
   job: GitHubJobPayload,
 ): Promise<void> {
   const attempt = `repos/${repo}/actions/runs/${job.run_id}/attempts/${job.run_attempt}`;
-  const run = await ghApi(gh, attempt, RunSchema);
+  const read = await readRunAttempt(
+    () => ghApiFound(gh, attempt, RunSchema.nullable()),
+    (ms) => Bun.sleep(ms),
+  );
+  if (read.kind === "not-readable-yet") {
+    const reader = unreadableRunReader(job);
+    githubEventsLog.publish(
+      `run ${repo}#${job.run_id} attempt ${job.run_attempt} not served by GitHub after ${read.tries} reads (job ${job.id} ${job.status}); ${reader === "catch-up" ? "owing a catch-up of the repo" : "its next job delivery reads it"}`,
+    );
+    if (reader === "catch-up") catchUps.owe(repo);
+    return;
+  }
+  const { run } = read;
   const watch = watchFor(repo, run.path);
   if (watch === null) return;
   if (run.status === "completed" || job.status !== "completed")

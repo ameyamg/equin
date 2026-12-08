@@ -1,7 +1,10 @@
 import { join } from "node:path";
 import { z } from "zod";
 import { HOME_DIR } from "@plugins/infra/plugins/paths/plugins/data-root-layout/core";
-import { spawnExpectOk } from "@plugins/infra/plugins/spawn/core";
+import {
+  SpawnFailedError,
+  spawnExpectOk,
+} from "@plugins/infra/plugins/spawn/core";
 import { exists } from "@plugins/packages/plugins/timed-fs/core";
 
 /** One `gh api` call's bound: a REST read, a few hundred ms when GitHub answers. */
@@ -67,7 +70,47 @@ export async function ghApi<T>(
   const { stdout } = await spawnExpectOk([gh, "api", path], {
     timeoutMs: GH_API_TIMEOUT_MS,
   });
-  return schema.parse(JSON.parse(stdout));
+  return parseGhAnswer(path, stdout, schema);
+}
+
+/**
+ * A REST read whose 404 is an answer, not a failure: `found` with the body
+ * parsed by `schema`, or `not-found`. Any other failure throws.
+ */
+export async function ghApiFound<T>(
+  gh: string,
+  path: string,
+  schema: z.ZodType<T>,
+): Promise<{ kind: "found"; value: T } | { kind: "not-found" }> {
+  try {
+    return { kind: "found", value: await ghApi(gh, path, schema) };
+  } catch (err) {
+    if (err instanceof SpawnFailedError && isGhNotFound(err.stderr))
+      return { kind: "not-found" };
+    throw err;
+  }
+}
+
+/** gh's own words for a 404 answer (`gh: Not Found (HTTP 404)`). */
+export function isGhNotFound(stderr: string): boolean {
+  return stderr.includes("(HTTP 404)");
+}
+
+/**
+ * A `gh api` answer parsed by `schema`; a body it refuses throws naming the
+ * read and the start of the body, so a crash says which read answered what.
+ */
+export function parseGhAnswer<T>(
+  path: string,
+  stdout: string,
+  schema: z.ZodType<T>,
+): T {
+  const parsed = schema.safeParse(JSON.parse(stdout));
+  if (parsed.success) return parsed.data;
+  throw new Error(
+    `[github-events] gh api ${path} answered a body its schema refuses (${z.prettifyError(parsed.error)}); body: ${stdout.trim().slice(0, 200)}`,
+    { cause: parsed.error },
+  );
 }
 
 /** The URL every forwarder hook GitHub creates points at. */

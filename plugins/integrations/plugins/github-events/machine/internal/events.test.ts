@@ -4,6 +4,7 @@ import {
   failedJobOf,
   jobRunKey,
   newestPerHead,
+  parseDelivery,
   releaseFacts,
   RunListSchema,
   runEndedByJobs,
@@ -302,5 +303,18 @@ describe("runEndedByJobs", () => {
   test("a run GitHub already marked completed is taken as GitHub says", () => {
     const done = { ...running, status: "completed", conclusion: "success" };
     expect(runEndedByJobs(done, [job("in_progress", null, null)])).toBe(done);
+  });
+});
+
+describe("parseDelivery", () => {
+  test("a refused body names the event and the field", () => {
+    expect(() =>
+      parseDelivery("workflow_job", { repository, workflow_job: null }),
+    ).toThrow(/a workflow_job delivery's body .*workflow_job/s);
+  });
+  test("a null body names the event", () => {
+    expect(() => parseDelivery("workflow_run", null)).toThrow(
+      /a workflow_run delivery's body/,
+    );
   });
 });

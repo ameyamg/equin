@@ -104,6 +104,15 @@ to the `github-events` log channel beside it.
   completed, the run is ingested as ended (`runEndedByJobs`: the most telling
   job conclusion, the last job's completion). Then, if it failed, merged into
   its run's `failedJobs` (with the failed step names).
+  **A just-created run's attempt may not be served yet** (2026-12-08: a 404
+  2 s, and a `null` body 1 s, after a scheduled run was created — 2 of the 13
+  runs since job-following landed): `readRunAttempt` (`attempt-read.ts`)
+  reads again after 1, 2 and 4 s (a bound around GitHub's own consistency),
+  then answers `not-readable-yet`, logged, never a crash. A job not completed
+  yet leaves its run to its own later deliveries; a completed one (possibly
+  the run's last) owes the repo a catch-up.
+- A body its schema refuses throws naming what it was: a delivery's event
+  (`parseDelivery`), a `gh api` read's path and body (`parseGhAnswer`).
 - Not live: a Release published by hand, with no watched run behind it — the
   next catch-up reads it.
 - `release` of a releases-watched repo: upsert (or delete) `github_releases`.
