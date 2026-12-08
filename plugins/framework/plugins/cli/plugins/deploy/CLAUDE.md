@@ -153,7 +153,10 @@ units the timers start, never its own apt or reboot: `apt-daily.service`,
 deploy lock, so no deploy lands mid-upgrade; the window then takes the lock
 once the script lets it go. apt's periodic stamps are removed first, or
 `apt.systemd.daily` skips a second run the same day; the stamps it writes back
-are how the script knows each job succeeded (that script always exits 0). A
+are how the script knows each job succeeded (that script always exits 0).
+Each unit is judged by its own end — waited for until no longer activating,
+then its `Result` and its stamp — never by `systemctl start`'s return, which
+comes back early when an upgrade restarts systemd or dbus. A
 box without the window (converged before it existed) is refused before
 anything runs. After the script the CLI follows the reboot from here — the
 boot id changes, or the window skipped because no reboot is asked any more —

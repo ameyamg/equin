@@ -99,6 +99,30 @@ H0="$(size_of "$HISTORY")"
 U0="$(size_of "$UU_LOG")"
 echo "[~] kernel $(uname -r), up since $(uptime -s)"
 
+# Start a unit and wait for the unit itself to end, never trusting
+# \`systemctl start\`'s return: an upgrade of systemd or dbus cuts its D-Bus
+# connection, so it returns early ("Connection reset by peer") while the unit
+# is still activating (equin.ai, 2026-12-08). Read again every 5 s until it is
+# no longer (de)activating — nothing signals a waiter across a dbus restart,
+# and the SSH session's own deadline bounds the wait. An empty answer is
+# systemd unreachable mid-restart: keep reading. Leaves the unit's Result in
+# UNIT_RESULT.
+run_unit() {
+  if ! systemctl start "$1"; then
+    echo "[~] systemctl start $1 returned without the unit's end; waiting for the unit itself"
+  fi
+  local state
+  while :; do
+    state="$(systemctl show "$1" -p ActiveState --value 2>/dev/null || true)"
+    case "$state" in
+      activating|deactivating|reloading|"") sleep 5 ;;
+      *) break ;;
+    esac
+  done
+  UNIT_RESULT="$(systemctl show "$1" -p Result --value 2>/dev/null || true)"
+  echo "[~] $1 ended: $state (Result=$UNIT_RESULT)"
+}
+
 # ── 1. Make today's run due ──────────────────────────────────────────────────
 # Without its stamps apt.systemd.daily treats each job as due, exactly as the
 # timer's next run would; with them, a second run the same day does nothing.
@@ -106,21 +130,21 @@ rm -f ${UPDATE_STAMP} ${DOWNLOAD_STAMP} ${UPGRADE_STAMP}
 
 # ── 2. Refresh the package lists (apt-daily.service) ─────────────────────────
 echo "[~] refreshing package lists: systemctl start apt-daily.service"
-systemctl start apt-daily.service
-if [ ! -e ${UPDATE_STAMP} ]; then
+run_unit apt-daily.service
+if [ "$UNIT_RESULT" != success ] || [ ! -e ${UPDATE_STAMP} ]; then
   journalctl -u apt-daily.service -n 40 --no-pager >&2 || true
-  echo "maintain: apt-daily.service ran but apt-get update did not succeed (no ${UPDATE_STAMP}; its journal above) — nothing was installed or rebooted" >&2
+  echo "maintain: apt-daily.service ran but apt-get update did not succeed (Result=$UNIT_RESULT, ${UPDATE_STAMP} \$( [ -e ${UPDATE_STAMP} ] && echo present || echo missing ); its journal above) — nothing was installed or rebooted" >&2
   exit "$BOX_REFUSED"
 fi
 echo "[ok] package lists refreshed"
 
 # ── 3. Install updates (apt-daily-upgrade.service) ───────────────────────────
 echo "[~] installing updates: systemctl start apt-daily-upgrade.service"
-systemctl start apt-daily-upgrade.service
-if [ ! -e ${UPGRADE_STAMP} ]; then
+run_unit apt-daily-upgrade.service
+if [ "$UNIT_RESULT" != success ] || [ ! -e ${UPGRADE_STAMP} ]; then
   grown "$UU_LOG" "$U0" | tail -n 40 >&2
   journalctl -u apt-daily-upgrade.service -n 20 --no-pager >&2 || true
-  echo "maintain: apt-daily-upgrade.service ran but unattended-upgrades did not succeed (no ${UPGRADE_STAMP}; its log above) — the box was not rebooted" >&2
+  echo "maintain: apt-daily-upgrade.service ran but unattended-upgrades did not succeed (Result=$UNIT_RESULT, ${UPGRADE_STAMP} \$( [ -e ${UPGRADE_STAMP} ] && echo present || echo missing ); its log above) — the box was not rebooted" >&2
   exit "$BOX_REFUSED"
 fi
 installed="$(grown "$HISTORY" "$H0" | grep -E '^(Install|Upgrade|Remove): ' || true)"

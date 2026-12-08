@@ -36,6 +36,14 @@ interface Box {
   installs?: string;
   /** The upgrade leaves /var/run/reboot-required. */
   asksReboot?: boolean;
+  /**
+   * `systemctl start apt-daily-upgrade.service` returns early (exit 1, its
+   * D-Bus connection reset by a systemd/dbus upgrade) while the unit stays
+   * activating for this many more reads, then ends.
+   */
+  upgradeReturnsEarly?: number;
+  /** The upgrade unit's own Result (default success). */
+  upgradeResult?: string;
 }
 
 async function maintain(box: Box) {
@@ -61,25 +69,55 @@ async function maintain(box: Box) {
     "Start-Date: 2026-12-01  06:00:00\nUpgrade: old:amd64 (1, 2)\nEnd-Date: 2026-12-01  06:00:01\n",
   );
   const periodic = join(root, "var/lib/apt/periodic");
-  const script = `systemctl() {
+  const units = join(root, "units");
+  mkdirSync(units);
+  const script = `
+# A unit's state lives in two files: units/<unit>.state and .result.
+unit_end() { echo inactive > "${units}/$1.state"; echo "$2" > "${units}/$1.result"; }
+update_work() {
+  # apt.systemd.daily: a job runs only when its stamp is missing (or old).
+  if [ -e "${periodic}/update-stamp" ]; then echo "SKIPPED-update" >> "${root}/systemctl.log"; fi
+  ${box.updateOk === false ? "" : `touch "${periodic}/update-stamp"`}
+  unit_end apt-daily.service success
+}
+upgrade_work() {
+  if [ -e "${periodic}/upgrade-stamp" ]; then echo "SKIPPED-upgrade" >> "${root}/systemctl.log"; fi
+  ${
+    box.upgradeOk === false
+      ? `echo "ERROR dpkg was interrupted" >> "${root}/var/log/unattended-upgrades/unattended-upgrades.log"`
+      : `touch "${periodic}/upgrade-stamp"`
+  }
+  printf '%b' ${JSON.stringify(box.installs ?? "")} >> "${root}/var/log/apt/history.log"
+  ${box.asksReboot ? `echo linux-image-6.8.0-140-generic > "${root}/var/run/reboot-required.pkgs"; touch "${root}/var/run/reboot-required"` : ""}
+  # apt.systemd.daily always exits 0: the unit succeeds whatever apt did.
+  unit_end apt-daily-upgrade.service ${box.upgradeResult ?? "success"}
+}
+systemctl() {
   echo "$*" >> "${root}/systemctl.log"
   case "$*" in
-    "start apt-daily.service")
-      # apt.systemd.daily: a job runs only when its stamp is missing (or old).
-      if [ -e "${periodic}/update-stamp" ]; then echo "SKIPPED-update" >> "${root}/systemctl.log"; fi
-      ${box.updateOk === false ? "" : `touch "${periodic}/update-stamp"`} ;;
+    "start apt-daily.service") update_work ;;
     "start apt-daily-upgrade.service")
-      if [ -e "${periodic}/upgrade-stamp" ]; then echo "SKIPPED-upgrade" >> "${root}/systemctl.log"; fi
       ${
-        box.upgradeOk === false
-          ? `echo "ERROR dpkg was interrupted" >> "${root}/var/log/unattended-upgrades/unattended-upgrades.log"`
-          : `touch "${periodic}/upgrade-stamp"`
-      }
-      printf '%b' ${JSON.stringify(box.installs ?? "")} >> "${root}/var/log/apt/history.log"
-      ${box.asksReboot ? `echo linux-image-6.8.0-140-generic > "${root}/var/run/reboot-required.pkgs"; touch "${root}/var/run/reboot-required"` : ""} ;;
+        box.upgradeReturnsEarly === undefined
+          ? "upgrade_work"
+          : `echo activating > "${units}/apt-daily-upgrade.service.state"
+      echo ${box.upgradeReturnsEarly} > "${units}/reads-left"
+      echo "Warning! D-Bus connection terminated." >&2
+      echo "Failed to wait for response: Connection reset by peer" >&2
+      return 1`
+      } ;;
+    "show "*" -p ActiveState --value")
+      local u="$2"
+      if [ "$(cat "${units}/$u.state" 2>/dev/null)" = activating ]; then
+        left=$(cat "${units}/reads-left")
+        if [ "$left" -le 0 ]; then upgrade_work; else echo $((left - 1)) > "${units}/reads-left"; fi
+      fi
+      cat "${units}/$u.state" ;;
+    "show "*" -p Result --value") cat "${units}/$2.result" ;;
     "show equin-reboot-window.service -p ConditionTimestampMonotonic --value") echo 1234 ;;
   esac
 }
+sleep() { echo "sleep $*" >> "${root}/systemctl.log"; }
 journalctl() { echo "journal of $*"; }
 uname() { echo 6.8.0-136-generic; }
 uptime() { echo 2026-07-31; }
@@ -99,6 +137,13 @@ ${boxMaintenanceSh(root)}`;
     stdout,
     stderr,
     calls: existsSync(log) ? readFileSync(log, "utf8") : "",
+    /** Only the units it started, in order. */
+    starts: existsSync(log)
+      ? readFileSync(log, "utf8")
+          .split("\n")
+          .filter((l) => l.startsWith("start "))
+          .join("\n")
+      : "",
   };
 }
 
@@ -109,9 +154,10 @@ describe("boxMaintenanceSh", () => {
         "\nStart-Date: 2026-12-08  10:00:00\nUpgrade: libc6:amd64 (2.39-0ubuntu8.5, 2.39-0ubuntu8.6)\nEnd-Date: 2026-12-08  10:00:09\n",
     });
     expect(r.code).toBe(0);
-    expect(r.calls).toBe(
-      "start apt-daily.service\nstart apt-daily-upgrade.service\n",
+    expect(r.starts).toBe(
+      "start apt-daily.service\nstart apt-daily-upgrade.service",
     );
+    expect(r.calls).not.toContain("SKIPPED");
     expect(r.stderr).toContain("[ok] package lists refreshed");
     // Only what this run installed, never the log's earlier entries.
     expect(r.stderr).toContain("Upgrade: libc6:amd64");
@@ -142,7 +188,7 @@ describe("boxMaintenanceSh", () => {
     const r = await maintain({ updateOk: false, asksReboot: true });
     // The box's refusal, not a fault of the script: the CLI's exit to refuse on.
     expect(r.code).toBe(BOX_MAINTENANCE_REFUSED_EXIT);
-    expect(r.calls).toBe("start apt-daily.service\n");
+    expect(r.starts).toBe("start apt-daily.service");
     expect(r.stderr).toContain("apt-get update did not succeed");
     expect(r.stderr).toContain("journal of -u apt-daily.service");
     expect(r.stdout).toBe("");
@@ -158,6 +204,38 @@ describe("boxMaintenanceSh", () => {
     expect(r.calls).not.toContain("equin-reboot-window");
     expect(r.stderr).toContain("ERROR dpkg was interrupted");
     expect(r.stdout).toBe("");
+  });
+
+  test("a start cut short by a systemd/dbus upgrade waits for the unit's own end", async () => {
+    const r = await maintain({ upgradeReturnsEarly: 3, asksReboot: true });
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("returned without the unit's end");
+    // It read the unit until it ended, never judging it while it ran.
+    expect(r.calls.match(/sleep 5/g)?.length).toBe(3);
+    expect(r.stderr).toContain(
+      "apt-daily-upgrade.service ended: inactive (Result=success)",
+    );
+    expect(r.calls).toContain("start --no-block equin-reboot-window.service\n");
+    expect(parseBoxMaintenanceOutcome(r.stdout)).toMatchObject({
+      kind: "reboot",
+    });
+  });
+
+  test("a unit whose own Result is not success is refused, stamp or not", async () => {
+    const r = await maintain({ upgradeResult: "exit-code", asksReboot: true });
+    expect(r.code).toBe(BOX_MAINTENANCE_REFUSED_EXIT);
+    expect(r.stderr.trimEnd().split("\n").at(-1)).toContain("Result=exit-code");
+    expect(r.calls).not.toContain("equin-reboot-window");
+  });
+
+  test("a unit that ends failed is refused even when its start returned early", async () => {
+    const r = await maintain({
+      upgradeReturnsEarly: 1,
+      upgradeOk: false,
+      asksReboot: true,
+    });
+    expect(r.code).toBe(BOX_MAINTENANCE_REFUSED_EXIT);
+    expect(r.calls).not.toContain("equin-reboot-window");
   });
 });
 
