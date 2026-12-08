@@ -104,6 +104,7 @@ export interface PlayerProps {
   poster?: string;
   onError?(error: MediaError | null): void;
   onPlay?(): void;
+  onEnded?(): void;
   className?: string;
   /** Picture in picture, owned by `MediaPlayer` (it moves this whole tree). `null` = not offered. */
   pip: { open: boolean; toggle(): void } | null;
@@ -217,6 +218,7 @@ export function Player({
   poster,
   onError,
   onPlay,
+  onEnded,
   className,
   pip,
   mediaRef,
@@ -580,6 +582,7 @@ export function Player({
     onError: (e: SyntheticEvent<HTMLMediaElement>) =>
       onError?.(e.currentTarget.error),
     onPlay: () => onPlay?.(),
+    onEnded: () => onEnded?.(),
   } as const;
 
   return (

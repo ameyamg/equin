@@ -70,6 +70,8 @@ export interface MediaPlayerProps {
   onError?(error: MediaError | null): void;
   /** Playback started or resumed — the media element's `play` event (autoplay included). */
   onPlay?(): void;
+  /** Playback reached the end — the media element's `ended` event (never with `loop`). */
+  onEnded?(): void;
   /** Sizing for the player's box (`max-h-full`, a width): it lands on the player's root. */
   className?: string;
 }
@@ -151,6 +153,7 @@ function LiveMediaPlayer({
   poster,
   onError,
   onPlay,
+  onEnded,
   className,
 }: MediaPlayerProps) {
   const [host] = useState(createPlayerHost);
@@ -286,6 +289,7 @@ function LiveMediaPlayer({
           poster={poster}
           onError={onError}
           onPlay={onPlay}
+          onEnded={onEnded}
           className={className}
           pip={
             kind === "video" && offered

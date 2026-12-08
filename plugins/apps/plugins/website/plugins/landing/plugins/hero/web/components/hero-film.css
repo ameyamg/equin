@@ -1,0 +1,34 @@
+/* The film's two widths. At rest: the band's column, capped at 720px. Playing
+ * ("theater"): wider than the band, up to 1200px, never closer than 24px to the
+ * window's sides and never taller than the window less 24px above and below,
+ * so the whole picture fits. It stays centred on the band (the band's stack
+ * centres its children, so the extra width spills evenly to both sides), and
+ * the page below moves down with its height — nothing else changes. */
+.website-hero-film {
+  --website-hero-film-theater: min(75rem, 100vw - 3rem, (100dvh - 3rem) * 16 / 9);
+  position: relative;
+  width: min(45rem, 100%);
+  transition: width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.website-hero-film[data-theater] {
+  width: var(--website-hero-film-theater);
+}
+
+/* Where the film will stand once it is theater-sized: a box of its final
+ * height (and no width, so it never widens the page), which the page scrolls to
+ * the middle of the screen as the film starts growing into it. */
+.website-hero-film-target {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: calc(var(--website-hero-film-theater) * 9 / 16);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .website-hero-film {
+    transition: none;
+  }
+}

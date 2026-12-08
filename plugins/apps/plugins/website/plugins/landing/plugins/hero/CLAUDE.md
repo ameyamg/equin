@@ -13,7 +13,11 @@ glow) is mixed from theme tokens. Never hardcode a colour here.
 **The film** (`HeroFilm`) is the media primitive's `MediaPlayer` over
 `apps/website/media`'s `showcaseFilm`: its poster with the player's big play
 button, then the themed controls — no copy around it. Its bytes are never in
-git; swapping the film is that plugin's job, not this band's.
+git; swapping the film is that plugin's job, not this band's. Playing, it goes
+**theater**: it grows (animated) from the 720px column to a frame up to 1200px
+wide that fits the window, and the page scrolls to centre that final frame;
+nothing else on the page changes, and it shrinks back when the film ends
+(`hero-film.css`).
 
 **The poster is the landing page's LCP, so the head announces it.** `server/`
 contributes a `DocumentHead.Fragment` that puts `<link rel="preload"
@@ -44,6 +48,7 @@ and the paragraph says what it means.
     - `primitives/css/center.Center`
     - `primitives/css/grid.Grid`
     - `primitives/css/inline.Inline`
+    - `primitives/css/motion.prefersReducedMotion`
     - `primitives/css/spacing.Stack`
     - `primitives/css/status-dot.StatusDot`
     - `primitives/css/text.Text`

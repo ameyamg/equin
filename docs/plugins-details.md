@@ -15755,6 +15755,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/center.Center`
                   - `primitives/css/grid.Grid`
                   - `primitives/css/inline.Inline`
+                  - `primitives/css/motion.prefersReducedMotion`
                   - `primitives/css/spacing.Stack`
                   - `primitives/css/status-dot.StatusDot`
                   - `primitives/css/text.Text`
@@ -58153,9 +58154,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useTransitionHold`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --primary`
-            - Imported by: 27 plugins — full list in [`plugins/primitives/plugins/css/plugins/motion/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/motion/REFERENCE.md)
+            - Imported by: 28 plugins — full list in [`plugins/primitives/plugins/css/plugins/motion/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/motion/REFERENCE.md)
               - `primitives` ×11
-              - `apps` ×6
+              - `apps` ×7
               - `layouts` ×2
               - `map` ×2
               - `page` ×2

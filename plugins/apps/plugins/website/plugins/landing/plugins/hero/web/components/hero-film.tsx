@@ -8,9 +8,9 @@ import { track } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/co
 import { showcaseFilm } from "@plugins/apps/plugins/website/plugins/media/core";
 import { landingPane } from "@plugins/apps/plugins/website/plugins/shell/web";
 import { useRevealOnActive } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
+import { prefersReducedMotion } from "@plugins/primitives/plugins/css/plugins/motion/web";
+import "./hero-film.css";
 
-/** The film's width: the whole band, capped narrower than the reading measure. */
-const WIDTH = "w-full max-w-[45rem]";
 /** The film's box: a 16:9 frame of that width. */
 const FRAME = "w-full aspect-video rounded-xl";
 
@@ -30,22 +30,52 @@ const PLAY_FILM = "play";
  * Opened as `;film=play` (the README's Watch the film link), the page scrolls
  * the film to the middle of the screen and plays it — muted where the browser
  * refuses sound to a visitor who has not clicked on the page yet.
+ *
+ * Playing, the film goes **theater**: it grows (animated) from the band's
+ * column to a wide frame that fits the window (`hero-film.css`), while the page
+ * scrolls to centre that final frame on the screen. Nothing else on the page
+ * changes; it shrinks back to the column when the film ends. A pause keeps it
+ * wide: the visitor is still watching.
  */
 export function HeroFilm() {
   const { film } = landingPane.useParams();
   const playFilm = film === PLAY_FILM;
+  const [theater, setTheater] = useState(false);
   const revealRef = useRevealOnActive(playFilm, {
     revealOnMount: true,
     block: "center",
   });
+  // Scrolls on the theater transition only, to the film's final box — the
+  // film itself is still growing, so centring it would land off-centre.
+  const theaterRef = useRevealOnActive(theater, {
+    block: "center",
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
+  });
   return (
-    <div ref={revealRef} className={WIDTH}>
-      <FilmPlayer autoPlay={playFilm} />
+    <div
+      ref={revealRef}
+      className="website-hero-film"
+      data-theater={theater || undefined}
+    >
+      <div ref={theaterRef} className="website-hero-film-target" aria-hidden />
+      <FilmPlayer
+        autoPlay={playFilm}
+        onPlay={() => setTheater(true)}
+        onEnded={() => setTheater(false)}
+      />
     </div>
   );
 }
 
-function FilmPlayer({ autoPlay }: { autoPlay: boolean }) {
+function FilmPlayer({
+  autoPlay,
+  onPlay,
+  onEnded,
+}: {
+  autoPlay: boolean;
+  onPlay(): void;
+  onEnded(): void;
+}) {
   const video = useAssetSrc(showcaseFilm.video);
   const poster = useAssetSrc(showcaseFilm.poster);
   const [failed, setFailed] = useState<string | null>(null);
@@ -65,10 +95,12 @@ function FilmPlayer({ autoPlay }: { autoPlay: boolean }) {
       label={showcaseFilm.label}
       autoPlay={autoPlay}
       onPlay={() => {
+        onPlay();
         if (played.current) return;
         played.current = true;
         track("hero_film_play");
       }}
+      onEnded={onEnded}
       onError={(error) =>
         setFailed(
           `The film could not be played${error?.message ? `: ${error.message}` : "."}`,
