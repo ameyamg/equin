@@ -11,7 +11,13 @@ import {
   LineBreakNode,
 } from "lexical";
 import { defineInlineTokenNode } from "@plugins/primitives/plugins/text-editor/plugins/token-extension/plugins/node/core";
-import { hoistDecoratorAfterLineBreakToNewBlock } from "./decorator-block-plugin";
+import { splitLineBreakBesideDecorator } from "./decorator-block-plugin";
+import { $serializeRootToMarkdown } from "./markdown";
+
+/** The draft as the editor saves it: one line per paragraph and per line break. */
+function markdown(editor: ReturnType<typeof createEditor>): string {
+  return editor.getEditorState().read(() => $serializeRootToMarkdown([]));
+}
 
 const chip = defineInlineTokenNode<{ raw: string }>({
   type: "decorator-block-test-chip",
@@ -29,10 +35,7 @@ function editorWithLines(tail: string | null) {
       throw err;
     },
   });
-  editor.registerNodeTransform(
-    LineBreakNode,
-    hoistDecoratorAfterLineBreakToNewBlock,
-  );
+  editor.registerNodeTransform(LineBreakNode, splitLineBreakBesideDecorator);
   editor.update(
     () => {
       const paragraph = $createParagraphNode();
@@ -80,7 +83,7 @@ function caret(editor: ReturnType<typeof editorWithLines>) {
   });
 }
 
-describe("hoistDecoratorAfterLineBreakToNewBlock", () => {
+describe("splitLineBreakBesideDecorator", () => {
   it("keeps the caret after a chip pasted on a fresh last line", () => {
     const editor = editorWithLines(null);
     insertChipAtCaret(editor);
@@ -93,8 +96,58 @@ describe("hoistDecoratorAfterLineBreakToNewBlock", () => {
     const editor = editorWithLines("line3");
     insertChipAtCaret(editor);
     expect(caret(editor)).toEqual([1, "IMG"]);
+    // The breaks on both sides of the chip became paragraph boundaries; the
+    // saved text is the same.
+    expect(markdown(editor)).toBe("line1\nIMG\nline3");
     expect(
-      editor.getEditorState().read(() => $getRoot().getTextContent()),
-    ).toBe("line1\n\nIMG\nline3");
+      editor.getEditorState().read(() => $getRoot().getChildrenSize()),
+    ).toBe(3);
+  });
+
+  it("ends the chip's paragraph at a line break typed right after it", () => {
+    // The Wish composer: a picked-element chip, then Enter twice and `ss`.
+    // A break left right after the chip is where WebKit paints the caret
+    // before the chip.
+    const editor = createEditor({
+      nodes: [chip.Node],
+      onError: (err) => {
+        throw err;
+      },
+    });
+    editor.registerNodeTransform(LineBreakNode, splitLineBreakBesideDecorator);
+    editor.update(
+      () => {
+        const paragraph = $createParagraphNode();
+        paragraph.append(chip.create({ raw: "IMG" }));
+        $getRoot().append(paragraph);
+        paragraph.select(1, 1);
+      },
+      { discrete: true },
+    );
+    for (let i = 0; i < 2; i++) {
+      editor.update(
+        () => {
+          const selection = $getSelection();
+          if (!$isRangeSelection(selection)) throw new Error("no selection");
+          selection.insertLineBreak();
+        },
+        { discrete: true },
+      );
+    }
+    editor.update(
+      () => {
+        const selection = $getSelection();
+        if (!$isRangeSelection(selection)) throw new Error("no selection");
+        selection.insertText("ss");
+      },
+      { discrete: true },
+    );
+    expect(caret(editor)).toEqual([1, "\nss"]);
+    editor.getEditorState().read(() => {
+      const [first, second] = $getRoot().getChildren();
+      expect(first!.getTextContent()).toBe("IMG");
+      expect(second!.getTextContent()).toBe("\nss");
+    });
+    expect(markdown(editor)).toBe("IMG\n\nss");
   });
 });

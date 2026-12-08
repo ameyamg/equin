@@ -12,30 +12,40 @@ import {
 } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 
-// Enforces the invariant: an *inline* decorator node (e.g. a pasted image) must
-// begin a paragraph block — it must never sit immediately after a LineBreakNode
-// within a paragraph.
+// Enforces the invariant: an *inline* decorator node (e.g. a pasted image, a
+// chip) never borders a LineBreakNode within a paragraph — on either side. A
+// line break next to one becomes a paragraph boundary.
 //
-// Why: a caret cannot rest immediately before an inline contenteditable=false
-// decorator that merely follows a line break — Chromium exposes no DOM text
-// position there, so the caret (and any subsequent typing) collapses back onto
-// the end of the previous line. When the decorator instead starts a block, a
-// caret position before it exists, so navigating/typing in front of it works.
+// Why: there is no caret position the browser draws correctly between an
+// inline contenteditable=false decorator and a line break.
+//   - Break BEFORE the decorator: Chromium exposes no DOM text position in
+//     front of it, so the caret (and any subsequent typing) collapses back onto
+//     the end of the previous line.
+//   - Break AFTER the decorator: WebKit (Safari, and every WKWebView — the Mac
+//     app windows) paints the caret between the decorator and the <br> at the
+//     START of the line, before the decorator, while the editor's selection
+//     (and the next keystroke) is after it. Lexical's own WebKit fix — an <img>
+//     placeholder after a decorator that ends its paragraph — covers only the
+//     paragraph's end, so a decorator that ends its paragraph is drawn right.
+// When the decorator instead starts and ends a block, both positions exist.
 //
 // This costs nothing on save: the markdown model already round-trips every
-// newline as a separate paragraph, so a line break before a decorator and a
-// paragraph break before a decorator serialize identically.
+// newline as a separate paragraph, so a line break beside a decorator and a
+// paragraph break beside a decorator serialize identically.
 //
 // Two hooks enforce the invariant across every path:
-//   1. Enter key — split into a new paragraph instead of inserting a line break,
-//      with explicit caret placement. (A transform alone cannot fix this: the
-//      default handler commits a caret at an unanchorable element point first,
-//      and a transform must not reach into selection.)
-//   2. A node transform — heals the structure for every other path (paste, drop,
-//      programmatic insertion). A caret anchored INSIDE a moved node (a text
-//      point) follows it for free, but one anchored on the old paragraph by
-//      child offset — exactly where `$insertNodes` leaves it after inserting a
-//      decorator — does not, so the transform carries those points across.
+//   1. Enter key in front of a decorator — split into a new paragraph instead
+//      of inserting a line break, with explicit caret placement. (A transform
+//      alone cannot fix this: the default handler commits a caret at an
+//      unanchorable element point first, and a transform must not reach into
+//      selection.)
+//   2. A node transform — heals the structure for every other path (Enter
+//      after a decorator, paste, drop, programmatic insertion). A caret
+//      anchored INSIDE a moved node (a text point) follows it for free, but one
+//      anchored on the old paragraph by child offset — exactly where
+//      `$insertNodes` leaves it after inserting a decorator, and where a line
+//      break typed after one leaves it — does not, so the transform carries
+//      those points across.
 //
 // Lives in the editor core so every inline decorator — present and future —
 // benefits, rather than each node plugin reimplementing it.
@@ -53,7 +63,7 @@ export function DecoratorBlockPlugin() {
     );
     const unregisterTransform = editor.registerNodeTransform(
       LineBreakNode,
-      hoistDecoratorAfterLineBreakToNewBlock,
+      splitLineBreakBesideDecorator,
     );
     return () => {
       unregisterEnter();
@@ -98,13 +108,16 @@ function splitParagraphBeforeAdjacentDecorator(
   return true;
 }
 
-// Structural healer: when an inline decorator directly follows a line break,
-// drop the line break and move the decorator (plus everything after it on that
-// line) into a new paragraph, so the decorator starts a block.
-export function hoistDecoratorAfterLineBreakToNewBlock(
-  lineBreak: LineBreakNode,
-): void {
-  if (!$isInlineDecorator(lineBreak.getNextSibling())) return;
+// Structural healer: when a line break borders an inline decorator (on either
+// side), drop the line break and move everything after it on that line into a
+// new paragraph, so the decorator starts or ends a block.
+export function splitLineBreakBesideDecorator(lineBreak: LineBreakNode): void {
+  if (
+    !$isInlineDecorator(lineBreak.getNextSibling()) &&
+    !$isInlineDecorator(lineBreak.getPreviousSibling())
+  ) {
+    return;
+  }
   $splitParagraphAtLineBreak(lineBreak);
 }
 
@@ -115,36 +128,46 @@ export function hoistDecoratorAfterLineBreakToNewBlock(
  * but the lines after it now have an element of their own — what a plugin
  * decorating whole lines (`useNodeClasses`) needs.
  *
- * A selection point on the paragraph by child offset past the line break names
- * a position among the moved nodes, so it moves with them. Left alone, Lexical
- * clamps it to the end of the now-shorter paragraph: pasting an image on a
- * fresh line put the caret (and the next keystroke) back at the end of the
- * line above.
+ * A selection point on the paragraph by child offset names a position among
+ * its children, so each is set again explicitly after the moves:
+ *   - past the line break → among the moved nodes, so it moves with them. Left
+ *     alone, Lexical clamps it to the end of the now-shorter paragraph: pasting
+ *     an image on a fresh line put the caret (and the next keystroke) back at
+ *     the end of the line above.
+ *   - up to the line break → it stays where it was. Left alone, removing the
+ *     break moves a point sitting right before it onto the next node — the
+ *     start of the following line — so a break after a chip took the caret
+ *     away from the chip.
  */
 export function $splitParagraphAtLineBreak(lineBreak: LineBreakNode): void {
   const parent = lineBreak.getParentOrThrow();
   const breakIndex = lineBreak.getIndexWithinParent();
   const newParagraph = $createParagraphNode();
   const selection = $getSelection();
-  // Offsets into the new paragraph, taken BEFORE the moves: `remove()` itself
-  // shifts `parent`'s later element offsets.
-  const carried = (
+  // Offsets taken BEFORE the moves: `remove()` itself shifts `parent`'s later
+  // element offsets, and moves a point that sat right before the break.
+  const points = (
     $isRangeSelection(selection) ? [selection.anchor, selection.focus] : []
   )
     .filter(
-      (point) =>
-        point.type === "element" &&
-        point.key === parent.getKey() &&
-        point.offset > breakIndex,
+      (point) => point.type === "element" && point.key === parent.getKey(),
     )
-    .map((point) => ({ point, offset: point.offset - breakIndex - 1 }));
+    .map((point) =>
+      point.offset > breakIndex
+        ? {
+            point,
+            key: newParagraph.getKey(),
+            offset: point.offset - breakIndex - 1,
+          }
+        : { point, key: parent.getKey(), offset: point.offset },
+    );
   const moved: LexicalNode[] = [];
   for (let n = lineBreak.getNextSibling(); n !== null; n = n.getNextSibling())
     moved.push(n);
   lineBreak.remove();
   for (const n of moved) newParagraph.append(n);
   parent.insertAfter(newParagraph);
-  for (const { point, offset } of carried) {
-    point.set(newParagraph.getKey(), offset, "element");
+  for (const { point, key, offset } of points) {
+    point.set(key, offset, "element");
   }
 }
