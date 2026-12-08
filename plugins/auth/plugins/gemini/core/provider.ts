@@ -5,8 +5,8 @@
  */
 export const GEMINI_PROVIDER_ID = "gemini";
 
-/** Where a Gemini API key is made (Google AI Studio → API keys). */
-export const GEMINI_API_KEYS_URL = "https://aistudio.google.com/apikey";
+/** Where a Gemini API key is made (Google AI Studio → API Keys). */
+export const GEMINI_API_KEYS_URL = "https://aistudio.google.com/api-keys";
 
 /**
  * Where a Google AI Pro / Ultra subscriber claims the plan's monthly Cloud
@@ -14,6 +14,9 @@ export const GEMINI_API_KEYS_URL = "https://aistudio.google.com/apikey";
  * Claim monthly credits / Billing).
  */
 export const GEMINI_BILLING_URL = "https://aistudio.google.com/billing";
+
+/** AI Studio's Projects page: its Billing Tier column's Set up billing. */
+export const GEMINI_PROJECTS_URL = "https://aistudio.google.com/projects";
 
 /** Google's own page on the plan credit: what it covers and how it is claimed. */
 export const GEMINI_PLAN_CREDITS_DOC_URL =

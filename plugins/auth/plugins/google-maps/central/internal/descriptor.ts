@@ -33,9 +33,8 @@ function googleErrorText(raw: string): string {
 }
 
 /**
- * The wizard's Test step. `actions.setApiKey` stores a stub identity when a
- * descriptor has no `verify`, which would make any string read as Connected —
- * so this probe is what makes "Connected" mean something for this provider.
+ * The wizard's Test step: the key is stored only once a real Places call
+ * answers with it, so "Connected" means the key works — whatever its shape.
  */
 async function verifyMapsKey(apiKey: string): Promise<AuthIdentity> {
   const res = await fetch(AUTOCOMPLETE_URL, {
@@ -73,9 +72,6 @@ export const googleMapsDescriptor: AuthProviderDescriptor = defineAuthProvider({
     why: "a Maps Platform API key reads public place data and reaches none of the user's own (its calls are billed to the user's Cloud project)",
   },
   apiKey: {
-    // Every Google API key is `AIza` + 35 URL-safe characters. Catches a
-    // truncated or mis-pasted key before any network call.
-    pattern: /^AIza[0-9A-Za-z_-]{35}$/,
     help: "Create an API key in Google Cloud Console → APIs & Services → Credentials, with the Places API enabled and billing linked.",
     verify: verifyMapsKey,
   },

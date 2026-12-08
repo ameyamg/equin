@@ -66,10 +66,18 @@ export interface OAuth2Config {
   }) => string | undefined;
 }
 
+/**
+ * A pasted key is accepted only once the provider itself answers with it:
+ * `verify` makes a live call (the cheapest the key can make) and throws, in the
+ * provider's own words, when it is refused. There is no format check — a
+ * provider changes its key shape without notice (2026-12-09: Gemini's auth keys
+ * start `AQ.`, not `AIza`, and a pattern refused them all), and only the live
+ * call can say whether a key works.
+ */
 export interface ApiKeyConfig {
-  pattern?: RegExp;
   help?: string;
-  verify?: (apiKey: string) => Promise<AuthIdentity>;
+  /** Throws, with the provider's own wording, unless the key works. */
+  verify: (apiKey: string) => Promise<AuthIdentity>;
 }
 
 /**

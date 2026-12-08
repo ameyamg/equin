@@ -45,7 +45,7 @@ test("defineAuthProvider: password kind is not satisfied by another kind's confi
       name: "Example",
       checkoutAccess: REFUSED,
       kind: "password",
-      apiKey: {},
+      apiKey: { verify: async () => ({ accountId: "primary" }) },
     }),
   ).toThrow('kind="password" requires .password');
 });

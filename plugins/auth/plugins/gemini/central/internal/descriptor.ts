@@ -12,12 +12,14 @@ import {
 
 /**
  * Accept the key only once the Gemini API answers its (free) model list with
- * it — without a `verify`, `setApiKey` stores any string as Connected. What
- * this cannot see is billing: a key on a project with no paid balance lists
- * models and is refused at generation (`out-of-credit` / `key-refused`), so the
- * setup steps say to set billing up before pasting.
+ * it — the one proof of a key, whatever its shape: AI Studio makes auth keys
+ * (`AQ.…`) since 2026-05-28, older keys are `AIza…`, and both are sent in the
+ * same `x-goog-api-key` header. What this cannot see is billing: a key on a
+ * project with no paid balance lists models and is refused at generation
+ * (`out-of-credit` / `key-refused`), so the setup steps say to set billing up
+ * before pasting.
  */
-async function verifyGeminiKey(apiKey: string): Promise<AuthIdentity> {
+export async function verifyGeminiKey(apiKey: string): Promise<AuthIdentity> {
   const res = await fetch(GEMINI_MODELS_URL, {
     headers: { "x-goog-api-key": apiKey },
   }).catch((err: unknown) => {
@@ -50,9 +52,6 @@ export const geminiDescriptor: AuthProviderDescriptor = defineAuthProvider({
     why: "a Gemini API key reaches no data the user keeps elsewhere: assuming the key's project is the one made for equin (the setup steps say so), all it stores is the Gemini interactions equin's own image generations made (prompts, references, images; kept up to 55 days), which a worktree may read, add to or delete; it spends from the project, bounded only by its prepaid balance or a spend cap the user sets",
   },
   apiKey: {
-    // Every Google API key is `AIza` + 35 URL-safe characters. Catches a
-    // truncated or mis-pasted key before any network call.
-    pattern: /^AIza[0-9A-Za-z_-]{35}$/,
     help: `Create an API key in Google AI Studio (${GEMINI_API_KEYS_URL}) on a project whose billing is set up — Google AI Pro's monthly credit pays for it once claimed.`,
     verify: verifyGeminiKey,
   },

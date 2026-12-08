@@ -7,6 +7,12 @@ import type { ProviderRequest } from "@plugins/media/plugins/image-gen/plugins/p
 import { GOOGLE_IMAGE_MODELS } from "./models";
 import { generateBatch, googleImageProvider } from "./provider";
 
+/**
+ * An AI Studio auth key (`AQ.…`, the only kind it makes since 2026-05-28): sent
+ * as is in the same header an `AIza…` key is.
+ */
+const KEY = "AQ.Ab8RN6Kq3xT-fake_auth-key";
+
 const NB3 = GOOGLE_IMAGE_MODELS[0]!;
 /** The model as the registry derives it (its id `<provider>/<key>`). */
 const model = {
@@ -77,12 +83,12 @@ describe("generateBatch", () => {
     const bodies: Record<string, unknown>[] = [];
     let n = 0;
     const fetchImpl = async (_url: string, init: RequestInit) => {
-      expect(new Headers(init.headers).get("x-goog-api-key")).toBe("AIzaKEY");
+      expect(new Headers(init.headers).get("x-goog-api-key")).toBe(KEY);
       bodies.push(JSON.parse(String(init.body)));
       return ok(`v1_${n++}`);
     };
     const result = await generateBatch(
-      "AIzaKEY",
+      KEY,
       request(3, { interactionId: "v1_prev", model: "gemini-nano-banana-3" }),
       new AbortController().signal,
       { fetchImpl, deadlineMs: 60_000 },
@@ -117,7 +123,7 @@ describe("generateBatch", () => {
       return ok(`v1_${calls}`);
     };
     const result = await generateBatch(
-      "AIzaKEY",
+      KEY,
       request(3),
       new AbortController().signal,
       { fetchImpl, deadlineMs: 60_000 },
@@ -140,7 +146,7 @@ describe("generateBatch", () => {
         { status: 400 },
       );
     const result = await generateBatch(
-      "AIzaKEY",
+      KEY,
       request(2),
       new AbortController().signal,
       { fetchImpl, deadlineMs: 60_000 },
@@ -177,7 +183,7 @@ describe("generateBatch", () => {
       );
     };
     const result = await generateBatch(
-      "AIzaKEY",
+      KEY,
       request(2),
       new AbortController().signal,
       { fetchImpl, deadlineMs: 60_000 },
@@ -189,7 +195,7 @@ describe("generateBatch", () => {
 
   test("an image past its deadline is a retryable failure", async () => {
     const result = await generateBatch(
-      "AIzaKEY",
+      KEY,
       request(1),
       new AbortController().signal,
       {
@@ -214,7 +220,7 @@ describe("generateBatch", () => {
       throw new TypeError("fetch failed");
     };
     const result = await generateBatch(
-      "AIzaKEY",
+      KEY,
       request(1),
       new AbortController().signal,
       { fetchImpl, deadlineMs: 60_000 },
@@ -232,7 +238,7 @@ describe("generateBatch", () => {
 
   test("the caller's abort is rethrown, not reported as Google's failure", async () => {
     const caller = new AbortController();
-    const pending = generateBatch("AIzaKEY", request(2), caller.signal, {
+    const pending = generateBatch(KEY, request(2), caller.signal, {
       fetchImpl: hanging,
       deadlineMs: 60_000,
     });

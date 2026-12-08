@@ -27,6 +27,7 @@ import {
   GEMINI_API_KEYS_URL,
   GEMINI_BILLING_URL,
   GEMINI_PLAN_CREDITS_DOC_URL,
+  GEMINI_PROJECTS_URL,
   GEMINI_PROVIDER_ID,
 } from "../../core";
 
@@ -63,25 +64,31 @@ export function GeminiSetup() {
     <Steps>
       <Step title="Set up billing" state={connected ? "done" : "active"}>
         <Stack gap="sm">
-          <StepLink href={GEMINI_BILLING_URL} />
-          <StepLink href={GEMINI_PLAN_CREDITS_DOC_URL} />
+          <StepLink href={GEMINI_BILLING_URL} label="Billing" />
+          <StepLink href={GEMINI_PLAN_CREDITS_DOC_URL} label="Plan credits" />
+          <StepLink href={GEMINI_PROJECTS_URL} label="Projects" />
           <StepNote>
             Image models have no free tier. With a Google AI Pro or Ultra plan,
             click Claim monthly credits in AI Studio&apos;s left menu, pick a
             project, set up a Prepay billing account (a $5 minimum purchase) and
             Redeem: the plan&apos;s monthly credit is spent before your prepaid
-            balance, but only while that balance is above $0.
+            balance, but only while that balance is above $0. Without a plan,
+            click Set up billing in the Projects page&apos;s Billing Tier column
+            and buy at least $5 of credits.
           </StepNote>
         </Stack>
       </Step>
 
       <Step title="Create an API key" state={connected ? "done" : "active"}>
         <Stack gap="sm">
-          <StepLink href={GEMINI_API_KEYS_URL} />
+          <StepLink href={GEMINI_API_KEYS_URL} label="API Keys" />
           <StepNote>
-            Create API key, in the project you just billed (its key reads Paid
-            tier). Keep that project for equin: agents testing image generation
-            can use its key too. Copy it.
+            On the API Keys page, click Create API key and pick the project you
+            just billed (its Plan column reads Paid). Keep that project for
+            equin: agents testing image generation can use its key too. Copy the
+            key as shown — a new one starts with AQ. An older AIza… key works
+            only once restricted to the Gemini API (Add restrictions → Restrict
+            to Gemini API only); Google refuses it unrestricted.
           </StepNote>
         </Stack>
       </Step>
@@ -99,7 +106,7 @@ export function GeminiSetup() {
           {connected ? <StepDone>Key stored and answering</StepDone> : null}
           <Input
             type="password"
-            placeholder="Gemini API key (AIza…)"
+            placeholder="Gemini API key"
             keep={transient("secret: never written to browser storage")}
             value={key}
             onChange={(e) => setKey(e.target.value)}

@@ -24,15 +24,21 @@ export async function setApiKey(
       `auth: setApiKey called on non-apikey provider "${providerId}"`,
     );
   }
-  if (descriptor.apiKey.pattern && !descriptor.apiKey.pattern.test(apiKey)) {
-    throw new Error(`auth: api key for "${providerId}" failed pattern check`);
+  // A paste carries the stray space or line break around a key: trimmed, so
+  // the stored key is the one verified. Any other character outside printable
+  // ASCII (a space or line break inside, a zero-width space, a smart quote) is
+  // no key's and cannot ride a header — fetch would refuse it, which a verify
+  // reads as "could not reach" the provider — so it is refused here, in words.
+  const key = apiKey.trim();
+  if (/[^\x21-\x7e]/.test(key)) {
+    throw new Error(
+      "This key has a character inside it no key contains (a space, line break, smart quote or invisible character) — copy it again from the provider and paste it whole.",
+    );
   }
-  const identity: AuthIdentity = descriptor.apiKey.verify
-    ? await descriptor.apiKey.verify(apiKey)
-    : { accountId: "primary" };
+  const identity: AuthIdentity = await descriptor.apiKey.verify(key);
   await setAccount(providerId, "primary", {
     kind: "apikey",
-    apiKey,
+    apiKey: key,
     identity,
     connectedAt: Date.now(),
   });

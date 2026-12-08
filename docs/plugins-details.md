@@ -18366,6 +18366,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GEMINI_BILLING_URL`
           - `GEMINI_MODELS_URL`
           - `GEMINI_PLAN_CREDITS_DOC_URL`
+          - `GEMINI_PROJECTS_URL`
           - `GEMINI_PROVIDER_ID`
     - **`google`** — Google OAuth provider — adds the Google row to the Accounts pane and a credentials section to Settings. Google OAuth 2.0 provider. Use with Drive, Gmail, Calendar consumer plugins via incremental scopes.
       - Web:
