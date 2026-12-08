@@ -38598,7 +38598,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenReplaySettled`
           - `withNotifyBatch`
       - Cross-plugin:
-        - Imported by: 145 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 146 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
           - `apps` ×20
           - `debug` ×17
@@ -38619,6 +38619,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2`
           - `fields/server-capabilities`
           - `ids`
+          - `media/image-gen/providers`
           - `packages/source-digest`
           - `plugin-meta/plugin-tree`
           - `release`
@@ -49211,6 +49212,74 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `frameCount`
           - `frameTime`
           - `splitFrames`
+    - **`image-gen`** — Umbrella for image generation in equin: the provider contract every image model plugs into (providers), and later the image records, the generate_image tool and the providers themselves.
+      - Plugins:
+        - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a success holding exactly count images, every provider failure a discriminated ProviderError — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
+          - Server:
+            - Contributes: `resource.declare` "image-gen.models"
+            - Uses: `network/live.serveValue`
+            - Exports (types):
+              - `GeneratedImage`
+              - `GenerationResult`
+              - `ImageGenerationRequest`
+              - `ImageProvider`
+              - `ImageProviderInput`
+              - `ProviderError`
+              - `ProviderImage`
+              - `ProviderRequest`
+              - `ProviderResult`
+              - `ProviderState`
+              - `ReferenceImage`
+            - Exports (values):
+              - `generateImages`
+              - `ImageGen`
+              - `ImageProviderContractError`
+              - `imageProviders`
+              - `resolveImageModel`
+              - `UnknownImageModelError`
+            - Resources: `image-gen.models` (push, fixed, whole: every ImageGen.Provider contribution — one or two, whole: one provider's curated models — a handful)
+          - Core:
+            - Uses:
+              - `network/live.liveValue`
+              - `packages/list-bound.wholeList`
+            - Exports (types):
+              - `CostEstimate`
+              - `GenerationSettings`
+              - `ImageModel`
+              - `ImageModelCatalog`
+              - `ImageModelId`
+              - `ImageModelSpec`
+              - `ImagePricing`
+              - `ImageProviderEntry`
+              - `ImageProviderId`
+              - `Pixels`
+              - `Quality`
+              - `RequestShape`
+              - `SizePreset`
+              - `UsdBySize`
+            - Exports (values):
+              - `assertRequestFits`
+              - `defaultSettings`
+              - `estimateCostUsd`
+              - `fitSettings`
+              - `GenerationSettingsSchema`
+              - `imageModelCatalog`
+              - `ImageModelCatalogSchema`
+              - `imageModelId`
+              - `ImageModelIdSchema`
+              - `ImageModelSchema`
+              - `ImageModelSpecSchema`
+              - `ImageModelsSchema`
+              - `ImagePricingSchema`
+              - `ImageProviderEntrySchema`
+              - `ImageProviderIdSchema`
+              - `ImageRequestMisfitError`
+              - `InvalidImageModelIdError`
+              - `modelQualities`
+              - `parseImageModelId`
+              - `QUALITIES`
+              - `requestMisfits`
+              - `SIZE_PRESETS`
     - **`media-session`** — The browser's media session for music played through Web Audio: useMediaSession({ title, artist, artwork, playing, position, actions }) lists the caller's music in Chrome's media controls and the OS's Now Playing / media keys — a detached, looping, near-silent <audio> keeps the session open (Chrome lists only pages a media element plays in) while navigator.mediaSession carries the metadata, play state, scrubber position and action handlers. One session per page: the claim that most recently started playing owns it, the previous taking it back when it goes.
       - Web:
         - Uses:
@@ -49842,7 +49911,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 397 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 398 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×107
           - `conversations` ×76
           - `tasks` ×37
@@ -49872,6 +49941,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `upstream` ×2
           - `fields/secret/config`
           - `framework/browser-server/demo/scope`
+          - `media/image-gen/providers`
           - `network/live/optimistic-mutation`
           - `runs`
           - `screenshot`
@@ -51153,7 +51223,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 156 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 157 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×42
           - `debug` ×21
           - `conversations` ×17
@@ -51175,6 +51245,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `backup`
           - `companions/menu-bar`
           - `database/embedded/major-upgrade`
+          - `media/image-gen/providers`
           - `network/live`
           - `release`
           - `review/plugin-changes`

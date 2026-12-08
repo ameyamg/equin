@@ -89,6 +89,15 @@ auth/runware(core) ◄── image-gen/providers/runware ──► image-gen/pro
 
 ### Contract (`media/image-gen/providers`)
 
+> **Landed as (part 1a, task-1796767753-exy5vm)** — the code is the contract; it differs from the sketch below:
+> - **No `status()` / `ProviderStatus`.** No server code can observe an auth connect (`plugins/auth/CLAUDE.md`), so a served status could only be stale or polled. Each catalog entry names its `authProviderId`; the web reads auth's own `authState` beside it for "connected". A missing or refused key is the `not-connected` / `key-refused` `ProviderError` of a generation. So part 2's tool description lists the catalog's models (not "ready" ones), and part 4's connect screen joins the catalog with `authState`.
+> - **`pricing` replaces `qualities` + `price`**: `{ kind: "flat", usdPerImage }` (no quality knob, `settings.quality` null) or `{ kind: "by-quality", usdPerImage: { low?, medium?, high? } }` (offers exactly what it prices); `modelQualities(model)` reads it.
+> - Providers declare `ImageModelSpec` (a `key`, no id); the model id `<provider>/<key>` is derived at registration. Outside strings go through `parseImageModelId`.
+> - `assertSettingsFit` → `assertRequestFits(model, { settings, referenceCount })` / `requestMisfits` (references are a model limit too). `estimateCostUsd` returns `{ ok: true, usd } | { ok: false, reasons }` (a render reads it mid model switch); `fitSettings(model, settings)` carries settings across a switch; `defaultSettings(model)`.
+> - `resolveModel` → `resolveImageModel`; consumers generate only through `generateImages(request, signal)`: fit checked before the paid call, a success holds exactly `count` images, each exactly `model.sizes[settings.size]` (else `ImageProviderContractError` — so part 1b's `sizes` must be the pixels Runware really returns). A second provider with an id already registered is refused at registration.
+> - `continueFrom` / `providerState` are stamped `{ provider, state }` (`ProviderState`); `generateImages` hands a state only to the provider that made it. Part 2 stores the stamped value.
+> - `imageGenConfig.defaultModel` is **not** in part 1a: it lands with part 2, its first reader (a field whose options are the catalog's model ids).
+
 **`core/`** is browser-safe, so the web's model picker and cost estimate use it too:
 
 ```ts

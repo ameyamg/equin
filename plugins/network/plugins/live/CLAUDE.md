@@ -2204,7 +2204,7 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `sliceRange`
     - `windowAppPreload`
 - Cross-plugin:
-  - Imported by: 397 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 398 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×107
     - `conversations` ×76
     - `tasks` ×37
@@ -2234,6 +2234,7 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `upstream` ×2
     - `fields/secret/config`
     - `framework/browser-server/demo/scope`
+    - `media/image-gen/providers`
     - `network/live/optimistic-mutation`
     - `runs`
     - `screenshot`

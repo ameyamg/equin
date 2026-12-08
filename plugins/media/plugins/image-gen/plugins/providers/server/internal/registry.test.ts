@@ -1,0 +1,263 @@
+import { describe, expect, test } from "bun:test";
+import {
+  ImageProviderIdSchema,
+  parseImageModelId,
+  type ImageModelSpec,
+} from "../../core/internal/model";
+import {
+  createProviderRegistration,
+  registerProvider,
+  type ImageProvider,
+  type ProviderResult,
+} from "./contribution";
+import {
+  ImageProviderContractError,
+  UnknownImageModelError,
+  generateImages,
+  resolveImageModel,
+} from "./registry";
+import { catalogOf } from "./catalog";
+import { ImageRequestMisfitError } from "../../core/internal/settings";
+
+const spec: ImageModelSpec = {
+  key: "acme:m@1",
+  label: "M",
+  family: "Acme",
+  description: "",
+  sizes: {
+    square: { width: 8, height: 8 },
+    landscape: { width: 16, height: 8 },
+    portrait: { width: 8, height: 16 },
+  },
+  pricing: {
+    kind: "flat",
+    usdPerImage: { square: 0.01, landscape: 0.01, portrait: 0.01 },
+  },
+  maxCount: 4,
+  maxReferences: 1,
+  transparency: false,
+};
+
+function image() {
+  return {
+    bytes: new Uint8Array([1]),
+    mime: "image/png",
+    width: 8,
+    height: 8,
+    revisedPrompt: null,
+    seed: null,
+    providerState: null,
+  };
+}
+
+/** Registers through the contribution's own projection. */
+function provider(
+  id: string,
+  answer: (count: number) => ProviderResult,
+  models: readonly ImageModelSpec[] = [spec],
+): ImageProvider {
+  return registerProvider({
+    id,
+    label: id,
+    authProviderId: null,
+    models,
+    generate: async (req) => answer(req.settings.count),
+  });
+}
+
+const ok = (n: number): ProviderResult => ({
+  ok: true,
+  images: Array.from({ length: n }, image),
+  costUsd: 0.01 * n,
+});
+const settings = {
+  size: "square",
+  quality: null,
+  count: 2,
+  transparent: false,
+} as const;
+const signal = new AbortController().signal;
+
+describe("registration", () => {
+  test("derives each model's id from the provider", () => {
+    const p = provider("acme", ok);
+    expect(p.models[0]!.id as string).toBe("acme/acme:m@1");
+    expect(p.models[0]!.provider as string).toBe("acme");
+  });
+  test("refuses a bad id, a duplicate key, no models", () => {
+    expect(() => provider("Acme", ok)).toThrow();
+    expect(() => provider("acme", ok, [spec, spec])).toThrow("twice");
+    expect(() => provider("acme", ok, [])).toThrow("no models");
+  });
+  test("a second provider with the same id is refused at registration", () => {
+    const register = createProviderRegistration();
+    const input = (id: string) => ({
+      id,
+      label: id,
+      authProviderId: null,
+      models: [spec],
+      generate: async () => ok(1),
+    });
+    register(input("a"));
+    register(input("b"));
+    expect(() => register(input("a"))).toThrow(
+      'two image providers are registered as "a"',
+    );
+  });
+});
+
+describe("resolveImageModel", () => {
+  test("finds the provider", () => {
+    const ps = [provider("a", ok), provider("b", ok)];
+    expect(
+      resolveImageModel(parseImageModelId("b/acme:m@1"), ps).provider
+        .id as string,
+    ).toBe("b");
+  });
+  test("unknown model", () => {
+    expect(() =>
+      resolveImageModel(parseImageModelId("c/x"), [provider("a", ok)]),
+    ).toThrow(UnknownImageModelError);
+  });
+});
+
+describe("generateImages", () => {
+  const req = (over: object = {}) => ({
+    model: parseImageModelId("a/acme:m@1"),
+    prompt: "p",
+    settings,
+    references: [],
+    continueFrom: null,
+    ...over,
+  });
+  test("passes a success through", async () => {
+    const r = await generateImages(req(), signal, [provider("a", ok)]);
+    expect(r.ok && r.images.length).toBe(2);
+  });
+  test("passes a failure through as a value", async () => {
+    const r = await generateImages(req(), signal, [
+      provider("a", () => ({ ok: false, error: { kind: "out-of-credit" } })),
+    ]);
+    expect(r).toEqual({ ok: false, error: { kind: "out-of-credit" } });
+  });
+  test("refuses a misfit before calling the provider", async () => {
+    let called = false;
+    const p = provider("a", (n) => {
+      called = true;
+      return ok(n);
+    });
+    const refs = [
+      { bytes: new Uint8Array(), mime: "image/png" },
+      { bytes: new Uint8Array(), mime: "image/png" },
+    ];
+    expect(
+      generateImages(req({ references: refs }), signal, [p]),
+    ).rejects.toThrow(ImageRequestMisfitError);
+    expect(called).toBe(false);
+  });
+  test("an image of another size is a contract breach", async () => {
+    const wrongSize = (n: number): ProviderResult => {
+      const r = ok(n);
+      if (!r.ok) throw new Error("unreachable");
+      return { ...r, images: r.images.map((i) => ({ ...i, width: 9 })) };
+    };
+    expect(
+      generateImages(req(), signal, [provider("a", wrongSize)]),
+    ).rejects.toThrow("answered 9×8");
+  });
+  test("a short batch is a contract breach", async () => {
+    expect(
+      generateImages(req(), signal, [provider("a", () => ok(1))]),
+    ).rejects.toThrow(ImageProviderContractError);
+  });
+});
+
+describe("continueFrom", () => {
+  function recording(seen: unknown[]) {
+    return registerProvider({
+      id: "a",
+      label: "A",
+      authProviderId: null,
+      models: [spec],
+      generate: async (req) => {
+        seen.push(req.continueFrom);
+        return {
+          ok: true,
+          costUsd: null,
+          images: Array.from({ length: req.settings.count }, () => ({
+            ...image(),
+            providerState: "s2",
+          })),
+        };
+      },
+    });
+  }
+  const base = {
+    model: parseImageModelId("a/acme:m@1"),
+    prompt: "p",
+    settings,
+    references: [],
+  };
+  test("its own provider's state is handed on; results are stamped", async () => {
+    const seen: unknown[] = [];
+    const r = await generateImages(
+      {
+        ...base,
+        continueFrom: {
+          provider: ImageProviderIdSchema.parse("a"),
+          state: "s1",
+        },
+      },
+      signal,
+      [recording(seen)],
+    );
+    expect(seen).toEqual(["s1"]);
+    expect(r.ok && r.images[0]!.providerState).toEqual({
+      provider: ImageProviderIdSchema.parse("a"),
+      state: "s2",
+    });
+  });
+  test("another provider's state is dropped", async () => {
+    const seen: unknown[] = [];
+    await generateImages(
+      {
+        ...base,
+        continueFrom: {
+          provider: ImageProviderIdSchema.parse("b"),
+          state: "x",
+        },
+      },
+      signal,
+      [recording(seen)],
+    );
+    expect(seen).toEqual([null]);
+  });
+  test("no state stays null", async () => {
+    const r = await generateImages({ ...base, continueFrom: null }, signal, [
+      provider("a", ok),
+    ]);
+    expect(r.ok && r.images[0]!.providerState).toBeNull();
+  });
+});
+
+test("registration refuses an empty label", () => {
+  expect(() =>
+    registerProvider({
+      id: "a",
+      label: "",
+      authProviderId: null,
+      models: [spec],
+      generate: async () => ok(1),
+    }),
+  ).toThrow();
+});
+
+test("catalogOf lists data only", () => {
+  const c = catalogOf([provider("a", ok)]);
+  expect(Object.keys(c.providers[0]!).sort()).toEqual([
+    "authProviderId",
+    "id",
+    "label",
+    "models",
+  ]);
+});
