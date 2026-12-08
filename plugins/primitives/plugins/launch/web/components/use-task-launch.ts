@@ -34,7 +34,8 @@ export type TaskLaunchTarget =
       launchedFrom: PluginId;
     }
   | {
-      title: string;
+      /** A written title, or `{ derivedFrom }` — the prompt text the server titles it from. */
+      title: string | { derivedFrom: string };
       categoryId: string;
       subject?: TaskSubject;
       /** The plugin id of the surface filing it (the task's `filedFrom`). */

@@ -133,9 +133,6 @@ const homeDraftStore = defineStore<HomeDraft>({
   legacy: legacyDraftKeys("agent-manager-home:prompt"),
 });
 
-/** How long the fallback task title may be — the title model replaces it. */
-const TITLE_CHARS = 80;
-
 /**
  * The one prompt: Enter (or the round send button) files a task carrying the
  * bar's launch options — the same pills as the Improve and Launch popovers:
@@ -167,14 +164,12 @@ function HomePrompt() {
 
   const send = async () => {
     if (!canSend) return;
-    // A placeholder the title model upgrades (the server files it titleAuto):
-    // the prompt's first line, so the task reads sensibly until then.
-    const title = prompt.split("\n")[0]!.slice(0, TITLE_CHARS);
     // The draft clears once the task is filed, so a reload while it launches
     // keeps the prompt.
     await submitKept(draftKept, async () => {
       const result = await launch(prompt, draft.picked, {
-        title,
+        // Titled by the server from the prompt, then by the title model.
+        title: { derivedFrom: prompt },
         categoryId: CONVERSATIONS_CATEGORY_ID,
         filedFrom: asPluginId("apps.agent-manager.welcome"),
       });

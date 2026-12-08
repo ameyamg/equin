@@ -320,7 +320,7 @@ marker is *additive* alongside it; nothing here reads or writes it.
     - `reports/rail-cell-fault`
     - `reports/render-loop`
     - `tasks/task-source-url`
-    - `tasks/task-title`
+    - `tasks/tasks-core`
     - `wish/element-picker`
 - Core:
   - Exports (types):

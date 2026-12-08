@@ -1,5 +1,23 @@
 import { describe, expect, it } from "bun:test";
+import { serializeUiContext } from "@plugins/primitives/plugins/ui-context/core";
 import { conversationName, readableTitle } from "./conversation-name";
+
+describe("readableTitle and picked elements", () => {
+  const pick = serializeUiContext(
+    { url: "http://x/", element: "h2 — Make a wish", selector: "h2" },
+    "picked",
+  );
+  it("reads a picked element as its label, never its markup", () => {
+    expect(readableTitle(pick)).toBe("Make a wish");
+    expect(readableTitle(`${pick}why is this here?`)).toBe(
+      "Make a wish why is this here?",
+    );
+  });
+  it("is idempotent, so a stored title reads back unchanged", () => {
+    const once = readableTitle(`${pick} fix it`);
+    expect(readableTitle(once)).toBe(once);
+  });
+});
 
 describe("conversationName", () => {
   it("is the conversation's own title", () => {

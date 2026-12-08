@@ -64,9 +64,6 @@ const newAppDraftStore = defineStore<NewAppDraft>({
   }),
 });
 
-/** How long the placeholder task title may be — the title model replaces it. */
-const TITLE_CHARS = 80;
-
 /**
  * Home's New app screen: ONE prompt — the standard composer field, with the
  * launch options on its bar and Create at its end — under the steps every new
@@ -105,8 +102,9 @@ export function NewAppPage() {
     // keeps the description.
     await submitKept(draftKept, async () => {
       const result = await launch(newAppPrompt(description), draft.picked, {
-        // A placeholder the title model upgrades: the description's first line.
-        title: description.split("\n")[0]!.slice(0, TITLE_CHARS),
+        // Titled from the description (not the wrapped prompt) by the server,
+        // then by the title model.
+        title: { derivedFrom: description },
         categoryId: APPS_CATEGORY_ID,
         filedFrom: asPluginId("apps.home.new-app"),
       });

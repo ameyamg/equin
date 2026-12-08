@@ -102,7 +102,15 @@ export const LaunchTaskBodySchema = z.object({
   task: z.union([
     z.object({ id: z.string().min(1) }),
     z.object({
-      title: z.string().min(1),
+      // A title the caller wrote (a report's investigation, an automation), or
+      // the text a title is DERIVED from — a prompt a person typed. The derived
+      // title is made on the server (`synthesiseTitleFallback`: chips read as
+      // their labels, clipped) and upgraded by the title model, so no caller
+      // cuts its own placeholder from a prompt's raw markup.
+      title: z.union([
+        z.string().min(1),
+        z.object({ derivedFrom: z.string().min(1) }),
+      ]),
       categoryId: z.string().min(1),
       subject: TaskSubjectSchema.optional(),
       // The plugin id of the surface filing it (`TaskFiling.filedFrom`); the

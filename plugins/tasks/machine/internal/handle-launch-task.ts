@@ -12,6 +12,8 @@ import { launchTaskNow } from "@plugins/conversations/server";
 import { HttpError } from "@plugins/infra/plugins/endpoints/core";
 import { implementMachine } from "@plugins/infra/plugins/endpoints/machine";
 import { assertClaudeCodeReady } from "@plugins/infra/plugins/claude-cli/plugins/availability/server";
+import { synthesiseTitleFallback } from "@plugins/tasks/plugins/task-title/core";
+import { scheduleTaskTitleUpdate } from "@plugins/tasks/plugins/task-title/server";
 import { launchTask } from "../../core/endpoints";
 
 // File a task with its launch options, and start it now — the operation the
@@ -53,9 +55,15 @@ export const handleLaunchTask = implementMachine(
       taskId = existing.id;
     } else {
       const { title, categoryId, subject, filedFrom } = body.task;
+      // A title derived from a typed prompt is made here, the way every filed
+      // task is titled (chips read as their labels), and handed to the title
+      // model, whose upgrade replaces exactly this fallback.
+      const derivedFrom = typeof title === "string" ? null : title.derivedFrom;
+      const fallback =
+        derivedFrom === null ? null : synthesiseTitleFallback(derivedFrom);
       const file = async (): Promise<string> => {
         const task = await createTask({
-          title,
+          title: typeof title === "string" ? title : fallback || "Untitled",
           titleAuto: true,
           description: body.prompt,
           filing: {
@@ -65,6 +73,8 @@ export const handleLaunchTask = implementMachine(
           mandate: interactiveMandate,
       });
       await setTaskCategory(task.id, categoryId);
+        if (derivedFrom !== null && fallback)
+          await scheduleTaskTitleUpdate(task.id, derivedFrom, fallback);
       return task.id;
     };
     // About a subject: its live task is THE task — a second Investigate on

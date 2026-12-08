@@ -24,6 +24,17 @@ import {
 import type { EmitTx } from "@plugins/infra/plugins/events/server";
 import { withTaskStatusBatch, type DbExecutor } from "../status-batch";
 import { Rank } from "@plugins/primitives/plugins/rank/core";
+import { readableTitle } from "../../../core";
+
+/**
+ * The title as stored: every write of a task's title (filing, a rename, the
+ * generated upgrade) goes through here, so a title can never hold a prompt's
+ * markup — a picked element's `<ui-context>` tag, an attachment's markdown —
+ * whichever caller made it. Only text with no words at all is kept as given.
+ */
+function storedTitle(title: string): string {
+  return readableTitle(title) || title;
+}
 
 interface CreateTaskFields {
   /** Minted when absent; given, it is a real task id (`taskIdKind.mint` / `.parse`), never a hand-made name. */
@@ -81,6 +92,7 @@ export async function createTask(
 
 async function createTaskOn(input: CreateTaskInput, exec: DbExecutor) {
   const id = input.id ?? taskIdKind.mint();
+  const title = storedTitle(input.title);
   const folderId = input.folderId ?? null;
   const rank = input.rank ?? (await findNextRankInFolder(folderId, exec));
   // The scope brackets the INSERT: the task does not exist yet, so its entry
@@ -98,7 +110,7 @@ async function createTaskOn(input: CreateTaskInput, exec: DbExecutor) {
       folderId,
       mandateRef: input.folderId == null ? input.mandate.id : null,
       groupId: input.groupId ?? null,
-      title: input.title,
+      title,
       titleAuto: input.titleAuto ?? true,
       ...taskAuthorColumns(input.filing.author),
       filedFrom: input.filing.filedFrom,
@@ -110,14 +122,14 @@ async function createTaskOn(input: CreateTaskInput, exec: DbExecutor) {
   // On the creating executor, so the event commits (or rolls back) with the
   // row. Same PgTransaction ⇄ EmitTx cast as `withTaskStatusChange`'s emit.
   await taskTitleChanged.emit(
-    { taskId: id, title: input.title },
+    { taskId: id, title },
     exec === db ? undefined : { tx: exec as EmitTx },
   );
   await taskCreated.emit(
     {
       taskId: id,
       folderId,
-      title: input.title,
+      title,
       ...taskAuthorColumns(input.filing.author),
       filedFrom: input.filing.filedFrom,
     },
@@ -156,8 +168,10 @@ async function updateTaskOn(
   // No `updatedAt` here: the database derives it from the tasks entity's
   // `touchedBy` declaration (`tables.ts`), and a write to it raises.
   const dbPatch: Record<string, unknown> = {};
-  if (typeof patch.title === "string") {
-    dbPatch.title = patch.title;
+  const title =
+    typeof patch.title === "string" ? storedTitle(patch.title) : undefined;
+  if (title !== undefined) {
+    dbPatch.title = title;
     // An explicit title write is human-authored — never re-summarized into the
     // launch prompt, and protected from the Haiku CAS upgrade.
     dbPatch.titleAuto = false;
@@ -202,9 +216,9 @@ async function updateTaskOn(
     if (!updated) return null;
     if (patch.folderId === null || typeof patch.folderId === "string")
       await finishRefile(id, patch.folderId, exec);
-    if (typeof patch.title === "string") {
+    if (title !== undefined) {
       await taskTitleChanged.emit(
-        { taskId: id, title: patch.title },
+        { taskId: id, title },
         exec === db ? undefined : { tx: exec as EmitTx },
       );
     }
@@ -326,6 +340,7 @@ export async function updateTaskTitle(
   title: string,
   onlyIfTitleIn: string[],
 ): Promise<boolean> {
+  title = storedTitle(title);
   const [updated] = await db
     .update(_tasks)
     // Haiku-generated label: keep titleAuto true so the title stays out of the

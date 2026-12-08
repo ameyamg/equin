@@ -706,7 +706,7 @@ serves them.
     - `tasks.v3:groups` (push)
     - `tasks.v3:rows` (keyed, point)
 - Core:
-  - Uses: 42 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 44 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra/git/commit-trailers` ×5
     - `conversations/model-provider` ×3
     - `conversations/workspace` ×3
@@ -717,6 +717,7 @@ serves them.
     - `infra/attachments` ×2
     - `infra/worktree` ×2
     - `network/live` ×2
+    - `primitives/ui-context` ×2
     - `fields/bool/config.boolField`
     - `fields/date/config.dateField`
     - `fields/int/config.intField`

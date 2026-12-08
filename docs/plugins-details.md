@@ -67006,7 +67006,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `reports/rail-cell-fault`
           - `reports/render-loop`
           - `tasks/task-source-url`
-          - `tasks/task-title`
+          - `tasks/tasks-core`
           - `wish/element-picker`
       - Core:
         - Exports (types):
@@ -74189,8 +74189,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `fields/text/config.textField`
           - `infra/entity-extensions.defineExtensionShape`
           - `network/live.exposedColumns`
-          - `primitives/ui-context.splitUiContext`
-          - `primitives/ui-context.uiContextLabel`
           - `tasks/tasks-core.readableTitle`
           - `tasks/tasks-core.tasksEntityRef`
         - Exports (types): `TaskShortTitle`
@@ -74738,7 +74736,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks.v3:groups` (push)
           - `tasks.v3:rows` (keyed, point)
       - Core:
-        - Uses: 42 symbols — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Uses: 44 symbols — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `infra/git/commit-trailers` ×5
           - `conversations/model-provider` ×3
           - `conversations/workspace` ×3
@@ -74749,6 +74747,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/attachments` ×2
           - `infra/worktree` ×2
           - `network/live` ×2
+          - `primitives/ui-context` ×2
           - `fields/bool/config.boolField`
           - `fields/date/config.dateField`
           - `fields/int/config.intField`
