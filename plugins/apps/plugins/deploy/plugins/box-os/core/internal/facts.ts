@@ -48,6 +48,30 @@ export const BoxOsFactsSchema = z.object({
     })
     .nullable(),
   /**
+   * The weekly reboot window converge installs (`equin-reboot-window.timer`,
+   * `BOX_REBOOT_WINDOW`), as systemd reports it: what a pending reboot is
+   * judged against. `absent`: no such unit (a box not converged since the
+   * window was added). `not-read`: a probe stored before the probe read it.
+   */
+  rebootWindow: z
+    .discriminatedUnion("kind", [
+      z.object({ kind: z.literal("absent") }),
+      z.object({
+        kind: z.literal("installed"),
+        /** The timer is running (ActiveState active), so it will fire. */
+        scheduled: z.boolean(),
+        /** Its next firing; null when not scheduled. */
+        nextAt: z.number().nullable(),
+        /**
+         * When its reboot service last started since boot — only ever with a
+         * reboot asked for; null when it has not.
+         */
+        lastRanAt: z.number().nullable(),
+      }),
+      z.object({ kind: z.literal("not-read") }),
+    ])
+    .default({ kind: "not-read" }),
+  /**
    * The release's end of standard support, from the box's own
    * `distro-info-data` (`/usr/share/distro-info/<id>.csv`): `eol-server` when
    * the table has it, else `eol`. `unknown` says why.

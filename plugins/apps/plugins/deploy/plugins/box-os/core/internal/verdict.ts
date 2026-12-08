@@ -8,14 +8,20 @@ const DAY_MS = 24 * HOUR_MS;
  * How long each condition may stand before it needs a look. Each grace is
  * longer than the box's own cycle that should clear it: unattended-upgrades
  * and the apt lists run daily, so a security update or a stale list older
- * than two days means the cycle stopped; a reboot is taken at the weekly
- * window (`BOX_REBOOT_WINDOW`), so one pending past a window and a day means
- * the window did not reboot; Caddy's repository is not a security origin, so a
- * week.
+ * than two days means the cycle stopped; Caddy's repository is not a security
+ * origin, so a week. A pending reboot is judged against the reboot window the
+ * box reports (`rebootVerdict`); these two ages apply only to a box with no
+ * scheduled window.
  */
 export const BOX_OS_THRESHOLDS = Object.freeze({
   rebootAttentionMs: BOX_REBOOT_WINDOW_PERIOD_MS + DAY_MS,
   rebootCriticalMs: 30 * DAY_MS,
+  /**
+   * How long after the window fired a box may still be up before it counts
+   * as not rebooted: the reboot waits out apt's own runs and the deploy lock
+   * (a converge or ship in flight) first.
+   */
+  rebootWindowRunMs: 2 * HOUR_MS,
   securityAttentionMs: 2 * DAY_MS,
   listsStaleMs: 2 * DAY_MS,
   caddyAttentionMs: 7 * DAY_MS,
@@ -102,6 +108,77 @@ function rebootCause(reboot: NonNullable<BoxOsFacts["reboot"]>): string {
   return parts.length > 0 ? ` (${parts.join(", ")})` : "";
 }
 
+/** `2026-12-13 03:00 UTC`: a box-clock instant, the same on every computer. */
+function utcMinute(ms: number): string {
+  return `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+/**
+ * A pending reboot, judged against the reboot window the box reports — the
+ * one thing that applies it (unattended-upgrades never reboots):
+ * - the window's reboot service started after the reboot was asked for and
+ *   the box has not booted since: waiting on apt or a deploy for up to
+ *   `rebootWindowRunMs` (info), then the window is broken — critical,
+ *   whatever the age;
+ * - the window is scheduled and has not had its turn yet: it will reboot the
+ *   box then — info, the date said, however old the request (a box converged
+ *   long after its updates waits for its first window, not a report);
+ * - no scheduled window (absent, stopped, or not read by an older probe):
+ *   nothing will reboot the box — the age thresholds decide, and the text
+ *   says why nothing will.
+ */
+function rebootVerdict(
+  facts: BoxOsFacts,
+  reboot: NonNullable<BoxOsFacts["reboot"]>,
+): BoxOsProblem {
+  const t = BOX_OS_THRESHOLDS;
+  const asked = reboot.since ?? reboot.lastAskedAt;
+  const age = Math.max(0, facts.readAt - asked);
+  const head = `Reboot pending ${reboot.since === null ? "at least " : ""}for ${spanWords(age)}${rebootCause(reboot)}`;
+  const w = facts.rebootWindow;
+  if (
+    w.kind === "installed" &&
+    w.lastRanAt !== null &&
+    w.lastRanAt >= asked &&
+    facts.bootedAt < w.lastRanAt
+  ) {
+    return facts.readAt - w.lastRanAt >= t.rebootWindowRunMs
+      ? {
+          kind: "reboot-pending",
+          level: "critical",
+          text: `${head}: the reboot window started ${utcMinute(w.lastRanAt)} and the box did not reboot`,
+        }
+      : {
+          kind: "reboot-pending",
+          level: "info",
+          text: `${head}: the reboot window started ${utcMinute(w.lastRanAt)}, rebooting once apt or a deploy in flight finishes`,
+        };
+  }
+  if (w.kind === "installed" && w.scheduled && w.nextAt !== null) {
+    return {
+      kind: "reboot-pending",
+      level: "info",
+      text: `${head}: the reboot window applies it ${utcMinute(w.nextAt)}`,
+    };
+  }
+  const why =
+    w.kind === "absent"
+      ? ": no reboot window on the box (a deploy installs it)"
+      : w.kind === "installed"
+        ? ": the reboot window's timer is not running"
+        : "";
+  return {
+    kind: "reboot-pending",
+    level:
+      age >= t.rebootCriticalMs
+        ? "critical"
+        : age >= t.rebootAttentionMs
+          ? "attention"
+          : "info",
+    text: `${head}${why}`,
+  };
+}
+
 /**
  * Every condition the box is behind on, worst first. Pure: `now` is this
  * computer's clock, `since` the first-seen times the store kept.
@@ -116,20 +193,7 @@ export function boxOsProblems(
   // The box's clock dates what the box dates; the span is measured on it too.
   const boxNow = facts.readAt;
 
-  if (facts.reboot !== null) {
-    const from = facts.reboot.since ?? facts.reboot.lastAskedAt;
-    const age = Math.max(0, boxNow - from);
-    problems.push({
-      kind: "reboot-pending",
-      level:
-        age >= t.rebootCriticalMs
-          ? "critical"
-          : age >= t.rebootAttentionMs
-            ? "attention"
-            : "info",
-      text: `Reboot pending ${facts.reboot.since === null ? "at least " : ""}for ${spanWords(age)}${rebootCause(facts.reboot)}`,
-    });
-  }
+  if (facts.reboot !== null) problems.push(rebootVerdict(facts, facts.reboot));
 
   if (facts.updates.kind === "unreadable") {
     problems.push({

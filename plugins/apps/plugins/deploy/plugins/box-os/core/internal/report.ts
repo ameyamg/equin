@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BOX_OS_PROBLEM_KINDS } from "./verdict";
+import { REBOOT_WINDOW_UNIT, rebootWindowCalendar } from "./reboot-window";
 
 export const BOX_OS_REPORT_KIND = "box-os-behind";
 export const BOX_OS_REPORT_TAG = "[box-os]";
@@ -28,8 +29,7 @@ export const BOX_OS_REMEDY: Record<
   (typeof BOX_OS_PROBLEM_KINDS)[number],
   string
 > = {
-  "reboot-pending":
-    "Installed kernel or libc updates are not running until the box reboots. Reboot it at a quiet moment (a tier-3 box window), then check the row turns green. If the box has an automatic-reboot policy, find out why it did not run (`journalctl -u unattended-upgrades`, `/var/log/unattended-upgrades/`).",
+  "reboot-pending": `Installed kernel or libc updates are not running until the box reboots. The box reboots itself in its weekly reboot window (\`${REBOOT_WINDOW_UNIT}.timer\`, ${rebootWindowCalendar()}, installed by every deploy) when an update asks. To apply them now, as root on the box: \`systemctl start --no-block ${REBOOT_WINDOW_UNIT}.service\` (it waits for apt and any deploy in flight, and reboots only if a reboot is still asked for; about 30 s of 5xx while the box is down). If the row says the window fired and the box did not reboot: \`journalctl -u ${REBOOT_WINDOW_UNIT}.service\` (through \`./equin box run\`). If it says there is no window: deploy the site once.`,
   "security-updates":
     "unattended-upgrades should install security updates daily. Read `/var/log/unattended-upgrades/unattended-upgrades.log` (`./equin box run`) for why these were skipped (held, phased, a dpkg error), then fix the cause.",
   "lists-stale":

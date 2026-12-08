@@ -1,7 +1,8 @@
 /**
  * When a deployed box reboots into the updates that asked for it — the one
  * knob, read by converge (which installs the timer) and by the OS row's
- * verdict (a reboot pending longer than one window plus a day needs a look).
+ * verdict (a pending reboot is judged against the window the box reports:
+ * one the window fired on without rebooting needs a look).
  *
  * Once a week, at this day and hour (UTC whatever the box's own timezone),
  * and only when an update left `/var/run/reboot-required`.

@@ -1,5 +1,6 @@
 import type { BoxOsFacts } from "./facts";
 import { BOX_OS_PACKAGE_NAMES_MAX } from "./facts";
+import { REBOOT_WINDOW_UNIT } from "./reboot-window";
 
 const MARK = "@@box-os ";
 /** The line `apt list`'s exit status is printed on, last in its section. */
@@ -21,6 +22,12 @@ export const BOX_OS_PROBE_COMMAND = [
   "s booted; awk '/^btime/{print $2}' /proc/stat",
   "s reboot; if [ -e /var/run/reboot-required ]; then stat -c '%W %Y' /var/run/reboot-required; fi",
   "s reboot-pkgs; cat /var/run/reboot-required.pkgs 2>/dev/null",
+  // The window: its timer's load and active state and next firing, and when
+  // its reboot service last started — which it does only when a reboot was
+  // asked for (ConditionPathExists), and which a timer restart does not
+  // clear. Dates as epoch seconds; one `date` cannot read is passed on as
+  // written, so the parse fails loudly instead of reading "never".
+  `s reboot-window; t=${REBOOT_WINDOW_UNIT}.timer; systemctl show "$t" -p LoadState -p ActiveState; ep() { v="$(systemctl show "$1" -p "$2" --value)"; x=""; if [ -n "$v" ]; then x="$(date -d "$v" +%s 2>/dev/null)" || x="unparsed:$v"; fi; printf '%s=%s\\n' "$2" "$x"; }; ep "$t" NextElapseUSecRealtime; ep ${REBOOT_WINDOW_UNIT}.service ExecMainStartTimestamp`,
   `s distro-info; (. /etc/os-release && cat "/usr/share/distro-info/$ID.csv" 2>/dev/null)`,
   // update-success-stamp is written by Ubuntu's apt hook (update-notifier-common);
   // without it, lists/partial is touched by every `apt update` that ran.
@@ -166,6 +173,37 @@ function caddyOf(lines: readonly string[]): BoxOsFacts["caddy"] {
   };
 }
 
+/** The window timer's `systemctl show` lines; an answer missing from a probe that ran it is an error. */
+function rebootWindowOf(
+  lines: readonly string[] | undefined,
+): BoxOsFacts["rebootWindow"] {
+  // An answer recorded before the probe read the window.
+  if (lines === undefined) return { kind: "not-read" };
+  const props = new Map(
+    lines.map((l) => {
+      const i = l.indexOf("=");
+      return [l.slice(0, i), l.slice(i + 1).trim()] as const;
+    }),
+  );
+  const load = props.get("LoadState");
+  if (load === undefined)
+    throw new BoxOsProbeParseError(
+      `The reboot window's timer answered no LoadState: ${JSON.stringify(lines.join("; ").slice(0, 200))}`,
+    );
+  if (load === "not-found") return { kind: "absent" };
+  const at = (name: string) => {
+    const v = props.get(name);
+    return v === undefined || v === "" ? null : epochSeconds(v, name);
+  };
+  const scheduled = props.get("ActiveState") === "active";
+  return {
+    kind: "installed",
+    scheduled,
+    nextAt: scheduled ? at("NextElapseUSecRealtime") : null,
+    lastRanAt: at("ExecMainStartTimestamp"),
+  };
+}
+
 /** Read the probe's stdout into facts; throws {@link BoxOsProbeParseError} on an answer of another shape. */
 export function parseBoxOsProbe(stdout: string): BoxOsFacts {
   const s = sections(stdout);
@@ -209,6 +247,7 @@ export function parseBoxOsProbe(stdout: string): BoxOsFacts {
     kernel: kernel.trim(),
     bootedAt: epochSeconds(get("booted")[0], "/proc/stat btime"),
     reboot,
+    rebootWindow: rebootWindowOf(s.get("reboot-window")),
     support: supportOf(get("distro-info"), codename),
     listsUpdatedAt:
       listsUpdated === undefined

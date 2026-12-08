@@ -79,7 +79,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function Facts({ row, facts }: { row: BoxOsRow; facts: BoxOsFacts }) {
   const fmt = useDateFormatter();
   const day = (ms: number) => fmt.date(ms);
-  const { reboot, updates, caddy, support } = facts;
+  const { reboot, updates, caddy, support, rebootWindow } = facts;
   const oldestSeen = oldestSecuritySeen(facts, {
     securitySeen: row.securitySeen,
     caddySince: null,
@@ -94,6 +94,15 @@ function Facts({ row, facts }: { row: BoxOsRow; facts: BoxOsFacts }) {
         {reboot === null
           ? "Not needed"
           : `Pending since ${day(reboot.since ?? reboot.lastAskedAt)}${reboot.since === null ? " or earlier" : ""} · ${reboot.packageCount} package${reboot.packageCount === 1 ? "" : "s"}`}
+      </Fact>
+      <Fact label="Reboot window">
+        {rebootWindow.kind === "not-read"
+          ? "Not read yet"
+          : rebootWindow.kind === "absent"
+            ? "Not installed (a deploy installs it)"
+            : !rebootWindow.scheduled || rebootWindow.nextAt === null
+              ? "Installed, not scheduled"
+              : `Next ${day(rebootWindow.nextAt)}${rebootWindow.lastRanAt === null ? "" : ` · last fired ${day(rebootWindow.lastRanAt)}`}`}
       </Fact>
       <Fact label="Updates">
         {updates.kind === "unreadable"

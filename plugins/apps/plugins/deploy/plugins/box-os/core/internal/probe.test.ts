@@ -74,6 +74,37 @@ describe("parseBoxOsProbe", () => {
     expect(parseBoxOsProbe(failedAfterListing).updates.kind).toBe("unreadable");
   });
 
+  test("reads the reboot window's timer; an answer from before it was read says so", () => {
+    // That probe predates the window section.
+    expect(facts.rebootWindow).toEqual({ kind: "not-read" });
+    // The box's answer at 18:20 UTC, once converge had installed the timer.
+    const installed = PUBLIC_SERVER.replace(
+      "@@box-os distro-info",
+      "@@box-os reboot-window\nLoadState=loaded\nActiveState=active\nNextElapseUSecRealtime=1797130800\nExecMainStartTimestamp=\n\n@@box-os distro-info",
+    );
+    expect(parseBoxOsProbe(installed).rebootWindow).toEqual({
+      kind: "installed",
+      scheduled: true,
+      nextAt: 1797130800_000,
+      lastRanAt: null,
+    });
+    const absent = PUBLIC_SERVER.replace(
+      "@@box-os distro-info",
+      "@@box-os reboot-window\nLoadState=not-found\nActiveState=inactive\nNextElapseUSecRealtime=\nExecMainStartTimestamp=\n\n@@box-os distro-info",
+    );
+    expect(parseBoxOsProbe(absent).rebootWindow).toEqual({ kind: "absent" });
+    const silent = PUBLIC_SERVER.replace(
+      "@@box-os distro-info",
+      "@@box-os reboot-window\n\n@@box-os distro-info",
+    );
+    expect(() => parseBoxOsProbe(silent)).toThrow(BoxOsProbeParseError);
+    const unparsed = PUBLIC_SERVER.replace(
+      "@@box-os distro-info",
+      "@@box-os reboot-window\nLoadState=loaded\nActiveState=active\nNextElapseUSecRealtime=unparsed:Sun 2026-12-13 14:00:00 AEDT\nExecMainStartTimestamp=\n\n@@box-os distro-info",
+    );
+    expect(() => parseBoxOsProbe(unparsed)).toThrow(BoxOsProbeParseError);
+  });
+
   test("26.04 resolves from the same table", () => {
     const resolute = PUBLIC_SERVER.replace(
       "VERSION_CODENAME=noble",
@@ -89,6 +120,81 @@ describe("parseBoxOsProbe", () => {
 
 describe("boxOsProblems", () => {
   const facts = parseBoxOsProbe(PUBLIC_SERVER);
+
+  describe("a pending reboot, against the reboot window", () => {
+    const now = facts.readAt;
+    const none = { securitySeen: {}, caddySince: null };
+    const reboot = (rebootWindow: (typeof facts)["rebootWindow"]) =>
+      boxOsProblems({ ...facts, rebootWindow }, none, now).find(
+        (p) => p.kind === "reboot-pending",
+      )!;
+
+    test("a scheduled window that has not had its turn: info, its date said", () => {
+      const p = reboot({
+        kind: "installed",
+        scheduled: true,
+        nextAt: Date.UTC(2026, 11, 13, 3),
+        lastRanAt: null,
+      });
+      expect(p.level).toBe("info");
+      expect(p.text).toBe(
+        "Reboot pending for 122 days (8 kernel updates, libc6): the reboot window applies it 2026-12-13 03:00 UTC",
+      );
+    });
+
+    test("a window that fired after the ask, the box still up: critical, whatever the age", () => {
+      const fired = now - 3 * 60 * 60 * 1000;
+      const p = reboot({
+        kind: "installed",
+        scheduled: true,
+        nextAt: fired + 7 * DAY,
+        lastRanAt: fired,
+      });
+      expect(p.level).toBe("critical");
+      expect(p.text).toContain("the reboot window started");
+      expect(p.text).toContain("and the box did not reboot");
+    });
+
+    test("a window that fired minutes ago is still waiting on apt or a deploy", () => {
+      const fired = now - 10 * 60 * 1000;
+      const p = reboot({
+        kind: "installed",
+        scheduled: true,
+        nextAt: fired + 7 * DAY,
+        lastRanAt: fired,
+      });
+      expect(p.level).toBe("info");
+      expect(p.text).toContain(
+        "rebooting once apt or a deploy in flight finishes",
+      );
+    });
+
+    test("a window that fired before the ask has not had its turn", () => {
+      expect(
+        reboot({
+          kind: "installed",
+          scheduled: true,
+          nextAt: now + DAY,
+          lastRanAt: facts.reboot!.since! - DAY,
+        }).level,
+      ).toBe("info");
+    });
+
+    test("no scheduled window: the age decides, and the text says why", () => {
+      expect(reboot({ kind: "absent" })).toMatchObject({
+        level: "critical",
+        text: "Reboot pending for 122 days (8 kernel updates, libc6): no reboot window on the box (a deploy installs it)",
+      });
+      expect(
+        reboot({
+          kind: "installed",
+          scheduled: false,
+          nextAt: null,
+          lastRanAt: null,
+        }).text,
+      ).toContain("the reboot window's timer is not running");
+    });
+  });
 
   test("the public server today: reboot critical, the rest still in grace", () => {
     const now = facts.readAt;
