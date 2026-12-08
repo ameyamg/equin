@@ -170,6 +170,7 @@ start matching across lines.
     - `TextEditorProps`
     - `TextEditorText`
   - Exports (values):
+    - `SUBMIT_KEY_COMMAND`
     - `TextEditor`
     - `TextEditorSlots`
     - `useInsertMarkdown`

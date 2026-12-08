@@ -6,6 +6,7 @@ import {
   type NodeKey,
 } from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { SUBMIT_KEY_COMMAND } from "@plugins/primitives/plugins/text-editor/web";
 import { useLexicalEditable } from "@lexical/react/useLexicalEditable";
 import { pastedTextNode } from "../../core";
 import { PastedTextBlock } from "../components/pasted-text-block";
@@ -48,6 +49,8 @@ function PastedTextDecoration({
     <PastedTextBlock
       body={body}
       editing={{
+        offerEnter: (event) =>
+          editor.dispatchCommand(SUBMIT_KEY_COMMAND, event),
         onChange: (next) =>
           withNode((node) => pastedTextWebNode.setFields(node, { body: next })),
         onDelete: () => withNode((node) => node.remove()),

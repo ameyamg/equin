@@ -66617,6 +66617,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TextEditorProps`
           - `TextEditorText`
         - Exports (values):
+          - `SUBMIT_KEY_COMMAND`
           - `TextEditor`
           - `TextEditorSlots`
           - `useInsertMarkdown`
@@ -66955,6 +66956,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/hover-reveal.hoverRevealTargetWithGroupFocus`
               - `primitives/icon-button.IconButton`
               - `primitives/latest-ref.useLatestRef`
+              - `primitives/text-editor.SUBMIT_KEY_COMMAND`
               - `primitives/text-editor.TextEditorSlots`
               - `primitives/text-editor/token-extension.registerTokenFamily`
               - `ui/icons.Icon`

@@ -13,6 +13,7 @@ export { useInsertMarkdown } from "./internal/use-insert-markdown";
 export { useTakeMarkdownWith } from "./internal/use-take-markdown-with";
 export { useReadMarkdown } from "./internal/use-read-markdown";
 export { useNodeClasses, type NodeClasses } from "./internal/use-node-classes";
+export { SUBMIT_KEY_COMMAND } from "./internal/enter-key-plugin";
 export { $splitParagraphAtLineBreak } from "./internal/decorator-block-plugin";
 
 export default {

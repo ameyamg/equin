@@ -1,6 +1,21 @@
 import { useEffect } from "react";
-import { COMMAND_PRIORITY_HIGH, KEY_ENTER_COMMAND } from "lexical";
+import {
+  COMMAND_PRIORITY_HIGH,
+  createCommand,
+  KEY_ENTER_COMMAND,
+  type LexicalCommand,
+} from "lexical";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+
+/**
+ * An Enter pressed in a field embedded in the editor (a decorator's own
+ * textarea, which keeps its keystrokes from Lexical) offered to the editor's
+ * submit rule below, so Enter does in it what it does in the editor's text.
+ * Returns true when the rule took the key (it submitted, or left a ⌘↵ to the
+ * page); false means the key is the field's own (a newline).
+ */
+export const SUBMIT_KEY_COMMAND: LexicalCommand<KeyboardEvent> =
+  createCommand("SUBMIT_KEY_COMMAND");
 
 /**
  * ⌘/Ctrl+Enter is never a newline. With an `onSubmit` it submits, in every
@@ -23,9 +38,7 @@ export function EnterKeyPlugin({
   const [editor] = useLexicalComposerContext();
 
   useEffect(() => {
-    return editor.registerCommand<KeyboardEvent | null>(
-      KEY_ENTER_COMMAND,
-      (event) => {
+    const submitRule = (event: KeyboardEvent | null): boolean => {
         if (!event) return false;
         if (event.isComposing) return false;
         const modSubmit = event.metaKey || event.ctrlKey;
@@ -44,9 +57,21 @@ export function EnterKeyPlugin({
         event.preventDefault();
         onSubmit();
         return true;
-      },
+    };
+    const unregisterEnter = editor.registerCommand(
+      KEY_ENTER_COMMAND,
+      submitRule,
       COMMAND_PRIORITY_HIGH,
     );
+    const unregisterEmbedded = editor.registerCommand(
+      SUBMIT_KEY_COMMAND,
+      submitRule,
+      COMMAND_PRIORITY_HIGH,
+    );
+    return () => {
+      unregisterEnter();
+      unregisterEmbedded();
+    };
   }, [editor, onSubmit, submitMode]);
 
   return null;

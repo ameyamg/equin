@@ -19,6 +19,7 @@ import {
   ControlSizeProvider,
   Textarea,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
@@ -43,6 +44,9 @@ const OPEN = "max-h-96";
 /** What the block can do to itself where it is being composed. */
 export interface PastedTextEditing {
   onChange: (body: string) => void;
+  /** Offer an Enter pressed in the text to the editor's submit rule; true
+   * when it took the key (sent the message), false when it is a newline. */
+  offerEnter: (event: KeyboardEvent) => boolean;
   onDelete: () => void;
   /** Put the body back as plain text where the block was. */
   onExpand: () => void;
@@ -139,7 +143,11 @@ export function PastedTextBlock({
           pressFocus={editing === undefined}
         >
           {editing ? (
-            <BodyEditor body={body} onChange={editing.onChange} />
+            <BodyEditor
+              body={body}
+              onChange={editing.onChange}
+              offerEnter={editing.offerEnter}
+            />
           ) : (
             <Text
               as="pre"
@@ -157,10 +165,13 @@ export function PastedTextBlock({
 
 /**
  * Lexical's handlers that a keystroke, paste or clipboard event inside the
- * textarea would otherwise reach: Enter would send the message, a paste would
+ * textarea would otherwise reach: Enter would split the editor's paragraph, a paste would
  * land in the editor (or become another block), typing would move the editor's
  * own selection. Marked at the textarea, before the event bubbles to the
- * editor's root, so the textarea keeps every one.
+ * editor's root, so the textarea keeps every one. Enter is then offered to the
+ * editor's submit rule (`offerEnter`), so it sends from here exactly as it
+ * does from the editor's text, and is a newline only where it would be one
+ * there (Shift+Enter, or a composer that sends on ⌘↵).
  */
 const OWN_EVENTS = [
   "keydown",
@@ -179,10 +190,13 @@ const OWN_EVENTS = [
 function BodyEditor({
   body,
   onChange,
+  offerEnter,
 }: {
   body: string;
   onChange: (body: string) => void;
+  offerEnter: (event: KeyboardEvent) => boolean;
 }) {
+  const offerEnterRef = useLatestRef(offerEnter);
   const ref = useRef<HTMLTextAreaElement>(null);
   // The textarea's own copy of the text. The node's body arrives a Lexical
   // update later; a textarea controlled by it directly re-renders with the OLD
@@ -198,11 +212,17 @@ function BodyEditor({
     const el = ref.current!;
     for (const type of OWN_EVENTS)
       el.addEventListener(type, stopLexicalPropagation);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      offerEnterRef.current(event);
+    };
+    el.addEventListener("keydown", onKeyDown);
     return () => {
       for (const type of OWN_EVENTS)
         el.removeEventListener(type, stopLexicalPropagation);
+      el.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [offerEnterRef]);
   return (
     <Text as="div" variant="code">
       <Textarea

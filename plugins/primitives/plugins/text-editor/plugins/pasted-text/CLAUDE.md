@@ -39,7 +39,11 @@ since both are a `TextEditor`. Design: prototype `proto-1795704843-weeth6`.
   (see `token-extension`). The editor's line-by-line deserialization scans it
   over the whole text first, so a draft restore or reload gives the block back.
 - The textarea keeps its own events: native listeners call Lexical's
-  `stopLexicalPropagation`, so Enter does not send and a paste stays in it.
+  `stopLexicalPropagation`, so a paste stays in it and Enter does not split the
+  editor's paragraph. Enter is then offered to the editor's own submit rule
+  (`SUBMIT_KEY_COMMAND`, text-editor's `EnterKeyPlugin`): it sends exactly
+  where it sends in the editor's text, and is a newline only where it would be
+  one there (Shift+Enter, a ⌘↵-to-send composer).
   The paste handler also declines `$isEventFromEmbeddedInput`.
 - The paste handler (`PASTE_COMMAND`, NORMAL) declines files (the attachment
   upload's) and a Lexical clipboard (a copied block is rebuilt as a block anyway).
@@ -73,6 +77,7 @@ since both are a `TextEditor`. Design: prototype `proto-1795704843-weeth6`.
     - `primitives/hover-reveal.hoverRevealTargetWithGroupFocus`
     - `primitives/icon-button.IconButton`
     - `primitives/latest-ref.useLatestRef`
+    - `primitives/text-editor.SUBMIT_KEY_COMMAND`
     - `primitives/text-editor.TextEditorSlots`
     - `primitives/text-editor/token-extension.registerTokenFamily`
     - `ui/icons.Icon`
