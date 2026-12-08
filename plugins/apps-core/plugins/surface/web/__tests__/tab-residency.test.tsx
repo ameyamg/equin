@@ -17,6 +17,9 @@ const tabsState = vi.hoisted(() => ({
   focusedTabId: "t1",
 }));
 
+/** Every render of the `TabSurface` probe, in order: which tab, mounted or not. */
+const probeRenders = vi.hoisted(() => [] as Array<[string, boolean]>);
+
 // `TabSurface` reduced to what the body hands it: which tab, and whether its
 // app is mounted.
 vi.mock(
@@ -31,12 +34,14 @@ vi.mock(
       }: {
         tab: { tabId: string };
         resident: boolean;
-      }) =>
-        createElement("div", {
+      }) => {
+        probeRenders.push([tab.tabId, resident]);
+        return createElement("div", {
           "data-testid": "tab-probe",
           "data-tab": tab.tabId,
           "data-resident": String(resident),
-        }),
+        });
+      },
     };
   },
 );
@@ -117,6 +122,7 @@ afterEach(() => {
   tabsState.previousMode = "";
   tabsState.ids = ["t1", "t2", "t3", "t4", "t5"];
   tabsState.focusedTabId = "t1";
+  probeRenders.length = 0;
 });
 
 describe("tab residency", () => {
@@ -185,5 +191,21 @@ describe("tab residency", () => {
     tabsState.previousMode = soloDef.id;
     rerender(tree());
     expect(residentIds(container)).toEqual(["t1"]);
+  });
+
+  it("a tab opened after boot paints its frame first, then mounts its app", () => {
+    tabsState.mode = windowDef.id;
+    const { container, rerender } = render(tree());
+    // Boot tabs mount their app in the first commit.
+    expect(probeRenders.filter(([, r]) => !r)).toEqual([]);
+
+    tabsState.ids = [...tabsState.ids, "t6"];
+    tabsState.focusedTabId = "t6";
+    rerender(tree());
+    const t6 = probeRenders.filter(([id]) => id === "t6").map(([, r]) => r);
+    // The commit that brought t6 in drew it unloaded; the app came after.
+    expect(t6[0]).toBe(false);
+    expect(t6.at(-1)).toBe(true);
+    expect(residentIds(container)).toContain("t6");
   });
 });

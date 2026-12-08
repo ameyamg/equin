@@ -4,6 +4,7 @@ import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import {
   Activity,
+  startTransition,
   useEffect,
   useMemo,
   useRef,
@@ -252,6 +253,11 @@ function SurfaceBodyReady({
     focusedTabId,
   );
 
+  // The tabs the surface was first drawn with (the page's boot, an embed's
+  // seed) mount their app in that first commit, so the first paint has it. A
+  // tab opened after that is a click's answer: see `useAppMountAfterFrame`.
+  const [bootTabIds] = useState(() => new Set(tabs.map((t) => t.tabId)));
+
   // The modes whose own surfaces (Backdrop / Foreground / per-tab Chrome) are
   // mounted: every mode the surface has been in, in the slot's order. A mode's
   // surfaces mount the first time it is active and then STAY mounted, so a
@@ -333,6 +339,7 @@ function SurfaceBodyReady({
           tab={p.tab}
           focused={p.tab.tabId === focusedTabId}
           resident={resident.has(p.tab.tabId)}
+          opened={!bootTabIds.has(p.tab.tabId)}
           exiting={p.exiting}
           title={titles[p.tab.tabId]}
           onFocus={() => focusTab(p.tab.tabId)}
@@ -447,6 +454,8 @@ interface TabContainerProps {
   focused: boolean;
   /** Whether the tab's app is mounted, or unloaded by the residency policy. */
   resident: boolean;
+  /** Opened after the surface was first drawn (not one of its boot tabs). */
+  opened: boolean;
   /** True while this tab has left the store but is retained for its exit tween. */
   exiting: boolean;
   title: string | undefined;
@@ -486,6 +495,7 @@ function TabContainer({
   tab,
   focused,
   resident,
+  opened,
   exiting,
   title,
   onFocus,
@@ -515,6 +525,8 @@ function TabContainer({
     }),
     [],
   );
+
+  const appMounted = useAppMountAfterFrame(opened);
 
   // The container's class is the active mode's FRAME role resolved to mechanics,
   // plus whatever extra frame chrome the mode asks for (floating's rounded
@@ -613,7 +625,7 @@ function TabContainer({
         {/* A hidden tab's reads hold no page (live-state's `OnScreenScope`):
             nobody sees them. A provider, not a box — the chain above stays. */}
         <OnScreenScope onScreen={visible}>
-          <TabSurface tab={tab} resident={resident} />
+          <TabSurface tab={tab} resident={resident && appMounted} />
         </OnScreenScope>
       </div>
 
@@ -642,4 +654,28 @@ function TabContainer({
       )}
     </Theme>
   );
+}
+
+/**
+ * Whether a tab's app may mount yet. A boot tab's app mounts at once. An opened
+ * tab's app mounts in a transition after the commit that brings the tab in, so
+ * that commit (the click that opened it) holds only the tab's frame: the
+ * desktop's window box and titlebar, a tab-bar entry. The app's first render
+ * (a whole app mount, ~50-90 ms here and ~600 ms on a slow device) then runs
+ * as an interruptible render that yields to the browser, so the frame paints
+ * first and input stays live while the app builds
+ * (report-1796753241-if44ko).
+ *
+ * Until then the tab is drawn the way an unloaded one is (`TabSurface
+ * resident={false}`): its pane provider and title reporter, so the window or
+ * tab is already named, over the tab's canvas. Never a revival: the app's first
+ * mount still reads as `loaded`.
+ */
+function useAppMountAfterFrame(opened: boolean): boolean {
+  const [mounted, setMounted] = useState(!opened);
+  useEffect(() => {
+    if (mounted) return;
+    startTransition(() => setMounted(true));
+  }, [mounted]);
+  return mounted;
 }
