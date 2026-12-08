@@ -597,6 +597,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `PortalForwardedAttrs`
     - `PortalForwardScopeValue`
     - `RailCellFault`
+    - `ScrollFade`
     - `SheetDetent`
     - `SidebarRailRegionForm`
     - `SidebarToggleGlyph`
@@ -737,6 +738,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `usePortalForwardedAttrs`
     - `usePortalThemeScope`
     - `useRegionForwardedAttrs`
+    - `useScrollFade`
     - `useSidebar`
     - `useSidebarRailForm`
     - `useSidewaysScroll`

@@ -31,6 +31,7 @@ export function SiteInfoButton({ url }: { url: string }) {
   const secure = url.startsWith("https:");
   return (
     <InlinePopover
+      layout="flow"
       width="menu"
       trigger={
         <IconButton

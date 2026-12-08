@@ -183,33 +183,31 @@ function BuildButtonInner({
       trigger={trigger}
       align="end"
       width="3xl"
-      // eslint-disable-next-line rail/no-unowned-overlay -- debt (task-1794239361-kagy27): the popover's content (DeploymentChain, the log channel, RunsDataView) pays its own inset for the pane variant, so a padded popover would inset it twice; it can own the inset once they follow the rail
-      padding="none"
+      // The content (DeploymentChain, the log channel, RunsDataView) pays its
+      // own inset, as in the pane variant: the body runs edge to edge.
+      layout="fill"
+      header={
+        <Fill>
+          <Stack direction="row" align="center" justify="between" gap="none">
+            <Text as="span" variant="label">
+              Builds
+            </Text>
+            <ControlSizeProvider size="xs">
+              <IconButton
+                icon={navIcons.expand}
+                label="Open in Debug"
+                variant="ghost"
+                {...activationProps(
+                  afterOpen(inAppLink(buildRoute.link(debugApp, {})), () =>
+                    setOpen(false),
+                  ),
+                )}
+              />
+            </ControlSizeProvider>
+          </Stack>
+        </Fill>
+      }
     >
-      <Stack
-        direction="row"
-        align="center"
-        justify="between"
-        gap="none"
-        // eslint-disable-next-line rail/no-adhoc-band -- debt (task-1794239361-kagy27): becomes the popover's header once the popover owns its inset (see above)
-        className="border-b px-md py-sm"
-      >
-        <Text as="span" variant="label">
-          Builds
-        </Text>
-        <ControlSizeProvider size="xs">
-          <IconButton
-            icon={navIcons.expand}
-            label="Open in Debug"
-            variant="ghost"
-            {...activationProps(
-              afterOpen(inAppLink(buildRoute.link(debugApp, {})), () =>
-                setOpen(false),
-              ),
-            )}
-          />
-        </ControlSizeProvider>
-      </Stack>
       {/* WHERE a row goes is the arm's — a build row opens the build detail, a
           backup row opens the backup detail, and neither is something global
           chrome can name. All this button still owns is its own chrome: closing

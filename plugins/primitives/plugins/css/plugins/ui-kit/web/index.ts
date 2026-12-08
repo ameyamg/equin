@@ -94,6 +94,7 @@ export {
   type PortalForwardedAttrs,
   type PortalForwardScopeValue,
 } from "./components/portal-forward";
+export { useScrollFade, type ScrollFade } from "./components/use-scroll-fade";
 export {
   OverlayPanel,
   closestOverlayPanel,

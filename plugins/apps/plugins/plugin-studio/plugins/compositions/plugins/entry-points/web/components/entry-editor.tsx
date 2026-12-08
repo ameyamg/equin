@@ -99,6 +99,7 @@ export function EntryEditor({
           open={open}
           onOpenChange={setOpen}
           align="end"
+          layout="flow"
           width="xl"
           trigger={
             <Button

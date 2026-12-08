@@ -23,6 +23,8 @@ sets its own page values (no inset above, `2xl` under).
 | `partPageMaxW` (`--part-page-max-w`) | `73.75rem` (1180px) | A page pane's (`layout="page"`) centred column, at most: its box, side inset included |
 | `partPagePadX` | `var(--space-xl)` | A page pane's side inset: the least distance from the pane edge to the column's text |
 | `partPagePadTop` / `partPagePadBottom` | `var(--space-xl)` | Above the first and under the last block of a page pane |
+| `partPopoverPad` (`--part-popover-pad`) | `var(--popover-pad)` | A popover's (`Part.Panel skin="popover"`, drawn by `InlinePopover layout`) text edge and block padding: one distance on every side. The default is the density group's `popoverPad`, what every padded popover drew |
+| `partPopoverBarPadY` | `var(--space-sm)` | Above and under the content of a popover's header and footer strip |
 | `partCardPadX` | `var(--space-lg)` | A card's text edge: head, bars and body stand on it |
 | `partCardHeadPadY` / `partCardHeadMinH` | `var(--space-sm)` / an `sm` control plus twice that | The card's head row |
 | `partCardHeadRule` | `0px` | The hairline under the head of an open card (0: none) |
@@ -41,8 +43,9 @@ Rules:
 - **A token is a number or a fill, not an anatomy.** A look that moves a piece
   (a chevron at the far end, a state shown by tone) is another component, not a
   value here.
-- **`Part.Panel` is not in the group yet**: its distances are still density
-  tokens (`space-xs`, `padRowX`).
+- **Of `Part.Panel`, only the `popover` skin is in the group** (the popover
+  pilot, 2026-12-07): the `menu` and `card` skins' distances are still
+  density tokens (`space-xs`, `padRowX`, `padCard`).
 - The layout harness seeds the metric tokens at their defaults
   (`css/layout-harness/web/internal/entry.html`): add a distance or a height
   there when you add one here, or the geometry suite measures it as unset.
@@ -68,6 +71,7 @@ child plugin).
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/density --control-height-sm`
     - `ui/tokens/density --document-pad-x`
+    - `ui/tokens/density --popover-pad`
     - `ui/tokens/density --space-lg`
     - `ui/tokens/density --space-md`
     - `ui/tokens/density --space-sm`

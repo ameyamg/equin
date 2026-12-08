@@ -61,7 +61,8 @@
    group, `ui/tokens/surface-parts`): an app that wants another look sets them
    in its theme, and the defaults are what real screens drew before the parts
    reached them (a pane: the `rail-lg` body wrapper; a card: `section-card`).
-   A panel's are still fixed here: they become tokens when a pilot needs one
+   So are a popover's (the `popover` skin of a panel). A `menu` or `card`
+   panel's are still fixed here: they become tokens when a pilot needs one
    to differ. */
 .part-pane {
   --part-fill: 0px;
@@ -80,6 +81,32 @@
   --part-gap: 0px;
   --part-bar-min-h: 2.25rem;
   --part-bar-pad-y: var(--space-xs);
+}
+/* A popover of loose content: the theme's popover pad on every side, and
+   the strip a popover's header and footer drew before the part (`py-sm`
+   around the content, no floor). Both are the app's theme's
+   (`--part-popover-*`, the surface-parts token group). */
+.part-panel[data-skin="popover"] {
+  --part-fill: max(0px, calc(var(--part-popover-pad) - var(--pad-row-x)));
+  --part-row-pad: min(var(--part-popover-pad), var(--pad-row-x));
+  --part-block-start: var(--part-popover-pad);
+  --part-block-end: var(--part-popover-pad);
+  --part-bar-min-h: 0px;
+  --part-bar-pad-y: var(--part-popover-bar-pad-y);
+}
+/* Its body is the scroller the edge fades stand in: they reach across no
+   padding of the scroller's own (the region inside it pays the inset). */
+.part-panel[data-skin="popover"] > .part-scroll {
+  --rail-start: 0px;
+  --rail-end: 0px;
+  --rail-block-start: 0px;
+  --rail-block-end: 0px;
+}
+/* As a pane, and as every popover before the part: no scrollbar gutter is
+   reserved, in the body or the bars. */
+.part-panel[data-skin="popover"] > .part-scroll,
+.part-panel[data-skin="popover"] > .part-bars {
+  scrollbar-gutter: auto;
 }
 /* A floating detail card: the card's distances on a panel. */
 .part-panel[data-skin="card"] {

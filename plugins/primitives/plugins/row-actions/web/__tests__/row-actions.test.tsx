@@ -10,7 +10,11 @@ import {
 import { setTouchMode } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { fakeLayoutWidths } from "@plugins/primitives/plugins/dom/plugins/element-size/web/testing";
 import { useActionForm } from "@plugins/primitives/plugins/action-presentation/plugins/action-form/web";
-import { InlinePopover } from "@plugins/primitives/plugins/overlay/plugins/popover/web";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
   RowActions,
   RowActionsMenu,
@@ -470,9 +474,12 @@ describe("RowActions — on touch, a hover cluster opens by its row's long-press
       <div className={rowActionsAnchor}>
         <button>label</button>
         <RowActions>
-          <InlinePopover trigger={<button>Pick</button>}>
-            <FormProbe />
-          </InlinePopover>
+          <Popover>
+            <PopoverTrigger render={<button>Pick</button>} />
+            <PopoverContent>
+              <FormProbe />
+            </PopoverContent>
+          </Popover>
         </RowActions>
       </div>,
     );

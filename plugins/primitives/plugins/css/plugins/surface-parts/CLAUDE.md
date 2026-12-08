@@ -30,7 +30,7 @@ No part takes `className`, a padding prop, a gap prop or `style`.
 | Surface | Slots (props) |
 | --- | --- |
 | `Part.Pane` | `toolbar` (0..n bars), `footer` (0..n bars), `overlay` (chrome floating over the body), `layout`: `flow` \| `page` \| `fill`. **A pane does not write it**: `<PaneChrome layout toolbar footer>` renders it, and the pane's children are its body; the pane header stays `PaneChrome`'s. Written directly only where there is no pane (an exhibit's stage) |
-| `Part.Panel` | `header`, `toolbar` (0..n), `media`, `footer` (0..n), `skin`: `menu` \| `card`, `layout`: `flow` \| `fill`. Popover, menu, dialog, sheet, sidebar, floating card: the host floats and sizes it |
+| `Part.Panel` | `header`, `toolbar` (0..n), `media`, `footer` (0..n), `skin`: `menu` \| `card` \| `popover`, `layout`: `flow` \| `fill`. Popover, menu, dialog, sheet, sidebar, floating card: the host floats and sizes it. **A popover does not write it**: `<InlinePopover layout header footer>` renders it (`skin="popover"`), and the popover's children are its body |
 | `Part.Card` | the head (`title`, `icon`, `hint`, `actions`, `meta`, `collapsible`: `open` \| `closed` \| a held `{ open, onOpenChange }`), `toolbar`, `footer`, `layout`: `flow` \| `fill`, `ref`. No children: a one-line card. A card in a card is drawn as a well. What `section-card` and `detail-sections` draw |
 
 | In a body | Sits on | What it is |
@@ -190,8 +190,8 @@ local part.
   around a `Scroll`; the region is a box inside it. So a `<Sticky>` child of a
   body pins directly under the bars. A panel's bars reserve the body's
   scrollbar gutter (`scrollbar-gutter: stable`): with a classic scrollbar, bars
-  and body end on one edge. **A pane reserves none** (`auto`), as every pane
-  body before it: a classic scrollbar takes its width only while the body
+  and body end on one edge. **A pane and a popover (`skin="popover"`) reserve
+  none** (`auto`), as every pane body and popover before them: a classic scrollbar takes its width only while the body
   scrolls.
 - **A Card's head is the app's section header row** (`SectionHeaderRow`,
   `variant="title"`): the whole head line is the fold trigger, with the row's
@@ -223,6 +223,17 @@ local part.
   `2xs` step around one quiet button on both axes, so the button's label
   lands on the card's text edge), not a toolbar. Recipe:
   `surface-parts/recipe-floating-card`.
+- **A popover on the part is `<InlinePopover layout>`, one spelling** (the
+  popover pilot, 2026-12-07): `InlinePopover` renders the `Part.Panel`
+  (`skin="popover"`) inside a popup that only floats, sizes and clamps it
+  (`PopoverContent scroll="content"`), so a popover cannot be on the part
+  without its clamp. `layout` excludes `padding` and `rows` (type errors).
+  The skin: the theme's popover pad on every side (`partPopoverPad`, default
+  the density group's `popoverPad`), bars padded as a popover's strips were
+  (`partPopoverBarPadY`), no scrollbar gutter reserved, and the body paints
+  the `scroll-edge-fade` every clamped floating panel has. `row-actions`
+  writes its own popup pieces (ui-kit's `Popover`): the surface parts are
+  built on it, so it cannot import a host that draws one.
 - **A panel whose body is one list is `layout="fill"`**, as a card's: no
   inset on either axis, so a DataView starts on the header's hairline and
   ends on the footer's, and keeps the panel's gutter itself. A `Full` in a
@@ -307,7 +318,7 @@ Geometry assertions are mostly about x: check a screenshot too.
 
 ## Plugin reference
 
-- Description: The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card, layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is the app's own, written by the app; there are no shared content parts. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
+- Description: The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is the app's own, written by the app; there are no shared content parts. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
 - Web:
   - Uses:
     - `primitives/collapsible.FoldMotion`
@@ -318,6 +329,7 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.ControlSizeProvider`
     - `primitives/css/ui-kit.SidewaysScrollProvider`
+    - `primitives/css/ui-kit.useScrollFade`
     - `primitives/select-scope.selectScopeProps`
   - Exports (types):
     - `CardLayout`
@@ -334,16 +346,16 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `PartStateProps`
   - Exports (values): `Part`
 - Cross-plugin:
-  - Uses tokens: 40 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/surface-parts` ×25
+  - Uses tokens: 42 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/surface-parts` ×27
     - `ui/tokens/density` ×9
     - `ui/tokens/color-palette` ×6
-  - Imported by: 29 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 30 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `debug` ×10
     - `apps` ×6
     - `tasks` ×4
     - `conversations` ×3
-    - `primitives` ×2
+    - `primitives` ×3
     - `auth`
     - `backup`
     - `infra/background/catalog`
@@ -370,7 +382,7 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `apps/website` (1 debt)
     - `auth` (3 debt)
     - `backup` (1 debt)
-    - `build` (5 debt)
+    - `build` (4 debt)
     - `code-explorer` (3 debt)
     - `companions/menu-bar` (1 debt)
     - `companions/panel` (1 debt)

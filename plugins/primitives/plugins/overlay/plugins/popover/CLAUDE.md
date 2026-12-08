@@ -15,9 +15,11 @@ required `draftKey`.
 
 ## Plugin reference
 
-- Description: Single-import wrapper for the Popover + Trigger + Content pattern with sensible defaults.
+- Description: Single-import wrapper for the Popover + Trigger + Content pattern with sensible defaults. With `layout` (flow | fill) the popover draws a surface part (Part.Panel, skin popover) itself: the content states no inset, header and footer are the panel's bars; `padding` / `rows` are the old body, kept for the sites not moved yet.
 - Web:
   - Uses:
+    - `primitives/css/surface-parts.PanelLayout`
+    - `primitives/css/surface-parts.Part`
     - `primitives/css/ui-kit.Popover`
     - `primitives/css/ui-kit.PopoverContent`
     - `primitives/css/ui-kit.PopoverTrigger`
@@ -25,10 +27,10 @@ required `draftKey`.
   - Exports (types): `InlinePopoverProps`
   - Exports (values): `InlinePopover`
 - Cross-plugin:
-  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `page` ×7
-    - `primitives` ×7
     - `apps` ×6
+    - `primitives` ×6
     - `conversations` ×5
     - `fields` ×2
     - `shell` ×2

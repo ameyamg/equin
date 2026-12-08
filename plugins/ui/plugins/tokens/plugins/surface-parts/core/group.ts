@@ -41,6 +41,16 @@ export const surfacePartsGroup = defineTokenGroup("surface-parts", {
     default: "var(--space-xl)",
     label: "Page inset bottom",
   },
+  // ── Popover (a panel with `skin="popover"`, drawn by the popover host) ──
+  // The popover's text edge and its block padding: one distance on every
+  // side. Default the popover inset every padded popover drew (`popoverPad`
+  // of the density group), so a theme that set that one keeps its popovers.
+  partPopoverPad: { default: "var(--popover-pad)", label: "Popover inset" },
+  // Above and under the content of a popover's header and footer strip.
+  partPopoverBarPadY: {
+    default: "var(--space-sm)",
+    label: "Popover bar padding Y",
+  },
   // ── Card ───────────────────────────────────────────────────────────────
   // The card's text edge: its head, its bars and its body all stand on it.
   partCardPadX: { default: "var(--space-lg)", label: "Card inset X" },

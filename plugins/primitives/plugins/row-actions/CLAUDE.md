@@ -251,12 +251,15 @@ each, moved, never drawn twice — and unfolds once the row has room again.
     - `primitives/css/ui-kit.Button`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.ControlSizeProvider`
+    - `primitives/css/ui-kit.Popover`
+    - `primitives/css/ui-kit.PopoverContent`
+    - `primitives/css/ui-kit.PopoverTrigger`
     - `primitives/css/ui-kit.SURFACE_LEVELS`
+    - `primitives/css/ui-kit.WithTooltip`
     - `primitives/dom/element-size.layoutWidthPx`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/input-mode.useIsTouch`
     - `primitives/dom/scroll-reveal.focusElement`
-    - `primitives/overlay/popover.InlinePopover`
     - `primitives/overlay/popup-open.PopupOpenScope`
     - `ui/icons.Icon`
   - Exports (types): `RowActionsProps`

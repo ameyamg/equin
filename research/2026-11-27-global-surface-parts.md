@@ -1492,6 +1492,113 @@ Not replaced by `<Inset>`: where the children are a `Placeholder` or a text `Loa
 **Not done, and why.** The 65 `no-adhoc-band` disables stay (decided by the supervisor): they sit on hand-rolled `border-b px-* py-*` strips, moving them onto pane bars moves pixels on about 40 screens, and scoping the rule to primitives has no conforming spelling (a lint contribution can only put file categories out of scope; a path list in `lint/` is refused by `exempt/no-path-allowlist`). They go with the plan's step that deletes the rule. The 6 `no-unowned-overlay` disables go with the overlay hosts.
 
 **Visual result.** Main against the build, 1400x900, by measurement (`surface-shots` / `surface-diff`) and by an independent agent by eye. Nothing moved. Plugin view with its sections open, for `primitives` (also scrolled 500px) and `tasks`: 0 boxes moved, screenshots byte-identical (ba-1796604454-1ty3p5, ba-1796604455-99l3mo). Background activity with the central catalog forced to loading and to failed: the strip's box is the same (x 272, y 40) (ba-1796604457-pmb4ki, ba-1796604458-i5rd1i). Profiling with the runtime profile forced to loading, scrolled to its end: the line's box is the same (x 296, y 835) (ba-1796604460-rm6000). Not compared: the unavailable arms of MCP tools, Icons and Background (a forced read can be loading or failed, not unavailable; read from the stylesheet: `rail-follow` and `rail-x-pane` both pay `--pane-inset` in a `fill` body, and no child follows the rail); phone width; light theme. Behaviour: no scroller, focus target or kept-scroll owner was touched; the scrolled capture of the plugin view matches main's.
+## Popover pilot (2026-12-07, task-1796601557-bo8xit)
+
+Decision D17 = A: one popover host on `Part.Panel`, then decide on the rest. Where this section and the sections above disagree, this one is what was measured.
+
+**In short.** A popover can stand on the part without moving, for the two shapes the part already has: a padded popover of loose content, and a popover whose one child runs edge to edge. Seven call sites in six apps are on it; five were compared with main and four are identical to the tenth of a pixel. The fifth, the Builds popover, moved 12px, and for the better: on main its content sat flush on the popover's edge. The pilot also found that 18 of the 39 `InlinePopover` sites cannot move without a visible change or a number at the call site, and that no host in ui-kit (menus, dialogs, listboxes) can draw a part at all today.
+
+### Stop conditions, fixed before the first edit
+
+1. More than one new prop on `Part.Panel`. Not hit: none added.
+2. A local part needed. Not hit.
+3. Call sites that must each choose a number. **Hit for 18 sites, which were therefore not migrated** (below).
+
+### The host
+
+`InlinePopover` (`primitives/overlay/popover`): 39 written sites, about 50 popovers through its wrappers (`LaunchAgentPopover`, `TagPickerPopover`, `DatePickerPopover`), all of them popovers. It touches no menu, listbox or dialog, whose popups have constraints of their own (a Select's percentage height chain, a menu's rows).
+
+The census proposed `OverlayPanel`. It cannot: `surface-parts` imports ui-kit, so a part drawn inside ui-kit is an import cycle. The same holds one level up: `Part.Card` is built on `row` and `row-actions`, and `row-actions` opened its folded menu through `InlinePopover`. That one site now writes ui-kit's `Popover` pieces itself (same props, same popup).
+
+### The API
+
+```tsx
+// before
+<InlinePopover
+  width="3xl"
+  // eslint-disable-next-line rail/no-unowned-overlay -- debt …
+  padding="none"
+>
+  <Stack
+    direction="row" align="center" justify="between" gap="none"
+    // eslint-disable-next-line rail/no-adhoc-band -- debt …
+    className="border-b px-md py-sm"
+  >…title, expand button…</Stack>
+  <BuildPopoverContent … />
+</InlinePopover>
+
+// after
+<InlinePopover
+  width="3xl"
+  layout="fill"
+  header={<Fill><Stack direction="row" align="center" justify="between" gap="none">…</Stack></Fill>}
+>
+  <BuildPopoverContent … />
+</InlinePopover>
+```
+
+`layout` (`flow` | `fill`) is opt-in, as `PaneChrome layout` was: with it the popover draws `<Part.Panel skin="popover">` itself and `padding` / `rows` are type errors; without it the popover is as before. `header` and `footer` become the panel's bars: they stay while the body scrolls.
+
+### What was added
+
+| | |
+|---|---|
+| `Part.Panel` props | 0 |
+| `Part.Panel` skin values | 1: `popover` (the theme's popover pad on every side; bars padded as a popover's strips were; no scrollbar gutter; the body paints the edge fade every clamped popover has) |
+| Theme tokens (`ui/tokens/surface-parts`) | 2: `partPopoverPad` (default `var(--popover-pad)`), `partPopoverBarPadY` (default `space-sm`). Prototypes' theme sets `popoverPad`; its popover kept its 16px with no change to the theme |
+| Local parts | 0 |
+| ui-kit | `OverlayPanel` / `PopoverContent` `scroll="content"`: the popup floats, sizes and clamps, and leaves inset, strips and scroller to its content. Written by `InlinePopover` only |
+
+### What it removed
+
+Three `padding="none"` props with their three `rail/no-unowned-overlay` disables; the Builds popover's hand-written header (`border-b px-md py-sm`) with its `rail/no-adhoc-band` disable; `build-button.tsx` from Build's spacing-lint debt entry.
+
+### Sites
+
+| Site | App | `layout` | Compared with main |
+|---|---|---|---|
+| Builds popover | toolbar, every app | `fill` + `header` | moved (below) |
+| Context window | agent manager | `flow` | identical |
+| Raw JSON | agent manager | `fill` | identical |
+| Version list | Prototypes | `flow` | identical |
+| Entry-point Add | Plugin Studio | `flow` | identical, 102 elements |
+| Site information | Browser | `flow` | this build only (12px on four sides): main refuses the page load to an agent |
+| Change folder | Sonata | `fill` | not opened: needs a watched MIDI folder that went missing |
+
+Compared twice: by element (every text, icon, button and field's box relative to the popover), and by an independent agent from screenshots alone, without the numbers. The two agree on every pair.
+
+**The one move** (ba-1796603093-oswgqa; short window, scrolled: ba-1796603246-1rxrl1). On main the "Deployment" label, the Build button and the "Active" pill sit at x = 0 to 1 of the popover and "Up to date" ends on its right edge; the header's title is at 12. On the part they stand at 12 on both sides, and the run row moves 12px in on both sides. Cause: main's popover publishes a rail of 0 (`padding="none"`), so the bands that follow the rail pay nothing; a `fill` body publishes the surface's own text distance as the floor, as a `fill` pane does. Second change: in a short window the header no longer scrolls away. Both judged better by the by-eye agent.
+
+### Keyboard
+
+Checked by hand against main on the Builds popover (`fill`) and Prototypes' version list (`flow`), in a 260px-high window so both scroll: focus on open, Tab order, scroll-into-view while tabbing, Escape, and focus returning to the trigger are the same. One regression found and fixed: with the part's body as the scroller, a click on the body left the focus on the popup around it, which does not scroll, so the arrow keys, PageDown, Home and End scrolled nothing. The popover's body is now focusable by a click (`tabIndex={-1}`). One difference left: Tab after a click on the body goes to the first control of the body, not to the header's (Shift+Tab reaches it); on main the header was inside the scroller. A pane on `PaneChrome layout` has the same shape (the scroller is a child of the focusable box) and was not checked here.
+
+### The sites that do not fit
+
+| Shape today | Sites | On the part |
+|---|---|---|
+| Default padding | 13 (+ the launch and task-draft popovers) | `flow`. 4 moved, 4 of 4 measured identical; 9 left |
+| `padding="none"` | 6 | `fill`. 3 moved; 3 left (the folder picker twice, the reorder editor: each has a footer, which loses the 4px the old strip kept above it) |
+| `padding` + `rows` (`xs`, `sm`, `2xs`) | 7 | **No spelling.** The app's `Row` does not step out to the fill edge (the one part that did, `Part.Rows`, had no user and was deleted the same day). In `flow` the rows' text moves in by 8px; in `fill` the rows touch the edge |
+| A step that is not the theme's (`sm` 6, `xs` 3, `2xs` 1, `lg` 1) | 11 | Moves to the theme's 12px (4 to 10px), or the site keeps a number |
+
+### Other hosts
+
+| Host | Sites | Cost |
+|---|---|---|
+| `InlinePopover`, the 12 sites that fit | 12 | Small: one prop each, no move expected |
+| `InlinePopover`, rows and odd steps | 18 | A decision first: accept the moves, or a rows answer on the part (a third layout whose body stands on the fill edge). Then medium |
+| Menus (`DropdownMenuContent` 15, `CursorAnchoredMenu` 7, `CaretTriggerMenu` 5) | 27 | Large. They live in ui-kit, under the parts: `Part.Panel` must first move to a plugin below ui-kit's hosts (its stylesheet is shared with Pane and Card). Menu items are rows: the rows problem again |
+| Dialogs (`DialogContent` 9), sheets | 13 | Medium to large: the same split, plus a `dialog` skin |
+| `ControlPanelPopover` | 29 | Not worth it (census, section C): a closed vocabulary with no spacing prop already |
+
+### Recommendation
+
+Finish the twelve `InlinePopover` sites that fit: cheap, no move expected, and the Builds popover shows what it protects (content flush on a popover edge, which the old `padding="none"` allowed). Do not start the rows and odd-step sites before the user decides between the moves and a rows answer. Do not move menus, dialogs or the control panel: the part would have to be split out from under Card first, for no visible gain.
+
+### Not done
+
+`InlinePopover`'s old arm stays (31 sites), so `rail/no-unowned-overlay` stays. A part popover's body scrolls sideways where the old popup clipped (the part's body scrolls on both axes); no migrated site has content wider than its popover.
 
 ## Migration
 

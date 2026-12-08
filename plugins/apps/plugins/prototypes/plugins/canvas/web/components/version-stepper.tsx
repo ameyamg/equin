@@ -209,6 +209,7 @@ function ReadyStepper({
           onOpenChange={setOpen}
           side="bottom"
           align="center"
+          layout="flow"
           width="described"
           // Every open starts from the top of the list's state — the current
           // version scrolled into view, the variant filter on.

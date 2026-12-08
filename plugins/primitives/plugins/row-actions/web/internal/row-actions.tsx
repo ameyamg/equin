@@ -16,7 +16,11 @@ import {
   Button,
   cn,
   ControlSizeProvider,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   SURFACE_LEVELS,
+  WithTooltip,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
   Pin,
@@ -34,7 +38,6 @@ import {
 } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { useIsTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
-import { InlinePopover } from "@plugins/primitives/plugins/overlay/plugins/popover/web";
 import { PanelRowsForm } from "@plugins/primitives/plugins/action-presentation/plugins/action-form/web";
 import { createPortal } from "react-dom";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -661,11 +664,9 @@ function FoldedActions({
   // A cluster's contributions may all render nothing for this row; a touch
   // `⋯` (always drawn, its buttons unseen until it opens) then says so
   // instead of opening an empty chip.
-  return (
-    <InlinePopover
-      open={open}
-      onOpenChange={onOpenChange}
-      trigger={
+  const trigger = (
+    <PopoverTrigger
+      render={
         <Button
           ref={(el) => {
             triggerRef.current = el;
@@ -681,59 +682,71 @@ function FoldedActions({
           <Icon icon={foldedIcon} />
         </Button>
       }
-      tooltip={hidden ? undefined : "Actions"}
-      side="bottom"
-      align="end"
-      width="snug"
-      padding="2xs"
-    >
-      <Stack
-        gap="none"
-        align="stretch"
-        className={CLUSTER_TONE}
-        data-folded-actions=""
-        onClick={(e) => e.stopPropagation()}
-        onPointerDown={(e) => e.stopPropagation()}
-        // Typing in an entry (a field's editor) must not reach the row
-        // either: React bubbles through the portal, and a card or tile opens
-        // on Enter / Space and roves on the arrows. Escape still travels, so
-        // the popover's dismissal sees it.
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") e.stopPropagation();
-        }}
-      >
+    />
+  );
+  return (
+    // The popup's pieces, written out rather than through `InlinePopover`:
+    // that host draws a surface part, and the surface parts are built on
+    // this plugin (a card's header actions), so it cannot be imported here.
+    <Popover open={open} onOpenChange={onOpenChange}>
+      {hidden ? (
+        trigger
+      ) : (
+        <WithTooltip content="Actions">{trigger}</WithTooltip>
+      )}
+      <PopoverContent side="bottom" align="end" width="snug" padding="2xs">
         <Stack
-          direction={touch ? "col" : "row"}
           gap="none"
-          align={touch ? "stretch" : "center"}
+          align="stretch"
+          className={CLUSTER_TONE}
+          data-folded-actions=""
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          // Typing in an entry (a field's editor) must not reach the row
+          // either: React bubbles through the portal, and a card or tile opens
+          // on Enter / Space and roves on the arrows. Escape still travels, so
+          // the popover's dismissal sees it.
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") e.stopPropagation();
+          }}
         >
-          <FoldedMenuContext.Provider value={menu}>
-            <ControlSizeProvider size="xs">
-              {touch ? <PanelRowsForm>{children}</PanelRowsForm> : children}
-            </ControlSizeProvider>
-          </FoldedMenuContext.Provider>
-          {/* The row's other clusters (long-press menu), drawn in here. */}
           <Stack
-            ref={setGuests}
             direction={touch ? "col" : "row"}
             gap="none"
             align={touch ? "stretch" : "center"}
+          >
+            <FoldedMenuContext.Provider value={menu}>
+              <ControlSizeProvider size="xs">
+                {touch ? <PanelRowsForm>{children}</PanelRowsForm> : children}
+              </ControlSizeProvider>
+            </FoldedMenuContext.Provider>
+            {/* The row's other clusters (long-press menu), drawn in here. */}
+            <Stack
+              ref={setGuests}
+              direction={touch ? "col" : "row"}
+              gap="none"
+              align={touch ? "stretch" : "center"}
+              className="empty:hidden"
+            />
+            <Text
+              variant="caption"
+              tone="muted"
+              className={cn(
+                insetClass({ x: "xs" }),
+                "[[data-folded-actions]:has(button,a[href],input)_&]:hidden",
+              )}
+            >
+              No actions
+            </Text>
+          </Stack>
+          <div
+            ref={setSlot}
+            data-row-actions-menu=""
             className="empty:hidden"
           />
-          <Text
-            variant="caption"
-            tone="muted"
-            className={cn(
-              insetClass({ x: "xs" }),
-              "[[data-folded-actions]:has(button,a[href],input)_&]:hidden",
-            )}
-          >
-            No actions
-          </Text>
         </Stack>
-        <div ref={setSlot} data-row-actions-menu="" className="empty:hidden" />
-      </Stack>
-    </InlinePopover>
+      </PopoverContent>
+    </Popover>
   );
 }
 

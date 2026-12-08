@@ -26,8 +26,9 @@ function useRawJsonAction(event: JsonlEvent): RowAction {
         trigger={trigger}
         align="end"
         width="4xl"
-        // eslint-disable-next-line rail/no-unowned-overlay -- the content is one tinted code block filling the popover edge to edge; its padding is the block's own
-        padding="none"
+        // One tinted code block filling the popover edge to edge; its
+        // padding is the block's own.
+        layout="fill"
       >
         <Scroll axis="y" className="max-h-[60vh] rounded-md">
           <JsonCode value={event} />

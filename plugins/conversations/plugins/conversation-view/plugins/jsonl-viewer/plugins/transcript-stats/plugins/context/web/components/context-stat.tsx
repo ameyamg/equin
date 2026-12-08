@@ -53,6 +53,7 @@ function ContextStatFor({ conversationId }: { conversationId: string }) {
       onOpenChange={setOpen}
       side="top"
       align="end"
+      layout="flow"
       width="xl"
       trigger={
         <StatBadge

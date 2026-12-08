@@ -241,6 +241,7 @@ function PopoverContent({
   header,
   footer,
   rows,
+  scroll,
   resetOnClose = false,
   phone = "sheet",
   className,
@@ -279,6 +280,12 @@ function PopoverContent({
     footer?: React.ReactNode;
     /** The content is padded rows: publish the text rail (see `OverlayPanel`). */
     rows?: boolean;
+    /**
+     * `"content"`: the content is a surface part that brings its own inset,
+     * strips and scroller (see `OverlayPanel`'s `scroll`). For a host that
+     * draws the part (`InlinePopover layout`), never feature code.
+     */
+    scroll?: "content";
     /**
      * Unmount the content on close, so every open starts from fresh state.
      *
@@ -373,6 +380,7 @@ function PopoverContent({
                 header={header}
                 footer={footer}
                 rows={rows}
+                {...(scroll ? { scroll } : {})}
                 {...(sheet ? { sheet: "popup" as const } : {})}
                 className={className}
               >

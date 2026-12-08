@@ -16,6 +16,7 @@ import { selectScopeProps } from "@plugins/primitives/plugins/select-scope/web";
 import {
   ControlSizeProvider,
   SidewaysScrollProvider,
+  useScrollFade,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
   Scroll,
@@ -244,8 +245,13 @@ function PartStandIn({ children }: PartStandInProps) {
  * - `card`: a floating detail card (a record's card over a canvas). The card
  *   pad around the body, as in a `Part.Card`, and around its footer, which
  *   holds the card's main action.
+ * - `popover`: a popover of loose content (a form, a notice, a picker), drawn
+ *   by the popover host (`InlinePopover layout`). The theme's popover pad
+ *   around the body, and the bars' content on that same edge. A popover is
+ *   clamped to the viewport, so its body says when there is more beyond an
+ *   edge (the `scroll-edge-fade` every floating panel has).
  */
-export type PanelSkin = "menu" | "card";
+export type PanelSkin = "menu" | "card" | "popover";
 
 /**
  * How a panel's body meets the panel's edge: `flow` (the default) pads to
@@ -293,6 +299,15 @@ function PartPanel({
   keep,
   children,
 }: PartPanelProps) {
+  // Both axes on purpose (a base-ui ScrollArea viewport does): a part on
+  // `edge` ends exactly on the padding edge, so it cannot create sideways
+  // scroll.
+  const body = (
+    <>
+      {media === undefined ? null : <div className="part-media">{media}</div>}
+      <div className="part-region">{children}</div>
+    </>
+  );
   return (
     <CardDepthContext.Provider value={0}>
       <div
@@ -309,28 +324,66 @@ function PartPanel({
           }
           bars={toolbar}
         />
-        {/* Both axes on purpose (a base-ui ScrollArea viewport does): a part on
-          `edge` ends exactly on the padding edge, so it cannot create sideways
-          scroll. */}
-        {/* Focusable by a click, not by Tab, as a pane's body is: the
-            keyboard scrolls the scroller that holds the focus, and the
-            panel's host (a focusable surface AROUND it) is not one. Ctrl+A
-            stays the host's. */}
-        <Scroll
-          axis="both"
-          fill
-          keep={keep}
-          className="part-scroll outline-none"
-          tabIndex={-1}
-        >
-          {media === undefined ? null : (
-            <div className="part-media">{media}</div>
-          )}
-          <div className="part-region">{children}</div>
-        </Scroll>
+        {skin === "popover" ? (
+          <FadingBody keep={keep}>{body}</FadingBody>
+        ) : (
+          // Focusable by a click, not by Tab, as a pane's body is: the
+          // keyboard scrolls the scroller that holds the focus, and the
+          // panel's host (a focusable surface AROUND it) is not one. Ctrl+A
+          // stays the host's.
+          <Scroll
+            axis="both"
+            fill
+            keep={keep}
+            className="part-scroll outline-none"
+            tabIndex={-1}
+          >
+            {body}
+          </Scroll>
+        )}
         <Bars edge="bottom" bars={footer} />
       </div>
     </CardDepthContext.Provider>
+  );
+}
+
+/**
+ * A popover's body: the panel's scroller, saying when there is more beyond
+ * an edge (`scroll-edge-fade`, measured by `useScrollFade`). A component of
+ * its own so that only a popover pays for the measurement.
+ */
+function FadingBody({
+  keep,
+  children,
+}: {
+  keep: ScrollKeep | undefined;
+  children: ReactNode;
+}) {
+  const {
+    measureRef: measureFade,
+    onScroll: onFadeScroll,
+    top: moreAbove,
+    bottom: moreBelow,
+  } = useScrollFade<HTMLElement>();
+  return (
+    <Scroll
+      axis="both"
+      fill
+      keep={keep}
+      ref={measureFade}
+      onScroll={onFadeScroll}
+      data-fade-top={moreAbove ? "" : undefined}
+      data-fade-bottom={moreBelow ? "" : undefined}
+      // Focusable by a click, not by Tab: a press on the body's own ground
+      // must leave the focus on the box that scrolls, or the arrow keys,
+      // PageDown, Home and End scroll nothing (the focus would land on the
+      // popup around it, which does not scroll). The popup's old body was
+      // the popup itself, which base-ui makes focusable.
+      tabIndex={-1}
+      className="part-scroll scroll-edge-fade outline-none"
+    >
+      {children}
+    </Scroll>
   );
 }
 

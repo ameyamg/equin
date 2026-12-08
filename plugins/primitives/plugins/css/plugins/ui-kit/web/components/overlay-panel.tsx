@@ -70,7 +70,9 @@ const FOOTER_PIN_STYLE = {
  * Two things are INVARIANTS, not props — a call site cannot forget them:
  *
  *  - **Fit the viewport, and scroll** — unless the caller declares the panel
- *    is no scroller (`scroll={false}`, below). `maxHeight` is only a comfort cap layered
+ *    is no scroller (`scroll={false}`, below), or its content is a surface
+ *    part that brings the scroller and the fades itself (`scroll="content"`:
+ *    the clamp stays the panel's). `maxHeight` is only a comfort cap layered
  *    on top (see `POPOVER_MAX_HEIGHT`); the clamp-to-`--available-height` and the
  *    scroller are unconditional. X is hidden rather than scrolled because CSS
  *    cannot pair `overflow-y: auto` with `overflow-x: visible` — asking for one
@@ -105,8 +107,15 @@ export interface OverlayPanelProps extends Passthrough<HTMLDivElement> {
    * out of its trigger), holding content that may legitimately draw past its
    * box. It gives up the viewport clamp, the scroller and the fades;
    * `maxHeight` does not apply.
+   * `"content"`: the panel still fits the viewport (and `maxHeight` applies),
+   * but its content brings the scroller: a surface part (`Part.Panel`), whose
+   * bars stay and whose body scrolls and fades. The panel is then a clamped
+   * column that pays no inset and draws no strip of its own: `padding`,
+   * `rows`, `header` and `footer` do not apply (the part owns all four).
+   * Written by a host that draws the part (`InlinePopover layout`), never by
+   * feature code.
    */
-  scroll?: boolean;
+  scroll?: boolean | "content";
   /**
    * Optional sticky header rendered above the content: its rule runs full-bleed
    * through the padding, its text sits on the panel's text rail. The panel's top
@@ -195,13 +204,15 @@ export function OverlayPanel({
   useSizeMotion(node, motion);
   const panelRef = useCallback(
     (el: HTMLDivElement | null) => {
-      measureRef(el);
+      // The fades measure the scroller: with a part as content that is the
+      // part's body, not this box, so nothing is measured here.
+      if (scroll !== "content") measureRef(el);
       railRef.current = el;
       node.current = el;
       if (typeof ref === "function") ref(el);
       else if (ref) ref.current = el;
     },
-    [measureRef, railRef, ref],
+    [measureRef, railRef, ref, scroll],
   );
   // Consumer first, then the scope — and the merged handler applied AFTER
   // `{...rest}` so nothing in the popup's merged props can clobber it. Safe in
@@ -220,6 +231,9 @@ export function OverlayPanel({
   // from its trigger (a `PopupTheme`, e.g. the app launcher's chrome grid)
   // draws its icons in that theme's family too.
   const popupScope = usePortalThemeScope();
+  // A surface part as the content: it owns the inset, the strips and the
+  // scroller (see `scroll`).
+  const part = scroll === "content";
   return (
     <div
       ref={panelRef}
@@ -264,12 +278,15 @@ export function OverlayPanel({
               sheet === "popup" &&
                 "sheet-motion data-open:sheet-enter data-ending-style:sheet-exit [--available-height:calc(0.85*(100dvh-var(--keyboard-inset)))]",
             ],
-        POPOVER_PADDING[padding],
-        rows && "rail-rows",
-        scroll && [
+        POPOVER_PADDING[part ? "none" : padding],
+        rows && !part && "rail-rows",
+        scroll &&
           POPOVER_MAX_HEIGHT[sheet === undefined ? maxHeight : "viewport"],
+        scroll === true &&
           "scroll-edge-fade overflow-x-hidden overflow-y-auto part-reset",
-        ],
+        // The part's bars and body share the clamped height: a column whose
+        // one flexible cell is the part's body.
+        part && "flex flex-col overflow-hidden",
         className,
       )}
     >
@@ -291,9 +308,9 @@ export function OverlayPanel({
           <OverlayBoundary>
             {sheet !== undefined && (
               // A sheet's top strip: the grabber, then the header.
-              <SheetTop header={header} />
+                <SheetTop header={part ? undefined : header} />
             )}
-            {sheet === undefined && header != null && (
+              {sheet === undefined && !part && header != null && (
               // `rail-band` for the inline half: it cancels whatever rail the
               // panel is ACTUALLY on and re-applies the panel's TEXT rail, so
               // the rule spans the panel while the title lines up with the
@@ -323,7 +340,7 @@ export function OverlayPanel({
                   scrollers keep nothing by default (css/scroll). */}
               <PopupSurface>{children}</PopupSurface>
             </IconScopeProvider>
-            {footer != null && (
+              {!part && footer != null && (
               // The header's mirror: `my-overlay-footer` bleeds DOWN through
               // the panel's block padding (`--rail-block-end`) and spaces the
               // last item off the rule; the pin offset keeps the panel's bottom

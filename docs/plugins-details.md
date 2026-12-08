@@ -18725,7 +18725,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ui/tokens/color-palette --muted-foreground`
       - `ui/tokens/density --chrome-pad-x`
       - `ui/tokens/density --control-gap-sm`
-      - `ui/tokens/density --space-md`
       - `ui/tokens/density --space-sm`
       - `ui/tokens/shape --pill-pad-extra`
       - `ui/tokens/shape --spacing`
@@ -18747,7 +18746,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
   - Exemptions:
     - Exempts itself from:
       - `page-hosts-on-demand` — `web/index.ts` (sanctioned)
-      - `surface-parts/no-spacing-in-feature` — `exhibits/internal/update-pill.tsx`, `plugins/build-logs/web/components/build-log-section.tsx`, `plugins/deployment/web/internal/deployment-chain.tsx`, `web/components/build-button.tsx`, `web/components/build-popover-content.tsx` (debt)
+      - `surface-parts/no-spacing-in-feature` — `exhibits/internal/update-pill.tsx`, `plugins/build-logs/web/components/build-log-section.tsx`, `plugins/deployment/web/internal/deployment-chain.tsx`, `web/components/build-popover-content.tsx` (debt)
       - `e2e-harness/no-request-interception` — `e2e/stale-tab-reload.ts` (sanctioned)
       - `rail/no-rail-in-feature` — `plugins/deployment/web/internal/deployment-chain.tsx`, `web/components/build-popover-content.tsx` (debt)
   - Plugins:
@@ -58563,7 +58562,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/supervisor-roles/spend`
           - Exemptions:
             - Exempted by: `primitives/css/ui-kit` (0 debt)
-        - **`surface-parts`** — The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card, layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is the app's own, written by the app; there are no shared content parts. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
+        - **`surface-parts`** — The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is the app's own, written by the app; there are no shared content parts. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
           - Web:
             - Uses:
               - `primitives/collapsible.FoldMotion`
@@ -58574,6 +58573,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.ControlSizeProvider`
               - `primitives/css/ui-kit.SidewaysScrollProvider`
+              - `primitives/css/ui-kit.useScrollFade`
               - `primitives/select-scope.selectScopeProps`
             - Exports (types):
               - `CardLayout`
@@ -58590,16 +58590,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PartStateProps`
             - Exports (values): `Part`
           - Cross-plugin:
-            - Uses tokens: 40 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
-              - `ui/tokens/surface-parts` ×25
+            - Uses tokens: 42 vars — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+              - `ui/tokens/surface-parts` ×27
               - `ui/tokens/density` ×9
               - `ui/tokens/color-palette` ×6
-            - Imported by: 29 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+            - Imported by: 30 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `debug` ×10
               - `apps` ×6
               - `tasks` ×4
               - `conversations` ×3
-              - `primitives` ×2
+              - `primitives` ×3
               - `auth`
               - `backup`
               - `infra/background/catalog`
@@ -58626,7 +58626,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website` (1 debt)
               - `auth` (3 debt)
               - `backup` (1 debt)
-              - `build` (5 debt)
+              - `build` (4 debt)
               - `code-explorer` (3 debt)
               - `companions/menu-bar` (1 debt)
               - `companions/panel` (1 debt)
@@ -58919,6 +58919,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PortalForwardedAttrs`
               - `PortalForwardScopeValue`
               - `RailCellFault`
+              - `ScrollFade`
               - `SheetDetent`
               - `SidebarRailRegionForm`
               - `SidebarToggleGlyph`
@@ -59059,6 +59060,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `usePortalForwardedAttrs`
               - `usePortalThemeScope`
               - `useRegionForwardedAttrs`
+              - `useScrollFade`
               - `useSidebar`
               - `useSidebarRailForm`
               - `useSidewaysScroll`
@@ -63995,9 +63997,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit`
               - `primitives/error-boundary`
               - `tasks/launch-options`
-        - **`popover`** — Single-import wrapper for the Popover + Trigger + Content pattern with sensible defaults.
+        - **`popover`** — Single-import wrapper for the Popover + Trigger + Content pattern with sensible defaults. With `layout` (flow | fill) the popover draws a surface part (Part.Panel, skin popover) itself: the content states no inset, header and footer are the panel's bars; `padding` / `rows` are the old body, kept for the sites not moved yet.
           - Web:
             - Uses:
+              - `primitives/css/surface-parts.PanelLayout`
+              - `primitives/css/surface-parts.Part`
               - `primitives/css/ui-kit.Popover`
               - `primitives/css/ui-kit.PopoverContent`
               - `primitives/css/ui-kit.PopoverTrigger`
@@ -64005,10 +64009,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlinePopoverProps`
             - Exports (values): `InlinePopover`
           - Cross-plugin:
-            - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md)
+            - Imported by: 35 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md)
               - `page` ×7
-              - `primitives` ×7
               - `apps` ×6
+              - `primitives` ×6
               - `conversations` ×5
               - `fields` ×2
               - `shell` ×2
@@ -65048,12 +65052,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.Button`
           - `primitives/css/ui-kit.cn`
           - `primitives/css/ui-kit.ControlSizeProvider`
+          - `primitives/css/ui-kit.Popover`
+          - `primitives/css/ui-kit.PopoverContent`
+          - `primitives/css/ui-kit.PopoverTrigger`
           - `primitives/css/ui-kit.SURFACE_LEVELS`
+          - `primitives/css/ui-kit.WithTooltip`
           - `primitives/dom/element-size.layoutWidthPx`
           - `primitives/dom/element-size.useResizeObserver`
           - `primitives/dom/input-mode.useIsTouch`
           - `primitives/dom/scroll-reveal.focusElement`
-          - `primitives/overlay/popover.InlinePopover`
           - `primitives/overlay/popup-open.PopupOpenScope`
           - `ui/icons.Icon`
         - Exports (types): `RowActionsProps`
@@ -76865,6 +76872,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/density --control-height-sm`
               - `ui/tokens/density --document-pad-x`
+              - `ui/tokens/density --popover-pad`
               - `ui/tokens/density --space-lg`
               - `ui/tokens/density --space-md`
               - `ui/tokens/density --space-sm`

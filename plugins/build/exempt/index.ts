@@ -14,7 +14,6 @@ export default [
       "exhibits/internal/update-pill.tsx",
       "plugins/build-logs/web/components/build-log-section.tsx",
       "plugins/deployment/web/internal/deployment-chain.tsx",
-      "web/components/build-button.tsx",
       "web/components/build-popover-content.tsx",
     ],
     kind: "debt",

@@ -212,8 +212,9 @@ function ChangeFolder({ path }: { path: string }) {
       onOpenChange={setOpen}
       align="end"
       width="xl"
-      // eslint-disable-next-line rail/no-unowned-overlay -- the FolderPicker is a complete surface (path bar, listing, footer) owning its own insets
-      padding="none"
+      // The FolderPicker is a complete surface (path bar, listing, footer)
+      // with its own insets.
+      layout="fill"
       trigger={
         <Button shape="pill" variant="secondary">
           Change folder…
