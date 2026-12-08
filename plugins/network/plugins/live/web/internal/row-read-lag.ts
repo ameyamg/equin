@@ -172,8 +172,13 @@ export class RowReadLag {
 export interface TupleTiming {
   key: string;
   since: number;
-  /** Ids of the tuple already answered when it started (re-loaded whole). */
+  /** Ids of the tuple already answered when it started (loaded again). */
   reloaded: number;
+  /**
+   * Of those, the ids answered only by a kept answer: released, no tuple
+   * reading them any more, so loading them is not a reload of a held id.
+   */
+  revived: number;
   done: boolean;
 }
 

@@ -1265,12 +1265,22 @@ A list draws each row under `<LiveRowScope rowKey>` inside one
 `<LiveRowsHost onScreen onReaders>` (data-view does it for every view:
 its CLAUDE.md, *Per-row reads*). Every read in a row is held while the row is
 off screen (live-state's `RowReadScope`), and a row's `useLive(c, { id })` is
-a member of the host's batch (`web/internal/row-batch.tsx`): ONE
-`useLive(c, { ids })` per collection over the ids wanted by rows on screen
-(chunked at `maxIds`), each member handed its row as its own `{ id }` read
-would be (`[row]` → found, `[]` → not found; predictions drawn once, by the
-`{ ids }` read). The set follows the screen (data-view hands the rows NEAR
-it); an id answered before keeps its answer while a new set loads, a member
+a member of the host's batch (`web/internal/row-batch.tsx`): the ids wanted
+by rows on screen are read per collection as a few `useLive(c, { ids })`
+tuples, each member handed its row as its own `{ id }` read would be
+(`[row]` → found, `[]` → not found; predictions drawn once, by the `{ ids }`
+read). The set follows the screen (data-view hands the rows NEAR it) in
+**chunks that keep what they loaded**: a newly wanted id joins the open chunk
+(the newest, until an answer of it lands; at most `maxIds`) or a new one, and
+a released id stays in its chunk (its tuple unchanged, its kept answer
+refreshed) until every id of the chunk is released. So a set change never
+loads an id that is loaded and still wanted, and a row scrolled back to while
+its chunk lives is revived with no load. Bounded (D27) per collection: at
+most `MAX_CHUNKS` (16) tuples, and released members at most
+`max(live, DEAD_SLACK)` (32); past either, the worst chunk is dropped and its
+live ids move to the open chunk, the one reload
+(`research/2026-12-08-network-row-batch-stable-chunks.md`). An id answered
+before keeps its answer while a new tuple loads, a member
 held off screen keeps the last answer it drew, and an id nobody reads any more
 keeps its last answer in a bounded LRU (`RELEASED_ANSWERS_MAX`, 1,000 per
 list): a row scrolled back to — remounted or back on screen — draws it at
@@ -1283,8 +1293,9 @@ pass-through. Pinned by `web/__tests__/row-scope.test.tsx`.
 (`web/internal/row-read-lag.ts`), off unless the page's debug flag
 `s:live.row-read-lag:` is set: per row, drawn / seen → published to its host
 (`settle` lines) and published / seen → its reads' first answer (`tuple` /
-`field` lines, with a batched set's size and how many of its ids it loaded
-again). Read by data-view's `e2e/row-read-lag.ts`.
+`field` lines, with a batched set's size, how many of its ids it loaded
+again, and how many of those were revived from a kept answer — read by no
+tuple). Read by data-view's `e2e/row-read-lag.ts`.
 
 ## Values — `liveValue` / `serveValue` / `useLive(value)`
 

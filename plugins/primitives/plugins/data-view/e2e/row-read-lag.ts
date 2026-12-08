@@ -84,6 +84,8 @@ type Tuple = {
   status: string;
   n: number;
   reloaded: number | null;
+  /** Of `reloaded`, ids revived from a kept answer (absent before chunks). */
+  revived?: number | null;
   ms: number | null;
   /**
    * [rowKey, id, published → first, wanted → first, seen → first?] (a
@@ -163,6 +165,7 @@ function summarise(
     const tupleN: number[] = [];
     let tuples = 0;
     let reloaded = 0;
+    let revived = 0;
     let fresh = 0;
     for (const e of es) {
       if (e.k === "settle") {
@@ -179,6 +182,7 @@ function summarise(
         if (e.ms !== null) tupleMs.push(e.ms);
         if (e.reloaded !== null) {
           reloaded += e.reloaded;
+          revived += e.revived ?? 0;
           fresh += e.n - e.reloaded;
         }
         for (const row of e.rows) {
@@ -223,7 +227,7 @@ function summarise(
     }
     if (tuples > 0) {
       r.note(
-        `    tuples  ${tuples} loaded, ids per tuple ${stats(tupleN).replace(" ms", "")}, load ${stats(tupleMs)}; ids loaded again ${reloaded} vs new ${fresh}`,
+        `    tuples  ${tuples} loaded, ids per tuple ${stats(tupleN).replace(" ms", "")}, load ${stats(tupleMs)}; ids loaded again ${reloaded} (${revived} of them revived from a kept answer, read by no tuple) vs new ${fresh}`,
       );
     }
   }

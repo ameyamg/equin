@@ -38,15 +38,42 @@ import {
 // `RowReadScope`), so a list of 73 rows with 20 on screen and 3 chips each
 // reading a row of their own collection holds 3 subscriptions, not 219.
 //
-// The set follows the screen: a row coming on screen adds its id, one leaving
-// drops it — a new `{ ids }` tuple, its old one released at once. A row whose
-// id was already answered keeps that answer while the new tuple loads, so a
-// row on screen never flashes back to loading when another row scrolls in.
-// An id nobody reads any more keeps its last answer in a bounded LRU
-// (`RELEASED_ANSWERS_MAX`): a row scrolled back to — remounted, or back on
-// screen — draws it at once, and the tuple it rejoins refreshes it. A known
-// earlier answer, live again within one round trip; an id never answered
-// still starts as loading.
+// The set follows the screen, laid out in CHUNKS that keep what they loaded
+// (task-1796764299-chucl5, research/2026-12-08-network-row-batch-stable-chunks.md):
+// each collection's ids are split into chunks, each chunk one `{ ids }`
+// tuple. An id newly wanted joins the OPEN chunk — the newest, while none of
+// its answers has landed (it loaded nothing, so growing it reloads nothing)
+// — else a new one, so the ids one near-set publish adds share one load. An
+// id released stays a (dead) member of its chunk, which keeps its tuple; a
+// chunk whose members are all released is dropped. So adding or removing an
+// id never reloads an id loaded and still wanted, and a row scrolled back to
+// while its chunk lives is revived in place, no load at all. Two bounds keep
+// D27 (what a list reads is bounded by the rows near the screen): dead
+// members at most `max(live, DEAD_SLACK)` per collection, and at most
+// `MAX_CHUNKS` chunks — past either, the worst chunk is dropped and its live
+// ids move to the open chunk (reloaded: the price of the bound, counted by
+// the `row-reads` log like any reload).
+//
+// A row whose id was already answered keeps that answer while its tuple
+// loads, so a row on screen never flashes back to loading when another row
+// scrolls in. An id nobody reads any more keeps its last answer in a bounded
+// LRU (`RELEASED_ANSWERS_MAX`), refreshed while it is still a dead member of
+// a live chunk: a row scrolled back to — remounted, or back on screen —
+// draws it at once. A known earlier answer, live again within one round
+// trip; an id never answered still starts as loading.
+
+/**
+ * How many tuples (chunks) one collection's batch holds at most: past it, a
+ * new chunk folds in the live ids of the chunk with the fewest.
+ */
+export const MAX_CHUNKS = 16;
+
+/**
+ * Released ids a collection's chunks may still hold beside its live ones:
+ * at most `max(live, DEAD_SLACK)` before the chunk holding the most is
+ * dropped.
+ */
+export const DEAD_SLACK = 32;
 
 /**
  * How many released ids' last answers a list's batch keeps, across its
@@ -58,13 +85,46 @@ export const RELEASED_ANSWERS_MAX = 1000;
 /** One row's answer, as the `:rows` read of its one id would be: `[row]` or `[]`. */
 type RowAnswer = ResourceResult<readonly unknown[]>;
 
+/** One `{ ids }` tuple's result. */
+type RowsResult = ResourceResult<readonly unknown[]>;
+
 // biome-ignore lint/suspicious/noExplicitAny: a batch holds collections of every row type; each member reads its own back by its collection.
 type AnyRowsCollection = LiveRowsCollection<any>;
 
-/** What a batch reads for one collection: the ids wanted, in a stable order. */
+/** One tuple a batch reads: a chunk of a collection's ids, in a stable order. */
 export interface BatchWanted {
   collection: AnyRowsCollection;
+  /** The chunk's key, stable while it lives (its read keeps its component). */
+  slot: number;
   ids: readonly string[];
+}
+
+/** One `{ ids }` tuple of a collection: its members, live or released. */
+interface Chunk {
+  slot: number;
+  members: Set<string>;
+  /** Members still wanted. */
+  live: number;
+  /**
+   * An answer of its tuple over every member has landed: it is sealed (never
+   * grows again — growing it would load what it loaded).
+   */
+  answered: boolean;
+  /**
+   * Its tuple's last answer and the ids it was over: what an id revived in
+   * place re-derives its answer from (its kept one may have been evicted).
+   */
+  last: { ids: ReadonlySet<string>; result: RowsResult } | null;
+}
+
+/** A collection's wanted ids (refcounted) and the chunks they are read in. */
+interface CollectionRead {
+  collection: AnyRowsCollection;
+  counts: Map<string, number>;
+  chunks: Chunk[];
+  chunkOf: Map<string, Chunk>;
+  /** Released members across its chunks. */
+  dead: number;
 }
 
 /**
@@ -72,10 +132,8 @@ export interface BatchWanted {
  * which id (refcounted), and the answer each id last had.
  */
 export class RowBatch {
-  private readonly wanted = new Map<
-    string,
-    { collection: AnyRowsCollection; ids: Map<string, number> }
-  >();
+  private readonly wanted = new Map<string, CollectionRead>();
+  private nextSlot = 0;
   private readonly answers = new Map<string, RowAnswer>();
   /**
    * The last answer of each id nobody wants now, least recently released
@@ -93,6 +151,11 @@ export class RowBatch {
     string,
     { at: number; rowKeys: Map<string, number> }
   >();
+  /**
+   * The `row-reads` measurement: ids wanted again whose only answer is a
+   * kept one (no tuple read them), until a tuple answers them.
+   */
+  private readonly revivedKeys = new Set<string>();
 
   constructor(
     readonly lag: RowReadLag | null = null,
@@ -109,17 +172,23 @@ export class RowBatch {
       this.lag === null || rowKey === undefined
         ? null
         : this.trackWant(memberKey(ck, id), rowKey);
-    let entry = this.wanted.get(ck);
-    if (entry === undefined) {
-      entry = { collection, ids: new Map() };
-      this.wanted.set(ck, entry);
+    let read = this.wanted.get(ck);
+    if (read === undefined) {
+      read = {
+        collection,
+        counts: new Map(),
+        chunks: [],
+        chunkOf: new Map(),
+        dead: 0,
+      };
+      this.wanted.set(ck, read);
     }
-    const ids = entry.ids;
-    const n = ids.get(id) ?? 0;
-    ids.set(id, n + 1);
+    const entry = read;
+    const n = entry.counts.get(id) ?? 0;
+    entry.counts.set(id, n + 1);
     if (n === 0) {
-      // Wanted again: its last answer is the batch's answer until the
-      // tuple it joins answers (kept over that tuple's loading).
+      // Wanted again: its last answer is the batch's answer until its
+      // tuple answers (kept over that tuple's loading).
       const k = memberKey(ck, id);
       const kept = this.released.get(k);
       if (kept !== undefined) {
@@ -127,19 +196,32 @@ export class RowBatch {
         this.answers.set(k, kept);
         this.noteRevived(ck, id, rowKey);
       }
-      this.wantedMoved();
+      const chunk = entry.chunkOf.get(id);
+      if (kept !== undefined && chunk === undefined && this.lag !== null)
+        this.revivedKeys.add(k);
+      if (chunk !== undefined) {
+        // Still a member of a live chunk: revived in place, no new tuple.
+        chunk.live += 1;
+        entry.dead -= 1;
+        // Its answer is re-derived from the chunk's last one (the kept
+        // answer is a bounded LRU entry, which may be gone).
+        const last = chunk.last;
+        if (last !== null && last.ids.has(id))
+          this.publish(collection, chunk.slot, [id], last.result);
+      } else {
+        this.place(entry, id);
+        this.wantedMoved();
+      }
     }
     return () => {
       untrack?.();
-      const left = (ids.get(id) ?? 1) - 1;
+      const left = (entry.counts.get(id) ?? 1) - 1;
       if (left > 0) {
-        ids.set(id, left);
+        entry.counts.set(id, left);
         return;
       }
-      ids.delete(id);
-      if (ids.size === 0 && this.wanted.get(ck)?.ids === ids) {
-        this.wanted.delete(ck);
-      }
+      entry.counts.delete(id);
+      this.revivedKeys.delete(memberKey(ck, id));
       // Nobody reads it any more: its answer is kept as released (a known
       // answer only — a loading one says nothing).
       const k = memberKey(ck, id);
@@ -147,8 +229,89 @@ export class RowBatch {
       this.answers.delete(k);
       if (last !== undefined && last.status !== "loading")
         this.keepReleased(k, last);
-      this.wantedMoved();
+      // It stays a member of its chunk (its tuple unchanged) until the
+      // chunk empties or a bound drops it.
+      const chunk = entry.chunkOf.get(id);
+      if (chunk === undefined) return;
+      chunk.live -= 1;
+      entry.dead += 1;
+      let moved = false;
+      if (chunk.live === 0) {
+        this.dropChunk(entry, chunk);
+        moved = true;
+      }
+      while (entry.dead > Math.max(entry.counts.size, DEAD_SLACK)) {
+        const worst = mostBy(entry.chunks, (c) => c.members.size - c.live);
+        if (worst === undefined) break;
+        this.rehome(entry, worst);
+        moved = true;
+      }
+      if (entry.chunks.length === 0 && entry.counts.size === 0) {
+        if (this.wanted.get(ck) === entry) this.wanted.delete(ck);
+      }
+      if (moved) this.wantedMoved();
     };
+  }
+
+  /** Adds `id` (wanted, in no chunk) to the open chunk, or a new one. */
+  private place(entry: CollectionRead, id: string): void {
+    const maxIds = entry.collection.rows.point.maxIds;
+    if (entry.counts.size > MAX_CHUNKS * maxIds) {
+      throw new Error(
+        `RowBatch: ${entry.counts.size} ids of ${entry.collection.key} wanted at once, past ${MAX_CHUNKS} tuples of ${maxIds} (MAX_CHUNKS × maxIds) — a list's row reads are bounded by the rows near its screen`,
+      );
+    }
+    const last = entry.chunks.at(-1);
+    if (last === undefined || last.answered || last.members.size >= maxIds) {
+      this.openChunk(entry);
+      this.place(entry, id);
+      return;
+    }
+    last.members.add(id);
+    last.live += 1;
+    entry.chunkOf.set(id, last);
+  }
+
+  /**
+   * A new chunk at the end of `entry`'s; past `MAX_CHUNKS`, the chunk with
+   * the fewest live ids is dropped and they move into the new one.
+   */
+  private openChunk(entry: CollectionRead): void {
+    const folded =
+      entry.chunks.length >= MAX_CHUNKS
+        ? mostBy(entry.chunks, (c) => -c.live)
+        : undefined;
+    if (folded !== undefined) this.dropChunk(entry, folded);
+    const chunk: Chunk = {
+      slot: this.nextSlot++,
+      members: new Set(),
+      live: 0,
+      answered: false,
+      last: null,
+    };
+    entry.chunks.push(chunk);
+    if (folded !== undefined) {
+      for (const id of folded.members) {
+        if (entry.counts.has(id)) this.place(entry, id);
+      }
+    }
+  }
+
+  /** Drops `chunk` and moves its live ids into the open chunk. */
+  private rehome(entry: CollectionRead, chunk: Chunk): void {
+    this.dropChunk(entry, chunk);
+    for (const id of chunk.members) {
+      if (entry.counts.has(id)) this.place(entry, id);
+    }
+  }
+
+  private dropChunk(entry: CollectionRead, chunk: Chunk): void {
+    const i = entry.chunks.indexOf(chunk);
+    if (i >= 0) entry.chunks.splice(i, 1);
+    for (const id of chunk.members) {
+      if (entry.chunkOf.get(id) === chunk) entry.chunkOf.delete(id);
+    }
+    entry.dead -= chunk.members.size - chunk.live;
   }
 
   private keepReleased(k: string, answer: RowAnswer): void {
@@ -198,15 +361,23 @@ export class RowBatch {
 
   /**
    * How many of `ids` (of the collection keyed `ck`) hold an answer now —
-   * what a new tuple over them loads again (the `row-reads` measurement).
+   * what a new tuple over them loads again — and how many of those hold only
+   * a kept answer (revived: no tuple read them). The `row-reads` measurement.
    */
-  answeredCount(ck: string, ids: readonly string[]): number {
-    let n = 0;
+  answeredCount(
+    ck: string,
+    ids: readonly string[],
+  ): { reloaded: number; revived: number } {
+    let reloaded = 0;
+    let revived = 0;
     for (const id of ids) {
-      const a = this.answers.get(memberKey(ck, id));
-      if (a !== undefined && a.status !== "loading") n += 1;
+      const k = memberKey(ck, id);
+      const a = this.answers.get(k);
+      if (a === undefined || a.status === "loading") continue;
+      reloaded += 1;
+      if (this.revivedKeys.has(k)) revived += 1;
     }
-    return n;
+    return { reloaded, revived };
   }
 
   /** The answer `id` of the collection keyed `ck` last had; `undefined`: none yet. */
@@ -244,6 +415,8 @@ export class RowBatch {
    */
   publish(
     collection: AnyRowsCollection,
+    /** The chunk whose tuple answered (`BatchWanted.slot`). */
+    slot: number,
     ids: readonly string[],
     result: ResourceResult<readonly unknown[]>,
     /** The tuple's timing (the `row-reads` measurement; `null` when off). */
@@ -274,11 +447,27 @@ export class RowBatch {
         break;
     }
     const { refetch } = result;
+    const entry = this.wanted.get(ck);
+    const answering = entry?.chunks.find((c) => c.slot === slot);
+    if (answering !== undefined && result.status !== "loading") {
+      const over = new Set(ids);
+      answering.last = { ids: over, result };
+      // An answer over every member seals the chunk: what it loaded is never
+      // loaded again. One over fewer (the chunk grew since) leaves it open:
+      // the tuple over all of them loads next and seals it.
+      if ([...answering.members].every((m) => over.has(m)))
+        answering.answered = true;
+    }
     for (const id of ids) {
-      // A member released meanwhile wants no answer.
-      if (this.wanted.get(ck)?.ids.has(id) !== true) continue;
+      const chunk = entry?.chunkOf.get(id);
       const k = memberKey(ck, id);
-      const prev = this.answers.get(k);
+      // A released member of a live chunk: its kept answer stays fresh
+      // (refreshed in place, its LRU position unchanged), so a row scrolled
+      // back to draws the chunk's latest. Anyone else wants no answer.
+      const wanted = entry?.counts.has(id) === true;
+      const releasedHere = !wanted && chunk !== undefined;
+      if (!wanted && !releasedHere) continue;
+      const prev = wanted ? this.answers.get(k) : this.released.get(k);
       let next: RowAnswer;
       switch (result.status) {
         case "ready": {
@@ -316,6 +505,13 @@ export class RowBatch {
         }
       }
       if (next === prev) continue;
+      if (releasedHere) {
+        if (next.status === "loading") continue;
+        if (this.released.has(k)) this.released.set(k, next);
+        else this.keepReleased(k, next);
+        for (const l of [...(this.listeners.get(k) ?? [])]) l();
+        continue;
+      }
       if (
         lag !== null &&
         next.status !== "loading" &&
@@ -332,6 +528,7 @@ export class RowBatch {
         }
       }
       this.answers.set(k, next);
+      if (next.status !== "loading") this.revivedKeys.delete(k);
       for (const l of [...(this.listeners.get(k) ?? [])]) l();
     }
     if (lag === null) return;
@@ -347,6 +544,7 @@ export class RowBatch {
       // started (loaded again whole: the set moved).
       n: ids.length,
       reloaded: tuple?.reloaded ?? null,
+      revived: tuple?.revived ?? null,
       // The tuple handed to its read → this answer.
       ms: tuple === null ? null : lagMs(now - tuple.since),
       rows: firsts,
@@ -354,12 +552,33 @@ export class RowBatch {
   }
 
   private wantedMoved(): void {
-    this.snapshot = [...this.wanted.values()].map(({ collection, ids }) => ({
-      collection,
-      ids: [...ids.keys()].sort(),
-    }));
+    this.snapshot = [...this.wanted.values()].flatMap(
+      ({ collection, chunks }) =>
+        chunks.map((chunk) => ({
+          collection,
+          slot: chunk.slot,
+          ids: [...chunk.members].sort(),
+        })),
+    );
     for (const l of [...this.wantedListeners]) l();
   }
+}
+
+/** The first of `items` with the largest `score`; `undefined` when empty. */
+function mostBy<T>(
+  items: readonly T[],
+  score: (item: T) => number,
+): T | undefined {
+  let best: T | undefined;
+  let bestScore = -Infinity;
+  for (const item of items) {
+    const s = score(item);
+    if (s > bestScore) {
+      best = item;
+      bestScore = s;
+    }
+  }
+  return best;
 }
 
 function memberKey(ck: string, id: string): string {
@@ -425,16 +644,15 @@ export function LiveRowsHost({
       <RowReadLagContext.Provider value={host.lag}>
         {children}
       </RowReadLagContext.Provider>
-      {wanted.flatMap((w) =>
-        chunksOf(w.ids, w.collection.rows.point.maxIds).map((ids, i) => (
-          <BatchRead
-            key={`${w.collection.key}\u0000${i}`}
-            batch={host.batch}
-            collection={w.collection}
-            ids={ids}
-          />
-        )),
-      )}
+      {wanted.map((w) => (
+        <BatchRead
+          key={w.slot}
+          batch={host.batch}
+          collection={w.collection}
+          slot={w.slot}
+          ids={w.ids}
+        />
+      ))}
     </RowsHostContext.Provider>
   );
 }
@@ -466,10 +684,12 @@ export function LiveRowScope({
 function BatchRead({
   batch,
   collection,
+  slot,
   ids,
 }: {
   batch: RowBatch;
   collection: AnyRowsCollection;
+  slot: number;
   ids: readonly string[];
 }): null {
   // The id set's own read — the writes predicted on its rows drawn
@@ -487,25 +707,15 @@ function BatchRead({
         tuple.current = {
           key,
           since: performance.now(),
-          reloaded: batch.answeredCount(collection.key, ids),
+          ...batch.answeredCount(collection.key, ids),
           done: false,
         };
       }
       timing = tuple.current;
     }
-    batch.publish(collection, ids, result, timing);
-  }, [batch, collection, ids, result]);
+    batch.publish(collection, slot, ids, result, timing);
+  }, [batch, collection, slot, ids, result]);
   return null;
-}
-
-function chunksOf(
-  ids: readonly string[],
-  size: number,
-): readonly (readonly string[])[] {
-  if (ids.length <= size) return [ids];
-  const out: string[][] = [];
-  for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
-  return out;
 }
 
 /**
