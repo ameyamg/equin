@@ -472,7 +472,10 @@ follows. `web/components/sheet-form.tsx` is the one definition:
   `settleIndex`: a flick skips one). The grabber (a button: tap steps peek →
   half → full → half) and the `header` drag it always; below `full` the body
   drags it and does not scroll, at `full` it scrolls — and a drag down on
-  it lowers the sheet once the list under the finger is at its top. `onDismiss` lets a drag
+  it lowers the sheet once the list under the finger is at its top. The body
+  is a flex column: a child that fills (`flex-1 min-h-0`, a list in a fill
+  panel) is bounded by the sheet, so its own scroller windows its rows; a
+  child as tall as its content (a card) is scrolled by the body at full. `onDismiss` lets a drag
   below the peek close it; `onCoverChange` reports the height it rests at —
   never during a drag — for a view behind it to keep clear of (a map's
   padding). The detent is the caller's (a selection raises it). At rest,

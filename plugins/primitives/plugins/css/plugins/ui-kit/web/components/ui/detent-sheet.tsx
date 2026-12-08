@@ -253,10 +253,16 @@ export function DetentSheet({
         </button>
         {header}
       </div>
+      {/* A flex column, so content that fills (a list in a fill panel:
+          `flex-1 min-h-0`) is bounded by the sheet and its own scroller
+          windows its rows. In a block body that chain broke: Places' list
+          scroller grew to all 449 rows (34,000 px, ~15k elements drawn at
+          every rest). Content as tall as itself (a place's card) keeps its
+          height, and the body scrolls it at full. */}
       <div
         ref={bodyRef}
         className={cn(
-          "min-h-0 flex-1 overscroll-contain",
+          "flex min-h-0 flex-1 flex-col overscroll-contain",
           detent === "full" ? "overflow-y-auto" : "touch-none overflow-hidden",
         )}
       >
