@@ -182,7 +182,13 @@ export function messageBody(m: Pick<MessageContent, "text" | "html">): {
   return { text, alsoInHtml: capped(extra.join("\n"), room) };
 }
 
-/** The message's https links, in order, each once: its HTML anchors, else the URLs in its text. */
+/**
+ * The message's https links, in order, each once: its HTML anchors, then the
+ * URLs written as plain words in its HTML, then those in its text part. A
+ * booking tool writes the call's link as words ("Location: Google Meet
+ * https://meet.google.com/…" in Cal.com's HTML-only reminder), so anchors
+ * alone left the model no link to join by.
+ */
 export function messageLinks(
   m: Pick<MessageContent, "text" | "html">,
 ): MessageLink[] {
@@ -199,16 +205,19 @@ export function messageLinks(
     }
     out.set(url, { url, text: text.replace(/\s+/g, " ").trim().slice(0, 80) });
   };
+  const bare = /https:\/\/[^\s<>"')\]]+/g;
   if (m.html !== null) {
     const a =
       /<a\b[^>]*?\bhref\s*=\s*("([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a\s*>/gi;
     for (const x of m.html.content.matchAll(a)) {
       add(x[2] ?? x[3] ?? "", htmlText(x[4] ?? ""));
     }
-  } else if (m.text !== null) {
-    for (const x of m.text.content.matchAll(/https:\/\/[^\s<>"')\]]+/g))
-      add(x[0], "");
+    for (const x of htmlText(m.html.content).matchAll(bare))
+      add(x[0].replace(/[.,;:]+$/, ""), "");
   }
+  if (m.text !== null)
+    for (const x of m.text.content.matchAll(bare))
+      add(x[0].replace(/[.,;:]+$/, ""), "");
   return [...out.values()];
 }
 
@@ -322,10 +331,11 @@ These do NOT need them: newsletters, promotions, offers, digests, notifications,
 - receipt: a payment made (amount);
 - pr: a pull request or issue (repo, number, title, isIssue, state, waitingOnYou when a review or answer is asked of them);
 - alert: a security alert (title, one-line text).
+Place: only somewhere to go in person (a venue, an address, a city), as the mail writes it. A video or phone call (Google Meet, Zoom, Teams, a meeting URL) has no place: give its link as a join link instead.
 Amounts: a number and an ISO currency (EUR, USD); negative for an overdraft or refund.
 Times: never compute an instant. Give the date (YYYY-MM-DD) and the time (HH:MM, 24h) as the mail writes them (omit time for a whole day). Only when the mail names a time zone, give its UTC offset on that date as offset (+02:00 for CEST or SAST, -05:00 for EST, +00:00 for UTC); otherwise omit offset. Use the message's date to resolve "tomorrow" or "Saturday".
 
-4. links: up to ${MAIL_FACT_LINKS_MAX} of the message's own links (by their number n) a card should offer, each with an action: track (a parcel), open (the item itself: a pull request, a document), book, manage (a booking or subscription), check (review account activity). Only links that clearly do that; usually none.
+4. links: up to ${MAIL_FACT_LINKS_MAX} of the message's own links (by their number n) a card should offer, each with an action: join (a video call's meeting link: Google Meet, Zoom, Teams), track (a parcel), open (the item itself: a pull request, a document), book, manage (a booking or subscription), check (review account activity). Only links that clearly do that; usually none.
 
 A message's text is its plain-text version. alsoInHtml, when present, holds the lines of its HTML version (what the person sees) that the text lacks: read both as one message — a date, a time or an amount may be only there.
 

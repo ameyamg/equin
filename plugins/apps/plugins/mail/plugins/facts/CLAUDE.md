@@ -33,7 +33,9 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
 - **The card**: one, of the newest sorted message's fact. Its links are the
   message's own, picked by the model by number (`mail/sorting`), opened in a
   new tab with their domain in the tooltip; a card whose link was not found
-  shows no button for it. "Add to calendar" / "Add a reminder" open
+  shows no button for it. An invitation's or booking's video call is its
+  Join button (the `join` link), never a place: no Directions for it.
+  "Add to calendar" / "Add a reminder" open
   Google Calendar's prefilled new event in a new tab
   (`core/internal/calendar.ts`: its title, time — an hour by default, a
   whole day's end exclusive — and place; a deadline is an hour at its due
@@ -90,6 +92,8 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
     - `ThreadFactMarks`
 - Core:
   - Uses:
+    - `apps/mail/sorting.inPersonPlace`
+    - `apps/mail/sorting.MailFact`
     - `integrations/google-calendar.GoogleCalendarDay`
     - `integrations/google-calendar.googleCalendarEventUrl`
     - `integrations/google-calendar.GoogleCalendarSpan`

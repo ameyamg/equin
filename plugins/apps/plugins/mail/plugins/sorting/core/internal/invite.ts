@@ -5,6 +5,7 @@ import {
   type IcsTime,
 } from "@plugins/primitives/plugins/file-viewer/plugins/calendar/core";
 import {
+  inPersonPlace,
   instantOfWhen,
   MailFactSchema,
   MailFactTimeError,
@@ -178,7 +179,8 @@ function readEvent(
       endsAt = instantOf(event.end, zone);
     }
   }
-  const location = event.location?.trim();
+  const location =
+    event.location === undefined ? undefined : inPersonPlace(event.location);
   const organizer = event.organizer?.name ?? event.organizer?.email;
   const fact = MailFactSchema.parse({
     kind: "event",
@@ -186,10 +188,8 @@ function readEvent(
     startsAt,
     ...(endsAt !== null && endsAt > startsAt ? { endsAt } : {}),
     allDay,
-    // A video link is no place to go to.
-    ...(location && !/^https?:\/\//i.test(location)
-      ? { place: clip(location, 160) }
-      : {}),
+    // A video call is no place to go to.
+    ...(location ? { place: clip(location, 160) } : {}),
     ...(organizer ? { organizer: clip(organizer, 120) } : {}),
   }) as MailInviteFact;
   return { ok: true, invite: { ...base, cancelled: false, fact } };
@@ -262,14 +262,16 @@ export function mergeInviteFact(
 ): MailFact {
   if (base?.kind !== "booking") return invite;
   const { endsAt: _end, place: _place, ...rest } = base;
+  // A place stored before `inPersonPlace` (a Meet URL) is dropped here too.
+  const place =
+    invite.place ??
+    (base.place === undefined ? undefined : inPersonPlace(base.place));
   return MailFactSchema.parse({
     ...rest,
     title: invite.title,
     startsAt: invite.startsAt,
     ...(invite.endsAt === undefined ? {} : { endsAt: invite.endsAt }),
     allDay: invite.allDay,
-    ...((invite.place ?? base.place)
-      ? { place: invite.place ?? base.place }
-      : {}),
+    ...(place ? { place } : {}),
   });
 }

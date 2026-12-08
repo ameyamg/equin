@@ -24,6 +24,7 @@ export {
   factWhen,
   GivenWhenSchema,
   MailGivenFactSchema,
+  inPersonPlace,
   instantOfWhen,
   MAIL_FACT_LINKS_MAX,
   MAIL_LINK_ACTIONS,

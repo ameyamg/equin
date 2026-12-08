@@ -8440,6 +8440,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThreadFactMarks`
           - Core:
             - Uses:
+              - `apps/mail/sorting.inPersonPlace`
+              - `apps/mail/sorting.MailFact`
               - `integrations/google-calendar.GoogleCalendarDay`
               - `integrations/google-calendar.googleCalendarEventUrl`
               - `integrations/google-calendar.GoogleCalendarSpan`
@@ -9164,6 +9166,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `factWhen`
               - `GivenWhenSchema`
               - `heldOnArrival`
+              - `inPersonPlace`
               - `instantOfWhen`
               - `inviteFacts`
               - `inviteOfIcs`

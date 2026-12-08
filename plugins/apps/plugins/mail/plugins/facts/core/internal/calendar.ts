@@ -1,4 +1,7 @@
-import type { MailFact } from "@plugins/apps/plugins/mail/plugins/sorting/core";
+import {
+  inPersonPlace,
+  type MailFact,
+} from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import {
   googleCalendarEventUrl,
   type GoogleCalendarDay,
@@ -29,7 +32,9 @@ export function calendarEntryOf(fact: MailFact): CalendarEntry | null {
         start: new Date(fact.startsAt),
         end: fact.endsAt === undefined ? null : new Date(fact.endsAt),
         allDay: fact.allDay,
-        place: fact.place ?? null,
+        place:
+          (fact.place === undefined ? undefined : inPersonPlace(fact.place)) ??
+          null,
       };
     case "deadline":
       return {

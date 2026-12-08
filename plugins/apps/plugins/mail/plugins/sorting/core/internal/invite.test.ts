@@ -244,6 +244,19 @@ describe("mergeInviteFact", () => {
       note: "Bring shoes",
     });
   });
+  test("a booking's video call is no place (a Meet URL stored by the model)", () => {
+    const merged = mergeInviteFact(
+      {
+        kind: "booking",
+        title: "Call",
+        startsAt: "2026-12-01T00:00:00.000Z",
+        allDay: false,
+        place: "https://meet.google.com/pqu-wpvp-anf",
+      },
+      invite,
+    );
+    expect("place" in merged).toBe(false);
+  });
   test("anything else gives way to the event", () => {
     expect(
       mergeInviteFact(

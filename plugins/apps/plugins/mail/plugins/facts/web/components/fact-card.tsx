@@ -17,10 +17,11 @@ import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
 import { NewTabButton } from "@plugins/primitives/plugins/link-gesture/plugins/new-tab/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
-import type {
-  MailFact,
-  MailFactLink,
-  MailLinkAction,
+import {
+  inPersonPlace,
+  type MailFact,
+  type MailFactLink,
+  type MailLinkAction,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import {
   calendarEntryOf,
@@ -41,6 +42,7 @@ const gitIcon = symbol("merge");
 
 /** What a card's link does, as its button says it. */
 const LINK_LABEL: Record<MailLinkAction, string> = {
+  join: "Join",
   track: "Track",
   open: "Open",
   book: "Book",
@@ -294,27 +296,33 @@ export function FactCard({
         fact.kind === "event" && fact.organizer !== undefined
           ? `Organized by ${fact.organizer}`
           : null;
+      // A sort stored before a video call stopped being a place ("Google
+      // Meet") still holds one: never a Directions search for it.
+      const place =
+        fact.place === undefined ? undefined : inPersonPlace(fact.place);
+      const join = linkOf(links, "join");
       return (
         <Frame>
           <Body
             lead={<DateTile at={new Date(fact.startsAt)} now={now} />}
             title={<Title>{fact.title}</Title>}
             lines={[
-              [whenText(fact, now, fmt), fact.place]
-                .filter(Boolean)
-                .join(" · "),
+              [whenText(fact, now, fmt), place].filter(Boolean).join(" · "),
               [balance, note, organizer].filter(Boolean).join(" · "),
             ]}
             buttons={
               <>
+                {join === null ? null : (
+                  <LinkButton link={join} label="Join" solid />
+                )}
                 <CalendarButton fact={fact} label="Add to calendar" />
-                {fact.place !== undefined ? (
+                {place !== undefined ? (
                   <IconButton
                     icon={mapIcon}
                     label="Directions"
                     render={
                       <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fact.place)}`}
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                       />

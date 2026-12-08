@@ -344,8 +344,30 @@ function storedFactFromFaces(
   const out = mapFactWhen<ModelWhen, string>(f, (w) =>
     instantOfWhen(w, defaultZone),
   );
+  if ("place" in out && out.place !== undefined)
+    out.place = inPersonPlace(out.place);
   // Drop the `undefined`s the spreads left: the stored jsonb has no such keys.
   return MailFactSchema.parse(JSON.parse(JSON.stringify(out)));
+}
+
+/** A video service named as a whole place: somewhere one joins, never goes. */
+const VIDEO_PLACE =
+  /^(google meet|meet|hangouts|zoom|zoom meeting|microsoft teams|teams|whereby|cal video|cal\.com video|skype|webex|jitsi|jitsi meet|facetime|video call|video|online|phone|phone call)$/i;
+
+/**
+ * A fact's place when it is somewhere to go in person, else undefined: a
+ * video call (a URL, or a service named as the whole place — "Google Meet")
+ * is no place. A call's link is the card's `join` link instead, and a place
+ * feeds the card's Directions (a Maps search) and the calendar's location.
+ * No flaw: the place is free text read from the mail (the model's, an
+ * invite's LOCATION); the prompt asks for an in-person place only, and this
+ * keeps a miss off the Directions button.
+ */
+export function inPersonPlace(place: string): string | undefined {
+  const t = place.trim();
+  if (t === "" || /https?:\/\//i.test(t) || VIDEO_PLACE.test(t))
+    return undefined;
+  return t;
 }
 
 /**
@@ -437,6 +459,7 @@ export function factNeedsUntil(f: MailFact): Date | null {
 
 /** What a card's link does (design §4); the url is always the message's own. */
 export const MAIL_LINK_ACTIONS = [
+  "join",
   "track",
   "open",
   "book",

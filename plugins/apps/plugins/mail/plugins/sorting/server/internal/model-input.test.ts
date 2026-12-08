@@ -107,6 +107,20 @@ describe("what the model reads of a message", () => {
       messageLinks({ text: body("see https://a.example/x)."), html: null }),
     ).toEqual([{ url: "https://a.example/x", text: "" }]);
   });
+  test("a link written as words in the HTML is one too, after the anchors", () => {
+    // Cal.com's HTML-only reminder: the call's link is plain text.
+    expect(
+      messageLinks({
+        text: null,
+        html: body(
+          '<strong>Location: </strong>Google Meet https://meet.google.com/pqu-wpvp-anf<br><a href="https://cal.com/reschedule/x">Reschedule</a>',
+        ),
+      }),
+    ).toEqual([
+      { url: "https://cal.com/reschedule/x", text: "Reschedule" },
+      { url: "https://meet.google.com/pqu-wpvp-anf", text: "" },
+    ]);
+  });
   test("its date as a clock face in the user's zone, with the weekday", () => {
     expect(localDate(new Date("2026-12-05T18:30:00Z"), "Europe/Paris")).toBe(
       "Sat 2026-12-05 19:30 (Europe/Paris)",

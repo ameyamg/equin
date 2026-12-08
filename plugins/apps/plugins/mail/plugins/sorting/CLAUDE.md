@@ -227,6 +227,16 @@ Settings changes (`mail-sorting`, `mail-bundles`) re-read every open window
   then whatever the model said of needs (it cannot tell "in use right now"):
   the thread's `needsYou` turns false past it (read at read time; the job
   that re-files it on time is task 7).
+- **A place is somewhere to go** (`inPersonPlace`, on every stored fact —
+  the model's, a given one, an invite's LOCATION — and on read by the card
+  and the calendar link for sorts stored before): a video call (a URL, or a
+  service named as the whole place, "Google Meet") is none. The call's link
+  is the card's `join` link instead, picked like any other. The message's
+  links (`messageLinks`) are its HTML anchors, then the URLs written as words
+  in its HTML, then those in its text part: Cal.com's HTML-only reminder
+  writes "Location: Google Meet https://meet.google.com/…" as plain text
+  (thread 1a25664827523856, 2026-12-08: its card read "Google Meet" with a
+  Maps search for Directions and nothing to join by).
 - **After an answer** (`writeOutcomes`, one transaction): the sort
   (`by: model`, or `rule` when a rule chose the bundle), then the sender
   memo — the same bundle adds one to `agree_count`, another starts it over
@@ -525,6 +535,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `factWhen`
     - `GivenWhenSchema`
     - `heldOnArrival`
+    - `inPersonPlace`
     - `instantOfWhen`
     - `inviteFacts`
     - `inviteOfIcs`
