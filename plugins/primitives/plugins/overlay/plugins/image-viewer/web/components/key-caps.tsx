@@ -29,3 +29,14 @@ export function keyTooltip(label: string, action: ViewerAction): ReactNode {
     </>
   );
 }
+
+/** A caller action's tooltip: its label, then its shortcut's cap if it has one. */
+export function actionTooltip(label: string, shortcut?: string): ReactNode {
+  if (shortcut === undefined) return label;
+  return (
+    <>
+      {label}
+      <KeyCaps caps={[shortcut.toUpperCase()]} />
+    </>
+  );
+}

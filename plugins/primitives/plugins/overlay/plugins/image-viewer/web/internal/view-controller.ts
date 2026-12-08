@@ -286,6 +286,13 @@ export function createViewController(
       patch({ strip });
       relayout(true);
     },
+    /** Open or close the details panel — the docked one (remembered) or the
+     *  one over the image (this open only). Docked, it narrows the stage
+     *  itself, and the stage's resize refits the image. */
+    setDetails(open: boolean, docked: boolean) {
+      const key = docked ? "details" : "detailsOver";
+      if (get()[key] !== open) patch({ [key]: open });
+    },
     /** Switch between the one image and the grid of every image. Back in the
      *  single layout the image opens fitted. */
     setLayout(layout: "single" | "grid") {

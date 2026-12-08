@@ -50,6 +50,13 @@ export interface ViewState {
   readonly slideshow: boolean;
   /** The grid's tile width, px (the slider's value). */
   readonly tile: number;
+  /** The user wants the details panel open beside the image (a window wide
+   *  enough to dock it). Remembered on this device. It shows only on a viewer
+   *  given one (`ViewerExtensions.details`), outside the slideshow. */
+  readonly details: boolean;
+  /** The same over the image (a narrow window, where the panel would cover
+   *  it): closed on every open, never remembered. */
+  readonly detailsOver: boolean;
 }
 
 /** Rides on `setState(…, { meta })` so the element writer knows whether this
@@ -75,6 +82,7 @@ export const ViewStore = defineScopedStore<ViewState>(() => ({
   hint: false,
   layout: "single",
   slideshow: false,
+  detailsOver: false,
   ...readViewPrefs(),
 }));
 

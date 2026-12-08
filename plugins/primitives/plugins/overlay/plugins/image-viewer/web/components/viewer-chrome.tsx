@@ -35,19 +35,22 @@ import {
   VIEWER_GESTURES,
   VIEWER_KEYS,
   fitScale,
+  keyOffered,
   isAtScale,
   isZoomed,
   minimapRect,
   overflows,
   type ImageCapabilities,
   type Size,
+  type ViewerOffers,
 } from "../../core";
+import type { ViewerImageAction } from "../internal/extensions";
 import type { ViewController } from "../internal/view-controller";
 import { ViewStore, type ViewState } from "../internal/view-store";
 import type { ViewerImage } from "../internal/types";
 import { NewTabButton } from "@plugins/primitives/plugins/link-gesture/plugins/new-tab/web";
 import { originalHref } from "../internal/file-actions";
-import { KeyCaps, keyTooltip } from "./key-caps";
+import { KeyCaps, actionTooltip, keyTooltip } from "./key-caps";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 
@@ -61,6 +64,7 @@ const fitScreenIcon = symbol("fit-screen");
 const gridIcon = symbol("grid-view");
 const gridSmallIcon = symbol("grid-on");
 const imageIcon = symbol("image");
+const infoIcon = symbol("info");
 const slideshowIcon = symbol("slideshow");
 const stripIcon = symbol("view-carousel");
 const keyboardIcon = symbol("keyboard");
@@ -85,21 +89,35 @@ export const PANEL = cn(
  * cannot take focus), and the visibility flip waits for the fade to finish.
  * Driven by the viewer root's `data-chrome`.
  */
-const CHROME_FADE =
+export const CHROME_FADE =
   "transition-[opacity,visibility] duration-200 group-data-[chrome=hidden]/viewer:invisible group-data-[chrome=hidden]/viewer:opacity-0";
+
+/** Marks a caller action's button with its id: a shortcut clicks it. */
+export const ACTION_ATTR = "data-viewer-action";
 
 /** Matches a control group (each carries `data-viewer-chrome`) under the
  *  pointer — the idle fade leaves the controls up while the pointer rests on
  *  one. */
 export const HOVERED_CHROME = "[data-viewer-chrome]:hover";
 
-/** The file actions and the counter, over the top edge. */
+/** The details panel's toggle, on a viewer given one. */
+export interface DetailsToggle {
+  readonly label: string;
+  readonly open: boolean;
+  onToggle(): void;
+}
+
+/** The counter, the caller's actions, the file actions, the details toggle
+ *  and Close, over the top edge. */
 export function TopBar({
   image,
   index,
   count,
   capabilities,
   compact,
+  actions,
+  onAction,
+  details,
   onCopy,
   onDownload,
   onSlideshow,
@@ -110,6 +128,10 @@ export function TopBar({
   count: number;
   capabilities: ImageCapabilities;
   compact: boolean;
+  /** The caller's actions for this image (`ViewerExtensions.actions`). */
+  actions: readonly ViewerImageAction[];
+  onAction(action: ViewerImageAction): void | Promise<void>;
+  details: DetailsToggle | null;
   onCopy(): Promise<void>;
   onDownload(): void;
   /** Null where the browser has no element fullscreen (an iPhone): no Slideshow button. */
@@ -157,6 +179,19 @@ export function TopBar({
                 <Separator orientation="vertical" className="h-4" />
               </>
             )}
+            {actions.length > 0 && (
+              <>
+                {actions.map((a) => (
+                  <ExtraAction
+                    key={a.id}
+                    action={a}
+                    compact={compact}
+                    onRun={onAction}
+                  />
+                ))}
+                <Separator orientation="vertical" className="h-4" />
+              </>
+            )}
             {capabilities.open !== "none" && (
               <NewTabButton
                 href={originalHref(image.src, capabilities.open)}
@@ -195,6 +230,16 @@ export function TopBar({
                 onClick={onSlideshow}
               />
             )}
+            {details && (
+              <IconButton
+                icon={infoIcon}
+                label={details.label}
+                tooltip={keyTooltip(details.label, "toggle-details")}
+                aria-pressed={details.open}
+                className="aria-pressed:bg-hover-fill"
+                onClick={details.onToggle}
+              />
+            )}
             <IconButton
               icon={closeIcon}
               label="Close"
@@ -213,6 +258,45 @@ export function TopBar({
         )}
       </Stack>
     </Pin>
+  );
+}
+
+/**
+ * One caller action in the top bar: a labelled button, or an icon button in
+ * the compact layout. The primary one wears the accent fill. Its run's promise
+ * keeps the button pending.
+ */
+function ExtraAction({
+  action,
+  compact,
+  onRun,
+}: {
+  action: ViewerImageAction;
+  compact: boolean;
+  onRun(action: ViewerImageAction): void | Promise<void>;
+}) {
+  const variant = action.emphasis === "primary" ? "default" : "ghost";
+  const tooltip = actionTooltip(action.label, action.shortcut);
+  const marker = { [ACTION_ATTR]: action.id };
+  return compact ? (
+    <IconButton
+      {...marker}
+      icon={action.icon}
+      label={action.label}
+      tooltip={tooltip}
+      variant={variant}
+      onClick={() => onRun(action)}
+    />
+  ) : (
+    <Button
+      {...marker}
+      variant={variant}
+      tooltip={tooltip}
+      onClick={() => onRun(action)}
+    >
+      <Icon icon={action.icon} />
+      {action.label}
+    </Button>
   );
 }
 
@@ -291,11 +375,17 @@ export function BottomBar({
   ctl,
   count,
   zoomable,
+  offers,
+  actions,
 }: {
   ctl: ViewController;
   count: number;
   /** False for a video on the stage: no zoom group, no zoom hint. */
   zoomable: boolean;
+  /** This viewer's optional parts: the sheet lists only the keys it answers. */
+  offers: ViewerOffers;
+  /** The caller's actions: the sheet lists their shortcuts. */
+  actions: readonly ViewerImageAction[];
 }) {
   const hint = ViewStore.useSelector((s) => s.hint, []);
   const layout = ViewStore.useSelector((s) => s.layout, []);
@@ -314,7 +404,11 @@ export function BottomBar({
       style={stripShown ? { marginBottom: STRIP_HEIGHT } : undefined}
     >
       <Stack gap="sm" align="center">
-        <Presence>{sheet ? <ShortcutSheet key="sheet" /> : null}</Presence>
+        <Presence>
+          {sheet ? (
+            <ShortcutSheet key="sheet" offers={offers} actions={actions} />
+          ) : null}
+        </Presence>
         {hint && !grid && zoomable && (
           <Text
             variant="label"
@@ -487,8 +581,17 @@ function SheetRow({
   );
 }
 
-/** The `?` sheet: the pointer gestures, then every row of `VIEWER_KEYS`. */
-function ShortcutSheet({ ref }: { ref?: Ref<HTMLElement> }) {
+/** The `?` sheet: the pointer gestures, every row of `VIEWER_KEYS` this
+ *  viewer answers, then the caller's action shortcuts. */
+function ShortcutSheet({
+  ref,
+  offers,
+  actions,
+}: {
+  ref?: Ref<HTMLElement>;
+  offers: ViewerOffers;
+  actions: readonly ViewerImageAction[];
+}) {
   return (
     <Stack
       ref={ref}
@@ -500,11 +603,24 @@ function ShortcutSheet({ ref }: { ref?: Ref<HTMLElement> }) {
         Shortcuts
       </Text>
       {VIEWER_GESTURES.map((g) => (
-        <SheetRow key={g.cap} caps={[g.cap]} description={g.description} />
+        <SheetRow
+          key={g.description}
+          caps={[g.cap]}
+          description={g.description}
+        />
       ))}
-      {VIEWER_KEYS.map((k) => (
+      {VIEWER_KEYS.filter((k) => keyOffered(k, offers)).map((k) => (
         <SheetRow key={k.action} caps={k.caps} description={k.description} />
       ))}
+      {actions.map((a) =>
+        a.shortcut === undefined ? null : (
+          <SheetRow
+            key={`action:${a.id}`}
+            caps={[a.shortcut.toUpperCase()]}
+            description={a.label}
+          />
+        ),
+      )}
     </Stack>
   );
 }

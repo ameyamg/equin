@@ -9,6 +9,10 @@ export interface ViewerImage {
   /** A `data:`, `blob:` or http(s) URL. Decides the file actions — see
    *  `imageCapabilities` in this plugin's `core/`. */
   src: string;
+  /** The caller's own id for this image, handed back to its extensions in
+   *  `ViewerImageContext.image` (which record an action runs on). The viewer
+   *  itself never reads it. */
+  key?: string;
   /** Shown in the viewer's top bar, and the download's file name. */
   name: string;
   /** Where the image came from, as a short chip in the top bar: "Read",

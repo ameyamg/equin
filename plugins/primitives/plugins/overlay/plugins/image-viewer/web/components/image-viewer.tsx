@@ -8,7 +8,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { flushSync } from "react-dom";
-import { useBrowserValue } from "@plugins/primitives/plugins/dom/plugins/render-mode/web";
+import {
+  useBrowserValue,
+  useViewportSize,
+} from "@plugins/primitives/plugins/dom/plugins/render-mode/web";
 import {
   ControlSizeProvider,
   cn,
@@ -26,9 +29,14 @@ import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { announce } from "@plugins/primitives/plugins/announce/web";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
+import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import {
   COMPACT_BELOW,
+  DETAILS_WIDTH,
+  assertViewerActions,
   gridMove,
+  matchActionShortcut,
   imageCapabilities,
   isZoomed,
   matchViewerKey,
@@ -38,7 +46,14 @@ import {
   type Size,
   type ViewerAction,
   type ViewerMode,
+  type ViewerOffers,
 } from "../../core";
+import type {
+  ViewerExtensions,
+  ViewerImageAction,
+  ViewerImageContext,
+} from "../internal/extensions";
+import { DetailsPanel, KEY_BOUNDARY } from "./viewer-details";
 import { copyImage, downloadImage } from "../internal/file-actions";
 import { createDecodedCache, isLoadFailure } from "../internal/decoded-cache";
 import {
@@ -57,6 +72,7 @@ import { writeViewPrefs } from "../internal/view-prefs";
 import { ImageGrid } from "./viewer-grid";
 import { ThumbnailStrip } from "./viewer-strip";
 import {
+  ACTION_ATTR,
   BottomBar,
   HOVERED_CHROME,
   Minimap,
@@ -86,6 +102,9 @@ export interface ImageViewerProps {
    * focusable element around it — on close. `null`, or omitted: fade instead.
    */
   originOf?: (index: number) => Element | null;
+  /** Actions and a details panel this caller adds for the image on screen.
+   *  Omitted: the plain viewer. */
+  extensions?: ViewerExtensions;
 }
 
 /** How long the shrink-back takes; the viewer unmounts after it. */
@@ -187,15 +206,21 @@ function writeImage(img: HTMLImageElement, s: ViewState, animate: boolean) {
 
 /** A disabled control: natively, or by `aria-disabled` (a Button with a tooltip stays focusable). */
 const DISABLED = ':disabled, [aria-disabled="true"]';
-const DISABLED_EXCLUDED_BUTTONS =
-  'button:not(:disabled):not([aria-disabled="true"])';
+const ENABLED = ':not(:disabled):not([aria-disabled="true"])';
+/** What Tab stops on inside the viewer: its buttons, and a details body's
+ *  links and fields. */
+const TAB_STOPS = [
+  `button${ENABLED}`,
+  "a[href]",
+  `input:not([type="hidden"])${ENABLED}`,
+  `textarea${ENABLED}`,
+  `select${ENABLED}`,
+].join(", ");
 
-/** Tab and Shift+Tab cycle through the viewer's own buttons only. */
+/** Tab and Shift+Tab cycle through the viewer's own controls only. */
 function cycleFocus(e: ReactKeyboardEvent, root: HTMLElement) {
   e.preventDefault();
-  const items = [
-    ...root.querySelectorAll<HTMLElement>(DISABLED_EXCLUDED_BUTTONS),
-  ];
+  const items = [...root.querySelectorAll<HTMLElement>(TAB_STOPS)];
   if (items.length === 0) return;
   const at = items.indexOf(document.activeElement as HTMLElement);
   const next =
@@ -221,13 +246,23 @@ function modeOf(s: ViewState): ViewerMode {
   return s.slideshow ? "slideshow" : s.layout;
 }
 
-/** A focused control owns these keys itself: a button's Enter / Space click,
- *  the slider's arrows. Only Esc still reaches the viewer from one. */
+/** A focused control owns these keys itself: a button's or a link's Enter /
+ *  Space, every key typed into a field (the slider's arrows, a details body's
+ *  input). Only Esc still reaches the viewer from one. */
 function ownedByFocusedControl(e: ReactKeyboardEvent): boolean {
   const t = e.target;
   if (e.key === "Escape") return false;
-  if (t instanceof HTMLInputElement) return true;
-  return t instanceof HTMLButtonElement && (e.key === "Enter" || e.key === " ");
+  if (
+    t instanceof HTMLInputElement ||
+    t instanceof HTMLTextAreaElement ||
+    t instanceof HTMLSelectElement ||
+    (t instanceof HTMLElement && t.isContentEditable)
+  )
+    return true;
+  return (
+    (t instanceof HTMLButtonElement || t instanceof HTMLAnchorElement) &&
+    (e.key === "Enter" || e.key === " ")
+  );
 }
 
 /** The grid's column count, read from the laid-out track list (the browser
@@ -268,6 +303,7 @@ function ViewerFrame({
   onIndexChange,
   onClose,
   originOf,
+  extensions,
 }: ImageViewerProps) {
   const current = imageAt(images, index);
   const store = ViewStore.useStoreApi();
@@ -330,6 +366,19 @@ function ViewerFrame({
       shrinks ? CLOSE_MS : FADE_MS,
     );
   });
+  // --- the caller's extensions -------------------------------------------
+  const context: ViewerImageContext = {
+    image: current,
+    index,
+    close: requestClose,
+  };
+  const details = extensions?.details ?? null;
+  const offers: ViewerOffers = { details: details !== null };
+  const actions: readonly ViewerImageAction[] =
+    extensions?.actions?.(context) ?? [];
+  assertViewerActions(actions, offers);
+  const runAction = (action: ViewerImageAction) => action.run(context);
+
   const goTo = useEventCallback((next: number) => {
     if (
       next === index ||
@@ -530,6 +579,10 @@ function ViewerFrame({
     (s) => s.area !== null && s.area.width < COMPACT_BELOW,
     [],
   );
+  // A details panel docks beside the stage only where both keep a usable
+  // width; else it goes over the image. The viewer fills the window, so the
+  // window's width is its own.
+  const roomy = useViewportSize().width >= COMPACT_BELOW + DETAILS_WIDTH;
 
   // --- focus ---------------------------------------------------------------
   useLayoutEffect(() => {
@@ -549,9 +602,16 @@ function ViewerFrame({
     if (!ctl.isZoomed()) return;
     idleTimer.current = later(() => {
       idleTimer.current = null;
+      // Never under the user's hands: the sheet open, the pointer on a control
+      // group, or the focus in the details panel (a field a fade would blur
+      // mid-typing). A focused toolbar button does not count: it keeps the
+      // focus after its click, and the fade is for exactly that moment.
+      const focused = document.activeElement;
       if (
         store.getState().sheet ||
-        rootRef.current?.querySelector(HOVERED_CHROME)
+        rootRef.current?.querySelector(HOVERED_CHROME) ||
+        (focused instanceof Element &&
+          focused.closest(`[${KEY_BOUNDARY}]`) !== null)
       )
         return;
       ctl.setIdle(true);
@@ -689,11 +749,20 @@ function ViewerFrame({
     let timer: number | null = null;
     const save = () => {
       timer = null;
-      writeViewPrefs({ strip: last.strip, tile: Math.round(last.tile) });
+      writeViewPrefs({
+        strip: last.strip,
+        tile: Math.round(last.tile),
+        details: last.details,
+      });
     };
     const unsubscribe = store.subscribe(() => {
       const s = store.getState();
-      if (s.strip === last.strip && s.tile === last.tile) return;
+      if (
+        s.strip === last.strip &&
+        s.tile === last.tile &&
+        s.details === last.details
+      )
+        return;
       last = s;
       if (timer !== null) window.clearTimeout(timer);
       timer = window.setTimeout(save, PREFS_SETTLE_MS);
@@ -758,6 +827,10 @@ function ViewerFrame({
         return;
       case "shortcuts":
         return ctl.setSheet(!store.getState().sheet);
+      case "toggle-details": {
+        const s = store.getState();
+        return ctl.setDetails(!(roomy ? s.details : s.detailsOver), roomy);
+      }
     }
   });
 
@@ -770,6 +843,19 @@ function ViewerFrame({
     // Commit the controls before acting, so a Tab or a key zoom lands on
     // visible, focusable buttons rather than faded ones.
     if (store.getState().idle) flushSync(() => ctl.setIdle(false));
+    // The details panel is the caller's: inside it only Esc and Tab are the
+    // viewer's, and a key a widget already handled is never the viewer's.
+    // Still activity: typing in the panel keeps the controls up.
+    if (
+      e.defaultPrevented ||
+      (e.key !== "Escape" &&
+        e.key !== "Tab" &&
+        e.target instanceof Element &&
+        e.target.closest(`[${KEY_BOUNDARY}]`) !== null)
+    ) {
+      wake();
+      return;
+    }
     if (e.key === "Tab") {
       if (rootRef.current) cycleFocus(e, rootRef.current);
     } else if (
@@ -788,10 +874,24 @@ function ViewerFrame({
         else el.pause();
       }
     } else if (!ownedByFocusedControl(e)) {
-      const action = matchViewerKey(e, modeOf(store.getState()));
+      const mode = modeOf(store.getState());
+      const action = matchViewerKey(e, mode, offers);
+      const extra =
+        action === undefined && mode !== "slideshow"
+          ? actions.find((a) => a.id === matchActionShortcut(e, actions))
+          : undefined;
       if (action) {
         e.preventDefault();
         run(action);
+      } else if (extra) {
+        e.preventDefault();
+        // Through its button, so a key and a click are one path: pending,
+        // no second run while one is pending, the button's error handling.
+        rootRef.current
+          ?.querySelector<HTMLElement>(
+            `[${ACTION_ATTR}="${CSS.escape(extra.id)}"]`,
+          )
+          ?.click();
       }
     }
     // After the action, so a key zoom starts the idle countdown it caused.
@@ -818,6 +918,18 @@ function ViewerFrame({
   const area = ViewStore.useSelector((s) => s.area, []);
   const single = layout === "single";
   const stripShown = strip && single && !slideshow && navigable;
+  const detailsOpen = ViewStore.useSelector(
+    (s) => (roomy ? s.details : s.detailsOver),
+    [roomy],
+  );
+  const detailsShown = details !== null && detailsOpen && !slideshow;
+  const detailsPanel = detailsShown && (
+    <ControlSizeProvider size="md">
+      <DetailsPanel label={details.label} docked={roomy}>
+        {details.render(context)}
+      </DetailsPanel>
+    </ControlSizeProvider>
+  );
 
   // A view change can unmount the focused control (a strip thumbnail, a grid
   // tile), and a step can disable it (the › arrow on reaching the last image).
@@ -832,7 +944,7 @@ function ViewerFrame({
         (active instanceof HTMLButtonElement && active.matches(DISABLED)))
     )
       focusElement(root, { reveal: false });
-  }, [layout, stripShown, slideshow, index]);
+  }, [layout, stripShown, slideshow, index, detailsShown]);
 
   return (
     <ViewportOverlay
@@ -865,112 +977,8 @@ function ViewerFrame({
           decorative
           className="bg-background/95 opacity-0 transition-opacity duration-300 group-data-[phase=open]/viewer:opacity-100 group-data-[slideshow=true]/viewer:bg-black"
         />
-        <Layer
-          ref={stageRef}
-          // Kept laid out under the grid (invisible, not removed), so the stage
-          // stays measured and the image is where it was when the grid closes.
-          className={cn(
-            "touch-none select-none group-data-[zoomed=true]/viewer:cursor-grab group-data-[dragging=true]/viewer:cursor-grabbing",
-            "group-data-[slideshow=true]/viewer:cursor-none",
-            !single && "invisible",
-          )}
-          onPointerDown={(e) => {
-            if (!video)
-              gestures.pointerDown(
-                e.nativeEvent,
-                e.currentTarget,
-                imgRef.current,
-              );
-          }}
-          onPointerMove={(e) => {
-            if (!video) gestures.pointerMove(e.nativeEvent);
-          }}
-          onPointerUp={(e) => {
-            if (!video) gestures.pointerUp(e.nativeEvent);
-            wake();
-          }}
-          onPointerCancel={(e) => {
-            if (!video) gestures.pointerCancel(e.nativeEvent);
-          }}
-          // A video: a click beside the player closes (a slideshow's
-          // advances); the player's own clicks stop at its box.
-          onClick={video ? plainClick : undefined}
-        >
-          {video && (
-            <StageVideo key={shown.url} image={shown.image} area={area} />
-          )}
-          {!video &&
-            ((natural === null && !failed) ||
-              (swapping && slowSwap === current.src)) && (
-              <Center className="size-full">
-                <Loading variant="spinner" />
-              </Center>
-            )}
-          {!video && failed && (
-            <Center className="size-full">
-              <Placeholder>Couldn&apos;t load this image.</Placeholder>
-            </Center>
-          )}
-          {!video && (
-            <img
-              ref={setImg}
-              data-viewer-stage
-              src={shown.url}
-              alt={shown.image.alt ?? shown.image.name}
-              draggable={false}
-              onLoad={(e) =>
-                // A copy's own pixels are fewer: the original's size is the truth.
-                ctl.loaded(
-                  shown.url !== shown.image.src && shown.natural
-                    ? shown.natural
-                    : {
-                        width: e.currentTarget.naturalWidth,
-                        height: e.currentTarget.naturalHeight,
-                      },
-                )
-              }
-              onError={() => {
-                if (shown.url === shown.image.src) {
-                  ctl.failedToLoad();
-                  return;
-                }
-                // A copy the server could not make: the original instead.
-                setShown({
-                  ...shown,
-                  url: shown.image.src,
-                  edge: Infinity,
-                  via: "open",
-                });
-              }}
-              className={cn(
-                placedClasses(),
-                "max-w-none origin-top-left cursor-zoom-out shadow-2xl will-change-transform",
-                "group-data-[zoomed=true]/viewer:cursor-grab group-data-[dragging=true]/viewer:cursor-grabbing",
-                "group-data-[slideshow=true]/viewer:cursor-none group-data-[slideshow=true]/viewer:shadow-none",
-              )}
-              style={{
-                ...placedStyle({ start: 0 }, { start: 0 }),
-                ...(natural
-                  ? { width: natural.width, height: natural.height }
-                  : {}),
-              }}
-            />
-          )}
-        </Layer>
-        {layout === "grid" && (
-          <ImageGrid
-            images={images}
-            index={index}
-            area={area}
-            gridRef={gridRef}
-            ctl={ctl}
-            onSelect={goTo}
-            onOpen={openFromGrid}
-          />
-        )}
-        {stripShown && (
-          <ThumbnailStrip images={images} index={index} onSelect={goTo} />
-        )}
+        {/* First, as before the extensions: Tab reaches the top bar first,
+            and the bottom bar's sheet paints over it where they meet. */}
         <ControlSizeProvider size="md">
           <TopBar
             image={shown.image}
@@ -978,6 +986,17 @@ function ViewerFrame({
             count={images.length}
             capabilities={capabilities}
             compact={compact}
+            actions={actions}
+            onAction={runAction}
+            details={
+              details && !slideshow
+                ? {
+                    label: details.label,
+                    open: detailsOpen,
+                    onToggle: () => ctl.setDetails(!detailsOpen, roomy),
+                  }
+                : null
+            }
             onCopy={copy}
             onDownload={download}
             onSlideshow={
@@ -985,20 +1004,143 @@ function ViewerFrame({
             }
             onClose={requestClose}
           />
-          {single && (
-            <NavArrows
-              index={index}
-              count={images.length}
-              lifted={stripShown}
-              onPrevious={() => go(-1)}
-              onNext={() => go(1)}
-            />
-          )}
-          <BottomBar ctl={ctl} count={images.length} zoomable={!video} />
-          {!compact && single && !video && (
-            <Minimap image={shown.image} ctl={ctl} lifted={stripShown} />
-          )}
         </ControlSizeProvider>
+        {/* The stage and its controls in one column; a docked details panel
+            takes a column of its own beside it, so the stage narrows and the
+            image refits into the room left of the panel. */}
+        <Stack direction="row" gap="none" className="relative h-full">
+          <Fill className="relative h-full">
+            <Layer
+              ref={stageRef}
+              // Kept laid out under the grid (invisible, not removed), so the stage
+              // stays measured and the image is where it was when the grid closes.
+              className={cn(
+                "touch-none select-none group-data-[zoomed=true]/viewer:cursor-grab group-data-[dragging=true]/viewer:cursor-grabbing",
+                "group-data-[slideshow=true]/viewer:cursor-none",
+                !single && "invisible",
+              )}
+              onPointerDown={(e) => {
+                if (!video)
+                  gestures.pointerDown(
+                    e.nativeEvent,
+                    e.currentTarget,
+                    imgRef.current,
+                  );
+              }}
+              onPointerMove={(e) => {
+                if (!video) gestures.pointerMove(e.nativeEvent);
+              }}
+              onPointerUp={(e) => {
+                if (!video) gestures.pointerUp(e.nativeEvent);
+                wake();
+              }}
+              onPointerCancel={(e) => {
+                if (!video) gestures.pointerCancel(e.nativeEvent);
+              }}
+              // A video: a click beside the player closes (a slideshow's
+              // advances); the player's own clicks stop at its box.
+              onClick={video ? plainClick : undefined}
+            >
+              {video && (
+                <StageVideo key={shown.url} image={shown.image} area={area} />
+              )}
+              {!video &&
+                ((natural === null && !failed) ||
+                  (swapping && slowSwap === current.src)) && (
+                  <Center className="size-full">
+                    <Loading variant="spinner" />
+                  </Center>
+                )}
+              {!video && failed && (
+                <Center className="size-full">
+                  <Placeholder>Couldn&apos;t load this image.</Placeholder>
+                </Center>
+              )}
+              {!video && (
+                <img
+                  ref={setImg}
+                  data-viewer-stage
+                  src={shown.url}
+                  alt={shown.image.alt ?? shown.image.name}
+                  draggable={false}
+                  onLoad={(e) =>
+                    // A copy's own pixels are fewer: the original's size is the truth.
+                    ctl.loaded(
+                      shown.url !== shown.image.src && shown.natural
+                        ? shown.natural
+                        : {
+                            width: e.currentTarget.naturalWidth,
+                            height: e.currentTarget.naturalHeight,
+                          },
+                    )
+                  }
+                  onError={() => {
+                    if (shown.url === shown.image.src) {
+                      ctl.failedToLoad();
+                      return;
+                    }
+                    // A copy the server could not make: the original instead.
+                    setShown({
+                      ...shown,
+                      url: shown.image.src,
+                      edge: Infinity,
+                      via: "open",
+                    });
+                  }}
+                  className={cn(
+                    placedClasses(),
+                    "max-w-none origin-top-left cursor-zoom-out shadow-2xl will-change-transform",
+                    "group-data-[zoomed=true]/viewer:cursor-grab group-data-[dragging=true]/viewer:cursor-grabbing",
+                    "group-data-[slideshow=true]/viewer:cursor-none group-data-[slideshow=true]/viewer:shadow-none",
+                  )}
+                  style={{
+                    ...placedStyle({ start: 0 }, { start: 0 }),
+                    ...(natural
+                      ? { width: natural.width, height: natural.height }
+                      : {}),
+                  }}
+                />
+              )}
+            </Layer>
+            {layout === "grid" && (
+              <ImageGrid
+                images={images}
+                index={index}
+                area={area}
+                gridRef={gridRef}
+                ctl={ctl}
+                onSelect={goTo}
+                onOpen={openFromGrid}
+              />
+            )}
+            {stripShown && (
+              <ThumbnailStrip images={images} index={index} onSelect={goTo} />
+            )}
+            <ControlSizeProvider size="md">
+              {single && (
+                <NavArrows
+                  index={index}
+                  count={images.length}
+                  lifted={stripShown}
+                  onPrevious={() => go(-1)}
+                  onNext={() => go(1)}
+                />
+              )}
+              <BottomBar
+                ctl={ctl}
+                count={images.length}
+                zoomable={!video}
+                offers={offers}
+                actions={actions}
+              />
+              {!compact && single && !video && (
+                <Minimap image={shown.image} ctl={ctl} lifted={stripShown} />
+              )}
+            </ControlSizeProvider>
+          </Fill>
+          {roomy && detailsPanel}
+        </Stack>
+        {!roomy && detailsPanel}
       </ColorSchemeRegion>
     </ViewportOverlay>
   );

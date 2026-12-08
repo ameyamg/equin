@@ -24,7 +24,7 @@ mirrors `fullscreenchange` rather than tracking it, so leaving by any route
 brings the controls back. A refused request (a frame without `allowfullscreen`)
 says so in the status pill.
 
-The strip choice and the tile size are device-local preferences
+The strip choice, the tile size and the details panel's open state are device-local preferences
 (`web/internal/view-prefs.ts`, via `kept-state`); the grid and the
 slideshow start fresh on every open.
 
@@ -52,6 +52,44 @@ Retry"). With no `<img>` mounted the image also leaves its gallery, so ← / →
 top-bar title and the download's file name; `sourceLabel` is the small chip before
 it (`"Read"`, `"Pasted"`, `"Markdown"`, `"Attached"`). Pass `width` / `height` when
 you know them — otherwise they are measured on load.
+
+## Extensions: a caller's actions and details panel
+
+A caller adds to ONE viewer instance (props, not a global slot — what an
+image's actions do depends on the caller's own records):
+`<ImageViewer extensions>` / `<ImageGallery extensions>`, a
+`ViewerExtensions` (`web/internal/extensions.ts`). Omitted: the plain viewer.
+
+- **`actions(ctx)`** → `ViewerImageAction[]` (`{ id, label, icon, emphasis?:
+  "primary", shortcut?, run(ctx) }`) for the image on screen (`ctx` = `{ image,
+  index, close }`; `image.key` is the caller's own id for it, if given). Data, drawn by the viewer in the top bar after the counter
+  and before open / copy / download: labelled buttons, icon buttons in the
+  compact layout, the primary one in the accent fill; a `run` promise keeps
+  its button pending. A `shortcut` is one printable key with no modifier,
+  listed in the `?` sheet, and pressing it clicks the action's button (one
+  path: pending, no second run meanwhile). A shortcut the viewer answers
+  (`VIEWER_KEYS`) or another action holds, a repeated id or a second primary
+  action throws at render (`assertViewerActions`, `core/`).
+- **`details: { label, render(ctx) }`** — a panel beside the image. The
+  viewer owns its toggle (an Info button, `I` — a `VIEWER_KEYS` row that
+  `needs: "details"`, so it is matched and listed only on a viewer with a
+  panel), its open state and its place: in a window at least `COMPACT_BELOW + DETAILS_WIDTH` wide it is a
+  column of its own right of the stage, so the stage box itself narrows and
+  the image, arrows, strip, grid and bottom bar refit into the room left of it
+  (`viewerArea` needs no right inset), and its open state is remembered on
+  this device (`view-prefs.ts`, open by default); narrower, it floats over the
+  image at the right edge, as tall as its body, closed on every open and never
+  remembered. It fades with the other controls, and is hidden in the slideshow. The caller owns the body: compose
+  it from `ViewerDetailsSection` (a titled part) and `ViewerDetailsRow` (label
+  left, value right).
+- **Keys inside the panel.** The panel is a key boundary
+  (`data-viewer-key-boundary`): a key pressed inside it reaches the viewer
+  only if it is Esc or Tab, and a key a widget already handled
+  (`defaultPrevented`) never does — so a panel's fields, radio groups and
+  buttons keep their keys. Tab cycles the viewer's buttons, links and fields,
+  the top bar first.
+
+Exhibit: `image-viewer/with-extensions` (Iterate + Remix, an Info panel).
 
 ## Videos
 
@@ -151,9 +189,9 @@ handler, the `?` sheet and the button tooltips all read.
 
 ## Plugin reference
 
-- Description: One full-screen image viewer for every image in the app: ViewerThumbnail (the capped inline thumbnail that always shows the whole image, with a tiny-icon shape and a size badge; a given width / height reserves its box before it loads, and a chip is one fixed height; `marked` rings it in a tone, inside its own box) and useImageViewerTrigger (for callers that keep their own <img>) open it; ThumbnailPlaceholder holds a thumbnail's box while its source is not known yet; an image that does not load shows MissingImage (its name, and whether the file is gone or only unreadable, with Retry) and leaves the gallery — useImageLoad gives a caller with its own <img> the same load state, and useImageProbe answers it off-DOM for a caller that must know before it renders; ImageGallery makes every thumbnail inside one ← / → set in page order and renders the viewer inside its own React tree; ImageViewer is the controlled viewer itself — fit, click-to-close, wheel/pinch zoom, drag pan, minimap, copy/download/open, a docked thumbnail strip, a grid of every image with a tile-size slider, a control-less full-screen slideshow, keyboard-isolated. A ViewerThumbnail outside any gallery is its own gallery of one; useImageViewerTrigger requires one.
+- Description: One full-screen image viewer for every image in the app: ViewerThumbnail (the capped inline thumbnail that always shows the whole image, with a tiny-icon shape and a size badge; a given width / height reserves its box before it loads, and a chip is one fixed height; `marked` rings it in a tone, inside its own box) and useImageViewerTrigger (for callers that keep their own <img>) open it; ThumbnailPlaceholder holds a thumbnail's box while its source is not known yet; an image that does not load shows MissingImage (its name, and whether the file is gone or only unreadable, with Retry) and leaves the gallery — useImageLoad gives a caller with its own <img> the same load state, and useImageProbe answers it off-DOM for a caller that must know before it renders; ImageGallery makes every thumbnail inside one ← / → set in page order and renders the viewer inside its own React tree; ImageViewer is the controlled viewer itself — fit, click-to-close, wheel/pinch zoom, drag pan, minimap, copy/download/open, a docked thumbnail strip, a grid of every image with a tile-size slider, a control-less full-screen slideshow, keyboard-isolated; a caller adds its own top-bar actions and a details panel beside the image per instance (extensions: ViewerExtensions, on ImageViewer and ImageGallery; bodies from ViewerDetailsSection / ViewerDetailsRow). A ViewerThumbnail outside any gallery is its own gallery of one; useImageViewerTrigger requires one.
 - Web:
-  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 61 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
     - `primitives/kept-state` ×3
     - `primitives/networking` ×3
@@ -164,6 +202,7 @@ handler, the `?` sheet and the button tooltips all read.
     - `primitives/css/rigid` ×2
     - `primitives/css/spacing` ×2
     - `primitives/dom/element-fullscreen` ×2
+    - `primitives/dom/render-mode` ×2
     - `primitives/dom/scroll-reveal` ×2
     - `primitives/hover-reveal` ×2
     - `media/player.MediaPlayer`
@@ -186,7 +225,6 @@ handler, the `?` sheet and the button tooltips all read.
     - `primitives/dom/auto-scroll.keepInPlace`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/media-element.playMedia`
-    - `primitives/dom/render-mode.useBrowserValue`
     - `primitives/dom/web-storage.defineStore`
     - `primitives/icon-button.IconButton`
     - `primitives/latest-ref.useEventCallback`
@@ -206,7 +244,10 @@ handler, the `?` sheet and the button tooltips all read.
     - `MissingImageProps`
     - `ThumbnailMark`
     - `ThumbnailPlaceholderProps`
+    - `ViewerExtensions`
     - `ViewerImage`
+    - `ViewerImageAction`
+    - `ViewerImageContext`
     - `ViewerThumbnailProps`
   - Exports (values):
     - `AssetThumbnail`
@@ -218,6 +259,8 @@ handler, the `?` sheet and the button tooltips all read.
     - `useImageLoad`
     - `useImageProbe`
     - `useImageViewerTrigger`
+    - `ViewerDetailsRow`
+    - `ViewerDetailsSection`
     - `ViewerThumbnail`
 - Cross-plugin:
   - Uses tokens: 24 vars — full list in [REFERENCE.md](./REFERENCE.md)
@@ -244,6 +287,7 @@ handler, the `?` sheet and the button tooltips all read.
     - `Minimap`
     - `OpenVia`
     - `Rect`
+    - `ShortcutOwner`
     - `Size`
     - `ThumbnailShape`
     - `View`
@@ -251,15 +295,19 @@ handler, the `?` sheet and the button tooltips all read.
     - `ViewerChrome`
     - `ViewerKey`
     - `ViewerMode`
+    - `ViewerOffers`
     - `WheelInput`
   - Exports (values):
     - `areaCenter`
+    - `assertViewerActions`
     - `centerOn`
+    - `CHROME_TOP`
     - `clampTile`
     - `clampView`
     - `COMPACT_BELOW`
     - `dataUriToBlob`
     - `dataUriType`
+    - `DETAILS_WIDTH`
     - `DRAG_THRESHOLD`
     - `extensionLength`
     - `fitScale`
@@ -268,6 +316,8 @@ handler, the `?` sheet and the button tooltips all read.
     - `imageCapabilities`
     - `isAtScale`
     - `isZoomed`
+    - `keyOffered`
+    - `matchActionShortcut`
     - `matchViewerKey`
     - `MAX_SCALE`
     - `MINIMAP_BOX`

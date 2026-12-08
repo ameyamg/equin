@@ -3,6 +3,8 @@ export {
   DRAG_THRESHOLD,
   MAX_SCALE,
   MINIMAP_BOX,
+  CHROME_TOP,
+  DETAILS_WIDTH,
   STRIP_HEIGHT,
   ZOOM_LADDER,
   areaCenter,
@@ -52,10 +54,17 @@ export {
 export {
   VIEWER_GESTURES,
   VIEWER_KEYS,
+  keyOffered,
   matchViewerKey,
   viewerKey,
   type KeyInput,
   type ViewerAction,
   type ViewerKey,
   type ViewerMode,
+  type ViewerOffers,
 } from "./internal/keys";
+export {
+  assertViewerActions,
+  matchActionShortcut,
+  type ShortcutOwner,
+} from "./internal/action-shortcuts";

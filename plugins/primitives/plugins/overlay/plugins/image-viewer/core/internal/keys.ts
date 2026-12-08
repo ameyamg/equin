@@ -17,6 +17,7 @@ export type ViewerAction =
   | "toggle-strip"
   | "toggle-grid"
   | "slideshow"
+  | "toggle-details"
   | "row-up"
   | "row-down"
   | "open-selected";
@@ -45,7 +46,20 @@ export interface ViewerKey {
   /** The modes the key acts in. A row for the grid alone is listed under its
    *  own heading on the sheet. */
   readonly in: readonly ViewerMode[];
+  /**
+   * The key acts only where the caller offers this extension: `"details"` —
+   * the viewer was given a details panel (`ViewerExtensions.details`). The
+   * sheet lists the row only then, too.
+   */
+  readonly needs?: "details";
 }
+
+/** Which optional viewer parts this instance has, for the keys that need one. */
+export interface ViewerOffers {
+  readonly details: boolean;
+}
+
+const OFFERS_NONE: ViewerOffers = { details: false };
 
 const ALL: readonly ViewerMode[] = ["single", "grid", "slideshow"];
 const WITH_CONTROLS: readonly ViewerMode[] = ["single", "grid"];
@@ -126,6 +140,15 @@ export const VIEWER_KEYS: readonly ViewerKey[] = [
     in: ALL,
   },
   {
+    action: "toggle-details",
+    keys: ["i"],
+    mod: false,
+    caps: ["I"],
+    description: "Details panel",
+    in: WITH_CONTROLS,
+    needs: "details",
+  },
+  {
     action: "row-up",
     keys: ["ArrowUp"],
     mod: false,
@@ -195,17 +218,26 @@ export interface KeyInput {
   readonly altKey: boolean;
 }
 
+/** Is `k` live on a viewer offering `offers`? */
+export function keyOffered(k: ViewerKey, offers: ViewerOffers): boolean {
+  return k.needs === undefined || offers[k.needs];
+}
+
 /** The action a keydown triggers in `mode`, or `undefined` when the viewer
- *  has no use for that key there (and the browser should keep it). */
+ *  has no use for that key there (and the browser should keep it). `offers`:
+ *  the optional parts this viewer has (a key needing a missing one is not
+ *  matched). */
 export function matchViewerKey(
   e: KeyInput,
   mode: ViewerMode,
+  offers: ViewerOffers = OFFERS_NONE,
 ): ViewerAction | undefined {
   const mod = e.metaKey || e.ctrlKey;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const hit = VIEWER_KEYS.find(
     (k) =>
       k.in.includes(mode) &&
+      keyOffered(k, offers) &&
       (k.mod
         ? mod && k.keys.includes(key)
         : !mod && !e.altKey && k.keys.includes(key)),

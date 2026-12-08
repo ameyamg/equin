@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ViewerExtensions } from "../internal/extensions";
 import { GalleryContext, GalleryStore } from "../internal/gallery-store";
 import { ImageViewer } from "./image-viewer";
 
@@ -15,25 +16,42 @@ import { ImageViewer } from "./image-viewer";
  * galleries never share state, so two panes on one conversation step
  * independently.
  */
-export function ImageGallery({ children }: { children: ReactNode }) {
+export function ImageGallery({
+  children,
+  extensions,
+}: {
+  children: ReactNode;
+  /** Actions and a details panel for the viewer this gallery opens. */
+  extensions?: ViewerExtensions;
+}) {
   return (
     <GalleryStore.Provider>
-      <GalleryScope>{children}</GalleryScope>
+      <GalleryScope extensions={extensions}>{children}</GalleryScope>
     </GalleryStore.Provider>
   );
 }
 
-function GalleryScope({ children }: { children: ReactNode }) {
+function GalleryScope({
+  children,
+  extensions,
+}: {
+  children: ReactNode;
+  extensions: ViewerExtensions | undefined;
+}) {
   const store = GalleryStore.useStoreApi();
   return (
     <GalleryContext value={store}>
       {children}
-      <GalleryViewer />
+      <GalleryViewer extensions={extensions} />
     </GalleryContext>
   );
 }
 
-function GalleryViewer() {
+function GalleryViewer({
+  extensions,
+}: {
+  extensions: ViewerExtensions | undefined;
+}) {
   const store = GalleryStore.useStoreApi();
   const { members, order, openKey } = GalleryStore.useStore();
   const index = openKey === null ? -1 : order.indexOf(openKey);
@@ -49,6 +67,7 @@ function GalleryViewer() {
       }
       onClose={() => store.setState((s) => ({ ...s, openKey: null }))}
       originOf={(i) => members.get(order[i] ?? "")?.element ?? null}
+      extensions={extensions}
     />
   );
 }

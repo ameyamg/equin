@@ -89,6 +89,7 @@ describe("VIEWER_KEYS", () => {
       "toggle-strip",
       "toggle-grid",
       "slideshow",
+      "toggle-details",
       "row-up",
       "row-down",
       "open-selected",
@@ -102,5 +103,20 @@ describe("VIEWER_KEYS", () => {
       expect(k.description.length).toBeGreaterThan(0);
       expect(k.in.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("keys a viewer offers", () => {
+  const i = { key: "i", metaKey: false, ctrlKey: false, altKey: false };
+  it("answers I only on a viewer with a details panel", () => {
+    expect(matchViewerKey(i, "single")).toBeUndefined();
+    expect(matchViewerKey(i, "single", { details: false })).toBeUndefined();
+    expect(matchViewerKey(i, "single", { details: true })).toBe(
+      "toggle-details",
+    );
+    expect(matchViewerKey(i, "grid", { details: true })).toBe("toggle-details");
+  });
+  it("leaves I alone in the slideshow, which shows no panel", () => {
+    expect(matchViewerKey(i, "slideshow", { details: true })).toBeUndefined();
   });
 });

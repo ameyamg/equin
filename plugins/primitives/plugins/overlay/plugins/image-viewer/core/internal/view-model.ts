@@ -71,9 +71,17 @@ export type ViewerChrome = "bars" | "bars-and-strip" | "none";
 /** Below this stage width the viewer drops to its compact layout. */
 export const COMPACT_BELOW = 620;
 
+/** How far down the top bar reaches: the image stays below it, and a details
+ *  panel docked at the right edge starts below it. */
+export const CHROME_TOP = 64;
+
+/** The details panel's width (its gutter to the window's edge included): the
+ *  column it takes from the right of the window when docked beside the image. */
+export const DETAILS_WIDTH = 344;
+
 /** How far the image stays from each edge, clear of the controls. */
 const INSETS = {
-  top: 64,
+  top: CHROME_TOP,
   bottom: 76,
   side: 32,
   /** The side arrows are showing: keep the image out from under them. */
