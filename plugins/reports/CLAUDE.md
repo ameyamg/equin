@@ -103,8 +103,8 @@ before it) beside the total, worded by `formatReportActivity`
 - Description: Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
 - Web:
   - Slots: `Reports.KindView`
-  - Slot contributors: 56 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Reports.KindView` ×56
+  - Slot contributors: 57 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Reports.KindView` ×57
   - Contributes:
     - `IdKinds.Kind` "report|crash"
     - `ConfigV2.WebRegister` "reports"
@@ -263,8 +263,8 @@ before it) beside the total, worded by `formatReportActivity`
     - `versionSkewExplains`
     - `withoutFitNote`
 - Cross-plugin:
-  - Imported by: 107 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `reports` ×36
+  - Imported by: 108 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `reports` ×37
     - `debug` ×25
     - `apps` ×8
     - `conversations` ×7
@@ -317,6 +317,7 @@ before it) beside the total, worded by `formatReportActivity`
   - **`panel-overflow`** — Panel-overflow collector: drains the control-panel primitive's panelOverflowReportSink into a deduped report whenever a popover panel's showing page is wider than the panel — content needing a width…
   - **`plugin-load-errors`** [exempt] — Files crash tasks for plugins whose chunk failed to load, each after a load probe: the tab walks the static import graph of the module the browser named (Chromium's message carries its URL; none…
   - **`popover-anchor-lost`** — Popover-anchor-lost collector: drains ui-kit's popoverAnchorLostSink into a deduped report whenever an open popover's anchor (its trigger, or the caller's anchor) leaves the document or is hidden…
+  - **`pushed-fold-writes`** — Pushed-fold-write-hot report renderer: a one-line Debug → Reports summary (the side table, the pushed sets folding it). Pushed-fold-write-hot report kind: drains change-feed's pushedFoldWriteHotSink…
   - **`rail-cell-fault`** — Rail-cell-fault collector: drains ui-kit's railCellFaultSink into a deduped report whenever an app sidebar's icon rail draws a glyph off its axis — a rail cell whose centre is off the rail's axis…
   - **`reload-loss`** — Reload-loss collector: for a developer (Developer mode on), a Core.Root controller runs kept-state's dev unmount detector (watchStateLoss) and files each piece of React state a remount throws away…
   - **`render-loop`** [exempt] [1 sub-plugin] — Render-loop detector: a single invisible global controller (mounted via Core.Root) that installs one MutationObserver and files a deduped render-loop report when a subtree is rebuilt/re-mutated at a…

@@ -65,9 +65,10 @@ export const ProgressSourceSchema = z.enum(["heuristic", "push"]);
 // PRESENCE is exposed beside it: `classified: false` is "no phase classified
 // yet", which the ring draws as nothing.
 //
-// `pushedSets`: the queue's boot-preloaded sets fold it (they keep the
-// write-hot usage exposure off) — the phase only advances, so a conversation's
-// exposed values change at most once per phase.
+// Not `writeHot`: the phase only advances (at most 4 changes per conversation
+// lifetime: machine/internal/progress-watch.ts upserts only a forward move,
+// server/internal/push-job.ts writes `pushed` on a push), so the Queue's
+// pushed sets fold it like any list.
 export const conversationProgressShape = defineExtensionShape({
   key: "conversationId",
   fields: {
@@ -90,10 +91,6 @@ export const conversationProgressShape = defineExtensionShape({
       },
     },
     presence: { id: "classified", label: "Progress classified" },
-    pushedSets: {
-      reason:
-        "at most 4 phase changes per conversation lifetime: the phase only advances (machine/internal/progress-watch.ts upserts only a forward move; server/internal/push-job.ts writes `pushed` on a push, a later push re-writing the same value)",
-    },
   },
 });
 

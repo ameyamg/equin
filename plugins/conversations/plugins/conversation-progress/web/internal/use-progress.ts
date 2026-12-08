@@ -15,27 +15,23 @@ import {
  * A conversation's phase — `null` when none is classified yet (determinate);
  * "not loaded yet" stays the loading arm, so it never reads as "no progress".
  *
- * A row of a conversation list carries it (`$columns`: the exposure folds into
- * every list whose rows are conversations, the queue's pushed sets included),
- * so it is read from the row — drawn in the same frame as the row, with no
- * read of its own. A missing slice THROWS (`read`): a list whose server half
- * did not fold it is a bug, never a silent second read. Anything else (the
- * conversation pane's toolbar, holding an id) reads the one lookup row by id;
- * a row with `$columns` reads nothing there (`id: null`), so the hooks' order
- * stays fixed.
+ * A row of a list that folds the progress exposure carries it (`$columns`:
+ * every list whose rows are conversations, the Queue's pushed sets included —
+ * progress is not `writeHot`), so it is read from the row, drawn in the same
+ * frame, with no read of its own. A slice is on a row exactly when its list
+ * folds the exposure (every folded set is on every row), so a row without it
+ * — no `$columns`, or a list that leaves it off (`baseExposures: false`) —
+ * reads the one lookup row by id; a row carrying it reads nothing there
+ * (`id: null`), so the hooks' order stays fixed.
  */
 export function useProgressFor(conv: {
   readonly id: string;
   readonly $columns?: ContributedColumns;
 }): ResourceResult<ConversationPhase | null> {
-  const columns = conv.$columns;
+  const fromRow = conversationProgressColumns.carried(conv);
   const point = useLive(conversationProgressRows, {
-    id: columns === undefined ? conv.id : null,
+    id: fromRow === undefined ? conv.id : null,
   });
-  const fromRow =
-    columns === undefined
-      ? undefined
-      : conversationProgressColumns.read({ $columns: columns });
   const phase =
     fromRow === undefined
       ? undefined

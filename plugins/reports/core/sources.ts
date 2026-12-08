@@ -49,6 +49,9 @@ export const SERVER_REPORT_SOURCES = [
   // A whole live set (network/live `all: { unbounded: { reason, budget } }`)
   // loaded past its declared budget: its reason no longer holds.
   "server-live-set-budget",
+  // A side table folded into pushed live sets (`all`, a preloaded window)
+  // written past its budget: an exposure missing its `writeHot` declaration.
+  "server-pushed-fold-writes",
   "server-cost-monitor",
   // Model discovery (conversations/model-provider/catalog): the Claude CLI's
   // model menu named something outside the model id grammar, or left out a

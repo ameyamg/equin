@@ -381,7 +381,11 @@ export function compileUnion<
     }
     reachedBy.set(reaches.name, kind);
     return exposureFolds(
-      { exposes: { base: reaches } },
+      {
+        key,
+        exposes: { base: reaches },
+        pushesEveryWrite: collection.pushesEveryWrite,
+      },
       isEntitySource(b.from) ? b.from.table : (b.from as PgTable),
       b.joins ?? [],
       opts.exposed ?? [],

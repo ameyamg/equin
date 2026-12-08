@@ -8,8 +8,10 @@ import {
   type LookupJoin,
 } from "@plugins/network/plugins/live/plugins/query-resource/core";
 import { presenceExpr } from "@plugins/network/plugins/live/plugins/query-resource/server";
+import { watchPushedFold } from "@plugins/network/plugins/live/plugins/change-feed/core";
 import {
   exposedColumns,
+  foldsExposure,
   LIVE_COLUMNS_KEY,
   type LiveExposedColumns,
   type LiveExposes,
@@ -26,62 +28,56 @@ import type { ExposingExtension } from "./serve-columns";
 // probe reads). Shared by the window form and the `all` form, so the two
 // cannot reach an entity two ways.
 //
-// A relation in `pushedExposes` (`baseExposures: "pushed-sets"`) is joined the
-// same way, but folds only the exposures declaring `pushedSets` — write-cold
-// enough to ride a set that pushes every row write to every client.
+// A collection pushing every row write to every client (an `all` set, a
+// preloaded window — `pushesEveryWrite`) skips a write-hot exposure: the one
+// rule (`foldsExposure`) the codec and a list's derived fields read too, so
+// every folded set is a queryable one. Each cold exposure it does fold is
+// watched (`watchPushedFold`): a side table written often after all is
+// reported (`pushedFoldWriteHotSink`).
 
-/** What a collection's rows reach: its `exposes`, and the relations folding only `pushedSets` exposures. */
+/** What a collection's rows reach, and whether each row write is pushed to every client. */
 export interface ExposureReach {
+  /** The collection's key — named by the write-hot report. */
+  readonly key: string;
   readonly exposes: LiveExposes | null;
-  readonly pushedExposes?: LiveExposes | null;
+  readonly pushesEveryWrite: boolean;
 }
 
 /** Whether a collection's rows reach any entity (so carry `$columns`, and bind deferred). */
-export function reachesExposures(reach: ExposureReach): boolean {
-  return reach.exposes !== null || (reach.pushedExposes ?? null) !== null;
+export function reachesExposures(reach: {
+  readonly exposes?: LiveExposes | null;
+}): boolean {
+  return (reach.exposes ?? null) !== null;
 }
 
 /** One exposure a collection folds: its column set and the join that reads it. */
 export interface ExposureFold {
   readonly handle: LiveExposedColumns;
   readonly join: ExtensionJoin;
-  /**
-   * Whether a query may name its columns (filter, sort, group, count): reached
-   * through `exposes`. `false` for one reached through `pushedExposes` — it
-   * rides the rows' `$columns` only, as the collection's codec (which names
-   * the entities of `exposes` alone) refuses a query bringing it.
-   */
-  readonly queryable: boolean;
 }
 
 /**
- * Resolve a collection's `exposes` (and `pushedExposes`) against its base
- * table and declared joins, and pick the served exposures it reaches — through
- * a `pushedExposes` relation, only those declaring `pushedSets`. Every relation is checked whether
+ * Resolve a collection's `exposes` against its base table and declared
+ * joins, and pick the served exposures it folds (`foldsExposure`: reached, and
+ * not write-hot on a set pushing every write). Every relation is checked whether
  * or not an exposure reaches it, so a declaration cannot drift from its bind:
  * `base` must be the entity's table, any other relation a lookup join over it.
  * Throws (`fail`) on a relation that resolves to no such join, and on a slice
  * or a field name that two folded sets — or a row field and a set — share.
  */
 export function exposureFolds(
-  { exposes, pushedExposes }: ExposureReach,
+  reachSpec: ExposureReach,
   base: PgTable,
   joins: readonly { kind: string; alias: string }[],
   served: readonly ExposingExtension[],
   taken: { fields: readonly string[]; sets: readonly string[] },
   fail: (message: string) => never,
 ): ExposureFold[] {
-  if (exposes === null && (pushedExposes ?? null) === null) return [];
+  const { exposes } = reachSpec;
+  if (exposes === null) return [];
   const baseName = getTableName(base);
   const reach = new Map<string, LookupJoin | null>();
-  /** The entities reached through a `pushedExposes` relation. */
-  const pushedOnly = new Set<string>(
-    Object.values(pushedExposes ?? {}).map((ref) => ref.name),
-  );
-  for (const [relation, ref] of [
-    ...Object.entries(exposes ?? {}),
-    ...Object.entries(pushedExposes ?? {}),
-  ]) {
+  for (const [relation, ref] of Object.entries(exposes)) {
     if (relation === BASE_RELATION) {
       if (baseName !== ref.name) {
         fail(
@@ -126,8 +122,8 @@ export function exposureFolds(
     }
     const via = reach.get(exposure.parent.name);
     if (via === undefined) continue;
-    if (pushedOnly.has(exposure.parent.name) && exposure.pushedSets === null)
-      continue;
+    const handle = exposedColumns(exposure);
+    if (!foldsExposure(reachSpec, handle.owner)) continue;
     const { slice } = exposure;
     if (sets.has(slice) || slice === LIVE_COLUMNS_KEY) {
       fail(
@@ -158,11 +154,12 @@ export function exposureFolds(
         );
       }
     }
-    folds.push({
-      handle: exposedColumns(exposure),
-      join,
-      queryable: !pushedOnly.has(exposure.parent.name),
-    });
+    folds.push({ handle, join });
+    // Every write to its side table is a diff to every client holding the
+    // set: watched against the cold claim (`watchPushedFold`).
+    if (reachSpec.pushesEveryWrite) {
+      watchPushedFold({ table: exposure.slice, collection: reachSpec.key });
+    }
   }
   return folds;
 }

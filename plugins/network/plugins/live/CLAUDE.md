@@ -1026,25 +1026,33 @@ declared default (`COALESCE`), else NULL. User-defined custom columns are
 ## Exposed fields — `exposes` / `LiveColumns.Expose` / `exposedColumns`
 
 - **Declare** on the extension: `defineExtensionShape({ exposes: { parent,
-  name, fields, presence?, pushedSets? } })` (each field's `label`, `as`,
-  `options`; `presence` = side row exists; `pushedSets: { reason }` below).
+  name, fields, presence?, writeHot? } })` (each field's `label`, `as`,
+  `options`; `presence` = side row exists; `writeHot: { reason }` below).
   The collection declares only the entities it reaches (`from`, `related`);
   neither names the other.
-- **Pushed sets — `baseExposures`.** A boot-preloaded or `all` set pushes
-  every row write to every client, so a write-hot base exposure (usage: one
-  upsert per transcript append) must stay off it. The collection never names
-  an exposure; each exposure states whether it may ride one:
-  - absent: every base exposure folds.
-  - `false`: none (`related` ones still fold).
-  - `"pushed-sets"`: only base exposures declaring `pushedSets: { reason }`
-    (a non-empty claim about the write rate — conversation-progress: at most
-    4 phase changes per conversation). One declaring none never folds, so the
-    default is safe. They ride `$columns` for the exposure's own readers
-    (`exposedColumns(x).read(row)`, which throws on a missing slice), but the
-    base relation sits in the collection's `pushedExposes`, not its
-    `exposes`: no query, and no list's derived fields, name their columns.
-    Folded by `server/internal/exposure-folds.ts`. Used by the Queue's
-    `conversations-active` / `-system` / `-gone`.
+- **Which collections fold an exposure — `foldsExposure` (core), ONE rule**
+  read by the server's fold (`server/internal/exposure-folds.ts`), the query
+  codec and a list's derived fields, so what a row carries, what a query may
+  name and what a list offers cannot disagree: its `exposes` reaches the
+  exposure's entity, and — when the collection pushes every row write to
+  every client (`c.pushesEveryWrite`: an `all` set, or a window declaring
+  `preload`, derived) — the exposure is not `writeHot`.
+  - **`writeHot: { reason }`** is the exposure's own claim about its write
+    rate (a non-empty reason with the measurement — usage: an upsert per
+    transcript append). Pushed sets leave it off; every other list folds,
+    sorts and filters by it. The collection never names an exposure.
+  - **A forgotten one is reported**: every side table a pushed set folds is
+    watched (`watchPushedFold`, change-feed core), the change feed notes
+    each routed write, and one written more than 30 times in 10 min emits
+    `pushedFoldWriteHotSink` → `reports/pushed-fold-writes`.
+  - **`baseExposures: false`** is for a collection whose rows are not the
+    entity's list rows (a follow target, a referent): no base exposure folds,
+    `related` ones still do. Never about write rate.
+  - **A row carries a slice exactly when its list folds it** (every folded
+    set is on every row, an absent side row included):
+    `exposedColumns(x).read(row)` throws on a missing slice,
+    `.carried(row)` answers `undefined` — for a reader drawn on rows of
+    lists that may not fold it (the progress ring falls back to its id read).
 - **Serve.** The extension's plugin contributes `LiveColumns.Expose(ext)`. A
   collection reaching an entity is DEFERRED and folds every reached exposure at
   `bindDeferredResources` (`server/internal/exposure-folds.ts`): `base` →
@@ -1954,6 +1962,7 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `CompiledValue`
     - `ContributedColumns`
     - `DomainOfValue`
+    - `ExposureReader`
     - `ExternalAllCollection`
     - `ExternalCollectionChangeOptions`
     - `ExternalLookupCollection`
@@ -2151,6 +2160,7 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `exposedColumns`
     - `extentOf`
     - `externalCollectionRegistrar`
+    - `foldsExposure`
     - `FOLLOW_SOURCE`
     - `followReaches`
     - `followsAtBind`

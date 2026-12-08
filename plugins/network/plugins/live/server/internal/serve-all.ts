@@ -301,8 +301,9 @@ export function compileAllSpecs<Row, B extends string = never>(
   // under its slice and projected flat under its wire names, then folded into
   // `$columns[<slice>]` by `wire.encodeRow`.
   const reach: ExposureReach = {
+    key: collection.key,
     exposes: collection.exposes ?? null,
-    pushedExposes: collection.pushedExposes ?? null,
+    pushesEveryWrite: collection.pushesEveryWrite,
   };
   const reaches = reachesExposures(reach);
   const folds = exposureFolds(

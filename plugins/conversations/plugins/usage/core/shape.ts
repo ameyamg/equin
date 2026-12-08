@@ -38,6 +38,12 @@ export const conversationUsageShape = defineExtensionShape({
     parent: conversationsEntityRef,
     name: "usage",
     fields: { costUsd: {}, tokens: {}, agentCount: {} },
+    // Pushed sets (the Queue's boot-preloaded conversation sets) leave it
+    // off: their every write is a diff to every client.
+    writeHot: {
+      reason:
+        "upserted on every transcript append of a running conversation (main, 2026-12-08: 148 change-feed writes in 39 min)",
+    },
   },
 });
 

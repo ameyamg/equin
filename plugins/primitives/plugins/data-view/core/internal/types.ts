@@ -2470,7 +2470,7 @@ interface DataViewInMemoryRows<TRow> extends DataViewHeldRowProps<TRow> {
  */
 export type DataViewRowsCollection = Pick<
   LiveRowsCollection<unknown>,
-  "key" | "exposes" | "fields" | "from"
+  "key" | "exposes" | "pushesEveryWrite" | "fields" | "from"
 > & {
   readonly rowKeys: readonly string[];
   readonly arms?: LiveArms | null;

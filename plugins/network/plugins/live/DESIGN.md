@@ -241,12 +241,19 @@ Why the rules in [CLAUDE.md](CLAUDE.md) are what they are. Read before changing 
 - **Window overload last.** The resource vocabulary infers a collection
   factory from the last overload's return type; a single top-level
   conditional return type would hide it.
-- **`baseExposures: false | "pushed-sets"`** exists for a boot-preloaded set
-  whose base exposures include a write-hot one (the Queue's conversations
-  leave usage off): folding it would recompute the set on every write.
-  `"pushed-sets"` keeps the write-cold ones, each exposure declaring its own
-  claim (`exposes.pushedSets: { reason }`) — the collection cannot name an
-  exposure (collection–consumer separation), so the exposure decides.
+- **Write rate is the exposure's, the push is the collection's.** A pushed
+  set (`all`, a preloaded window) sends every row write to every client, so
+  a write-hot exposure (usage) must stay off it. The exposure declares
+  `writeHot: { reason }`; whether a collection pushes is derived from its
+  own declaration (`pushesEveryWrite`). `foldsExposure` combines them, and
+  the fold, the codec and data-view all read it — so a pushed set's rows
+  carry exactly the columns its queries may name. Rejected: a collection
+  mode (`baseExposures: "pushed-sets"`) with a per-exposure opt-in, which
+  split row data from queryable columns (a folded slice no query could
+  name) and needed every pushed set to say so; and a per-collection list of
+  exposures (collection–consumer separation). A wrong cold claim is caught
+  at runtime (`reports/pushed-fold-writes`), since a write rate is a
+  production fact.
 - **Arm `order` is stated by each arm** so the band order is the surface's
   choice, never plugin load order.
 

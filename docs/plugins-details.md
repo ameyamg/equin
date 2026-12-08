@@ -22691,7 +22691,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --spacing`
         - Imported by: `conversations`
-    - **`conversation-progress`** — 4-step progress bar (started → designed → implemented → pushed) in the conversation toolbar and sidebar chip (drawn from the row's exposed phase when the list folds it), and the Progress field of every conversation list. Tracks each conversation through four phases (research → design → implementation → pushed): serves the per-conversation progress row, exposes its phase (and whether one is classified) to every conversation list (LiveColumns.Expose — the queue's pushed sets too, as it declares pushedSets), and marks every conversation of an attempt pushed when its work lands. The git heuristic that classifies the first three phases runs in the machine half.
+    - **`conversation-progress`** — 4-step progress bar (started → designed → implemented → pushed) in the conversation toolbar and sidebar chip (drawn from the row's exposed phase when the list folds it), and the Progress field of every conversation list. Tracks each conversation through four phases (research → design → implementation → pushed): serves the per-conversation progress row, exposes its phase (and whether one is classified) to every conversation list (LiveColumns.Expose — the queue's pushed sets too: it is not writeHot), and marks every conversation of an attempt pushed when its work lands. The git heuristic that classifies the first three phases runs in the machine half.
       - Web:
         - Contributes:
           - `conversationPane.Actions` "progress" → `ProgressBarToolbar`
@@ -38596,16 +38596,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenReplaySettled`
           - `withNotifyBatch`
       - Cross-plugin:
-        - Imported by: 144 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 145 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
           - `apps` ×20
           - `debug` ×17
           - `tasks` ×16
           - `conversations` ×14
           - `database` ×10
+          - `reports` ×6
           - `framework` ×5
           - `network` ×5
-          - `reports` ×5
           - `integrations` ×3
           - `page` ×3
           - `primitives` ×3
@@ -43155,7 +43155,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ExposedPresence`
           - `ExposedPresenceDecl`
           - `ExposedPresenceValues`
-          - `ExposedPushedSets`
+          - `ExposedWriteHot`
           - `ExposesDecl`
           - `ExposureRow`
           - `ExposureRowSchema`
@@ -49607,6 +49607,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CompiledValue`
           - `ContributedColumns`
           - `DomainOfValue`
+          - `ExposureReader`
           - `ExternalAllCollection`
           - `ExternalCollectionChangeOptions`
           - `ExternalLookupCollection`
@@ -49804,6 +49805,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `exposedColumns`
           - `extentOf`
           - `externalCollectionRegistrar`
+          - `foldsExposure`
           - `FOLLOW_SOURCE`
           - `followReaches`
           - `followsAtBind`
@@ -50027,15 +50029,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `rebuildTriggers`
               - `relationBases`
               - `routeChange`
+          - Core:
+            - Uses: `primitives/report-sink.defineReportSink`
+            - Exports (types): `PushedFoldWriteHot`
+            - Exports (values):
+              - `notePushedFoldWrite`
+              - `PUSHED_FOLD_WINDOW_MS`
+              - `PUSHED_FOLD_WRITE_BUDGET`
+              - `pushedFoldWriteHotSink`
+              - `watchPushedFold`
           - Cross-plugin:
-            - Imported by: 23 plugins — full list in [`plugins/network/plugins/live/plugins/change-feed/REFERENCE.md`](../plugins/network/plugins/live/plugins/change-feed/REFERENCE.md)
+            - Imported by: 25 plugins — full list in [`plugins/network/plugins/live/plugins/change-feed/REFERENCE.md`](../plugins/network/plugins/live/plugins/change-feed/REFERENCE.md)
               - `apps` ×8
               - `debug` ×7
               - `conversations` ×2
               - `database` ×2
               - `infra` ×2
-              - `network/live/live-state-snapshot`
-              - `reports/engine`
+              - `network` ×2
+              - `reports` ×2
           - Test helpers:
             - Server: `@plugins/network/plugins/live/plugins/change-feed/server/testing`
               - `assertRouteLayoutsInstalled` — A3: throw (block boot) unless every routed table's installed triggers emit what its routes read.
@@ -57809,11 +57820,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 210 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 211 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×43
               - `debug` ×43
               - `conversations` ×31
-              - `reports` ×22
+              - `reports` ×23
               - `tasks` ×14
               - `primitives` ×11
               - `plugin-meta` ×8
@@ -58299,10 +58310,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlineProps`
             - Exports (values): `Inline`
           - Cross-plugin:
-            - Imported by: 127 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
+            - Imported by: 128 plugins — full list in [`plugins/primitives/plugins/css/plugins/inline/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/inline/REFERENCE.md)
+              - `reports` ×24
               - `apps` ×23
               - `debug` ×23
-              - `reports` ×23
               - `primitives` ×14
               - `conversations` ×9
               - `page` ×6
@@ -65715,11 +65726,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useNow`
     - **`report-sink`** — Web presence for the report-sink primitive; the runtime-agnostic factories live in ./core so both web and server can import them. defineReportSink() is fire-and-forget and holds reports emitted before a handler registers (bounded), replaying them on register; defineRequestSink() returns the handler's answer and never holds. emit() never throws — it is called on error paths. drain(sink, handler) is how a browser collector of another plugin's sink is spelled (a reports.collectors Collector contribution), attached ref-counted per sink.
       - Cross-plugin:
-        - Imported by: 52 plugins — full list in [`plugins/primitives/plugins/report-sink/REFERENCE.md`](../plugins/primitives/plugins/report-sink/REFERENCE.md)
+        - Imported by: 53 plugins — full list in [`plugins/primitives/plugins/report-sink/REFERENCE.md`](../plugins/primitives/plugins/report-sink/REFERENCE.md)
           - `reports` ×24
           - `primitives` ×11
           - `infra` ×4
-          - `network` ×3
+          - `network` ×4
           - `debug` ×2
           - `framework` ×2
           - `ui` ×2
@@ -68086,8 +68097,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`reports`** — Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
   - Web:
     - Slots: `Reports.KindView`
-    - Slot contributors: 56 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `Reports.KindView` ×56
+    - Slot contributors: 57 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `Reports.KindView` ×57
     - Contributes:
       - `IdKinds.Kind` "report|crash"
       - `ConfigV2.WebRegister` "reports"
@@ -68246,8 +68257,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 107 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `reports` ×36
+    - Imported by: 108 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `reports` ×37
       - `debug` ×25
       - `apps` ×8
       - `conversations` ×7
@@ -68520,13 +68531,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Machine:
         - Uses: `infra/endpoints.implementMachine`
       - Cross-plugin:
-        - Imported by: 42 plugins — full list in [`plugins/reports/plugins/engine/REFERENCE.md`](../plugins/reports/plugins/engine/REFERENCE.md)
+        - Imported by: 43 plugins — full list in [`plugins/reports/plugins/engine/REFERENCE.md`](../plugins/reports/plugins/engine/REFERENCE.md)
           - `debug` ×16
           - `apps` ×5
           - `conversations` ×5
           - `infra` ×4
+          - `reports` ×4
           - `database` ×3
-          - `reports` ×3
           - `backup`
           - `build/failure-report`
           - `framework/cli/push`
@@ -69014,6 +69025,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `popoverAnchorLostFingerprint`
           - `PopoverAnchorLostPayloadSchema`
+    - **`pushed-fold-writes`** — Pushed-fold-write-hot report renderer: a one-line Debug → Reports summary (the side table, the pushed sets folding it). Pushed-fold-write-hot report kind: drains change-feed's pushedFoldWriteHotSink — an entity-extension side table folded into a pushed live set (an `all` set or a preloaded window) that the change feed saw written past its budget, i.e. an exposure missing its `writeHot` declaration — into one deduped report per table (debounced 10 min). Renders an investigation task naming the table, the sets folding it and the fix.
+      - Web:
+        - Contributes: `Reports.KindView` → `WriteHotKindView`
+        - Uses:
+          - `primitives/css/badge.Badge`
+          - `primitives/css/inline.Inline`
+          - `reports.Reports`
+      - Server:
+        - Contributes: `report-kind` "pushed-fold-write-hot"
+        - Uses:
+          - `reports.ReportKind`
+          - `reports/engine.recordReportDebounced`
+      - Core:
+        - Exports (types): `PushedFoldWriteHotPayload`
+        - Exports (values):
+          - `PUSHED_FOLD_WRITE_HOT_KIND`
+          - `pushedFoldWriteHotFingerprint`
+          - `PushedFoldWriteHotPayloadSchema`
     - **`rail-cell-fault`** — Rail-cell-fault collector: drains ui-kit's railCellFaultSink into a deduped report whenever an app sidebar's icon rail draws a glyph off its axis — a rail cell whose centre is off the rail's axis, or text written straight into a box holding a cell — naming the element (lineage, source line, owner), plus the Debug → Reports summary view. Rail-cell-fault report kind: validates ui-kit's icon-rail fault payloads (a rail cell off the rail's axis, or text written straight into a box holding a cell), fingerprints by cause + the element's source line, and renders a task naming it. Re-arms every 6h.
       - Web:
         - Contributes:

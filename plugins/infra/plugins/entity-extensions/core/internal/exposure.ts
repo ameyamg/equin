@@ -28,12 +28,13 @@ import { listBoundsOf } from "@plugins/packages/plugins/list-bound/core";
 // `starred` row): `exposes.presence: { id, label, values? }`, a boolean, or one
 // of two literals (`values: { present: "agent", absent: "user" }`).
 //
-// An exposure is folded into every collection reaching its parent — except a
-// boot-preloaded / `all` set that keeps its base entity's exposures off
-// (`network/live`'s `baseExposures`): such a set pushes a diff to every client
-// per side-row write, so it folds only the exposures that DECLARE themselves
-// write-cold enough (`exposes.pushedSets: { reason }`, a claim about their
-// write rate). An exposure declaring none never reaches one.
+// An exposure is folded into every collection reaching its parent — except
+// one that DECLARES itself write-hot (`exposes.writeHot: { reason }`, a claim
+// about its write rate) is kept off every set that pushes each row write to
+// every client (a boot-preloaded or `all` set — `network/live`'s
+// `foldsExposure`). An exposure declaring none is cold: a preloaded set folds
+// it, and `network/live` reports one whose side table turns out written often
+// (`pushed-fold-write-hot`).
 
 /** What a parent with no side row reads for an exposed field: a literal the wire carries, or NULL. */
 export type ExposedAbsent = string | number | boolean | null;
@@ -79,12 +80,13 @@ export interface ExposedPresenceDecl {
 }
 
 /**
- * An exposure's claim that its side rows are written rarely enough to ride a
- * PUSHED set — a boot-preloaded or `all` collection whose every row write is a
- * diff to every client (`network/live`'s `baseExposures: "pushed-sets"`).
+ * An exposure's claim that its side rows are written OFTEN — too often to
+ * ride a PUSHED set (a boot-preloaded or `all` collection, whose every row
+ * write is a diff to every client): such a set never folds it
+ * (`network/live`'s `foldsExposure`), every other list does.
  */
-export interface ExposedPushedSets {
-  /** Why its writes are cold: a measured or code-bounded write rate (non-empty). */
+export interface ExposedWriteHot {
+  /** Why its writes are hot: a measured or code-bounded write rate (non-empty). */
   readonly reason: string;
 }
 
@@ -97,10 +99,11 @@ export interface ExposesDecl {
   fields?: { readonly [field: string]: ExposedFieldDecl };
   presence?: ExposedPresenceDecl;
   /**
-   * The exposure may fold into a pushed set (see {@link ExposedPushedSets}).
-   * Absent: only sets that take every base exposure fold it.
+   * The exposure is written too often for a pushed set (see
+   * {@link ExposedWriteHot}). Absent: cold — every list reaching its parent
+   * folds it.
    */
-  pushedSets?: ExposedPushedSets;
+  writeHot?: ExposedWriteHot;
 }
 
 /** An exposed column field's wire value: the stored value, `| null` unless its default is declared. */
@@ -237,8 +240,8 @@ export interface EntityExposure<
   readonly fields: { readonly [K in keyof R & string]: ExposedField<R[K]> };
   /** The slice as a row: every exposed field's wire schema. */
   readonly row: ExposureRowSchema<R>;
-  /** Declared write-cold enough to ride a pushed set (`exposes.pushedSets`); `null` = never folded into one. */
-  readonly pushedSets: ExposedPushedSets | null;
+  /** Declared written too often for a pushed set (`exposes.writeHot`); `null` = cold, folded everywhere it is reached. */
+  readonly writeHot: ExposedWriteHot | null;
 }
 
 const ID_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -373,14 +376,13 @@ export function resolveExposure(
       "it exposes nothing — an exposure exposes at least one field, or its presence.",
     );
   }
-  const pushedSets = exposes.pushedSets ?? null;
+  const writeHot = exposes.writeHot ?? null;
   if (
-    pushedSets !== null &&
-    (typeof pushedSets.reason !== "string" ||
-      pushedSets.reason.trim().length === 0)
+    writeHot !== null &&
+    (typeof writeHot.reason !== "string" || writeHot.reason.trim().length === 0)
   ) {
     fail(
-      "`pushedSets.reason` is empty — say why its side rows are written rarely enough to ride a pushed set (a write rate).",
+      "`writeHot.reason` is empty — say how often its side rows are written (a write rate).",
     );
   }
   const row = z.object(shape);
@@ -397,7 +399,7 @@ export function resolveExposure(
     slice: `${exposes.parent.name}_ext_${exposes.name}`,
     fields: Object.freeze(resolved),
     row: row as unknown as ExposureRowSchema<Record<string, unknown>>,
-    pushedSets:
-      pushedSets === null ? null : Object.freeze({ reason: pushedSets.reason }),
+    writeHot:
+      writeHot === null ? null : Object.freeze({ reason: writeHot.reason }),
   });
 }

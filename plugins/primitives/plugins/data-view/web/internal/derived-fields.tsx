@@ -4,6 +4,7 @@ import { resolveTypeChain, type FieldOptionMeta } from "@plugins/fields/core";
 import {
   clockFieldValue,
   exposedColumns,
+  foldsExposure,
   type ClockForm,
   type FieldCellContext,
   type LiveArm,
@@ -412,16 +413,14 @@ export function deriveFields(
     return true;
   };
 
-  // The exposed fields of every entity it reaches.
-  const reached = new Set(
-    Object.values(collection.exposes ?? {}).map((ref) => ref.name),
-  );
+  // The exposed fields of every exposure its rows fold (the server's own
+  // test: an entity it reaches, less a write-hot one on a pushed set).
   for (const owner of registered) {
     if ("rowKeys" in owner || owner.kind !== "exposure") continue;
-    if (!reached.has(owner.parent.name)) continue;
+    const columns = exposedColumns(owner);
+    if (!foldsExposure(collection, columns.owner)) continue;
     const ownerKey = presentationOwnerKey(owner);
     if (!once(ownerKey)) continue;
-    const columns = exposedColumns(owner);
     const presentation = presentations.get(ownerKey);
     for (const [key, exposed] of Object.entries(owner.fields)) {
       const spec = presentation?.fields.get(key);
@@ -465,7 +464,12 @@ export function deriveFields(
     if (arm.reaches === null) continue;
     for (const owner of registered) {
       if ("rowKeys" in owner || owner.kind !== "exposure") continue;
-      if (owner.parent.name !== arm.reaches.name) continue;
+      // The server's own test (`serveUnionCollection`'s arm folds).
+      const reach = {
+        exposes: { base: arm.reaches },
+        pushesEveryWrite: collection.pushesEveryWrite,
+      };
+      if (!foldsExposure(reach, exposedColumns(owner).owner)) continue;
       addArmExposure(arm, owner);
     }
   }

@@ -490,15 +490,24 @@ See `research/2026-09-29-global-scoped-change-routing.md`.
     - `rebuildTriggers`
     - `relationBases`
     - `routeChange`
+- Core:
+  - Uses: `primitives/report-sink.defineReportSink`
+  - Exports (types): `PushedFoldWriteHot`
+  - Exports (values):
+    - `notePushedFoldWrite`
+    - `PUSHED_FOLD_WINDOW_MS`
+    - `PUSHED_FOLD_WRITE_BUDGET`
+    - `pushedFoldWriteHotSink`
+    - `watchPushedFold`
 - Cross-plugin:
-  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×8
     - `debug` ×7
     - `conversations` ×2
     - `database` ×2
     - `infra` ×2
-    - `network/live/live-state-snapshot`
-    - `reports/engine`
+    - `network` ×2
+    - `reports` ×2
 - Test helpers:
   - Server: `@plugins/network/plugins/live/plugins/change-feed/server/testing`
     - `assertRouteLayoutsInstalled` — A3: throw (block boot) unless every routed table's installed triggers emit what its routes read.

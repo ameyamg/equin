@@ -58,7 +58,11 @@ const usage = exposedColumns(usageShape.exposure);
 describe("exposedColumns", () => {
   it("is named by the slice, owned by the parent entity, one object per exposure", () => {
     expect(track.name).toBe("tasks_ext_track");
-    expect(track.owner).toEqual({ kind: "exposed", entity: "tasks" });
+    expect(track.owner).toEqual({
+      kind: "exposed",
+      entity: "tasks",
+      writeHot: false,
+    });
     expect(track.wireName("track")).toBe("tasks_ext_track.track");
     expect(exposedColumns(trackShape.exposure)).toBe(track);
   });

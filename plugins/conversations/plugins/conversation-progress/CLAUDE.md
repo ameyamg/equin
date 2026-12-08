@@ -36,7 +36,7 @@ has moved on. So it is NOT read per turn:
 
 ## Plugin reference
 
-- Description: 4-step progress bar (started → designed → implemented → pushed) in the conversation toolbar and sidebar chip (drawn from the row's exposed phase when the list folds it), and the Progress field of every conversation list. Tracks each conversation through four phases (research → design → implementation → pushed): serves the per-conversation progress row, exposes its phase (and whether one is classified) to every conversation list (LiveColumns.Expose — the queue's pushed sets too, as it declares pushedSets), and marks every conversation of an attempt pushed when its work lands. The git heuristic that classifies the first three phases runs in the machine half.
+- Description: 4-step progress bar (started → designed → implemented → pushed) in the conversation toolbar and sidebar chip (drawn from the row's exposed phase when the list folds it), and the Progress field of every conversation list. Tracks each conversation through four phases (research → design → implementation → pushed): serves the per-conversation progress row, exposes its phase (and whether one is classified) to every conversation list (LiveColumns.Expose — the queue's pushed sets too: it is not writeHot), and marks every conversation of an attempt pushed when its work lands. The git heuristic that classifies the first three phases runs in the machine half.
 - Web:
   - Contributes:
     - `conversationPane.Actions` "progress" → `ProgressBarToolbar`

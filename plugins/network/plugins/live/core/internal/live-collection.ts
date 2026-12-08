@@ -276,12 +276,11 @@ export interface LiveRowsCollection<Row> {
    */
   exposes: LiveExposes | null;
   /**
-   * The entities whose exposures fold only when they declare `pushedSets`
-   * (`baseExposures: "pushed-sets"` — `{ base }`): carried under `$columns`
-   * for the exposure's own readers, but outside `exposes`, so no query (and no
-   * list's derived fields) names their columns. `null` = none.
+   * Whether every client holding it is sent a diff per row write: an `all`
+   * set, or a window declaring `preload` — derived from the declaration. Such
+   * a collection never folds a write-hot exposure (`foldsExposure`).
    */
-  pushedExposes: LiveExposes | null;
+  pushesEveryWrite: boolean;
   /**
    * The fields every list of it shows (`pick` and own `fields`), by id, in
    * declaration order — their labels, types, options and filter domains (see
@@ -682,11 +681,6 @@ export interface LiveCollectionSpec<Row, F, S extends string> {
    * collected.
    */
   exposes?: LiveExposes;
-  /**
-   * Internal (`baseExposures: "pushed-sets"`): entities whose `pushedSets`
-   * exposures alone fold (see {@link LiveRowsCollection.pushedExposes}).
-   */
-  pushedExposes?: LiveExposes;
   /** The rows form a tree (see {@link LiveCollection.tree}). */
   tree?: LiveTree;
   /** A union collection is the `arms` overload's ({@link LiveArmsSpec}). */
@@ -707,14 +701,10 @@ export interface LiveArmsSpec<
   F,
   S extends string,
   D extends string,
-> extends Omit<
-  LiveCollectionSpec<Row, F, S>,
-  "arms" | "count" | "exposes" | "pushedExposes"
-> {
+> extends Omit<LiveCollectionSpec<Row, F, S>, "arms" | "count" | "exposes"> {
   /** The row field naming each row's arm (its value is the arm's kind). */
   arms: LiveArms<D>;
   exposes?: never;
-  pushedExposes?: never;
   /** Not yet: a union's total would sum its arms' counts. */
   count?: never;
 }
@@ -816,8 +806,6 @@ export interface LiveNoWindowSpec<
    * carry them under `$columns`, compiled at boot like a window's.
    */
   exposes?: [Al] extends [undefined] ? never : LiveExposes;
-  /** Internal (`baseExposures: "pushed-sets"`) — see {@link LiveRowsCollection.pushedExposes}. */
-  pushedExposes?: [Al] extends [undefined] ? never : LiveExposes;
   filterable?: never;
   sortable?: never;
   default?: never;
@@ -915,7 +903,7 @@ export function liveCollection<
   const OF extends FieldsRecord = Record<never, never>,
   const CF extends FieldsRecord = Record<never, never>,
   const R extends LiveRelated | undefined = undefined,
-  const B extends false | "pushed-sets" | undefined = undefined,
+  const B extends false | undefined = undefined,
   const Al extends LiveAllOrder<FieldsRow<E, P, CP, OF, CF>> | undefined =
     undefined,
   NM extends MachineFeature | undefined = undefined,
@@ -1022,7 +1010,7 @@ export function liveCollection<
   const OF extends FieldsRecord = Record<never, never>,
   const CF extends FieldsRecord = Record<never, never>,
   const R extends LiveRelated | undefined = undefined,
-  const B extends false | "pushed-sets" | undefined = undefined,
+  const B extends false | undefined = undefined,
   const S extends (keyof FieldsRow<E, P, CP, OF, CF> | keyof OF) & string =
     never,
   const Cn extends true | undefined = undefined,
@@ -1194,9 +1182,6 @@ export function liveCollection<Row, F, S extends string>(
       ...(lookup || resolved.exposes === null
         ? {}
         : { exposes: resolved.exposes }),
-      ...(lookup || resolved.pushedExposes === null
-        ? {}
-        : { pushedExposes: resolved.pushedExposes }),
     } as unknown as LiveCollectionSpec<Row, F, S>);
     const sortable = [
       ...(fieldsSpec.sortable ?? []),
@@ -1299,7 +1284,7 @@ function mintCollection<Row, F, S extends string>(
     const fail = (message: string): never => {
       throw new Error(`liveCollection("${key}"): ${message}`);
     };
-    const stray = (["count", "exposes", "pushedExposes"] as const).filter(
+    const stray = (["count", "exposes"] as const).filter(
       (f) => (spec as unknown as Record<string, unknown>)[f] !== undefined,
     );
     if (stray.length > 0) {
@@ -1339,7 +1324,7 @@ function mintCollection<Row, F, S extends string>(
       ...rowsPart(
         key,
         { row: spec.row, id },
-        { exposes: null, pushedExposes: null },
+        { exposes: null, pushesEveryWrite: false },
         checkMaxIds(key, spec.maxIds, LIVE_DEFAULT_MAX_IDS),
       ),
       all: undefined,
@@ -1417,15 +1402,8 @@ function allCollection<Row>(
   const by = allBy(fail, spec, all.by);
   // A set reaching exposures carries them under `$columns`, declared on the
   // row schema like a window's (`rowKeys` stay the author's fields).
-  const { exposes, pushedExposes } = checkExposes(
-    key,
-    spec.exposes,
-    spec.pushedExposes,
-  );
-  const row =
-    exposes === null && pushedExposes === null
-      ? spec.row
-      : withColumnsSchema(key, spec.row);
+  const exposes = checkExposes(key, spec.exposes);
+  const row = exposes === null ? spec.row : withColumnsSchema(key, spec.row);
   // Minted before `:rows`, as a window is (descriptor registration order).
   // `"none"` is the absence of the descriptor field.
   // Erased over the scope: `B` is the declaration's (the overload's return
@@ -1448,7 +1426,13 @@ function allCollection<Row>(
     "max" in bound ? bound.max : LIVE_DEFAULT_MAX_IDS,
   );
   return {
-    ...rowsPart(key, { row, id: spec.id }, { exposes, pushedExposes }, maxIds),
+    // Held whole by every reader of a tuple: each row write is a diff to all.
+    ...rowsPart(
+      key,
+      { row, id: spec.id },
+      { exposes, pushesEveryWrite: true },
+      maxIds,
+    ),
     rowKeys: Object.keys(spec.row.shape) as (keyof Row & string)[],
     all: descriptor as unknown as AllQueryResourceContract<Row>,
   };
@@ -1572,54 +1556,43 @@ function allBy<Row>(
 const RELATION_RE = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 
 /**
- * Check a declared `exposes` and `pushedExposes` (see {@link LiveExposes}) —
- * what no type states: an empty one, a relation that is no identifier, a
- * value that is not an `EntityRef`, one entity reached through two relations
- * (its exposures would fold twice under one slice) — across both maps.
+ * Check a declared `exposes` (see {@link LiveExposes}) — what no type states:
+ * an empty one, a relation that is no identifier, a value that is not an
+ * `EntityRef`, one entity reached through two relations (its exposures would
+ * fold twice under one slice).
  */
 function checkExposes(
   key: string,
-  declared: LiveExposes | undefined,
-  declaredPushed: LiveExposes | undefined,
-): { exposes: LiveExposes | null; pushedExposes: LiveExposes | null } {
+  exposes: LiveExposes | undefined,
+): LiveExposes | null {
+  if (exposes === undefined) return null;
+  const fail = (message: string): never => {
+    throw new Error(`liveCollection("${key}"): \`exposes\` ${message}`);
+  };
+  const entries = Object.entries(exposes);
+  if (entries.length === 0) fail("is empty — leave it out.");
   const seen = new Map<string, string>();
-  const check = (
-    name: "exposes" | "pushedExposes",
-    exposes: LiveExposes | undefined,
-  ): LiveExposes | null => {
-    if (exposes === undefined) return null;
-    const fail = (message: string): never => {
-      throw new Error(`liveCollection("${key}"): \`${name}\` ${message}`);
-    };
-    const entries = Object.entries(exposes);
-    if (entries.length === 0) fail("is empty — leave it out.");
-    for (const [relation, ref] of entries) {
-      if (!RELATION_RE.test(relation)) {
-        fail(`names relation "${relation}", which is not an identifier.`);
-      }
-      if (ref?.kind !== "entity") {
-        fail(`maps "${relation}" to a value that is not an EntityRef.`);
-      }
-      const other = seen.get(ref.name);
-      if (other !== undefined) {
-        fail(
-          `reaches entity "${ref.name}" through both "${other}" and "${relation}" — one entity, one relation (its exposures fold once).`,
-        );
-      }
-      seen.set(ref.name, relation);
+  for (const [relation, ref] of entries) {
+    if (!RELATION_RE.test(relation)) {
+      fail(`names relation "${relation}", which is not an identifier.`);
     }
-    return Object.freeze({ ...exposes });
-  };
-  return {
-    exposes: check("exposes", declared),
-    pushedExposes: check("pushedExposes", declaredPushed),
-  };
+    if (ref?.kind !== "entity") {
+      fail(`maps "${relation}" to a value that is not an EntityRef.`);
+    }
+    const other = seen.get(ref.name);
+    if (other !== undefined) {
+      fail(
+        `reaches entity "${ref.name}" through both "${other}" and "${relation}" — one entity, one relation (its exposures fold once).`,
+      );
+    }
+    seen.set(ref.name, relation);
+  }
+  return Object.freeze({ ...exposes });
 }
 
 /** The spec fields that only mean something beside `default` (or `all`). */
 const WINDOW_FIELDS: readonly string[] = [
   "exposes",
-  "pushedExposes",
   "filterable",
   "sortable",
   "maxLimit",
@@ -1634,7 +1607,7 @@ const WINDOW_FIELDS: readonly string[] = [
 function rowsPart<Row, I extends RowKey<Row>>(
   key: string,
   spec: { row: LiveRowSchema<Row>; id: I },
-  reach: { exposes: LiveExposes | null; pushedExposes: LiveExposes | null },
+  reach: { exposes: LiveExposes | null; pushesEveryWrite: boolean },
   maxIds: number,
 ): LiveRowsCollection<Row> & { id: I } {
   return {
@@ -1649,7 +1622,7 @@ function rowsPart<Row, I extends RowKey<Row>>(
     row: spec.row,
     rowKeys: Object.keys(spec.row.shape) as (keyof Row & string)[],
     exposes: reach.exposes,
-    pushedExposes: reach.pushedExposes,
+    pushesEveryWrite: reach.pushesEveryWrite,
     // Set by `liveCollection` from the declaration's fields.
     fields: Object.freeze({}),
     from: null,
@@ -1678,10 +1651,9 @@ function fullCollection<Row, F, S extends string>(
     );
   }
   const arms: LiveArms | null = spec.arms ?? null;
-  const { exposes, pushedExposes } = checkExposes(
+  const exposes = checkExposes(
     key,
     (spec as { exposes?: LiveExposes }).exposes,
-    (spec as { pushedExposes?: LiveExposes }).pushedExposes,
   );
   // A union's rows carry its arms' own fields under `$columns` beside the
   // author's fields: declared on the row schema (so every parse keeps it),
@@ -1693,7 +1665,7 @@ function fullCollection<Row, F, S extends string>(
   const treeRow =
     tree === null ? spec.row : withChildCountSchema(key, spec.row);
   const row =
-    arms !== null || exposes !== null || pushedExposes !== null
+    arms !== null || exposes !== null
       ? withColumnsSchema(key, treeRow)
       : treeRow;
   const scopedColumns = spec.scopedColumns === true;
@@ -1707,12 +1679,16 @@ function fullCollection<Row, F, S extends string>(
   }
   const clock =
     (spec as { clock?: Readonly<Record<string, ClockForm>> }).clock ?? {};
+  // A preloaded window is held by every tab: each row write is a diff to all.
+  const pushesEveryWrite =
+    spec.preload !== undefined && spec.preload !== "none";
   const codec = createLiveQueryCodec<keyof F & string, S>({
     key,
     id: spec.id,
     scopedColumns,
     arms: arms !== null,
     exposes: exposes === null ? [] : Object.values(exposes).map((r) => r.name),
+    pushesEveryWrite,
     // `LiveFilterable`'s keys are optional; a declared one always holds a column.
     filterable: spec.filterable as unknown as Filterable,
     sortable: spec.sortable,
@@ -1777,7 +1753,7 @@ function fullCollection<Row, F, S extends string>(
     ...rowsPart(
       key,
       { row, id: spec.id },
-      { exposes, pushedExposes },
+      { exposes, pushesEveryWrite },
       checkMaxIds(key, spec.maxIds, spec.maxLimit),
     ),
     rowKeys: Object.keys(spec.row.shape) as (keyof Row & string)[],

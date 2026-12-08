@@ -22,6 +22,7 @@ import {
 } from "./query";
 import { parseRowKey, type LiveCutKey } from "./row-key";
 import type { LiveColumnsDeclaration } from "./live-columns";
+import { foldsExposure } from "./exposed-columns";
 import type { ClockForm } from "./clock";
 
 // The window query codec. A subscription is just a params tuple, so the SAME
@@ -51,6 +52,8 @@ export interface LiveQueryCodecSpec {
   arms: boolean;
   /** The entities a collection's `exposes` reaches: its queries may name their exposed columns. */
   exposes: readonly string[];
+  /** Every row write is pushed to every client: a write-hot exposure is no column of it (`foldsExposure`). */
+  pushesEveryWrite: boolean;
   filterable: Filterable;
   sortable: readonly string[];
   /**
@@ -264,9 +267,20 @@ export function createLiveQueryCodec<C extends string, S extends string>(
           // A union's arms are declared after it, in other plugins, so which
           // entities they reach is not known here: the server — which folds
           // each arm's exposures — decodes against the sets it serves, strictly.
-          if (!spec.arms && !spec.exposes.includes(owner.entity)) {
+          if (
+            !spec.arms &&
+            !foldsExposure(
+              {
+                exposes: spec.exposes.map((name) => ({ name })),
+                pushesEveryWrite: spec.pushesEveryWrite,
+              },
+              owner,
+            )
+          ) {
             fail(
-              `a query names exposed columns "${handle.name}" of entity "${owner.entity}", which the collection's \`exposes\` does not reach`,
+              owner.writeHot && spec.exposes.includes(owner.entity)
+                ? `a query names exposed columns "${handle.name}", declared write-hot — a collection pushing every row write (an \`all\` set, a preloaded window) does not fold them`
+                : `a query names exposed columns "${handle.name}" of entity "${owner.entity}", which the collection's \`exposes\` does not reach`,
             );
           }
           break;

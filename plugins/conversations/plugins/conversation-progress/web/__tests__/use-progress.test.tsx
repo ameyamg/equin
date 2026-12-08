@@ -1,8 +1,9 @@
 /**
  * `useProgressFor` reads the phase from the row when the row carries its
- * exposed slice (`$columns`) — no read of its own — and by id otherwise; a
- * `$columns` row missing the slice throws (a list whose server half did not
- * fold it is a bug, never a silent second read).
+ * exposed slice (`$columns`) — no read of its own — and by id otherwise,
+ * including a row whose list does not fold the exposure (its `$columns`
+ * carry other slices only: a slice is on a row exactly when its list folds
+ * it).
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -74,10 +75,14 @@ describe("useProgressFor", () => {
     expect(result.current).toMatchObject({ status: "ready", data: "design" });
   });
 
-  it("throws on a row whose $columns lacks the slice", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() =>
-      renderHook(() => useProgressFor({ id: "c3", $columns: {} })),
-    ).toThrow(/carries no "conversations_ext_progress" slice/);
+  it("reads a row whose list does not fold the exposure by its id", () => {
+    const { result } = renderHook(() =>
+      useProgressFor({ id: "c3", $columns: { other_slice: {} } }),
+    );
+    expect(state.reads).toContainEqual({
+      key: "conversation-progress",
+      id: "c3",
+    });
+    expect(result.current).toMatchObject({ status: "ready", data: "design" });
   });
 });

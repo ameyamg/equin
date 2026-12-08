@@ -37,22 +37,20 @@ const mandateColumns = exposedColumns(taskMandateShape.exposure);
  * so a mandate changed mid-conversation moves it.
  *
  * The task's effective mandate is read from the row when the row carries its
- * task's exposures (`$columns` — a missing slice throws, never a second read),
- * else by the task's id.
+ * slice (`$columns`: a list folding the mandate exposure puts it on every
+ * row), else by the task's id — a row of a list that does not reach the task
+ * included (`carried`).
  */
 function useIsSupervisorRoot(
   taskId: string | null | undefined,
   columns: ContributedColumns | undefined,
 ): ResourceResult<boolean> {
   const id = taskId ?? null;
+  const fromRow = mandateColumns.carried({ $columns: columns });
   const mandate = useLive(taskMandates, {
-    id: columns === undefined ? id : null,
+    id: fromRow === undefined ? id : null,
   });
   const definitions = useLive(mandateDefinitions);
-  const fromRow =
-    columns === undefined
-      ? undefined
-      : mandateColumns.read({ $columns: columns });
   const rowStated =
     fromRow === undefined
       ? undefined

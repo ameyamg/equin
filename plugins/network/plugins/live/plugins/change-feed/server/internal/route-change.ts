@@ -5,6 +5,7 @@ import {
 } from "@plugins/framework/plugins/server-core/core";
 import type { ResourceRuntime } from "@plugins/network/plugins/live/plugins/resource-runtime/core";
 import type { DbChange } from "./parse-payload";
+import { notePushedFoldWrite } from "../../core";
 
 /** The router a change is delivered to (see `routeChange`). */
 type ResourceRuntimeRouter = Pick<ResourceRuntime, "routeTableChange">;
@@ -104,5 +105,10 @@ export function createChangeRouter(
   const { routeTableChange } = runtime;
   // A routed table's trigger carries its key layout and, for a gated UPDATE,
   // the unchanged columns; every other table's leaves both null (unknown).
-  return (routed, replay) => routeTableChange(tableChangeOf(routed), replay);
+  return (routed, replay) => {
+    // A write landing now (never a replayed one) to a side table a pushed
+    // set folds counts against its cold claim (`watchPushedFold`).
+    if (replay === undefined) notePushedFoldWrite(routed.table, Date.now());
+    routeTableChange(tableChangeOf(routed), replay);
+  };
 }

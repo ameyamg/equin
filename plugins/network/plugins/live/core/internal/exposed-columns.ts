@@ -82,7 +82,11 @@ export interface LiveExposedColumns<
   ExposedWireFilterable<R, Sl>,
   ExposedWireSortable<R, Sl>
 > {
-  readonly owner: { readonly kind: "exposed"; readonly entity: string };
+  readonly owner: {
+    readonly kind: "exposed";
+    readonly entity: string;
+    readonly writeHot: boolean;
+  };
   /** The exposure it is built from (labels, options, `absent`). */
   readonly exposure: EntityExposure<R, Sl>;
   /** The slice's row schema, parsed by `read`. */
@@ -96,6 +100,44 @@ export interface LiveExposedColumns<
    * entity, or whose server half did not fold the exposure.
    */
   read(row: { readonly $columns: ContributedColumns }): R;
+  /**
+   * This exposure's slice of a row when the row carries it, else `undefined`
+   * — the row's list does not fold the exposure (its collection does not
+   * reach the entity, or pushes every write and the exposure is write-hot:
+   * {@link foldsExposure}). Sound because a folding collection puts every
+   * folded slice on every row (absent side row included).
+   */
+  carried(row: { readonly $columns?: ContributedColumns }): R | undefined;
+}
+
+/** What {@link foldsExposure} reads of a collection. */
+export interface ExposureReader {
+  /** The entities its rows reach (`LiveRowsCollection.exposes`; the codec's entity names). */
+  readonly exposes:
+    | Readonly<Record<string, { readonly name: string }>>
+    | readonly { readonly name: string }[]
+    | null;
+  /** Each row write is a diff to every client holding it (`LiveRowsCollection.pushesEveryWrite`). */
+  readonly pushesEveryWrite: boolean;
+}
+
+/**
+ * Whether a collection's rows carry an exposure (named by its column set's
+ * owner, `exposedColumns(x).owner`) — the ONE rule the server's
+ * fold, the query codec and a list's derived fields all read, so what a row
+ * carries, what a query may name and what a list offers cannot disagree. Its
+ * `exposes` reaches the exposure's parent, and — when every row write is
+ * pushed to every client (an `all` set, a preloaded window) — the exposure
+ * is not declared write-hot (`exposes.writeHot`).
+ */
+export function foldsExposure(
+  collection: ExposureReader,
+  exposed: { readonly entity: string; readonly writeHot: boolean },
+): boolean {
+  const reached = Object.values(collection.exposes ?? {}).some(
+    (ref) => ref.name === exposed.entity,
+  );
+  return reached && !(collection.pushesEveryWrite && exposed.writeHot);
 }
 
 const memo = new WeakMap<EntityExposure, LiveExposedColumns>();
@@ -125,7 +167,11 @@ export function exposedColumns<
       if (f.order !== null) order[field] = f.order;
     }
   }
-  const owner = { kind: "exposed", entity: exposure.parent.name } as const;
+  const owner = {
+    kind: "exposed",
+    entity: exposure.parent.name,
+    writeHot: exposure.writeHot !== null,
+  } as const;
   // The runtime derivation (`schemaDomain` over each wire schema) is the
   // type-level one (`ExposedFilterable`) read off the same fact.
   const parts = typedColumns(
@@ -145,6 +191,10 @@ export function exposedColumns<
     ...parts,
     owner,
     exposure,
+    carried: (row) =>
+      row.$columns?.[exposure.slice] === undefined
+        ? undefined
+        : handle.read(row as { readonly $columns: ContributedColumns }),
     read: (row) => {
       const cached = parsed.get(row);
       if (cached !== undefined) return cached;

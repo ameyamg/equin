@@ -77,7 +77,12 @@ export type LiveColumnsOwner =
       readonly collection: string;
       readonly arm: string;
     }
-  | { readonly kind: "exposed"; readonly entity: string };
+  | {
+      readonly kind: "exposed";
+      readonly entity: string;
+      /** Declared write-hot (`exposes.writeHot`): no pushed set folds it (`foldsExposure`). */
+      readonly writeHot: boolean;
+    };
 
 /**
  * What every reader of a column set needs of it — the codec (which wire names

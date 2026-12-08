@@ -24,7 +24,7 @@ export type {
   ScopedColumnMember,
   WithContributedColumns,
 } from "./internal/live-columns";
-export { exposedColumns } from "./internal/exposed-columns";
+export { exposedColumns, foldsExposure } from "./internal/exposed-columns";
 export {
   clockField,
   clockFieldTicks,
@@ -70,7 +70,10 @@ export type {
 export type { DomainOfValue, FieldsFilterable } from "./internal/field-domain";
 export { extentOf } from "./internal/field-extent";
 export type { FieldCellContext, FieldExtent } from "./internal/field-extent";
-export type { LiveExposedColumns } from "./internal/exposed-columns";
+export type {
+  ExposureReader,
+  LiveExposedColumns,
+} from "./internal/exposed-columns";
 // A declaration's SHAPE (every list it holds, capped or whole — the
 // list-bound markers) is walked by `liveValue` / `liveCollection` and a bare
 // list refused at declaration; its FRESHNESS is the serve call's `changes`.

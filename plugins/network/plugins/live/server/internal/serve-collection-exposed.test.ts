@@ -11,8 +11,9 @@
  * - the values fold into `$columns[<slice>]`; the window filters, sorts,
  *   groups and counts by them;
  * - an `all` set folds them too, and its definition moves with the fold;
- * - `baseExposures: "pushed-sets"` folds only the base exposures declaring
- *   `pushedSets` (and every related one), outside the queryable `exposes`;
+ * - a pushed set (`all`, a preloaded window) leaves a `writeHot` exposure
+ *   off — the one rule (`foldsExposure`) the fold, the codec and a list
+ *   share — and watches every side table it folds for writes;
  * - boot: both forms are deferred and bound with the contributions;
  * - the bind's refusals.
  *
@@ -45,6 +46,7 @@ import {
 } from "@plugins/network/plugins/live/plugins/query-resource/server/testing";
 import {
   exposedColumns,
+  foldsExposure,
   liveCollection,
   LIVE_COLUMNS_KEY,
   LIVE_ROW_KEY,
@@ -95,7 +97,12 @@ const usage = defineExtension(
   defineExtensionShape({
     key: "conversationId",
     fields: { cost: intField({ label: "Cost", default: 0 }) },
-    exposes: { parent: conversationsRef, name: "usage", fields: { cost: {} } },
+    exposes: {
+      parent: conversationsRef,
+      name: "usage",
+      fields: { cost: {} },
+      writeHot: { reason: "test: upserted on every transcript append" },
+    },
   }),
   { columns: { cost: { default: 0 } } },
 );
@@ -584,7 +591,7 @@ describe("exposed columns — the `all` form", () => {
   });
 });
 
-// A base exposure declaring itself write-cold enough to ride a pushed set.
+// A cold base exposure: nothing declared, so every list folds it.
 const progress = defineExtension(
   conversations,
   "progress",
@@ -600,19 +607,18 @@ const progress = defineExtension(
       parent: conversationsRef,
       name: "progress",
       fields: { phase: {} },
-      pushedSets: { reason: "test: written once per phase" },
     },
   }),
   { columns: { phase: { default: "research" } } },
 );
 const PHASE = "xp_conversations_ext_progress.phase";
+const progressCols = exposedColumns(progress.exposure);
 
-describe('exposed columns — `baseExposures: "pushed-sets"`', () => {
-  const setOf = (baseExposures: false | "pushed-sets" | undefined) =>
+describe("exposed columns — a pushed set leaves a `writeHot` exposure off", () => {
+  const setOf = () =>
     liveCollection(`test.live.exposed-pushed-${n++}`, {
       from: conversationsRef,
       pick: ["id", "title", "createdAt"],
-      ...(baseExposures === undefined ? {} : { baseExposures }),
       related: { task: tasksRef },
       id: "id",
       all: {
@@ -620,6 +626,18 @@ describe('exposed columns — `baseExposures: "pushed-sets"`', () => {
         unbounded: { reason: "test", budget: 1000 },
       },
       preload: "boot",
+    });
+  const windowOf = (preload: "boot" | undefined) =>
+    liveCollection(`test.live.exposed-pushed-window-${n++}`, {
+      from: conversationsRef,
+      pick: ["id", "title", "createdAt"],
+      related: { task: tasksRef },
+      id: "id",
+      sortable: ["createdAt"],
+      default: { orderBy: [["createdAt", "desc"]], limit: 10 },
+      maxLimit: 30,
+      count: true,
+      ...(preload === undefined ? {} : { preload }),
     });
   const loadWith = async (c: ReturnType<typeof setOf>) => {
     // A raw read's row is exactly its projection: each exposure's column
@@ -662,11 +680,22 @@ describe('exposed columns — `baseExposures: "pushed-sets"`', () => {
     };
   };
 
-  test("folds the base exposures declaring `pushedSets` — and only those — beside every related one", async () => {
-    const c = setOf("pushed-sets");
-    // The base relation is not one a query may name: only `related` reaches.
-    expect(c.exposes).toEqual({ task: tasksRef });
-    expect(c.pushedExposes).toEqual({ base: conversationsRef });
+  test("the rule: reached, and not write-hot where every write is pushed", () => {
+    const set = setOf();
+    expect(set.pushesEveryWrite).toBe(true);
+    expect(windowOf("boot").pushesEveryWrite).toBe(true);
+    expect(windowOf(undefined).pushesEveryWrite).toBe(false);
+    expect(usageCols.owner).toMatchObject({ writeHot: true });
+    expect(progressCols.owner).toMatchObject({ writeHot: false });
+    expect(foldsExposure(set, usageCols.owner)).toBe(false);
+    expect(foldsExposure(set, progressCols.owner)).toBe(true);
+    expect(foldsExposure(windowOf(undefined), usageCols.owner)).toBe(true);
+  });
+
+  test("an `all` set folds every cold exposure beside every related one, never a write-hot one", async () => {
+    const c = setOf();
+    // The base entity stays reached: a query may name the cold exposure.
+    expect(c.exposes).toEqual({ base: conversationsRef, task: tasksRef });
     const { columns, sql } = await loadWith(c);
     expect(columns).toEqual({
       xp_tasks_ext_track: { track: "sidequest" },
@@ -674,42 +703,20 @@ describe('exposed columns — `baseExposures: "pushed-sets"`', () => {
     });
     expect(sql).toContain('"xp_conversations_ext_progress"');
     expect(sql).not.toContain('"xp_conversations_ext_usage"');
-    // The exposure's own reader reads its slice off the row.
-    const progressCols = exposedColumns(progress.exposure);
     expect(progressCols.read({ $columns: columns as never })).toEqual({
       phase: "pushed",
     });
+    // The write-hot one is not on the row: its reader falls back.
+    expect(usageCols.carried({ $columns: columns as never })).toBeUndefined();
+    expect(progressCols.carried({ $columns: columns as never })).toEqual({
+      phase: "pushed",
+    });
+    expect(progressCols.carried({})).toBeUndefined();
   });
 
-  test("`false` folds no base exposure, pushed-sets or not; absent folds every one", async () => {
-    const none = setOf(false);
-    expect(none.pushedExposes).toBeNull();
-    expect((await loadWith(none)).columns).toEqual({
-      xp_tasks_ext_track: { track: "sidequest" },
-    });
-    const every = setOf(undefined);
-    expect(every.pushedExposes).toBeNull();
-    expect((await loadWith(every)).columns).toEqual({
-      xp_tasks_ext_track: { track: "sidequest" },
-      xp_conversations_ext_usage: { cost: 3 },
-      xp_conversations_ext_progress: { phase: "pushed" },
-    });
-  });
-
-  test("a window over it serves the reads the Done section makes — the default page, a filter on a related exposure, the count — and its rows carry the pushed slice", async () => {
-    // `conversations-gone`'s shape: a counted window over the base entity,
-    // reaching its task, folding only the pushed-sets base exposures.
-    const c = liveCollection(`test.live.exposed-pushed-gone-${n++}`, {
-      from: conversationsRef,
-      pick: ["id", "title", "createdAt"],
-      related: { task: tasksRef },
-      baseExposures: "pushed-sets",
-      id: "id",
-      sortable: ["createdAt"],
-      default: { orderBy: [["createdAt", "desc"]], limit: 10 },
-      maxLimit: 30,
-      count: true,
-    });
+  test("a preloaded window serves the Done section's reads — the default page, a filter on a cold exposure, the count — without the write-hot slice", async () => {
+    // `conversations-gone`'s shape: a counted, preloaded window.
+    const c = windowOf("boot");
     const created = new Date("2026-10-12T10:00:00.000Z");
     const recording = recordingQueryDb((q) =>
       q.sql.includes("count(")
@@ -733,12 +740,11 @@ describe('exposed columns — `baseExposures: "pushed-sets"`', () => {
       [track, usage, progress],
     );
     const window = compileWindowQuery(c.window, specs.window).serverOpts;
-    // The params exactly as the client encodes them: no `columns` brought
-    // (the default page), and one bringing a related exposure's.
+    // The params exactly as the client encodes them.
     const plain = c.window.window.encode();
     const filtered = c.window.window.encode({
-      where: { [TRACK]: "main" } as never,
-      columns: [trackCols],
+      where: { [TRACK]: "main", [PHASE]: "pushed" } as never,
+      columns: [trackCols, progressCols],
     });
     for (const params of [plain, filtered]) {
       expect(() => window.validateParams!(params)).not.toThrow();
@@ -752,43 +758,34 @@ describe('exposed columns — `baseExposures: "pushed-sets"`', () => {
     for (const count of [
       c.count.count.encode({}),
       c.count.count.encode({
-        where: { [TRACK]: "main" } as never,
-        columns: [trackCols],
+        where: { [PHASE]: "pushed" } as never,
+        columns: [progressCols],
       }),
     ]) {
       expect(() => specs.count!.validateParams!(count)).not.toThrow();
     }
-    // A grouping by a related exposure decodes; by the pushed one it does not.
     expect(() =>
       specs.groups.validateParams!(
         c.groups.groups.encode({
-          groupBy: TRACK as never,
-          columns: [trackCols],
+          groupBy: PHASE as never,
+          columns: [progressCols],
         }),
       ),
     ).not.toThrow();
   });
 
-  test("a query naming a pushed-sets exposure's column is refused at encode", () => {
-    const c = liveCollection(`test.live.exposed-pushed-window-${n++}`, {
-      from: conversationsRef,
-      pick: ["id", "title", "createdAt"],
-      baseExposures: "pushed-sets",
-      id: "id",
-      sortable: ["createdAt"],
-      default: { orderBy: [["createdAt", "desc"]], limit: 10 },
-      maxLimit: 30,
-    });
-    expect(c.exposes).toBeNull();
-    expect(() =>
-      c.window.window.encode({
-        columns: [exposedColumns(progress.exposure)],
-        where: { [PHASE]: "pushed" },
-      } as never),
-    ).toThrow(/does not reach/);
+  test("a query naming a write-hot exposure's column on a pushed set is refused at encode; a plain window takes it", () => {
+    const query = {
+      columns: [usageCols],
+      where: { [COST]: 3 },
+    } as never;
+    expect(() => windowOf("boot").window.window.encode(query)).toThrow(
+      /write-hot/,
+    );
+    expect(() => windowOf(undefined).window.window.encode(query)).not.toThrow();
   });
 
-  test("an exposure declaring an empty `pushedSets.reason` is refused", () => {
+  test("an exposure declaring an empty `writeHot.reason` is refused", () => {
     expect(() =>
       defineExtensionShape({
         key: "conversationId",
@@ -797,10 +794,10 @@ describe('exposed columns — `baseExposures: "pushed-sets"`', () => {
           parent: conversationsRef,
           name: "progress",
           fields: { phase: {} },
-          pushedSets: { reason: " " },
+          writeHot: { reason: " " },
         },
       }),
-    ).toThrow(/pushedSets.reason/);
+    ).toThrow(/writeHot.reason/);
   });
 });
 

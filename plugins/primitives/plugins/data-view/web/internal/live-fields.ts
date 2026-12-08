@@ -11,6 +11,7 @@ import type {
   LiveColumnsDeclaration,
   LiveGroupableDomain,
 } from "@plugins/network/plugins/live/core";
+import { foldsExposure } from "@plugins/network/plugins/live/core";
 import type {
   FieldDef,
   FieldGrouping,
@@ -154,15 +155,13 @@ function columnFor<TRow>(
         }
         break;
       case "exposed":
-        // An exposure is read by every collection whose `exposes` reaches
-        // its entity — never named by one — and by a union whose entity arm
+        // An exposure is read by every collection that folds it (its
+        // `exposes` reaches the entity, and it is no write-hot exposure on a
+        // pushed set) — never named by one — and by a union whose entity arm
         // reaches it (the server decodes against the arms it folds).
-        if (
-          c.arms == null &&
-          !Object.values(c.exposes ?? {}).some((r) => r.name === owner.entity)
-        ) {
+        if (c.arms == null && !foldsExposure(c, owner)) {
           throw new Error(
-            `data-view: field "${field.id}" names exposed columns of entity "${owner.entity}", but this DataView reads "${c.key}", whose \`exposes\` does not reach it.`,
+            `data-view: field "${field.id}" names exposed columns of entity "${owner.entity}", but this DataView reads "${c.key}", which does not fold them (its \`exposes\` does not reach the entity, or the exposure is \`writeHot\` and the collection pushes every write).`,
           );
         }
         break;

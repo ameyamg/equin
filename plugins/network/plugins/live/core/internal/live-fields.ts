@@ -259,19 +259,13 @@ export interface LiveFieldsSpec<
    */
   carry?: { pick?: readonly CP[]; fields?: CF };
   /**
-   * Which of the base entity's exposures fold into the rows — a boot-preloaded
-   * or `all` set pushes a diff to every client per row write, so it keeps a
-   * write-hot exposure off. The `related` ones fold either way.
-   *
-   * - absent: every base exposure (`exposes.base`).
-   * - `false`: none.
-   * - `"pushed-sets"`: only those declaring themselves write-cold
-   *   (`defineExtensionShape({ exposes: { pushedSets: { reason } } })`) —
-   *   folded under `$columns` for the exposure's own readers
-   *   (`exposedColumns(x).read(row)`), but no query names their columns: the
-   *   collection's `exposes` does not reach the entity (`pushedExposes`).
+   * `false`: the base entity's exposures stay off the rows — rows that are
+   * not the entity's list rows (a follow target, a referent, a wire row
+   * pinned for old bundles). The `related` ones still fold. Never about write
+   * rate: a write-hot exposure declares itself (`exposes.writeHot`) and every
+   * pushed set leaves it off (`foldsExposure`).
    */
-  baseExposures?: false | "pushed-sets";
+  baseExposures?: false;
   /**
    * The most ids one `:rows` tuple (`useLive(c, { ids })`, `useLive(c, { id })`,
    * `useOptimisticResource(c, { ids })`) may name: the point codec's `encode`
@@ -307,11 +301,6 @@ export interface ResolvedFieldsSpec {
   readonly filterable: Readonly<Record<string, FilterColumn>>;
   /** `base` → `from`, then every `related` alias; `null` when the rows reach no entity. */
   readonly exposes: Readonly<Record<string, EntityRef>> | null;
-  /**
-   * `base` → `from` under `baseExposures: "pushed-sets"` (only its exposures
-   * declaring `pushedSets` fold, and `exposes` leaves it out); else `null`.
-   */
-  readonly pushedExposes: Readonly<Record<string, EntityRef>> | null;
   /** The listed fields' descriptors, sortable per `sortable`. */
   readonly fields: (sortable: readonly string[]) => LiveFields;
   /** The clock fields (`clockField`) by name — listed, never on the row. */
@@ -378,13 +367,9 @@ export function resolveFieldsSpec(
   if (from === undefined && (spec.pick ?? spec.carry?.pick) !== undefined) {
     fail("`pick` without `from` — a picked field is one of `from`'s.");
   }
-  if (
-    spec.baseExposures !== undefined &&
-    spec.baseExposures !== false &&
-    spec.baseExposures !== "pushed-sets"
-  ) {
+  if (spec.baseExposures !== undefined && spec.baseExposures !== false) {
     fail(
-      `\`baseExposures\` is ${JSON.stringify(spec.baseExposures)} — it is \`false\` (none) or \`"pushed-sets"\` (only those declaring \`pushedSets\`); leave it out to fold every one.`,
+      `\`baseExposures\` is ${JSON.stringify(spec.baseExposures)} — it is \`false\` (none); leave it out to fold every one.`,
     );
   }
   if (shape === undefined || from === undefined) {
@@ -542,13 +527,8 @@ export function resolveFieldsSpec(
     }
   }
   const exposes: Record<string, EntityRef> = {};
-  const overEntity = from !== undefined && shape === undefined;
-  if (overEntity && spec.baseExposures === undefined)
+  if (from !== undefined && shape === undefined && spec.baseExposures !== false)
     exposes.base = from as EntityRef;
-  const pushedExposes =
-    overEntity && spec.baseExposures === "pushed-sets"
-      ? Object.freeze({ base: from as EntityRef })
-      : null;
   for (const [alias, ref] of Object.entries(spec.related ?? {})) {
     if (alias === "base") {
       fail("`related` names `base` — the base entity is `from`.");
@@ -565,7 +545,6 @@ export function resolveFieldsSpec(
     filterable,
     clock: Object.freeze(Object.fromEntries(clocks)),
     exposes: Object.keys(exposes).length === 0 ? null : exposes,
-    pushedExposes,
     fields: (sortable) =>
       Object.freeze(
         Object.fromEntries(
