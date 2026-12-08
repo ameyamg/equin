@@ -1,4 +1,4 @@
-// @hash 39d26c07ad05
+// @hash 21614b648bf3
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -54,6 +54,9 @@
         "infra.host.io-health:host-io",
         // Whether every connected account grants what the app and agent worktrees ask of it.
         "auth.permissions-health:accounts",
+        // Whether the default image model's preferred ids are in the model catalog: a stale or
+        // uninstalled one, or none at all, is worth knowing (info, never a failure).
+        "media.image-gen.images:image-models",
         // Whether the machine's data is safely copied somewhere: hollow while backup is not activated.
         "backup:backup",
         // The socket is up and the server reaches its database, and yet a read can still fail.

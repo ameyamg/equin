@@ -65,6 +65,9 @@ Plan: [`research/2026-10-07-primitives-image-viewer-fast-large-folders.md`](../.
     - `infra/host-fs.resolveOrRefuse`
     - `infra/host-fs.watchHostDir`
     - `network/live.serveValue`
+  - Exports (values): `resizeImageBytes`
+- Cross-plugin:
+  - Imported by: `media/image-gen/images`
 - Exemptions:
   - Exempts itself from: `boundaries/no-platform-api` — `server/internal/sweep.ts` (debt)
 

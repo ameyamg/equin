@@ -1,4 +1,4 @@
-// @hash 39d26c07ad05
+// @hash 21614b648bf3
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -27,6 +27,7 @@
     "infra.mcp.browser:agent-browser",
     "infra.mcp.health:mcp-server",
     "integrations.github-events:github-events",
+    "media.image-gen.images:image-models",
     "primitives.dom.web-storage.health:browser-storage",
     "reports.resource-errors:live-reads",
     "tasks.worktree-identity:worktree",

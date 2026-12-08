@@ -47,7 +47,7 @@
     - `ui/tokens/type-scale --font-size-caption`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-caption`
-  - Imported by: 54 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 55 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×16
     - `conversations` ×8
     - `tasks` ×7
@@ -59,6 +59,7 @@
     - `apps-core/app-launcher`
     - `history/engine`
     - `integrations/github-events`
+    - `media/image-gen/images`
     - `primitives/data-view`
     - `reports`
     - `shell/notifications`

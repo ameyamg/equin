@@ -1,6 +1,6 @@
 {
   "name": "@equin/plugin-media-image-gen",
-  "description": "Umbrella for image generation in equin: the provider contract every image model plugs into (providers), and later the image records, the generate_image tool and the providers themselves.",
+  "description": "Umbrella for image generation in equin: the provider contract every image model plugs into (providers), the image records with their live gallery, monthly budget and generate_image tool (images), and the providers themselves (providers/*).",
   "private": true,
   "version": "0.0.1"
 }

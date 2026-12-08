@@ -213,7 +213,7 @@ The handle does expose `.table` — but only as a same-plugin escape for live-st
     - `attachmentsEntityRef`
     - `getAttachmentFile`
 - Cross-plugin:
-  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×12
     - `page` ×6
     - `tasks` ×5
@@ -223,7 +223,9 @@ The handle does expose `.table` — but only as a same-plugin escape for live-st
     - `screenshot` ×2
     - `backup/sources/attachments`
     - `debug/read-set`
+    - `media/image-gen/images`
     - `primitives/text-editor/paste-images`
+  - Endpoint callers: `images`
 - Exemptions:
   - Exempts itself from:
     - `no-db-backed-notify` — `server/internal/bytes.ts` (sanctioned)

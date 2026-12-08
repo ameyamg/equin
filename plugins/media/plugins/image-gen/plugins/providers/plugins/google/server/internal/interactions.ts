@@ -199,7 +199,12 @@ const CONTENT_BLOCKED_CODES = new Set([
 /** What one image's interaction came to. */
 export type InteractionOutcome =
   | { ok: true; image: ProviderImage; costUsd: number | null }
-  | { ok: false; error: ProviderError };
+  /**
+   * `costUsd`: what the failed interaction billed — 0 for an error answer
+   * (Google bills no refused request), its usage for an interaction that ran
+   * and made no image (a safety block after generating), `null` when unknown.
+   */
+  | { ok: false; error: ProviderError; costUsd: number | null };
 
 /**
  * A code (and its HTTP status, when it came as one) as the contract's error.
@@ -345,6 +350,7 @@ export function readInteraction(
     if (!body.success) {
       return {
         ok: false,
+        costUsd: 0,
         error: errorOfCode(
           httpStatus,
           null,
@@ -359,6 +365,7 @@ export function readInteraction(
     );
     return {
       ok: false,
+      costUsd: 0,
       error: errorOfCode(
         httpStatus,
         named,
@@ -371,6 +378,7 @@ export function readInteraction(
   if (!parsed.success) {
     return {
       ok: false,
+      costUsd: null,
       error: {
         kind: "provider-failed",
         message: `Google answered an interaction of unknown shape: ${summary(text)}`,
@@ -379,6 +387,7 @@ export function readInteraction(
     };
   }
   const interaction = parsed.data;
+  const spent = costOfUsage(interaction.usage, model.rates);
   if (interaction.status !== "completed") {
     const first = interaction.errors?.find((e) => e.code || e.message);
     const message =
@@ -386,6 +395,7 @@ export function readInteraction(
       `the interaction ended ${interaction.status} with no error named`;
     return {
       ok: false,
+      costUsd: spent,
       error:
         first?.code !== undefined
           ? errorOfCode(null, first.code, message)
@@ -414,6 +424,7 @@ export function readInteraction(
       .trim();
     return {
       ok: false,
+      costUsd: spent,
       error:
         said === ""
           ? {
@@ -431,6 +442,7 @@ export function readInteraction(
   if (last.mime_type === undefined) {
     return {
       ok: false,
+      costUsd: spent,
       error: {
         kind: "provider-failed",
         message: "Google's image block names no mime_type",
@@ -443,6 +455,7 @@ export function readInteraction(
   if (read.kind !== "size") {
     return {
       ok: false,
+      costUsd: spent,
       error: {
         kind: "provider-failed",
         message: `Google's image (${last.mime_type}, ${bytes.length} bytes) is not a readable image (${read.kind})`,
@@ -452,7 +465,7 @@ export function readInteraction(
   }
   return {
     ok: true,
-    costUsd: costOfUsage(interaction.usage, model.rates),
+    costUsd: spent,
     image: {
       bytes,
       mime: last.mime_type,

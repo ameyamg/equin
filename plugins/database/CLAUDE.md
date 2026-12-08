@@ -704,7 +704,7 @@ Edit `plugins/{name}/server/internal/tables.ts` → run `./equin build`. The bui
     - `readDatabaseConfigSync`
     - `sortsByCodePoint`
 - Cross-plugin:
-  - Imported by: 223 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 224 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×64
     - `tasks` ×26
     - `conversations` ×22
@@ -728,6 +728,7 @@ Edit `plugins/{name}/server/internal/tables.ts` → run `./equin build`. The bui
     - `config_v2`
     - `hints`
     - `history/engine`
+    - `media/image-gen/images`
     - `release`
     - `search/engine`
     - `shell/notifications`

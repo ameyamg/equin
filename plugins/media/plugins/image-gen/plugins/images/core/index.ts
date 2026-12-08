@@ -1,0 +1,60 @@
+// Image records, web-safe half: the ids, the two tables' fields, the gallery
+// and request collections, the monthly spend, the config, and the endpoints
+// the Studio writes through. Generation itself is `server/` (and the
+// `generate_image` tool, `machine/`).
+export { igrIdKind, imgIdKind } from "./internal/id-kinds";
+export type { ImageId, ImageRequestId } from "./internal/id-kinds";
+export {
+  IMAGE_ORIGINS,
+  IMAGE_REQUEST_STATES,
+  IMAGE_STATES,
+  ImageReferenceSchema,
+  ImageReferencesSchema,
+  ImageRequestErrorSchema,
+  MAX_IMAGE_REFERENCES,
+  StoredProviderStateSchema,
+  generatedImageAttachmentLinksEntityRef,
+  generatedImageFields,
+  generatedImagesEntityRef,
+  imageRequestAttachmentLinksEntityRef,
+  imageRequestFields,
+  imageRequestsEntityRef,
+} from "./internal/entity";
+export type {
+  ImageOrigin,
+  ImageReference,
+  ImageRequestError,
+  ImageRequestState,
+  ImageState,
+} from "./internal/entity";
+export {
+  ImageGenSpendSchema,
+  SpendMonthSchema,
+  generatedImageAttachmentLinks,
+  generatedImages,
+  imageGenSpend,
+  imageRequestAttachmentLinks,
+  imageRequests,
+  spendMonthOf,
+  spendMonthRange,
+} from "./internal/live";
+export type { ImageGenSpend } from "./internal/live";
+export {
+  DEFAULT_MONTHLY_BUDGET_USD,
+  DEFAULT_PREFERRED_MODELS,
+  imageGenConfig,
+} from "./internal/config";
+export {
+  ImagePromptSchema,
+  MAX_IMAGES_PER_REQUEST,
+  MAX_IMAGE_PROMPT_CHARS,
+  attachImageRequestEndpoint,
+  createImageRequestEndpoint,
+  deleteGeneratedImageEndpoint,
+} from "./internal/endpoints";
+export {
+  describeRequestError,
+  preferredModelMisses,
+  resolvePreferredModel,
+} from "./internal/words";
+export type { PreferredModel } from "./internal/words";

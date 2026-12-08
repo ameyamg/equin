@@ -13,10 +13,14 @@ first (`auth/gemini` CLAUDE.md, "Billing").
   contract's size check loudly. Each model also carries its token rates.
 - **One interaction per image** (`POST /v1beta/interactions`): Google makes one
   image per call, so `count` images are `count` parallel calls, each let to
-  settle (cutting a connection does not stop Google billing the image); the
-  first failure in request order is the answer. A failed batch's paid images
-  go unrecorded: the contract's failure arm carries no cost. Each call has its
-  own 180 s awake-time deadline (a bound on a third-party API).
+  settle (cutting a connection does not stop Google billing the image). Each
+  call is its own slot of the batch, so a safety block or a 429 partway keeps
+  the images the other calls made; a batch that made none answers its first
+  failure in request order. The batch's cost is every call's, failed ones
+  included: an error answer bills 0, an interaction that ran and made no
+  image bills its usage, a call cut by its deadline or the network is
+  unknown (`null`). Each call has its own 180 s awake-time deadline (a bound
+  on a third-party API).
 - **Multi-turn**: an image's `providerState` is `{ interactionId, model }`;
   `continueFrom` sends the id as `previous_interaction_id`, so Google replays
   the chain server-side (kept 55 days on a paid project; an expired one

@@ -229,6 +229,18 @@ Rules:
 
 Plugin: `media/image-gen/images`.
 
+> **Landed as (part 2, task-1796768462-j52gv4)** — the code is the contract; it differs from the sketch below:
+> - **Request fields are copied onto each image row** (prompt, model, provider, settings, origin, conversationId, createdAt), so the gallery's sources and sorts are plain filters on one table, never a join. `attach` updates both tables in one transaction.
+> - **A batch settles image by image, and every attempt's cost is booked** (the provider contract changed with it, at 1c's follow-up): `ProviderResult` is a batch of one slot per image (made, or its own `ProviderError`) or a whole-request failure, both carrying what the provider billed (`0` / a figure / `null` unknown). A partial batch's made images are `ready` and its others `failed` with their own error; the request is `done` when it made any. The tool's JSON lists the unmade ones under `notMade`.
+> - **Failures are classified, not lumped** (`server/internal/run-failure.ts`): the provider's own failure as its `ProviderError`; the run's 200 s outer bound as `provider-failed` (retryable); the server stopping as `interrupted`; a reference deleted before the run as `invalid-request`. Only a contract breach or a failed write is `internal` and thrown (reported).
+> - **`queued` before `running`, and a deadline job.** A request is inserted `queued` with a per-request `image-gen.expire` job enqueued in the same transaction (`runAt` = +15 min). The run claims `queued` → `running` once, and every settle is conditional on the state it moves from. A crashed or killed run therefore ends `failed` / `interrupted` and never stays `running`.
+> - **The budget is a reservation.** `reserveAndInsert` takes a transaction-scoped advisory lock, and an unsettled request counts its estimate, so two concurrent requests never both fit. A request counts its recorded cost, or its estimate while that cost is unknown (unsettled, no cost reported, or a run that may have been charged before it failed: a timeout, an interrupted run, a failure after the provider answered); a request known not to have been charged (a provider refusal, a failure before the provider call, an expired queued request) records 0. Over budget → `ImageBudgetExceededError` (HTTP 402).
+> - **`preferredModels`, not `defaultModel`.** `imageGenConfig.preferredModels` is an ordered list of model ids; the first one the catalog lists is the default (`resolvePreferredModel`). The default is `["google/gemini-nano-banana-3", "runware/google:gemini-nano-banana@3"]`. A preferred id the catalog lacks is not an error, since providers are optional: the health report's "Image models" row shows it as info. When no id resolves, the row shows attention, and a request with no model is refused, naming the catalog's models.
+> - **`image-gen.spend` takes a `month` param** (`YYYY-MM`, UTC), so a reader names the month it shows and the value never silently rolls over.
+> - **`image-gen.requests` is a window collection** (newest first, filterable by conversationId), not a scoped `all`.
+> - **A fake provider** (`providers/fake`, model `fake/test-pattern`, free) is registered in every composition. It draws seeded test patterns, and `[fail:<kind>]` in a prompt answers that `ProviderError`.
+> - **Downscaling for the agent** reuses sharp through `infra/host-fs/image`'s `resizeImageBytes` (1280 px edge). The full-size file's path is in the tool's JSON block.
+
 ### Ids and tables
 
 Two id kinds, both stamped:

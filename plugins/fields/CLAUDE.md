@@ -106,7 +106,7 @@ tokens, so anything that imports the barrels back would cycle.
     - `Fields.Identity` ×37
   - Exports (values): `Fields`
 - Cross-plugin:
-  - Imported by: 161 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 162 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `fields` ×68
     - `apps` ×34
     - `conversations` ×12
@@ -124,6 +124,7 @@ tokens, so anything that imports the barrels back would cycle.
     - `history/engine`
     - `ids`
     - `integrations/github-events`
+    - `media/image-gen/images`
     - `network/live`
     - `release`
     - `reports`

@@ -204,6 +204,7 @@ live-state asks it when a sub goes unanswered. An HTTP body, not a frame:
     - `debug/http-refusals`
     - `framework/server-core`
     - `framework/tooling/codegen`
+    - `media/image-gen/images`
     - `network/live`
     - `network/live/live-state`
     - `network/live/query-resource`

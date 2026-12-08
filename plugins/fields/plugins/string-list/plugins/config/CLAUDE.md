@@ -66,6 +66,7 @@ and remove flush immediately. `FieldRendererComponent` comes from the slot owner
     - `apps/desktop/shell`
     - `apps/mail/cache`
     - `build/run-ledger`
+    - `media/image-gen/images`
     - `page/links`
     - `plugin-meta/composition`
     - `tasks/automations`

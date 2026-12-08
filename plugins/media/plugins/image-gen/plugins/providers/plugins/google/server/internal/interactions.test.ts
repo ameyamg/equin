@@ -208,6 +208,8 @@ describe("readInteraction", () => {
         message: "Google finished the interaction without an image",
         retryable: true,
       },
+      // No usage reported: what it billed is unknown.
+      costUsd: null,
     });
   });
 
@@ -229,6 +231,7 @@ describe("readInteraction", () => {
         message: "Google answered without an image: I can't make that image.",
         retryable: false,
       },
+      costUsd: null,
     });
   });
 
@@ -275,7 +278,23 @@ describe("readInteraction", () => {
         kind: "content-rejected",
         message: "Safety violations blocked image generation.",
       },
+      costUsd: null,
     });
+  });
+
+  test("an interaction that ran and failed bills its usage", () => {
+    const body = JSON.stringify({
+      id: "v1_x",
+      status: "failed",
+      steps: [],
+      errors: [{ code: "image_safety", message: "blocked" }],
+      usage: { total_input_tokens: 1000 },
+    });
+    const out = readInteraction(200, body, M);
+    expect(!out.ok && out.costUsd).toBeCloseTo(
+      costOfUsage({ total_input_tokens: 1000 }, M.rates) ?? -1,
+      12,
+    );
   });
 
   test("an unfinished interaction naming no error is a failure saying its status", () => {
@@ -291,6 +310,7 @@ describe("readInteraction", () => {
         message: "the interaction ended incomplete with no error named",
         retryable: false,
       },
+      costUsd: null,
     });
   });
 
@@ -385,9 +405,11 @@ describe("readInteraction", () => {
       },
     ],
   ] as const)("HTTP %i %s → the contract's error", (status, body, error) => {
+    // An error answer bills nothing.
     expect(readInteraction(status, body, M)).toEqual({
       ok: false,
       error,
+      costUsd: 0,
     });
   });
 

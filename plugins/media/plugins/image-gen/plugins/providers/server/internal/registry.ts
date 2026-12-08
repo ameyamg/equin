@@ -66,17 +66,22 @@ export type GeneratedImage = Omit<ProviderImage, "providerState"> & {
   providerState: ProviderState | null;
 };
 
+/** One image of {@link generateImages}' batch: made (its state stamped), or why not. */
+export type GeneratedSlot =
+  { ok: true; image: GeneratedImage } | { ok: false; error: ProviderError };
+
 /** {@link generateImages}' outcome: a `ProviderResult` with stamped images. */
 export type GenerationResult =
-  | { ok: true; images: readonly GeneratedImage[]; costUsd: number | null }
-  | { ok: false; error: ProviderError };
+  | { ok: true; slots: readonly GeneratedSlot[]; costUsd: number | null }
+  | { ok: false; error: ProviderError; costUsd: number | null };
 
 /**
  * The one way to generate: resolves the model, refuses a request it cannot
  * take (`ImageRequestMisfitError`, before any call is paid for), calls its
- * provider once, and holds the provider to the contract — a success carries
- * exactly `settings.count` images, each of the preset's exact size, each
- * one's state stamped with its provider.
+ * provider once, and holds the provider to the contract — a batch answers
+ * exactly `settings.count` slots, each made image of the preset's exact size
+ * with its state stamped with its provider, and a billed cost that is a
+ * finite non-negative number or `null`.
  */
 export async function generateImages(
   request: ImageGenerationRequest,
@@ -101,15 +106,26 @@ export async function generateImages(
     },
     signal,
   );
-  if (result.ok && result.images.length !== request.settings.count) {
+  if (
+    result.costUsd !== null &&
+    !(Number.isFinite(result.costUsd) && result.costUsd >= 0)
+  ) {
     throw new ImageProviderContractError(
       provider.id,
-      `asked for ${request.settings.count} images of ${model.id}, answered ${result.images.length}`,
+      `answered a cost of ${result.costUsd} USD for ${model.id}`,
     );
   }
   if (!result.ok) return result;
+  if (result.slots.length !== request.settings.count) {
+    throw new ImageProviderContractError(
+      provider.id,
+      `asked for ${request.settings.count} images of ${model.id}, answered ${result.slots.length}`,
+    );
+  }
   const want = model.sizes[request.settings.size];
-  for (const image of result.images) {
+  for (const slot of result.slots) {
+    if (!slot.ok) continue;
+    const { image } = slot;
     if (image.width !== want.width || image.height !== want.height) {
       throw new ImageProviderContractError(
         provider.id,
@@ -120,12 +136,19 @@ export async function generateImages(
   return {
     ok: true,
     costUsd: result.costUsd,
-    images: result.images.map(({ providerState, ...image }) => ({
-      ...image,
-      providerState:
-        providerState === null || providerState === undefined
-          ? null
-          : { provider: provider.id, state: providerState },
-    })),
+    slots: result.slots.map((slot): GeneratedSlot => {
+      if (!slot.ok) return slot;
+      const { providerState, ...image } = slot.image;
+      return {
+        ok: true,
+        image: {
+          ...image,
+          providerState:
+            providerState === null || providerState === undefined
+              ? null
+              : { provider: provider.id, state: providerState },
+        },
+      };
+    }),
   };
 }

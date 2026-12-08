@@ -836,7 +836,7 @@ serves them.
     - `TrackFilingGrantSchema`
     - `TRAILER_LOG_FORMAT`
 - Cross-plugin:
-  - Imported by: 138 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 139 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×54
     - `tasks` ×47
     - `debug` ×6
@@ -853,6 +853,7 @@ serves them.
     - `database/query`
     - `framework/cli/push`
     - `hints/ask`
+    - `media/image-gen/images`
     - `upstream`
     - `wish`
   - Extended by:

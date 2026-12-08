@@ -1,0 +1,10 @@
+// @hash da90b979cf60
+{
+  // Model ids (<provider>/<model>), most preferred first. A request that names no model uses the first one listed in the image model catalog.
+  "preferredModels": [
+    "google/gemini-nano-banana-3",
+    "runware/google:gemini-nano-banana@3"
+  ],
+  // The most image generation may cost per calendar month (UTC). A request whose estimate would take the month past it is refused.
+  "monthlyBudgetUsd": 20
+}

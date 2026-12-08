@@ -3,9 +3,9 @@ import { GEMINI_PROVIDER_ID } from "@plugins/auth/plugins/gemini/core";
 import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
 import type {
   ImageProviderInput,
-  ProviderImage,
   ProviderRequest,
   ProviderResult,
+  ProviderSlot,
 } from "@plugins/media/plugins/image-gen/plugins/providers/server";
 import { GOOGLE_IMAGE_MODELS, ratesOf } from "./models";
 import {
@@ -58,9 +58,12 @@ async function oneImage(
   } catch (err) {
     // The caller's own abort is its decision, not Google's failure: rethrown.
     if (signal.aborted) throw err;
+    // Google may have made (and billed) the image after the connection
+    // went: what it cost is unknown.
     if (deadline.aborted) {
       return {
         ok: false,
+        costUsd: null,
         error: {
           kind: "provider-failed",
           message: `Google made no image within ${deps.deadlineMs / 1000} s`,
@@ -73,6 +76,7 @@ async function oneImage(
     if (!(err instanceof TypeError)) throw err;
     return {
       ok: false,
+      costUsd: null,
       error: {
         kind: "provider-failed",
         message: `Could not reach Google's Gemini API: ${err.message}`,
@@ -94,7 +98,7 @@ async function generate(
   const token = await getTokenFromCentral({ providerId: GEMINI_PROVIDER_ID });
   if (!token.ok) {
     if (token.needsConsent) {
-      return { ok: false, error: { kind: "not-connected" } };
+      return { ok: false, error: { kind: "not-connected" }, costUsd: 0 };
     }
     throw new Error(
       `Gemini API key unavailable from auth central: ${token.message}`,
@@ -108,9 +112,10 @@ async function generate(
  * interaction), all at once, each continuing the same earlier interaction
  * when there is one. Every call is let to settle: cutting a sibling's
  * connection would not stop Google making (and billing) its image, so
- * aborting saves nothing. The first failure, in request order, is the answer
- * — a partial batch is a failure, per the contract (whose failure arm carries
- * no cost: the images the batch did pay for go unrecorded).
+ * aborting saves nothing. Each call is its own slot, so a safety block or a
+ * rate limit partway through keeps the images the others made; a batch that
+ * made none is the first failure in request order. Either way the cost is
+ * every call's, failed ones included (`null` once any is unknown).
  */
 export async function generateBatch(
   apiKey: string,
@@ -127,17 +132,21 @@ export async function generateBatch(
       oneImage(apiKey, request, previous, signal, deps),
     ),
   );
-  const images: ProviderImage[] = [];
   let costUsd: number | null = 0;
   for (const outcome of outcomes) {
-    if (!outcome.ok) return { ok: false, error: outcome.error };
-    images.push(outcome.image);
     costUsd =
       costUsd === null || outcome.costUsd === null
         ? null
         : costUsd + outcome.costUsd;
   }
-  return { ok: true, images, costUsd };
+  const firstFailure = outcomes.find((o) => !o.ok);
+  if (firstFailure && !firstFailure.ok && outcomes.every((o) => !o.ok)) {
+    return { ok: false, error: firstFailure.error, costUsd };
+  }
+  const slots: ProviderSlot[] = outcomes.map((o) =>
+    o.ok ? { ok: true, image: o.image } : { ok: false, error: o.error },
+  );
+  return { ok: true, slots, costUsd };
 }
 
 export const googleImageProvider: ImageProviderInput = {

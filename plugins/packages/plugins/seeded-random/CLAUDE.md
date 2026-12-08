@@ -16,6 +16,7 @@ run. Seed it from a string with `fnv1a32` (`packages/string-hash`).
     - `apps/isle/renderer`
     - `apps/isle/world`
     - `apps/website/readme`
+    - `media/image-gen/providers/fake`
     - `music/ambient`
 - Core:
   - Exports (values): `mulberry32`

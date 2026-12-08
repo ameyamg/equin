@@ -88,7 +88,9 @@ describe("generateBatch", () => {
       { fetchImpl, deadlineMs: 60_000 },
     );
     if (!result.ok) throw new Error(JSON.stringify(result.error));
-    expect(result.images.map((i) => i.providerState)).toEqual(
+    expect(
+      result.slots.map((s) => (s.ok ? s.image.providerState : s.error)),
+    ).toEqual(
       ["v1_0", "v1_1", "v1_2"].map((interactionId) => ({
         interactionId,
         model: "gemini-nano-banana-3",
@@ -100,7 +102,7 @@ describe("generateBatch", () => {
     expect(result.costUsd).toBeCloseTo(3 * 0.0336, 9);
   });
 
-  test("every image is let to settle; the first failure in request order is the answer", async () => {
+  test("every image is let to settle; a failure partway keeps the images the others made, and every call's cost", async () => {
     let calls = 0;
     const fetchImpl = async () => {
       calls++;
@@ -120,11 +122,69 @@ describe("generateBatch", () => {
       new AbortController().signal,
       { fetchImpl, deadlineMs: 60_000 },
     );
-    expect(result).toEqual({
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(result.slots.map((s) => s.ok)).toEqual([true, false, true]);
+    expect(result.slots[1]).toEqual({
       ok: false,
       error: { kind: "content-rejected", message: "blocked" },
     });
+    // The refused call billed nothing; the two made images did.
+    expect(result.costUsd).toBeCloseTo(2 * 0.0336, 9);
     expect(calls).toBe(3);
+  });
+
+  test("a batch that made no image is its first failure, with what the calls billed", async () => {
+    const fetchImpl = async () =>
+      new Response(
+        JSON.stringify({ error: { code: "image_safety", message: "blocked" } }),
+        { status: 400 },
+      );
+    const result = await generateBatch(
+      "AIzaKEY",
+      request(2),
+      new AbortController().signal,
+      { fetchImpl, deadlineMs: 60_000 },
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: { kind: "content-rejected", message: "blocked" },
+      costUsd: 0,
+    });
+  });
+
+  test("an interaction that ran and made no image bills its usage", async () => {
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls++;
+      if (calls === 1) return ok("v1_0");
+      return new Response(
+        JSON.stringify({
+          id: "v1_1",
+          status: "completed",
+          steps: [
+            {
+              type: "model_output",
+              content: [{ type: "text", text: "I can't draw that." }],
+            },
+          ],
+          usage: {
+            total_input_tokens: 0,
+            total_output_tokens: 1120,
+            output_tokens_by_modality: [{ modality: "image", tokens: 1120 }],
+          },
+        }),
+        { status: 200 },
+      );
+    };
+    const result = await generateBatch(
+      "AIzaKEY",
+      request(2),
+      new AbortController().signal,
+      { fetchImpl, deadlineMs: 60_000 },
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(result.slots.map((s) => s.ok)).toEqual([true, false]);
+    expect(result.costUsd).toBeCloseTo(2 * 0.0336, 9);
   });
 
   test("an image past its deadline is a retryable failure", async () => {
@@ -144,6 +204,8 @@ describe("generateBatch", () => {
         message: "Google made no image within 0.02 s",
         retryable: true,
       },
+      // Google may still have made and billed it: unknown.
+      costUsd: null,
     });
   });
 
@@ -164,6 +226,7 @@ describe("generateBatch", () => {
         message: "Could not reach Google's Gemini API: fetch failed",
         retryable: true,
       },
+      costUsd: null,
     });
   });
 

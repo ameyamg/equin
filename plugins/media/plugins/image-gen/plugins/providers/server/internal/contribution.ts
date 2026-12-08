@@ -81,20 +81,33 @@ export type ProviderError =
   /** Anything else: the provider failed, and says whether asking again may help. */
   | { kind: "provider-failed"; message: string; retryable: boolean };
 
+/** One image of a batch: made, or why that one was not. */
+export type ProviderSlot =
+  { ok: true; image: ProviderImage } | { ok: false; error: ProviderError };
+
 /**
  * A generation's outcome. A failure is a value, not a throw, because the
- * caller records it (the request row's error) and words it for its user. A
- * partial batch is a failure: the provider returns exactly `settings.count`
- * images or an error, never fewer.
+ * caller records it (the request row's error) and words it for its user.
+ *
+ * - `ok: true` — the batch ran image by image: exactly `settings.count`
+ *   slots, in request order, each made or failed on its own (a safety block
+ *   or a rate limit partway through fails only the images it hit; the made
+ *   ones are kept, since they were paid for).
+ * - `ok: false` — the request failed as a whole, no image made (not
+ *   connected, key refused, out of credit, the whole request refused).
+ *
+ * Both carry `costUsd`: what the provider billed for the whole call, made
+ * and failed images alike — `0` when it billed nothing, `null` when it
+ * cannot say (the caller then counts its estimate). So every attempt's spend
+ * reaches the books.
  */
 export type ProviderResult =
   | {
       ok: true;
-      images: readonly ProviderImage[];
-      /** The provider's own figure for the whole request; `null` when it reports none. */
+      slots: readonly ProviderSlot[];
       costUsd: number | null;
     }
-  | { ok: false; error: ProviderError };
+  | { ok: false; error: ProviderError; costUsd: number | null };
 
 /** What a provider plugin contributes. */
 export interface ImageProviderInput {

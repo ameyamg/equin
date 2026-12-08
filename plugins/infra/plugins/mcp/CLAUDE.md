@@ -256,7 +256,7 @@ and without it no tool set can be computed.
     - `mcpRequest`
     - `mcpStream`
 - Cross-plugin:
-  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×9
     - `tasks` ×9
     - `debug` ×6
@@ -265,6 +265,7 @@ and without it no tool set can be computed.
     - `auth/privileged-access`
     - `database/query`
     - `hints/ask`
+    - `media/image-gen/images`
     - `page/annotations/agent-access`
   - Endpoint callers: `health`
 - Exemptions:

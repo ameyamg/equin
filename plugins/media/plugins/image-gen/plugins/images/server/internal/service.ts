@@ -1,0 +1,691 @@
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@plugins/database/server";
+import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
+import { getConfig } from "@plugins/config_v2/server";
+import {
+  createAttachment,
+  getAttachment,
+  readAttachmentBytes,
+} from "@plugins/infra/plugins/attachments/server";
+import { defineJob } from "@plugins/infra/plugins/jobs/server";
+import {
+  _conversations,
+  conversationAttachments,
+} from "@plugins/tasks/plugins/tasks-core/server";
+import {
+  assertRequestFits,
+  defaultSettings,
+  estimateCostUsd,
+  ImageRequestMisfitError,
+  InvalidImageModelIdError,
+  parseImageModelId,
+  type GenerationSettings,
+  type ImageModel,
+  type Quality,
+  type SizePreset,
+} from "@plugins/media/plugins/image-gen/plugins/providers/core";
+import {
+  generateImages,
+  imageProviders,
+  resolveImageModel,
+  UnknownImageModelError,
+  type ProviderState,
+  type ReferenceImage,
+} from "@plugins/media/plugins/image-gen/plugins/providers/server";
+import {
+  MAX_IMAGES_PER_REQUEST,
+  igrIdKind,
+  imageGenConfig,
+  resolvePreferredModel,
+  type ImageId,
+  type ImageOrigin,
+  type ImageReference,
+  type ImageRequestError,
+  type ImageRequestId,
+} from "../../core";
+import {
+  claimRequest,
+  imagesByIds,
+  recordLateCost,
+  requestImages,
+  reserveAndInsert,
+  settleBatch,
+  settleFailed,
+  type FailedImage,
+  type ImageRow,
+  type ReadyImage,
+  type RequestRow,
+} from "./store";
+import {
+  generatedImageAttachments,
+  imageRequestAttachments,
+} from "./schema-attachments";
+import { ReferenceGoneError, runFailure, type RunStage } from "./run-failure";
+
+/**
+ * The provider call's outer bound: a generation takes 5–60 s, and a provider
+ * bounds each of its own calls (Google: 180 s); past 200 s nothing is coming.
+ * A bound around a third-party API, not a fix.
+ */
+export const RUN_TIMEOUT_MS = 200_000;
+
+/**
+ * When an unsettled request is failed as `interrupted`: the run job's queue
+ * wait (seconds-class slots) plus its provider bound, with room. Only a run
+ * whose process died is still unsettled by then — its expiry job (enqueued
+ * with the request, in its transaction) settles it, so a pending tile never
+ * stays pending forever.
+ */
+export const REQUEST_DEADLINE_MS = 15 * 60_000;
+
+/** No model can take the request as asked (unknown id, no default, a misfit, a bad reference). */
+export class ImageRequestRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ImageRequestRefusedError";
+  }
+}
+
+/** The knobs a caller may set; the rest are the model's defaults (`defaultSettings`). */
+export interface SettingsInput {
+  size?: SizePreset;
+  /** `null`: the model's lack of a quality knob, said explicitly. */
+  quality?: Quality | null;
+  count?: number;
+  transparent?: boolean;
+}
+
+export interface NewImageRequest {
+  prompt: string;
+  /** A model id from outside (`<provider>/<key>`), or `null` for the default. */
+  model: string | null;
+  settings: SettingsInput;
+  references: readonly ImageReference[];
+  /**
+   * Who asks: the Studio (always `studio`, with the conversation it names, if
+   * any), or a tool call (its conversation; the origin rule decides).
+   */
+  caller:
+    | { kind: "studio"; conversationId: string | null }
+    | { kind: "tool"; conversationId: string };
+}
+
+export interface CreatedImageRequest {
+  requestId: ImageRequestId;
+  imageIds: ImageId[];
+  model: ImageModel;
+  settings: GenerationSettings;
+  origin: ImageOrigin;
+  estimatedUsd: number;
+}
+
+/** Every model of every installed provider. */
+function catalogModels(): ImageModel[] {
+  return imageProviders().flatMap((p) => [...p.models]);
+}
+
+/** The model a request names, or the configured default. */
+export function requestModel(model: string | null): ImageModel {
+  if (model === null) {
+    const preferred = resolvePreferredModel(
+      getConfig(imageGenConfig).preferredModels,
+      catalogModels(),
+    );
+    if (!preferred.ok) throw new ImageRequestRefusedError(preferred.message);
+    return preferred.model;
+  }
+  try {
+    return resolveImageModel(parseImageModelId(model)).model;
+  } catch (err) {
+    if (
+      err instanceof UnknownImageModelError ||
+      err instanceof InvalidImageModelIdError
+    ) {
+      throw new ImageRequestRefusedError(
+        `${err.message}. Installed models: ${
+          catalogModels()
+            .map((m) => m.id)
+            .join(", ") || "none"
+        }.`,
+      );
+    }
+    throw err;
+  }
+}
+
+/** `input` over the model's defaults. */
+export function requestSettings(
+  model: ImageModel,
+  input: SettingsInput,
+): GenerationSettings {
+  const base = defaultSettings(model);
+  return {
+    size: input.size ?? base.size,
+    quality: input.quality === undefined ? base.quality : input.quality,
+    count: input.count ?? base.count,
+    transparent: input.transparent ?? base.transparent,
+  };
+}
+
+/**
+ * Validates a request, checks the budget and inserts it with its pending
+ * images — the one path the endpoint and the tool share. Steps, in order:
+ * the model (named or default), the settings over its defaults and their
+ * fit, the references (each must exist: a ready image, or an attachment),
+ * then in one transaction the budget reservation, the origin rule, the rows
+ * and the request's expiry job; then the reference links and — for the
+ * Studio — its run job (either failing fails the request at once, charged
+ * nothing). Throws {@link ImageRequestRefusedError} /
+ * `ImageBudgetExceededError` for a request that cannot be made.
+ */
+export async function createImageRequest(
+  input: NewImageRequest,
+): Promise<CreatedImageRequest> {
+  const model = requestModel(input.model);
+  const settings = requestSettings(model, input.settings);
+  if (settings.count > MAX_IMAGES_PER_REQUEST) {
+    throw new ImageRequestRefusedError(
+      `at most ${MAX_IMAGES_PER_REQUEST} images per request (got ${settings.count})`,
+    );
+  }
+  try {
+    assertRequestFits(model, {
+      settings,
+      referenceCount: input.references.length,
+    });
+  } catch (err) {
+    if (err instanceof ImageRequestMisfitError) {
+      throw new ImageRequestRefusedError(err.message);
+    }
+    throw err;
+  }
+  const estimate = estimateCostUsd(model, settings);
+  if (!estimate.ok) {
+    throw new Error(
+      `unreachable: ${model.id} fits the request but has no estimate (${estimate.reasons.join("; ")})`,
+    );
+  }
+  await assertReferencesExist(input.references);
+  if (input.caller.conversationId !== null) {
+    await assertConversationExists(input.caller.conversationId);
+  }
+  const now = new Date();
+  const created = await db.transaction(async (tx) => {
+    const inserted = await reserveAndInsert(tx, {
+      prompt: input.prompt,
+      model,
+      settings,
+      references: input.references,
+      origin: input.caller.kind === "studio" ? "studio" : null,
+      conversationId: input.caller.conversationId,
+      estimatedUsd: estimate.usd,
+      budgetUsd: getConfig(imageGenConfig).monthlyBudgetUsd,
+      now,
+    });
+    // Enqueued with the request: whatever happens next, a request never
+    // stays queued past its deadline.
+    await imageGenExpireJob.enqueue(
+      { requestId: inserted.requestId },
+      { tx, runAt: new Date(now.getTime() + REQUEST_DEADLINE_MS) },
+    );
+    return inserted;
+  });
+  const attachmentRefs = input.references.flatMap((r) =>
+    r.kind === "attachment" ? [r.id] : [],
+  );
+  // Both after the commit (the link API takes no transaction), before
+  // anything can run the request. Should either fail, the request fails at
+  // once, charged nothing, so its reservation is let go.
+  const failUnstarted = (what: string, err: unknown) =>
+    withCleanup(err, () =>
+      db.transaction((tx) =>
+        settleFailed(
+          tx,
+          created.requestId,
+          { kind: "internal", message: `${what}: ${messageOf(err)}` },
+          { queued: 0 },
+          { durationMs: null, now: new Date() },
+        ),
+      ),
+    );
+  if (attachmentRefs.length > 0) {
+    try {
+      await imageRequestAttachments.add(created.requestId, attachmentRefs);
+    } catch (err) {
+      return failUnstarted("its references could not be linked", err);
+    }
+  }
+  // The Studio's request runs as a job; a tool call runs inline.
+  if (input.caller.kind === "studio") {
+    try {
+      await imageGenRunJob.enqueue({ requestId: created.requestId });
+    } catch (err) {
+      return failUnstarted("its run could not be queued", err);
+    }
+  }
+  return {
+    requestId: created.requestId,
+    imageIds: created.imageIds,
+    model,
+    settings,
+    origin: created.origin,
+    estimatedUsd: estimate.usd,
+  };
+}
+
+/**
+ * Refuses a conversation this database does not hold: its images could not
+ * become its attachments. (A tool call's conversation always exists — the
+ * MCP server is its launching backend's.)
+ */
+export async function assertConversationExists(
+  conversationId: string,
+): Promise<void> {
+  const rows = await db
+    .select({ id: _conversations.id })
+    .from(_conversations)
+    .where(eq(_conversations.id, conversationId))
+    .limit(1);
+  if (rows.length === 0) {
+    throw new ImageRequestRefusedError(`no conversation ${conversationId}`);
+  }
+}
+
+async function assertReferencesExist(
+  references: readonly ImageReference[],
+): Promise<void> {
+  const imageIds = references.flatMap((r) =>
+    r.kind === "image" ? [r.id] : [],
+  );
+  const found = await imagesByIds(db, imageIds);
+  for (const id of imageIds) {
+    const row = found.find((i) => i.id === id);
+    if (!row) throw new ImageRequestRefusedError(`no generated image ${id}`);
+    if (row.state !== "ready") {
+      throw new ImageRequestRefusedError(
+        `generated image ${id} is ${row.state}, not ready — it cannot be a reference`,
+      );
+    }
+  }
+  for (const r of references) {
+    if (r.kind !== "attachment") continue;
+    const att = await getAttachment(r.id);
+    if (att === null)
+      throw new ImageRequestRefusedError(`no attachment ${r.id}`);
+    if (!att.mime.startsWith("image/")) {
+      throw new ImageRequestRefusedError(
+        `attachment ${r.id} is ${att.mime}, not an image — it cannot be a reference`,
+      );
+    }
+  }
+}
+
+/** One made image, as a run answers it. */
+export interface MadeImage {
+  id: string;
+  attachmentId: string;
+  bytes: Uint8Array;
+  mime: string;
+  width: number;
+  height: number;
+  revisedPrompt: string | null;
+}
+
+/** How a run ended. */
+export type RunOutcome =
+  | {
+      kind: "done";
+      request: RequestRow;
+      /** The images made, in batch order. */
+      images: MadeImage[];
+      /** The batch's images the provider could not make (a partial batch), each with its error. */
+      failures: FailedImage[];
+    }
+  | { kind: "failed"; request: RequestRow; error: ImageRequestError }
+  /** Not queued when the run began: another run took it, or its deadline failed it. */
+  | { kind: "not-claimed" };
+
+/**
+ * The images were made, paid for and settled `done`, but adding them to the
+ * request's conversation failed. Thrown (a bug, reported) carrying the done
+ * outcome, so a caller can still say what was made — an agent told only
+ * "failed" would pay for the same images again.
+ */
+export class ImagesNotAttachedError extends Error {
+  constructor(
+    readonly outcome: Extract<RunOutcome, { kind: "done" }>,
+    readonly reason: unknown,
+  ) {
+    super(
+      `the images were made (${outcome.images.map((i) => i.id).join(", ")}) but adding them to conversation ${outcome.request.conversationId ?? "?"} failed: ${reason instanceof Error ? reason.message : String(reason)}`,
+      { cause: reason },
+    );
+    this.name = "ImagesNotAttachedError";
+  }
+}
+
+const EXT_BY_MIME: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+/**
+ * Runs a queued request once: claims it (`queued` → `running`, or nothing to
+ * do), reads its references, calls its provider through `generateImages`
+ * (bounded by {@link RUN_TIMEOUT_MS} and `signal`), stores each image as an
+ * attachment linked to its row, settles the rows, and adds the images to the
+ * request's conversation. A provider failure, a deleted reference, the bound
+ * or `signal` firing end as a settled `failed` request, answered; anything
+ * else settles it `internal` and is thrown — a bug, so it is reported
+ * ({@link runFailure}).
+ */
+export async function runImageRequest(
+  requestId: string,
+  signal: AbortSignal,
+): Promise<RunOutcome> {
+  const claimed = await claimRequest(db, requestId, new Date());
+  if (claimed === null) return { kind: "not-claimed" };
+  const startedMs = performance.now();
+  const timeout = awakeTimeoutSignal(RUN_TIMEOUT_MS);
+  const progress: { stage: RunStage } = { stage: { at: "references" } };
+  try {
+    return await runClaimed(claimed, signal, timeout, startedMs, progress);
+  } catch (err) {
+    if (err instanceof ImagesNotAttachedError) throw err;
+    const failure = runFailure({
+      err,
+      stage: progress.stage,
+      signal,
+      timeout,
+      timeoutMs: RUN_TIMEOUT_MS,
+    });
+    const moved = await db.transaction((tx) =>
+      settleFailed(
+        tx,
+        claimed.id,
+        failure.error,
+        { running: failure.costUsd },
+        {
+          durationMs: Math.round(performance.now() - startedMs),
+          now: new Date(),
+        },
+      ),
+    );
+    if (!moved) await recordLateCostIfKnown(claimed.id, failure.costUsd);
+    if (failure.bug) throw err;
+    if (!moved) return { kind: "not-claimed" };
+    return { kind: "failed", request: claimed, error: failure.error };
+  }
+}
+
+async function runClaimed(
+  request: RequestRow,
+  signal: AbortSignal,
+  timeout: AbortSignal,
+  startedMs: number,
+  progress: { stage: RunStage },
+): Promise<RunOutcome> {
+  const { references, continueFrom } = await readReferences(request.references);
+  progress.stage = { at: "provider" };
+  const result = await generateImages(
+    {
+      model: parseImageModelId(request.model),
+      prompt: request.prompt,
+      settings: request.settings,
+      references,
+      continueFrom,
+    },
+    AbortSignal.any([signal, timeout]),
+  );
+  const durationMs = Math.round(performance.now() - startedMs);
+  if (!result.ok) {
+    // The whole request failed, no image made: what the provider billed for
+    // it (0, or unknown — the estimate) is still recorded.
+    const failed = await db.transaction((tx) =>
+      settleFailed(
+        tx,
+        request.id,
+        result.error,
+        { running: result.costUsd },
+        {
+          durationMs,
+          now: new Date(),
+        },
+      ),
+    );
+    if (!failed) {
+      await recordLateCostIfKnown(request.id, result.costUsd);
+      return { kind: "not-claimed" };
+    }
+    return { kind: "failed", request, error: result.error };
+  }
+  progress.stage = { at: "stored", reportedCostUsd: result.costUsd };
+  const rows = await requestImages(db, request.id);
+  if (rows.length !== result.slots.length) {
+    throw new Error(
+      `request ${request.id} has ${rows.length} image rows for ${result.slots.length} images`,
+    );
+  }
+  const made: MadeImage[] = [];
+  const ready: ReadyImage[] = [];
+  const failures: FailedImage[] = [];
+  for (const [index, slot] of result.slots.entries()) {
+    const row = rows[index] as ImageRow;
+    if (!slot.ok) {
+      failures.push({ id: row.id, error: slot.error });
+      continue;
+    }
+    const { image } = slot;
+    const ext = EXT_BY_MIME[image.mime];
+    if (ext === undefined) {
+      throw new Error(`${request.provider} answered an image as ${image.mime}`);
+    }
+    const attachment = await createAttachment(
+      image.bytes,
+      `${row.id}.${ext}`,
+      image.mime,
+    );
+    made.push({
+      id: row.id,
+      attachmentId: attachment.id,
+      bytes: image.bytes,
+      mime: image.mime,
+      width: image.width,
+      height: image.height,
+      revisedPrompt: image.revisedPrompt,
+    });
+    ready.push({
+      id: row.id,
+      attachmentId: attachment.id,
+      revisedPrompt: image.revisedPrompt,
+      seed: image.seed,
+      providerState: image.providerState,
+    });
+  }
+  // Linked before the rows turn ready, so no ready image is ever unowned.
+  // Should the rows not turn ready (the settle throws, or the deadline failed
+  // the request meanwhile), the images stay failed and their bytes are let go:
+  // unlinked, the orphan sweep reclaims them.
+  const letGo = async () => {
+    for (const m of made) await generatedImageAttachments.set(m.id, []);
+  };
+  let settled: RequestRow | null;
+  try {
+    for (const m of made) {
+      await generatedImageAttachments.add(m.id, [m.attachmentId]);
+    }
+    settled = await db.transaction((tx) =>
+      settleBatch(tx, request.id, {
+        ready,
+        failed: failures,
+        costUsd: result.costUsd,
+        durationMs,
+        now: new Date(),
+      }),
+    );
+  } catch (err) {
+    return withCleanup(err, letGo);
+  }
+  if (settled === null) {
+    await letGo();
+    await recordLateCostIfKnown(request.id, result.costUsd);
+    return { kind: "not-claimed" };
+  }
+  if (made.length === 0) {
+    const error = failures[0]?.error;
+    if (error === undefined)
+      throw new Error("unreachable: a batch of no slots");
+    return { kind: "failed", request: settled, error };
+  }
+  const outcome = {
+    kind: "done" as const,
+    request: settled,
+    images: made,
+    failures,
+  };
+  if (settled.conversationId !== null) {
+    try {
+      await conversationAttachments.add(
+        settled.conversationId,
+        made.map((m) => m.attachmentId),
+      );
+    } catch (err) {
+      throw new ImagesNotAttachedError(outcome, err);
+    }
+  }
+  return outcome;
+}
+
+/**
+ * A request's references as bytes, in order, and the provider state to
+ * continue from: the first generated-image reference's (a provider hands it
+ * on only to itself). A reference deleted since the request is a
+ * {@link ReferenceGoneError}.
+ */
+async function readReferences(refs: readonly ImageReference[]): Promise<{
+  references: ReferenceImage[];
+  continueFrom: ProviderState | null;
+}> {
+  const images = await imagesByIds(
+    db,
+    refs.flatMap((r) => (r.kind === "image" ? [r.id] : [])),
+  );
+  const references: ReferenceImage[] = [];
+  const firstImage = refs.find((r) => r.kind === "image");
+  let continueFrom: ProviderState | null = null;
+  for (const ref of refs) {
+    let attachmentId: string;
+    if (ref.kind === "image") {
+      const row = images.find((i) => i.id === ref.id);
+      if (!row || row.attachmentId === null) {
+        throw new ReferenceGoneError(
+          `the reference image ${ref.id} was deleted before the request ran`,
+        );
+      }
+      attachmentId = row.attachmentId;
+      if (ref === firstImage) {
+        continueFrom = row.providerState as ProviderState | null;
+      }
+    } else {
+      attachmentId = ref.id;
+    }
+    const att = await getAttachment(attachmentId);
+    if (!att) {
+      throw new ReferenceGoneError(
+        `the reference attachment ${attachmentId} was deleted before the request ran`,
+      );
+    }
+    references.push({
+      bytes: await readAttachmentBytes(attachmentId),
+      mime: att.mime,
+    });
+  }
+  return { references, continueFrom };
+}
+
+const RequestJobInput = z.object({ requestId: igrIdKind.schema });
+
+/**
+ * Runs a request the Studio's endpoint created (enqueued in the request's own
+ * transaction). One attempt: a retry would find the request claimed and do
+ * nothing — a run whose process died is settled by the request's expiry.
+ */
+export const imageGenRunJob = defineJob({
+  name: "image-gen.run",
+  description:
+    "Generates the images a person asked for in Image Studio, calling the image provider and storing the results.",
+  hold: "minutes",
+  inProcess:
+    "a restart mid-run loses only this run: the request's expiry job settles it interrupted, its cost counted at the estimate, and the user asks again",
+  input: RequestJobInput,
+  event: z.never(),
+  dedup: { key: (input) => input.requestId },
+  maxAttempts: 1,
+  run: async ({ input, ctx }) => {
+    await runImageRequest(input.requestId, ctx.signal);
+  },
+});
+
+/**
+ * Fails a request still unsettled at its deadline (its run's process died):
+ * a queued one was never charged; a running one may have been (unknown — the
+ * spend counts its estimate).
+ */
+export const imageGenExpireJob = defineJob({
+  name: "image-gen.expire",
+  description:
+    "Marks an image generation request as interrupted when it never finished, so its placeholder tiles do not stay pending.",
+  hold: "instant",
+  input: RequestJobInput,
+  event: z.never(),
+  dedup: { key: (input) => input.requestId },
+  run: async ({ input }) => {
+    await db.transaction((tx) =>
+      settleFailed(
+        tx,
+        input.requestId,
+        { kind: "interrupted" },
+        { queued: 0, running: null },
+        { durationMs: null, now: new Date() },
+      ),
+    );
+  },
+});
+
+/**
+ * A run that lost the race to its deadline still books what its provider
+ * billed, when the provider said ({@link recordLateCost}).
+ */
+async function recordLateCostIfKnown(
+  requestId: string,
+  costUsd: number | null,
+): Promise<void> {
+  if (costUsd !== null) await recordLateCost(db, requestId, costUsd);
+}
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * Runs `cleanup` after `err` and throws `err` — or, when the cleanup throws
+ * too, both (an `AggregateError`, `err` first), so the cause is never hidden
+ * behind its cleanup's failure.
+ */
+async function withCleanup(
+  err: unknown,
+  cleanup: () => Promise<unknown>,
+): Promise<never> {
+  try {
+    await cleanup();
+  } catch (cleanupErr) {
+    throw new AggregateError(
+      [err, cleanupErr],
+      `${messageOf(err)} (and its cleanup failed: ${messageOf(cleanupErr)})`,
+    );
+  }
+  throw err;
+}

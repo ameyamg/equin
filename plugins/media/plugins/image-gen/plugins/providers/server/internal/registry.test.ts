@@ -67,7 +67,10 @@ function provider(
 
 const ok = (n: number): ProviderResult => ({
   ok: true,
-  images: Array.from({ length: n }, image),
+  slots: Array.from({ length: n }, () => ({
+    ok: true as const,
+    image: image(),
+  })),
   costUsd: 0.01 * n,
 });
 const settings = {
@@ -132,13 +135,49 @@ describe("generateImages", () => {
   });
   test("passes a success through", async () => {
     const r = await generateImages(req(), signal, [provider("a", ok)]);
-    expect(r.ok && r.images.length).toBe(2);
+    expect(r.ok && r.slots.length).toBe(2);
   });
-  test("passes a failure through as a value", async () => {
+  test("passes a failure through as a value, with what it billed", async () => {
     const r = await generateImages(req(), signal, [
-      provider("a", () => ({ ok: false, error: { kind: "out-of-credit" } })),
+      provider("a", () => ({
+        ok: false,
+        error: { kind: "out-of-credit" },
+        costUsd: 0,
+      })),
     ]);
-    expect(r).toEqual({ ok: false, error: { kind: "out-of-credit" } });
+    expect(r).toEqual({
+      ok: false,
+      error: { kind: "out-of-credit" },
+      costUsd: 0,
+    });
+  });
+  test("a partial batch keeps its made images beside the failed one, and the whole batch's cost", async () => {
+    const partial = (n: number): ProviderResult => ({
+      ok: true,
+      costUsd: 0.03,
+      slots: Array.from({ length: n }, (_, i) =>
+        i === n - 1
+          ? {
+              ok: false as const,
+              error: { kind: "content-rejected" as const, message: "blocked" },
+            }
+          : { ok: true as const, image: image() },
+      ),
+    });
+    const r = await generateImages(req(), signal, [provider("a", partial)]);
+    if (!r.ok) throw new Error("expected a batch");
+    expect(r.slots.map((s) => s.ok)).toEqual([true, false]);
+    expect(r.slots[1]).toEqual({
+      ok: false,
+      error: { kind: "content-rejected", message: "blocked" },
+    });
+    expect(r.costUsd).toBe(0.03);
+  });
+  test("a cost that is not a finite non-negative number is a contract breach", async () => {
+    const bad = (n: number): ProviderResult => ({ ...ok(n), costUsd: -1 });
+    expect(generateImages(req(), signal, [provider("a", bad)])).rejects.toThrow(
+      "cost of -1",
+    );
   });
   test("refuses a misfit before calling the provider", async () => {
     let called = false;
@@ -159,7 +198,12 @@ describe("generateImages", () => {
     const wrongSize = (n: number): ProviderResult => {
       const r = ok(n);
       if (!r.ok) throw new Error("unreachable");
-      return { ...r, images: r.images.map((i) => ({ ...i, width: 9 })) };
+      return {
+        ...r,
+        slots: r.slots.map((s) =>
+          s.ok ? { ok: true as const, image: { ...s.image, width: 9 } } : s,
+        ),
+      };
     };
     expect(
       generateImages(req(), signal, [provider("a", wrongSize)]),
@@ -184,9 +228,9 @@ describe("continueFrom", () => {
         return {
           ok: true,
           costUsd: null,
-          images: Array.from({ length: req.settings.count }, () => ({
-            ...image(),
-            providerState: "s2",
+          slots: Array.from({ length: req.settings.count }, () => ({
+            ok: true as const,
+            image: { ...image(), providerState: "s2" },
           })),
         };
       },
@@ -212,7 +256,8 @@ describe("continueFrom", () => {
       [recording(seen)],
     );
     expect(seen).toEqual(["s1"]);
-    expect(r.ok && r.images[0]!.providerState).toEqual({
+    const first = r.ok ? r.slots[0] : undefined;
+    expect(first?.ok && first.image.providerState).toEqual({
       provider: ImageProviderIdSchema.parse("a"),
       state: "s2",
     });
@@ -236,7 +281,8 @@ describe("continueFrom", () => {
     const r = await generateImages({ ...base, continueFrom: null }, signal, [
       provider("a", ok),
     ]);
-    expect(r.ok && r.images[0]!.providerState).toBeNull();
+    const first = r.ok ? r.slots[0] : undefined;
+    expect(first?.ok && first.image.providerState).toBeNull();
   });
 });
 

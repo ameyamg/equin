@@ -20748,8 +20748,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 117 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×117
+    - Slot contributors: 118 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×118
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -21022,7 +21022,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 173 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 174 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×50
       - `debug` ×18
       - `conversations` ×15
@@ -21044,6 +21044,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `companions/browser-extension/recorder`
       - `hints/ask`
       - `map/google`
+      - `media/image-gen/images`
       - `music/background`
       - `network/live/live-state-snapshot`
       - `page/annotations/agent-access`
@@ -29082,7 +29083,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 223 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 224 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×64
       - `tasks` ×26
       - `conversations` ×22
@@ -29106,6 +29107,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `config_v2`
       - `hints`
       - `history/engine`
+      - `media/image-gen/images`
       - `release`
       - `search/engine`
       - `shell/notifications`
@@ -34687,7 +34689,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 161 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 162 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
       - `apps` ×34
       - `conversations` ×12
@@ -34705,6 +34707,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `history/engine`
       - `ids`
       - `integrations/github-events`
+      - `media/image-gen/images`
       - `network/live`
       - `release`
       - `reports`
@@ -35132,7 +35135,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `DateFieldDef`
             - Exports (values): `dateField`
           - Cross-plugin:
-            - Imported by: 81 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
+            - Imported by: 82 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
               - `apps` ×26
               - `conversations` ×12
               - `tasks` ×9
@@ -35148,6 +35151,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `hints`
               - `history/engine`
               - `integrations/github-events`
+              - `media/image-gen/images`
               - `release`
               - `reports`
               - `runs`
@@ -35719,6 +35723,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `debug/sentinel`
               - `infra/jobs`
               - `map/google`
+              - `media/image-gen/images`
               - `primitives/usage-rank`
         - **`storage`** — Float field type: DB storage capability — maps to a Postgres double precision column.
           - Server:
@@ -35975,7 +35980,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `intField`
               - `intSample`
           - Cross-plugin:
-            - Imported by: 72 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
+            - Imported by: 73 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
               - `apps` ×23
               - `debug` ×14
               - `conversations` ×9
@@ -35987,6 +35992,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `auth/privileged-access`
               - `build/run-ledger`
               - `fields/object/config`
+              - `media/image-gen/images`
               - `primitives/usage-rank`
               - `release`
               - `reports`
@@ -36060,7 +36066,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
-            - Imported by: 54 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
+            - Imported by: 55 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
               - `apps` ×16
               - `conversations` ×8
               - `tasks` ×7
@@ -36072,6 +36078,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core/app-launcher`
               - `history/engine`
               - `integrations/github-events`
+              - `media/image-gen/images`
               - `primitives/data-view`
               - `reports`
               - `shell/notifications`
@@ -36921,6 +36928,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/desktop/shell`
               - `apps/mail/cache`
               - `build/run-ledger`
+              - `media/image-gen/images`
               - `page/links`
               - `plugin-meta/composition`
               - `tasks/automations`
@@ -37103,7 +37111,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 131 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+            - Imported by: 132 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
               - `apps` ×41
               - `conversations` ×23
               - `tasks` ×18
@@ -37120,6 +37128,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `hints`
               - `history/engine`
               - `integrations/github-events`
+              - `media/image-gen/images`
               - `plugin-meta/composition`
               - `release`
               - `reports`
@@ -39220,6 +39229,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/jsonl-viewer` (0 debt)
                   - `debug/profiling/tab-memory` (0 debt)
                   - `infra/launcher` (0 debt)
+                  - `media/image-gen/images` (0 debt)
                   - `network/live` (0 debt)
                   - `primitives/networking` (0 debt)
                   - `primitives/networking/request-guard` (0 debt)
@@ -39692,7 +39702,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 227 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 228 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×70
               - `primitives` ×35
               - `conversations` ×26
@@ -39709,6 +39719,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell` ×3
               - `ui` ×3
               - `hints` ×2
+              - `media` ×2
               - `network` ×2
               - `plugin-meta` ×2
               - `wish` ×2
@@ -39717,7 +39728,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `database/admin`
               - `installer/window`
               - `map/google`
-              - `media/film`
               - `release`
               - `reorder/node-types`
               - `runs`
@@ -39767,7 +39777,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `waitForNotBusy`
                   - `waitForScreenReady`
               - Cross-plugin:
-                - Imported by: 77 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
+                - Imported by: 78 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
                   - `apps` ×26
                   - `primitives` ×14
                   - `conversations` ×11
@@ -39778,6 +39788,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `build`
                   - `config_v2`
                   - `framework/tooling/e2e-harness`
+                  - `media/image-gen/images`
                   - `network/live`
                   - `reports/main-thread-stall`
                   - `runs`
@@ -41177,8 +41188,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 58 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `IdKinds.Kind` ×45
+    - Slot contributors: 59 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `IdKinds.Kind` ×46
       - `IdKinds.Presenter` ×13
     - Exports (types):
       - `IdPresenter`
@@ -41235,7 +41246,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 72 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+    - Imported by: 73 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
       - `apps` ×29
       - `conversations` ×8
       - `tasks` ×8
@@ -41254,6 +41265,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `debug/tests`
       - `history/engine`
       - `integrations/github-events`
+      - `media/image-gen/images`
       - `shell/notifications`
       - `tag-tree/engine`
 
@@ -41411,7 +41423,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `attachmentsEntityRef`
           - `getAttachmentFile`
       - Cross-plugin:
-        - Imported by: 35 plugins — full list in [`plugins/infra/plugins/attachments/REFERENCE.md`](../plugins/infra/plugins/attachments/REFERENCE.md)
+        - Imported by: 36 plugins — full list in [`plugins/infra/plugins/attachments/REFERENCE.md`](../plugins/infra/plugins/attachments/REFERENCE.md)
           - `apps` ×12
           - `page` ×6
           - `tasks` ×5
@@ -41421,7 +41433,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `screenshot` ×2
           - `backup/sources/attachments`
           - `debug/read-set`
+          - `media/image-gen/images`
           - `primitives/text-editor/paste-images`
+        - Endpoint callers: `images`
       - Exemptions:
         - Exempts itself from:
           - `no-db-backed-notify` — `server/internal/bytes.ts` (sanctioned)
@@ -43008,7 +43022,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 309 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 310 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×100
           - `conversations` ×37
           - `infra` ×24
@@ -43029,6 +43043,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `active-data` ×2
           - `fields` ×2
           - `history` ×2
+          - `media` ×2
           - `screenshot` ×2
           - `shell` ×2
           - `tag-tree` ×2
@@ -43036,7 +43051,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `backup`
           - `code-explorer`
           - `hints`
-          - `media/media-session`
           - `music/background`
           - `release`
           - `search/engine`
@@ -43127,7 +43141,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `entityRef`
           - `wireSchema`
       - Cross-plugin:
-        - Imported by: 66 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
+        - Imported by: 67 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
           - `apps` ×17
           - `conversations` ×9
           - `infra` ×7
@@ -43143,6 +43157,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hints`
           - `history/engine`
           - `integrations/github-events`
+          - `media/image-gen/images`
           - `release`
           - `reports`
           - `shell/notifications`
@@ -44849,6 +44864,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/host-fs.resolveOrRefuse`
               - `infra/host-fs.watchHostDir`
               - `network/live.serveValue`
+            - Exports (values): `resizeImageBytes`
+          - Cross-plugin:
+            - Imported by: `media/image-gen/images`
           - Exemptions:
             - Exempts itself from: `boundaries/no-platform-api` — `server/internal/sweep.ts` (debt)
         - **`user-path`** — Which host paths a synchronous fs call may touch: AppPath (a path the app owns — its data dirs, its checkout; the only kind a sync fs call in runtime code may take) and UserPath (one the user or their config chose), with the type-aware lint that refuses a sync fs call on any path not proven app-owned — so a macOS Files & Folders prompt can never freeze a backend's JS thread, whether or not anyone marked the user's path.
@@ -45148,7 +45166,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TOTAL_JOB_SLOTS`
           - `zombieAfterMsFor`
       - Cross-plugin:
-        - Imported by: 114 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
+        - Imported by: 115 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
           - `apps` ×34
           - `conversations` ×19
           - `infra` ×16
@@ -45162,6 +45180,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions/browser-extension/recorder`
           - `config_v2/auto-merge`
           - `integrations/youtube/audio-fetch`
+          - `media/image-gen/images`
           - `network/live/live-state-snapshot`
           - `shell/notifications`
           - `upstream`
@@ -45951,7 +45970,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `mcpRequest`
           - `mcpStream`
       - Cross-plugin:
-        - Imported by: 35 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
+        - Imported by: 36 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
           - `conversations` ×9
           - `tasks` ×9
           - `debug` ×6
@@ -45960,6 +45979,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth/privileged-access`
           - `database/query`
           - `hints/ask`
+          - `media/image-gen/images`
           - `page/annotations/agent-access`
         - Endpoint callers: `health`
       - Exemptions:
@@ -49239,14 +49259,179 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `frameCount`
           - `frameTime`
           - `splitFrames`
-    - **`image-gen`** — Umbrella for image generation in equin: the provider contract every image model plugs into (providers), and later the image records, the generate_image tool and the providers themselves.
+    - **`image-gen`** — Umbrella for image generation in equin: the provider contract every image model plugs into (providers), the image records with their live gallery, monthly budget and generate_image tool (images), and the providers themselves (providers/*).
       - Plugins:
-        - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a success holding exactly count images, every provider failure a discriminated ProviderError — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
+        - **`images`** — Image records, web half: registers the igr / img id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequest (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
+          - Web:
+            - Contributes:
+              - `IdKinds.Kind` "igr"
+              - `IdKinds.Kind` "img"
+              - `ConfigV2.WebRegister` "image-gen"
+              - `HealthReport.Row` "Image models"
+            - Uses:
+              - `config_v2.ConfigV2`
+              - `config_v2.useConfigResult`
+              - `ids.IdKinds`
+              - `network/live.useLive`
+              - `shell/health-report.HealthReport`
+          - Server:
+            - Contributes:
+              - `ids.kind` "igr"
+              - `ids.kind` "img"
+              - `ConfigV2.Register` "image-gen"
+              - `resource.declare` "image-gen.image-attachment-links"
+              - `resource.declare` "image-gen.image-attachment-links:rows"
+              - `resource.declare` "image-gen.images"
+              - `resource.declare` "image-gen.images:count"
+              - `resource.declare` "image-gen.images:groups"
+              - `resource.declare` "image-gen.images:rows"
+              - `resource.declare` "image-gen.request-attachment-links"
+              - `resource.declare` "image-gen.request-attachment-links:rows"
+              - `resource.declare` "image-gen.requests"
+              - `resource.declare` "image-gen.requests:groups"
+              - `resource.declare` "image-gen.requests:rows"
+              - `resource.declare` "image-gen.spend"
+              - `attachments.link` "image_gen_images"
+              - `attachments.link` "image_gen_requests"
+            - Uses: 24 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+              - `media/image-gen/providers` ×6
+              - `infra/attachments` ×4
+              - `config_v2` ×3
+              - `infra/endpoints` ×2
+              - `infra/entities` ×2
+              - `network/live` ×2
+              - `tasks/tasks-core` ×2
+              - `database.db`
+              - `ids.IdKinds`
+              - `infra/jobs.defineJob`
+            - DB schema:
+              - `plugins/media/plugins/image-gen/plugins/images/server/internal/schema-attachments.ts`
+              - `plugins/media/plugins/image-gen/plugins/images/server/internal/tables.ts`
+            - Exports (types):
+              - `CreatedImageRequest`
+              - `MadeImage`
+              - `NewImageRequest`
+              - `RunOutcome`
+              - `SettingsInput`
+            - Exports (values):
+              - `_imageGenImages`
+              - `_imageGenRequests`
+              - `assertConversationExists`
+              - `createImageRequest`
+              - `generatedImagesServed`
+              - `ImageBudgetExceededError`
+              - `imageGenSpendServed`
+              - `ImageRequestRefusedError`
+              - `imageRequestsServed`
+              - `monthSpendUsd`
+              - `REQUEST_DEADLINE_MS`
+              - `requestModel`
+              - `requestSettings`
+              - `RUN_TIMEOUT_MS`
+              - `runImageRequest`
+            - Register:
+              - `defineJob('image-gen.run')`
+              - `defineJob('image-gen.expire')`
+            - Resources:
+              - `image-gen.image-attachment-links` (keyed)
+              - `image-gen.image-attachment-links:rows` (keyed, point)
+              - `image-gen.images` (keyed, window)
+              - `image-gen.images:count` (push)
+              - `image-gen.images:groups` (push)
+              - `image-gen.images:rows` (keyed, point)
+              - `image-gen.request-attachment-links` (keyed)
+              - `image-gen.request-attachment-links:rows` (keyed, point)
+              - `image-gen.requests` (keyed, window)
+              - `image-gen.requests:groups` (push)
+              - `image-gen.requests:rows` (keyed, point)
+              - `image-gen.spend` (push, notified)
+            - Routes:
+              - `POST /api/image-gen/requests`
+              - `POST /api/image-gen/requests/:id/attach`
+              - `DELETE /api/image-gen/images/:id`
+          - Machine:
+            - Uses:
+              - `infra/attachments.importAttachmentFile`
+              - `infra/host-fs/image.resizeImageBytes`
+            - Exports (values):
+              - `GENERATE_IMAGE_TOOL`
+              - `generateImageTool`
+            - Register: `mcpTool('generate_image')`
+          - Core:
+            - Uses: 24 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+              - `ids` ×3
+              - `media/image-gen/providers` ×3
+              - `fields/text/config` ×2
+              - `fields` ×2
+              - `infra/attachments` ×2
+              - `network/live` ×2
+              - `config_v2.defineConfig`
+              - `fields/date/config.dateField`
+              - `fields/float/config.floatField`
+              - `fields/int/config.intField`
+              - `fields/json/config.jsonField`
+              - `fields/string-list/config.stringListField`
+              - `infra/endpoints.defineEndpoint`
+              - `infra/entities.entityRef`
+              - `network/live/query-resource.compositeKey`
+              - `packages/list-bound.cappedList`
+            - Exports (types):
+              - `ImageGenSpend`
+              - `ImageId`
+              - `ImageOrigin`
+              - `ImageReference`
+              - `ImageRequestError`
+              - `ImageRequestId`
+              - `ImageRequestState`
+              - `ImageState`
+              - `PreferredModel`
+            - Exports (values):
+              - `attachImageRequestEndpoint`
+              - `createImageRequestEndpoint`
+              - `DEFAULT_MONTHLY_BUDGET_USD`
+              - `DEFAULT_PREFERRED_MODELS`
+              - `deleteGeneratedImageEndpoint`
+              - `describeRequestError`
+              - `generatedImageAttachmentLinks`
+              - `generatedImageAttachmentLinksEntityRef`
+              - `generatedImageFields`
+              - `generatedImages`
+              - `generatedImagesEntityRef`
+              - `igrIdKind`
+              - `IMAGE_ORIGINS`
+              - `IMAGE_REQUEST_STATES`
+              - `IMAGE_STATES`
+              - `imageGenConfig`
+              - `imageGenSpend`
+              - `ImageGenSpendSchema`
+              - `ImagePromptSchema`
+              - `ImageReferenceSchema`
+              - `ImageReferencesSchema`
+              - `imageRequestAttachmentLinks`
+              - `imageRequestAttachmentLinksEntityRef`
+              - `ImageRequestErrorSchema`
+              - `imageRequestFields`
+              - `imageRequests`
+              - `imageRequestsEntityRef`
+              - `imgIdKind`
+              - `MAX_IMAGE_PROMPT_CHARS`
+              - `MAX_IMAGE_REFERENCES`
+              - `MAX_IMAGES_PER_REQUEST`
+              - `preferredModelMisses`
+              - `resolvePreferredModel`
+              - `spendMonthOf`
+              - `spendMonthRange`
+              - `SpendMonthSchema`
+              - `StoredProviderStateSchema`
+          - Exemptions:
+            - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
+        - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
           - Server:
             - Contributes: `resource.declare` "image-gen.models"
             - Uses: `network/live.serveValue`
             - Exports (types):
               - `GeneratedImage`
+              - `GeneratedSlot`
               - `GenerationResult`
               - `ImageGenerationRequest`
               - `ImageProvider`
@@ -49255,6 +49440,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ProviderImage`
               - `ProviderRequest`
               - `ProviderResult`
+              - `ProviderSlot`
               - `ProviderState`
               - `ReferenceImage`
             - Exports (values):
@@ -49308,8 +49494,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `requestMisfits`
               - `SIZE_PRESETS`
           - Cross-plugin:
-            - Imported by: `media/image-gen/providers/google`
+            - Imported by:
+              - `media/image-gen/images`
+              - `media/image-gen/providers/fake`
+              - `media/image-gen/providers/google`
           - Plugins:
+            - **`fake`** — The fake image provider (id fake, model fake/test-pattern): free, deterministic test patterns made on this host — diagonal bands seeded by the prompt, sized as the preset asks, transparent when asked — so the generate_image tool and Image Studio run end to end without a provider account. A prompt holding [fail:<kind>] fails the whole request with that provider error; [fail-last:<kind>] fails only the batch's last image (a partial batch).
+              - Server:
+                - Contributes: `image-gen.provider` "fake"
+                - Uses: `media/image-gen/providers.ImageGen`
+                - Exports (values):
+                  - `encodePng`
+                  - `FAKE_MODEL`
+                  - `FAKE_PROVIDER_ID`
+                  - `fakeImageProvider`
             - **`google`** — Google's Nano Banana image models (Nano Banana 3, Nano Banana Pro) as one ImageGen.Provider, called directly on the Gemini API's Interactions endpoint with the user's Gemini API key — so generations bill the key's Google Cloud project, where a Google AI Pro / Ultra plan's monthly credit pays first. Generate and edit with up to 14 reference images, multi-turn continuation through Google's stored interaction ids, one bounded call per image, cost computed from each interaction's token usage.
               - Server:
                 - Contributes: `image-gen.provider` "google"
@@ -49947,7 +50145,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 398 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 399 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×107
           - `conversations` ×76
           - `tasks` ×37
@@ -49972,12 +50170,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `backup` ×2
           - `hints` ×2
           - `history` ×2
+          - `media` ×2
           - `release` ×2
           - `search` ×2
           - `upstream` ×2
           - `fields/secret/config`
           - `framework/browser-server/demo/scope`
-          - `media/image-gen/providers`
           - `network/live/optimistic-mutation`
           - `runs`
           - `screenshot`
@@ -50689,7 +50887,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `liveSetOverBudgetSink`
               - `SQL_TYPE_RE`
           - Cross-plugin:
-            - Imported by: 36 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
+            - Imported by: 37 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
               - `apps` ×11
               - `page` ×4
               - `conversations` ×3
@@ -50702,6 +50900,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `build/runs-arm`
               - `debug/slow-ops`
               - `integrations/github-events/runs-arm`
+              - `media/image-gen/images`
               - `release/runs-arm`
               - `reports/live-set-budget`
               - `runs`
@@ -50772,6 +50971,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `debug/http-refusals`
               - `framework/server-core`
               - `framework/tooling/codegen`
+              - `media/image-gen/images`
               - `network/live`
               - `network/live/live-state`
               - `network/live/query-resource`
@@ -51008,7 +51208,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 106 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+        - Imported by: 107 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
           - `infra` ×27
           - `apps` ×19
           - `debug` ×15
@@ -51019,13 +51219,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network` ×3
           - `auth` ×2
           - `integrations` ×2
+          - `media` ×2
           - `tasks` ×2
           - `backup/targets/google-drive`
           - `build`
           - `companions/browser-extension/recorder`
           - `config_v2`
           - `installer/waits`
-          - `media/image-gen/providers/google`
           - `plugin-meta/plugin-records`
           - `shell/notifications`
       - Core:
@@ -51191,6 +51391,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/transcript-source`
           - `conversations/transcript-watcher`
           - `framework/image-import`
+          - `media/image-gen/images`
           - `media/image-gen/providers/google`
       - Core:
         - Exports (types):
@@ -51261,7 +51462,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 157 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 158 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×42
           - `debug` ×21
           - `conversations` ×17
@@ -51278,12 +51479,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth` ×2
           - `code-explorer` ×2
           - `config_v2` ×2
+          - `media` ×2
           - `reports` ×2
           - `apps-core/app-usage`
           - `backup`
           - `companions/menu-bar`
           - `database/embedded/major-upgrade`
-          - `media/image-gen/providers`
           - `network/live`
           - `release`
           - `review/plugin-changes`
@@ -51559,6 +51760,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/isle/renderer`
           - `apps/isle/world`
           - `apps/website/readme`
+          - `media/image-gen/providers/fake`
           - `music/ambient`
       - Core:
         - Exports (values): `mulberry32`
@@ -51960,7 +52162,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withForegroundPriority`
     - **`string-hash`** — Portable string hashes in plain JS (no node:crypto, no Bun.hash), so every host — the Bun server, central and a browser page — computes the same value: hash53 (cyrb53, a 53-bit number, optionally seeded), hashHex (two seeded cyrb53s, ~106 bits as hex), hash64 (a 64-bit bigint), fnv1a32 (32-bit FNV-1a, for seeding), sha256Hex (a synchronous SHA-256, identical to node:crypto's hex digest), createSha256 (the same SHA-256, incremental over strings and bytes) and sha1Hex (SHA-1 for values already stored as one).
       - Cross-plugin:
-        - Imported by: 62 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
+        - Imported by: 63 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
           - `apps` ×18
           - `database` ×7
           - `network` ×5
@@ -51977,6 +52179,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `plugin-meta` ×2
           - `auth/privileged-access`
           - `map`
+          - `media/image-gen/providers/fake`
           - `primitives/dom/web-storage`
       - Core:
         - Exports (types): `Sha256Hasher`
@@ -52110,7 +52313,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withChangedFilesWork`
           - `withFsCallTally`
       - Cross-plugin:
-        - Imported by: 207 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
+        - Imported by: 208 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
           - `infra` ×60
           - `framework` ×34
           - `apps` ×20
@@ -52127,11 +52330,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions` ×2
           - `config_v2` ×2
           - `installer` ×2
+          - `media` ×2
           - `primitives` ×2
           - `apps-core/app-preload`
           - `code-explorer`
           - `hints/ask`
-          - `media/ffmpeg`
           - `stats/commits`
           - `toolchain`
           - `ui/icons/icon-sets`
@@ -70235,8 +70438,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`health-report`** — Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.
       - Web:
         - Slots: `HealthReport.Row`
-        - Slot contributors: 24 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
-          - `HealthReport.Row` ×24
+        - Slot contributors: 25 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+          - `HealthReport.Row` ×25
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
         - Uses: 38 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
@@ -70292,7 +70495,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-semibold`
-        - Imported by: 25 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Imported by: 26 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `infra` ×6
           - `apps` ×5
           - `auth` ×2
@@ -70302,6 +70505,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `build`
           - `conversations/runtime-sdk`
           - `integrations/github-events`
+          - `media/image-gen/images`
           - `primitives/dom/web-storage/health`
           - `reports/resource-errors`
           - `tasks/worktree-identity`
@@ -75337,7 +75541,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrantSchema`
           - `TRAILER_LOG_FORMAT`
       - Cross-plugin:
-        - Imported by: 138 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Imported by: 139 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `conversations` ×54
           - `tasks` ×47
           - `debug` ×6
@@ -75354,6 +75558,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `database/query`
           - `framework/cli/push`
           - `hints/ask`
+          - `media/image-gen/images`
           - `upstream`
           - `wish`
         - Extended by:

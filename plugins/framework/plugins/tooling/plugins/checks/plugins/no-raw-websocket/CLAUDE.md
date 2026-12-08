@@ -12,6 +12,7 @@
     - `conversations/conversation-view/jsonl-viewer` (0 debt)
     - `debug/profiling/tab-memory` (0 debt)
     - `infra/launcher` (0 debt)
+    - `media/image-gen/images` (0 debt)
     - `network/live` (0 debt)
     - `primitives/networking` (0 debt)
     - `primitives/networking/request-guard` (0 debt)

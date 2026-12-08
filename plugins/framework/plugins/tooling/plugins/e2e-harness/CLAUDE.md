@@ -621,7 +621,7 @@ own `requestfailed` listener calls it too. Diagnosis:
     - `isE2eScriptPath`
     - `MANUAL_REASONS`
 - Cross-plugin:
-  - Imported by: 227 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 228 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×70
     - `primitives` ×35
     - `conversations` ×26
@@ -638,6 +638,7 @@ own `requestfailed` listener calls it too. Diagnosis:
     - `shell` ×3
     - `ui` ×3
     - `hints` ×2
+    - `media` ×2
     - `network` ×2
     - `plugin-meta` ×2
     - `wish` ×2
@@ -646,7 +647,6 @@ own `requestfailed` listener calls it too. Diagnosis:
     - `database/admin`
     - `installer/window`
     - `map/google`
-    - `media/film`
     - `release`
     - `reorder/node-types`
     - `runs`

@@ -4,7 +4,8 @@ The image-provider contract. Design: [`research/2026-12-08-global-image-generati
 
 - **A provider** contributes `ImageGen.Provider({ id, label, authProviderId, models, generate })` from its `server/`. Models are data (`ImageModelSpec`): sizes per preset, pricing, `maxCount`, `maxReferences`, `transparency`. Each model's global id is derived, `<provider id>/<key>`.
 - **The quality knob is the pricing's shape**: `flat` = no quality (`settings.quality` is `null`), `by-quality` = exactly the qualities priced. `modelQualities(model)` reads it.
-- **Consumers name no provider.** Server: `imageProviders()`, `resolveImageModel(id)`, and `generateImages(request, signal)` — the one generation path (fit checked before the paid call; a success holds exactly `count` images, each exactly the preset's `sizes` pixels, or the provider is a bug — so a model's `sizes` must be what it really makes). Two providers sharing an id are refused at registration (boot). Web: `useLive(imageModelCatalog)`, plus the pure `estimateCostUsd` (a result: `{ ok, usd } | { ok: false, reasons }`), `requestMisfits`, `defaultSettings` and `fitSettings` (settings carried across a model switch) from `core/`.
+- **Consumers name no provider.** Server: `imageProviders()`, `resolveImageModel(id)`, and `generateImages(request, signal)` — the one generation path (fit checked before the paid call; a batch answers exactly `count` slots, each made image exactly the preset's `sizes` pixels, or the provider is a bug — so a model's `sizes` must be what it really makes). Two providers sharing an id are refused at registration (boot). Web: `useLive(imageModelCatalog)`, plus the pure `estimateCostUsd` (a result: `{ ok, usd } | { ok: false, reasons }`), `requestMisfits`, `defaultSettings` and `fitSettings` (settings carried across a model switch) from `core/`.
+- **Every attempt's cost reaches the books.** `ProviderResult` is a batch (`ok: true`: one slot per image, each made or failed on its own — a safety block or a 429 partway through keeps the images already made) or a whole-request failure (`ok: false`: a `ProviderError`, no image). Both carry `costUsd`, what the provider billed for the whole call: `0` when nothing, `null` when it cannot say (the caller counts its estimate).
 - **Multi-turn state is stamped.** A generated image's `providerState` is `{ provider, state } | null`; pass it back as `continueFrom` and `generateImages` hands the state on only to the provider that made it (another provider's is dropped — the reference image carries continuity).
 - **Connection is not in the catalog.** An entry names its `authProviderId`; whether that account is connected is auth's own live state (`authState`), read beside it. No server code can observe a connect, so a served status would be stale. A refused key surfaces as the `key-refused` / `not-connected` `ProviderError` of a generation.
 
@@ -12,12 +13,13 @@ The image-provider contract. Design: [`research/2026-12-08-global-image-generati
 
 ## Plugin reference
 
-- Description: The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a success holding exactly count images, every provider failure a discriminated ProviderError — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
+- Description: The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
 - Server:
   - Contributes: `resource.declare` "image-gen.models"
   - Uses: `network/live.serveValue`
   - Exports (types):
     - `GeneratedImage`
+    - `GeneratedSlot`
     - `GenerationResult`
     - `ImageGenerationRequest`
     - `ImageProvider`
@@ -26,6 +28,7 @@ The image-provider contract. Design: [`research/2026-12-08-global-image-generati
     - `ProviderImage`
     - `ProviderRequest`
     - `ProviderResult`
+    - `ProviderSlot`
     - `ProviderState`
     - `ReferenceImage`
   - Exports (values):
@@ -79,8 +82,12 @@ The image-provider contract. Design: [`research/2026-12-08-global-image-generati
     - `requestMisfits`
     - `SIZE_PRESETS`
 - Cross-plugin:
-  - Imported by: `media/image-gen/providers/google`
+  - Imported by:
+    - `media/image-gen/images`
+    - `media/image-gen/providers/fake`
+    - `media/image-gen/providers/google`
 - Sub-plugins:
+  - **`fake`** — The fake image provider (id fake, model fake/test-pattern): free, deterministic test patterns made on this host — diagonal bands seeded by the prompt, sized as the preset asks, transparent when…
   - **`google`** — Google's Nano Banana image models (Nano Banana 3, Nano Banana Pro) as one ImageGen.Provider, called directly on the Gemini API's Interactions endpoint with the user's Gemini API key — so generations…
 
 <!-- AUTOGENERATED:END -->
