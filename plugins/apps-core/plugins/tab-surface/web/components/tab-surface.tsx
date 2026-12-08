@@ -144,6 +144,7 @@ export function SurfaceCore({
       appId={appId}
       surfaceId={surfaceId}
       loadScopePrefix={loadScopePrefixFor(app._pluginId)}
+      drawsPanes={residency !== "unloaded"}
     >
       {reporters}
       {residency !== "unloaded" && (

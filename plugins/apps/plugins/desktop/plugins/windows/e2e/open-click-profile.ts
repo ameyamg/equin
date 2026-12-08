@@ -3,7 +3,8 @@
 // a shelf app): loads the desktop at --path, clicks the button named --click
 // (a regex), and prints per round the click's Event Timing duration, its
 // long-animation-frame split (script, forced style/layout inside the scripts,
-// the frame's own style/layout), and the CPU profile's top self time by
+// the frame's own style/layout), when the app's first pane is on screen
+// (content: -1 when none appeared), and the CPU profile's top self time by
 // function over the click's frame.
 //
 // Usage:
@@ -47,6 +48,7 @@ const [vw, vh] = arg("viewport", "1440x900").split("x").map(Number);
 
 const RoundSchema = z.object({
   eventMs: z.number(),
+  contentMs: z.number(),
   frameMs: z.number(),
   scriptMs: z.number(),
   forcedMs: z.number(),
@@ -116,8 +118,34 @@ const results: Round[] = await withBrowser(async (h) => {
     await page.waitForTimeout(3000);
     await page.evaluate(() => {
       const w = window as unknown as Record<string, unknown>;
-      const rec = { event: 0, loafs: [] as unknown[] };
+      const rec = { event: 0, start: 0, content: 0, loafs: [] as unknown[] };
       w.__ocp = rec;
+      // When the opened app's first pane is on screen (the first task after
+      // the frame a new [data-pane-id] box lands in), from the click's own
+      // timestamp: the click's Event Timing duration ends at its first
+      // paint, which may hold only the window's frame.
+      const base = document.querySelectorAll("[data-pane-id]").length;
+      const mo = new MutationObserver(() => {
+        if (
+          rec.content ||
+          document.querySelectorAll("[data-pane-id]").length <= base
+        )
+          return;
+        mo.disconnect();
+        requestAnimationFrame(() =>
+          setTimeout(() => {
+            rec.content = performance.now();
+          }, 0),
+        );
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+      addEventListener(
+        "click",
+        (ev) => {
+          if (!rec.start) rec.start = ev.timeStamp;
+        },
+        { capture: true },
+      );
       new PerformanceObserver((list) => {
         for (const e of list.getEntries())
           if (
@@ -260,6 +288,8 @@ const results: Round[] = await withBrowser(async (h) => {
     const raw = await page.evaluate(() => {
       const rec = (window as unknown as Record<string, unknown>).__ocp as {
         event: number;
+        start: number;
+        content: number;
         loafs: {
           duration: number;
           startTime: number;
@@ -275,6 +305,7 @@ const results: Round[] = await withBrowser(async (h) => {
       const worst = [...rec.loafs].sort((a, b) => b.duration - a.duration)[0];
       return {
         eventMs: rec.event,
+        contentMs: rec.content && rec.start ? rec.content - rec.start : -1,
         frameMs: worst?.duration ?? 0,
         scriptMs: worst ? worst.scripts.reduce((s, x) => s + x.duration, 0) : 0,
         forcedMs: worst
@@ -302,10 +333,10 @@ const results: Round[] = await withBrowser(async (h) => {
 });
 
 const f = (n: number) => n.toFixed(0).padStart(6);
-console.log("round  event  frame script forced frameSL");
+console.log("round  event content  frame script forced frameSL");
 results.forEach((r, i) => {
   console.log(
-    `${String(i + 1).padStart(5)} ${f(r.eventMs)} ${f(r.frameMs)} ${f(r.scriptMs)} ${f(r.forcedMs)} ${f(r.frameStyleLayoutMs)}`,
+    `${String(i + 1).padStart(5)} ${f(r.eventMs)} ${f(r.contentMs).padStart(7)} ${f(r.frameMs)} ${f(r.scriptMs)} ${f(r.forcedMs)} ${f(r.frameStyleLayoutMs)}`,
   );
   for (const line of r.forcedBy) console.log(`        forced: ${line}`);
   for (const line of r.selfTop) console.log(`        self: ${line}`);
@@ -313,5 +344,5 @@ results.forEach((r, i) => {
 });
 const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1]!;
 console.log(
-  `median: event ${med(results.map((r) => r.eventMs)).toFixed(0)} ms, frame ${med(results.map((r) => r.frameMs)).toFixed(0)} ms, script ${med(results.map((r) => r.scriptMs)).toFixed(0)} ms, forced ${med(results.map((r) => r.forcedMs)).toFixed(0)} ms`,
+  `median: event ${med(results.map((r) => r.eventMs)).toFixed(0)} ms, content ${med(results.map((r) => r.contentMs)).toFixed(0)} ms, frame ${med(results.map((r) => r.frameMs)).toFixed(0)} ms, script ${med(results.map((r) => r.scriptMs)).toFixed(0)} ms, forced ${med(results.map((r) => r.forcedMs)).toFixed(0)} ms`,
 );

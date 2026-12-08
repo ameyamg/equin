@@ -2181,6 +2181,7 @@ export function PaneSurfaceProvider({
   appId,
   surfaceId,
   loadScopePrefix,
+  drawsPanes = true,
   children,
 }: {
   store: PaneStore;
@@ -2197,6 +2198,15 @@ export function PaneSurfaceProvider({
    * with no app subtree (defaults to "").
    */
   loadScopePrefix?: string;
+  /**
+   * Whether the surface's panes are mounted under it (default). `false` for a
+   * surface drawn without its app (a tab unloaded by the residency policy, or
+   * opened and not mounted yet: `apps-core/tab-surface`), whose provider holds
+   * only reporters. While false the surface does not count as drawn, so the
+   * panes of the app's next mount are a first draw, not a navigation (see
+   * {@link SurfaceMatchProvider}).
+   */
+  drawsPanes?: boolean;
   children: ReactNode;
 }): ReactNode {
   return createElement(
@@ -2214,7 +2224,11 @@ export function PaneSurfaceProvider({
           createElement(
             SurfaceIdContext.Provider,
             { value: surfaceId },
-            createElement(SurfaceMatchProvider, { basePath, children }),
+            createElement(SurfaceMatchProvider, {
+              basePath,
+              drawsPanes,
+              children,
+            }),
           ),
         ),
       ),
@@ -2239,9 +2253,11 @@ export function PaneSurfaceProvider({
  */
 function SurfaceMatchProvider({
   basePath,
+  drawsPanes,
   children,
 }: {
   basePath: string;
+  drawsPanes: boolean;
   children: ReactNode;
 }): ReactNode {
   const match = usePaneRoute(basePath);
@@ -2262,14 +2278,19 @@ function SurfaceMatchProvider({
   const resolved = useMemo(() => ({ basePath, match }), [basePath, match]);
   const deferred = useDeferredValue(resolved);
   const shown = deferred.basePath === basePath ? deferred.match : match;
-  // Whether this surface has drawn once: only a pane mounted AFTER that is a
-  // navigation, held as above. Panes of the surface's first draw keep their
-  // own loading states — holding them would hold the whole page.
+  // Whether this surface's panes have drawn once since they last mounted: only
+  // a pane mounted AFTER that is a navigation, held as above. Panes of the
+  // surface's first draw keep their own loading states — holding them would
+  // hold the whole page. A surface drawn without its panes (`drawsPanes`
+  // false: a tab's frame before its app mounts, or an unloaded tab) has not
+  // drawn: the app's next mount is a first draw again. Reset during render, so
+  // the commit that mounts the panes already reads it.
   const [drawn, setDrawn] = useState(false);
+  if (!drawsPanes && drawn) setDrawn(false);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- a commit fact: "this surface has been on screen", known only once it committed; it switches the pane-mount hold on for every later navigation.
-    setDrawn(true);
-  }, []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a commit fact: "this surface's panes have been on screen", known only once they committed; it switches the pane-mount hold on for every later navigation.
+    if (drawsPanes) setDrawn(true);
+  }, [drawsPanes]);
   return createElement(
     SurfaceDrawnContext.Provider,
     { value: drawn },

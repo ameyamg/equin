@@ -37,16 +37,23 @@ export function TestSurface({
   store,
   plugins = [],
   basePath = "/app",
+  drawsPanes,
   children,
 }: {
   store: PaneStore;
   plugins?: TestPlugins;
   basePath?: string;
+  /** `PaneSurfaceProvider`'s `drawsPanes` (default true). */
+  drawsPanes?: boolean;
   children: ReactNode;
 }): ReactNode {
   return (
     <PluginProvider plugins={plugins}>
-      <PaneSurfaceProvider store={store} basePath={basePath}>
+      <PaneSurfaceProvider
+        store={store}
+        basePath={basePath}
+        drawsPanes={drawsPanes}
+      >
         {children}
       </PaneSurfaceProvider>
     </PluginProvider>

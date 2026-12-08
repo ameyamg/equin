@@ -255,8 +255,14 @@ function SurfaceBodyReady({
 
   // The tabs the surface was first drawn with (the page's boot, an embed's
   // seed) mount their app in that first commit, so the first paint has it. A
-  // tab opened after that is a click's answer: see `useAppMountAfterFrame`.
+  // tab opened after that, in a mode that shows unfocused tabs (the desktop's
+  // windows), is a click's answer that ADDS to the screen: its frame paints
+  // first, see `useAppMountAfterFrame`. In a mode showing only the focused tab
+  // (docked, solo) the new tab REPLACES the screen, so a frame first would
+  // only be an empty canvas where the previous app was (~100 ms on a fast
+  // machine): there it mounts in the click's commit.
   const [bootTabIds] = useState(() => new Set(tabs.map((t) => t.tabId)));
+  const framesFirst = activeDef?.visibleWhenUnfocused ?? false;
 
   // The modes whose own surfaces (Backdrop / Foreground / per-tab Chrome) are
   // mounted: every mode the surface has been in, in the slot's order. A mode's
@@ -339,7 +345,7 @@ function SurfaceBodyReady({
           tab={p.tab}
           focused={p.tab.tabId === focusedTabId}
           resident={resident.has(p.tab.tabId)}
-          opened={!bootTabIds.has(p.tab.tabId)}
+          frameFirst={framesFirst && !bootTabIds.has(p.tab.tabId)}
           exiting={p.exiting}
           title={titles[p.tab.tabId]}
           onFocus={() => focusTab(p.tab.tabId)}
@@ -454,8 +460,12 @@ interface TabContainerProps {
   focused: boolean;
   /** Whether the tab's app is mounted, or unloaded by the residency policy. */
   resident: boolean;
-  /** Opened after the surface was first drawn (not one of its boot tabs). */
-  opened: boolean;
+  /**
+   * Paint the tab's frame before its app mounts: a tab opened (not one of the
+   * surface's boot tabs) in a mode that shows it beside the others. Read at
+   * the container's mount only.
+   */
+  frameFirst: boolean;
   /** True while this tab has left the store but is retained for its exit tween. */
   exiting: boolean;
   title: string | undefined;
@@ -495,7 +505,7 @@ function TabContainer({
   tab,
   focused,
   resident,
-  opened,
+  frameFirst,
   exiting,
   title,
   onFocus,
@@ -526,7 +536,7 @@ function TabContainer({
     [],
   );
 
-  const appMounted = useAppMountAfterFrame(opened);
+  const appMounted = useAppMountAfterFrame(frameFirst);
 
   // The container's class is the active mode's FRAME role resolved to mechanics,
   // plus whatever extra frame chrome the mode asks for (floating's rounded
@@ -657,25 +667,49 @@ function TabContainer({
 }
 
 /**
- * Whether a tab's app may mount yet. A boot tab's app mounts at once. An opened
- * tab's app mounts in a transition after the commit that brings the tab in, so
- * that commit (the click that opened it) holds only the tab's frame: the
- * desktop's window box and titlebar, a tab-bar entry. The app's first render
- * (a whole app mount, ~50-90 ms here and ~600 ms on a slow device) then runs
- * as an interruptible render that yields to the browser, so the frame paints
- * first and input stays live while the app builds
+ * Whether a tab's app may mount yet: at once, unless `frameFirst` (a window
+ * opened on the desktop, see `SurfaceBodyReady`). Then its app mounts after
+ * the commit that brings the tab in has PAINTED, so that commit (the click
+ * that opened it) holds only the window's box and titlebar. The app's first
+ * render (a whole
+ * app mount: ~6 ms of React on a fast machine, ~600 ms on a slow device) then
+ * runs as a transition, an interruptible render that yields to input
  * (report-1796753241-if44ko).
+ *
+ * The wait for the paint is explicit (the frame's animation frame, then a
+ * task: what runs after a frame's rAF callbacks runs after its paint). A bare
+ * transition started from the commit's effects usually ran BEFORE the browser
+ * painted, so the click's first paint waited for the app anyway (measured,
+ * website build, desktop shelf's Agent Manager, unthrottled: the frame painted
+ * at a median 77 ms after the click with a bare transition, 32 ms with the
+ * wait; 15 rounds each). In a hidden page no frame comes, so the app mounts
+ * once the page is shown: nobody could see it before.
+ *
+ * Cost: the browser renders twice, the frame then the app, so the app is on
+ * screen later than with one commit (median 115 -> 133 ms unthrottled, 255 ->
+ * 337 ms at 6x CPU throttle), while the click answers sooner (first paint at
+ * 6x: 256 -> 140 ms). Showing the window at once is the point.
  *
  * Until then the tab is drawn the way an unloaded one is (`TabSurface
  * resident={false}`): its pane provider and title reporter, so the window or
  * tab is already named, over the tab's canvas. Never a revival: the app's first
- * mount still reads as `loaded`.
+ * mount still reads as `loaded`, and its panes as a first draw (the pane
+ * provider is told it draws no panes yet: `drawsPanes`).
  */
-function useAppMountAfterFrame(opened: boolean): boolean {
-  const [mounted, setMounted] = useState(!opened);
+function useAppMountAfterFrame(frameFirst: boolean): boolean {
+  const [mounted, setMounted] = useState(!frameFirst);
   useEffect(() => {
     if (mounted) return;
-    startTransition(() => setMounted(true));
+    let channel: MessageChannel | null = null;
+    const frame = requestAnimationFrame(() => {
+      channel = new MessageChannel();
+      channel.port1.onmessage = () => startTransition(() => setMounted(true));
+      channel.port2.postMessage(null);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      channel?.port1.close();
+    };
   }, [mounted]);
   return mounted;
 }

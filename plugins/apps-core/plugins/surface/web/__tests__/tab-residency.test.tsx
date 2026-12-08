@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import {
   PluginProvider,
   type LoadedPlugin,
@@ -193,7 +193,7 @@ describe("tab residency", () => {
     expect(residentIds(container)).toEqual(["t1"]);
   });
 
-  it("a tab opened after boot paints its frame first, then mounts its app", () => {
+  it("a window opened after boot paints its frame first, then mounts its app", async () => {
     tabsState.mode = windowDef.id;
     const { container, rerender } = render(tree());
     // Boot tabs mount their app in the first commit.
@@ -202,10 +202,21 @@ describe("tab residency", () => {
     tabsState.ids = [...tabsState.ids, "t6"];
     tabsState.focusedTabId = "t6";
     rerender(tree());
-    const t6 = probeRenders.filter(([id]) => id === "t6").map(([, r]) => r);
-    // The commit that brought t6 in drew it unloaded; the app came after.
-    expect(t6[0]).toBe(false);
-    expect(t6.at(-1)).toBe(true);
+    const t6 = () =>
+      probeRenders.filter(([id]) => id === "t6").map(([, r]) => r);
+    // The commit that brought t6 in drew it unloaded; the app comes after the
+    // frame's animation frame.
+    expect(t6()).toEqual([false]);
+    await waitFor(() => expect(t6().at(-1)).toBe(true));
     expect(residentIds(container)).toContain("t6");
+  });
+
+  it("a tab opened in a mode showing only the focused tab mounts its app at once", () => {
+    const { rerender } = render(tree());
+    tabsState.ids = [...tabsState.ids, "t6"];
+    tabsState.focusedTabId = "t6";
+    rerender(tree());
+    // No frame first: it would only be an empty canvas where t1 was.
+    expect(probeRenders.filter(([id]) => id === "t6")[0]).toEqual(["t6", true]);
   });
 });
