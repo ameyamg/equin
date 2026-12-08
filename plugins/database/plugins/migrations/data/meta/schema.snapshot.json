@@ -1,6 +1,6 @@
 {
-  "id": "95353254-21c3-42da-8813-821d6cf66d3b",
-  "prevId": "9c7772b2-68bc-4617-8a16-aab87d11613c",
+  "id": "d2510867-541a-4bf2-b0a7-37ab23daeef8",
+  "prevId": "95353254-21c3-42da-8813-821d6cf66d3b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9566,6 +9566,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "box_server_id": {
+          "name": "box_server_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "box_site": {
+          "name": "box_site",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "box_tier": {
+          "name": "box_tier",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assertion": {
+          "name": "assertion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "token_sha256": {
           "name": "token_sha256",
           "type": "text",
@@ -9629,11 +9653,17 @@
           "method": "btree",
           "with": {}
         },
-        "privileged_grants_live_per_conversation_idx": {
-          "name": "privileged_grants_live_per_conversation_idx",
+        "privileged_grants_live_per_conversation_kind_idx": {
+          "name": "privileged_grants_live_per_conversation_kind_idx",
           "columns": [
             {
               "expression": "conversation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -9655,9 +9685,13 @@
           "name": "privileged_grants_close_reason_iff_closed",
           "value": "(\"privileged_grants\".\"state\" = 'closed') = (\"privileged_grants\".\"close_reason\" IS NOT NULL)"
         },
-        "privileged_grants_open_has_token": {
-          "name": "privileged_grants_open_has_token",
-          "value": "\"privileged_grants\".\"state\" <> 'open' OR (\"privileged_grants\".\"token_sha256\" IS NOT NULL AND \"privileged_grants\".\"expires_at\" IS NOT NULL)"
+        "privileged_grants_open_has_credential": {
+          "name": "privileged_grants_open_has_credential",
+          "value": "\"privileged_grants\".\"state\" <> 'open' OR (\"privileged_grants\".\"expires_at\" IS NOT NULL AND CASE \"privileged_grants\".\"kind\" WHEN 'main.write' THEN \"privileged_grants\".\"token_sha256\" IS NOT NULL ELSE \"privileged_grants\".\"assertion\" IS NOT NULL END)"
+        },
+        "privileged_grants_box_scope_iff_box_window": {
+          "name": "privileged_grants_box_scope_iff_box_window",
+          "value": "(\"privileged_grants\".\"kind\" = 'box.window') = COALESCE(\"privileged_grants\".\"box_server_id\" IS NOT NULL AND \"privileged_grants\".\"box_site\" IS NOT NULL AND \"privileged_grants\".\"box_tier\" IN (2, 3), false)"
         }
       },
       "isRLSEnabled": false
@@ -24065,6 +24099,66 @@
           "with": {}
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.privilegedAccess_grantClosed_triggers": {
+      "name": "privilegedAccess_grantClosed_triggers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "job_name": {
+          "name": "job_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "job_with": {
+          "name": "job_with",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "one_shot": {
+          "name": "one_shot",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "declared": {
+          "name": "declared",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

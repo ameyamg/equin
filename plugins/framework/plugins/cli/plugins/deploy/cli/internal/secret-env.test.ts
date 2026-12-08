@@ -76,6 +76,15 @@ describe("the converge script never carries a value", () => {
       secretKeys: ["A_KEY", "B_KEY"],
       inspectPublicKey:
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-inspect-srv-test",
+      windows: {
+        serverId: "srv-test",
+        sitePublicKey:
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-site-srv-test",
+        rootOpPublicKey:
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-root-op-srv-test",
+        rootOpComment: "equin-root-op-srv-test",
+        approvers: [],
+      },
     });
     expect(text).toContain("SECRET_KEYS='A_KEY B_KEY'");
     expect(text).toContain('SECRET_ENV_LINES="$(render_secret_env)"');

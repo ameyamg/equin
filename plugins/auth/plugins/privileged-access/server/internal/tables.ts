@@ -51,18 +51,26 @@ const grants = defineEntity(privilegedGrantsEntityRef, {
     index("privileged_grants_requested_at_idx").on(t.requestedAt.desc(), t.id),
     // The gate finds a window by its token's hash.
     uniqueIndex("privileged_grants_token_idx").on(t.tokenSha256),
-    // One live (waiting or open) grant per conversation, even when two
-    // requests race past requestMainWrite's read.
-    uniqueIndex("privileged_grants_live_per_conversation_idx")
-      .on(t.conversationId)
+    // One live (waiting or open) grant per conversation and kind, even when
+    // two requests race past requestGrant's read.
+    uniqueIndex("privileged_grants_live_per_conversation_kind_idx")
+      .on(t.conversationId, t.kind)
       .where(sql`${t.state} IN ('requested', 'open')`),
     check(
       "privileged_grants_close_reason_iff_closed",
       sql`(${t.state} = 'closed') = (${t.closeReason} IS NOT NULL)`,
     ),
+    // An open main.write window is found by its token; an open box.window
+    // is opened on the box by its signed assertion.
     check(
-      "privileged_grants_open_has_token",
-      sql`${t.state} <> 'open' OR (${t.tokenSha256} IS NOT NULL AND ${t.expiresAt} IS NOT NULL)`,
+      "privileged_grants_open_has_credential",
+      sql`${t.state} <> 'open' OR (${t.expiresAt} IS NOT NULL AND CASE ${t.kind} WHEN 'main.write' THEN ${t.tokenSha256} IS NOT NULL ELSE ${t.assertion} IS NOT NULL END)`,
+    ),
+    // A box window names its box and tier; nothing else does (COALESCE: a
+    // NULL tier must fail the CHECK, not pass it as unknown).
+    check(
+      "privileged_grants_box_scope_iff_box_window",
+      sql`(${t.kind} = 'box.window') = COALESCE(${t.boxServerId} IS NOT NULL AND ${t.boxSite} IS NOT NULL AND ${t.boxTier} IN (2, 3), false)`,
     ),
   ],
 });

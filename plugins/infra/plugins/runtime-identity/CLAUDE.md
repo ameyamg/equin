@@ -118,11 +118,11 @@ worktrees in a single process (`log-channels`' `handle-emit.test.ts`).
     - `runtimeNamespace`
     - `servingSocketPath`
 - Cross-plugin:
-  - Imported by: 90 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 91 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×18
     - `debug` ×16
+    - `apps` ×10
     - `conversations` ×10
-    - `apps` ×9
     - `build` ×9
     - `tasks` ×5
     - `database` ×4

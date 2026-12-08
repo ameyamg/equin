@@ -1,8 +1,9 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { DbExecutor } from "@plugins/database/server";
-import type {
-  ConversationId,
-  TaskId,
+import {
+  conversationIdKind,
+  type ConversationId,
+  type TaskId,
 } from "@plugins/tasks/plugins/task-ids/core";
 import {
   MAIN_WRITE_GRANT_HEADER,
@@ -17,12 +18,15 @@ import {
   MAIN_WRITE_DEFAULT_MINUTES,
   MAIN_WRITE_MAX_MINUTES,
   privilegedGrantIdKind,
+  type BoxWindowTier,
   type GrantCloseReason,
+  type GrantKind,
   type MainWriteWatchEvent,
   type PrivilegedGrantId,
 } from "../../core";
 import { audit } from "./audit";
 import { _mainWriteGate, _privilegedGrants } from "./tables";
+import { grantClosed } from "./tables-events";
 
 export type GrantRecord = typeof _privilegedGrants.$inferSelect;
 
@@ -84,11 +88,24 @@ export type RequestOutcome =
   | { kind: "already"; grant: GrantRecord }
   | { kind: "refused"; message: string };
 
+/** What a request asks for: writes to main, or a window on a box at a tier. */
+export type GrantAsk =
+  | { kind: "main.write" }
+  | { kind: "box.window"; serverId: string; site: string; tier: BoxWindowTier };
+
+/** What a grant is about, in words: the line the agent, the bell and the audit read. */
+export function grantSubject(grant: GrantRecord): string {
+  if (grant.kind === "main.write") return "change main";
+  return `run commands on ${grant.boxSite ?? "?"}'s box as tier ${grant.boxTier ?? "?"} (${grant.boxTier === 3 ? "root" : "the site's run user"})`;
+}
+
 /**
- * `request_main_write`: one grant per conversation at a time — a request while
- * one is waiting or open answers that one.
+ * `request_main_write` / `request_box_window`: one grant per conversation and
+ * kind at a time — a request while one is waiting or open answers that one
+ * (for a box window, only when it asks for the same box and tier: otherwise it
+ * is refused, naming the one to hand back first).
  */
-export async function requestMainWrite(
+export async function requestGrant(
   exec: DbExecutor,
   args: {
     conversationId: ConversationId;
@@ -96,6 +113,7 @@ export async function requestMainWrite(
     reason: string;
     minutes: number | undefined;
     now: Date;
+    ask: GrantAsk;
   },
 ): Promise<RequestOutcome> {
   const reason = args.reason.trim();
@@ -119,22 +137,39 @@ export async function requestMainWrite(
       kind: "refused",
       message: `minutes must be a whole number from 1 to ${MAIN_WRITE_MAX_MINUTES} (default ${MAIN_WRITE_DEFAULT_MINUTES}).`,
     };
+  const ask = args.ask;
   const [live] = await exec
     .select()
     .from(_privilegedGrants)
     .where(
       and(
         eq(_privilegedGrants.conversationId, args.conversationId),
+        eq(_privilegedGrants.kind, ask.kind),
         inArray(_privilegedGrants.state, ["requested", "open"]),
       ),
     )
     .limit(1);
-  if (live !== undefined) return { kind: "already", grant: live };
+  if (live !== undefined) {
+    if (
+      ask.kind === "box.window" &&
+      (live.boxServerId !== ask.serverId ||
+        live.boxSite !== ask.site ||
+        live.boxTier !== ask.tier)
+    )
+      return {
+        kind: "refused",
+        message: `you already hold ${live.id} (${grantSubject(live)}, ${live.state}). Hand it back with release_box_window first.`,
+      };
+    return { kind: "already", grant: live };
+  }
   const [grant] = await exec
     .insert(_privilegedGrants)
     .values({
       id: privilegedGrantIdKind.mint(),
-      kind: "main.write",
+      kind: ask.kind,
+      ...(ask.kind === "box.window"
+        ? { boxServerId: ask.serverId, boxSite: ask.site, boxTier: ask.tier }
+        : {}),
       conversationId: args.conversationId,
       taskId: args.taskId,
       reason,
@@ -149,10 +184,39 @@ export async function requestMainWrite(
   await audit(
     exec,
     "grant.requested",
-    `${args.conversationId} asked to change main for ${minutes} min: ${reason}`,
+    `${args.conversationId} asked to ${grantSubject(grant)} for ${minutes} min: ${reason}`,
     { grantId: grant.id as PrivilegedGrantId, at: args.now },
   );
   return { kind: "requested", grant };
+}
+
+/** `request_main_write`: {@link requestGrant} for writes to main. */
+export function requestMainWrite(
+  exec: DbExecutor,
+  args: Omit<Parameters<typeof requestGrant>[1], "ask">,
+): Promise<RequestOutcome> {
+  return requestGrant(exec, { ...args, ask: { kind: "main.write" } });
+}
+
+/**
+ * Tell every consumer a grant closed (the box ends a box window too), in the
+ * closing transaction. It had been open iff it was ever decided: approving
+ * stamps `decidedAt`, and a decided grant still live can only be open.
+ */
+async function emitClosed(
+  exec: DbExecutor,
+  closed: GrantRecord,
+  reason: GrantCloseReason,
+): Promise<void> {
+  await grantClosed.emit(
+    {
+      grantId: closed.id,
+      kind: closed.kind,
+      reason,
+      wasOpen: closed.decidedAt !== null,
+    },
+    { tx: exec },
+  );
 }
 
 /**
@@ -164,22 +228,23 @@ export async function closeConversationGrants(
   conversationId: ConversationId,
   reason: GrantCloseReason,
   now: Date,
+  /** Only grants of this kind (a hand-back); every kind when absent (the session's end). */
+  kind?: GrantKind,
 ): Promise<GrantRecord[]> {
-  const closed = await exec
-    .update(_privilegedGrants)
-    .set({ state: "closed", closeReason: reason, closedAt: now })
+  const live = await exec
+    .select({ id: _privilegedGrants.id, state: _privilegedGrants.state })
+    .from(_privilegedGrants)
     .where(
       and(
         eq(_privilegedGrants.conversationId, conversationId),
+        kind === undefined ? undefined : eq(_privilegedGrants.kind, kind),
         inArray(_privilegedGrants.state, ["requested", "open"]),
       ),
-    )
-    .returning();
-  for (const g of closed) {
-    await audit(exec, "grant.closed", `closed: ${reason}`, {
-      grantId: g.id as PrivilegedGrantId,
-      at: now,
-    });
+    );
+  const closed: GrantRecord[] = [];
+  for (const g of live) {
+    const one = await closeGrant(exec, g.id, reason, now);
+    if (one !== null) closed.push(one);
   }
   return closed;
 }
@@ -207,6 +272,7 @@ export async function closeGrant(
     grantId: closed.id as PrivilegedGrantId,
     at: now,
   });
+  await emitClosed(exec, closed, reason);
   return closed;
 }
 
@@ -284,4 +350,48 @@ export async function decideMainWrite(
   });
   if (!(await readEnforce(exec))) return { kind: "allow" };
   return { kind: "refuse", message: mainWriteRefusedMessage(ask.route) };
+}
+
+/**
+ * A conversation's box window on `serverId` at `tier`, as `./equin box`
+ * sends it to the box: open (its statement and assertion), or why not.
+ */
+export async function readBoxWindow(
+  exec: DbExecutor,
+  args: { conversationId: string; serverId: string; tier: BoxWindowTier },
+): Promise<
+  | { kind: "open"; grant: GrantRecord; statement: string; assertion: string }
+  | { kind: "none" }
+  | { kind: "other"; grant: GrantRecord }
+> {
+  const live = await exec
+    .select()
+    .from(_privilegedGrants)
+    .where(
+      and(
+        eq(
+          _privilegedGrants.conversationId,
+          conversationIdKind.parse(args.conversationId),
+        ),
+        eq(_privilegedGrants.kind, "box.window"),
+        inArray(_privilegedGrants.state, ["requested", "open"]),
+      ),
+    )
+    .limit(1);
+  const grant = live[0];
+  if (grant === undefined) return { kind: "none" };
+  if (
+    grant.state !== "open" ||
+    grant.boxServerId !== args.serverId ||
+    grant.boxTier !== args.tier ||
+    grant.statement === null ||
+    grant.assertion === null
+  )
+    return { kind: "other", grant };
+  return {
+    kind: "open",
+    grant,
+    statement: grant.statement,
+    assertion: grant.assertion,
+  };
 }

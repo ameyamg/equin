@@ -202,7 +202,9 @@ export interface DeployTarget {
 }
 
 /** One short-lived pool against this namespace's DB, released in `finally`. */
-async function withDb<T>(fn: (db: NodePgDatabase) => Promise<T>): Promise<T> {
+export async function withDb<T>(
+  fn: (db: NodePgDatabase) => Promise<T>,
+): Promise<T> {
   const ns = await deployNamespace();
   const pool = await openShortLivedClient(namespaceClusterSync(ns), ns);
   try {

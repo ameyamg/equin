@@ -9,6 +9,9 @@ import { GrantCard } from "@plugins/auth/plugins/privileged-access/web";
 export const RequestMainWriteInputSchema = z.looseObject({
   reason: z.string(),
   minutes: z.number().optional(),
+  /** request_box_window's: the site and tier it asks for. */
+  site: z.string().optional(),
+  tier: z.number().optional(),
 });
 type RequestMainWriteInput = z.infer<typeof RequestMainWriteInputSchema>;
 
@@ -30,7 +33,14 @@ export function RequestMainWriteView({
   return (
     <ToolCallCard
       event={event}
-      summary={<Text as="span">Asks to change main: {input.reason}</Text>}
+      summary={
+        <Text as="span">
+          {input.tier === undefined
+            ? "Asks to change main"
+            : `Asks for a tier ${input.tier} window on ${input.site ?? "the site"}'s box`}
+          : {input.reason}
+        </Text>
+      }
       defaultOpen
     >
       {grantId !== null ? (

@@ -44,6 +44,8 @@ Only main is handed main's values unless the namespace says otherwise. Every nam
 | `deploy-secret-grants` | instance | main-only | the fingerprint HMAC key (with the DB's fingerprints it would confirm a guess) |
 | `site-feeds` | instance | main-only | syndication webhooks / tokens that post publicly |
 | `deploy-inspect` | machine | readable | the box's inspect key: read-only, audited (`./equin box`) |
+| `deploy-site` | machine | readable | the box's tier-2 key: runs only inside a window the user signed (`./equin box run --tier 2`) |
+| `deploy-root-op` | machine | readable | the box's tier-3 key: runs only inside a window the user signed (`./equin box run --tier 3`) |
 | `claude-accounts` | machine | readable | the added Claude accounts' API keys every agent runs on |
 
 What breaks for a worktree: `./equin deploy` (the deploy key), the Deploy app's SSH checks and box reads (refused with the reason), the Deploy app's Secrets section and syndication, and saving a secret config field. `./equin box` works from every checkout, as that checkout (it never claims main).

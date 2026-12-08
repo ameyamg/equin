@@ -1,7 +1,12 @@
 # Agent access to a deployed site's box: read freely, change only with your approval
 
-Status: **design, revised after discussion with the user (2026-11-25 → 27); final approval
-pending** (task-1795039269-s4k5vn, decision D6 dec-1795635668-dbtes7). Nothing is built yet.
+Status: **approved (D6, dec-1795635668-dbtes7). Tier 1 built; tiers 2 and 3 built
+2026-12-08** (task-1796735675… attempt att-1796735675-8ebxcq), as described in
+`plugins/apps/plugins/deploy/plugins/box-access/CLAUDE.md`. Differences from §3: a
+window also names its `site` and is bound to the requesting conversation; the
+signature is re-verified on every command, not only the first; tier 2 runs commands
+as `equin-site`, which reaches the run user through `sudo -u svc-<site>`; the
+box-side `approvers.change` (recovery without the deploy key) is not built.
 
 Approvals, approver registration and recovery are **not designed here**: they are the shared
 `privileged-access` primitive, owned by

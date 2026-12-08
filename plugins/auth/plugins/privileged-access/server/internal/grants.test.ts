@@ -17,15 +17,22 @@ import {
   taskIdKind,
   type ConversationId,
 } from "@plugins/tasks/plugins/task-ids/core";
-import { canonicalJson, mainWriteStatement } from "../../core";
+import {
+  boxWindowStatement,
+  canonicalJson,
+  mainWriteStatement,
+} from "../../core";
 import { ApprovalRefused, approveGrant, denyGrant } from "./approve";
 import { bootstrapApprover } from "./approvers";
 import {
   closeConversationGrants,
   decideMainWrite,
+  readBoxWindow,
   readGrant,
+  requestGrant,
   requestMainWrite,
   setEnforce,
+  type GrantAsk,
   type GrantRecord,
 } from "./grants";
 import { bytesToBase64url, statementChallenge } from "./webauthn";
@@ -84,8 +91,9 @@ async function openByClick(tx: DbExecutor, g: GrantRecord): Promise<string> {
     NOW,
     {
       scheduleExpiry: async () => {},
-      deliver: async (_g, t) => {
-        token = t;
+      deliver: async (_g, opened) => {
+        if (opened.kind !== "main.write") throw new Error(opened.kind);
+        token = opened.token;
         return { kind: "delivered" };
       },
     },
@@ -347,6 +355,128 @@ describe("approval proof", () => {
         (e: unknown) => e,
       );
       expect(err).toBeInstanceOf(ApprovalRefused);
+    });
+  });
+});
+
+describe("box windows", () => {
+  const conv = conversationIdKind.parse("conv-1796000000-dddddd");
+  const box: Extract<GrantAsk, { kind: "box.window" }> = {
+    kind: "box.window",
+    serverId: "srv-1",
+    site: "website",
+    tier: 2,
+  };
+  const boxStatement = (g: GrantRecord) =>
+    canonicalJson(
+      boxWindowStatement({
+        grantId: g.id,
+        conversationId: g.conversationId,
+        taskId: g.taskId,
+        reason: g.reason,
+        minutes: g.minutes,
+        issuedAt: NOW,
+        ...SITE,
+        server: "srv-1",
+        site: "website",
+        tier: 2,
+      }),
+    );
+  const ask = (tx: DbExecutor, over: Partial<typeof box> = {}) =>
+    requestGrant(tx, {
+      conversationId: conv,
+      taskId: taskIdKind.parse("task-1796000000-bbbbbb"),
+      reason: "restart the site",
+      minutes: 30,
+      now: NOW,
+      ask: { ...box, ...over },
+    });
+
+  test("a click never opens one; a passkey does, storing the assertion the box verifies", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const asked = await ask(tx);
+      if (asked.kind !== "requested") throw new Error(asked.kind);
+      const g = asked.grant;
+      const statement = boxStatement(g);
+      // No passkey on main yet: a main window would take a click, a box window never.
+      const click = await approveGrant(
+        tx,
+        g.id,
+        { statement, proof: { kind: "click" } },
+        SITE,
+        NOW,
+        delivered,
+      ).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(click).toBeInstanceOf(ApprovalRefused);
+      const signer = await enrol(tx);
+      const proof = await signer(statement);
+      let opened: unknown = null;
+      const out = await approveGrant(
+        tx,
+        g.id,
+        { statement, proof },
+        SITE,
+        NOW,
+        {
+          scheduleExpiry: async () => {},
+          deliver: async (_g, o) => {
+            opened = o;
+            return { kind: "delivered" };
+          },
+        },
+      );
+      expect(out.kind).toBe("opened");
+      expect(opened).toMatchObject({ kind: "box.window" });
+      const row = await readGrant(tx, g.id);
+      expect(row?.tokenSha256).toBeNull();
+      expect(JSON.parse(row?.assertion ?? "{}")).toEqual({
+        credentialId: proof.credentialId,
+        clientDataJSON: proof.clientDataJSON,
+        authenticatorData: proof.authenticatorData,
+        signature: proof.signature,
+      });
+      const w = await readBoxWindow(tx, {
+        conversationId: conv,
+        serverId: "srv-1",
+        tier: 2,
+      });
+      expect(w.kind).toBe("open");
+      expect(
+        (
+          await readBoxWindow(tx, {
+            conversationId: conv,
+            serverId: "srv-1",
+            tier: 3,
+          })
+        ).kind,
+      ).toBe("other");
+    });
+  });
+
+  test("one box window per conversation; a main window beside it; each released by its own kind", async () => {
+    await worktreeDbScenario(async (tx) => {
+      expect((await ask(tx)).kind).toBe("requested");
+      expect((await ask(tx)).kind).toBe("already");
+      expect((await ask(tx, { tier: 3 })).kind).toBe("refused");
+      expect((await requested(tx, conv)).kind).toBe("main.write");
+      const released = await closeConversationGrants(
+        tx,
+        conv,
+        "released",
+        NOW,
+        "box.window",
+      );
+      expect(released.map((g) => g.kind)).toEqual(["box.window"]);
+      const rest = await closeConversationGrants(
+        tx,
+        conv,
+        "session-ended",
+        NOW,
+      );
+      expect(rest.map((g) => g.kind)).toEqual(["main.write"]);
     });
   });
 });

@@ -23,7 +23,11 @@ import {
 } from "./internal/closure-guards";
 import { convergeScript } from "./internal/converge-script";
 import { approvedSecretEnv, secretEnvStdin } from "./internal/secret-env";
-import { ensureInspectPublicKey } from "@plugins/apps/plugins/deploy/plugins/box-access/server";
+import {
+  ensureTierPublicKey,
+  tierKeyComment,
+} from "@plugins/apps/plugins/deploy/plugins/box-access/server";
+import { listApprovers } from "@plugins/auth/plugins/privileged-access/server";
 import {
   purgeAfterRun,
   refuseOnPurgeFailures,
@@ -35,6 +39,7 @@ import {
   resolveTarget,
   runScript,
   toBackend,
+  withDb,
 } from "./internal/target";
 
 const run: CliAction<[string], { server: string }> = async (
@@ -119,7 +124,19 @@ const run: CliAction<[string], { server: string }> = async (
 
   // The agents' read-only key (tier 1): minted on the first converge of any of
   // this server's sites, installed (and its denials self-tested) by every one.
-  const inspectPublicKey = await ensureInspectPublicKey(server.id);
+  const inspectPublicKey = await ensureTierPublicKey(1, server.id);
+  // Tiers 2 and 3 (windows the user signs with a passkey): their keys, and
+  // the approver passkeys the box verifies a window against — main's own.
+  const windows = {
+    serverId: server.id,
+    sitePublicKey: await ensureTierPublicKey(2, server.id),
+    rootOpPublicKey: await ensureTierPublicKey(3, server.id),
+    rootOpComment: tierKeyComment(3, server.id),
+    approvers: await withDb((db) => listApprovers(db)),
+  };
+  console.log(
+    `  Windows: ${windows.approvers.filter((a) => a.role === "primary").length} approving passkey(s) on the box`,
+  );
 
   await runScript(target, {
     script: convergeScript({
@@ -131,6 +148,7 @@ const run: CliAction<[string], { server: string }> = async (
       sshUser: server.sshUser,
       secretKeys: secrets.map((s) => s.key),
       inspectPublicKey,
+      windows,
     }),
     remoteName: `equin-converge-${composition}.sh`,
     timeoutMs: CONVERGE_MS,

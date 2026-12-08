@@ -88,3 +88,77 @@ export const INSPECT_KEY_NAMESPACE = defineSecretNamespace("deploy-inspect", {
     why: "each server's inspect key — the agents' read-only, audited account on the box (`./equin box`)",
   },
 });
+
+// ── Tiers 2 and 3: windows the user opens with a passkey ────────────────────
+// Design: research/2026-11-25-global-box-investigation-access.md §3. The box
+// verifies each window itself (`window-gate`), from the statement the user
+// signed through auth/privileged-access (grant kind `box.window`).
+
+/** The box account tier 2's key logs in as: the site's run user's power through sudo, nothing more. */
+export const SITE_ACCOUNT = "equin-site";
+
+/** The forced command of the tier-2 and tier-3 keys: `window-shell <tier>`. */
+export const WINDOW_SHELL_PATH = `${BOX_ACCESS_LIB_DIR}/window-shell`;
+
+/**
+ * The verifier (python3 + openssl, run as root): checks a window's signed
+ * statement against the box's approvers, records it, closes it.
+ */
+export const WINDOW_GATE_PATH = `${BOX_ACCESS_LIB_DIR}/window-gate`;
+
+/** Tier 2's SQL: SQL on stdin, run by psql as the site's own (superuser) role. */
+export const SITE_SQL_PATH = `${BOX_ACCESS_LIB_DIR}/site-sql`;
+
+/** The approver passkeys the box trusts (`<role> <rpId> <credentialId> <spki> <label>` per line), written by converge. */
+export const BOX_APPROVERS_PATH = "/etc/equin/approvers";
+
+/** This box's identity (its `deploy_servers.id`), which a window's `scope.server` must name. */
+export const BOX_ID_PATH = "/etc/equin/box-id";
+
+/** One root-owned record per window the box has seen (open or closed): the nonce store. */
+export const WINDOW_STATE_DIR = "/var/lib/equin/windows";
+
+/** journald `SYSLOG_IDENTIFIER` of every tier-2 / tier-3 entry. */
+export const WINDOW_JOURNAL_ID = "equin-window";
+
+/** The last stderr line `window-shell` writes, then the command's exit code (as {@link INSPECT_EXIT_TRAILER}). */
+export const WINDOW_EXIT_TRAILER = "@@equin-window-exit ";
+
+/** The first word of a refusal for want of an open window: the CLI names the MCP tool that asks for one. */
+export const NO_WINDOW = "no-window";
+
+/** Bounds `window-shell` holds a command to (a restart or a migration takes longer than a read). */
+export const WINDOW_LIMITS = Object.freeze({
+  timeoutSec: 600,
+  maxStdoutBytes: 16 * 1024 * 1024,
+  maxStderrBytes: 1024 * 1024,
+  /** psql wall clock inside `site-sql`, under the command's own timeout. */
+  sqlTimeoutSec: 540,
+  /** The largest SQL `site-sql` takes (it journals every query in full first). */
+  maxSqlBytes: 64 * 1024,
+  /** How far a statement's issuedAt may run ahead of the box's clock. */
+  clockSkewSec: 300,
+  /** The longest window the box accepts (the primitive's cap). */
+  maxWindowSec: 12 * 60 * 60,
+});
+
+/**
+ * Each server's tier-2 key (logs in as {@link SITE_ACCOUNT}) and tier-3 key
+ * (logs in as root), keyed by server id. Readable from every checkout like the
+ * inspect key: without an open window the box runs nothing for either (the
+ * forced command asks `window-gate`), so holding them costs nothing.
+ */
+export const SITE_KEY_NAMESPACE = defineSecretNamespace("deploy-site", {
+  scope: "machine",
+  worktrees: {
+    kind: "readable",
+    why: "each server's tier-2 key — runs only inside a window the user opened with a passkey (`./equin box run --tier 2`)",
+  },
+});
+export const ROOT_OP_KEY_NAMESPACE = defineSecretNamespace("deploy-root-op", {
+  scope: "machine",
+  worktrees: {
+    kind: "readable",
+    why: "each server's tier-3 key — runs only inside a window the user opened with a passkey (`./equin box run --tier 3`), and closes windows",
+  },
+});

@@ -46,6 +46,9 @@ import { HOST_ONLY_PREFIX } from "@plugins/apps/plugins/deploy/plugins/analytics
 import {
   inspectAccessConvergeSh,
   inspectSelfTestSh,
+  windowAccessConvergeSh,
+  windowSelfTestSh,
+  type BoxApprover,
   type ReleasePostgres,
 } from "@plugins/apps/plugins/deploy/plugins/box-access/core";
 import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
@@ -938,6 +941,14 @@ export function convergeScript(opts: {
    * steps 10 and 11.
    */
   inspectPublicKey: string;
+  /** Tiers 2 and 3 (apps/deploy/box-access): steps 12 and 13. */
+  windows: {
+    serverId: string;
+    sitePublicKey: string;
+    rootOpPublicKey: string;
+    rootOpComment: string;
+    approvers: readonly BoxApprover[];
+  };
 }): string {
   const {
     install,
@@ -948,6 +959,7 @@ export function convergeScript(opts: {
     sshUser,
     secretKeys,
     inspectPublicKey,
+    windows,
   } = opts;
   const caddyfile = "/etc/caddy/Caddyfile";
   const keyring = "/usr/share/keyrings/caddy-stable-archive-keyring.gpg";
@@ -1234,6 +1246,8 @@ ${edge === "cloudflare" && INVALID_WATCH ? INVALID_WATCH_SH : INVALID_WATCH_REMO
 
 ${inspectAccessConvergeSh({ publicKey: inspectPublicKey, installRoot: INSTALL_ROOT, postgres: RELEASE_POSTGRES })}
 ${inspectSelfTestSh({ postgres: RELEASE_POSTGRES })}
+${windowAccessConvergeSh({ ...windows, installRoot: INSTALL_ROOT, postgres: RELEASE_POSTGRES })}
+${windowSelfTestSh(windows)}
 echo "[done] converged $C"
 `;
 }

@@ -4,9 +4,9 @@
 
 ## Plugin reference
 
-- Description: Renders request_main_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.
+- Description: Renders request_main_write and request_box_window MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.
 - Web:
-  - Contributes: `renderer` "request_main_write$" → `ParsedToolView`
+  - Contributes: `renderer` "request_(main_write|box_window)$" → `ParsedToolView`
   - Uses:
     - `auth/privileged-access.GrantCard`
     - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`

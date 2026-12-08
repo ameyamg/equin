@@ -11,11 +11,16 @@ export {
   statementTime,
   mainWriteStatement,
   MainWriteStatementSchema,
+  boxWindowStatement,
+  BoxWindowStatementSchema,
+  BOX_WINDOW_TIERS,
   ApproversChangeStatementSchema,
 } from "./internal/statement";
 export type {
   CanonicalValue,
   MainWriteStatement,
+  BoxWindowStatement,
+  BoxWindowTier,
   ApproversChangeStatement,
   Statement,
 } from "./internal/statement";
@@ -27,6 +32,7 @@ export {
   APPROVERS_MAX,
   GRANT_REASON_MAX,
   GRANT_STATES,
+  GRANT_KINDS,
   GRANT_CLOSE_REASONS,
   APPROVAL_METHODS,
   grantFields,
@@ -57,6 +63,7 @@ export {
 export type {
   PrivilegedGrantId,
   GrantState,
+  GrantKind,
   GrantCloseReason,
   PrivilegedGrantRow,
   ApproverRole,

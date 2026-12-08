@@ -2618,22 +2618,53 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/type-scale` ×2
                   - `ui/tokens/font-family --font-mono`
                   - `ui/tokens/shadow --shadow-lg`
-        - **`box-access`** — Each server's inspect key (the agents' tier-1 credential, a machine-scoped secret): readInspectKey(serverId) answers set or missing; ensureInspectPublicKey(serverId) mints the pair on first use and answers its authorized_keys line — converge's call, the only writer.
+        - **`box-access`** — Each server's box-access keys (machine-scoped secrets): readTierKey(tier, serverId) answers set or missing; ensureTierPublicKey mints a tier's pair on first use and answers its authorized_keys line — converge's call, the only writer (tier 1 inspect, 2 equin-site, 3 root's forced window-shell). request_box_window / release_box_window (MCP, main only): a tier-2 or tier-3 window on a site's box, granted as auth/privileged-access's box.window (the user signs it with a passkey; the box verifies it). A window closing on main is closed on the box too (box-access.window-close, through the tier-3 key).
           - Server:
+            - Contributes: `trigger` "box-access.window-close"
             - Uses:
+              - `apps/deploy/deployments._deployDeployments`
+              - `apps/deploy/health.serverHealth`
+              - `apps/deploy/servers._deployServers`
               - `apps/deploy/servers.derivePublicKey`
               - `apps/deploy/servers.generateEd25519Keypair`
+              - `auth/privileged-access.closeConversationGrants`
+              - `auth/privileged-access.grantClosed`
+              - `auth/privileged-access.notifyGrantRequested`
+              - `auth/privileged-access.readGrant`
+              - `auth/privileged-access.requestGrant`
+              - `database.db`
+              - `infra/events.Trigger`
+              - `infra/jobs.defineJob`
+              - `infra/mcp.Mcp`
               - `infra/secrets.getSecret`
               - `infra/secrets.setSecret`
+              - `infra/ssh.sshRun`
+              - `tasks/tasks-core.getAttempt`
+              - `tasks/tasks-core.getConversation`
+            - Exports (types): `BoxTier`
             - Exports (values):
               - `ensureInspectPublicKey`
+              - `ensureTierPublicKey`
               - `readInspectKey`
+              - `readTierKey`
+              - `tierKeyComment`
+            - Register:
+              - `mcpTool('request_box_window')`
+              - `mcpTool('release_box_window')`
+              - `defineJob('box-access.window-close')`
           - Core:
             - Uses: `infra/secrets.defineSecretNamespace`
-            - Exports (types): `ReleasePostgres`
+            - Exports (types):
+              - `BoxApprover`
+              - `ReleasePostgres`
+              - `WindowAuth`
             - Exports (values):
               - `BOX_ACCESS_LIB_DIR`
+              - `BOX_APPROVERS_PATH`
+              - `BOX_ID_PATH`
               - `encodeInspectRequest`
+              - `encodeWindowClose`
+              - `encodeWindowRequest`
               - `INSPECT_ACCOUNT`
               - `INSPECT_DB_ROLE`
               - `INSPECT_EXIT_TRAILER`
@@ -2649,13 +2680,30 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `inspectShellScript`
               - `inspectSliceDropIn`
               - `inspectSqlScript`
+              - `NO_WINDOW`
+              - `ROOT_OP_KEY_NAMESPACE`
+              - `SITE_ACCOUNT`
+              - `SITE_KEY_NAMESPACE`
+              - `SITE_SQL_PATH`
               - `splitInspectStderr`
+              - `WINDOW_EXIT_TRAILER`
+              - `WINDOW_GATE_PATH`
+              - `WINDOW_JOURNAL_ID`
+              - `WINDOW_LIMITS`
+              - `WINDOW_SHELL_PATH`
+              - `WINDOW_STATE_DIR`
+              - `windowAccessConvergeSh`
+              - `windowSelfTestSh`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shadow --shadow`
             - Imported by:
               - `apps/deploy/box-access/audit`
               - `framework/cli/box`
               - `framework/cli/deploy`
+          - Exemptions:
+            - Exempts itself from:
+              - `paths:no-hardcoded-paths` — `core/internal/window-gate.ts`, `core/internal/window-scripts.ts` (sanctioned)
+              - `python/no-system-python` — `core/internal/window-gate.ts` (sanctioned)
           - Plugins:
             - **`audit`** — Agent access tab of a site's page: every command agents ran on the site's box as the read-only account equin-inspect, read back from the box's own journal with the inspect key when the tab opens and on Refresh (no local copy) — a DataView newest first: started, command, conversation (a chip; this tab's own reads, no conversation and raw ssh named in words), outcome, duration, output size — under the server's name and when it was read; a typed sentence when the audit cannot be read (no pinned host key, no inspect key yet, SSH failing). Serves deploy.box-access.audit: a deployment's box audit read from the box's own journal (journalctl -t equin-inspect, the newest 1000 entries) over SSH as equin-inspect with the server's inspect key, when a reader asks (a snapshot value: on mount and on Refresh) — each start entry paired with its session's end; every state the user fixes elsewhere (no pinned host key, no inspect key yet, SSH failing, an unreadable answer) a typed unreadable answer.
               - Web:
@@ -3450,8 +3498,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/font-family --font-mono`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
-            - Imported by: 21 plugins — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
-              - `apps` ×19
+            - Imported by: 22 plugins — full list in [`plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/deployments/REFERENCE.md)
+              - `apps` ×20
               - `framework` ×2
             - Extended by:
               - `apps/deploy/box-link/link` (table `deploy_deployments_ext_box_link`)
@@ -3604,6 +3652,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/font-family --font-mono`
               - `ui/tokens/shape --radius`
             - Imported by:
+              - `apps/deploy/box-access`
               - `apps/deploy/box-access/audit`
               - `apps/deploy/box-link/link`
               - `apps/deploy/deployments`
@@ -18201,6 +18250,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/endpoints.implement`
           - `infra/entities.defaultNow`
           - `infra/entities.defineEntity`
+          - `infra/events.defineTriggerEvent`
           - `infra/events.Trigger`
           - `infra/jobs.defineJob`
           - `infra/mcp.Mcp`
@@ -18210,21 +18260,35 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/tasks-core.conversationStatusChanged`
           - `tasks/tasks-core.getAttempt`
           - `tasks/tasks-core.getConversation`
-        - DB schema: `plugins/auth/plugins/privileged-access/server/internal/tables.ts`
+        - DB schema:
+          - `plugins/auth/plugins/privileged-access/server/internal/tables-events.ts`
+          - `plugins/auth/plugins/privileged-access/server/internal/tables.ts`
         - Exports (types):
           - `ApprovePorts`
+          - `GrantAsk`
+          - `GrantClosedPayload`
           - `GrantRecord`
+          - `OpenedWindow`
+          - `RequestOutcome`
         - Exports (values):
           - `ApprovalRefused`
           - `approveGrant`
+          - `closeConversationGrants`
           - `closeGrant`
           - `denyGrant`
           - `expectedSite`
           - `expireWindowJob`
+          - `grantClosed`
+          - `grantSubject`
+          - `listApprovers`
+          - `notifyGrantRequested`
+          - `readBoxWindow`
           - `readGrant`
           - `refusedAs409`
+          - `requestGrant`
           - `requireUserBrowser`
         - Register:
+          - `defineTriggerEvent('privilegedAccess.grantClosed')`
           - `mcpTool('request_main_write')`
           - `mcpTool('release_main_write')`
           - `defineJob('privileged-access.window-expire')`
@@ -18280,8 +18344,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ApproverRole`
           - `ApproversChangeStatement`
           - `AuditEvent`
+          - `BoxWindowStatement`
+          - `BoxWindowTier`
           - `CanonicalValue`
           - `GrantCloseReason`
+          - `GrantKind`
           - `GrantState`
           - `MainWriteStatement`
           - `MainWriteWatchEvent`
@@ -18303,6 +18370,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AUDIT_EVENTS`
           - `auditFields`
           - `bootstrapApprover`
+          - `BOX_WINDOW_TIERS`
+          - `boxWindowStatement`
+          - `BoxWindowStatementSchema`
           - `canonicalJson`
           - `changeApprovers`
           - `closeGrant`
@@ -18310,6 +18380,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GATE_ROW_ID`
           - `gateFields`
           - `GRANT_CLOSE_REASONS`
+          - `GRANT_KINDS`
           - `GRANT_REASON_MAX`
           - `GRANT_STATES`
           - `grantFields`
@@ -18340,7 +18411,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/font-family --font-mono`
           - `ui/tokens/shape --spacing`
-        - Imported by: `conversations/conversation-view/jsonl-viewer/tool-call/main-write`
+        - Imported by:
+          - `apps/deploy/box-access`
+          - `conversations/conversation-view/jsonl-viewer/tool-call/main-write`
+          - `framework/cli/box`
+          - `framework/cli/deploy`
+      - Exemptions:
+        - Exempts itself from: `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
 
 - **`backup`** — Backup orchestrator UI: run backups, view history, the health report's Backup row (green after a good backup, attention after a failed or partial one or once the schedule misses a whole firing, hollow while no schedule is set), and open one run's detail pane — whose sections (what went into the archive, where it was dispatched to, and the Grant access repair for a target that lost its OAuth token) are contributed by the backup arm. Backup orchestrator: assembles archives from registered backup sources, dispatches to registered storage targets. The assembly runs OUT OF PROCESS as a supervised job's `run` body, so a backend restart mid-`tar` no longer kills the backup.
   - Web:
@@ -24867,9 +24944,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `ui/tokens/density --space-xs`
                       - `ui/tokens/shape --radius`
                       - `ui/tokens/shape --spacing`
-                - **`main-write`** — Renders request_main_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.
+                - **`main-write`** — Renders request_main_write and request_box_window MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.
                   - Web:
-                    - Contributes: `renderer` "request_main_write$" → `ParsedToolView`
+                    - Contributes: `renderer` "request_(main_write|box_window)$" → `ParsedToolView`
                     - Uses:
                       - `auth/privileged-access.GrantCard`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
@@ -28643,8 +28720,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 219 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×61
+    - Imported by: 220 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×62
       - `tasks` ×26
       - `conversations` ×22
       - `infra` ×19
@@ -42295,6 +42372,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Exemptions:
             - Exempts itself from: `python/no-system-python` — `lint/no-system-python.test.ts` (sanctioned)
             - Exempted by:
+              - `apps/deploy/box-access` (0 debt)
               - `framework/tooling/guards` (0 debt)
               - `infra/deps/python` (0 debt)
           - Deps:
@@ -42865,10 +42943,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TriggerRowSchema`
           - `TriggersPayloadSchema`
       - Cross-plugin:
-        - Imported by: 54 plugins — full list in [`plugins/infra/plugins/events/REFERENCE.md`](../plugins/infra/plugins/events/REFERENCE.md)
+        - Imported by: 55 plugins — full list in [`plugins/infra/plugins/events/REFERENCE.md`](../plugins/infra/plugins/events/REFERENCE.md)
           - `conversations` ×15
           - `tasks` ×14
-          - `apps` ×10
+          - `apps` ×11
           - `infra` ×5
           - `page` ×4
           - `debug` ×3
@@ -44692,8 +44770,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TOTAL_JOB_SLOTS`
           - `zombieAfterMsFor`
       - Cross-plugin:
-        - Imported by: 112 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
-          - `apps` ×32
+        - Imported by: 113 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
+          - `apps` ×33
           - `conversations` ×19
           - `infra` ×16
           - `debug` ×14
@@ -45495,11 +45573,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `mcpRequest`
           - `mcpStream`
       - Cross-plugin:
-        - Imported by: 34 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
+        - Imported by: 35 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
           - `conversations` ×9
           - `tasks` ×9
           - `debug` ×6
-          - `apps` ×4
+          - `apps` ×5
           - `infra` ×2
           - `auth/privileged-access`
           - `database/query`
@@ -46448,11 +46526,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `runtimeNamespace`
           - `servingSocketPath`
       - Cross-plugin:
-        - Imported by: 90 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
+        - Imported by: 91 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
           - `infra` ×18
           - `debug` ×16
+          - `apps` ×10
           - `conversations` ×10
-          - `apps` ×9
           - `build` ×9
           - `tasks` ×5
           - `database` ×4
@@ -46944,6 +47022,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`ssh`** — Hermetic SSH client primitive: sshRun (one remote command) and sshUpload (one file, over scp) open a session to (host, port, user) with EXACTLY the private key they are given — IdentitiesOnly + IdentityAgent=none + -F /dev/null keep the machine's own agent, config and multiplexed sessions out, so a connection test proves the key it was handed works — and return a discriminated result whose failures are classified from OpenSSH stderr (dns / unreachable / timeout / auth / host-key-mismatch / command-failed / unknown). Both are built from one shared hermetic invocation, so the isolation flags cannot drift between them. Host-key policy is pinned-or-learn with no 'off'; the key is materialized 0600 into a mkdtemp dir removed in finally. A long-lived ssh is built from the same block: materializeHermetic returns a caller-owned handle (the scratch dir with key and pinned known_hosts, its argv builder, dispose), sshTunnelArgv turns it into a forward-only ssh (-N, local Unix socket → remote loopback TCP port, ExitOnForwardFailure, 15 s keep-alives, StreamLocalBindUnlink; socket paths under macOS's 104-byte sun_path, asserted), and classifyTunnelStderr / classifyTunnelStderrLine read its stderr into its own vocabulary (adds forwarding-refused and disconnected; tunnelFailureRetryable in core says which a respawn can fix). An upload lands on a staging sibling and is renamed over its destination, so it can neither fail because the destination is being executed nor leave a truncated file where a working one was.
       - Cross-plugin:
         - Imported by:
+          - `apps/deploy/box-access`
           - `apps/deploy/box-access/audit`
           - `apps/deploy/box-link`
           - `apps/deploy/box-link/link`
@@ -73479,27 +73558,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversationIdKind`
           - `taskIdKind`
       - Cross-plugin:
-        - Imported by:
-          - `active-data/attempt`
-          - `active-data/conv`
-          - `active-data/task-link`
-          - `apps/website/demos/workspace/story`
-          - `apps/website/promo-film/seed`
+        - Imported by: 21 plugins — full list in [`plugins/tasks/plugins/task-ids/REFERENCE.md`](../plugins/tasks/plugins/task-ids/REFERENCE.md)
+          - `tasks` ×8
+          - `active-data` ×3
+          - `apps` ×3
+          - `conversations` ×2
           - `auth/privileged-access`
           - `build`
-          - `conversations`
-          - `conversations/conversation-view/jsonl-viewer/teammate-message`
           - `debug/read-set`
           - `hints/ask`
           - `infra/worktree`
-          - `tasks/decisions`
-          - `tasks/decisions/inbox`
-          - `tasks/decisions/item-count`
-          - `tasks/decisions/page-block`
-          - `tasks/decisions/tray`
-          - `tasks/orchestration/handoff/decisions`
-          - `tasks/proposals`
-          - `tasks/tasks-core`
     - **`task-list`** — Tree view of all tasks rendered in the Tasks pane. Defines Tasks.List/TaskActions slots and ships the row actions (delete, child-count, launch-agent).
       - Web:
         - Slots: `Tasks.TaskActions`
@@ -74604,12 +74672,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrantSchema`
           - `TRAILER_LOG_FORMAT`
       - Cross-plugin:
-        - Imported by: 137 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Imported by: 138 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `conversations` ×54
           - `tasks` ×47
           - `debug` ×6
           - `active-data` ×5
-          - `apps` ×3
+          - `apps` ×4
           - `infra` ×3
           - `page` ×3
           - `review` ×3

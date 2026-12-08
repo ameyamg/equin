@@ -712,8 +712,8 @@ default, a left rail revealing each (`useRevealSection`).
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
-  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×19
+  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×20
     - `framework` ×2
   - Extended by:
     - `apps/deploy/box-link/link` (table `deploy_deployments_ext_box_link`)

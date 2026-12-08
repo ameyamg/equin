@@ -15,6 +15,7 @@
 - Exemptions:
   - Exempts itself from: `python/no-system-python` — `lint/no-system-python.test.ts` (sanctioned)
   - Exempted by:
+    - `apps/deploy/box-access` (0 debt)
     - `framework/tooling/guards` (0 debt)
     - `infra/deps/python` (0 debt)
 - Deps:

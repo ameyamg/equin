@@ -24,10 +24,12 @@ import {
   canonicalJson,
   closeGrant,
   denyGrant,
+  boxWindowStatement,
   mainWriteStatement,
   privilegedApprovers,
   privilegedAudit,
   privilegedGrants,
+  type ApproveGrantBody,
   type PrivilegedGrantRow,
 } from "../../core";
 import {
@@ -35,6 +37,7 @@ import {
   hasPlatformAuthenticator,
   pageSite,
   signStatement,
+  type NewPasskey,
 } from "../internal/webauthn";
 
 const STATE_BADGE = {
@@ -73,6 +76,45 @@ export function GrantCard({ grantId }: { grantId: string }): ReactElement {
   return <GrantBody grant={read.row} />;
 }
 
+/** What the grant asks for, as the card's line says it. */
+function subjectOf(grant: PrivilegedGrantRow): string {
+  if (grant.kind === "main.write") return "change main";
+  return grant.boxTier === 3
+    ? `run commands as root on ${grant.boxSite ?? "?"}'s server`
+    : // The box has one tier-2 account per server: it reaches every site there.
+      `run commands as the run user of ${grant.boxSite ?? "?"} — and of any other site on its server — (database writes, restarts)`;
+}
+
+/** The canonical statement approving `grant` now on this page's site. */
+function statementOf(grant: PrivilegedGrantRow): string {
+  const common = {
+    grantId: grant.id,
+    conversationId: grant.conversationId,
+    taskId: grant.taskId,
+    reason: grant.reason,
+    minutes: grant.minutes,
+    issuedAt: new Date(),
+    ...pageSite(),
+  };
+  if (grant.kind === "main.write")
+    return canonicalJson(mainWriteStatement(common));
+  const tier = grant.boxTier;
+  if (
+    grant.boxServerId === null ||
+    grant.boxSite === null ||
+    (tier !== 2 && tier !== 3)
+  )
+    throw new Error(`${grant.id} names no server, site or tier`);
+  return canonicalJson(
+    boxWindowStatement({
+      ...common,
+      server: grant.boxServerId,
+      site: grant.boxSite,
+      tier,
+    }),
+  );
+}
+
 function GrantBody({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
   const badge = STATE_BADGE[grant.state];
   return (
@@ -80,8 +122,8 @@ function GrantBody({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
       <Stack direction="row" gap="sm" align="center">
         <Badge variant={badge.variant}>{badge.label}</Badge>
         <Text as="span" variant="caption" tone="muted">
-          <span className="font-mono">{grant.conversationId}</span> wants to
-          change main for up to {grant.minutes} min
+          <span className="font-mono">{grant.conversationId}</span> wants to{" "}
+          {subjectOf(grant)} for up to {grant.minutes} min
         </Text>
       </Stack>
       <Text as="p">{grant.reason}</Text>
@@ -99,7 +141,8 @@ function GrantBody({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
           {grant.closeReason === null ? "" : CLOSE_REASON[grant.closeReason]}
           {grant.closedAt === null ? "" : " "}
           {grant.closedAt !== null && <RelativeTime date={grant.closedAt} />}
-          {` · ${grant.writes} write${grant.writes === 1 ? "" : "s"} made`}
+          {grant.kind === "main.write" &&
+            ` · ${grant.writes} write${grant.writes === 1 ? "" : "s"} made`}
         </Text>
       )}
     </Stack>
@@ -116,6 +159,51 @@ function useFailureToast(): (title: string, err: unknown) => void {
       title,
       description: err instanceof Error ? err.message : String(err),
     });
+}
+
+/** What approving calls on the server. */
+interface ApprovePorts {
+  approve(body: ApproveGrantBody): Promise<unknown>;
+  bootstrap(body: NewPasskey & { label: string }): Promise<unknown>;
+}
+
+/**
+ * Approve `grant`: sign its statement with a primary passkey (the first
+ * Approve makes one), or — for a main window only, with no passkey anywhere
+ * and none possible here — the plain click D11 allows.
+ */
+async function approveFlow(
+  grant: PrivilegedGrantRow,
+  primaries: readonly string[],
+  ports: ApprovePorts,
+): Promise<void> {
+  const site = pageSite();
+  const statement = statementOf(grant);
+  let credentialIds = primaries;
+  if (credentialIds.length === 0) {
+    const platform = await hasPlatformAuthenticator();
+    // A box window always needs a signature: the box verifies it.
+    if (!platform && grant.kind === "main.write") {
+      await ports.approve({ statement, proof: { kind: "click" } });
+      return;
+    }
+    // The first Approve makes the passkey (one touch), then signs. Without
+    // Touch ID, whichever passkey the browser offers (the Mac password, a
+    // password manager's).
+    const made = await createPasskey({
+      userName: `equin main (${site.rpId})`,
+      displayName: "equin main approver",
+      ...(platform ? { attachment: "platform" as const } : {}),
+      excludeCredentialIds: [],
+    });
+    await ports.bootstrap({
+      ...made,
+      label: platform ? "This Mac (Touch ID)" : "First passkey",
+    });
+    credentialIds = [made.credentialId];
+  }
+  const proof = await signStatement(statement, credentialIds);
+  await ports.approve({ statement, proof });
 }
 
 function Answer({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
@@ -146,45 +234,10 @@ function Answer({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
         .map((a) => a.credentialId);
       const onApprove = async (): Promise<void> => {
         try {
-          const site = pageSite();
-          const statement = canonicalJson(
-            mainWriteStatement({
-              grantId: grant.id,
-              conversationId: grant.conversationId,
-              taskId: grant.taskId,
-              reason: grant.reason,
-              minutes: grant.minutes,
-              issuedAt: new Date(),
-              ...site,
-            }),
-          );
-          let credentialIds = primaries;
-          if (credentialIds.length === 0) {
-            if (!(await hasPlatformAuthenticator())) {
-              // No passkey anywhere and none possible here: the plain click
-              // the design allows (decision D11, option A).
-              await approve.mutateAsync({
-                params: { grantId: grant.id },
-                body: { statement, proof: { kind: "click" } },
-              });
-              return;
-            }
-            // The first Approve makes the passkey (one touch), then signs.
-            const made = await createPasskey({
-              userName: `equin main (${site.rpId})`,
-              displayName: "equin main approver",
-              attachment: "platform",
-              excludeCredentialIds: [],
-            });
-            await bootstrap.mutateAsync({
-              body: { ...made, label: "This Mac (Touch ID)" },
-            });
-            credentialIds = [made.credentialId];
-          }
-          const proof = await signStatement(statement, credentialIds);
-          await approve.mutateAsync({
-            params: { grantId: grant.id },
-            body: { statement, proof },
+          await approveFlow(grant, primaries, {
+            approve: (body) =>
+              approve.mutateAsync({ params: { grantId: grant.id }, body }),
+            bootstrap: (body) => bootstrap.mutateAsync({ body }),
           });
         } catch (err) {
           failed("Not approved", err);
@@ -254,8 +307,9 @@ function OpenWindow({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
           ) : (
             <TimeLeft until={grant.expiresAt} />
           )}
-          {" · "}
-          {grant.writes} write{grant.writes === 1 ? "" : "s"}
+          {grant.kind === "main.write"
+            ? ` · ${grant.writes} write${grant.writes === 1 ? "" : "s"}`
+            : " · the box records every command in its journal (equin-window)"}
           {grant.approval === "click" ? " · approved by a click" : ""}
         </Text>
         {close.kind === "available" && (
@@ -268,29 +322,30 @@ function OpenWindow({ grant }: { grant: PrivilegedGrantRow }): ReactElement {
           </Button>
         )}
       </Stack>
-      {foldResource(writes, {
-        loading: () => <Loading variant="block" className="h-6 w-full" />,
-        error: (err) => <Placeholder tone="error">{err.message}</Placeholder>,
-        ready: (rows) =>
-          rows.length === 0 ? (
-            <Text as="p" variant="caption" tone="muted">
-              No write yet.
-            </Text>
-          ) : (
-            <Stack gap="2xs" as="ul">
-              {rows.map((w) => (
-                <Text
-                  as="li"
-                  key={w.id}
-                  variant="caption"
-                  className="font-mono"
-                >
-                  <RelativeTime date={w.at} /> {w.detail}
-                </Text>
-              ))}
-            </Stack>
-          ),
-      })}
+      {grant.kind === "main.write" &&
+        foldResource(writes, {
+          loading: () => <Loading variant="block" className="h-6 w-full" />,
+          error: (err) => <Placeholder tone="error">{err.message}</Placeholder>,
+          ready: (rows) =>
+            rows.length === 0 ? (
+              <Text as="p" variant="caption" tone="muted">
+                No write yet.
+              </Text>
+            ) : (
+              <Stack gap="2xs" as="ul">
+                {rows.map((w) => (
+                  <Text
+                    as="li"
+                    key={w.id}
+                    variant="caption"
+                    className="font-mono"
+                  >
+                    <RelativeTime date={w.at} /> {w.detail}
+                  </Text>
+                ))}
+              </Stack>
+            ),
+        })}
     </Stack>
   );
 }

@@ -29,12 +29,7 @@ export const handleApproveGrant = implementMachine(
             { runAt: expiresAt },
           );
         },
-        deliver: (grant, token) =>
-          // `expiresAt` is set on an opened grant (a CHECK holds it).
-          tellAgent(
-            grant,
-            openedText(grant, token, grant.expiresAt ?? new Date()),
-          ),
+        deliver: (grant, opened) => tellAgent(grant, openedText(grant, opened)),
       }),
     );
     return out;

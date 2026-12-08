@@ -19,12 +19,37 @@ import {
   MAIN_WRITE_DEFAULT_MINUTES,
   MAIN_WRITE_MAX_MINUTES,
 } from "../../core";
-import { closeConversationGrants, requestMainWrite } from "./grants";
+import {
+  closeConversationGrants,
+  grantSubject,
+  requestMainWrite,
+  type GrantRecord,
+} from "./grants";
 
 export const REQUEST_MAIN_WRITE_TOOL = "request_main_write";
 export const RELEASE_MAIN_WRITE_TOOL = "release_main_write";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
+
+/**
+ * The bell line for a new request: who asks for what, for how long, linking
+ * to the conversation whose card answers it.
+ */
+export async function notifyGrantRequested(g: GrantRecord): Promise<void> {
+  await recordNotification({
+    type: "main-write-request",
+    category: "confirmations",
+    variant: "info",
+    title: `An agent asks to ${grantSubject(g)}`,
+    description: `For up to ${g.minutes} min: ${g.reason}`,
+    linkTo: conversationRoute.link(agentManagerApp, {
+      convId: g.conversationId,
+    }),
+    subjectId: g.conversationId,
+    metadata: { grantId: g.id, conversationId: g.conversationId },
+    dedupeKey: `main-write-request:${g.id}`,
+  });
+}
 
 /**
  * Ask the user for a window of writes to main. The grant id leads the answer
@@ -82,19 +107,7 @@ After calling it, END YOUR TURN: you are woken when the user answers. One reques
       return text(
         `grant_id: ${g.id}\nYou already have a request that is ${g.state === "open" ? "open (use the token you were given)" : "waiting for the user"}. End your turn; you are woken when the user answers.`,
       );
-    await recordNotification({
-      type: "main-write-request",
-      category: "confirmations",
-      variant: "info",
-      title: "An agent asks to change main",
-      description: `For up to ${g.minutes} min: ${g.reason}`,
-      linkTo: conversationRoute.link(agentManagerApp, {
-        convId: conversationId,
-      }),
-      subjectId: conversationId,
-      metadata: { grantId: g.id, conversationId },
-      dedupeKey: `main-write-request:${g.id}`,
-    });
+    await notifyGrantRequested(g);
     return text(
       `grant_id: ${g.id}\nAsked the user for ${g.minutes} min of writes to main. END YOUR TURN now: you are woken with the token when the user approves (or told when they deny).`,
     );
@@ -112,6 +125,7 @@ export const releaseMainWriteTool = Mcp.tool({
       conversationIdKind.parse(conversationId),
       "released",
       new Date(),
+      "main.write",
     );
     if (closed.length === 0)
       return text(

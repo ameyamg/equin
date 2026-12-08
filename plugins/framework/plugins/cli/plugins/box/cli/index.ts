@@ -12,6 +12,7 @@ import { defineCliCommand } from "@plugins/framework/plugins/cli/core";
 export interface BoxOptions {
   site?: string;
   out?: string;
+  tier?: string;
 }
 
 const siteOption = {
@@ -25,10 +26,16 @@ const outOption = {
     "Write stdout to this file instead (put it in your scratch dir) — for log windows and table dumps.",
 };
 
+const tierOption = {
+  flags: "--tier <n>",
+  description:
+    "1 (default): read-only as equin-inspect. 2: as equin-site (sudo -u svc-<site>, restart the site's unit). 3: as root. Tiers 2 and 3 run only inside a window the user opened: ask with the MCP tool request_box_window.",
+};
+
 export default defineCliCommand({
   name: "box",
   description:
-    "Investigate a deployed site's server read-only (as equin-inspect): any shell command, or SQL as a read-only role. Audited on the box.",
+    "Investigate a deployed site's server read-only (as equin-inspect): any shell command, or SQL as a read-only role. Audited on the box. --tier 2|3 changes it, inside a window the user opened (request_box_window).",
   subcommands: [
     defineCliCommand<[string], BoxOptions>({
       name: "run",
@@ -40,7 +47,7 @@ export default defineCliCommand({
           description: "The shell command, as ONE quoted argument",
         },
       ],
-      options: [siteOption, outOption],
+      options: [siteOption, outOption, tierOption],
       run: () => import("./run"),
     }),
     defineCliCommand<[string], BoxOptions>({
@@ -53,7 +60,15 @@ export default defineCliCommand({
           description: "The SQL, as ONE quoted argument",
         },
       ],
-      options: [siteOption, outOption],
+      options: [
+        siteOption,
+        outOption,
+        {
+          flags: "--tier <n>",
+          description:
+            "1 (default): the read-only role. 2: the site's own role (writes land), inside a tier-2 window from request_box_window.",
+        },
+      ],
       run: () => import("./sql"),
     }),
   ],

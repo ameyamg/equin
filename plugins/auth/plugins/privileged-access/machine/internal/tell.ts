@@ -4,7 +4,7 @@ import {
   deliverEventTurn,
   latestAgentConversation,
 } from "@plugins/tasks/plugins/orchestration/plugins/message/server";
-import type { GrantRecord } from "../../server";
+import type { GrantRecord, OpenedWindow } from "../../server";
 
 /** A line about a grant typed into the agent that asked, or why it could not be. */
 export type Told =
@@ -53,28 +53,53 @@ export async function tellAgent(
   }
 }
 
-export function openedText(
-  grant: GrantRecord,
-  token: string,
-  expiresAt: Date,
-): string {
-  return `<main-write-window grant="${grant.id}" state="open" until="${expiresAt.toISOString()}">
+/** The tag a grant's lines to its agent are wrapped in. */
+function tag(grant: GrantRecord): string {
+  return grant.kind === "box.window" ? "box-window" : "main-write-window";
+}
+
+export function openedText(grant: GrantRecord, opened: OpenedWindow): string {
+  const until = opened.expiresAt.toISOString();
+  if (opened.kind === "box.window") {
+    const tier = grant.boxTier ?? 2;
+    return `<box-window grant="${grant.id}" state="open" site="${grant.boxSite ?? "?"}" tier="${tier}" until="${until}">
+The user approved your window on ${grant.boxSite ?? "?"}'s box (${grant.reason}).
+Run commands in it until ${until}:
+  ./equin box run --tier ${tier} --site ${grant.boxSite ?? "?"} '<command>'${
+    tier === 2
+      ? `
+  ./equin box sql --tier 2 --site ${grant.boxSite ?? "?"} '<sql>'   # as the site's own database role: writes land`
+      : ""
+  }
+${tier === 2 ? "Tier 2 runs as equin-site: `sudo -u svc-<site> …` for the site's files, `sudo systemctl restart|stop|start equin@<site>` for its unit." : "Tier 3 runs as root."} The box verifies the window itself and records every command.
+Call release_box_window the moment you are done.
+</box-window>`;
+  }
+  return `<main-write-window grant="${grant.id}" state="open" until="${until}">
 The user approved your request to change main (${grant.reason}).
-Send this header on each write to main until ${expiresAt.toISOString()}:
-  ${MAIN_WRITE_GRANT_HEADER}: ${token}
+Send this header on each write to main until ${until}:
+  ${MAIN_WRITE_GRANT_HEADER}: ${opened.token}
 Every write is listed to the user. Call release_main_write the moment you are done.
 </main-write-window>`;
 }
 
 export function deniedText(grant: GrantRecord): string {
-  return `<main-write-window grant="${grant.id}" state="denied">
-The user denied your request to change main.${grant.denyNote ? `\nTheir note: ${grant.denyNote}` : ""}
-Do not write to main. Carry on without it, or ask the user how they want it done.
-</main-write-window>`;
+  const what =
+    grant.kind === "box.window"
+      ? `a window on ${grant.boxSite ?? "?"}'s box`
+      : "to change main";
+  return `<${tag(grant)} grant="${grant.id}" state="denied">
+The user denied your request for ${what}.${grant.denyNote ? `\nTheir note: ${grant.denyNote}` : ""}
+Do not work around it. Carry on without it, or ask the user how they want it done.
+</${tag(grant)}>`;
 }
 
 export function closedByUserText(grant: GrantRecord): string {
-  return `<main-write-window grant="${grant.id}" state="closed">
-The user closed your window to main: its token no longer writes there.
-</main-write-window>`;
+  const what =
+    grant.kind === "box.window"
+      ? `your window on ${grant.boxSite ?? "?"}'s box: it runs no more commands`
+      : "your window to main: its token no longer writes there";
+  return `<${tag(grant)} grant="${grant.id}" state="closed">
+The user closed ${what}.
+</${tag(grant)}>`;
 }

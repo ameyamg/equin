@@ -9,8 +9,32 @@ export {
   INSPECT_PHASES,
   INSPECT_SHELL_PATH,
   INSPECT_SQL_PATH,
+  SITE_ACCOUNT,
+  WINDOW_SHELL_PATH,
+  WINDOW_GATE_PATH,
+  SITE_SQL_PATH,
+  BOX_APPROVERS_PATH,
+  BOX_ID_PATH,
+  WINDOW_STATE_DIR,
+  WINDOW_JOURNAL_ID,
+  WINDOW_EXIT_TRAILER,
+  NO_WINDOW,
+  WINDOW_LIMITS,
+  SITE_KEY_NAMESPACE,
+  ROOT_OP_KEY_NAMESPACE,
 } from "./internal/constants";
-export { encodeInspectRequest, splitInspectStderr } from "./internal/protocol";
+export {
+  encodeInspectRequest,
+  encodeWindowClose,
+  encodeWindowRequest,
+  splitInspectStderr,
+} from "./internal/protocol";
+export type { WindowAuth } from "./internal/protocol";
+export {
+  windowAccessConvergeSh,
+  windowSelfTestSh,
+} from "./internal/window-scripts";
+export type { BoxApprover } from "./internal/window-scripts";
 export {
   inspectAccessConvergeSh,
   inspectPolkitRule,

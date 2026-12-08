@@ -8,10 +8,10 @@ import {
 
 export default {
   description:
-    "Renders request_main_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.",
+    "Renders request_main_write and request_box_window MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.",
   contributions: [
     JsonlViewerTool.Renderer({
-      match: /request_main_write$/,
+      match: /request_(main_write|box_window)$/,
       icon: symbol("shield"),
       input: RequestMainWriteInputSchema,
       component: RequestMainWriteView,

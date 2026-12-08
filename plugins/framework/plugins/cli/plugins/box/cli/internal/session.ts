@@ -34,11 +34,22 @@ import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers
 import { serverHealth } from "@plugins/apps/plugins/deploy/plugins/health/server";
 import {
   INSPECT_ACCOUNT,
+  INSPECT_EXIT_TRAILER,
   INSPECT_LIMITS,
+  NO_WINDOW,
+  SITE_ACCOUNT,
+  WINDOW_EXIT_TRAILER,
+  WINDOW_LIMITS,
   encodeInspectRequest,
+  encodeWindowRequest,
   splitInspectStderr,
+  type WindowAuth,
 } from "@plugins/apps/plugins/deploy/plugins/box-access/core";
-import { readInspectKey } from "@plugins/apps/plugins/deploy/plugins/box-access/server";
+import {
+  readTierKey,
+  type BoxTier,
+} from "@plugins/apps/plugins/deploy/plugins/box-access/server";
+import { readBoxWindow } from "@plugins/auth/plugins/privileged-access/server";
 
 /** A refusal: the reason, printed, and a non-zero exit. */
 export class BoxRefusal extends Error {}
@@ -95,14 +106,31 @@ export interface InspectResult {
  */
 export async function runOnBox(opts: {
   site: string | undefined;
+  /** 1 (read-only, default), or 2 / 3 inside a window the user opened. */
+  tier: BoxTier;
   /** The command, given the site's composition id. */
   command: (compositionId: string) => string;
   stdin?: string;
 }): Promise<InspectResult> {
   const deployment = await resolveSite(opts.site);
 
+  const conversationId = readEnv("CONVERSATION_ID");
+  if (
+    conversationId !== undefined &&
+    !/^[A-Za-z0-9_-]{1,80}$/.test(conversationId)
+  ) {
+    throw new BoxRefusal(
+      `CONVERSATION_ID ${JSON.stringify(conversationId)} is not an id the box records ([A-Za-z0-9_-]{1,80})`,
+    );
+  }
+  if (opts.tier !== 1 && conversationId === undefined) {
+    throw new BoxRefusal(
+      `tier ${opts.tier} runs only inside a window granted to an agent conversation (CONVERSATION_ID is not set)`,
+    );
+  }
+
   const pool = await openShortLivedClient("durable", MAIN_WORKTREE_NAME);
-  const { server, health } = await (async () => {
+  const { server, health, window } = await (async () => {
     try {
       const db = drizzle(pool);
       const [s] = await db
@@ -115,7 +143,17 @@ export async function runOnBox(opts: {
         .select()
         .from(serverHealth.table)
         .where(eq(serverHealth.table.serverId, deployment.serverId));
-      return { server: s, health: h };
+      // A window is main's record (privileged_grants), read where the
+      // server is: the box verifies what it holds, this only finds it.
+      const w =
+        opts.tier === 1 || conversationId === undefined
+          ? null
+          : await readBoxWindow(db, {
+              conversationId,
+              serverId: deployment.serverId,
+              tier: opts.tier,
+            });
+      return { server: s, health: h, window: w };
     } finally {
       await pool.end();
     }
@@ -141,50 +179,74 @@ export async function runOnBox(opts: {
       centralSecretStoreFor(await checkoutNamespace(REPO_ROOT)),
     ),
   ]);
-  const key = await readInspectKey(server.id);
+  const key = await readTierKey(opts.tier, server.id);
   if (key.kind === "missing") {
     throw new BoxRefusal(
-      `server "${server.name}" has no inspect key yet: it is minted and installed by the next deploy (converge) of "${deployment.compositionId}".`,
+      `server "${server.name}" has no tier-${opts.tier} key yet: it is minted and installed by the next deploy (converge) of "${deployment.compositionId}".`,
     );
   }
 
-  const conversationId = readEnv("CONVERSATION_ID");
-  if (
-    conversationId !== undefined &&
-    !/^[A-Za-z0-9_-]{1,80}$/.test(conversationId)
-  ) {
-    throw new BoxRefusal(
-      `CONVERSATION_ID ${JSON.stringify(conversationId)} is not an id the box records ([A-Za-z0-9_-]{1,80})`,
-    );
+  const command = opts.command(deployment.compositionId);
+  const ask = `request_box_window({ site: "${deployment.compositionId}", tier: ${opts.tier}, reason })`;
+  let request: string;
+  if (opts.tier === 1) {
+    request = encodeInspectRequest({ conversationId, command });
+  } else {
+    if (window === null || window.kind === "none")
+      throw new BoxRefusal(
+        `${NO_WINDOW}: you hold no open tier-${opts.tier} window on ${deployment.compositionId}'s box. Ask the user for one with the MCP tool ${ask}, then end your turn.`,
+      );
+    if (window.kind === "other")
+      throw new BoxRefusal(
+        `${NO_WINDOW}: your box window ${window.grant.id} is ${window.grant.state} for tier ${window.grant.boxTier} on ${window.grant.boxSite}${window.grant.state === "requested" ? " (waiting for the user: end your turn)" : ""}. Hand it back with release_box_window and ask with ${ask}.`,
+      );
+    const auth: WindowAuth = {
+      statement: window.statement,
+      ...(JSON.parse(window.assertion) as Omit<WindowAuth, "statement">),
+    };
+    request = encodeWindowRequest({
+      // A tier-2 / tier-3 call always has one (checked above).
+      conversationId: conversationId ?? "",
+      grantId: window.grant.id,
+      command,
+      auth,
+    });
   }
+  const user =
+    opts.tier === 1 ? INSPECT_ACCOUNT : opts.tier === 2 ? SITE_ACCOUNT : "root";
+  const limitSec =
+    opts.tier === 1 ? INSPECT_LIMITS.timeoutSec : WINDOW_LIMITS.timeoutSec;
   const result = await sshRun(
     {
       host: server.host,
       port: server.port,
-      user: INSPECT_ACCOUNT,
+      user,
       privateKey: key.privateKey,
       hostKey: { mode: "pinned", knownHostsLine: health.hostKeyLine },
       // The box kills the command at its own limit; this only bounds a hang.
-      timeoutMs: (INSPECT_LIMITS.timeoutSec + 30) * 1000,
+      timeoutMs: (limitSec + 30) * 1000,
     },
-    [
-      encodeInspectRequest({
-        conversationId,
-        command: opts.command(deployment.compositionId),
-      }),
-    ],
+    [request],
     opts.stdin === undefined ? undefined : { stdin: opts.stdin },
   );
   if (!result.ok) {
     const hint =
       result.kind === "auth"
-        ? ` — ${INSPECT_ACCOUNT} does not accept this key yet: the next deploy (converge) of "${deployment.compositionId}" installs it.`
+        ? ` — ${user} does not accept this key yet: the next deploy (converge) of "${deployment.compositionId}" installs it.`
         : "";
     throw new BoxRefusal(
-      `SSH to ${server.name} as ${INSPECT_ACCOUNT} failed (${result.kind}): ${result.message}${hint}\n${result.stderr}`,
+      `SSH to ${server.name} as ${user} failed (${result.kind}): ${result.message}${hint}\n${result.stderr}`,
     );
   }
-  const split = splitInspectStderr(result.stderr);
+  const split = splitInspectStderr(
+    result.stderr,
+    opts.tier === 1 ? INSPECT_EXIT_TRAILER : WINDOW_EXIT_TRAILER,
+  );
+  if (split.exitCode === null && result.stderr.includes(`${NO_WINDOW}:`)) {
+    throw new BoxRefusal(
+      `the box refused the window: ${result.stderr.trim()}\nIf it closed or ran out, ask again with ${ask}.`,
+    );
+  }
   if (split.exitCode === null) {
     throw new BoxRefusal(
       `the box answered without its exit trailer — the command may not have run:\n${result.stderr}`,
@@ -226,4 +288,16 @@ export async function asCli(action: () => Promise<never>): Promise<never> {
     }
     throw err;
   }
+}
+
+/** The `--tier` option as a tier, refusing anything else. */
+export function parseTier(
+  raw: string | undefined,
+  allowed: readonly BoxTier[],
+): BoxTier {
+  if (raw === undefined) return 1;
+  const tier = Number(raw);
+  if (!(allowed as readonly number[]).includes(tier))
+    throw new BoxRefusal(`--tier is one of ${allowed.join(", ")}, not ${raw}`);
+  return tier as BoxTier;
 }

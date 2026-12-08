@@ -16,6 +16,7 @@ import {
 } from "../core";
 import { recordMainWriteDetached } from "./internal/record";
 import { decideMainWrite } from "./internal/grants";
+import { grantClosed } from "./internal/tables-events";
 import {
   mainWriteGateServed,
   mainWriteWatchServed,
@@ -40,12 +41,26 @@ import {
 } from "./internal/jobs";
 
 export { expireWindowJob } from "./internal/jobs";
-export { readGrant, closeGrant, type GrantRecord } from "./internal/grants";
+export {
+  readGrant,
+  closeGrant,
+  closeConversationGrants,
+  requestGrant,
+  readBoxWindow,
+  grantSubject,
+  type GrantAsk,
+  type GrantRecord,
+  type RequestOutcome,
+} from "./internal/grants";
+export { notifyGrantRequested } from "./internal/mcp-tools";
+export { listApprovers } from "./internal/approvers";
+export { grantClosed, type GrantClosedPayload } from "./internal/tables-events";
 export {
   approveGrant,
   denyGrant,
   ApprovalRefused,
   type ApprovePorts,
+  type OpenedWindow,
 } from "./internal/approve";
 export { refusedAs409 } from "./internal/handlers";
 export { requireUserBrowser } from "./internal/user-browser";
@@ -70,6 +85,7 @@ export default {
     }),
   ],
   register: [
+    grantClosed,
     requestMainWriteTool,
     releaseMainWriteTool,
     expireWindowJob,

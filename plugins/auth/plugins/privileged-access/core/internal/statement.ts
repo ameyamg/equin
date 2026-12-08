@@ -110,8 +110,43 @@ export type ApproversChangeStatement = z.infer<
   typeof ApproversChangeStatementSchema
 >;
 
+/** The tiers of box access a window opens (D6): 2 = the site's run user, 3 = root. */
+export const BOX_WINDOW_TIERS = [2, 3] as const;
+export type BoxWindowTier = (typeof BOX_WINDOW_TIERS)[number];
+
+/**
+ * A `box.window` statement (`uses: "window"`, D6 tiers 2 and 3): the box
+ * itself verifies it (apps/deploy/box-access's `window-gate`), so every field
+ * it checks is here — the server it opens (`scope.server`, the box's own id),
+ * the tier, and the conversation whose commands may run under it.
+ */
+export const BoxWindowStatementSchema = z.strictObject({
+  v: z.literal(1),
+  kind: z.literal("box.window"),
+  uses: z.literal("window"),
+  grantId: z.string(),
+  issuedAt: time,
+  expiresAt: time,
+  origin: z.string(),
+  rpId: z.string(),
+  reason: z.string(),
+  requestedBy: z.strictObject({
+    conversationId: z.string(),
+    taskId: z.string(),
+  }),
+  scope: z.strictObject({
+    server: z.string(),
+    site: z.string(),
+    tier: z.union([z.literal(2), z.literal(3)]),
+    taskId: z.string(),
+    notAfter: time,
+  }),
+});
+export type BoxWindowStatement = z.infer<typeof BoxWindowStatementSchema>;
+
 /** What a passkey ever signs. */
-export type Statement = MainWriteStatement | ApproversChangeStatement;
+export type Statement =
+  MainWriteStatement | BoxWindowStatement | ApproversChangeStatement;
 
 /** The statement opening `grant` as a window from `issuedAt`. Pure: the browser builds it, the server rebuilds it to compare. */
 export function mainWriteStatement(args: {
@@ -139,5 +174,43 @@ export function mainWriteStatement(args: {
     reason: args.reason,
     requestedBy: { conversationId: args.conversationId, taskId: args.taskId },
     scope: { conversationId: args.conversationId, notAfter: expiresAt },
+  };
+}
+
+/** The statement opening a `box.window` grant from `issuedAt`. Pure, like {@link mainWriteStatement}. */
+export function boxWindowStatement(args: {
+  grantId: string;
+  conversationId: string;
+  taskId: string;
+  reason: string;
+  minutes: number;
+  issuedAt: Date;
+  origin: string;
+  rpId: string;
+  server: string;
+  site: string;
+  tier: BoxWindowTier;
+}): BoxWindowStatement {
+  const expiresAt = statementTime(
+    new Date(args.issuedAt.getTime() + args.minutes * 60_000),
+  );
+  return {
+    v: 1,
+    kind: "box.window",
+    uses: "window",
+    grantId: args.grantId,
+    issuedAt: statementTime(args.issuedAt),
+    expiresAt,
+    origin: args.origin,
+    rpId: args.rpId,
+    reason: args.reason,
+    requestedBy: { conversationId: args.conversationId, taskId: args.taskId },
+    scope: {
+      server: args.server,
+      site: args.site,
+      tier: args.tier,
+      taskId: args.taskId,
+      notAfter: expiresAt,
+    },
   };
 }

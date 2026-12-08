@@ -67,13 +67,28 @@ export const GRANT_CLOSE_REASONS = [
 ] as const;
 export type GrantCloseReason = (typeof GRANT_CLOSE_REASONS)[number];
 
+/**
+ * What a grant unlocks:
+ * - `main.write` — writes to main, checked by main's gate (a token);
+ * - `box.window` — commands on a deployed site's box as tier 2 (the site's
+ *   run user) or 3 (root), checked by the box itself (the signed statement).
+ */
+export const GRANT_KINDS = ["main.write", "box.window"] as const;
+export type GrantKind = (typeof GRANT_KINDS)[number];
+
 /** How an approval was made: a passkey's signature, or a plain click (no passkey yet on a browser without one). */
 export const APPROVAL_METHODS = ["passkey", "click"] as const;
 
 export const grantFields = {
   id: idKindField(privilegedGrantIdKind),
-  /** What it unlocks. Only `main.write` today; `box.window` (D6) comes next. */
-  kind: enumTextField(["main.write"] as const, { label: "Kind" }),
+  /** What it unlocks: writes to main, or a window on a deployed site's box (D6 tiers 2 and 3). */
+  kind: enumTextField(GRANT_KINDS, {
+    label: "Kind",
+    options: {
+      "main.write": { label: "Change main" },
+      "box.window": { label: "Box window" },
+    },
+  }),
   conversationId: idKindField(conversationIdKind, { label: "Conversation" }),
   taskId: idKindField(taskIdKind, { label: "Task" }),
   reason: textField({ label: "Reason", primary: true }),
@@ -107,6 +122,19 @@ export const grantFields = {
   /** The passkey that signed the approval. */
   approverCredentialId: nullable(textField({ label: "Passkey" })),
   denyNote: nullable(textField({ label: "Note" })),
+  /** A `box.window`'s server (`deploy_servers.id`): the box that verifies it. */
+  boxServerId: nullable(textField({ label: "Server" })),
+  /** A `box.window`'s site (its composition), as the agent named it. */
+  boxSite: nullable(textField({ label: "Site" })),
+  /** A `box.window`'s tier: 2 (the site's run user) or 3 (root). */
+  boxTier: nullable(intField({ label: "Tier", filterable: false })),
+  /**
+   * A `box.window`'s approval as the box verifies it: the passkey assertion
+   * (credential, client data, authenticator data, signature) of `statement`,
+   * JSON. Not a secret — it opens nothing without the window key, and only on
+   * the box and conversation it names.
+   */
+  assertion: nullable(textField()),
   /** sha256 (hex) of the window's token: the token itself is never stored. */
   tokenSha256: nullable(textField()),
   /** The canonical statement the approval signed (or the click recorded). */
@@ -127,6 +155,9 @@ export const privilegedGrants = liveCollection("privileged-access.grants", {
   from: privilegedGrantsEntityRef,
   pick: [
     "kind",
+    "boxServerId",
+    "boxSite",
+    "boxTier",
     "conversationId",
     "taskId",
     "reason",

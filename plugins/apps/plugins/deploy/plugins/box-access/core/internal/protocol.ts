@@ -34,13 +34,57 @@ function base64OfUtf8(text: string): string {
   return btoa(binary);
 }
 
+/** What the box verifies a window by: the signed statement and the passkey's assertion of it. */
+export interface WindowAuth {
+  statement: string;
+  credentialId: string;
+  clientDataJSON: string;
+  authenticatorData: string;
+  signature: string;
+}
+
+/**
+ * What one tier-2 / tier-3 session sends as its remote command:
+ * `w1 <conversation-id> <grant id> <base64 command> <base64 auth JSON>`.
+ * The auth rides on every command: the box re-verifies the signature each
+ * time, so its own record of the window is never the only thing trusted.
+ */
+export function encodeWindowRequest(opts: {
+  conversationId: string;
+  grantId: string;
+  command: string;
+  auth: WindowAuth;
+}): string {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(opts.conversationId))
+    throw new Error(
+      `encodeWindowRequest: conversation id ${JSON.stringify(opts.conversationId)} is not [A-Za-z0-9_-]{1,80}`,
+    );
+  if (!/^pgr-[A-Za-z0-9-]{1,80}$/.test(opts.grantId))
+    throw new Error(
+      `encodeWindowRequest: grant id ${JSON.stringify(opts.grantId)}`,
+    );
+  if (opts.command.trim() === "")
+    throw new Error("encodeWindowRequest: empty command");
+  return `w1 ${opts.conversationId} ${opts.grantId} ${base64OfUtf8(opts.command)} ${base64OfUtf8(JSON.stringify(opts.auth))}`;
+}
+
+/** What main sends the box when a window closes early (unsigned: closing only removes power). */
+export function encodeWindowClose(grantId: string): string {
+  if (!/^pgr-[A-Za-z0-9-]{1,80}$/.test(grantId))
+    throw new Error(`encodeWindowClose: grant id ${JSON.stringify(grantId)}`);
+  return `close ${grantId}`;
+}
+
 /**
  * Splits `inspect-shell`'s stderr into what the command wrote and its exit
  * code (the trailer line). `null` exit: no trailer, so the forced command did
  * not run the command to the end (an older box, a refusal before it ran) and
  * the caller reports the session's own failure.
  */
-export function splitInspectStderr(stderr: string): {
+export function splitInspectStderr(
+  stderr: string,
+  trailer: string = INSPECT_EXIT_TRAILER,
+): {
   stderr: string;
   exitCode: number | null;
 } {
@@ -49,8 +93,8 @@ export function splitInspectStderr(stderr: string): {
   let i = lines.length - 1;
   while (i >= 0 && lines[i] === "") i--;
   const last = i >= 0 ? lines[i]! : "";
-  if (!last.startsWith(INSPECT_EXIT_TRAILER)) return { stderr, exitCode: null };
-  const code = Number(last.slice(INSPECT_EXIT_TRAILER.length));
+  if (!last.startsWith(trailer)) return { stderr, exitCode: null };
+  const code = Number(last.slice(trailer.length));
   if (!Number.isInteger(code)) return { stderr, exitCode: null };
   // inspect-shell writes a newline before the trailer, so drop it too.
   let end = i;

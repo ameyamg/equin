@@ -218,3 +218,26 @@ export async function changeApprovers(
     );
   }
 }
+
+/** Every approver passkey, as a box's approvers file lists them (box-access's converge). */
+export async function listApprovers(exec: DbExecutor): Promise<
+  {
+    role: "primary" | "recovery";
+    rpId: string;
+    credentialId: string;
+    publicKey: string;
+    label: string;
+  }[]
+> {
+  return exec
+    .select({
+      role: _privilegedApprovers.role,
+      rpId: _privilegedApprovers.rpId,
+      credentialId: _privilegedApprovers.credentialId,
+      publicKey: _privilegedApprovers.publicKey,
+      label: _privilegedApprovers.label,
+    })
+    .from(_privilegedApprovers)
+    .orderBy(_privilegedApprovers.addedAt)
+    .limit(APPROVERS_MAX);
+}
