@@ -317,3 +317,140 @@ In a rail region the fill distance is published as 0: a rail region's rows are b
 **Not covered:** right-to-left; a theme scope inside a paid region in an exhibit (the lint refuses a raw `data-theme-scope` there; the probe covers the 200+ real scope roots); Places' photo view (its `Full` is in a `Part.Panel` by source); popovers of the global action bar (their triggers were not clickable in the harness at 1400px); a grid table inside a real control panel; phone sheets; the website composition. `css-swap.ts` sees a stylesheet's effect only: the two script-side changes (the `part-owed-floor` class on pane roots, the table's extra inline custom properties) are identical on both sides of the swap, and set custom properties only.
 
 **For task 2:** `edge-parity.ts` is the disagreement probe's first half: it takes the screens file of `surface-shots.ts` (now with `open`: selectors clicked, or `key:<combo>` pressed, before the measure) and writes origins with their reach per screen (`--out`). It classifies; it does not yet list the READERS under each origin (followers, bleeders, `Full`s), which is what says a pixel would move. `css-swap.ts --css-from <deploy>` is the no-move proof for any later step that changes stylesheets only; never pass the harness's own `--base` / `--url` to it.
+
+## 2026-12-08: task 2 measured (task-1796732800-74ardf)
+
+Measurement only: no app code changed. The probe is `surface-parts/e2e/rail-readers.ts`. Where task 1's `edge-parity.ts` compares the two systems' variables at every element, this one looks at the **readers**: each element that reads the rail today, with the number the rail gives it and the number the protocol gives the placement the plan replaces it with, on the same element of the same page. A reader whose two numbers differ is a box that moves when its task lands.
+
+### Answer in short
+
+- **Lists (task 3) move nothing as a rename** (its child rule moves one site, below). 20,809 list readers compared (followers, table rows, table bleeds, pill margins, sideways pins) on 533 states: 0 differ. No table bleeds under a padder, so the "trap-2 sites" the plan expected for task 3 do not exist on any screen opened.
+- **Bleeds (task 4) move one site by 8px**, the control panel's rows (task 5) **one site by 8px**. 138 bleeds and 2,372 control panel rows compared.
+- **Overlay hosts (task 6) are mostly not what the plan assumed.** Of about 285 distinct popups opened, 120 are control panels (which the plan leaves as they are), 113 are menus whose text already stands where a panel part would put it, and 8 are on a part. 6 hosts would move, by 2 or 8px. No loose block stands on a row host's fill edge, so the plan's "8px for loose children of row hosts" is 0 sites.
+- **The closures move four sites**: one nested follower (Mail, 12px) and three followers under a padder (16, 8 and 8px). A fifth, DataView's own toolbar padder, is one decision 3 as written would break. Decision 4 widens the mask of 39 pinned DataView toolbars on 16 screens by 12 to 24px a side and moves no content.
+- **Recommendation (a judgment, not a result): tasks 3, 4 and 5, then decide 6 again.** The numbers say tasks 3 to 5 are nearly a rename, and that task 6 is cheaper in pixels than the plan feared (6 hosts by 2 to 8px, against 4 to 12px and 8px for loose children). They say nothing new about task 6's real cost, which the plan already named: every menu, listbox and dialog host rebuilt on a part that must first move under ui-kit, for no visible gain. This departs from decision 1 (decide task 6 from the pilot's pairs): the pilot is still the way to decide it. Task 7 moves no reader measured here, but its `rail-text-indent` half comes after task 6.
+
+### What was opened
+
+One build of this worktree (`6bc48defaa`), 1400×900, light, default density except where an app's theme sets its own.
+
+| | Count |
+|---|---|
+| States probed | 533 (1.98 million elements) |
+| Resting screens | 67, in 20 apps: the agent manager (4), Settings (5), Plugin Studio (5), Files, Deploy (5), Events (3), Pages, Home, the menu-bar and browser-extension panels, Debug (31), Places, Prototypes, Sonata, Mail, Chord, Browser, Desktop, Isle, Keyboard Party |
+| Detail panes (first row of a list clicked) | 28: a conversation, a task, a report, a build run, a job, a trace, a log channel, an exhibit, a deploy site and a deployment, an event source, a folder, a mail thread, a page, a composition, a plugin, a prototype, an account, a song |
+| Open popups (every `aria-haspopup` trigger, one per label per screen, hovered then clicked) | 415 states, about 285 distinct popups: 113 dropdown menus, 120 control panel popovers, 8 popovers on a part, 9 other popovers, 3 listboxes, 10 dialogs (the command palette among them), the floating action bar in each app |
+| Forced loading and error states (`force`, never `request`) | 18: reports, event sources, Settings' config, Prototypes, Places, Mail, Deploy, Chord, Debug's tests |
+| Exhibits (kept out of every count below) | 5 in the run (67 + 28 + 415 + 18 + 5 = 533), and 3 probed apart as a positive control: the probe reports the known kinds there (a follower in a part's bar −16px, a bleed on a `Full`'s own box, a band in a row host −8px) |
+
+The crawl clicks only popup triggers, sidebar entries and the first row of a list. Sidebars are capped (14 entries; Debug 45, of which 31 lead to a screen).
+
+**Not opened:**
+
+- Row context menus: a right click on the first row opened no menu on any screen. Submenus.
+- The app launcher ("All apps", 62 attempts: it opens on a hover the harness could not hold), the Wish popover, the health report's popover, the task composer's launch options (Workspace, Supervisor, Preprompt, Auto-start), Prototypes' prototype options and scene picker.
+- Popovers behind a state: an editor's pickers, a dialog opened by a button without `aria-haspopup` (confirmations), anything inside another popup. The popover pilot counted 18 `InlinePopover` sites with rows or an odd step from source; the crawl reached 5 of that kind.
+- 10 forced states: the screen holds several reads of the key, or none (Tasks, all conversations, Sonata, Pages, Debug's background).
+- Phone sheets, right-to-left, the website composition, any other window size or density.
+- Screens reached only by a deep link, and sidebar entries past the cap.
+
+### By plan task
+
+| Task | Readers compared | Differ | Sites that move | By |
+|---|---|---|---|---|
+| 3 Lists | 18,557 followers, 1,725 inline reads (pills, soft boxes, section indents), 325 table bleeds, 202 sideways pins; `--rail-edge` against `--part-end` at every table grid; the scroller's edge fade (159, on the 117 resting, detail and forced states only: added after the review) | 0 | 0 | |
+| 3, the trap-1 child rule | same followers | | 1 | 12px |
+| 4 Bleeds and rules | 138 (`rail-bleed`: menu separators, strips) | 10 occurrences | 1 | 8px each side |
+| 5 Control panel | 2,372 (`cp-row`, `cp-rule`, `cp-setting`, `cp-band`, `menu-field`) in 120 popovers | 1 (the palette was opened once) | 1 | 8px |
+| 6 Overlay hosts | about 285 hosts | | 6 hosts; 1 header strip | 2 or 8px |
+| 7 Region openers | 10 `rail-text-indent`, 2 `PaneMessage`, 38 region classes drawn at rest | 0 | 0 measured | |
+| Decision 3 (padders reset what is owed) | | | 3, plus DataView's own padder | 8 to 16px |
+| Decision 4 (the toolbar's mask) | every sticky follower | | 39 toolbars on 16 screens | the mask widens by 12, 16 or 24px on each side; no content moves |
+
+### The disagreements, by task and app
+
+| Task | App | Where | Primitive | Today → on the protocol | Why |
+|---|---|---|---|---|---|
+| 3 (child rule) | Mail | the thread list's custom toolbar: `mail-toolbar.tsx:55` wraps a `rail-follow` row in a `rail-follow` box | feature code in DataView's toolbar slot | the inner row pays 12px twice; with the child rule, once: −12px | trap 1 live. The plan's answer (DataView pays for the slots it hands out) removes both |
+| 4 | Mail | the sidebar's tag tree: the rule above "New tag" (`tag-picker-panel.tsx:304`) | `Separator bleed` | cancels 8px on each side, from the sidebar's box edge; on the protocol 0: the rule stops at the sidebar's 8px rail on both sides | a bleed directly in an owing region: the rail cancels an inset nobody applied (the shape `rail/CLAUDE.md` calls "no answer"). Today it overhangs the content box by 8px |
+| 5 | every app (one shared dialog) | the command palette's search field | `menu-field` inside the palette's `rail-bleed` strip | reads a rail of 16px, so its margin is 0; on the protocol the strip is a padder (0), so the field takes its `space-sm` margin: +8px on each side | the step-out distance under a bleed (task 1's kind 1). `menu-field` should read what the strip re-applied, or the strip should be a region |
+| 6 | agent manager, Debug | Notifications popover (a row host with a `header` strip) | `OverlayPanel` header | the strip pads to the text rail, 12px; on the protocol it pads 4px + what is owed | a row host's text rail. On a panel part the header is a bar on `text` (12px): no move expected |
+| 6 | Home | "Change category" popover | `InlinePopover padding="xs"` | 4px → the popover skin's 12px: +8px | a step that is not the theme's |
+| 6 | Pages | "Add tag" popover | same | +8px | same |
+| 6 | Prototypes | "App / other", "Edit tag" popovers | same | 4px → 6px (Prototypes' theme): +2px | same |
+| 6 | Pages | 2 dropdown menus | `DropdownMenuContent` | rows' text at 12px → the menu skin's 14px under Pages' theme: +2px | Pages' theme sets a panel pad the menus do not read |
+
+Everything else agrees. In particular:
+
+- **Menus**: 108 of 113 dropdown menus have their rows' text at 12px, exactly the menu skin's text edge (4 + 8); Mail's 3 at 18px against 18px. A menu would move onto a panel part without moving a label.
+- **Loose blocks in a row host** (the plan's risk 7): text outside every row and strip was measured in each of the 117 row hosts. 0 stand on the fill edge. One stands on `text`; the Notifications list's items stand at 40px by their own layout.
+- **Control panels**: 2,371 of 2,372 rows read the same number from both systems, in 120 popovers of 15 apps. No grid table inside a real control panel was found.
+
+### What the closures would move
+
+| Closure | App | Where | Moves |
+|---|---|---|---|
+| Decision 3 | Debug | Profiling's memory summary: a table inside a `p-lg` box (`boot-section.tsx:241`) in a `fill` pane. Its 43 rows pay the pane's 16px inside the box's 16px | −16px |
+| Decision 3 | Deploy | the sites sidebar: its two menus sit in a `p-sm` section (`sidebar-pane-section.tsx:46`) and pay the sidebar's 8px again; their loading skeleton too | −8px |
+| Decision 3 | menu-bar panel | the reorder divider, in the panel's `p-sm` box | −8px |
+| Decision 3, **not wanted** | Mail, Debug's events test | DataView wraps its toolbar in its own padder to leave room for the floating action bar (`data-view-toolbar.tsx:622`, `px-floating-bar-room` / `pr-`). If padders reset what is owed, the toolbar inside loses its 12px on the padded side | the padder must be a region, or exempt, before decision 3 lands |
+| Decision 4 | 16 screens: the agent manager's Tasks and Supervisors, Settings' accounts, an account, theme customizer and privileged access, Deploy's five screens and a site's deployments, an event source, Debug's backup, a backup run, a report, tab memory | a DataView's pinned toolbar inside a region that paid (a `flow` pane: 27 at 16px, 6 at 24px, 3 at 12px; a card: 3 at 16px). 39 toolbars at rest | the toolbar's mask widens to the surface's edge by that distance on each side; its content does not move. (A first version of the probe could not see these and reported 0: found by the review, re-measured) |
+
+Padding written outside a utility, which decision 3 does not reach and the guard would see: Prototypes' gallery, where `NestedSectionIndent` pads a section's body by 24px in a style object. It is the section's indent, on purpose: the guard needs to know it.
+
+### The plan's other unknowns, counted
+
+| Unknown | Count |
+|---|---|
+| Followers that resolve through the chrome-pad arm (risk 3, "Home only") | 4 screens, not 1: Home (2 followers), **Mail (every band of the thread list, about 25, and its loading skeleton)**, Debug's events test (2), the menu-bar panel (1). None of them draws a pane. Task 1's publication from the theme scope roots covers them: all agree |
+| A bleed under a padder that is no region (trap 2 live) | 0 |
+| A table under a padder in a paid region (risk 4) | 0 |
+| A follower inside a follower (trap 1 live) | 1 (Mail, above) |
+| A bleed in a follower band in an owing region (task 1's kind 6) | 0 |
+| A bleed in a body where nothing is published and nothing paid (rail 0) | 0 on real screens. A bleed in an owing region is the Mail rule above, the only one; the probe compares a bleed's margin, not where its content lands |
+| A follower under a nested size container in a `page` pane (task 1's kind 4) | 0 |
+| A rail follower inside a part's bar (kind 5) | 0 |
+| A `Part.Full` inside a rail region (risk 5) | 0 |
+| A theme scope inside a paid region | 0 |
+| A rail region class on a scroller | 4 at rest (Files' folder pane twice, two more), all agreeing |
+| `Placeholder` or `Loading` text in a row host (`rail-text-indent` paying a row pad) | 0 of 10 |
+| `PaneMessage` in a region that paid | 0 of 2 |
+
+### What this means for each task
+
+| Task | Verdict from the numbers |
+|---|---|
+| 3 | The readers can switch today with 0 measured moves. The child rule moves Mail's toolbar 12px; fix that site first (it is trap 1, wrong today) |
+| 4 | Safe. Decide the Mail rule (a `Separator bleed` directly in the sidebar): either it is accepted as an 8px shorter rule, or the sidebar's owing region gives a bleed something to cancel |
+| 5 | Safe. `menu-field` in the command palette is the one site: it reads the dialog's rail through a strip |
+| 6 | 6 hosts move by 2 to 8px, which a token or a kept step would absorb. The cost is elsewhere: 113 menus and 3 listboxes need `Part.Panel` under ui-kit (the pilot's finding), 10 dialogs need a skin that does not exist, the floating action bar is an overlay panel of its own (2px rail) with no skin, and the 120 control panels stay on their own classes whatever happens. Nothing measured here argues for it |
+| 7 | No reader moves. Not measured: the loose children of `Column inset` (Places' sidebar, a row host that is not an overlay) |
+
+### Choice for the user
+
+| Option | Does | Moves | Leaves |
+|---|---|---|---|
+| The whole plan | tasks 3 to 10 | 3 sites in tasks 3 to 5, 6 hosts in task 6, plus what the crawl could not open | nothing: the rail is deleted. Large: every menu, listbox and dialog host is rebuilt on a part that must first move under ui-kit |
+| **Lists, rules and control panel (recommended)** | tasks 3, 4, 5; decision 3 after its sites are settled (3 that move, DataView's own padder); decision 4 as the plan has it (39 masks widen, no content moves) | 3 sites in tasks 3 to 5 (8 to 12px) and 3 under decision 3 (8 to 16px), each wrong or arguable today | the rail as the private model of overlay hosts, the sidebar and region openers: about 45 utilities and the text rail stay, with one reader family fewer |
+| Lists only | task 3 | 1 site (Mail, 12px) | bleeds and the control panel on the rail |
+| Stop | nothing more | nothing | both systems publishing each other, as after task 1 |
+
+### Limits of the measurement
+
+- **Agreement is partly by construction.** Since task 1 the rail's classes publish the protocol from the rail's own variables, and the floor is the rail's chain. "0 differ" proves a reader can switch now and land on the same pixel; it does not prove the numbers hold once tasks 7 and 10 change who publishes.
+- Three rail reads in `app.css` have no reader kind: the block pair (`--rail-block-*`, read by the edge fade and the overlay strips), which the protocol does not carry.
+- `menu-field` outside a control panel reads "no rail" as its own margin. The probe was corrected for that after the crawl; the 415 popup states were measured with the first version, the resting pass with the corrected one (same single site).
+- The crawl clicks every sidebar entry. None is an action on the apps crawled; on an app where one is, the script would act.
+- The probe compares numbers the browser computes for custom properties; it does not move a box. A reader that agrees still has to be captured before and after when its task lands (`css-swap.ts`).
+- A reader is found by its class or its inline style. A rail read written some other way (a plugin stylesheet, a `calc` in a class with no rail name) is not seen; `rg` finds none outside `app.css`, `data-table.tsx`, `scroll.css`, `sheet-form.tsx` and `overlay-panel.tsx`, and the last two read the block pair only, which the protocol does not carry.
+- "On the protocol" is the plan's placement as written: a follower reads `--part-owed-*` on itself; a bleed, a band and a control panel row read `--part-out-edge-*` from their parent. A task that chooses another read gets other numbers.
+- A host's "would move" is its rail against the panel skin that exists today (popover or menu). A dialog has no skin to compare with.
+- One window size, one colour scheme, the worktree's data. Counts of occurrences depend on how many rows a list holds; counts of sites do not.
+- Popups are counted once per trigger label per screen; two different popups behind the same label on one screen are one.
+
+Run it (an example: the full run was 20 app roots in two processes, and a states file for the forced states, the palette and the exhibits, in `surface-shots.ts`'s format, which is not in the repo):
+
+```
+./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/rail-readers.ts \
+  --crawl /agents,/settings,/debug --max-links 45 --out "$EQUIN_SCRATCH/readers.json"
+```

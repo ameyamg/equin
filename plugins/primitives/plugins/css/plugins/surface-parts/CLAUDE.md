@@ -140,7 +140,9 @@ moves them one family at a time). Where the two disagree on purpose:
 `./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/edge-parity.ts`
 compares the two at every element of a list of screens; the exhibits
 `protocol-parity-rail` and `protocol-parity-surfaces` hold one case per kind
-of region.
+of region. `e2e/rail-readers.ts` asks the other question: at every element
+that reads the rail today, the rail's number against the protocol's (what would
+move if that reader switched), over a crawl of screens and their popups.
 
 ### Padders reset the step-out distances
 
