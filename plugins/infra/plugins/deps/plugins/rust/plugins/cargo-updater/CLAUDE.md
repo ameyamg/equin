@@ -28,8 +28,12 @@ broken — the shared bounded `Hold` of `infra/deps/updates` (held by
   from the lock; every `Updating` line cargo prints must be a planned move —
   any other entry moved fails the apply (entries it adds or drops are graph
   changes, not moves).
-- **Smoke**: `cargo check --locked` of each touched crate, in its dir of the
-  shared target cache.
+- **Smoke**: each touched crate built the way its declaration builds it —
+  `./equin deps install <id>` for every dependency whose `cargoBuild` names the
+  crate (found by `isCargoSource`), so inputs bundled before cargo runs (the
+  installer window's page, its `embed`) are there; bare cargo fails such a
+  crate on every run, baseline included. A crate no dependency declares falls
+  back to `cargo check --locked`, in its dir of the shared target cache.
 - Every cargo command is spelled through the rust kind's `cargoCommand`
   (`rust/no-bare-cargo`).
 

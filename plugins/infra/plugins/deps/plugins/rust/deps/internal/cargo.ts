@@ -176,6 +176,25 @@ export function cargoBuildArgv(
  *   moved by the `cargo` updater (`rust/plugins/cargo-updater`).
  */
 export function cargoBuild(spec: CargoBuildSpec): CargoSource {
+  const source = cargoSource(spec);
+  CARGO_SOURCES.add(source);
+  return source;
+}
+
+/** Every source {@link cargoBuild} made: what {@link isCargoSource} answers by. */
+const CARGO_SOURCES = new WeakSet<object>();
+
+/**
+ * Whether a declared dependency builds a cargo crate ({@link cargoBuild}): so
+ * a caller that must build a crate the way its declaration does (the cargo
+ * updater's smoke test — a crate may need inputs built before cargo runs, its
+ * `embed`) finds that declaration by the crate it names.
+ */
+export function isCargoSource(source: object): source is CargoSource {
+  return CARGO_SOURCES.has(source);
+}
+
+function cargoSource(spec: CargoBuildSpec): CargoSource {
   const { crate, bin } = spec;
   validate(spec);
   const assembled = "then" in spec ? spec : null;

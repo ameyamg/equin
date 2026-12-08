@@ -29,7 +29,10 @@ import {
   cargoCommand,
   cargoEnv,
   crateCheckTargetDir,
+  isCargoSource,
 } from "@plugins/infra/plugins/deps/plugins/rust/deps";
+import { declaredDeps } from "@plugins/infra/plugins/deps/deps";
+import { CLI_NAME } from "@plugins/framework/plugins/cli/plugins/cli-name/core";
 import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
 
 const MINUTE = 60_000;
@@ -684,14 +687,31 @@ export const cargoUpdater: Updater = {
     }
   },
 
-  // The moved lock must still compile: `cargo check --locked` of each touched
-  // crate, into its own dir of the shared target cache.
+  // The moved lock must still build, the way the crate is built for real: a
+  // crate a dependency declares (`cargoBuild`) is installed through it
+  // (`./equin deps install <id>` — its `embed` bundled first, then `cargo
+  // build --release --locked`; the moved lock is a new identity, so a new
+  // build), never by bare cargo, which a crate whose build.rs needs those
+  // inputs refuses on every run (the installer window, task-1796626858-jooith).
+  // Only a crate no dependency declares falls back to `cargo check --locked`,
+  // into its own dir of the shared target cache.
   async smoke(root, moves): Promise<UpdaterSmoke[]> {
     const touched = (await cargoCrates(root)).filter((c) =>
       moves.some((m) => m.name.startsWith(`${c.label}:`)),
     );
-    return Promise.all(
-      touched.map(async (c) => {
+    const declared = await declaredDeps();
+    const smokes = await Promise.all(
+      touched.map(async (c): Promise<UpdaterSmoke[]> => {
+        const builds = declared.filter(
+          (d) => isCargoSource(d.source) && d.source.crate === c.dir,
+        );
+        if (builds.length > 0) {
+          return builds.map((d) => ({
+            name: `cargo build (${c.label}: ${d.id})`,
+            argv: [join(root, CLI_NAME), "deps", "install", d.id],
+            timeoutMs: 45 * MINUTE,
+          }));
+        }
         const { argv } = cargoCommand([
           "check",
           "--locked",
@@ -699,17 +719,20 @@ export const cargoUpdater: Updater = {
           join(c.dir, "Cargo.toml"),
         ]);
         const env = cargoEnv({ targetDir: await crateCheckTargetDir(c.dir) });
-        return {
-          name: `cargo check (${c.label})`,
-          argv,
-          env: {
-            PATH: env.PATH ?? "",
-            CARGO_TARGET_DIR: env.CARGO_TARGET_DIR ?? "",
+        return [
+          {
+            name: `cargo check (${c.label})`,
+            argv,
+            env: {
+              PATH: env.PATH ?? "",
+              CARGO_TARGET_DIR: env.CARGO_TARGET_DIR ?? "",
+            },
+            timeoutMs: 45 * MINUTE,
           },
-          timeoutMs: 45 * MINUTE,
-        };
+        ];
       }),
     );
+    return smokes.flat();
   },
 
   holds: {

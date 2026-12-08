@@ -37158,9 +37158,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CLI_NAMES`
               - `isCliName`
           - Cross-plugin:
-            - Imported by: 35 plugins — full list in [`plugins/framework/plugins/cli/plugins/cli-name/REFERENCE.md`](../plugins/framework/plugins/cli/plugins/cli-name/REFERENCE.md)
+            - Imported by: 36 plugins — full list in [`plugins/framework/plugins/cli/plugins/cli-name/REFERENCE.md`](../plugins/framework/plugins/cli/plugins/cli-name/REFERENCE.md)
               - `framework` ×12
-              - `infra` ×9
+              - `infra` ×10
               - `debug` ×4
               - `apps` ×2
               - `plugin-meta` ×2
@@ -41785,8 +41785,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/font-family --font-mono`
-        - Imported by: 46 plugins — full list in [`plugins/infra/plugins/deps/REFERENCE.md`](../plugins/infra/plugins/deps/REFERENCE.md)
-          - `infra` ×17
+        - Imported by: 47 plugins — full list in [`plugins/infra/plugins/deps/REFERENCE.md`](../plugins/infra/plugins/deps/REFERENCE.md)
+          - `infra` ×18
           - `framework` ×6
           - `apps` ×5
           - `database` ×4
@@ -42200,6 +42200,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `cargoEnv`
               - `crateCheckTargetDir`
               - `crateTargetDir`
+              - `isCargoSource`
           - Cross-plugin:
             - Imported by:
               - `companions/menu-bar`

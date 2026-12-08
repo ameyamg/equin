@@ -52,7 +52,8 @@ const path = cargoBinary(ready);
   before): cargo judges a path crate fresh by mtimes, and a warm dir built
   from another checkout's newer-but-different sources would otherwise hand
   this checkout that checkout's binary. `crateTargetDir(crate)` is the warm
-  dir; the cargo updater's `cargo check` smoke uses `crateCheckTargetDir`
+  dir; the cargo updater's `cargo check` smoke (a crate no dependency
+  declares) uses `crateCheckTargetDir`
   (`cargo-target/checks/<key>`), apart from it. `~/.cargo/registry` needs none of this:
   cargo checks every download's checksum and marks an unpacked source
   complete (`.cargo-ok`) only after it is fully written.
@@ -93,6 +94,7 @@ CLI in `framework/cli/release`), and the toolchain updater's `cargo check
     - `cargoEnv`
     - `crateCheckTargetDir`
     - `crateTargetDir`
+    - `isCargoSource`
 - Cross-plugin:
   - Imported by:
     - `companions/menu-bar`
