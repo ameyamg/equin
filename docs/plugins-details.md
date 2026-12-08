@@ -39707,6 +39707,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `build` (0 debt)
               - `companions/browser-extension` (0 debt)
               - `framework/tooling/e2e-harness` (0 debt)
+              - `framework/web-core` (0 debt)
               - `installer/window` (0 debt)
               - `media/film` (0 debt)
               - `network/live/boot-snapshot` (0 debt)
@@ -40548,6 +40549,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `networking/no-request-guard-capability` — `web/install-request-guard.ts` (sanctioned)
           - `dom-access-safety/no-module-scope-dom` — `web/main.tsx` (sanctioned)
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
+          - `e2e-harness/no-request-interception` — `e2e/boot-offline.ts` (sanctioned)
       - Structure:
         - Composition root: yes
     - **`web-sdk`** — Web plugin runtime: slots, contributions, loader

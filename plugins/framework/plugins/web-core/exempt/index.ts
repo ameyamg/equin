@@ -44,4 +44,11 @@ export default [
     reason:
       "Not migrated to surface parts yet: 2 files state their own insets (padding or margin classes, rail-*, <Inset>). The entry goes when this app is built from parts.",
   },
+  {
+    rule: "e2e-harness/no-request-interception",
+    paths: ["e2e/boot-offline.ts"],
+    kind: "sanctioned",
+    reason:
+      "Answers the page's boot files with Cloudflare's 521, a refused connection or a 404: the subject is how the boot-failure script (index.html) handles a really unreachable server or a really missing file, before any module or live read exists to force.",
+  },
 ] satisfies Exemptions;

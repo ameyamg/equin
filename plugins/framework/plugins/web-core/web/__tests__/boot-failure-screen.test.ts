@@ -47,16 +47,36 @@ function shellWith(importMap: string | null): string {
   return `<!doctype html><html><head>${map}</head><body></body></html>`;
 }
 
-/** The shell the server answers now, and every POST /api/reports. */
-function serve(importMap: string | null): {
+const FILE_A = "http://x/artifacts/a.web.1/index.js";
+
+/** How the server answers one request: a status (and body), or no answer. */
+type Answer = { status: number; body?: string; headers?: HeadersInit } | "down";
+
+/**
+ * The server: the shell it answers now (an import map, or an Answer), each
+ * failed file's answer (200 unless named), and every POST /api/reports.
+ */
+function serve(
+  shell: string | null | Answer,
+  files: Record<string, Answer> = {},
+): {
   reports: () => unknown[];
   fetchMock: Mock;
 } {
-  const fetchMock = vi.fn((url: string, _init?: { body?: string }) =>
-    Promise.resolve(
-      new Response(url === "/api/reports" ? "{}" : shellWith(importMap)),
-    ),
-  );
+  const answer = (a: Answer): Promise<Response> =>
+    a === "down"
+      ? Promise.reject(new TypeError("Failed to fetch"))
+      : Promise.resolve(
+          new Response(a.body ?? "", { status: a.status, headers: a.headers }),
+        );
+  const fetchMock = vi.fn((url: string, _init?: { body?: string }) => {
+    if (url === "/api/reports") return Promise.resolve(new Response("{}"));
+    if (url === "http://x/home")
+      return shell !== "down" && (typeof shell === "string" || shell === null)
+        ? Promise.resolve(new Response(shellWith(shell)))
+        : answer(shell);
+    return answer(files[url] ?? { status: 200, body: "export {}" });
+  });
   vi.stubGlobal("fetch", fetchMock);
   return {
     fetchMock,
@@ -79,11 +99,16 @@ describe("boot-failure screen", () => {
     document.head.innerHTML = `<script type="importmap">${PAGE_MAP}</script>`;
     document.body.innerHTML = '<div id="root"></div>';
     reload = vi.fn();
-    vi.stubGlobal("location", { href: "http://x/home", reload });
+    vi.stubGlobal("location", {
+      href: "http://x/home",
+      hostname: "wt.localhost",
+      reload,
+    });
+    sessionStorage.clear();
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(performance, "getEntriesByType").mockReturnValue([
-      { name: "http://x/artifacts/a.web.1/index.js", responseStatus: 404 },
+      { name: FILE_A, responseStatus: 404 },
       { name: "http://x/artifacts/b.web.2/index.js", responseStatus: 200 },
     ] as unknown as PerformanceEntryList);
   });
@@ -99,7 +124,7 @@ describe("boot-failure screen", () => {
   });
 
   it("names the 404ing modules and reports when the served build is this page's", async () => {
-    const { reports } = serve(PAGE_MAP);
+    const { reports } = serve(PAGE_MAP, { [FILE_A]: { status: 404 } });
     const entry = moduleScript();
     run();
     entry.dispatchEvent(new Event("error"));
@@ -135,23 +160,8 @@ describe("boot-failure screen", () => {
     expect(reports()).toHaveLength(0);
   });
 
-  it("shows the screen when the served shell cannot be fetched", async () => {
-    const fetchMock = vi.fn((url: string) =>
-      url === "/api/reports"
-        ? Promise.resolve(new Response("{}"))
-        : Promise.reject(new TypeError("offline")),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    const entry = moduleScript();
-    run();
-    entry.dispatchEvent(new Event("error"));
-    await settle();
-    expect(document.getElementById("boot-failure-screen")).not.toBeNull();
-    expect(reload).not.toHaveBeenCalled();
-  });
-
   it("shows the screen when the global stylesheet fails", async () => {
-    const { reports } = serve(PAGE_MAP);
+    const { reports } = serve(PAGE_MAP, { [FILE_A]: { status: 404 } });
     const link = stylesheet("/assets/style-abc.css");
     run();
     link.dispatchEvent(new Event("error"));
@@ -202,7 +212,7 @@ describe("boot-failure screen", () => {
   // The global stylesheet can fail after the entry ran: the guard would
   // refuse a raw POST, so the report is queued for the app's crash collector.
   it("queues the report for the app once the request guard is installed", async () => {
-    const { reports } = serve(PAGE_MAP);
+    const { reports } = serve(PAGE_MAP, { [FILE_A]: { status: 404 } });
     const link = stylesheet("/assets/style-abc.css");
     run();
     Reflect.set(window, REQUEST_GUARD_INSTALLED_GLOBAL, true);
@@ -214,5 +224,141 @@ describe("boot-failure screen", () => {
     expect(queued).toEqual([
       expect.objectContaining({ kind: "crash", source: "plugin-load" }),
     ]);
+  });
+  // equin.ai, 2026-12-08: a visitor was told to run ./equin build.
+  it("tells a public site's visitor the problem was reported, not how to rebuild", async () => {
+    vi.stubGlobal("location", {
+      href: "http://x/home",
+      hostname: "equin.ai",
+      reload,
+    });
+    const { reports } = serve(PAGE_MAP, { [FILE_A]: { status: 404 } });
+    const entry = moduleScript();
+    run();
+    entry.dispatchEvent(new Event("error"));
+    await settle();
+    const screen = document.getElementById("boot-failure-screen");
+    expect(screen?.textContent).toContain("missing on the server");
+    expect(screen?.textContent).toContain("reported");
+    expect(screen?.textContent).not.toContain("./equin");
+    expect(reports()).toHaveLength(1);
+  });
+
+  it("says the server refused a file it answered with an error, and reports", async () => {
+    const { reports } = serve(PAGE_MAP, {
+      [FILE_A]: { status: 502, body: "backend unavailable: boot failed" },
+    });
+    const entry = moduleScript();
+    run();
+    entry.dispatchEvent(new Event("error"));
+    await settle();
+    const screen = document.getElementById("boot-failure-screen");
+    expect(screen?.textContent).toContain("the server answered 502");
+    expect(screen?.textContent).not.toContain("missing");
+    expect(reports()).toHaveLength(1);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  describe("while the server is not answering", () => {
+    beforeEach(() => {
+      // Timers only: Resource Timing stays the test's mock.
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function flush(): Promise<void> {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    }
+
+    // equin.ai, 2026-12-08: the box rebooted, Cloudflare served the cached
+    // shell and answered each chunk with its 521 page.
+    it.each<[string, Answer, Answer]>([
+      ["no answer at all", "down", "down"],
+      [
+        "the edge's 521 behind a cached shell",
+        { status: 200 },
+        { status: 521, body: "<html>521</html>" },
+      ],
+      ["the edge's 522", "down", { status: 522, body: "<html>522</html>" }],
+      ["Caddy's empty 502", { status: 502 }, { status: 502 }],
+      [
+        "the gateway's hold",
+        "down",
+        { status: 503, body: "held", headers: { "X-Equin-Held": "1" } },
+      ],
+    ])(
+      "waits on %s, then reloads once the server answers",
+      async (_, shell, file) => {
+        const shellAnswer: Answer =
+          shell !== "down" && shell.status === 200
+            ? { status: 200, body: shellWith(PAGE_MAP) }
+            : shell;
+        const { reports, fetchMock } = serve(shellAnswer, { [FILE_A]: file });
+        const entry = moduleScript();
+        run();
+        entry.dispatchEvent(new Event("error"));
+        await flush();
+        const waiting = document.getElementById("boot-waiting-screen");
+        expect(waiting?.textContent).toContain("The server isn't answering");
+        expect(waiting?.textContent).toContain("continues on its own");
+        expect(document.getElementById("boot-failure-screen")).toBeNull();
+        // Still down at the next probe: still waiting.
+        await vi.advanceTimersByTimeAsync(1_300);
+        await flush();
+        expect(reload).not.toHaveBeenCalled();
+        // The server is back: the page boots again.
+        serve(PAGE_MAP, {});
+        await vi.advanceTimersByTimeAsync(2_500);
+        await flush();
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(reports()).toHaveLength(0);
+        expect(fetchMock).not.toHaveBeenCalledWith(
+          "/api/reports",
+          expect.anything(),
+        );
+      },
+    );
+
+    it("does not ask while the tab is hidden", async () => {
+      serve("down");
+      const entry = moduleScript();
+      run();
+      entry.dispatchEvent(new Event("error"));
+      await flush();
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      const back = serve(PAGE_MAP, {});
+      await vi.advanceTimersByTimeAsync(60_000);
+      await flush();
+      expect(back.fetchMock).not.toHaveBeenCalled();
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // Files that answer at once: a blip already over. Reload once; a second
+  // failure of the same build means they load and still fail.
+  it("reloads once when every file answers, then reports the same build failing again", async () => {
+    const { reports } = serve(PAGE_MAP, {});
+    const entry = moduleScript();
+    run();
+    entry.dispatchEvent(new Event("error"));
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(reports()).toHaveLength(0);
+    // The reloaded page fails the same way.
+    document.body.innerHTML = '<div id="root"></div>';
+    const again = moduleScript();
+    run();
+    again.dispatchEvent(new Event("error"));
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(
+      document.getElementById("boot-failure-screen")?.textContent,
+    ).toContain("could not run them");
+    expect(reports()).toHaveLength(1);
   });
 });

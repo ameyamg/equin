@@ -187,6 +187,7 @@ bun run test:dom plugins/framework/plugins/web-core/web/__tests__/plugin-render.
     - `networking/no-request-guard-capability` — `web/install-request-guard.ts` (sanctioned)
     - `dom-access-safety/no-module-scope-dom` — `web/main.tsx` (sanctioned)
     - `surface-parts/no-spacing-in-feature` — `.` (debt)
+    - `e2e-harness/no-request-interception` — `e2e/boot-offline.ts` (sanctioned)
 - Structure:
   - Composition root: yes
 
