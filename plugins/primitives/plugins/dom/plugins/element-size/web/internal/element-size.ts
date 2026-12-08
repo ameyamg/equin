@@ -315,21 +315,16 @@ export function useElementSize<R, T extends HTMLElement = HTMLElement>(
         sameProjection(project(prev), project(next)) ? prev : next,
       );
     };
-    const observer = new ResizeObserver((entries) => {
-      const box = entries.at(-1)?.borderBoxSize[0];
-      if (box === undefined) return;
+    const watch: SizeWatch = (box) => {
       latest = { width: box.inlineSize, height: box.blockSize };
       if (!delivered) {
         delivered = true;
-        runAsAfterLayout(
-          () => commitInPhase(apply),
-          entries.map((e) => e.target),
-        );
-        return;
+        return apply;
       }
       if (rafId !== null) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(apply);
-    });
+      return undefined;
+    };
     // No response of its own to a held-back resize: the size is the browser's
     // entry, so it comes with the restarted observation — at the next frame,
     // which is when this hook's RAF-debounced measures commit anyway.
@@ -338,15 +333,14 @@ export function useElementSize<R, T extends HTMLElement = HTMLElement>(
       ? afterLayout(
           () => {
             const el = resolveTarget(node);
-            if (el) release = observeInPhase(observer, el);
+            if (el) release = watchSize(el, watch);
           },
           () => node,
         )
-      : ((release = observeInPhase(observer, node)), () => {});
+      : ((release = watchSize(node, watch)), () => {});
     return () => {
       cancelResolve();
       release();
-      observer.disconnect();
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, [node, resolves, resolveTarget, project]);
@@ -355,6 +349,75 @@ export function useElementSize<R, T extends HTMLElement = HTMLElement>(
 }
 
 const UNMEASURED: ElementSize = { width: 0, height: 0 };
+
+/**
+ * One {@link useElementSize}'s response to a delivery of its element's border
+ * box: its first measure returns the commit to make in the delivery's phase,
+ * a later one debounces itself and returns nothing.
+ */
+type SizeWatch = (box: ResizeObserverSize) => (() => void) | undefined;
+
+/** A shared observer and the watch of each element it observes. */
+interface SizeSlot {
+  observer: ResizeObserver;
+  watches: Map<Element, SizeWatch>;
+}
+
+/**
+ * The observers every {@link useElementSize} shares: an element joins the
+ * first slot not observing it yet (one slot, unless several hooks measure the
+ * same element), and a slot left with nothing to observe is disconnected and
+ * dropped.
+ *
+ * Why shared: a commit inside an after-layout phase pays one snapshot of EVERY
+ * observation on the page (after-layout's `commitInPhase`), and each observer
+ * the browser calls back opens a phase of its own. With one observer per hook,
+ * a page mounting a few hundred sizes at once (a grouped DataView: a sticky
+ * header per group) had the browser call a few hundred callbacks in one
+ * rendering step, each committing one first measure and snapshotting every
+ * observation — hooks × observations: 15–24 s in one frame on
+ * `/debug/exhibit-stage/exhibits/in-surface-parts` (report-1796767780-27ovyy).
+ * Shared, one broadcast is one callback: one phase, one commit of every first
+ * measure it carries, one snapshot.
+ */
+const sizeSlots: SizeSlot[] = [];
+
+function watchSize(el: Element, watch: SizeWatch): () => void {
+  let slot = sizeSlots.find((s) => !s.watches.has(el));
+  if (slot === undefined) {
+    const watches = new Map<Element, SizeWatch>();
+    const observer = new ResizeObserver((entries) => {
+      const firsts: (() => void)[] = [];
+      for (const entry of entries) {
+        const box = entry.borderBoxSize[0];
+        const onBox = watches.get(entry.target);
+        if (box === undefined || onBox === undefined) continue;
+        const first = onBox(box);
+        if (first !== undefined) firsts.push(first);
+      }
+      if (firsts.length === 0) return;
+      runAsAfterLayout(
+        () =>
+          commitInPhase(() => {
+            for (const first of firsts) first();
+          }),
+        entries.map((e) => e.target),
+      );
+    });
+    slot = { observer, watches };
+    sizeSlots.push(slot);
+  }
+  const owner = slot;
+  owner.watches.set(el, watch);
+  const release = observeInPhase(owner.observer, el);
+  return () => {
+    release();
+    owner.watches.delete(el);
+    if (owner.watches.size > 0) return;
+    owner.observer.disconnect();
+    sizeSlots.splice(sizeSlots.indexOf(owner), 1);
+  };
+}
 
 /** Equal projections: the same value, or plain objects / arrays whose
  * entries are each the same value (so `(s) => s` and `(s) => [s.width, s.height]`

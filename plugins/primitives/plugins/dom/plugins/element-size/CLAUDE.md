@@ -58,7 +58,12 @@ idiom, hand-rolled inconsistently across the repo before this primitive.
 ## The initial measure runs after layout, before paint
 
 `useElementSize`'s first measure is the observer's first delivery, committed
-in the same phase. The node (with no `target` getter) is observed on the commit path, through
+in the same phase. Every `useElementSize` shares ONE observer (a second only
+for an element another hook already observes), so a broadcast is one callback
+and its first measures commit together, in one phase. Never one observer per
+hook: each callback opens its own phase, and every committing phase snapshots
+every observation on the page (after-layout's `commitInPhase`), so the cost is
+hooks × observations (seconds in one frame for a few hundred hooks). The node (with no `target` getter) is observed on the commit path, through
 `observeInPhase`, which arms the after-layout root trigger with it: the first
 notification is delivered in the next rendering step's FIRST broadcast,
 together with the root's, so that broadcast's shallowest depth is the root's
