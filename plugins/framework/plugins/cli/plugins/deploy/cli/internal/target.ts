@@ -28,7 +28,6 @@ import {
 } from "@plugins/apps/plugins/deploy/plugins/servers/server";
 import { serverHealth } from "@plugins/apps/plugins/deploy/plugins/health/server";
 import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers/core";
-import { BOX_DEPLOY_LOCK } from "@plugins/apps/plugins/deploy/plugins/box-os/core";
 import {
   DEFAULT_LOOPBACK_PORT,
   createDeployment,
@@ -54,6 +53,11 @@ import { provideHostServicesUnbooted } from "@plugins/framework/plugins/server-c
 import { SecretStore } from "@plugins/infra/plugins/secrets/server";
 import { centralSecretStoreFor } from "@plugins/infra/plugins/secrets/machine";
 import { EndpointError } from "@plugins/infra/plugins/endpoints/core";
+import {
+  lockedScriptCommand,
+  needsRootMessage,
+  refusedAsNotRoot,
+} from "./locked-script";
 
 // ── Budgets ───────────────────────────────────────────────────────────────────
 //
@@ -520,12 +524,10 @@ export async function runScript(
 
   const result = await sshRun(
     sshTargetFor(target, opts.timeoutMs),
-    // Under the box's deploy lock: one deploy script at a time, and never
-    // beside the weekly reboot, which takes the same lock (apps/deploy/box-os
-    // BOX_DEPLOY_LOCK). Every script runs here, so none can skip it. \`-o\`:
-    // the lock stays with flock itself, so a process the script leaves
-    // running (a service it started) never holds it.
-    ["flock", "-o", BOX_DEPLOY_LOCK, "bash", remotePath],
+    // As root, under the box's deploy lock: one deploy script at a time, and
+    // never beside the weekly reboot, which takes the same lock (apps/deploy/
+    // box-os BOX_DEPLOY_LOCK). Every script runs here, so none can skip either.
+    lockedScriptCommand(remotePath),
     opts.stdin !== undefined ? { stdin: opts.stdin } : undefined,
   );
   // Both scripts send ALL their progress to stderr (`exec 1>&2`), because
@@ -539,6 +541,11 @@ export async function runScript(
   if (result.ok) {
     if (result.stderr !== "") console.log(result.stderr.trimEnd());
     return;
+  }
+  // The login user is not root: the server's setup, not our script — so a
+  // refusal, never a deploy-script fault (locked-script.ts).
+  if (refusedAsNotRoot(result)) {
+    refuse(needsRootMessage(opts.what, target.server.sshUser));
   }
   sshFailed(target, result, {
     step: `${opts.what}-script`,

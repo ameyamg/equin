@@ -149,6 +149,10 @@ under the deploy lock. The OS health row expects that cadence.
 `flock -o /run/equin-box.lock bash <script>` (`BOX_DEPLOY_LOCK`). Converge,
 ship, restart and the reboot never overlap; the reboot keeps the lock until
 shutdown. `/run` is root's, so no other account can take it first.
+The same command first checks the login user is root (`internal/locked-script.ts`):
+one that is not exits 86 before `flock`, and `runScript` refuses with
+"<verb> needs root; the server's sshUser is <user>" — a refusal, not a
+deploy-script fault.
 
 **Ubuntu Pro and Livepatch** (step 4c), when the user set the box deploy
 secret `UBUNTU_PRO_TOKEN` (`for: "box"`, optional; any site's Settings →

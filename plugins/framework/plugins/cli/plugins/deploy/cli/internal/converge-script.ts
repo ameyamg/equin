@@ -1224,12 +1224,9 @@ SSH_RULE=${sq(`${sshPort}/tcp`)}
 QUIC_RULE=${sq(quicRule)}
 
 # Converge runs as the server's LOGIN user because it creates users and writes
-# /etc. The RUN user is a different, unprivileged, derived one — that split is
-# the whole point, so say so loudly if the login user is not root.
-if [ "$(id -u)" -ne 0 ]; then
-  echo "converge needs root; the server's sshUser is ${sshUser}" >&2
-  exit 1
-fi
+# /etc. The RUN user is a different, unprivileged, derived one. runScript
+# refuses a login user that is not root before this script starts
+# (locked-script.ts).
 export DEBIAN_FRONTEND=noninteractive
 ${APT_GET_SH}
 
