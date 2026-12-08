@@ -131,6 +131,39 @@ export function assertLaneBudget(maxConnections: number): void {
   }
 }
 
+// ─── The fork-chain anchor ────────────────────────────────────
+//
+// macOS keeps a copy of every page the postmaster writes after a fork, in a
+// chain of copy objects that each long-lived child (the checkpointer, the io
+// workers, the walwriter, …, all forked at startup and never exiting) reads
+// through. The kernel collapses that chain only when a child that is IN it
+// exits: the levels newer than that child's fork are merged and their old page
+// copies freed. A child that exits before the next fork — an autovacuum worker,
+// a test's short connection — never triggers it. So a cluster whose children
+// are all short-lived grows the chain by one level per fork, forever: the
+// scratch cluster (107 databases → ~107 autovacuum worker forks a minute) was
+// at depth 64k after 25 h, its startup children holding ~9.7 GiB of page
+// copies no process's footprint shows, growing ~650 MB/h; main's stayed at
+// depth ~85–540 only because its app's PgBouncer server connections live for
+// minutes and then close (measured 2026-12-08 while investigating
+// report-1796172379-d4ts04; this plugin's CLAUDE.md, "The fork-chain anchor").
+//
+// No flaw of ours to design away: the behaviour is the kernel's. The anchor
+// makes the collapse a property of the config instead of the traffic: a
+// database entry with a forced user and `min_pool_size = 1` makes PgBouncer
+// hold one server connection with no client at all, and `server_lifetime`
+// closes and replaces it every few minutes — each close collapses every level
+// forked during its life. The chain is bounded by the forks of one lifetime
+// (~700 levels on scratch, tens of MB). No client connects to the alias.
+export const FORK_CHAIN_ANCHOR = {
+  /** The `[databases]` alias PgBouncer keeps the connection under. */
+  alias: "fork_chain_anchor",
+  /** The database it opens: every cluster has it. */
+  database: "postgres",
+  /** Seconds between two replacements: the chain's bound, in forks of this long. */
+  lifetimeSeconds: 300,
+} as const;
+
 // ─── The generated config ────────────────────────────────────
 
 /** Where things are, for one PgBouncer: the inputs of its config. */
@@ -168,7 +201,9 @@ export interface PgbouncerConfigFiles {
  * `default_pool_size`: only lane users can log in (the userlist), and each has
  * its own. And no `min_pool_size`: it would pin idle server connections in
  * every (database, lane) pool used in the last hour — worktrees, forks,
- * throwaway test databases — against the lanes' cluster caps.
+ * throwaway test databases — against the lanes' cluster caps. The one pinned
+ * connection is the fork-chain anchor's (`FORK_CHAIN_ANCHOR`), counted against
+ * the interactive lane's cap.
  *
  * `tcp_socket_buffer` is applied to Unix sockets too by our PgBouncer build
  * (github.com/equinai/pgbouncer-embedded's `patches/`): every socket here is
@@ -188,8 +223,11 @@ export function renderPgbouncerConfig(
     const spec = PGBOUNCER_LANES[lane];
     return `${laneUser(inputs.baseUser, lane)} = pool_size=${spec.poolSize} max_user_connections=${spec.clusterCap}`;
   }).join("\n");
+  const server = `host=${inputs.socketDir} port=${inputs.pgPort}`;
+  const anchor = FORK_CHAIN_ANCHOR;
   const ini = `[databases]
-* = host=${inputs.socketDir} port=${inputs.pgPort}
+* = ${server}
+${anchor.alias} = ${server} dbname=${anchor.database} user=${inputs.baseUser} pool_size=1 min_pool_size=1 server_lifetime=${anchor.lifetimeSeconds}
 
 [users]
 ${users}

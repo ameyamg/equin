@@ -57,6 +57,14 @@ PgBouncer uses a catch-all `* = host=<PG_SOCKET_DIR> port=5433` — any database
 
 Config files (`pgbouncer.ini`, `userlist.txt`) at `~/.equin/postgres/` are rendered from the lane table (`renderPgbouncerConfig` in `core`, bound to this install's paths by `server`'s `pgbouncerConfigFiles`). Two writers, one rendering: the start script writes them before spawning a fresh daemon, and every backend's database driver calls `machine`'s `convergePgbouncerConfig` at boot — rewrite (atomically) only when the files differ from the rendering, then `SIGHUP` the running daemon (verified to be PgBouncer by its pid's command). The second is what applies a lane-table change: the gateway re-runs the start script only at its own start, and a reattached daemon keeps the config of its own start. With `auth_type = trust` the userlist is what lets a user log in at all: an unlisted user gets `"trust" authentication failed`.
 
+## The fork-chain anchor
+
+Every rendered config carries one database entry besides `*`: `fork_chain_anchor` (`FORK_CHAIN_ANCHOR` in `core`), `dbname=postgres` with a forced user, `pool_size=1 min_pool_size=1 server_lifetime=300`. With a forced user PgBouncer holds `min_pool_size` even with no client, and `server_lifetime` closes and replaces that connection every 5 min. No client ever connects to it.
+
+Why: on macOS a forking parent's writes after each fork land in a chain of copy objects that its long-lived children (Postgres's checkpointer, io workers, walwriter, …, forked at startup, never exiting) read through, and the kernel collapses the chain only when a child that is in it exits: the levels forked during that child's life are merged and their page copies freed. Children that exit before the next fork (autovacuum workers, a test's short connection) never trigger it. The scratch cluster has nothing but those: on 2026-12-08, after 25 h, each of its startup children was at shadow depth 64k (the kernel reports at most 65535), holding ~9.7 GiB of page copies that no process's footprint shows, growing ~650 MB/h from ~140 forks a minute — mostly the autovacuum launcher's one worker per database per `autovacuum_naptime` over 107 databases. Reading one such process's regions (`proc_pidinfo(PROC_PIDREGIONINFO)`) cost 6–11 s of kernel CPU, which is what made the machine-usage fork-memory walk slow (report-1796172379-d4ts04). Main's durable cluster stayed at depth 85–540 only because its app's server connections live for minutes and then close: its depth falls back exactly when one exits. The anchor makes that collapse a property of the config rather than the traffic, for both clusters: the chain stays within the forks of one anchor lifetime.
+
+Reproduction: fork a long-lived child, then fork-and-reap short children while dirtying a few pages: the long-lived child's `pri_shadow_depth` grows by one per fork and the host's anonymous pages (`vm_stat`) with it, released only when the long-lived child exits; with a holder child replaced every 300 forks the depth stays ~310.
+
 ## Socket buffers
 
 Every socket PgBouncer has is a Unix socket, and on macOS a Unix stream
@@ -127,6 +135,7 @@ The pre-relay `postgres/pgbouncer.log` is moved into that rotation (as the newes
     - `PgbouncerLaneSpec`
   - Exports (values):
     - `backgroundLaneRoleSql`
+    - `FORK_CHAIN_ANCHOR`
     - `laneUser`
     - `LOCAL_SOCKET_BUFFER_BYTES`
     - `PGBOUNCER_LANES`

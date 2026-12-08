@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   assertLaneBudget,
+  FORK_CHAIN_ANCHOR,
   DIRECT_SESSION_RESERVE,
   laneUser,
   PGBOUNCER_LANES,
@@ -59,5 +60,18 @@ describe("PgBouncer lanes", () => {
     expect(() => assertLaneBudget(caps + DIRECT_SESSION_RESERVE)).toThrow(
       /lane budget/,
     );
+  });
+
+  it("pins one recycled server connection with no client: the fork-chain anchor", () => {
+    const { ini } = renderPgbouncerConfig(INPUTS);
+    const line = ini
+      .split("\n")
+      .find((l) => l.startsWith(`${FORK_CHAIN_ANCHOR.alias} = `));
+    // A forced user is what makes PgBouncer hold min_pool_size with no client.
+    expect(line).toBe(
+      `${FORK_CHAIN_ANCHOR.alias} = host=/tmp/socket port=5433 dbname=postgres user=equin pool_size=1 min_pool_size=1 server_lifetime=${FORK_CHAIN_ANCHOR.lifetimeSeconds}`,
+    );
+    // The forced user must be one that may log in.
+    expect(renderPgbouncerConfig(INPUTS).userlist).toContain(`"equin" ""`);
   });
 });

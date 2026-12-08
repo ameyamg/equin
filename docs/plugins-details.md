@@ -29607,6 +29607,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PgbouncerLaneSpec`
         - Exports (values):
           - `backgroundLaneRoleSql`
+          - `FORK_CHAIN_ANCHOR`
           - `laneUser`
           - `LOCAL_SOCKET_BUFFER_BYTES`
           - `PGBOUNCER_LANES`
