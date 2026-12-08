@@ -33,18 +33,25 @@ value.
 ## Pane content inset
 
 - `contentInset` (`--content-inset`, default `initial` = unset) — the one
-  inline inset a `PaneChrome inset="content"` pane gives a DataView's toolbar
-  and its content (its header stays on the pane edge): the pane publishes
-  `--pane-inset: var(--content-inset, var(--document-pad-x))` (a container, so
-  `cqi` is pane-relative) and `rail-follow` floors at it
+  inline inset every `fill` pane of the app gives a DataView's toolbar and its
+  content (its header stays on the pane edge): `parts.css` gives each
+  `.part-pane[data-layout="fill"]`
+  `--pane-inset: var(--content-inset, var(--document-pad-x))` and
+  `rail-follow` floors at it
   (`var(--rail-owed-start, var(--rail-start, var(--pane-inset, var(--chrome-pad-x))))`).
   Unset, it is the pane edge, as in every other pane.
+- `contentInsetContainer` (`--content-inset-container`, `normal` |
+  `inline-size`, default `normal`) — makes each such pane an inline-size
+  container, so a `cqi` in `contentInset` is pane-relative. Set with
+  `contentInset` (Prototypes, Sonata); opt-in because a container is the
+  containing block of an un-portaled `position: fixed` descendant and the
+  nearest container of any unnamed `@container` / `cq*`.
 
 ## The pane edge
 
 - `documentPadX` (`--document-pad-x`, default the `lg` step) — a rendered
   document's reading inset, and THE pane edge: every pane header's inline
-  inset (`px-chrome-pane`), a `PaneChrome inset="document"` body's rail, and
+  inset (`px-chrome-pane`), a pane part's body text edge (`partPanePadX`), and
   the `--pane-inset` floor every pane root publishes for its DataView bands.
   There is no separate pane-header inset token, so no two panes can put their
   header on different edges.

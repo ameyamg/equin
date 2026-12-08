@@ -196,7 +196,7 @@ const HOST_PENDING: FileBrowserValue = { kind: "host-pending" };
  * A host that owns a pane header wraps its `PaneChrome` in it:
  *
  *     <FileBrowserProvider {...props}>
- *       <PaneChrome pane={…}><FileBrowserBody/></PaneChrome>
+ *       <PaneChrome pane={…} layout="fill"><FileBrowserBody/></PaneChrome>
  *     </FileBrowserProvider>
  *
  * and borrows the {@link FileBrowserHeader} slot. Every state (the file

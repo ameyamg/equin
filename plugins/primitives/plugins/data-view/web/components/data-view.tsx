@@ -325,7 +325,7 @@ export function DataViewShellFrame(props: {
   );
 
   // DataView is always natural-height and never owns a scroller — the pane owns
-  // exactly one scroll (via `<PaneScroll>`). Dev-only structural guard fires if
+  // exactly one scroll (its part's scroller, or a `<PaneScroll>`). Dev-only structural guard fires if
   // the enclosing pane forgot to provide that scroll (kept in its own hook so the
   // effect's DOM walk stays out of this component's React Compiler analysis).
   const rootRef = useDataViewDevGuards(storageKey);

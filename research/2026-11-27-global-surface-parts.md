@@ -1600,6 +1600,93 @@ Finish the twelve `InlinePopover` sites that fit: cheap, no move expected, and t
 
 `InlinePopover`'s old arm stays (31 sites), so `rail/no-unowned-overlay` stays. A part popover's body scrolls sideways where the old popup clipped (the part's body scrolls on both axes); no migrated site has content wider than its popover.
 
+## Note 2026-12-07: the old pane bodies are gone (task-1796601547-5yoojc)
+
+Decision D17 = A (one system). The 27 `<PaneChrome>` sites that stated no `layout` (the census's "old pane bodies", [`2026-12-05-global-edge-spacing-census.md`](2026-12-05-global-edge-spacing-census.md), tasks 3 to 8) are on the part, and `PaneChrome`'s `inset` prop and default body are deleted. Where this note and "Rollout batch 5", "What remains" disagree, this note is what is on main.
+
+**In short.** A pane states `layout`, or is one of two named exceptions that have none: `floatingHeader` (the Website's chrome) and `header="card"` (Prototypes' canvas). A bare `<PaneChrome pane={p}>` is a type error. Twenty-three sites moved with no change on screen, in seven pushes, one per app. Two panes move 4px and were shown to the user first (D18 = A: both on `flow`). One prop was unfrozen (`overlay` with `layout`), one theme token was added (`contentInsetContainer`), no layout and no per-pane number. A regression that every pane on the part already had was found on the way and fixed on its own (the keyboard did not scroll the body).
+
+### Panes
+
+| App | Pane | Before | Now | On screen |
+|---|---|---|---|---|
+| Agent manager | Home, Responsiveness trend, Attempts (3 arms) | default body | `fill` | nothing |
+| Browser | web page pane | default body | `fill` | nothing |
+| Plugin Studio | plugin pane | default body | `fill` | nothing |
+| Mail | Sorting check, its message pane, attachment pane (3 arms) | default body | `fill` | nothing (see "not compared") |
+| Pages | page pane, block pane, trashed page (one surface, with `overlay`); their six pending / missing / failed arms | default body + `overlay` | `fill`, the overlay in the part's own layer | nothing |
+| Prototypes | gallery, gallery column | `inset="content"` | `fill`, the inset from the theme | nothing |
+| Sonata | library | `inset="content"` | `fill`, the inset from the theme | nothing |
+| Tasks | decisions tray beside a conversation | `inset="document"` | `flow`; loading and failed are a `Part.StandIn` | content 4px lower (12px to 16px under the header); loading and failed 12px higher (read) |
+| Deploy | add-server form | `inset="document"` | `flow` | the form 4px lower |
+
+Chord's trainer and Sonata's player and song peek, held by batch 5, landed during this task (D16 = A) and are that batch's.
+
+Read and left, as the task asked:
+
+| Pane | Why |
+|---|---|
+| Website: `WebsiteChrome` (about twenty pages) | `floatingHeader`: the header is pinned inside the body's own scroller, which a `Part.Pane` cannot hold. Not trivial: each page is its own geometry under that scroller (the parts' "local part" row). Named exception 1 |
+| Prototypes: canvas | `header="card"` over an edge-to-edge canvas. Named exception 2. Its missing state pads `p-lg` itself (content) |
+| Mail: threads list | draws no `PaneChrome` (the app sidebar names the view) and opens its own `PaneScroll`: `PaneScroll` therefore stays exported |
+| Mail's reader, Sonata's player and song peek (loaded), Prototypes' present page, Files' home loading arm, Home, Isle, Desktop, Keyboard Party, Places' map | no `PaneChrome` at all: outside the old props |
+
+### What changed in the primitives
+
+| | Before | Now |
+|---|---|---|
+| `PaneChrome` body | `layout`, or `inset` (`chrome` / `content` / `document`) over a `PaneScroll` | `layout`, or `floatingHeader`, or `header="card"`: three signatures. No `inset`, no default body. A caller past the types with none of the three throws |
+| `overlay` with `layout` | type error (the part's overlay layer was frozen) | handed to `Part.Pane`'s `overlay`: one layer over the body, between the bars. A piece that is decoration (`pointer-events-none`) stays click-through |
+| The inset that follows the pane's width | `inset="content"` on the pane: the root became a container and published the theme's `contentInset` | theme only. `parts.css`: a `fill` pane's floor is `var(--content-inset, <the pane edge>)`, and the pane is a container when the theme sets the new density token `contentInsetContainer: inline-size` beside `contentInset` (Prototypes, Sonata). It reaches every `fill` pane of the app, no longer the panes that asked: the same panes today |
+| `rail/no-pad-under-owner` | covered `inset="document"` panes | its pane arm is gone (`Column inset` and padded overlay panels remain) |
+| The part's scroller | not focusable; `PaneChrome`'s focusable Ctrl+A scope stood AROUND it | focusable by a click, not by Tab, in `PartPane` and `PartPanel`; a pane's is also the body's Ctrl+A scope (5468c9f938) |
+
+Why two tokens and not one: `container-type` cannot be derived in CSS from "the inset is set", and making every `fill` pane a container was refused for the reason `inset="content"` was opt-in (a container is the containing block of an un-portaled `position: fixed` descendant and the nearest container of an unnamed `@container` / `cq*`): 64 `fill` sites would have had to be checked for a gain no screen shows.
+
+### The counts
+
+| Count | Value |
+|---|---|
+| `<PaneChrome>` sites without `layout`, before | 27 in feature code (29 with the three batch 5 held) |
+| After | 2: the Website's chrome (`floatingHeader`), Prototypes' canvas (`header="card"`) |
+| Sites moved here | 25: `fill` 23, `flow` 2 |
+| Props added to `Part.Pane` / `PaneChrome` | 0 / 0; removed from `PaneChrome`: `inset`; one exclusion lifted (`overlay` with `layout`) |
+| Layouts added | 0 |
+| Theme tokens added | 1 (`contentInsetContainer`, density group) |
+| Per-pane numbers added | 0 |
+| `Part.StandIn` written | 2 (the tray's loading and failed arms) |
+| Pushes | 1 fix, 7 without a visible change, 1 last (the two moved panes, the deletion, this note) |
+
+### What the task showed
+
+1. **Every pane on the part had lost keyboard scrolling.** `PaneChrome` wrapped the part in its focusable Ctrl+A scope, so a click on plain content focused a box around the scroller and PageDown, the arrows and Space scrolled nothing (about 130 panes; Places' panels the same way through their host surface). Seven rollout batches compared boxes and pixels and none pressed a key. The independent review found it by reading; `e2e/keyboard-scroll.ts` now checks it on a build.
+2. **A screenshot does not see behaviour.** The same holds for the find bar's tick strip, which the part's overlay layer would have made take the pointer over the scrollbar: no pixel moved.
+3. **Space still scrolls nothing on a screen that mounts a graph canvas** (task detail). React Flow's default pan key is Space and it prevents the key's default on the document. It is `graph-canvas`'s, older than the parts, and reported to the supervisor.
+4. **`inset="content"` was a theme value with a per-pane switch.** The token existed; only the switch was a prop.
+5. **An unmoved body is `fill`, whatever it pads.** The scoreboard's 24px `Inset`, Mail's check panes and the attempts' row region are content; `page` or `flow` would have moved them.
+
+### Visual result
+
+Main against the build, 1400x900, dark, toasts and hints hidden, by element measurement and by an independent agent by eye without the numbers; the two galleries also at 900 and 2000px. 28 pairs.
+
+- **Nothing moved** in the 23 `fill` sites that could be reached: Home, Responsiveness trend (it differs only by the fork's data: a one-line summary against two), Attempts, the web page pane, the plugin pane (known and unknown id), Sorting check, Pages (a long page, the same scrolled then reloaded, a short page, a trashed page, a missing page, a block, a missing block), the gallery (and scrolled then reloaded, and as a column), the library (and scrolled then reloaded). By eye: identical or data only.
+- **Moved, as expected**: the decisions tray (rows, "25 closed", Submit 4px lower) and its missing line (4px lower); the add-server form (4px lower). By eye: about 4px, nothing sideways, neutral.
+- The add-server form on `page` (the option D10 pointed at) was captured too: 8px in on each side and 12px up, the first label 8px under the header (Deploy's theme gives a page no top padding). Judged worse. The user chose `flow` for both panes (D18 = A).
+
+Pairs: ba-1796603122-fpmvgv ba-1796603124-sk3t92 (tray; missing), ba-1796603125-ottww7 (add-server form, `flow`), ba-1796604554-cwkz2m (add-server form, `page`), ba-1796603131-l4v1v5 (Pages, a long page), ba-1796603133-unrfm0 (gallery, 1400px), ba-1796603134-u8hozf (library, 2000px).
+
+Tried in a browser: PageDown, ArrowDown, Home and Ctrl+A after a click on plain content in a `flow`, a `fill` and a `page` pane and in Places' side panel (dead on main before the fix, working after); Ctrl+F in a page (the bar in place, 11 matches, 11 ticks, the tick strip click-through).
+
+Not compared: Mail's attachment pane in every arm and the check's message pane (no thread with a file in the local database; read from the code); the Attempts pane's and the tray's loading and failed arms and Pages' pending and failed arms (the forced read did not reach them, or the resolve guard answers first; read from the code); the gallery column at 900 and 2000px; a user theme that sets `contentInset` on another app (it would now reach that app's `fill` panes); phone width; light theme; a classic-scrollbar system.
+
+### Review
+
+An independent agent reviewed the whole diff against the merge base, and a second one the keyboard fix alone. Applied: the keyboard regression (above); the tick strip; a loud failure for a body with no layout; six stale doc statements. Its other findings, not applied: `rail/no-pad-under-owner` no longer flags a padded root under a `flow` pane in an app with a debt entry (the spacing lint sees it only where the file is linted); every pane body is now a positioned, isolated box (`.part-body`), so an absolute descendant with no positioned ancestor of its own is placed against the body (spot-checked, none found).
+
+### What remains
+
+Nothing for panes. `floatingHeader` and `header="card"` are the two spellings left beside `layout`, by decision. Outside panes, the census's tasks stand: the popover pilot, feature code's `rail-*` tokens, and the rail's deletion plan.
+
 ## Migration
 
 1. **Build the parts, change no app.** The reset in the padding utilities and scroller primitives; Pane slots and layouts, Panel, Card, the content parts; the rail compatibility exhibit (an unmigrated DataView and `Loading` on both placements); the unmeasured cases of "Two mechanisms, measured"; one exhibit per recipe; the lint rule with generated debt entries. The four requirements of the held-out section run here.

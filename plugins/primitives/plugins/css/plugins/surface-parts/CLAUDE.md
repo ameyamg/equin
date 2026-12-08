@@ -77,6 +77,7 @@ own content the rhythm is yours: `Stack gap`.
 | A DataView, a table or media between other content of a `flow` / `page` body | `Part.Full` around it |
 | A loading, failed or missing state in place of a pane's content (`Loading`, a `Placeholder`, an error block) | `Part.StandIn` around it, where the content would be |
 | An empty or failed line of text in a `fill` pane | `Part.State`: it stands on `text` there too |
+| A jump button, an outline rail, a find bar over the body | `<PaneChrome layout overlay>` (the part's overlay layer), each piece in a `<Pin>` |
 | A titled, folding card | `SectionCard` / a `detail-sections` section (they draw a `Part.Card`), or `Part.Card` |
 | A card holding a table, a DataView, code, a tree | `Part.Card layout="fill"` |
 | A box inside a card | `Part.Card` again: it is drawn as a well |
@@ -179,10 +180,9 @@ stage with no pane (an exhibit) write one, under a sanctioned exemption.
 
 Not seen by the spacing rule (each a way an inset still gets written): a class
 that pads without a padding name (`cp-*`, `menu-field`), a spacing prop of a
-primitive (`<Card padding>`, `<PopoverContent padding>`, `<PaneChrome inset>`),
-a `style` object not written inline, a class built from a template. A per-site
-`eslint-disable` of the rule is counted nowhere: do not use one, declare a
-local part.
+primitive (`<Card padding>`, `<PopoverContent padding>`), a `style` object not
+written inline, a class built from a template. A per-site `eslint-disable` of
+the rule is counted nowhere: do not use one, declare a local part.
 
 ## Rules that are not obvious
 
@@ -249,9 +249,10 @@ local part.
   the part without its scroller. The pane's kept scroll offset (under the
   name every pane body has, `pane`, so a pane moving onto the part keeps its
   reader's place), a DataView's pinned toolbar and windowed rows all hang on
-  the part's own `Scroll`. `layout` excludes `inset`, `floatingHeader` and
-  `header="card"` (type errors). A `<PaneScroll>`
-  under a `layout` pane would claim the same kept name: do not nest one.
+  the part's own `Scroll`. Every pane states `layout` but the two header
+  exceptions (`floatingHeader`, `header="card"`), which exclude it (type
+  errors). A `<PaneScroll>` under a `layout` pane would claim the same kept
+  name: do not nest one.
 - **The body's scroller takes the focus.** A pane's and a panel's scroller is
   focusable by a click (not by Tab); a pane's is also the body's Ctrl+A scope, so a click on plain content focuses it (or the
   nearest focusable box inside it, a card) and the keyboard scrolls it (PageDown, the arrows, Space). A focusable box AROUND
@@ -274,9 +275,14 @@ local part.
   stands on the column's edge. A state in place of the body is a
   `Part.StandIn`, as in `flow`.
 - **`page` makes the body's scroller and each group of bars an inline-size
-  container**: the containing block of a `position: fixed` descendant that is
-  not portaled, and the nearest container of an unnamed `@container` query or
-  `cq*` length inside.
+  container** (a `fill` pane is one, as a whole, only when its app's theme
+  sets `contentInsetContainer`): the containing block of a `position: fixed`
+  descendant that is not portaled, and the nearest container of an unnamed
+  `@container` query or `cq*` length inside.
+- **A `fill` pane's floor is the app theme's `contentInset`** where it sets
+  one (density group), else the pane edge: the inset a DataView's toolbar and
+  rows stand on, for every `fill` pane of the app (Prototypes' gallery,
+  Sonata's library). No prop states it.
 - **A card's level is its nesting**, not a prop: wells and cards alternate,
   counted from the nearest pane or panel (a card in a popover opened from a
   card is a card, not a well).
@@ -350,10 +356,10 @@ Geometry assertions are mostly about x: check a screenshot too.
     - `ui/tokens/surface-parts` ×27
     - `ui/tokens/density` ×9
     - `ui/tokens/color-palette` ×6
-  - Imported by: 30 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 31 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `debug` ×10
     - `apps` ×6
-    - `tasks` ×4
+    - `tasks` ×5
     - `conversations` ×3
     - `primitives` ×3
     - `auth`

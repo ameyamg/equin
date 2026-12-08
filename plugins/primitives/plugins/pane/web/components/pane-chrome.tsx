@@ -63,152 +63,31 @@ const closeIcon = symbol("close");
 const arrowBackIcon = symbol("arrow-back");
 
 /**
- * How the header is drawn. `"bar"` (the default) is the full-width header row
- * above the body (or, with `floatingHeader`, pinned over the top of it).
- * `"card"` draws the SAME row — the same slot, title, leading control, Back,
- * promote and close — as a content-sized floating card (the `float` surface)
- * over the body's top-left corner, and gives the body the pane's whole height:
- * for a canvas that runs edge to edge under its chrome (the prototype viewer).
- * A card has no width to run out of, so it has no `⋯`: its title is the one
- * cell that gives, ellipsizing once the card reaches the pane's width.
- */
-type HeaderPresentation =
-  | {
-      header?: "bar";
-      /**
-       * Float the header over the TOP of the body instead of above it: the bar is
-       * the first thing in the pane's one scroll, pinned to its top edge,
-       * see-through with no rule while the body sits at its top, and masking what
-       * scrolls under it — rule drawn — once anything does.
-       *
-       * For a page whose opening band is designed to run up behind its header (the
-       * website hero's glow), which a header above the scroll can never show. At
-       * rest the bar still takes its height in flow, so nothing moves until the
-       * body scrolls. Default false.
-       */
-      floatingHeader?: boolean;
-      /**
-       * With `floatingHeader`: the theme scope the header wears — for a page whose
-       * own picture runs under the header in another palette than the page (the
-       * website's iceberg: a white sky, then black water), so the header's ink
-       * reads on it. The page may change it as it scrolls. The bar masks with that
-       * theme's background. A scope name, as `<Theme name>` takes it
-       * (`subThemeScope(…)`).
-       */
-      headerTheme?: string;
-      /**
-       * With `floatingHeader`: once content scrolls under it, frost the bar (its
-       * background at 72%, the content blurred) instead of masking it opaque.
-       * Default false.
-       */
-      headerGlass?: boolean;
-      /**
-       * What the header's overflow trigger is. `"more"` (the default): a `⋯`
-       * named More actions — the header's actions that did not fit. `"menu"`: a ☰
-       * named Menu, for a header whose items are a site's navigation (the
-       * website's pages), where the panel behind it IS the site's menu — so it
-       * is a sheet hanging from the header row across the window, the ☰
-       * turning into ✕ while it is open (`AdaptiveBar`'s `overflowPanel`).
-       */
-      headerOverflow?: "more" | "menu";
-    }
-  | {
-      header: "card";
-      floatingHeader?: never;
-      headerTheme?: never;
-      headerGlass?: never;
-      headerOverflow?: never;
-    };
-
-/**
- * How the pane's BODY meets the pane edge. The header does not depend on it:
- * every pane's header pads by the one pane edge (density `documentPadX`,
- * `px-chrome-pane`, its lead glyph hung onto it), so a title never moves when
- * the same slot switches between two kinds of pane. Every pane root publishes
- * that edge as `--pane-inset`, the floor every `rail-follow` band in the body
- * (a DataView's toolbar, its list rows, a table's rows) pads by — so with
- * nothing else said the body's bands stand on the header's edge too.
- *
- * - `"chrome"` (the default): the body declares nothing; its bands follow the
- *   pane edge, and a full-bleed body (a canvas, a map, an editor, a frame)
- *   reads no rail at all.
- * - `"content"`: ONE pane-relative edge for a DataView's toolbar and its
- *   content. The pane root becomes an inline-size container (so a `cqi`
- *   length in the theme's inset is a fraction of the PANE, not the window)
- *   and publishes `--pane-inset: var(--content-inset)` (density
- *   `contentInset`) in place of the pane edge. The header stays on the pane
- *   edge: only the body takes the theme's inset. While the theme leaves
- *   `contentInset` unset (`initial`) it falls back to the pane edge — the same
- *   as `"chrome"`.
- *
- * Opt-in per pane because a container changes more than the edge: it is the
- * containing block for `position: fixed` descendants (portaled overlays escape
- * it; an un-portaled `fixed` box does not) and the nearest container for any
- * unnamed `@container` query / `cq*` length inside it that has no closer one.
- *
- * - `"document"`: the body is read as a document (a detail, a form, a report),
- *   and the pane OWNS its inset: the body's scroller opens a `rail-document`
- *   region — it pays and publishes the pane edge (`documentPadX`; block
- *   `documentPadTop` / `documentPadBottom`, default `md`). Content inside
- *   declares no padding of its own and lands on the rail by doing nothing; a
- *   rule strip reaches the pane edge with a `Band` / `rail-bleed`. Never for a
- *   DataView / DataTable pane (its rows are `rail-follow` bands with
- *   full-bleed fills — keep `"chrome"`, which puts them on the same edge),
- *   nor a full-bleed canvas, editor or frame.
- *
- * A pane on the surface parts states `layout` instead ({@link PartBody}) and
- * no `inset`.
- */
-export type PaneInset = "chrome" | "content" | "document";
-
-/**
  * Every pane root's floor for the `rail-follow` bands in its body: the pane
- * edge, the header's own inset. A literal class (Tailwind only emits what its
- * scanner sees).
+ * edge, the header's own inset (density `documentPadX`, `px-chrome-pane`, its
+ * lead glyph hung onto it), so a title never moves when the same slot switches
+ * between two kinds of pane and a body's bands stand on the header's edge. A
+ * `fill` body moves its own floor through the app's theme (density
+ * `contentInset`, `parts.css`), never through a prop. A literal class
+ * (Tailwind only emits what its scanner sees).
  */
 const PANE_EDGE_ROOT = "[--pane-inset:var(--document-pad-x)]";
-/**
- * The pane root's half of `inset="content"`: the inline-size container that
- * makes `cqi` pane-relative, and the theme's content inset in place of the
- * pane edge (the edge again while the theme leaves it unset).
- */
-const CONTENT_INSET_ROOT =
-  "[container-type:inline-size] [--pane-inset:var(--content-inset,var(--document-pad-x))]";
 
 /**
- * `inset="document"`'s region: a box INSIDE the body's scroller, never the
- * scroller itself — a sticky offset (a table's pinned header row and first
- * column) counts from its scroller's padding edge, so a padded scroller would
- * pin them a rail in from the pane's edge with content showing past them.
- */
-const DOCUMENT_REGION = "rail-document";
-/**
- * The region box at least as tall as the scroller, as a one-cell grid: its one
- * child (the content scope) is a grid item, whose stretched area is a definite
- * height — so a child's `h-full` (a centred empty state) still means the
- * visible box less the region's padding. The column is `minmax(0, 1fr)`: a
- * grid item's automatic minimum is its min-content width, so with a plain
- * `1fr` a no-wrap line (a code block, a chip) would widen the column past the
- * pane instead of truncating or scrolling inside it.
- */
-const DOCUMENT_REGION_FILL = "min-h-full grid grid-cols-[minmax(0,1fr)]";
-
-/**
- * A pane on the surface parts (`primitives/css/surface-parts`): stating
- * `layout` makes the body a `Part.Pane`, which `PaneChrome` renders itself, so
- * the pane and its scroller are one spelling. The part's scroller is the
- * pane's one scroll (no `PaneScroll`), kept across a reload under the same
- * name as every pane body, and the part's skin tokens say how the body meets
- * the pane edge. The children are the part's body.
+ * The body of a pane: a `Part.Pane` (`primitives/css/surface-parts`), which
+ * `PaneChrome` renders itself, so the pane and its scroller are one spelling.
+ * `layout` is required and is the one way a pane says how its body meets the
+ * pane edge. The part's scroller is the pane's one scroll, kept across a
+ * reload under the name every pane body has, and the part's skin tokens say
+ * the distances. The children are the part's body.
  *
  * A state that stands in for the whole body (loading, failed, missing) is a
  * `<Part.StandIn>` as the body's child: it gets a `fill` body whatever
  * `layout` says, so a pane states its content's layout once.
  *
  * With the plain header bar only: a `Part.Pane` does not hold the pane's
- * header in its own scroller, so a floating header or a card header over one
- * has no spelling. No `inset` either: the layout is how the body meets the
- * edge.
+ * header in its own scroller, so the two header exceptions below have no
+ * `layout`.
  */
 interface PartBody {
   /** How the body meets the pane edge: `Part.Pane`'s `layout`. */
@@ -217,27 +96,79 @@ interface PartBody {
   toolbar?: PartBars;
   /** Bars pinned at the pane's bottom: `Part.Pane`'s `footer`. */
   footer?: PartBars;
-  inset?: never;
   header?: "bar";
   floatingHeader?: never;
   headerTheme?: never;
   headerGlass?: never;
+  /**
+   * What the header's overflow trigger is. `"more"` (the default): a `⋯`
+   * named More actions — the header's actions that did not fit. `"menu"`: a ☰
+   * named Menu, for a header whose items are a site's navigation (the
+   * website's pages), where the panel behind it IS the site's menu — so it
+   * is a sheet hanging from the header row across the window, the ☰
+   * turning into ✕ while it is open (`AdaptiveBar`'s `overflowPanel`).
+   */
   headerOverflow?: "more" | "menu";
 }
 
-/** A pane whose body is `PaneChrome`'s own `PaneScroll`. */
-type InsetBody = HeaderPresentation & {
+/**
+ * Named exception 1: the header floats over the TOP of the body instead of
+ * standing above it. The bar is the first thing in the pane's one scroll,
+ * pinned to its top edge, see-through with no rule while the body sits at its
+ * top, and masking what scrolls under it — rule drawn — once anything does.
+ *
+ * For a page whose opening band is designed to run up behind its header (the
+ * website hero's glow), which a header above the scroll can never show. At
+ * rest the bar still takes its height in flow, so nothing moves until the
+ * body scrolls. The body is the page's own geometry under that scroller: the
+ * part's body cannot hold the header, so there is no `layout`.
+ */
+interface FloatingHeaderBody {
+  floatingHeader: true;
+  header?: "bar";
   /**
-   * How the body meets the pane edge — see {@link PaneInset}. Default
-   * `"chrome"`.
+   * The theme scope the header wears — for a page whose own picture runs
+   * under the header in another palette than the page (the website's iceberg:
+   * a white sky, then black water), so the header's ink reads on it. The page
+   * may change it as it scrolls. The bar masks with that theme's background.
+   * A scope name, as `<Theme name>` takes it (`subThemeScope(…)`).
    */
-  inset?: PaneInset;
+  headerTheme?: string | undefined;
+  /**
+   * Once content scrolls under it, frost the bar (its background at 72%, the
+   * content blurred) instead of masking it opaque. Default false.
+   */
+  headerGlass?: boolean | undefined;
+  /** As {@link PartBody.headerOverflow}. */
+  headerOverflow?: "more" | "menu";
   layout?: never;
   toolbar?: never;
   footer?: never;
-};
+}
 
-type PaneChromeProps = (InsetBody | PartBody) & PaneChromeCommon;
+/**
+ * Named exception 2: the header is drawn as a card. The SAME row — the same
+ * slot, title, leading control, Back, promote and close — as a content-sized
+ * floating card (the `float` surface) over the body's top-left corner, and the
+ * body has the pane's whole height: for a canvas that runs edge to edge under
+ * its chrome (the prototype viewer). A card has no width to run out of, so it
+ * has no `⋯`: its title is the one cell that gives, ellipsizing once the card
+ * reaches the pane's width. The body pays no inset and the part's body cannot
+ * start under a header that floats, so there is no `layout`.
+ */
+interface CardHeaderBody {
+  header: "card";
+  floatingHeader?: never;
+  headerTheme?: never;
+  headerGlass?: never;
+  headerOverflow?: never;
+  layout?: never;
+  toolbar?: never;
+  footer?: never;
+}
+
+type PaneChromeProps = (PartBody | FloatingHeaderBody | CardHeaderBody) &
+  PaneChromeCommon;
 
 interface PaneChromeCommon {
   /**
@@ -441,13 +372,15 @@ export function usePaneLead(
  * from a trailing one is a `spacer` node in the slot's reorder config, not a
  * field on the contribution.
  */
-// Two signatures, not one union parameter: a caller that forwards props it
-// holds as one object (`{ inset?, header? }`) is checked against each kind of
-// body on its own. Against the union, TypeScript matches such an object to the
-// part body by its absent discriminants and then refuses it for having no
-// `layout`.
-export function PaneChrome(props: InsetBody & PaneChromeCommon): ReactNode;
+// One signature per kind of body, not one union parameter: a caller that
+// forwards props it holds as one object is checked against each kind on its
+// own. Against the union, TypeScript matches such an object to one body by its
+// absent discriminants and then refuses it for what that body requires.
 export function PaneChrome(props: PartBody & PaneChromeCommon): ReactNode;
+export function PaneChrome(
+  props: FloatingHeaderBody & PaneChromeCommon,
+): ReactNode;
+export function PaneChrome(props: CardHeaderBody & PaneChromeCommon): ReactNode;
 export function PaneChrome({
   pane,
   titleOnly,
@@ -455,18 +388,15 @@ export function PaneChrome({
   overlay,
   ground,
   header: presentation = "bar",
-  floatingHeader = false,
+  floatingHeader,
   headerTheme,
   headerGlass = false,
   headerOverflow = "more",
-  inset = "chrome",
   layout,
   toolbar,
   footer,
   children,
 }: PaneChromeProps) {
-  const contentInset = inset === "content";
-  const documentRegion = inset === "document" ? DOCUMENT_REGION : undefined;
   const keepScope = usePaneInstanceKey();
   const entry = usePaneEntry(pane._internal);
   const layoutCtx = useContext(PaneLayoutContext);
@@ -542,14 +472,6 @@ export function PaneChrome({
       <ContentScope>{children}</ContentScope>
     </TopChromeTaken>
   );
-  // The document region, filling the scroller (see DOCUMENT_REGION_FILL).
-  const documentBody =
-    documentRegion === undefined ? (
-      content
-    ) : (
-      // eslint-disable-next-line layout/no-adhoc-layout -- a one-row grid is what makes the region's one child a definite-height box for its `h-full` descendants (DOCUMENT_REGION_FILL)
-      <div className={cn(documentRegion, DOCUMENT_REGION_FILL)}>{content}</div>
-    );
   // The body over its ground: the ground is Overlay's `behind` (painted first,
   // filling the box), the body its filling children — so the scroll sits on top
   // by DOM order and never scrolls the ground with it.
@@ -564,13 +486,8 @@ export function PaneChrome({
   if (presentation === "card") {
     return (
       // positioning host for the card and the overlay: the scroll's PARENT, so neither scrolls away with the body
-      <div
-        className={cn(
-          "relative isolate h-full",
-          contentInset ? CONTENT_INSET_ROOT : PANE_EDGE_ROOT,
-        )}
-      >
-        {grounded(<PaneScroll>{documentBody}</PaneScroll>)}
+      <div className={cn("relative isolate h-full", PANE_EDGE_ROOT)}>
+        {grounded(<PaneScroll>{content}</PaneScroll>)}
         {overlay}
         <Pin
           to="top-left"
@@ -610,54 +527,53 @@ export function PaneChrome({
       </div>
     );
   }
-  const scroll = floatingHeader ? (
-    <FloatingHeaderScroll
-      header={header}
-      theme={headerTheme}
-      glass={headerGlass}
-      solid={menuOpen}
-    >
-      {/* Below the floating header in the same scroller: the region only
-          pads, it does not fill (the header already takes room). */}
-      {documentRegion === undefined ? (
-        content
-      ) : (
-        <div className={documentRegion}>{content}</div>
-      )}
-    </FloatingHeaderScroll>
-  ) : layout !== undefined ? (
-    // The body is a `Part.Pane`: its scroller is the pane's one scroll, kept
-    // in the pane's keep scope under the name every pane body has (as
-    // `PaneScroll`), so a pane moving onto the part keeps its reader's place.
-    <TopChromeTaken>
-      <ContentScope>
-        <KeepScrollScope scope={keepScope}>
-          <Part.Pane
-            layout={layout}
-            toolbar={toolbar}
-            footer={footer}
-            // The part's own overlay layer: between the bars, over the body.
-            overlay={overlay ?? undefined}
-            keep="pane"
-          >
-            {children}
-          </Part.Pane>
-        </KeepScrollScope>
-      </ContentScope>
-    </TopChromeTaken>
-  ) : (
-    <PaneScroll>{documentBody}</PaneScroll>
-  );
+  // Compensates for: the two header exceptions are told apart from a part
+  // body by props only tsc sees. A caller past the types (a cast, a spread of
+  // `any`) with neither `layout` nor an exception would get the floating
+  // header's scroller AND the bar above it: say so instead.
+  if (layout === undefined && floatingHeader !== true)
+    throw new Error(
+      `PaneChrome for pane "${pane._internal.id}" states no body: pass \`layout\` ` +
+        '("flow" | "page" | "fill"), or one of the two header exceptions ' +
+        '(`floatingHeader`, `header="card"`).',
+    );
+  const scroll =
+    layout !== undefined ? (
+      // The body is a `Part.Pane`: its scroller is the pane's one scroll, kept
+      // in the pane's keep scope under the name every pane body has.
+      <TopChromeTaken>
+        <ContentScope>
+          <KeepScrollScope scope={keepScope}>
+            <Part.Pane
+              layout={layout}
+              toolbar={toolbar}
+              footer={footer}
+              // The part's own overlay layer: between the bars, over the body.
+              overlay={overlay ?? undefined}
+              keep="pane"
+            >
+              {children}
+            </Part.Pane>
+          </KeepScrollScope>
+        </ContentScope>
+      </TopChromeTaken>
+    ) : (
+      // No `layout` and no card: the floating header, in the body's scroller.
+      <FloatingHeaderScroll
+        header={header}
+        theme={headerTheme}
+        glass={headerGlass}
+        solid={menuOpen}
+      >
+        {content}
+      </FloatingHeaderScroll>
+    );
   return (
     <Column
-      className={cn(
-        "h-full",
-        contentInset ? CONTENT_INSET_ROOT : PANE_EDGE_ROOT,
-      )}
+      className={cn("h-full", PANE_EDGE_ROOT)}
       header={floatingHeader ? undefined : header}
-      // The pane body owns exactly one scroll — the shared `PaneScroll`
-      // scaffold (`<Scroll axis="y" fill h-full>`), or with `layout` the
-      // `Part.Pane`'s — instead of Column's managed `Scroll` body.
+      // The pane body owns exactly one scroll — the `Part.Pane`'s, or the
+      // floating header's — instead of Column's managed `Scroll` body.
       // `scrollBody={false}` so Column doesn't add a second scroll.
       scrollBody={false}
       body={

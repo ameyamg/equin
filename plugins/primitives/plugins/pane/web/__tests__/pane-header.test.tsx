@@ -133,7 +133,7 @@ function mount(
 ) {
   return render(
     <TestSurface store={store} plugins={c.plugins} basePath={c.basePath}>
-      <PaneChrome pane={c.pane} {...props}>
+      <PaneChrome pane={c.pane} layout="fill" {...props}>
         body
       </PaneChrome>
     </TestSurface>,
@@ -237,16 +237,8 @@ describe("pane body on the part", () => {
     error.mockRestore();
   });
 
-  it("has no spelling with an inset, a floating header or a card header", () => {
+  it("has no spelling with a floating header or a card header, and no body without a layout", () => {
     // Each element has children, so the one error left is the one named.
-    void (
-      (
-        // @ts-expect-error `layout` is how the body meets the edge: no `inset`.
-        <PaneChrome pane={titled.pane} layout="flow" inset="document">
-          x
-        </PaneChrome>
-      )
-    );
     void (
       (
         // @ts-expect-error the part does not hold the pane's header.
@@ -266,7 +258,17 @@ describe("pane body on the part", () => {
     void (
       (
         // @ts-expect-error bars are the part's: not without `layout`.
-        <PaneChrome pane={titled.pane} toolbar={null}>
+        <PaneChrome pane={titled.pane} floatingHeader toolbar={null}>
+          x
+        </PaneChrome>
+      )
+    );
+    // @ts-expect-error a pane states `layout` (or one of the two header exceptions).
+    void (<PaneChrome pane={titled.pane}>x</PaneChrome>);
+    void (
+      (
+        // @ts-expect-error there is no `inset`: the layout is how the body meets the edge.
+        <PaneChrome pane={titled.pane} layout="flow" inset="document">
           x
         </PaneChrome>
       )
@@ -274,23 +276,25 @@ describe("pane body on the part", () => {
   });
 
   it("hands its overlay to the part: one layer over the body, between the bars", () => {
-    const { container } = mountBody(
-      <PaneChrome
-        pane={titled.pane}
-        layout="fill"
-        toolbar={<i>a-toolbar</i>}
-        overlay={<b>floating</b>}
+    const { container } = render(
+      <TestSurface
+        store={store}
+        plugins={titled.plugins}
+        basePath={titled.basePath}
       >
-        body
-      </PaneChrome>,
+        <PaneChrome
+          pane={titled.pane}
+          layout="fill"
+          toolbar={<i>a-toolbar</i>}
+          overlay={<b>floating</b>}
+        >
+          body
+        </PaneChrome>
+      </TestSurface>,
     );
     const layer = container.querySelector(".part-overlay");
     expect(layer?.textContent).toBe("floating");
     expect(layer?.parentElement?.className).toContain("part-body");
-    // No second host around the part: the layer is the part's own.
-    expect(
-      container.querySelector(".part-pane")?.parentElement?.className,
-    ).not.toContain("relative");
   });
 });
 

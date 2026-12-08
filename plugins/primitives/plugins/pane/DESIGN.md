@@ -197,10 +197,14 @@ PaneChrome's own scroll is naturally inert (`h-full` fills it exactly).
 
 ### `inset="content"`
 
-- An unset `contentInset` (`initial`) makes `--pane-inset` invalid, so every
-  reader falls back to the chrome pad: opting in is free until the theme says
-  otherwise.
-- The container makes `cqi` a fraction of the **pane**, not the window (e.g.
+2026-12-07: the prop is gone. Its inset is the theme's: density `contentInset`
+and `contentInsetContainer` apply to every `fill` pane of an app. The points
+below now hold for those tokens.
+
+- An unset `contentInset` (`initial`) falls back to the pane edge
+  (`var(--content-inset, <the pane edge>)`): setting the container alone
+  moves nothing until the theme sets the inset too.
+- The container (`contentInsetContainer: inline-size`) makes `cqi` a fraction of the **pane**, not the window (e.g.
   `max(clamp(16px, 3cqi, 40px), calc((100cqi - 1520px) / 2))`).
 - Card rows read their own tokens (`chromePaneCardH`, …, defaulting to the
   bar's), so a theme growing the bar for a split header leaves card rows as they

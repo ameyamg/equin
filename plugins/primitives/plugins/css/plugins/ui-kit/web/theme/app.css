@@ -1760,7 +1760,7 @@
 /* The `panel` padding role (`PopoverContent` / `OverlayPanel`'s default): the
  * theme's popover inset (`--popover-pad`, density group, default the `md` step). */
 @utility rail-panel { --rail-edge: closed; --rail-start: var(--popover-pad); --rail-end: var(--popover-pad); --rail-text-start: calc(var(--rail-start) + var(--rail-row-pad)); --rail-text-end: calc(var(--rail-end) + var(--rail-row-pad)); --rail-block-start: var(--popover-pad); --rail-block-end: var(--popover-pad); --rail-owed-start: 0px; --rail-owed-end: 0px; padding-block: var(--rail-block-start) var(--rail-block-end); padding-inline: var(--rail-start) var(--rail-end); --part-out-fill: 0px; --part-out-edge: 0px; } /* twmerge: sg-rail */
-/* The `document` region (`PaneChrome inset="document"`): a pane body read as a
+/* The `document` region: a body read as a
  * document — the density group's reading inset (`documentPadX`, default the
  * `lg` step; `documentPadTop` / `documentPadBottom`, default `md`), the same
  * margins a rendered Markdown file wears. It is the one OPEN region
@@ -1781,7 +1781,7 @@
 /* The pane's own text edge as an inline region (`PaneMessage`): a message standing
  * in for a pane's content starts where the pane header's title does. It reads
  * `--pane-inset` (the pane edge every `PaneChrome` root publishes — the header's
- * own inset — or an `inset="content"` pane's content inset), else, outside any
+ * own inset — or a `fill` pane's content inset from its theme), else, outside any
  * pane, the pane edge itself (`--document-pad-x`), so it follows the header by
  * construction. Inline only: the message's block
  * room is its own (`Placeholder`'s `py-sm`), never stacked on a region's. */
@@ -1911,7 +1911,7 @@
  *   - neither            ⇒ no region at all. Fall back to the pane's edge
  *                          (`--pane-inset`, published by every `PaneChrome`
  *                          root: the pane edge `documentPadX`, the header's own
- *                          inset — or an `inset="content"` pane's
+ *                          inset — or a `fill` pane's
  *                          `contentInset` when its theme sets one), so a band
  *                          lines up with its pane's header; outside any pane,
  *                          the chrome pad.

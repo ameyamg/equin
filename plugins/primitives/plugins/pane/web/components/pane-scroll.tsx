@@ -13,11 +13,12 @@ import { usePaneInstanceKey } from "../pane";
 export type PaneScrollProps = Omit<ScrollProps, "axis" | "fill" | "keep">;
 
 /**
- * The single sanctioned pane-body vertical scroll viewport — a dead-thin
- * `<Scroll axis="y" fill h-full>`. A pane body is exactly one `PaneScroll`; every
- * header inside it is a `<Sticky>`. Routing every pane body through this one idiom
- * makes "the pane owns exactly one scroll" a grep/doc target and keeps
- * `VirtualRows.findScrollParent` binding to a predictable viewport.
+ * The pane-body vertical scroll viewport of a body that is not a surface
+ * part — a dead-thin `<Scroll axis="y" fill h-full>`: `PaneChrome`'s two
+ * header exceptions (the floating header, the card header) and a pane with no
+ * chrome that opens its own scroll (Mail's threads list). A pane that states
+ * `layout` never writes it: its one scroll is the part's, kept under the same
+ * name. Every header inside it is a `<Sticky>`.
  *
  * It opens the pane instance's keep scope (auto-scroll's `KeepScrollScope`,
  * keyed by tab, pane instance, address and views) and keeps its own offset in it across

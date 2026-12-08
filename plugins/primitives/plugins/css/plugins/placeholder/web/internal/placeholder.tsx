@@ -81,7 +81,7 @@ export function ErrorMarkButton(props: {
  * around it; in a row host (`rail-rows`) `rail-text-indent` moves it one row
  * pad further, onto the rows' TEXT edge. It never pays the rail itself — so a
  * Placeholder with nothing padding it sits flush: give that spot an owner (a
- * region, `PaneChrome inset="document"`), never an inset on the Placeholder.
+ * region, a pane's `flow` body), never an inset on the Placeholder.
  *
  * An error is drawn in every form a failure can be drawn in: in an app
  * sidebar's icon rail (`rail:`, app-shell's "The icon rail") the whole

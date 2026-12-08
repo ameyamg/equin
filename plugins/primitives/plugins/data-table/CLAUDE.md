@@ -16,9 +16,9 @@ in a plain pane looks unchanged. A table inside a host that opened a rail region
 (any `detail-sections` card body, the app-shell sidebar) follows that host's rail
 instead — which is the point: the table stops being the one band that ignores it.
 
-**In a region that already PAID its rail** (a `PaneChrome inset="document"`
-body, a `detail-sections` card body — `rail-<step>` / `rail-document` owe
-nothing), a follower would pay 0 and the rows would sit flush on the rail with
+**In a region that already PAID its rail** (a pane's `flow` / `reading` /
+`wide` / `page` body, a `detail-sections` card body — a part region,
+`rail-<step>` / `rail-document` owe nothing), a follower would pay 0 and the rows would sit flush on the rail with
 no gutter for their fills. So a grid / outline table's box cancels what its
 region paid (`REGION_BLEED`: a negative inline margin of rail − owed, to the
 region's edge, published as `--dt-bleed-*`) and its grid hands it back as

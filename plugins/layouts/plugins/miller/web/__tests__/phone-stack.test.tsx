@@ -51,7 +51,11 @@ const listPane = Pane.define({
   route: listRoute,
   app,
   title: "Tasks",
-  component: () => <PaneChrome pane={listPane}>list body</PaneChrome>,
+  component: () => (
+    <PaneChrome pane={listPane} layout="fill">
+      list body
+    </PaneChrome>
+  ),
 });
 const detailPane = Pane.define({
   route: defineRoute({
@@ -62,7 +66,11 @@ const detailPane = Pane.define({
   app,
   title: { useText: (p) => `Task ${p.id}` },
   useResolve: false,
-  component: () => <PaneChrome pane={detailPane}>detail body</PaneChrome>,
+  component: () => (
+    <PaneChrome pane={detailPane} layout="fill">
+      detail body
+    </PaneChrome>
+  ),
 });
 
 // A pane whose resource is gone: the resolve guard's Not Found header.
@@ -75,7 +83,11 @@ const missingPane = Pane.define({
   app,
   title: "Gone",
   useResolve: () => ({ status: "missing" as const }),
-  component: () => <PaneChrome pane={missingPane}>never</PaneChrome>,
+  component: () => (
+    <PaneChrome pane={missingPane} layout="fill">
+      never
+    </PaneChrome>
+  ),
 });
 
 const plugins = [

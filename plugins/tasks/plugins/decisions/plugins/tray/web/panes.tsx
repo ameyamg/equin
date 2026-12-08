@@ -8,6 +8,7 @@ import {
 } from "@plugins/primitives/plugins/pane/web";
 import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { conversationRoute } from "@plugins/conversations/core";
 import { useConversationById } from "@plugins/conversations/web";
@@ -39,16 +40,20 @@ function ConvDecisionsBody(): ReactElement {
   const { conv } = convDecisionsPane.useParams();
   const conversation = useConversationById(conv);
   return (
-    <PaneChrome pane={convDecisionsPane} inset="document">
+    <PaneChrome pane={convDecisionsPane} layout="flow">
       {conversation.status === "loading" ? (
-        <Loading variant="rows" count={2} />
+        <Part.StandIn>
+          <Loading variant="rows" count={2} />
+        </Part.StandIn>
       ) : conversation.status === "error" ? (
-        <ResourceErrorInline
-          variant="block"
-          subject="the conversation"
-          error={conversation.error}
-          refetch={conversation.refetch}
-        />
+        <Part.StandIn>
+          <ResourceErrorInline
+            variant="block"
+            subject="the conversation"
+            error={conversation.error}
+            refetch={conversation.refetch}
+          />
+        </Part.StandIn>
       ) : conversation.found ? (
         <TaskDecisions taskId={taskIdKind.parse(conversation.row.taskId)} />
       ) : (

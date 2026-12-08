@@ -15,6 +15,7 @@
     - `conversations.useConversationById`
     - `conversations/conversation-view/jsonl-viewer.JsonlViewer`
     - `network/live/live-state.ResourceErrorInline`
+    - `primitives/css/surface-parts.Part`
     - `primitives/css/text.Text`
     - `primitives/loading.Loading`
     - `primitives/pane.defineRoute`

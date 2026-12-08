@@ -23,9 +23,8 @@ const createRule = lintRuleCreator(import.meta.url);
  *
  * NOT seen, each a known way an inset still gets written: a class that pads
  * without a padding name (the control panel's `cp-*`, `menu-field`); a
- * spacing prop of a primitive (`<Card padding>`, `<PopoverContent padding>`,
- * `<PaneChrome inset>` — those props go when their primitive moves onto
- * parts); a `style` object that is not written inline; a class built from a
+ * spacing prop of a primitive (`<Card padding>`, `<PopoverContent padding>`
+ * — those props go when their primitive moves onto parts); a `style` object that is not written inline; a class built from a
  * template. A per-site `eslint-disable` of this rule is not counted anywhere
  * either.
  *

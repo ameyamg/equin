@@ -371,8 +371,8 @@ const PAID_START =
 const PAID_END =
   "calc(var(--rail-end, 0px) - var(--rail-owed-end, var(--rail-end, 0px)))";
 /**
- * A grid / outline table's box in a region that paid its rail (a
- * `PaneChrome inset="document"` body, a detail-sections card): it cancels what
+ * A grid / outline table's box in a region that paid its rail (a pane's
+ * `flow` body, a detail-sections card): it cancels what
  * was paid (a negative margin, to the region's edge) and hands it back as OWED,
  * so every `rail-follow` row spans the region — its fill and rules full-bleed —
  * and pays the rail as padding, its text still on the rail. Where nothing was

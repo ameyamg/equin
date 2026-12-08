@@ -40,7 +40,7 @@
 /* A table bleeding in a CLOSED region (a section card body: it ends at the
    card's edge) draws no rule under its last row — edge to edge right above the
    region's block padding and the card's border it would read as an empty row.
-   In an OPEN region (`rail-document`: a pane body that runs on into whatever
+   In an OPEN region (a pane part's body, `rail-document`: a pane body that runs on into whatever
    follows the table) the closing rule stays, as it does where the table does
    not bleed at all. Every rail region publishes `--rail-edge` (`closed`, or
    `open` for the document region); every element is a style container, so the

@@ -108,7 +108,7 @@ is the model behind them.
 | class | does |
 | --- | --- |
 | `rail-<step>` · `rail-x-` · `rail-y-` | open a region: publish **and** pay. `rail-x-none` is how *flush* is spelled — a region of width zero, which is a different state from no region at all |
-| `rail-panel` · `rail-document` | the same, at a role's token instead of a ramp step: a popover's `--popover-pad`; a document pane body's reading inset (`--document-pad-x` / `-top` / `-bottom`, worn by `PaneChrome inset="document"`) |
+| `rail-panel` · `rail-document` | the same, at a role's token instead of a ramp step: a popover's `--popover-pad`; a document body's reading inset (`--document-pad-x` / `-top` / `-bottom`) |
 | `rail-x-pane` | an inline region on the pane's own text edge (`--pane-inset`, the pane edge its header pads by; `--document-pad-x` outside any pane), no block padding: `PaneMessage`, a message standing in for a pane's content, starts where the header title does |
 | `rail-owe-<step>` | open a region and hand the bill on: publish, pay nothing. The inverted topology; the app-shell sidebar is its live user |
 | `rail-follow` | pay what is owed, publish nothing. Falls back owed → rail → pane inset → chrome pad |
@@ -133,8 +133,8 @@ opened one of width zero".
 
 **The pane-inset floor.** Between "no region" and the chrome pad sits
 `--pane-inset`, published by every `PaneChrome` root as the pane edge (the
-density group's `documentPadX` — the inset every pane header pads by), or by an
-`inset="content"` pane as its theme's `contentInset` when one is set. So a
+density group's `documentPadX` — the inset every pane header pads by), or by a
+`fill` pane's part as its theme's `contentInset` when one is set. So a
 follower band with nothing published above it lands on its pane's header edge.
 It is a floor, not a region: it says where a follower lands, never what has
 been applied, so a bleeder ignores it. Outside every pane (an app sidebar) it
@@ -209,9 +209,8 @@ Three narrow rules, each naming its replacement
   `py-*`. A strip whose inline inset is the rail's (`rail-band`, `rail-bleed`,
   `rail-follow`) is not ad hoc.
 - `rail/no-pad-under-owner` — a `p-*` / `px-*` on the root of content placed in
-  a region owner (a `Column inset` region, a `PaneChrome inset="document"`
-  pane's children, a padded overlay panel's children and strips), same file
-  only.
+  a region owner (a `Column inset` region, a padded overlay panel's children
+  and strips), same file only.
 
 Sites that predate them carry `-- debt (task-…)` disables.
 

@@ -443,11 +443,14 @@ the target in the route —
 
 ## Chrome
 
-**Every pane wraps its body in `<PaneChrome pane={…}>`** — no opt-out.
+**Every pane wraps its body in `<PaneChrome pane={…} layout={…}>`** — no
+opt-out.
 
 - It always renders a header `Bar` (or the same row as a card,
-  `header="card"`) plus exactly one body scroll: `PaneScroll`, or with
-  `layout` the `Part.Pane` it renders.
+  `header="card"`) plus exactly one body scroll: the `Part.Pane` it renders
+  for `layout`, or `PaneScroll` for the two header exceptions
+  (`floatingHeader`, `header="card"`), which have no `layout`. A bare
+  `<PaneChrome pane={p}>` is a type error.
 - The header is ONE overflow-collapsing slot (`pane.Actions`), then promote and
   × close (only at `depth > 0`).
 - A rich header is just more items in that slot.
@@ -512,10 +515,12 @@ The title item wraps string or `component` in `<Text variant="label">`
 
 ### `PaneScroll` — the sanctioned pane-body scroll viewport
 
-**A pane body is exactly one `PaneScroll`; every header inside it is a
-`<Sticky>`** (`@plugins/primitives/plugins/css/plugins/sticky/web`).
-PaneChrome already routes the body through it, so don't put `overflow-*` on the
-body root:
+**A pane body is exactly one scroller; every header inside it is a
+`<Sticky>`** (`@plugins/primitives/plugins/css/plugins/sticky/web`). With
+`layout` it is the part's scroller, and the pane never writes a `PaneScroll`.
+PaneChrome uses `PaneScroll` itself for the two header exceptions, and a
+chromeless pane body (Mail's threads list) writes it itself. Either way, don't
+put `overflow-*` on the body root:
 
 - Simple content → nothing to do.
 - Header + scrollable body → root `flex h-full flex-col`, inner region a
@@ -529,15 +534,15 @@ body root:
   scroller that does neither as a `reload-loss`; one whose offset is
   throwaway by design says `keep={transient("<why>")}`.
 
-It forwards `ref` and `Scroll`'s props (`hideScrollbar`, `isolate`, `as`,
-`className`).
+`PaneScroll` forwards `ref` and `Scroll`'s props (`hideScrollbar`, `isolate`,
+`as`, `className`).
 
 ### `PaneChrome` props
 
-- **`overlay={…}`** — non-scrolling widgets (outline rail, find bar, progress
-  card). With `layout` it is the part's own overlay layer, over the body and
-  between the part's bars; otherwise a sibling of the scroll in a
-  `relative isolate` host.
+- **`overlay={…}`** — non-scrolling widgets (outline rail, progress card).
+  With `layout` it is the part's own overlay layer (`Part.Pane`'s `overlay`:
+  over the body, between the part's bars); otherwise a sibling of the scroll
+  in a `relative isolate` host.
   - Don't wrap `PaneChrome` in your own `relative` host — it spans the header
     and corner overlays land on its actions.
 - **`ground={…}`** — non-scrolling backdrop filling the body box (behind the
@@ -559,15 +564,10 @@ It forwards `ref` and `Scroll`'s props (`hideScrollbar`, `isolate`, `as`,
   so with nothing said a body's bands stand on the header's edge too. There
   is no per-pane or per-header inset to set; a theme moves every pane's edge
   at once by setting `documentPadX`.
-- **`inset="content"`** (old spelling, 3 panes left; a new pane states
-  `layout`) — aligns a DataView toolbar and content on ONE pane-relative edge
-  from the theme (below). Default `"chrome"`.
-- **`inset="document"`** (old spelling, 3 panes left; a new detail / form /
-  report pane is `layout="flow"`) — the pane owns its body's inset (below).
-  Content inside declares no padding.
-- **`layout="flow" | "page" | "fill"`** (with `toolbar`,
-  `footer`) — a pane on the surface parts
-  ([`surface-parts`](../css/plugins/surface-parts/CLAUDE.md)): `PaneChrome`
+- **`layout="flow" | "page" | "fill"`** (with `toolbar`, `footer`) —
+  required on every pane but the two header exceptions: how the body meets
+  the pane edge, on the surface parts
+  ([`surface-parts`](../css/plugins/surface-parts/CLAUDE.md)). `PaneChrome`
   renders the body as a `Part.Pane` itself, which is the pane's scroller (no
   `PaneScroll`; kept across a reload under the same name) and owns the body's
   bars and inset. The children are the body's content: never write a
@@ -575,35 +575,33 @@ It forwards `ref` and `Scroll`'s props (`hideScrollbar`, `isolate`, `as`,
   failed, missing) is a `<Part.StandIn>` as the body's direct child: it gets a
   `fill` body whatever `layout` says, so the pane states its content's layout
   once. **This is how a pane's body is written**: `flow` (cards, a form, a
-  detail), `page` (one centred column, its max width and insets the app
-  theme's), `fill` (one DataView, a canvas, an editor). About 130 of the 157
-  pane sites state it; the `inset` props and the default body above are the
-  old spellings, still held by the panes not moved yet: do not write a new
-  pane on them. Excludes
-  `inset`, `floatingHeader` and `header="card"` (type errors): the layout is
-  how the body meets the edge, and a `Part.Pane` does not hold the header.
+  detail: 16px on all sides by default, content inside declares no padding),
+  `page` (one centred column, its max width and insets the app theme's),
+  `fill` (one DataView, a canvas, an editor). Excludes `floatingHeader` and
+  `header="card"` (type errors): a `Part.Pane` does not hold the header.
 - **`header="card"`** — same header row as a floating card (below). Excludes
   `floatingHeader` / `headerTheme` / `headerGlass` (type error).
 - **`titleOnly`** — only the title cell; the host paints its actions in its
   content.
 
-### `inset="content"`
+### The content inset is the theme's
 
-What it does:
+There is no inset prop. An app's theme moves the edge of every `fill` pane's
+body (a DataView's toolbar and content) through two density tokens, set
+together (Prototypes, Sonata):
 
-- The pane root becomes an inline-size container (so `cqi` is a fraction of
-  the pane).
-- It publishes `--pane-inset: var(--content-inset, <the pane edge>)`
-  (density group's `contentInset` token) in place of the pane edge, and every
+- `contentInset`: `parts.css` gives every `.part-pane[data-layout="fill"]`
+  `--pane-inset: var(--content-inset, <the pane edge>)`, and every
   `rail-follow` band in the body floors at it
-  ([`rail`](../css/plugins/rail/CLAUDE.md)).
+  ([`rail`](../css/plugins/rail/CLAUDE.md)). Unset ⇒ the pane edge.
+- `contentInsetContainer` (`normal` | `inline-size`): makes each such pane an
+  inline-size container, so a `cqi` in `contentInset` is a fraction of the
+  pane.
 - The header stays on the pane edge, like every pane's.
-- Unset `contentInset` ⇒ looks like any other pane.
 
-Why opt-in: a container is the containing block for `position: fixed`
-descendants (un-portaled `fixed` is clipped — `findViewportBlocker` names it)
-and the nearest container for unnamed `@container` / `cq*`; the root must sit
-in a sized box.
+Why the container is opt-in: a container is the containing block for
+un-portaled `position: fixed` descendants (clipped — `findViewportBlocker`
+names it) and the nearest container for unnamed `@container` / `cq*`.
 
 Tokens and parts:
 
@@ -611,40 +609,6 @@ Tokens and parts:
   the app); card rows use `chromePaneCardH` /
   `chromePaneCardPadStart`/`End`.
 - Header row is `data-part="pane.header"`, title box `data-part="pane.title"`.
-
-### `inset="document"`
-
-Old spelling: a new pane is `layout="flow"`, where a strip that must reach the
-pane edge goes in a `Part.Full` and no `rail-*` class is written. What follows
-describes the panes still on it.
-
-The body's scroller opens a `rail-document` region
-([`rail`](../css/plugins/rail/CLAUDE.md)): it pays and publishes the density
-group's reading inset — the pane edge `documentPadX` (default `lg`, 16px) inline,
-`documentPadTop` / `documentPadBottom` (default `md`) block — the margins a
-rendered Markdown file wears. So:
-
-- The body's content declares **no** padding of its own (`p-*`, `<Inset>`):
-  it lands on the rail by doing nothing. `rail/no-pad-under-owner` flags a
-  padded root written in the same file.
-- A strip that must reach the pane edge (a rule) is a `Band` or `rail-bleed`.
-- The header is on the same edge, as every pane's is (the pane edge, above):
-  one token for the title and the body text, so they cannot jog. A
-  `header="card"` row keeps its own inset (it floats).
-- A scroller nested in the body clips a table's bleed to its own box (rows
-  then sit flush on the rail): the pane's scroller is the one scroll.
-- A grid / outline `DataTable` in the body still bleeds its rows to the pane
-  edge, text on the rail (data-table's "Row inset").
-- Never on a DataView / DataTable pane (its bands are `rail-follow` with
-  full-bleed fills: a paying owner would inset them) — keep `"chrome"` /
-  `"content"` there — nor on a full-bleed canvas, editor, frame or code view.
-- The region is a box INSIDE the body's scroller, never the scroller: a
-  sticky offset counts from its scroller's padding edge, so a padded scroller
-  pins a table's header row and first column a rail in, with content showing
-  past them. The box is a one-cell grid at least as tall as the scroller, so a
-  child's `h-full` (a centred empty state) still resolves; its column is
-  `minmax(0, 1fr)`, so a no-wrap line cannot widen it past the pane. Under
-  `floatingHeader` it only pads (the header shares the scroller).
 
 ### `header="card"`
 
@@ -1313,9 +1277,6 @@ out of the way: **what it opens takes its column**.
     - `ui/tokens/density --chrome-pane-card-h`
     - `ui/tokens/density --chrome-pane-card-pad-end`
     - `ui/tokens/density --chrome-pane-card-pad-start`
-    - `ui/tokens/density --content-inset`
-    - `ui/tokens/density --document-pad-bottom`
-    - `ui/tokens/density --document-pad-top`
     - `ui/tokens/density --document-pad-x`
     - `ui/tokens/density --space-2xs`
     - `ui/tokens/density --space-md`
