@@ -2822,11 +2822,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `LinkStateSchema`
               - `readBoxFrame`
               - `ReconnectCauseSchema`
+              - `REFUSAL_FIXED_BY_DEPLOY`
           - Cross-plugin:
             - Imported by:
               - `apps/deploy/box-link/box`
               - `apps/deploy/box-link/link`
               - `apps/deploy/box-link/site-row`
+              - `apps/deploy/remote-deploy/site-live`
           - Plugins:
             - **`box`** — Ships on the deployed box: the BoxSignal contribution kind ({ source, subscribe(emit) }) — the signal sources a box's link stream relays, collected generically (site-mirror/box contributes the table-mirror one). Its machine half serves the stream. Imported by site-mirror/box, so it ships wherever a mirror set does.
               - Machine:

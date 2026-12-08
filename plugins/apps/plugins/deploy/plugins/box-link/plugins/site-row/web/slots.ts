@@ -14,6 +14,7 @@ export type SiteExhibitState =
   | "behind"
   | "reconnecting"
   | "down"
+  | "refused"
   | "failed"
   | "public-failing"
   | "public-down";

@@ -20,6 +20,7 @@ import {
   runDeployment,
   type Deployment,
 } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
+import { REFUSAL_FIXED_BY_DEPLOY } from "@plugins/apps/plugins/deploy/plugins/box-link/core";
 import type { SiteHealth } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link/core";
 import type {
   SiteLiveExhibitProps,
@@ -110,9 +111,10 @@ export function DeployingSection({ site }: SiteLiveProps): ReactNode {
  *   the `restart` verb — the service restarted on the release it already
  *   has, behind the ship's health gate, recorded as a run. Drawn pending
  *   ("Restarting…") while that run is in flight.
- * - **Deploy** when main is ahead, the release is too old for the link, or
- *   the last run failed ("Retry deploy"); blocked — with the reason — while
- *   the connection to the box is lost.
+ * - **Deploy** when main is ahead, the release is too old for the link, the
+ *   link is refused for a reason a deploy fixes (no link key yet, …), or the
+ *   last run failed ("Retry deploy"); blocked — with the reason — while the
+ *   connection to the box is lost or its host key needs fixing.
  * - Nothing while a deploy runs (the row shows it) or while the site is live
  *   and current.
  */
@@ -141,9 +143,13 @@ function rowActionOf(site: SiteHealth): RowAction {
           blocked: "The server can't be reached over SSH",
         };
       case "refused":
+        // A deploy is itself the fix for a missing or refused link key and
+        // an unpermitted port; only a host-key problem must be fixed first.
         return {
           kind: "deploy",
-          blocked: "Fix the connection to the server first",
+          blocked: REFUSAL_FIXED_BY_DEPLOY[site.link.link.state.reason]
+            ? null
+            : "Fix the connection to the server first",
         };
       case "down":
         return { kind: "restart", running: false };

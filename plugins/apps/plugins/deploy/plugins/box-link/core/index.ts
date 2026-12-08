@@ -21,6 +21,7 @@ export {
   LinkRefusalSchema,
   LinkStateSchema,
   ReconnectCauseSchema,
+  REFUSAL_FIXED_BY_DEPLOY,
   boxLinks,
   type BoxBeat,
   type BoxHelloInfo,

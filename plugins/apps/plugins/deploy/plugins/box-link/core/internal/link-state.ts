@@ -48,6 +48,24 @@ export const LinkRefusalSchema = z.enum([
 export type LinkRefusal = z.infer<typeof LinkRefusalSchema>;
 
 /**
+ * Whether deploying a site of the server is what clears each refusal —
+ * converge mints and installs the link key and permits every site's port, and
+ * a successful deploy run reopens the link. A deploy logs in with the deploy
+ * key, so a missing or refused LINK key never stands in its way; a changed or
+ * never-pinned host key does (fix the connection first). Every surface that
+ * offers the next step for a refused link reads it here, so a new refusal
+ * must decide.
+ */
+export const REFUSAL_FIXED_BY_DEPLOY: Record<LinkRefusal, boolean> = {
+  auth: true,
+  "host-key-mismatch": false,
+  "forwarding-refused": true,
+  "no-link-key": true,
+  "no-ssh-key": true,
+  unverified: false,
+};
+
+/**
  * Where one deployment's link stands. Deploying, failed and behind-main are
  * NOT link states: the site row overlays them from the deploy runs and the
  * running commit (`deploy.site-health`).

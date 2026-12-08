@@ -40,6 +40,13 @@ export default [
     load: () => import("./internal/down"),
   }),
   appExhibit({
+    id: "site-row/refused",
+    label: "Deployed site row — refused (no link key yet)",
+    home: "chrome",
+    widths: [380],
+    load: () => import("./internal/refused"),
+  }),
+  appExhibit({
     id: "site-row/failed",
     label: "Deployed site row — deploy failed",
     home: "chrome",

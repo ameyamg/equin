@@ -149,6 +149,20 @@ export function siteIn(state: SiteExhibitState): SiteHealth {
         },
         run: DONE_RUN,
       });
+    case "refused":
+      // Deployed before its server had a link key: the row's Deploy is the fix.
+      return site(ID, "equin.ai", {
+        link: {
+          kind: "linked",
+          link: link(
+            ID,
+            { kind: "refused", reason: "no-link-key" },
+            { heardAgoMin: 60 },
+          ),
+        },
+        run: DONE_RUN,
+        behind: 14,
+      });
     case "failed":
       return site(ID, "equin.ai", {
         link: {

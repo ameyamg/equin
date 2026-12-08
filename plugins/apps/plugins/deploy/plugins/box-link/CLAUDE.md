@@ -102,11 +102,13 @@ overlays them from the deploy runs and the running commit.
     - `LinkStateSchema`
     - `readBoxFrame`
     - `ReconnectCauseSchema`
+    - `REFUSAL_FIXED_BY_DEPLOY`
 - Cross-plugin:
   - Imported by:
     - `apps/deploy/box-link/box`
     - `apps/deploy/box-link/link`
     - `apps/deploy/box-link/site-row`
+    - `apps/deploy/remote-deploy/site-live`
 - Sub-plugins:
   - **`box`** — Ships on the deployed box: the BoxSignal contribution kind ({ source, subscribe(emit) }) — the signal sources a box's link stream relays, collected generically (site-mirror/box contributes the…
   - **`link`** — The box link's portable half: onBoxSignal(source, fn) — a linked box's signals, the payload the source's own vocabulary — and onBoxHello(fn) — every (re)connect, the catch-up cue; the…
