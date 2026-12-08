@@ -34,6 +34,7 @@ import { windowGateScript } from "../../core/internal/window-gate";
 import {
   boxApproversConvergeSh,
   boxApproversFile,
+  MUST_REFUSE_SH,
   siteSqlScript,
   windowAccessConvergeSh,
   windowSelfTestSh,
@@ -896,6 +897,41 @@ describe("the window scripts", () => {
     ]) {
       expect(await bashSyntax(source)).toEqual({ code: 0, stderr: "" });
     }
+  });
+  test("the self-test's probe judges a refusal under the converge script's set -euo pipefail", async () => {
+    // The probe's refusal exits non-zero; under errexit that once ended the
+    // whole converge, silently, at the first probe (2026-12-08).
+    const judge = async (probe: string) => {
+      const proc = Bun.spawn(
+        [
+          "bash",
+          "-c",
+          `set -euo pipefail\nwindow_fail=0\n${MUST_REFUSE_SH}must_refuse probe ${JSON.stringify(probe)}\necho "window_fail=$window_fail"`,
+        ],
+        { stdout: "pipe", stderr: "pipe" },
+      );
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      return { code, stdout: stdout.trim(), stderr };
+    };
+    expect(
+      await judge(
+        "echo 'no-window: this key runs a command only inside a window' >&2; exit 2",
+      ),
+    ).toEqual({ code: 0, stdout: "window_fail=0", stderr: "" });
+    const ran = await judge("echo window-selftest-ran");
+    expect([ran.code, ran.stdout]).toEqual([0, "window_fail=1"]);
+    expect(ran.stderr).toContain("ran a command");
+    // no-window in the output but exit 0: not a refusal.
+    const zero = await judge("echo no-window");
+    expect([zero.code, zero.stdout]).toEqual([0, "window_fail=1"]);
+    // Refused for another reason.
+    const other = await judge("echo 'window-shell: usage' >&2; exit 2");
+    expect([other.code, other.stdout]).toEqual([0, "window_fail=1"]);
+    expect(other.stderr).toContain("not refused for want of a window (exit 2)");
   });
   test("each site has its own tier-2 account, within a Linux user name's 32 characters", () => {
     expect(siteAccount("website")).toBe("equin-site-website");

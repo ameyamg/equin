@@ -496,6 +496,27 @@ function windowKeyLines(opts: {
 }
 
 /**
+ * `must_refuse <what> <command>`: runs the probe and sets `window_fail=1`
+ * unless it was refused for want of a window — a non-zero exit with
+ * `no-window` in its output, and the probe's marker absent. Runs under the
+ * converge script's `set -euo pipefail`, so the refusal's exit status is
+ * captured, never left to abort the script (it did, 2026-12-08: the first
+ * converge with tiers 2 and 3 exited 2 at the first probe, silently).
+ */
+export const MUST_REFUSE_SH = `must_refuse() { # <what> <command>
+  local out rc=0
+  out="$(bash -c "$2" 2>&1)" || rc=$?
+  if printf '%s' "$out" | grep -q 'window-selftest-ran'; then
+    echo "[!!] $1 ran a command — the box is not as designed" >&2
+    window_fail=1
+  elif [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q '${NO_WINDOW}'; then
+    echo "[!!] $1 was not refused for want of a window (exit $rc): $out" >&2
+    window_fail=1
+  fi
+}
+`;
+
+/**
  * The self-test of tiers 2 and 3: without a window, and with a forged one,
  * nothing runs — as the site's {@link siteAccount} and as root's forced
  * command; the site's account reaches no other site (no other run user, no
@@ -522,18 +543,7 @@ export function windowSelfTestSh(opts: {
     `SSH_ORIGINAL_COMMAND=${sq(request)} ${tier === 3 ? `${WINDOW_SHELL_PATH} 3` : `runuser -u "$SITE_USER" -- ${WINDOW_SHELL_PATH} 2 "$C"`}`;
   return `# ── 13. Self-test: no window, no command (tiers 2 and 3).
 window_fail=0
-must_refuse() { # <what> <command>
-  local out
-  out="$(bash -c "$2" 2>&1)"
-  if printf '%s' "$out" | grep -q 'window-selftest-ran'; then
-    echo "[!!] $1 ran a command — the box is not as designed" >&2
-    window_fail=1
-  elif ! printf '%s' "$out" | grep -q '${NO_WINDOW}'; then
-    echo "[!!] $1 was not refused for want of a window: $out" >&2
-    window_fail=1
-  fi
-}
-# The keys land only behind their forced command (sshd runs it whatever the
+${MUST_REFUSE_SH}# The keys land only behind their forced command (sshd runs it whatever the
 # client asks): the exact lines, or the probes below prove nothing.
 grep -Fxq ${sq(siteLine)} "/home/$SITE_USER/.ssh/authorized_keys" || { echo "[!!] $SITE_USER's key is not exactly its forced-command line" >&2; window_fail=1; }
 grep -Fxq ${sq(rootLine)} /root/.ssh/authorized_keys || { echo "[!!] root's tier-3 key is not exactly its forced-command line" >&2; window_fail=1; }
