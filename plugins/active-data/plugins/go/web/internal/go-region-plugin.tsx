@@ -13,7 +13,7 @@ import {
   $splitBlockEdges,
 } from "./go-regions";
 import { GO_INLINE_BOX, GO_TINT } from "../components/go-cap";
-import { setBoxCloses } from "./go-boxes";
+import { setBoxes, type BoxLines } from "./go-boxes";
 
 // Painted onto the editor's own elements — classes only, never nodes — so the
 // draft's text, and therefore what is sent, is untouched. The same look the
@@ -30,27 +30,21 @@ const INLINE_OPEN_CLASSES = [
 
 // A block region is a box drawn BY its lines (paragraphs): each wears the tint,
 // reaches 6px into the editor's padding on the left, and keeps the rail's
-// width free on the right, where a hairline-edged strip runs down the box (the
-// last line's strip is the ✕ itself, `GoDraftRemove`). Being the lines' own
-// paint, it scrolls, rewraps and moves with the words by construction.
+// width free on the right. The rail itself is the ✕ (`GoDraftRemove`), placed
+// on the last line and reaching up to the first, so it runs down the whole box
+// and its ✕ sits in the box's middle. Being the lines' own paint (and the ✕
+// placed against one of them), it scrolls, rewraps and moves with the words by
+// construction.
 const BOX_LINE = [GO_TINT, "relative", "-mx-1.5", "pl-1.5", "pr-[34px]"];
-const BOX_RAIL = [
-  "after:absolute",
-  "after:inset-y-0",
-  "after:right-0",
-  "after:w-7",
-  "after:border-l",
-  "after:border-foreground/10",
-  "after:bg-foreground/5",
-  "after:content-['']",
-];
-// Rounded corners clip the rail strip and the ✕ to the box's shape.
-const BOX_FIRST = ["rounded-t-md", "pt-0.5", "overflow-hidden"];
-const BOX_LAST = ["rounded-b-md", "pb-0.5", "overflow-hidden"];
+const BOX_FIRST = ["rounded-t-md", "pt-0.5"];
+const BOX_LAST = ["rounded-b-md", "pb-0.5"];
 
-function $classes(): { classes: Map<string, string[]>; boxes: Set<string> } {
+function $classes(): {
+  classes: Map<string, string[]>;
+  boxes: Map<string, BoxLines>;
+} {
   const classes = new Map<string, string[]>();
-  const boxes = new Set<string>();
+  const boxes = new Map<string, BoxLines>();
   for (const region of $scan().regions) {
     if (!region.block) {
       for (const [i, key] of region.inner.entries())
@@ -59,12 +53,12 @@ function $classes(): { classes: Map<string, string[]>; boxes: Set<string> } {
     }
     const lines = $boxLines(region);
     if (lines.length === 0) continue;
-    boxes.add(region.close);
+    boxes.set(region.close, lines);
     for (const [i, key] of lines.entries()) {
       const last = i === lines.length - 1;
       classes.set(key, [
         ...BOX_LINE,
-        ...(last ? BOX_LAST : BOX_RAIL),
+        ...(last ? BOX_LAST : []),
         ...(i === 0 ? BOX_FIRST : []),
       ]);
     }
@@ -104,7 +98,7 @@ export function GoRegionPlugin() {
   const classesOf = useCallback(
     (state: EditorState): NodeClasses => {
       const { classes, boxes } = state.read($classes);
-      setBoxCloses(editor, boxes);
+      setBoxes(editor, boxes);
       return classes;
     },
     [editor],

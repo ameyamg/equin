@@ -168,10 +168,11 @@ different need, extend the primitive rather than allowlisting a copy.
     - `useResizeObserver`
     - `useResizeObserverSet`
 - Cross-plugin:
-  - Imported by: 56 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 57 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×29
     - `apps` ×18
     - `shell` ×2
+    - `active-data/go`
     - `apps-core/phone-actions`
     - `companions/panel`
     - `conversations/conversation-view/jsonl-viewer`
