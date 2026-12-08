@@ -3,8 +3,8 @@ import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-
 /**
  * The edge protocol's variables a region publishes from script (a style
  * object on its box — a table's grid handing its edge back to its rows).
- * Registered inherited lengths (`parts.css`): every element below reads
- * where its region's edges are.
+ * Registered inherited distances (syntax `*`, `parts.css`): every element
+ * below reads where its region's edges are.
  */
 export const partOutEdgeStartVar = defineScriptVar({
   name: "--part-out-edge-start",

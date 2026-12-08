@@ -14,7 +14,7 @@
 // added and no layout is read. Data plays no part.
 //
 // A difference is reported at its ORIGIN: the topmost element that disagrees
-// (its parent agrees), with how many elements below inherit it. Five kinds
+// (its parent agrees), with how many elements below inherit it. Four kinds
 // are known and listed apart:
 //  - the step-out distance under a box that pads or resets without being a
 //    region (a padding utility, `rail-follow`, `rail-bleed`, `part-reset`, a
@@ -23,9 +23,7 @@
 //  - a `Part.Full`'s own box: the rail changes on the Full, the parts on its
 //    children;
 //  - the end side under a Full: it hands unmigrated followers one floor;
-//  - a part's bar: it paid, so the parts owe 0; the rail says nothing there;
-//  - a floor in container units (a `page` pane) under a nested size
-//    container: the parts resolved it at the pane, the rail resolves again.
+//  - a part's bar: it paid, so the parts owe 0; the rail says nothing there.
 // Anything else is a region that publishes in one system and not the other:
 // a failure.
 //
@@ -114,7 +112,15 @@ async function probe(page: Page): Promise<Report> {
       ["--edge-parity-paid-start", PAID("start"), "--part-out-edge-start"],
       ["--edge-parity-paid-end", PAID("end"), "--part-out-edge-end"],
     ];
-    for (const [name] of PROBES) {
+    // The parts' distances are inherited as the expressions their regions
+    // wrote (syntax `*`, parts.css): each is read here resolved on the
+    // element, as a reader there resolves it.
+    const RESOLVED = (part: string) => `--edge-parity-resolved${part.slice(1)}`;
+    const names = [
+      ...PROBES.map(([name]) => name),
+      ...PROBES.map(([, , part]) => RESOLVED(part)),
+    ];
+    for (const name of names) {
       try {
         CSS.registerProperty({
           name,
@@ -129,7 +135,7 @@ async function probe(page: Page): Promise<Report> {
       }
     }
     const style = document.createElement("style");
-    style.textContent = `* { ${PROBES.map(([name, formula]) => `${name}: ${formula};`).join(" ")} }`;
+    style.textContent = `* { ${PROBES.map(([name, formula, part]) => `${name}: ${formula}; ${RESOLVED(part)}: var(${part});`).join(" ")} }`;
     document.head.append(style);
 
     const px = (v: string) => Math.round(parseFloat(v) * 100) / 100;
@@ -142,7 +148,7 @@ async function probe(page: Page): Promise<Report> {
       const cs = getComputedStyle(el);
       const row: (null | [string, string])[] = [];
       for (const [name, , part] of PROBES) {
-        const a = px(cs.getPropertyValue(part));
+        const a = px(cs.getPropertyValue(RESOLVED(part)));
         const b = px(cs.getPropertyValue(name));
         if (a !== 0) nonZero[part] = (nonZero[part] ?? 0) + 1;
         row.push(Math.abs(a - b) < 0.01 ? null : [`${a}px`, `${b}px`]);
@@ -220,14 +226,7 @@ async function probe(page: Page): Promise<Report> {
           // says nothing there and still reads the pane's floor.
           (key.startsWith("--part-owed") &&
             classes.includes("part-bar") &&
-            topDiff[0] === "0px") ||
-          // The floor in container units (`Part.Pane layout="page"`): the
-          // parts resolve it once at the pane, the rail's unregistered
-          // `--pane-inset` again under every nested size container.
-          (key.startsWith("--part-owed") &&
-            parent !== null &&
-            getComputedStyle(parent).containerType !== "normal" &&
-            /cq/.test(getComputedStyle(top).getPropertyValue("--pane-inset")));
+            topDiff[0] === "0px");
         const id = `${key}|${describe(top)}|${topDiff[0]}|${topDiff[1]}`;
         const o = origins.get(id) ?? {
           key,

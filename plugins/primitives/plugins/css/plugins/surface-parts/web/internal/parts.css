@@ -58,39 +58,47 @@
    by (0 in a region that pads; the surface's text distance in a `fill` body;
    a Full adds the distance it stepped out by).
 
-   The six lengths are REGISTERED: a region's distance is computed once, on the
-   region, and inherited as a length. That is what lets the page layout state
-   its distance in container units without a nested container re-resolving it,
-   and it makes "no region" read as 0 with no fallback. `--part-end` is a
-   keyword and is not registered: it mirrors the rail's `--rail-edge`, unset
-   where that is unset. */
+   The six distances are REGISTERED with the universal syntax (`*`): "no
+   region" reads as 0 (their initial value) with no fallback, and a region's
+   value is inherited as the EXPRESSION it wrote, never as a resolved length.
+   A distance in container units (a `page` column's step-out, a `fill` pane's
+   `contentInset`) is resolved by each reader, against its own nearest
+   container — so a width change restyles the boxes that READ it, not every
+   element under the region. Registered `<length>`s resolved it once on the
+   region, so it changed with every pixel of the pane's width and every frame
+   of a resize restyled the whole pane (each element carrying the theme's ~750
+   custom properties): a 40 px width change of a Sonata window cost 20-50 ms of forced layout,
+   12.7 ms since (report-1796597581-e8nnxm). The cost of the trade: a reader
+   under a nested size container resolves the region's container units
+   against that container instead — as the rail's `--pane-inset` always has,
+   and now also the rail a `page` region writes from these (`--rail-start`). */
 @property --part-out-fill-start {
-  syntax: "<length>";
+  syntax: "*";
   inherits: true;
   initial-value: 0px;
 }
 @property --part-out-fill-end {
-  syntax: "<length>";
+  syntax: "*";
   inherits: true;
   initial-value: 0px;
 }
 @property --part-out-edge-start {
-  syntax: "<length>";
+  syntax: "*";
   inherits: true;
   initial-value: 0px;
 }
 @property --part-out-edge-end {
-  syntax: "<length>";
+  syntax: "*";
   inherits: true;
   initial-value: 0px;
 }
 @property --part-owed-start {
-  syntax: "<length>";
+  syntax: "*";
   inherits: true;
   initial-value: 0px;
 }
 @property --part-owed-end {
-  syntax: "<length>";
+  syntax: "*";
   inherits: true;
   initial-value: 0px;
 }
@@ -447,8 +455,10 @@
    column's BOX (its side inset included, as a hand-written
    `max-w-… px-…` column was): a pane narrower than it keeps the side inset
    and nothing else. The distance is stated against the scroller's own width
-   (`cqi` of the body's scroller, the region's nearest container) and
-   computed on the region, once; the `edge` is still the pane's, so a Full
+   (`cqi` of the body's scroller, the region's nearest container), written
+   on the region and resolved by each reader below it (the protocol's
+   distances are not resolved on the region: see THE EDGE PROTOCOL); the
+   `edge` is still the pane's, so a Full
    still reaches it. The bars are containers too, so a bar's column and the
    body's are one: a bar's content keeps to the column, its hairline still on
    the pane's edge. */

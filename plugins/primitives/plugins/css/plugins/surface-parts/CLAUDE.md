@@ -99,7 +99,17 @@ by that distance.
 ### The edge protocol
 
 Seven inherited variables say, at any element, where its region's edges are.
-Six are registered lengths (initial `0px`), one a keyword:
+Six are registered distances (syntax `*`, initial `0px`), one a keyword.
+A distance is inherited as the expression its region wrote, never resolved
+on the region: one in container units (a `page` column, a `fill` pane's
+`contentInset`) is resolved by each reader against its own nearest
+container. Resolved on the region (registered `<length>`s), it changed with
+every pixel of the pane's width, and every frame of a resize restyled the
+whole pane: a 40 px width change of a Sonata window cost 20-50 ms of
+forced layout, 12.7 ms since (report-1796597581-e8nnxm). The price: a
+reader under a nested size container resolves them against that
+container, as the rail's `--pane-inset` does — and, in a `page` pane, the
+rail the region writes from them (`--rail-start` / `--rail-text-*`).
 
 | var | means |
 | --- | --- |
@@ -133,9 +143,7 @@ moves them one family at a time). Where the two disagree on purpose:
 - a `Full` hands unmigrated followers one floor for both sides
   (`--pane-inset`, the start's);
 - inside a part's bar: the bar paid, so the parts owe 0; the rail says nothing
-  there and a rail follower pays the pane's floor;
-- a `page` pane's floor is in container units: the parts resolve it once at the
-  pane, the rail's `--pane-inset` again under every nested size container.
+  there and a rail follower pays the pane's floor.
 
 `./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/edge-parity.ts`
 compares the two at every element of a list of screens; the exhibits

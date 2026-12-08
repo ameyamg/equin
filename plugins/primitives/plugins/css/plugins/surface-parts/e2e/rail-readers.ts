@@ -146,6 +146,11 @@ async function probe(page: Page): Promise<Report> {
           `max(0px, calc(var(--rail-text-${s}, var(--rail-${s}, 0px)) - var(--rail-${s}, 0px)))`,
         ],
         [`--rr-text-${s}`, `var(--rail-text-${s}, var(--rail-${s}, 0px))`],
+        // The parts' distances are inherited as the expressions their
+        // regions wrote (syntax `*`, parts.css): read resolved here, as a
+        // reader on this element resolves them.
+        [`--rr-resolved-part-owed-${s}`, `var(--part-owed-${s})`],
+        [`--rr-resolved-part-out-edge-${s}`, `var(--part-out-edge-${s})`],
       );
     }
     PROBES.push(
@@ -179,7 +184,11 @@ async function probe(page: Page): Promise<Report> {
 
     const px = (v: string) => Math.round(parseFloat(v) * 100) / 100;
     const read = (el: Element, name: string) =>
-      px(getComputedStyle(el).getPropertyValue(name));
+      px(
+        getComputedStyle(el).getPropertyValue(
+          name.startsWith("--part-") ? `--rr-resolved${name.slice(1)}` : name,
+        ),
+      );
     const pair = (el: Element, name: string): [number, number] => [
       read(el, `${name}-start`),
       read(el, `${name}-end`),
@@ -252,13 +261,6 @@ async function probe(page: Page): Promise<Report> {
       if (o.classList.contains("part-full")) return "a Full's own box";
       if (parent?.classList.contains("part-full") === true)
         return owed ? "the end side under a Full" : "under a Full";
-      if (
-        owed &&
-        parent !== null &&
-        getComputedStyle(parent).containerType !== "normal" &&
-        /cq/.test(getComputedStyle(o).getPropertyValue("--pane-inset"))
-      )
-        return "a page pane's floor under a nested size container";
       if (has(o, /^rail-follow$/)) return "under a follower band";
       if (has(o, /^rail-(bleed|band)$/)) return "under a bleed or a band";
       if (has(o, PAD_UTILITY))
