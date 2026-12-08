@@ -76,13 +76,13 @@ The menu-bar helper's `LEGACY_PORT` is its one declared exemption.
     - `renderGatewayPortRecord`
     - `servedGatewayPort`
 - Cross-plugin:
-  - Imported by: 46 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 47 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `framework` ×11
     - `debug` ×7
     - `apps` ×6
     - `infra` ×5
+    - `auth` ×3
     - `conversations` ×3
-    - `auth` ×2
     - `build` ×2
     - `companions` ×2
     - `integrations` ×2

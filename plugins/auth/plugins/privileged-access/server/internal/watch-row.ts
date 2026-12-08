@@ -1,4 +1,4 @@
-import type { MainWriteWatchEvent } from "@plugins/infra/plugins/endpoints/core";
+import type { MainWriteWatchEvent } from "../../core";
 import { USER_AGENT_MAX } from "../../core";
 
 /** The row one event inserts (or, on a known key, bumps). Pure. */

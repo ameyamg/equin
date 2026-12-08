@@ -25,12 +25,13 @@
     - `AGENT_MANAGER_READY_ATTR`
     - `agentManagerApp`
 - Cross-plugin:
-  - Imported by: 42 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 43 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×18
     - `tasks` ×10
     - `apps` ×5
     - `stats` ×2
     - `active-data/plugin-link`
+    - `auth/privileged-access`
     - `build`
     - `code-explorer/commit-detail`
     - `primitives/launch/investigate`

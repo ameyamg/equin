@@ -23,7 +23,7 @@
   - Exports (values): `shapeGroup`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/density --radius-chip-compact`
-  - Tokens used by: 435 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Tokens used by: 436 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×94
     - `apps` ×86
     - `primitives` ×65
@@ -43,10 +43,10 @@
     - `shell` ×4
     - `build` ×3
     - `active-data` ×2
+    - `auth` ×2
     - `backup` ×2
     - `screenshot` ×2
     - `audience/developer-mark`
-    - `auth`
     - `hints/ask`
     - `history/dialog`
     - `integrations/google-maps`

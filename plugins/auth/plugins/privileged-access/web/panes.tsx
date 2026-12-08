@@ -4,14 +4,14 @@ import {
   defineRoute,
 } from "@plugins/primitives/plugins/pane/web";
 import { settingsApp } from "@plugins/apps/plugins/settings/plugins/shell/core";
-import { MainWriteWatchView } from "./components/main-write-watch-view";
+import { PrivilegedAccessView } from "./components/privileged-access-view";
 
 const privilegedAccessRoute = defineRoute({
   id: "privileged-access",
   segment: "privileged-access",
 });
 
-/** Settings → Privileged access: for now, main's write-gate watch list. */
+/** Settings → Privileged access: main's write gate, its requests, approvers, audit and watch list. */
 export const privilegedAccessPane = Pane.define({
   route: privilegedAccessRoute,
   app: settingsApp,
@@ -21,8 +21,8 @@ export const privilegedAccessPane = Pane.define({
 
 function PrivilegedAccessBody() {
   return (
-    <PaneChrome pane={privilegedAccessPane} layout="fill">
-      <MainWriteWatchView />
+    <PaneChrome pane={privilegedAccessPane} layout="flow">
+      <PrivilegedAccessView />
     </PaneChrome>
   );
 }

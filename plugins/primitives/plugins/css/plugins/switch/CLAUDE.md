@@ -67,6 +67,7 @@ padding on the track that a flex direction could reinterpret.
     - `apps/sonata/rich/rhythm-controls`
     - `apps/sonata/rich/swing`
     - `apps/website/improve`
+    - `auth/privileged-access`
     - `companions/browser-extension/mobile-view`
     - `config_v2/fields`
     - `debug/queue`

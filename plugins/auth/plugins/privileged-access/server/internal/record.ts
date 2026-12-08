@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@plugins/database/server";
-import type { MainWriteWatchEvent } from "@plugins/infra/plugins/endpoints/core";
+import type { MainWriteWatchEvent } from "../../core";
 import { runTracked } from "@plugins/infra/plugins/runtime-profiler/core";
 import { _mainWriteWatch } from "./tables";
 import { watchRow } from "./watch-row";

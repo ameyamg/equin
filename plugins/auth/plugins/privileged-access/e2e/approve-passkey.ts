@@ -1,0 +1,205 @@
+// The Approve flow of a request for main write access, end to end in a real
+// Chromium, on a worktree build: a passkey made on this build's own host
+// (`*.localhost` as the WebAuthn rpId), the approval signed with it, the
+// server verifying the signature.
+//
+//   1. seed a waiting request (privileged_grants, state requested) for a task
+//      with no agent, so the token can be delivered to nobody
+//   2. a virtual authenticator stands in for Touch ID (CDP WebAuthn: internal
+//      transport, user verification on)
+//   3. Settings → Privileged access: the request's card, "Approve (sets up
+//      Touch ID)": the first passkey is made and stored (trusted on first use),
+//      then the statement is signed and the server opens the window — and
+//      closes it at once, "Not delivered", since no agent can take the token
+//   4. a second request is approved with the stored passkey (a signature, no
+//      registration)
+//   5. a third is seeded already open, to show the open card
+//
+// The approve / bootstrap endpoints answer only the user's own browser; this
+// script plays it, so it drops the automated-browser stamp from its context. Writes, so a worktree deploy only (`openDeployDb` refuses main).
+//
+//   ./equin run plugins/auth/plugins/privileged-access/e2e/approve-passkey.ts [--out <prefix>]
+
+import {
+  arg,
+  onBeforeFinish,
+  openDeployDb,
+  pathUrl,
+  report,
+  snap,
+  withBrowser,
+} from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
+import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
+import {
+  conversationIdKind,
+  taskIdKind,
+} from "@plugins/tasks/plugins/task-ids/core";
+import { privilegedGrantIdKind } from "../core";
+
+export const e2e = {
+  kind: "test",
+  target: "build",
+  writes: true,
+  run: {
+    manual: ["stateful"],
+    why: "Needs a build with no approver passkey yet (the first Approve makes one); it seeds requests and makes a passkey, and deletes both when it ends.",
+  },
+} satisfies E2eScript;
+
+const out = arg("out") ?? "/tmp/approve-passkey";
+const db = openDeployDb();
+const r = report("privileged-access: approve with a passkey");
+
+async function seedGrant(reason: string, open = false): Promise<string> {
+  const id = privilegedGrantIdKind.mint();
+  const conversationId = conversationIdKind.mint();
+  const taskId = taskIdKind.mint();
+  await db.query(
+    open
+      ? `insert into privileged_grants (id, kind, conversation_id, task_id, reason, minutes, state, requested_at, decided_at, expires_at, approval, token_sha256, writes, last_write_at)
+         values ($1, 'main.write', $2, $3, $4, 60, 'open', now() - interval '5 minutes', now() - interval '4 minutes', now() + interval '56 minutes', 'passkey', md5(random()::text), 3, now() - interval '1 minute')`
+      : `insert into privileged_grants (id, kind, conversation_id, task_id, reason, minutes, state, requested_at, writes)
+         values ($1, 'main.write', $2, $3, $4, 60, 'requested', now(), 0)`,
+    [id, conversationId, taskId, reason],
+  );
+  return id;
+}
+
+async function grantState(id: string): Promise<{
+  state: string;
+  close_reason: string | null;
+  approval: string | null;
+}> {
+  const [row] = await db.query<{
+    state: string;
+    close_reason: string | null;
+    approval: string | null;
+  }>(
+    "select state, close_reason, approval from privileged_grants where id = $1",
+    [id],
+  );
+  if (row === undefined) throw new Error(`grant ${id} is gone`);
+  return row;
+}
+
+async function until<T>(
+  what: string,
+  poll: () => Promise<T | null>,
+): Promise<T> {
+  const deadline = Date.now() + 20_000;
+  for (;;) {
+    const value = await poll();
+    if (value !== null) return value;
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+}
+
+// A worktree's own records (openDeployDb refused main): clear what an earlier
+// run left behind, then start as a build that never had a passkey.
+async function clearRecords(): Promise<void> {
+  await db.query(
+    "delete from privileged_audit where event like 'approver.%' or grant_id in (select id from privileged_grants where reason like 'e2e: %')",
+  );
+  await db.query("delete from privileged_grants where reason like 'e2e: %'");
+  await db.query("delete from privileged_approvers");
+}
+await clearRecords();
+
+onBeforeFinish(async () => {
+  await clearRecords();
+  await db.close();
+});
+
+const first = await seedGrant("e2e: rebuild the deploy secrets cache on main");
+
+const passed = await withBrowser(async (h) => {
+  const { page, context } = await h.session();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  // Play the user's own browser, which the approve / bootstrap endpoints
+  // require: drop the automated-session stamp from this context's requests.
+  await context.setExtraHTTPHeaders({});
+
+  await page.goto(pathUrl("/settings/privileged-access"));
+  // A request's card is its row's detail: open it.
+  await page
+    .getByText("e2e: rebuild the deploy secrets cache", { exact: false })
+    .first()
+    .click({ timeout: 30_000 });
+  const approve = page.getByTestId("main-write-approve");
+  await approve.first().waitFor({ state: "visible", timeout: 30_000 });
+  r.ok("the waiting request's card offers Approve", true);
+  await snap(page, out, "1-request-waiting");
+
+  await approve.first().click();
+  const afterFirst = await until("the first approval", async () => {
+    const g = await grantState(first);
+    return g.state === "requested" ? null : g;
+  });
+  r.eq(
+    "first approval signed with the new passkey",
+    afterFirst.approval,
+    "passkey",
+  );
+  r.eq(
+    "token not delivered: window closed at once",
+    [afterFirst.state, afterFirst.close_reason],
+    ["closed", "not-delivered"],
+  );
+  const approvers = await db.query<{ role: string; rp_id: string }>(
+    "select role, rp_id from privileged_approvers",
+  );
+  r.eq(
+    "one primary passkey stored",
+    approvers.map((a) => a.role),
+    ["primary"],
+  );
+  r.ok(
+    "its rpId is this build's host",
+    approvers[0]?.rp_id === new URL(page.url()).hostname,
+    approvers[0]?.rp_id,
+  );
+
+  const second = await seedGrant(
+    "e2e: second request, signed by the stored passkey",
+  );
+  await page.getByText("e2e: second request", { exact: false }).first().click();
+  const approveAgain = page.getByRole("button", {
+    name: "Approve with Touch ID",
+  });
+  await approveAgain.first().waitFor({ state: "visible", timeout: 20_000 });
+  await approveAgain.first().click();
+  const afterSecond = await until("the second approval", async () => {
+    const g = await grantState(second);
+    return g.state === "requested" ? null : g;
+  });
+  r.eq("second approval signed", afterSecond.approval, "passkey");
+
+  const open = await seedGrant("e2e: an open window (seeded)", true);
+  await page.getByText("e2e: an open window", { exact: false }).first().click();
+  await page
+    .getByTestId("main-write-close")
+    .first()
+    .waitFor({ state: "visible", timeout: 20_000 });
+  await snap(page, out, "2-window-open");
+  const audit = await db.query<{ event: string }>(
+    "select event from privileged_audit where grant_id = any($1) order by at",
+    [[first, second, open]],
+  );
+  r.note(`audit: ${audit.map((a) => a.event).join(", ")}`);
+  return true;
+});
+
+if (!passed) r.fail("flow stopped early (see above)");
+await r.finish();

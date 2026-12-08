@@ -111,7 +111,7 @@ export function endpointHandler<
     _endpoint.access,
     async (req: Request, params: Record<string, string>) => {
       if (agentGate) {
-        const refused = agentGate(req);
+        const refused = await agentGate(req);
         if (refused) return refused;
       }
       try {
@@ -211,7 +211,10 @@ export function rawEndpointHandler(
   const access = endpoint.access ?? "owner";
   const agentGate = agentWriteGate(endpoint);
   if (!agentGate) return brand(access, (req, params) => handler(req, params));
-  return brand(access, (req, params) => agentGate(req) ?? handler(req, params));
+  return brand(
+    access,
+    async (req, params) => (await agentGate(req)) ?? handler(req, params),
+  );
 }
 
 // Minted here alone. The brand is type-only; `access` is real — the socket

@@ -17,8 +17,10 @@ import { implement, rawEndpointHandler } from "./implement";
 import {
   agentWriteRefusedMessage,
   isAgentWriteRefusal,
-  mainWriteWatchSink,
-  type MainWriteWatchEvent,
+  MAIN_WRITE_GRANT_HEADER,
+  mainWriteAuthority,
+  type MainWriteAnswer,
+  type MainWriteAsk,
 } from "./agent-write";
 
 // The gate is decided at registration from `isMain()`, so each case declares
@@ -65,6 +67,10 @@ function request(
 }
 
 const agent = agentOriginHeaders("e2e:agent-write-test");
+const browser = {
+  "sec-fetch-site": "same-origin",
+  origin: "http://equin.localhost",
+};
 
 describe("main's agent-write gate", () => {
   test("refuses an agent's write on main, before the handler runs", async () => {
@@ -85,10 +91,10 @@ describe("main's agent-write gate", () => {
     expect(ran).toBe(false);
   });
 
-  test("passes the same write without the agent headers", async () => {
+  test("passes the same write from the user's browser", async () => {
     runAs(MAIN_WORKTREE_NAME);
     const handler = implement(write, () => ({ ran: true }));
-    const res = await handler(request("POST"), {});
+    const res = await handler(request("POST", browser), {});
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ran: true });
   });
@@ -123,7 +129,7 @@ describe("main's agent-write gate", () => {
     });
     expect((await handler(request("POST", agent), {})).status).toBe(403);
     expect(ran).toBe(false);
-    expect((await handler(request("POST"), {})).status).toBe(200);
+    expect((await handler(request("POST", browser), {})).status).toBe(200);
   });
 
   test("agentWrite on a GET is a boot-time error", () => {
@@ -141,13 +147,16 @@ describe("main's agent-write gate", () => {
   });
 });
 
-describe("main write gate, watch mode", () => {
-  const seen: MainWriteWatchEvent[] = [];
-  function watching(): void {
-    seen.length = 0;
-    mainWriteWatchSink.register((e) => seen.push(e));
+describe("main write gate: the authority decides a tool's write", () => {
+  const asked: MainWriteAsk[] = [];
+  function deciding(answer: MainWriteAnswer): void {
+    asked.length = 0;
+    mainWriteAuthority.register((a) => {
+      asked.push(a);
+      return Promise.resolve(answer);
+    });
   }
-  afterEach(() => mainWriteWatchSink.register(null));
+  afterEach(() => mainWriteAuthority.register(null));
 
   const visitorWrite = defineEndpoint({
     route: "POST /api/visitor-thing",
@@ -155,9 +164,9 @@ describe("main write gate, watch mode", () => {
     access: { visitor: "a deployed site's page reports through it" },
   });
 
-  test("reports a tool's write on main and still runs it", async () => {
+  test("a tool's write on main is asked about, and runs when allowed", async () => {
     runAs(MAIN_WORKTREE_NAME);
-    watching();
+    deciding({ kind: "allow" });
     let ran = false;
     const handler = implement(write, () => {
       ran = true;
@@ -169,19 +178,48 @@ describe("main write gate, watch mode", () => {
     );
     expect(res.status).toBe(200);
     expect(ran).toBe(true);
-    expect(seen).toHaveLength(1);
-    expect(seen[0]).toMatchObject({
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({
       method: "POST",
       route: write.route,
       path: "/api/thing",
       caller: "tool",
       userAgent: "curl/8.7.1",
+      grantToken: null,
     });
   });
 
-  test("a browser's write is not reported", async () => {
+  test("a refusal stops it before the handler, as a main-write refusal", async () => {
     runAs(MAIN_WORKTREE_NAME);
-    watching();
+    deciding({ kind: "refuse", message: "no" });
+    let ran = false;
+    const handler = implement(write, () => {
+      ran = true;
+      return { ran };
+    });
+    const res = await handler(request("POST"), {});
+    expect(res.status).toBe(403);
+    const body: unknown = await res.json();
+    expect(body).toEqual({
+      reason: "main-write-refused",
+      route: write.route,
+      message: "no",
+    });
+    expect(isAgentWriteRefusal(res.status, body)).toBe(true);
+    expect(ran).toBe(false);
+  });
+
+  test("fails closed with no authority attached", async () => {
+    runAs(MAIN_WORKTREE_NAME);
+    mainWriteAuthority.register(null);
+    const handler = implement(write, () => ({ ran: true }));
+    const res = await handler(request("POST"), {});
+    expect(res.status).toBe(403);
+  });
+
+  test("a browser's write is not asked about", async () => {
+    runAs(MAIN_WORKTREE_NAME);
+    deciding({ kind: "refuse", message: "no" });
     const handler = implement(write, () => ({ ran: true }));
     const res = await handler(
       request("POST", {
@@ -191,47 +229,79 @@ describe("main write gate, watch mode", () => {
       {},
     );
     expect(res.status).toBe(200);
-    expect(seen).toHaveLength(0);
+    expect(asked).toHaveLength(0);
   });
 
-  test("an Origin without fetch metadata is reported as unknown", async () => {
+  test("an Origin without fetch metadata is asked about as unknown", async () => {
     runAs(MAIN_WORKTREE_NAME);
-    watching();
+    deciding({ kind: "allow" });
     const handler = implement(write, () => ({ ran: true }));
     await handler(request("POST", { origin: "http://equin.localhost" }), {});
-    expect(seen.map((e) => e.caller)).toEqual(["unknown"]);
+    expect(asked.map((e) => e.caller)).toEqual(["unknown"]);
   });
 
-  test("a declared agent channel is not reported", async () => {
+  test("the window token is handed to the authority", async () => {
     runAs(MAIN_WORKTREE_NAME);
-    watching();
-    const handler = implement(telemetry, () => ({ ran: true }));
-    await handler(request("POST"), {});
-    expect(seen).toHaveLength(0);
-  });
-
-  test("a route open to visitors is not the owner's, so not reported", async () => {
-    runAs(MAIN_WORKTREE_NAME);
-    watching();
-    const handler = implement(visitorWrite, () => ({ ran: true }));
-    await handler(request("POST"), {});
-    expect(seen).toHaveLength(0);
-  });
-
-  test("nothing is reported off main", async () => {
-    runAs(asNamespace("att-1-test"));
-    watching();
+    deciding({ kind: "allow" });
     const handler = implement(write, () => ({ ran: true }));
-    await handler(request("POST"), {});
-    expect(seen).toHaveLength(0);
+    await handler(request("POST", { [MAIN_WRITE_GRANT_HEADER]: "tok" }), {});
+    expect(asked.map((e) => e.grantToken)).toEqual(["tok"]);
   });
 
-  test("the agent browser's write is still refused, not merely reported", async () => {
+  test("a declared agent channel is not asked about", async () => {
     runAs(MAIN_WORKTREE_NAME);
-    watching();
+    deciding({ kind: "refuse", message: "no" });
+    const handler = implement(telemetry, () => ({ ran: true }));
+    expect((await handler(request("POST"), {})).status).toBe(200);
+    expect(asked).toHaveLength(0);
+  });
+
+  test("a route open to visitors is not the owner's, so not asked about", async () => {
+    runAs(MAIN_WORKTREE_NAME);
+    deciding({ kind: "refuse", message: "no" });
+    const handler = implement(visitorWrite, () => ({ ran: true }));
+    expect((await handler(request("POST"), {})).status).toBe(200);
+    expect(asked).toHaveLength(0);
+  });
+
+  test("nothing is asked off main", async () => {
+    runAs(asNamespace("att-1-test"));
+    deciding({ kind: "refuse", message: "no" });
+    const handler = implement(write, () => ({ ran: true }));
+    expect((await handler(request("POST"), {})).status).toBe(200);
+    expect(asked).toHaveLength(0);
+  });
+
+  test("the agent browser without a token is refused, never asked", async () => {
+    runAs(MAIN_WORKTREE_NAME);
+    deciding({ kind: "allow" });
     const handler = implement(write, () => ({ ran: true }));
     const res = await handler(request("POST", agent), {});
     expect(res.status).toBe(403);
-    expect(seen).toHaveLength(0);
+    expect(asked).toHaveLength(0);
+  });
+
+  test("the agent browser with a token is asked about as agent-browser", async () => {
+    runAs(MAIN_WORKTREE_NAME);
+    deciding({ kind: "allow" });
+    const handler = implement(write, () => ({ ran: true }));
+    const res = await handler(
+      request("POST", { ...agent, [MAIN_WRITE_GRANT_HEADER]: "tok" }),
+      {},
+    );
+    expect(res.status).toBe(200);
+    expect(asked.map((e) => e.caller)).toEqual(["agent-browser"]);
+  });
+
+  test("a raw write handler asks the same way", async () => {
+    runAs(MAIN_WORKTREE_NAME);
+    deciding({ kind: "refuse", message: "no" });
+    let ran = false;
+    const handler = rawEndpointHandler(write, () => {
+      ran = true;
+      return new Response("ok");
+    });
+    expect((await handler(request("POST"), {})).status).toBe(403);
+    expect(ran).toBe(false);
   });
 });

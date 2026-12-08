@@ -46,6 +46,7 @@ recognition against real mints.
     - `active-data/task-link`
     - `apps/website/demos/workspace/story`
     - `apps/website/promo-film/seed`
+    - `auth/privileged-access`
     - `build`
     - `conversations`
     - `conversations/conversation-view/jsonl-viewer/teammate-message`

@@ -1,7 +1,12 @@
 # Main accepts changes only from your browser; agents ask, you approve with Touch ID
 
-Status: **design, waiting for the user's review** (task-1795748981-5fs059, decisions D10
-dec-1795714646-6ohv31 and D11 dec-1795750165-rya5g8). Nothing is built yet. It is aligned
+Status: **phase 1 landed (9f76986c9d); phase 2 built with the switch OFF**
+(task-1795748981-5fs059, decisions D10 dec-1795714646-6ohv31 and D11
+dec-1795750165-rya5g8). What is built and where it differs from this doc:
+`plugins/auth/plugins/privileged-access/CLAUDE.md`. Differences: the
+caller is read from the request (`writeCallerOf`), not a gateway stamp; a
+plain click approves only before the first passkey exists; `unknown` callers
+are refused like tools under enforce (none seen in phase 1). It is aligned
 with the box-access design (D6, task-1795039269-s4k5vn,
 `research/2026-11-25-global-box-investigation-access.md`): **this doc owns the shared
 approval primitive**, and that doc owns everything on the server.

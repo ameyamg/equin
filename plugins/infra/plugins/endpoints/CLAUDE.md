@@ -263,7 +263,7 @@ nothing. Design: `research/2026-10-22-global-main-read-only-for-agent-sessions.m
 ```typescript
 export const emitLogs = defineEndpoint({
   route: "POST /api/logs/emit", body: …, response: …,
-  agentWrite: "telemetry",          // or "agent-control" / "proposal" / "agent-channel" / "build-control"
+  agentWrite: "telemetry",          // or "agent-control" / "proposal" / "agent-channel" / "build-control" / "deploy-delivery"
 });
 ```
 
@@ -276,16 +276,19 @@ export const emitLogs = defineEndpoint({
   `"build-control"` only for main's auto-build or the gateway talking to main
   about its own lifecycle (restart-skip adopt, the boot report). A GET
   declaring it is a tsc error.
-- **Tools, not only agent browsers (watch mode).** On main an owner-only write
-  that no browser sent — no `Sec-Fetch-Site` (`writeCallerOf`,
-  `framework/principal`): `curl`, a script, the CLI, a backend — on a route
-  declaring no `agentWrite` is handed to the main-write watch sink
-  (`mainWriteWatchSink`, a report sink `auth/privileged-access` handles) and
-  still runs. Phase 1 of
-  `research/2026-11-27-global-main-write-gate-privileged-access.md`: the list
-  shows every caller the gate would refuse once it enforces, so a legitimate
-  one gets its `agentWrite` before then. Routes open to visitors, the public
-  or content are not the owner's and are never watched.
+- **Tools, not only agent browsers.** On main an owner-only write that no
+  browser sent — no `Sec-Fetch-Site` (`writeCallerOf`, `framework/principal`):
+  `curl`, a script, the CLI, a backend — on a route declaring no `agentWrite`
+  is asked of `mainWriteAuthority` (a request sink `auth/privileged-access`
+  handles; none attached ⇒ refused). It runs with an open window's token
+  (`MAIN_WRITE_GRANT_HEADER`, granted through `request_main_write`), else it
+  is listed and — once the user switched the gate to enforce — refused with
+  `403 { reason: "main-write-refused" }` (`isAgentWriteRefusal` matches both).
+  The agent browser's write carrying a token is asked too. Design:
+  `research/2026-11-27-global-main-write-gate-privileged-access.md`. Routes
+  open to visitors, the public or content are not the owner's and are never
+  asked about. `"deploy-delivery"` declares the deploy CLI's read of what a
+  deploy needs (a POST that writes nothing).
 - **No write route escapes it (tsc).** server-core's `HttpRoutes` — the type of
   every server / machine barrel's `httpRoutes` — takes only an
   `EndpointHttpHandler` on a POST / PUT / PATCH / DELETE key, a brand minted only
@@ -581,9 +584,10 @@ const { mutateAsync } = useEndpointMutation(deleteTask, { meta: { suppressError:
     - `packages/semaphore.createSemaphore`
     - `primitives/embed/frame/agent.injectFrameAgent`
     - `primitives/networking/request-guard.FetchRequestError`
-    - `primitives/report-sink.defineReportSink`
+    - `primitives/report-sink.defineRequestSink`
   - Exports (types):
     - `AgentWrite`
+    - `AgentWriteGate`
     - `AnyEndpointDef`
     - `AssetBase`
     - `AssetPath`
@@ -603,7 +607,8 @@ const { mutateAsync } = useEndpointMutation(deleteTask, { meta: { suppressError:
     - `MachineFeature`
     - `MachineResult`
     - `MachineUnavailable`
-    - `MainWriteWatchEvent`
+    - `MainWriteAnswer`
+    - `MainWriteAsk`
     - `ReadMarker`
     - `ReadOf`
     - `RequestFetch`
@@ -632,7 +637,9 @@ const { mutateAsync } = useEndpointMutation(deleteTask, { meta: { suppressError:
     - `isCentralRouteUnknown`
     - `isCodec`
     - `isLostInTransit`
-    - `mainWriteWatchSink`
+    - `MAIN_WRITE_GRANT_HEADER`
+    - `mainWriteAuthority`
+    - `mainWriteRefusedMessage`
     - `multipart`
     - `rangedBlobResponse`
     - `rawEndpointHandler`

@@ -1,0 +1,11 @@
+// @hash 6ec84829688d
+{
+  "views": [
+    // Newest request first: a waiting one is what the user came for.
+    { "id": "requests", "name": "Requests", "view": { "type": "list", "sort": [{ "fieldId": "requestedAt", "direction": "desc" }] } },
+    { "id": "table", "name": "Table", "view": { "type": "table", "sort": [{ "fieldId": "requestedAt", "direction": "desc" }] } }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

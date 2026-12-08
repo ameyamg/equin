@@ -2,26 +2,92 @@ import {
   sinkHandler,
   type ServerPluginDefinition,
 } from "@plugins/framework/plugins/server-core/core";
-import { ExcludeFromFork } from "@plugins/database/plugins/admin/server";
-import { mainWriteWatchSink } from "@plugins/infra/plugins/endpoints/core";
-import { _mainWriteWatch } from "./internal/tables";
+import { db } from "@plugins/database/server";
+import { mainWriteAuthority } from "@plugins/infra/plugins/endpoints/core";
+import { Trigger } from "@plugins/infra/plugins/events/server";
+import { IdKinds } from "@plugins/ids/server";
+import { conversationStatusChanged } from "@plugins/tasks/plugins/tasks-core/server";
+import {
+  bootstrapApprover,
+  changeApprovers,
+  privilegedAuditIdKind,
+  privilegedGrantIdKind,
+  setMainWriteEnforce,
+} from "../core";
 import { recordMainWriteDetached } from "./internal/record";
-import { mainWriteWatchServed } from "./internal/resources";
+import { decideMainWrite } from "./internal/grants";
+import {
+  mainWriteGateServed,
+  mainWriteWatchServed,
+  privilegedApproversServed,
+  privilegedAuditServed,
+  privilegedGrantsServed,
+} from "./internal/resources";
+import {
+  handleBootstrapApprover,
+  handleChangeApprovers,
+  handleSetEnforce,
+} from "./internal/handlers";
+import {
+  releaseMainWriteTool,
+  requestMainWriteTool,
+} from "./internal/mcp-tools";
+import {
+  auditRetention,
+  closeOnSessionEndJob,
+  expireWindowJob,
+  watchRetention,
+} from "./internal/jobs";
+
+export { expireWindowJob } from "./internal/jobs";
+export { readGrant, closeGrant, type GrantRecord } from "./internal/grants";
+export {
+  approveGrant,
+  denyGrant,
+  ApprovalRefused,
+  type ApprovePorts,
+} from "./internal/approve";
+export { refusedAs409 } from "./internal/handlers";
+export { requireUserBrowser } from "./internal/user-browser";
+export { expectedSite } from "./internal/site";
 
 export default {
   description:
-    "Main's write gate, watch mode (phase 1): records every owner-only write main's backend would refuse once the gate enforces — no browser behind it, on a route declaring no agentWrite — into main_write_watch, one counted row per method, route, caller and user agent, served as the privileged-access.main-write-watch live collection.",
+    "Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.",
   contributions: [
     ...mainWriteWatchServed.declare,
-    ExcludeFromFork({
-      table: _mainWriteWatch,
-      reason:
-        "main's own watch list (only main's backend records it): a worktree fork would show main's rows as its own",
+    ...privilegedGrantsServed.declare,
+    ...privilegedApproversServed.declare,
+    ...privilegedAuditServed.declare,
+    ...mainWriteGateServed.declare,
+    IdKinds.Kind({ kind: privilegedGrantIdKind }),
+    IdKinds.Kind({ kind: privilegedAuditIdKind }),
+    Trigger({
+      on: conversationStatusChanged,
+      do: closeOnSessionEndJob,
+      with: {},
+      oneShot: false,
     }),
   ],
-  // A `sinkHandlers` entry: attached by the framework in every boot mode, and
-  // a watched write emitted before it attached is replayed.
+  register: [
+    requestMainWriteTool,
+    releaseMainWriteTool,
+    expireWindowJob,
+    closeOnSessionEndJob,
+    watchRetention,
+    auditRetention,
+  ],
+  httpRoutes: {
+    [bootstrapApprover.route]: handleBootstrapApprover,
+    [changeApprovers.route]: handleChangeApprovers,
+    [setMainWriteEnforce.route]: handleSetEnforce,
+  },
+  // Attached by the framework in every boot mode: with none attached the gate
+  // refuses (fails closed).
   sinkHandlers: [
-    sinkHandler(mainWriteWatchSink, () => recordMainWriteDetached),
+    sinkHandler(
+      mainWriteAuthority,
+      () => (ask) => decideMainWrite(db, ask, recordMainWriteDetached),
+    ),
   ],
 } satisfies ServerPluginDefinition;

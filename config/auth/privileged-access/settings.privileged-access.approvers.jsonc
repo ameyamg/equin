@@ -1,0 +1,10 @@
+// @hash 6ec84829688d
+{
+  "views": [
+    // In the order they were added: the first is the trusted-on-first-use one.
+    { "id": "added", "name": "Approvers", "view": { "type": "table", "sort": [{ "fieldId": "addedAt", "direction": "asc" }] } }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

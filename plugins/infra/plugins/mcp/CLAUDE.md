@@ -256,12 +256,13 @@ and without it no tool set can be computed.
     - `mcpRequest`
     - `mcpStream`
 - Cross-plugin:
-  - Imported by: 33 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 34 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×9
     - `tasks` ×9
     - `debug` ×6
     - `apps` ×4
     - `infra` ×2
+    - `auth/privileged-access`
     - `database/query`
     - `hints/ask`
     - `page/annotations/agent-access`

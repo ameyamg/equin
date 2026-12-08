@@ -53,4 +53,7 @@ export const deliverDeploySecrets = defineEndpoint({
   internal: {
     why: "called by the deploy CLI on this machine; the handler refuses any request a browser made",
   },
+  // Main's write gate: the deploy CLI (a tool, no browser) reads this from
+  // main's backend on every deploy the user starts. It writes nothing.
+  agentWrite: "deploy-delivery",
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { MainWriteWatchEvent } from "@plugins/infra/plugins/endpoints/core";
+import type { MainWriteWatchEvent } from "../../core";
 import { USER_AGENT_MAX } from "../../core";
 import { watchRow } from "./watch-row";
 

@@ -36,7 +36,7 @@ a config_v2 `FieldDef<boolean>` carrying the canonical `fields/` bool token
     - `boolField`
     - `boolSample`
 - Cross-plugin:
-  - Imported by: 96 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 97 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×34
     - `debug` ×14
     - `backup` ×11
@@ -48,6 +48,7 @@ a config_v2 `FieldDef<boolean>` carrying the canonical `fields/` bool token
     - `page` ×2
     - `stats` ×2
     - `audience`
+    - `auth/privileged-access`
     - `build`
     - `framework/cli/build/experimental-marks`
     - `history/engine`

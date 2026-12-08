@@ -1,0 +1,358 @@
+import { z } from "zod";
+import { nullable, type FieldsRecord } from "@plugins/fields/core";
+import { boolField } from "@plugins/fields/plugins/bool/plugins/config/core";
+import { dateField } from "@plugins/fields/plugins/date/plugins/config/core";
+import { intField } from "@plugins/fields/plugins/int/plugins/config/core";
+import {
+  enumTextField,
+  textField,
+} from "@plugins/fields/plugins/text/plugins/config/core";
+import { defineIdKind, idKindField, type IdOf } from "@plugins/ids/core";
+import { entityRef } from "@plugins/infra/plugins/entities/core";
+import { defineEndpoint } from "@plugins/infra/plugins/endpoints/core";
+import {
+  liveCollection,
+  type LiveRowsCollection,
+} from "@plugins/network/plugins/live/core";
+import {
+  conversationIdKind,
+  taskIdKind,
+} from "@plugins/tasks/plugins/task-ids/core";
+
+/** A privileged grant (`privileged_grants.id`), minted by `request_main_write`. */
+export const privilegedGrantIdKind = defineIdKind({
+  prefix: "pgr",
+  label: "Privileged grant",
+});
+export type PrivilegedGrantId = IdOf<typeof privilegedGrantIdKind>;
+
+/** One line of the privileged-access audit (`privileged_audit.id`). */
+export const privilegedAuditIdKind = defineIdKind({
+  prefix: "pau",
+  label: "Privileged audit entry",
+});
+
+/** The default window an agent asks for, and the most it may ask for. */
+export const MAIN_WRITE_DEFAULT_MINUTES = 60;
+export const MAIN_WRITE_MAX_MINUTES = 12 * 60;
+/** Approver passkeys main holds at most: the live list is read whole under it. */
+export const APPROVERS_MAX = 20;
+/** The longest reason an agent may give (it is shown, and signed). */
+export const GRANT_REASON_MAX = 2000;
+
+/**
+ * Where a grant stands:
+ * - `requested` — the agent asked; waiting on the user;
+ * - `open` — approved: its token writes to main until `expiresAt`, unless closed first;
+ * - `denied` — the user said no;
+ * - `closed` — it was open (or requested) and ended: see `closeReason`.
+ */
+export const GRANT_STATES = ["requested", "open", "denied", "closed"] as const;
+export type GrantState = (typeof GRANT_STATES)[number];
+
+/**
+ * Why a grant closed:
+ * - `released` — the agent handed it back (`release_main_write`);
+ * - `session-ended` — its conversation closed;
+ * - `expired` — its time ran out;
+ * - `user` — the user clicked Close now;
+ * - `not-delivered` — approved, but its token could not reach the agent.
+ */
+export const GRANT_CLOSE_REASONS = [
+  "released",
+  "session-ended",
+  "expired",
+  "user",
+  "not-delivered",
+] as const;
+export type GrantCloseReason = (typeof GRANT_CLOSE_REASONS)[number];
+
+/** How an approval was made: a passkey's signature, or a plain click (no passkey yet on a browser without one). */
+export const APPROVAL_METHODS = ["passkey", "click"] as const;
+
+export const grantFields = {
+  id: idKindField(privilegedGrantIdKind),
+  /** What it unlocks. Only `main.write` today; `box.window` (D6) comes next. */
+  kind: enumTextField(["main.write"] as const, { label: "Kind" }),
+  conversationId: idKindField(conversationIdKind, { label: "Conversation" }),
+  taskId: idKindField(taskIdKind, { label: "Task" }),
+  reason: textField({ label: "Reason", primary: true }),
+  minutes: intField({ label: "Minutes", filterable: false }),
+  state: enumTextField(GRANT_STATES, {
+    label: "State",
+    options: {
+      requested: { label: "Waiting for you" },
+      open: { label: "Open" },
+      denied: { label: "Denied" },
+      closed: { label: "Closed" },
+    },
+  }),
+  closeReason: nullable(
+    enumTextField(GRANT_CLOSE_REASONS, {
+      label: "Closed because",
+      options: {
+        released: { label: "Handed back" },
+        "session-ended": { label: "Session ended" },
+        expired: { label: "Time ran out" },
+        user: { label: "Closed by you" },
+        "not-delivered": { label: "Not delivered" },
+      },
+    }),
+  ),
+  requestedAt: dateField({ label: "Asked", filterable: false }),
+  decidedAt: nullable(dateField({ label: "Decided", filterable: false })),
+  expiresAt: nullable(dateField({ label: "Expires", filterable: false })),
+  closedAt: nullable(dateField({ label: "Closed", filterable: false })),
+  approval: nullable(enumTextField(APPROVAL_METHODS, { label: "Approved by" })),
+  /** The passkey that signed the approval. */
+  approverCredentialId: nullable(textField({ label: "Passkey" })),
+  denyNote: nullable(textField({ label: "Note" })),
+  /** sha256 (hex) of the window's token: the token itself is never stored. */
+  tokenSha256: nullable(textField()),
+  /** The canonical statement the approval signed (or the click recorded). */
+  statement: nullable(textField({ label: "Statement" })),
+  writes: intField({ label: "Writes", filterable: false }),
+  lastWriteAt: nullable(dateField({ label: "Last write", filterable: false })),
+} satisfies FieldsRecord;
+
+export const privilegedGrantsEntityRef = entityRef(
+  "privileged_grants",
+  grantFields,
+);
+
+/** Every grant, newest first; one by id for its card. Main-only (excluded from forks). */
+export const privilegedGrants = liveCollection("privileged-access.grants", {
+  // Its list's DataView surface: custom columns sort and filter in SQL.
+  scopedColumns: true,
+  from: privilegedGrantsEntityRef,
+  pick: [
+    "kind",
+    "conversationId",
+    "taskId",
+    "reason",
+    "minutes",
+    "state",
+    "closeReason",
+    "requestedAt",
+    "decidedAt",
+    "expiresAt",
+    "closedAt",
+    "approval",
+    "denyNote",
+    "writes",
+    "lastWriteAt",
+  ],
+  carry: { pick: ["id", "statement", "approverCredentialId"] },
+  id: "id",
+  sortable: ["requestedAt"],
+  default: { orderBy: [["requestedAt", "desc"]], limit: 50 },
+  maxLimit: 500,
+});
+export type PrivilegedGrantRow =
+  typeof privilegedGrants extends LiveRowsCollection<infer R> ? R : never;
+
+/** What an approver may sign: a `primary` signs grants and approver changes; a `recovery` one only approver changes. */
+export const APPROVER_ROLES = ["primary", "recovery"] as const;
+export type ApproverRole = (typeof APPROVER_ROLES)[number];
+
+export const approverFields = {
+  /** The WebAuthn credential id, base64url. */
+  credentialId: textField({ label: "Credential" }),
+  /** The credential's public key: SubjectPublicKeyInfo DER, base64url (ES256). */
+  publicKey: textField(),
+  role: enumTextField(APPROVER_ROLES, {
+    label: "Role",
+    options: {
+      primary: { label: "Approves" },
+      recovery: { label: "Recovery only" },
+    },
+  }),
+  /** The relying party the passkey was made for (the host it lives on). */
+  rpId: textField({ label: "Site" }),
+  label: textField({ label: "Name", primary: true }),
+  addedAt: dateField({ label: "Added", filterable: false }),
+  lastUsedAt: nullable(dateField({ label: "Last used", filterable: false })),
+} satisfies FieldsRecord;
+
+export const privilegedApproversEntityRef = entityRef(
+  "privileged_approvers",
+  approverFields,
+);
+
+/** Every approver passkey (a handful). */
+export const privilegedApprovers = liveCollection(
+  "privileged-access.approvers",
+  {
+    // Its list's DataView surface: custom columns sort and filter in SQL.
+    scopedColumns: true,
+    from: privilegedApproversEntityRef,
+    pick: ["role", "rpId", "label", "addedAt", "lastUsedAt"],
+    carry: { pick: ["credentialId"] },
+    id: "credentialId",
+    sortable: ["addedAt"],
+    default: { orderBy: [["addedAt", "asc"]], limit: 20 },
+    maxLimit: 40,
+  },
+);
+export type PrivilegedApproverRow =
+  typeof privilegedApprovers extends LiveRowsCollection<infer R> ? R : never;
+
+export const AUDIT_EVENTS = [
+  "approver.added",
+  "approver.removed",
+  "grant.requested",
+  "grant.approved",
+  "grant.denied",
+  "grant.closed",
+  "write.allowed",
+  "write.refused",
+  "enforce.changed",
+] as const;
+export type AuditEvent = (typeof AUDIT_EVENTS)[number];
+
+export const auditFields = {
+  id: idKindField(privilegedAuditIdKind),
+  at: dateField({ label: "When", filterable: false }),
+  event: enumTextField(AUDIT_EVENTS, { label: "Event" }),
+  grantId: nullable(idKindField(privilegedGrantIdKind, { label: "Grant" })),
+  /** One line saying what happened (a route, a passkey's name, a reason). */
+  detail: textField({ label: "Detail", primary: true }),
+  /** An approvers.change nonce, refused once seen. */
+  nonce: nullable(textField()),
+} satisfies FieldsRecord;
+
+export const privilegedAuditEntityRef = entityRef(
+  "privileged_audit",
+  auditFields,
+);
+
+/** The audit, newest first. */
+export const privilegedAudit = liveCollection("privileged-access.audit", {
+  // Its list's DataView surface: custom columns sort and filter in SQL.
+  scopedColumns: true,
+  from: privilegedAuditEntityRef,
+  pick: ["at", "event", "grantId", "detail"],
+  carry: { pick: ["id"] },
+  id: "id",
+  sortable: ["at"],
+  default: { orderBy: [["at", "desc"]], limit: 100 },
+  maxLimit: 500,
+});
+
+/**
+ * The one row of the gate's switch (`gate = "main"`): a name, not a record id —
+ * the switch is a singleton, never minted.
+ */
+export const GATE_ROW_ID = "main";
+
+export const gateFields = {
+  gate: textField(),
+  /** Refuse (true) or only list (false) a tool's write on main without an open window. */
+  enforce: boolField({ label: "Enforce" }),
+  changedAt: dateField({ label: "Changed", filterable: false }),
+} satisfies FieldsRecord;
+
+export const mainWriteGateEntityRef = entityRef("main_write_gate", gateFields);
+
+/** The gate's switch, one row (absent = never switched: watch mode). */
+export const mainWriteGate = liveCollection("privileged-access.gate", {
+  from: mainWriteGateEntityRef,
+  pick: ["enforce", "changedAt"],
+  carry: { pick: ["gate"] },
+  id: "gate",
+  sortable: ["changedAt"],
+  default: { orderBy: [["changedAt", "desc"]], limit: 1 },
+  maxLimit: 2,
+});
+
+// ── Writes ─────────────────────────────────────────────────────────────────
+
+/** A WebAuthn assertion, each binary part base64url. */
+export const PasskeyProofSchema = z.object({
+  kind: z.literal("passkey"),
+  credentialId: z.string().min(1),
+  clientDataJSON: z.string().min(1),
+  authenticatorData: z.string().min(1),
+  signature: z.string().min(1),
+});
+export type PasskeyProof = z.infer<typeof PasskeyProofSchema>;
+
+export const ApproveGrantBodySchema = z.object({
+  /** The canonical statement the browser built (and signed). */
+  statement: z.string().min(1),
+  proof: z.discriminatedUnion("kind", [
+    PasskeyProofSchema,
+    z.object({ kind: z.literal("click") }),
+  ]),
+});
+export type ApproveGrantBody = z.infer<typeof ApproveGrantBodySchema>;
+
+/** What an approval did. */
+export const ApproveGrantResponseSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("opened"), expiresAt: z.string() }),
+  /** Approved, but the agent could not be told: the window is closed again. */
+  z.object({ kind: z.literal("not-delivered"), message: z.string() }),
+]);
+
+/**
+ * Approve a requested grant: the browser's statement and its proof. Delivers
+ * the window's token to the agent (an event turn), so it needs the computer.
+ */
+export const approveGrant = defineEndpoint({
+  route: "POST /api/privileged-access/grants/:grantId/approve",
+  body: ApproveGrantBodySchema,
+  response: ApproveGrantResponseSchema,
+  needsMachine: { feature: "Approving an agent's access to main" },
+});
+
+/** Deny a requested grant (with an optional note the agent reads). */
+export const denyGrant = defineEndpoint({
+  route: "POST /api/privileged-access/grants/:grantId/deny",
+  body: z.object({ note: z.string().max(GRANT_REASON_MAX).optional() }),
+  needsMachine: { feature: "Answering an agent's request for access to main" },
+});
+
+/** Close an open window now (the user's Close now). The agent is told. */
+export const closeGrant = defineEndpoint({
+  route: "POST /api/privileged-access/grants/:grantId/close",
+  needsMachine: { feature: "Closing an agent's access to main" },
+});
+
+/**
+ * Register the FIRST approver passkey (`navigator.credentials.create`), only
+ * while none exists: every later change is an `approvers.change` statement
+ * signed by an existing one.
+ */
+export const bootstrapApprover = defineEndpoint({
+  route: "POST /api/privileged-access/approvers/bootstrap",
+  body: z.object({
+    credentialId: z.string().min(1),
+    publicKey: z.string().min(1),
+    clientDataJSON: z.string().min(1),
+    authenticatorData: z.string().min(1),
+    label: z.string().min(1).max(200),
+  }),
+});
+
+/** Add or remove an approver: an `approvers.change` statement signed by an existing approver. */
+export const changeApprovers = defineEndpoint({
+  route: "POST /api/privileged-access/approvers/change",
+  body: z.object({
+    statement: z.string().min(1),
+    /** The new passkey's name and its registration, when the statement adds one. */
+    added: z
+      .object({
+        label: z.string().min(1).max(200),
+        clientDataJSON: z.string().min(1),
+        authenticatorData: z.string().min(1),
+      })
+      .optional(),
+    proof: PasskeyProofSchema,
+  }),
+});
+
+/** Switch the gate between watch (false) and enforce (true). */
+export const setMainWriteEnforce = defineEndpoint({
+  route: "POST /api/privileged-access/enforce",
+  body: z.object({ enforce: z.boolean() }),
+});

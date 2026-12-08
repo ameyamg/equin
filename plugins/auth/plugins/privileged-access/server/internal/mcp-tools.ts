@@ -1,0 +1,124 @@
+import { z } from "zod";
+import { db } from "@plugins/database/server";
+import { MAIN_WRITE_GRANT_HEADER } from "@plugins/infra/plugins/endpoints/core";
+import { Mcp } from "@plugins/infra/plugins/mcp/server";
+import { isMain } from "@plugins/infra/plugins/runtime-identity/core";
+import {
+  conversationIdKind,
+  taskIdKind,
+} from "@plugins/tasks/plugins/task-ids/core";
+import { recordNotification } from "@plugins/shell/plugins/notifications/server";
+import { conversationRoute } from "@plugins/conversations/core";
+import { agentManagerApp } from "@plugins/apps/plugins/agent-manager/plugins/shell/core";
+import {
+  getAttempt,
+  getConversation,
+} from "@plugins/tasks/plugins/tasks-core/server";
+import {
+  GRANT_REASON_MAX,
+  MAIN_WRITE_DEFAULT_MINUTES,
+  MAIN_WRITE_MAX_MINUTES,
+} from "../../core";
+import { closeConversationGrants, requestMainWrite } from "./grants";
+
+export const REQUEST_MAIN_WRITE_TOOL = "request_main_write";
+export const RELEASE_MAIN_WRITE_TOOL = "release_main_write";
+
+const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
+
+/**
+ * Ask the user for a window of writes to main. The grant id leads the answer
+ * (`grant_id: pgr-…`): the transcript's card reads it to draw the request
+ * live, with Approve / Deny.
+ */
+export const requestMainWriteTool = Mcp.tool({
+  name: REQUEST_MAIN_WRITE_TOOL,
+  description: `Ask the user to let you change main (the user's own instance) for a while. Main only accepts changes from the user's browser: a write from your curl, a script or the agent browser is refused (or, until the user turns enforcement on, listed) unless you hold an open window.
+
+Use it only when the change really must land on main — reproduce and test on your own build first (./equin url prints it). The user approves with Touch ID; once approved, you are woken with a token: send it as the \`${MAIN_WRITE_GRANT_HEADER}: <token>\` header on each write to main. Every write you make with it is listed to the user live.
+
+After calling it, END YOUR TURN: you are woken when the user answers. One request per conversation at a time; asking while one waits or is open answers that one. Call ${RELEASE_MAIN_WRITE_TOOL} as soon as you are done. The window also closes when your session ends, when its time runs out, or when the user closes it.`,
+  inputSchema: {
+    reason: z
+      .string()
+      .max(GRANT_REASON_MAX)
+      .describe(
+        "Why main must change, in one or two sentences the user reads before approving: what you will change and why it cannot be done on your own build.",
+      ),
+    minutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAIN_WRITE_MAX_MINUTES)
+      .optional()
+      .describe(
+        `How long the window stays open, at most ${MAIN_WRITE_MAX_MINUTES}. Default ${MAIN_WRITE_DEFAULT_MINUTES}. Ask for what you need: you hand it back early anyway.`,
+      ),
+  },
+  async handler(args, { conversationId }) {
+    // Only main's gate reads a window: one opened on a worktree's backend
+    // (an MCP pointed at it) would wait in a list the user never sees.
+    if (!isMain())
+      return text(
+        "Refused: this is not main's backend. Main's gate is the only one that asks for a window; on your own build you may already write.",
+      );
+    const conversation = await getConversation(conversationId);
+    const attempt =
+      conversation === null ? null : await getAttempt(conversation.attemptId);
+    if (attempt === null)
+      return text(
+        `Refused: ${conversationId} works on no task of this instance, so nobody could deliver the window to it.`,
+      );
+    const out = await requestMainWrite(db, {
+      conversationId: conversationIdKind.parse(conversationId),
+      taskId: taskIdKind.parse(attempt.taskId),
+      reason: args.reason,
+      minutes: args.minutes,
+      now: new Date(),
+    });
+    if (out.kind === "refused") return text(`Refused: ${out.message}`);
+    const g = out.grant;
+    if (out.kind === "already")
+      return text(
+        `grant_id: ${g.id}\nYou already have a request that is ${g.state === "open" ? "open (use the token you were given)" : "waiting for the user"}. End your turn; you are woken when the user answers.`,
+      );
+    await recordNotification({
+      type: "main-write-request",
+      category: "confirmations",
+      variant: "info",
+      title: "An agent asks to change main",
+      description: `For up to ${g.minutes} min: ${g.reason}`,
+      linkTo: conversationRoute.link(agentManagerApp, {
+        convId: conversationId,
+      }),
+      subjectId: conversationId,
+      metadata: { grantId: g.id, conversationId },
+      dedupeKey: `main-write-request:${g.id}`,
+    });
+    return text(
+      `grant_id: ${g.id}\nAsked the user for ${g.minutes} min of writes to main. END YOUR TURN now: you are woken with the token when the user approves (or told when they deny).`,
+    );
+  },
+});
+
+/** Hand a window back as soon as the work on main is done. */
+export const releaseMainWriteTool = Mcp.tool({
+  name: RELEASE_MAIN_WRITE_TOOL,
+  description: `Hand back your window of writes to main (from ${REQUEST_MAIN_WRITE_TOOL}) the moment you are done, or withdraw a request still waiting. Its token stops working at once.`,
+  inputSchema: {},
+  async handler(_args, { conversationId }) {
+    const closed = await closeConversationGrants(
+      db,
+      conversationIdKind.parse(conversationId),
+      "released",
+      new Date(),
+    );
+    if (closed.length === 0)
+      return text(
+        "You hold no window and no waiting request: nothing to hand back.",
+      );
+    return text(
+      `Handed back: ${closed.map((g) => g.id).join(", ")}. Its token no longer writes to main.`,
+    );
+  },
+});

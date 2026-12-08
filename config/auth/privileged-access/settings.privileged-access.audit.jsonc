@@ -1,0 +1,10 @@
+// @hash 6ec84829688d
+{
+  "views": [
+    // The log as it happened, newest first.
+    { "id": "recent", "name": "Recent", "view": { "type": "table", "sort": [{ "fieldId": "at", "direction": "desc" }] } }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

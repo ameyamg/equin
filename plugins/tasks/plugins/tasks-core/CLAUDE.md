@@ -833,7 +833,7 @@ serves them.
     - `TrackFilingGrantSchema`
     - `TRAILER_LOG_FORMAT`
 - Cross-plugin:
-  - Imported by: 136 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 137 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×54
     - `tasks` ×47
     - `debug` ×6
@@ -845,6 +845,7 @@ serves them.
     - `code-explorer` ×2
     - `primitives` ×2
     - `stats` ×2
+    - `auth/privileged-access`
     - `backup/sources/transcripts`
     - `database/query`
     - `framework/cli/push`

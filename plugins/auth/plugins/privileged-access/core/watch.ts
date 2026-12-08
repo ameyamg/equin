@@ -6,11 +6,19 @@ import {
   textField,
 } from "@plugins/fields/plugins/text/plugins/config/core";
 import { entityRef } from "@plugins/infra/plugins/entities/core";
-import type { MainWriteWatchEvent } from "@plugins/infra/plugins/endpoints/core";
+import type { MainWriteAsk } from "@plugins/infra/plugins/endpoints/core";
 import {
   liveCollection,
   type LiveRowsCollection,
 } from "@plugins/network/plugins/live/core";
+
+/** A write the gate listed: one no browser sent, with no window token. */
+export type MainWriteWatchEvent = Omit<
+  MainWriteAsk,
+  "caller" | "grantToken"
+> & {
+  readonly caller: "tool" | "unknown";
+};
 
 /** Who sent a watched write: never a browser (a browser's write is not watched). */
 export const WATCHED_CALLERS = [

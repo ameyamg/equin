@@ -138,14 +138,14 @@ own server half.)
     - `systemOrigin`
     - `UNREVERTED_WRITE_HEADER`
 - Cross-plugin:
-  - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×7
     - `infra` ×4
     - `config_v2` ×3
     - `tasks` ×3
+    - `auth` ×2
     - `debug` ×2
     - `apps-core/app-usage`
-    - `auth/apple-signing`
     - `framework/tooling/e2e-harness`
     - `primitives/networking`
     - `ui/theme-engine/saved-themes`

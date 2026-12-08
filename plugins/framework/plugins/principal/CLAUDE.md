@@ -202,6 +202,7 @@ deploy does that by itself after the push that changes it
 - Cross-plugin:
   - Imported by:
     - `apps/deploy/deploy-secrets/approvals`
+    - `auth/privileged-access`
     - `debug/backend-liveness`
     - `debug/http-refusals`
     - `framework/server-core`

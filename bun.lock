@@ -2560,6 +2560,10 @@
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-flag-raise",
       "version": "0.0.1",
     },
+    "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/main-write": {
+      "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-main-write",
+      "version": "0.0.1",
+    },
     "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools": {
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-orchestration-tools",
       "version": "0.0.1",
@@ -10123,6 +10127,8 @@
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-exit-clean": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-exit-clean@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/exit-clean"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-flag-raise": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-flag-raise@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/flag-raise"],
+
+    "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-main-write": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-main-write@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/main-write"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-orchestration-tools": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-orchestration-tools@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools"],
 

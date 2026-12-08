@@ -45,11 +45,18 @@ export {
   EndpointNetworkError,
   isLostInTransit,
 } from "./endpoint-error";
-export type { AgentWrite, MainWriteWatchEvent } from "./agent-write";
+export type {
+  AgentWrite,
+  AgentWriteGate,
+  MainWriteAnswer,
+  MainWriteAsk,
+} from "./agent-write";
 export {
   agentWriteRefusedMessage,
   isAgentWriteRefusal,
-  mainWriteWatchSink,
+  MAIN_WRITE_GRANT_HEADER,
+  mainWriteAuthority,
+  mainWriteRefusedMessage,
 } from "./agent-write";
 export { isCentralRouteUnknown } from "./central-route";
 export { getRouteSlowThresholdMs } from "./slow-threshold";
