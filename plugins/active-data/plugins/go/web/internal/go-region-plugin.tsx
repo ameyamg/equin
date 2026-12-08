@@ -29,13 +29,17 @@ const INLINE_OPEN_CLASSES = [
 ];
 
 // A block region is a box drawn BY its lines (paragraphs): each wears the tint,
-// reaches 6px into the editor's padding on the left, and keeps the rail's
-// width free on the right. The rail itself is the ✕ (`GoDraftRemove`), placed
+// insets its words 6px on the left, and keeps the rail's width free on the
+// right. The rail itself is the ✕ (`GoDraftRemove`), placed
 // on the last line and reaching up to the first, so it runs down the whole box
 // and its ✕ sits in the box's middle. Being the lines' own paint (and the ✕
 // placed against one of them), it scrolls, rewraps and moves with the words by
 // construction.
-const BOX_LINE = [GO_TINT, "relative", "-mx-1.5", "pl-1.5", "pr-[34px]"];
+// The box stays inside the editable's content box: the editable is a scroller
+// whose padding is a theme token (`--pad-composer-text`, 0 in some themes), so
+// a line bleeding into that padding overflowed it — a horizontal scroll, the
+// left edge clipped.
+const BOX_LINE = [GO_TINT, "relative", "pl-1.5", "pr-[34px]"];
 const BOX_FIRST = ["rounded-t-md", "pt-0.5"];
 const BOX_LAST = ["rounded-b-md", "pb-0.5"];
 
