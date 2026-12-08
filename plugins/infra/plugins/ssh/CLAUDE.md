@@ -46,11 +46,10 @@ Every other flag of the block is the same for both (`isolationOptions`).
   `-L <socket>:127.0.0.1:<port>` per forward. Throws on a socket path that is
   relative, contains `:`, or is ≥ 104 bytes (macOS `sun_path`) — put the
   sockets in `handle.dir` with short names (`d<n>.sock`). The remote host
-  is `TUNNEL_REMOTE_HOST` (core); a key that must carry a tunnel is installed
-  with `restrict,…,${TUNNEL_KEY_OPTIONS}` (`port-forwarding,permitopen=
-  "127.0.0.1:*"` — the same literal, sshd does no name lookup), else sshd
-  refuses the forward (`forwarding-refused`). `deploy/ssh-setup`'s install
-  command does.
+  is `TUNNEL_REMOTE_HOST` (core); a key that carries a tunnel needs
+  `port-forwarding` and a `permitopen` naming that same literal (sshd does no
+  name lookup), else sshd refuses the forward (`forwarding-refused`). The one
+  such key is the link key (`deploy/box-link/link-key`).
 - **Tunnel stderr** has its own vocabulary, `SshTunnelFailureKind` (core):
   the dial kinds plus `forwarding-refused` and `disconnected`, without
   `command-failed`. `classifyTunnelStderrLine(line)` reads a running
@@ -77,7 +76,6 @@ Every other flag of the block is the same for both (`isolationOptions`).
     - `apps/deploy/box-link/link-key`
     - `apps/deploy/health`
     - `apps/deploy/host-query`
-    - `apps/deploy/ssh-setup`
     - `framework/cli/box`
     - `framework/cli/deploy`
 - Exemptions:
@@ -109,7 +107,6 @@ Every other flag of the block is the same for both (`isolationOptions`).
   - Exports (values):
     - `SshFailureKindSchema`
     - `SshTunnelFailureKindSchema`
-    - `TUNNEL_KEY_OPTIONS`
     - `TUNNEL_REMOTE_HOST`
     - `tunnelFailureRetryable`
 

@@ -184,6 +184,7 @@ const run: CliAction<[string], { server: string }> = async (
           inspectPublicKey,
           windows,
           link: { publicKey: link.publicKey, loopbackPorts },
+          deployPublicKey: server.sshPublicKey,
         }),
         remoteName: `equin-converge-${composition}.sh`,
         timeoutMs: CONVERGE_MS,

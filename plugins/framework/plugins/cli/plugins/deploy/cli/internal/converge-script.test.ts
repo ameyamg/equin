@@ -32,6 +32,9 @@ import { HOST_ONLY_PREFIX } from "@plugins/apps/plugins/deploy/plugins/analytics
 import {
   PUT_HELPER_SH,
   RESTART_GATE_SH,
+  DEPLOY_KEY_OPTIONS,
+  LEGACY_DEPLOY_KEY_OPTIONS,
+  deployKeyForwardingRetireSh,
   SECRET_CREDENTIALS_SH,
   caddySite,
   GATEWAY_API_PREFIX,
@@ -79,6 +82,7 @@ const script = (hostnames: string[], edge: DeploymentEdge = "direct") =>
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-link-srv-test",
       loopbackPorts: [9100],
     },
+    deployPublicKey: null,
   });
 
 /** Run one bash snippet, returning its status and streams. */
@@ -842,5 +846,100 @@ describe("put", () => {
 
     expect(result.stdout.trim()).toBe("SAME");
     expect(statSync(join(tmp, "moded")).mode & 0o777).toBe(0o600);
+  });
+});
+
+describe("deployKeyForwardingRetireSh (step 15)", () => {
+  const KEY =
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-deploy-srv-1";
+  const OTHER = 'command="/x" ssh-ed25519 AAAAOther other@host';
+
+  /** Run the step against a home holding `keys`; getent and GNU stat are shimmed. */
+  async function retire(keys: string | null, key: string | null = KEY) {
+    const dir = mkdtempSync(join(tmp, "deploy-key-"));
+    mkdirSync(join(dir, ".ssh"));
+    const file = join(dir, ".ssh", "authorized_keys");
+    // latin1: one byte per char, so a test can hold bytes that are not UTF-8.
+    if (keys !== null) writeFileSync(file, keys, "latin1");
+    const result = await bash(
+      `set -euo pipefail
+getent() { printf 'root:x:0:0::%s:/bin/sh\\n' ${JSON.stringify(dir)}; }
+stat() { printf '%s:%s\\n' "$(id -un)" "$(id -gn)"; }
+${PUT_HELPER_SH}
+${deployKeyForwardingRetireSh({ sshUser: "root", deployPublicKey: key })}`,
+      { cwd: dir },
+    );
+    return {
+      ...result,
+      after: existsSync(file) ? readFileSync(file, "latin1") : null,
+    };
+  }
+
+  test("drops exactly the old grant, in place, every other byte kept", async () => {
+    const r = await retire(
+      `${OTHER}\n\n${LEGACY_DEPLOY_KEY_OPTIONS} ${KEY}\nssh-rsa AAAAX tail@host\n`,
+    );
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("forwarding grant removed");
+    expect(r.after).toBe(
+      `${OTHER}\n\n${DEPLOY_KEY_OPTIONS} ${KEY}\nssh-rsa AAAAX tail@host\n`,
+    );
+  });
+
+  test("a file with no final newline, or a line that is not UTF-8, keeps it", async () => {
+    const r = await retire(
+      `${LEGACY_DEPLOY_KEY_OPTIONS} ${KEY}\nssh-rsa AAAAX caf\xe9@host`,
+    );
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("forwarding grant removed");
+    expect(r.after).toBe(
+      `${DEPLOY_KEY_OPTIONS} ${KEY}\nssh-rsa AAAAX caf\xe9@host\n`,
+    );
+  });
+
+  test("another forwarding line of the same key is named after the rewrite", async () => {
+    const r = await retire(
+      `restrict,port-forwarding ${KEY}\n${LEGACY_DEPLOY_KEY_OPTIONS} ${KEY}\n`,
+    );
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("forwarding grant removed");
+    expect(r.stderr).toContain("still allows port forwarding");
+  });
+
+  test("the old and the new line both present: left untouched, said", async () => {
+    const both = `${LEGACY_DEPLOY_KEY_OPTIONS} ${KEY}\n${DEPLOY_KEY_OPTIONS} ${KEY}\n`;
+    const r = await retire(both);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("left untouched");
+    expect(r.after).toBe(both);
+  });
+
+  test("a second run changes nothing", async () => {
+    const r = await retire(`${OTHER}\n${DEPLOY_KEY_OPTIONS} ${KEY}\n`);
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("[=] deploy key: no forwarding grant");
+    expect(r.after).toBe(`${OTHER}\n${DEPLOY_KEY_OPTIONS} ${KEY}\n`);
+  });
+
+  test("a line in another form is left alone and named", async () => {
+    const odd = `restrict,port-forwarding ${KEY}\n`;
+    const r = await retire(odd);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("[warn] deploy key");
+    expect(r.after).toBe(odd);
+  });
+
+  test("another key's grant is not this step's", async () => {
+    const other = `${LEGACY_DEPLOY_KEY_OPTIONS} ssh-ed25519 AAAAOther equin-deploy-srv-2\n`;
+    const r = await retire(other);
+    expect(r.code).toBe(0);
+    expect(r.after).toBe(other);
+  });
+
+  test("no file, or no plain key on record, changes nothing", async () => {
+    expect((await retire(null)).after).toBeNull();
+    const r = await retire(`${LEGACY_DEPLOY_KEY_OPTIONS} ${KEY}\n`, null);
+    expect(r.stdout).toContain("no plain public key recorded");
+    expect(r.after).toBe(`${LEGACY_DEPLOY_KEY_OPTIONS} ${KEY}\n`);
   });
 });

@@ -10,4 +10,4 @@ export {
   tunnelFailureRetryable,
 } from "./failure-kind";
 export type { SshFailureKind, SshTunnelFailureKind } from "./failure-kind";
-export { TUNNEL_KEY_OPTIONS, TUNNEL_REMOTE_HOST } from "./tunnel-target";
+export { TUNNEL_REMOTE_HOST } from "./tunnel-target";

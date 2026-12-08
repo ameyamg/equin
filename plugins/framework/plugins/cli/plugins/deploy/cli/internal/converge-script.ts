@@ -914,6 +914,89 @@ ${forwardedForLine(edge)}\t\tlb_try_duration ${EDGE_RESTART_HOLD_SEC}s
 }
 
 /**
+ * The options the Deploy app's install command (`deploy/ssh-setup`) gave the
+ * deploy key before the link account existed: forwards to any loopback port,
+ * for the box link's tunnel. Spelled here as the bytes it wrote, because the
+ * step below matches them exactly.
+ */
+export const LEGACY_DEPLOY_KEY_OPTIONS = `restrict,pty,port-forwarding,permitopen="127.0.0.1:*"`;
+/** What that command writes now: no forwarding. */
+export const DEPLOY_KEY_OPTIONS = "restrict,pty";
+
+/** A key line we are willing to match and write: no quote, backslash or option. */
+const PLAIN_PUBLIC_KEY = /^ssh-[a-z0-9-]+ [A-Za-z0-9+/=]+ [A-Za-z0-9_.@-]+$/;
+
+/**
+ * Step 15: retire the forwarding grant on the deploy key. Since the box link
+ * and host-only reads log in as the link account (`deploy/box-link/link-key`),
+ * the deploy key is used by deploy runs only and needs no forward — a
+ * leftover grant would let whoever holds a deploy run's agent reach the
+ * gateway's loopback port as the owner without a command at all.
+ *
+ * The session running this script authenticated with that very line, so the
+ * edit must not be able to lock the next deploy out:
+ * - only a line that is EXACTLY `LEGACY_DEPLOY_KEY_OPTIONS <the registry's
+ *   public key>` is touched, and it becomes exactly
+ *   `DEPLOY_KEY_OPTIONS <the same key>` (what the install command writes
+ *   now), in place; any other line of the key that still forwards is named
+ *   in a `[warn]` line;
+ * - every other byte is kept, proven before the file lands (atomically,
+ *   through `put`); a proof that fails leaves the file untouched with a
+ *   `[warn]` — never a failed deploy over a grant nothing uses;
+ * - sshd reads `authorized_keys` at login only, so this session is unaffected.
+ */
+export function deployKeyForwardingRetireSh(opts: {
+  sshUser: string;
+  deployPublicKey: string | null;
+}): string {
+  const key = opts.deployPublicKey?.trim() ?? null;
+  if (key === null || !PLAIN_PUBLIC_KEY.test(key)) {
+    return `# ── 15. The deploy key's forwarding grant: no plain public key on record, nothing to match.
+echo "[=] deploy key line: no plain public key recorded for this server; its options were not checked"
+`;
+  }
+  const blob = key.split(" ")[1]!;
+  const oldLine = `${LEGACY_DEPLOY_KEY_OPTIONS} ${key}`;
+  const newLine = `${DEPLOY_KEY_OPTIONS} ${key}`;
+  // Byte-level throughout (LC_ALL=C, grep -a): in a UTF-8 locale GNU grep
+  // hides a line with invalid UTF-8, and a check built on it could not see it
+  // go. Neither value holds a backslash (PLAIN_PUBLIC_KEY), so awk -v keeps
+  // them as written.
+  return `# ── 15. The deploy key's forwarding grant (retired: the link account forwards now).
+DEPLOY_HOME="$(getent passwd ${sq(opts.sshUser)} | cut -d: -f6 || true)"
+DEPLOY_OLD=${sq(oldLine)}
+DEPLOY_NEW=${sq(newLine)}
+if [ -z "$DEPLOY_HOME" ]; then
+  echo "[warn] deploy key: no home directory for ${opts.sshUser.replace(/[^A-Za-z0-9_.-]/g, "?")}; its authorized_keys line was not checked" >&2
+else
+  DEPLOY_KEYS="$DEPLOY_HOME/.ssh/authorized_keys"
+  if [ -f "$DEPLOY_KEYS" ] && LC_ALL=C grep -aFxq -- "$DEPLOY_OLD" "$DEPLOY_KEYS"; then
+    # The line is replaced where it stands (sshd takes the first matching
+    # line, so its place is kept), and the result is proven to differ from
+    # the file by exactly that: swapped back, it is the file again, byte for
+    # byte. Anything else leaves the file untouched and says so — never a
+    # failed deploy over a grant nothing uses.
+    DEPLOY_STAGED="$(staged "$DEPLOY_KEYS")"
+    LC_ALL=C awk -v o="$DEPLOY_OLD" -v n="$DEPLOY_NEW" '$0 == o { print n; next } { print }' "$DEPLOY_KEYS" > "$DEPLOY_STAGED"
+    { cat "$DEPLOY_KEYS"; [ -z "$(tail -c1 "$DEPLOY_KEYS")" ] || printf '\\n'; } > "$STAGE/deploy-keys.orig"
+    if ! LC_ALL=C grep -aFxq -- "$DEPLOY_NEW" "$DEPLOY_KEYS" \\
+      && LC_ALL=C awk -v o="$DEPLOY_OLD" -v n="$DEPLOY_NEW" '$0 == n { print o; next } { print }' "$DEPLOY_STAGED" | cmp -s - "$STAGE/deploy-keys.orig"; then
+      put "$DEPLOY_KEYS" 600 "$(stat -c %U:%G "$DEPLOY_KEYS")" && echo "[~] deploy key: forwarding grant removed"
+    else
+      rm -f -- "$DEPLOY_STAGED"
+      echo "[warn] deploy key: rewriting its line in $DEPLOY_KEYS would change more than that line; left untouched" >&2
+    fi
+  fi
+  if [ -f "$DEPLOY_KEYS" ] && [ "$(LC_ALL=C grep -aF -- ${sq(blob)} "$DEPLOY_KEYS" | LC_ALL=C grep -ac 'port-forwarding' || true)" != 0 ]; then
+    echo "[warn] deploy key: a line of $DEPLOY_KEYS for it still allows port forwarding; nothing needs it now — edit it to '${DEPLOY_KEY_OPTIONS} <key>' by hand" >&2
+  else
+    echo "[=] deploy key: no forwarding grant"
+  fi
+fi
+`;
+}
+
+/**
  * The whole convergent host state, as one idempotent script.
  *
  * Every step is written so that a second run changes nothing and a drifted host
@@ -956,6 +1039,12 @@ export function convergeScript(opts: {
    * permits. Installed by step 14; checked from the computer after the script.
    */
   link: { publicKey: string; loopbackPorts: readonly number[] };
+  /**
+   * The deploy key's public line as the servers registry holds it
+   * (`ssh-ed25519 <base64> <comment>`), or null when none is recorded:
+   * step 15 retires the forwarding grant an older install command gave it.
+   */
+  deployPublicKey: string | null;
 }): string {
   const {
     install,
@@ -968,6 +1057,7 @@ export function convergeScript(opts: {
     inspectPublicKey,
     windows,
     link,
+    deployPublicKey,
   } = opts;
   const caddyfile = "/etc/caddy/Caddyfile";
   const keyring = "/usr/share/keyrings/caddy-stable-archive-keyring.gpg";
@@ -1257,6 +1347,7 @@ ${inspectSelfTestSh({ postgres: RELEASE_POSTGRES })}
 ${windowAccessConvergeSh({ ...windows, site: install.compositionId, installRoot: INSTALL_ROOT, postgres: RELEASE_POSTGRES })}
 ${windowSelfTestSh({ ...windows, site: install.compositionId })}
 ${linkAccessConvergeSh(link)}
+${deployKeyForwardingRetireSh({ sshUser, deployPublicKey })}
 echo "[done] converged $C"
 `;
 }

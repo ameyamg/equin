@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { SshKey } from "@plugins/apps/plugins/deploy/plugins/servers/web";
 import { installCommand } from "./install-command";
 
-const OPTIONS = `restrict,pty,port-forwarding,permitopen="127.0.0.1:*"`;
+const OPTIONS = "restrict,pty";
 
 const BLOB =
   "AAAAC3NzaC1lZDI1NTE5AAAAIJk1r7Xz2VqQwqRPq1J8v3wKZ6f0Lm9dQxK4tYh2sJ0e";
@@ -17,9 +17,11 @@ function key(comment: string): SshKey {
 }
 
 describe("installCommand", () => {
-  test("installs the key restricted, forwarding only to the loopback", () => {
+  test("installs the key restricted, with no forwarding", () => {
     const cmd = installCommand(key("equin-deploy-srv-1"));
     expect(cmd).toContain(`${OPTIONS} ssh-ed25519 ${BLOB} equin-deploy-srv-1`);
+    expect(cmd).not.toContain("forwarding");
+    expect(cmd).not.toContain("permitopen");
   });
 
   test("appends via printf with a leading newline, never echo", () => {
