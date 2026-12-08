@@ -28,7 +28,10 @@ import {
 import { findScrollParent } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { usePageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
-import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
+import {
+  useResizeObserver,
+  useScrollerPlacement,
+} from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { useRowFold } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
 
@@ -174,40 +177,6 @@ function regionMargin(sizer: Element, scroller: Element): number | null {
     scroller.getBoundingClientRect().top +
     scroller.scrollTop
   );
-}
-
-/**
- * The boxes whose size decides where `sizer` sits in `scroller`: every
- * ancestor below the scroller (a box above the region growing inside one
- * grows it) and every element laid out before the sizer at each of those
- * levels (one growing at a level whose box cannot grow — the scroller's own
- * children, a fixed-height container). A `display: contents` element draws
- * no box, so its children stand for it.
- */
-function boxesAbove(sizer: Element, scroller: Element): Element[] {
-  const out: Element[] = [];
-  const addBox = (el: Element) => {
-    if (getComputedStyle(el).display !== "contents") {
-      out.push(el);
-      return;
-    }
-    for (const child of el.children) addBox(child);
-  };
-  for (
-    let node: Element = sizer, parent = node.parentElement;
-    node !== scroller && parent !== null;
-    node = parent, parent = node.parentElement
-  ) {
-    for (
-      let before = node.previousElementSibling;
-      before !== null;
-      before = before.previousElementSibling
-    ) {
-      addBox(before);
-    }
-    if (parent !== scroller) out.push(parent);
-  }
-  return out;
 }
 
 const NO_ITEMS: VirtualItem[] = [];
@@ -440,21 +409,16 @@ export function useVirtualRows<T>({
   // The region's offset moves whenever content ABOVE it changes height — with
   // the rows (a paged list's far pages swapped for a placeholder before it,
   // or back) or without them (another section's placeholders above this
-  // one). So it is re-measured in the commit that changes the items (the
-  // observer's synchronous measure on re-subscribe) and whenever a box that
-  // decides it resizes (see
-  // `boxesAbove`), and the window keeps tracking the rows it draws rather
-  // than where they started. The boxes are re-collected with the items (what
-  // sits above the region changes with what is drawn) and by the observer
-  // itself whenever one is replaced, inserted or removed without the items
-  // changing (a toolbar band remounting as the pane narrows).
-  useResizeObserver(
-    () => {
-      const sizer = measureRef.current;
-      return sizer === null || scrollEl === null
-        ? null
-        : boxesAbove(sizer, scrollEl);
-    },
+  // one). So it is re-measured in the commit that changes the items (before
+  // paint) and whenever a box that decides it resizes or is replaced
+  // (`useScrollerPlacement`: every ancestor below the scroller and what is
+  // laid out before the region at each level), and the window keeps tracking
+  // the rows it draws rather than where they started. Every window of one
+  // scroller (a grouped list: one per group) shares one observer over those
+  // boxes — never one per window over the boxes above it.
+  useScrollerPlacement(
+    measureRef,
+    scrollEl,
     () => {
       const sizer = measureRef.current;
       if (!sizer || scrollEl === null) return;
@@ -462,7 +426,7 @@ export function useVirtualRows<T>({
       // The region lost its box (its section collapsed): the margin is not
       // known until it has one again, and no size learned meanwhile scrolls
       // the reader (the adjustment gate below). Its box coming back resizes
-      // an ancestor this observer watches, which measures it then.
+      // an ancestor the scroller's tracker watches, which measures it then.
       if (margin === null) {
         setMarginItems(null);
         return;
@@ -470,7 +434,7 @@ export function useVirtualRows<T>({
       setScrollMargin((prev) => (prev === margin ? prev : margin));
       setMarginItems(items);
     },
-    { deps: [items, scrollEl] },
+    items,
   );
 
   // Where each item key sits in `items`: a row is found by the key it

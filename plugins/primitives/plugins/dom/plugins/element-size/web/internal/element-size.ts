@@ -215,7 +215,7 @@ export function useResizeObserver(
  * read is free, and the React updates it makes commit before that frame
  * paints.
  */
-function nextFrameRead(
+export function nextFrameRead(
   read: AfterLayoutRead,
   about: AfterLayoutSubject,
 ): { schedule: () => void; cancel: () => void } {

@@ -62110,7 +62110,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Exemptions:
             - Exempts itself from: `element-fullscreen/no-raw-request-fullscreen` — `web/internal/fullscreen-support.ts` (sanctioned)
             - Exempted by: `primitives/dom/element-fullscreen` (0 debt)
-        - **`element-size`** — Element-size ResizeObserver idiom as a primitive: useElementSize(select) reactively measures an element's layout size, projected by select onto what the caller reads and committed only when that projection changes (callback ref; the observer's own border-box size, so a transform never freezes a wrong value; its first delivery shares the after-layout root's broadcast, so the commit it makes may change layout at any depth), useResizeObserver(target, onResize, {debounce, deps}) is the substrate (its observed set re-resolved through target whenever an observed element is detached or its parent's child list changes, so a getter naming DOM the caller does not own never keeps watching a replaced box), and useResizeObserverSet(onResize) observes a changing set of elements (windowed rows) through one observer — initial measure after layout and before paint (dom/after-layout: no forced recalc on the commit path), resize callbacks debounced into the next frame's after-layout phase (never its animation callbacks, which run before its style/layout), every observation started through after-layout's observeInPhase and every commit made through its commitInPhase (an observation is never held back into a 'ResizeObserver loop', and what a commit inside a delivery resizes above it is answered in the same phase), auto cleanup. The single sanctioned home for the hand-rolled ResizeObserver-for-size idiom. layoutWidthPx(el) / layoutHeightPx(el) / clientWidthPx(el) / inlineInsetPx(el) read a box's layout width, height, padding-box width (less a scrollbar) and horizontal padding+border, fractional and untransformed — the widths a measure reads; its lint rule no-rounded-width-in-measure refuses offsetWidth / clientWidth in a useResizeObserver / useResizeObserverSet callback or an afterLayout read (each rounds its box on its own, so a fit decision summing them can flip every pass).
+        - **`element-size`** — Element-size ResizeObserver idiom as a primitive: useElementSize(select) reactively measures an element's layout size, projected by select onto what the caller reads and committed only when that projection changes (callback ref; the observer's own border-box size, so a transform never freezes a wrong value; its first delivery shares the after-layout root's broadcast, so the commit it makes may change layout at any depth), useResizeObserver(target, onResize, {debounce, deps}) is the substrate (its observed set re-resolved through target whenever an observed element is detached or its parent's child list changes, so a getter naming DOM the caller does not own never keeps watching a replaced box), useResizeObserverSet(onResize) observes a changing set of elements (windowed rows) through one observer, and useScrollerPlacement(region, scroller, onMove, content) runs onMove whenever a box deciding where region sits in scroller resizes or is replaced — every region of one scroller sharing one observer over the union of their boxes — initial measure after layout and before paint (dom/after-layout: no forced recalc on the commit path), resize callbacks debounced into the next frame's after-layout phase (never its animation callbacks, which run before its style/layout), every observation started through after-layout's observeInPhase and every commit made through its commitInPhase (an observation is never held back into a 'ResizeObserver loop', and what a commit inside a delivery resizes above it is answered in the same phase), auto cleanup. The single sanctioned home for the hand-rolled ResizeObserver-for-size idiom. layoutWidthPx(el) / layoutHeightPx(el) / clientWidthPx(el) / inlineInsetPx(el) read a box's layout width, height, padding-box width (less a scrollbar) and horizontal padding+border, fractional and untransformed — the widths a measure reads; its lint rule no-rounded-width-in-measure refuses offsetWidth / clientWidth in a useResizeObserver / useResizeObserverSet callback or an afterLayout read (each rounds its box on its own, so a fit decision summing them can flip every pass).
           - Web:
             - Uses:
               - `primitives/dom/after-layout.afterLayout`
@@ -62134,6 +62134,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useElementSize`
               - `useResizeObserver`
               - `useResizeObserverSet`
+              - `useScrollerPlacement`
           - Cross-plugin:
             - Imported by: 58 plugins — full list in [`plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/element-size/REFERENCE.md)
               - `primitives` ×30
@@ -62149,7 +62150,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `screenshot`
           - Exemptions:
             - Exempts itself from:
-              - `resize-observer-safety/no-raw-resize-observer` — `web/internal/element-size.ts` (sanctioned)
+              - `resize-observer-safety/no-raw-resize-observer` — `web/internal/element-size.ts`, `web/internal/scroller-placement.ts` (sanctioned)
               - `react-compiler:no-silent-skips` — `web/internal/element-size.ts` (debt)
           - Test helpers:
             - Web: `@plugins/primitives/plugins/dom/plugins/element-size/web/testing`
@@ -67980,6 +67981,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/auto-scroll.findScrollParent`
           - `primitives/dom/box-presence.generatesBox`
           - `primitives/dom/element-size.useResizeObserver`
+          - `primitives/dom/element-size.useScrollerPlacement`
           - `primitives/dom/page-styles.usePageStylesApplied`
           - `primitives/latest-ref.useLatestRef`
           - `primitives/ui-context.lineageOrigin`

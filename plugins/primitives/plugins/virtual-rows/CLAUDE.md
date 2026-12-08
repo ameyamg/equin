@@ -1,17 +1,26 @@
 # virtual-rows
 
 - **`scrollMargin` follows the content above the region.** It is measured once
-  the scroller is found, again in the commit that changes `items` (the
-  observer's synchronous measure on re-subscribe — before paint), and
-  whenever a box that decides it resizes (`element-size`'s `useResizeObserver` over every
-  ancestor below the scroller and every element laid out before the region
-  at each of those levels, a `display: contents` one standing for its
-  children; re-collected with the items). Content above the rows moves the
-  region in its scroller — together with them (a paged DataView's far pages
-  swapped for a height-keeping placeholder before the list, and back) or
-  without them (another section's placeholders above this one) — and a
-  window still reading an older offset would draw rows where they no longer are. Pinned by
+  the scroller is found, again in the commit that changes `items` (before
+  paint), and whenever a box that decides it resizes or is replaced —
+  `element-size`'s `useScrollerPlacement`: every ancestor below the scroller
+  and every element laid out before the region at each of those levels, a
+  `display: contents` one standing for its children; re-collected with the
+  items. Content above the rows moves the region in its scroller — together
+  with them (a paged DataView's far pages swapped for a height-keeping
+  placeholder before the list, and back) or without them (another section's
+  placeholders above this one) — and a window still reading an older offset
+  would draw rows where they no longer are. Pinned by
   `web/__tests__/scroll-margin.test.tsx`.
+  **Every window of one scroller shares one observer** over the union of
+  their boxes (a grouped list has a window per group). One per window, the
+  k-th group's window observed everything the k−1 groups above it draw — a
+  grouped table every row of the grid once per group below it — and made a
+  new observer re-observing them all on each items change:
+  `exhibits/in-surface-parts` (8 grouped DataViews, ~160 groups) held ~24k
+  live observations after 80k–205k `observe()` calls, and every after-layout
+  commit snapshots each one (1.9–2.6 s of a load). Shared: 2.6k, ~9k calls,
+  0.2 s.
 
 - **A size learned against a stale margin scrolls nothing.** The commit that
   changes `items` draws the window against the margin measured for the old
@@ -114,6 +123,7 @@
     - `primitives/dom/auto-scroll.findScrollParent`
     - `primitives/dom/box-presence.generatesBox`
     - `primitives/dom/element-size.useResizeObserver`
+    - `primitives/dom/element-size.useScrollerPlacement`
     - `primitives/dom/page-styles.usePageStylesApplied`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/ui-context.lineageOrigin`

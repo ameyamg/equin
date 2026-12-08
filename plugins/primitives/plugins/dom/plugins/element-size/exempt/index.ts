@@ -3,7 +3,10 @@ import type { Exemptions } from "@plugins/framework/plugins/tooling/plugins/exem
 export default [
   {
     rule: "resize-observer-safety/no-raw-resize-observer",
-    paths: ["web/internal/element-size.ts"],
+    paths: [
+      "web/internal/element-size.ts",
+      "web/internal/scroller-placement.ts",
+    ],
     kind: "sanctioned",
     reason:
       "The element-size primitive is the one sanctioned home for the idiom.",

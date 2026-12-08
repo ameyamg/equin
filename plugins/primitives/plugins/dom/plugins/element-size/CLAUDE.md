@@ -55,6 +55,22 @@ idiom, hand-rolled inconsistently across the repo before this primitive.
   frame's after-layout phase (the same debounce). The list
   view's aligned trailing slots are the consumer.
 
+- `useScrollerPlacement(regionRef, scroller, onMove, content)` → `void`
+  Where a region sits in its scroller's content: `onMove` runs after layout
+  on mount and whenever `content` (what the region draws) changes identity,
+  in that frame, then — debounced to the next frame's after-layout phase —
+  whenever a box deciding the place resizes or is replaced: every ancestor
+  below the scroller and every element laid out before the region at each
+  level (`display: contents` → its children). `onMove` measures the place
+  itself. **Every region of one scroller shares ONE observer** over the union
+  of their boxes, collected in one walk (each element visited once), and a
+  change re-measures every region of the scroller. Never an observer per
+  region over its own boxes: N windows in one scroller (a grouped list's
+  per-group windows) observed O(N × boxes above) — a grouped table every grid
+  row once per group below it, ~24k observations on
+  `exhibits/in-surface-parts` — and each live observation is paid by every
+  after-layout snapshot. virtual-rows' `scrollMargin` is the consumer.
+
 ## The initial measure runs after layout, before paint
 
 `useElementSize`'s first measure is the observer's first delivery, committed
@@ -154,7 +170,7 @@ different need, extend the primitive rather than allowlisting a copy.
 
 ## Plugin reference
 
-- Description: Element-size ResizeObserver idiom as a primitive: useElementSize(select) reactively measures an element's layout size, projected by select onto what the caller reads and committed only when that projection changes (callback ref; the observer's own border-box size, so a transform never freezes a wrong value; its first delivery shares the after-layout root's broadcast, so the commit it makes may change layout at any depth), useResizeObserver(target, onResize, {debounce, deps}) is the substrate (its observed set re-resolved through target whenever an observed element is detached or its parent's child list changes, so a getter naming DOM the caller does not own never keeps watching a replaced box), and useResizeObserverSet(onResize) observes a changing set of elements (windowed rows) through one observer — initial measure after layout and before paint (dom/after-layout: no forced recalc on the commit path), resize callbacks debounced into the next frame's after-layout phase (never its animation callbacks, which run before its style/layout), every observation started through after-layout's observeInPhase and every commit made through its commitInPhase (an observation is never held back into a 'ResizeObserver loop', and what a commit inside a delivery resizes above it is answered in the same phase), auto cleanup. The single sanctioned home for the hand-rolled ResizeObserver-for-size idiom. layoutWidthPx(el) / layoutHeightPx(el) / clientWidthPx(el) / inlineInsetPx(el) read a box's layout width, height, padding-box width (less a scrollbar) and horizontal padding+border, fractional and untransformed — the widths a measure reads; its lint rule no-rounded-width-in-measure refuses offsetWidth / clientWidth in a useResizeObserver / useResizeObserverSet callback or an afterLayout read (each rounds its box on its own, so a fit decision summing them can flip every pass).
+- Description: Element-size ResizeObserver idiom as a primitive: useElementSize(select) reactively measures an element's layout size, projected by select onto what the caller reads and committed only when that projection changes (callback ref; the observer's own border-box size, so a transform never freezes a wrong value; its first delivery shares the after-layout root's broadcast, so the commit it makes may change layout at any depth), useResizeObserver(target, onResize, {debounce, deps}) is the substrate (its observed set re-resolved through target whenever an observed element is detached or its parent's child list changes, so a getter naming DOM the caller does not own never keeps watching a replaced box), useResizeObserverSet(onResize) observes a changing set of elements (windowed rows) through one observer, and useScrollerPlacement(region, scroller, onMove, content) runs onMove whenever a box deciding where region sits in scroller resizes or is replaced — every region of one scroller sharing one observer over the union of their boxes — initial measure after layout and before paint (dom/after-layout: no forced recalc on the commit path), resize callbacks debounced into the next frame's after-layout phase (never its animation callbacks, which run before its style/layout), every observation started through after-layout's observeInPhase and every commit made through its commitInPhase (an observation is never held back into a 'ResizeObserver loop', and what a commit inside a delivery resizes above it is answered in the same phase), auto cleanup. The single sanctioned home for the hand-rolled ResizeObserver-for-size idiom. layoutWidthPx(el) / layoutHeightPx(el) / clientWidthPx(el) / inlineInsetPx(el) read a box's layout width, height, padding-box width (less a scrollbar) and horizontal padding+border, fractional and untransformed — the widths a measure reads; its lint rule no-rounded-width-in-measure refuses offsetWidth / clientWidth in a useResizeObserver / useResizeObserverSet callback or an afterLayout read (each rounds its box on its own, so a fit decision summing them can flip every pass).
 - Web:
   - Uses:
     - `primitives/dom/after-layout.afterLayout`
@@ -178,6 +194,7 @@ different need, extend the primitive rather than allowlisting a copy.
     - `useElementSize`
     - `useResizeObserver`
     - `useResizeObserverSet`
+    - `useScrollerPlacement`
 - Cross-plugin:
   - Imported by: 58 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×30
@@ -193,7 +210,7 @@ different need, extend the primitive rather than allowlisting a copy.
     - `screenshot`
 - Exemptions:
   - Exempts itself from:
-    - `resize-observer-safety/no-raw-resize-observer` — `web/internal/element-size.ts` (sanctioned)
+    - `resize-observer-safety/no-raw-resize-observer` — `web/internal/element-size.ts`, `web/internal/scroller-placement.ts` (sanctioned)
     - `react-compiler:no-silent-skips` — `web/internal/element-size.ts` (debt)
 - Test helpers:
   - Web: `@plugins/primitives/plugins/dom/plugins/element-size/web/testing`
