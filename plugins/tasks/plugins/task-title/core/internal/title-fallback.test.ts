@@ -40,4 +40,20 @@ describe("synthesiseTitleFallback", () => {
     const broken = '<ui-context selector="x"><hint>h</hint></ui-context>';
     expect(synthesiseTitleFallback(`${broken} hi`)).toBe(`${broken} hi`);
   });
+
+  test("titles an image-only prompt Image, never its markdown", () => {
+    expect(
+      synthesiseTitleFallback(
+        "![](/api/attachments/1c7c5a32-21c3-45c1-b6fe-da03d9de0233)",
+      ),
+    ).toBe("Image");
+  });
+
+  test("titles past a leading image with the first line of words", () => {
+    expect(
+      synthesiseTitleFallback(
+        "![](/api/attachments/1c7c5a32-21c3-45c1-b6fe-da03d9de0233)\nFix the toast",
+      ),
+    ).toBe("Fix the toast");
+  });
 });

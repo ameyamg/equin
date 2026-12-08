@@ -67,6 +67,7 @@ task was filed with a placeholder) and a ≤3-word short title for narrow rows
     - `network/live.exposedColumns`
     - `primitives/ui-context.splitUiContext`
     - `primitives/ui-context.uiContextLabel`
+    - `tasks/tasks-core.readableTitle`
     - `tasks/tasks-core.tasksEntityRef`
   - Exports (types): `TaskShortTitle`
   - Exports (values):

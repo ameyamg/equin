@@ -91,27 +91,13 @@ a hook conditionally inside one component.
     - `rewriteAttachmentMarkdown`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/density --space-2xs`
-  - Imported by:
-    - `apps/file-explorer/attachment-preview`
-    - `apps/pages/page-tree`
-    - `apps/sonata/transcription`
-    - `conversations`
-    - `conversations/agents`
-    - `conversations/conversation-view`
-    - `conversations/conversation-view/jsonl-viewer/tool-call/ask-user-question`
-    - `conversations/conversation-view/markdown-extensions`
-    - `page/audio`
-    - `page/bookmark`
-    - `page/file`
-    - `page/image`
-    - `page/read-only-view`
-    - `page/video`
-    - `primitives/prompt-editor`
-    - `primitives/text-editor/composer`
-    - `screenshot`
-    - `screenshot/draw-on-app`
-    - `tasks`
-    - `tasks/task-draft-form`
+  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `page` ×6
+    - `conversations` ×5
+    - `apps` ×3
+    - `tasks` ×3
+    - `primitives` ×2
+    - `screenshot` ×2
 - Exemptions:
   - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/attachment-file-chip.tsx` (debt)
 

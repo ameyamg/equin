@@ -52,7 +52,7 @@ export {
   ConversationWorkingOnSchema,
 } from "./conversation-status";
 export { isAdoptedConversation } from "./adopted";
-export { conversationName } from "./conversation-name";
+export { conversationName, readableTitle } from "./conversation-name";
 export {
   closedConversationColumns,
   closedConversationRow,

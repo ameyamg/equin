@@ -9,6 +9,7 @@ import {
   getTask,
   setMandate,
 } from "@plugins/tasks/plugins/tasks-core/server";
+import { readableTitle } from "@plugins/tasks/plugins/tasks-core/core";
 import { supervisorMandate } from "@plugins/tasks/plugins/mandate-presets/core";
 import { recordNotification } from "@plugins/shell/plugins/notifications/server";
 import { mandateEscalate } from "@plugins/tasks/plugins/supervisor-run/plugins/capability/core";
@@ -64,7 +65,7 @@ Do not use it for work you can finish yourself in this conversation.`,
       title: "Switched itself to supervisor",
       description: reason,
       subjectId: taskId,
-      subjectName: task.title,
+      subjectName: readableTitle(task.title) || "Untitled",
       variant: "info",
     });
     return text(

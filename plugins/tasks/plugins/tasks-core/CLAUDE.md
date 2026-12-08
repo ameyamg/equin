@@ -706,12 +706,13 @@ serves them.
     - `tasks.v3:groups` (push)
     - `tasks.v3:rows` (keyed, point)
 - Core:
-  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 42 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra/git/commit-trailers` ×5
     - `conversations/model-provider` ×3
     - `conversations/workspace` ×3
     - `fields/text/config` ×3
     - `fields` ×3
+    - `primitives/text-editor/paste-images` ×3
     - `fields/rank/config` ×2
     - `infra/attachments` ×2
     - `infra/worktree` ×2
@@ -799,6 +800,7 @@ serves them.
     - `pushesEntityRef`
     - `pushRows`
     - `PushSchema`
+    - `readableTitle`
     - `RECENT_GONE_LIMIT`
     - `SETTLED_STATUSES`
     - `TASK_AUTHOR_KIND_OPTIONS`

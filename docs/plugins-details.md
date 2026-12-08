@@ -66468,27 +66468,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `rewriteAttachmentMarkdown`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-2xs`
-            - Imported by:
-              - `apps/file-explorer/attachment-preview`
-              - `apps/pages/page-tree`
-              - `apps/sonata/transcription`
-              - `conversations`
-              - `conversations/agents`
-              - `conversations/conversation-view`
-              - `conversations/conversation-view/jsonl-viewer/tool-call/ask-user-question`
-              - `conversations/conversation-view/markdown-extensions`
-              - `page/audio`
-              - `page/bookmark`
-              - `page/file`
-              - `page/image`
-              - `page/read-only-view`
-              - `page/video`
-              - `primitives/prompt-editor`
-              - `primitives/text-editor/composer`
-              - `screenshot`
-              - `screenshot/draw-on-app`
-              - `tasks`
-              - `tasks/task-draft-form`
+            - Imported by: 21 plugins — full list in [`plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md`](../plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md)
+              - `page` ×6
+              - `conversations` ×5
+              - `apps` ×3
+              - `tasks` ×3
+              - `primitives` ×2
+              - `screenshot` ×2
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/attachment-file-chip.tsx` (debt)
         - **`pasted-text`** — A large paste (10+ lines or 1000+ characters) in any text editor becomes a pasted block: a folded box with a 'Pasted log / code / JSON / text' header and its line count, unfolding on click to its editable text, with Copy, Delete and Expand-to-plain-text on hover. It is sent as a <pasted_content> tag (so the agent knows the text was pasted) and drawn back as the same block, read-only, in sent messages.
@@ -74000,6 +73986,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.exposedColumns`
           - `primitives/ui-context.splitUiContext`
           - `primitives/ui-context.uiContextLabel`
+          - `tasks/tasks-core.readableTitle`
           - `tasks/tasks-core.tasksEntityRef`
         - Exports (types): `TaskShortTitle`
         - Exports (values):
@@ -74546,12 +74533,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks.v3:groups` (push)
           - `tasks.v3:rows` (keyed, point)
       - Core:
-        - Uses: 39 symbols — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Uses: 42 symbols — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `infra/git/commit-trailers` ×5
           - `conversations/model-provider` ×3
           - `conversations/workspace` ×3
           - `fields/text/config` ×3
           - `fields` ×3
+          - `primitives/text-editor/paste-images` ×3
           - `fields/rank/config` ×2
           - `infra/attachments` ×2
           - `infra/worktree` ×2
@@ -74639,6 +74627,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `pushesEntityRef`
           - `pushRows`
           - `PushSchema`
+          - `readableTitle`
           - `RECENT_GONE_LIMIT`
           - `SETTLED_STATUSES`
           - `TASK_AUTHOR_KIND_OPTIONS`
