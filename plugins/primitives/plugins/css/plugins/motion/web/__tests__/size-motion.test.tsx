@@ -3,9 +3,10 @@
  * size report: changing an observed element's size during ResizeObserver
  * delivery is what raises "ResizeObserver loop completed with undelivered
  * notifications" (751+ crash reports from toasts growing / shrinking). The
- * tween starts where the content changes — the MutationObserver, which runs
- * after the commit and before the frame's layout — and the size report only
- * records the resting box.
+ * tween starts from the content change — `watchMutations`, whose read runs
+ * in the after-layout phase, where the tween is a write of that phase — and
+ * the size report only records the resting box. (Under jsdom the after-layout
+ * phase runs at once, where it is queued.)
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

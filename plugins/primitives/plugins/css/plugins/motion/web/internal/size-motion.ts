@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
+import {
+  afterLayout,
+  watchMutations,
+  type AfterLayoutRead,
+} from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { prefersReducedMotion } from "./reduced-motion";
 
 /** How long a surface takes to reach its new size, and along what curve —
@@ -69,8 +74,33 @@ interface Watch {
   rest: Box | null;
   /** When the content last changed (a mutation inside the surface). */
   changedAt: number;
+  /** The running tween — kept until its landing is measured after layout. */
   running: Animation | null;
-  mutations: MutationObserver | null;
+  /** Stops the content watch (`watchMutations`). */
+  stopMutations: (() => void) | null;
+  /** The after-layout reads queued for this watch, by kind — at most one
+   *  of each (a resting box, a tween's landing). */
+  reads: Partial<Record<ReadKind, () => void>>;
+}
+
+type ReadKind = "rest" | "landing";
+
+/** Queue `read` for this frame's after-layout phase as the watch's one read
+ *  of `kind` (replacing a queued one), cancelled with the watch. */
+function readAfterLayout(
+  w: Watch,
+  kind: ReadKind,
+  el: HTMLElement,
+  read: AfterLayoutRead,
+): void {
+  w.reads[kind]?.();
+  w.reads[kind] = afterLayout(
+    () => {
+      delete w.reads[kind];
+      return read();
+    },
+    () => el,
+  );
 }
 
 function sameBox(a: Box, b: Box): boolean {
@@ -85,7 +115,21 @@ function othersMoveLayout(w: Watch, el: HTMLElement): boolean {
     );
 }
 
-function tween(w: Watch, el: HTMLElement, from: Box, to: Box): void {
+/** Whether a tween must clip the content meanwhile — read with the boxes. */
+function showsOverflow(el: HTMLElement): boolean {
+  return getComputedStyle(el).overflow === "visible";
+}
+
+/** Starts the tween: a write, run by the after-layout phase after every read
+ *  of the frame, inside its commit — so a resize it causes above a running
+ *  ResizeObserver delivery is answered there, never a "ResizeObserver loop". */
+function tween(
+  w: Watch,
+  el: HTMLElement,
+  from: Box,
+  to: Box,
+  clip: boolean,
+): void {
   const start: Keyframe = {};
   const end: Keyframe = {};
   if (from.w !== to.w) {
@@ -119,7 +163,7 @@ function tween(w: Watch, el: HTMLElement, from: Box, to: Box): void {
   // A box that shows its overflow would spill the content laid out at the
   // new size past the old one; one that already clips or scrolls keeps its
   // own overflow (and its scroll position).
-  if (getComputedStyle(el).overflow === "visible") {
+  if (clip) {
     start.overflow = "clip";
     end.overflow = "clip";
   }
@@ -128,56 +172,86 @@ function tween(w: Watch, el: HTMLElement, from: Box, to: Box): void {
     easing: SIZE_EASING,
   });
   w.running = anim;
+  // The landing is measured after layout (the finish event runs before the
+  // frame's style and layout): the tween counts as running until then, so
+  // the size report of the box it lands on is not taken as a new rest.
   anim.onfinish = () => {
-    w.running = null;
-    // A content change that landed mid-tween is caught up in a second one.
-    const now = measure(el);
-    const target = w.rest ?? now;
-    w.rest = now;
-    if (
-      !sameBox(target, now) &&
-      !target.loading &&
-      performance.now() - w.changedAt < SIZE_MS + CONTENT_WINDOW_MS
-    ) {
-      tween(w, el, target, now);
-    }
+    // A stale finish (a tween already replaced) must not cancel the live
+    // tween's queued landing.
+    if (w.running !== anim) return;
+    readAfterLayout(w, "landing", el, () => {
+      if (w.running !== anim) return undefined;
+      w.running = null;
+      // A content change that landed mid-tween is caught up in a second one.
+      const now = measure(el);
+      const target = w.rest ?? now;
+      w.rest = now;
+      if (
+        sameBox(target, now) ||
+        target.loading ||
+        performance.now() - w.changedAt >= SIZE_MS + CONTENT_WINDOW_MS
+      )
+        return undefined;
+      const clip = showsOverflow(el);
+      return () => tween(w, el, target, now, clip);
+    });
   };
 }
 
-/** The content just changed (a mutation, before the browser lays the frame
- *  out): measure the new box now and tween to it from the last resting one.
- *  Starting here — not in the size report — is what keeps the tween from
- *  resizing an element in the middle of its own ResizeObserver delivery: the
- *  animation's first frame is the old box, which is exactly the size the
- *  observer last reported, so the frame's layout reports nothing at all. A
- *  tween started from the report instead resized the element the observer
- *  had just been handed, and the browser raised "ResizeObserver loop
- *  completed with undelivered notifications" on every grow / shrink. */
-function onContentChange(w: Watch): void {
+/** The content changed (`watchMutations`: once per frame, after layout and
+ *  before paint): measure the new box — free there, where a read in a raw
+ *  MutationObserver callback, on React's commit path, forced a full style
+ *  and layout recalc of the dirty document (181–544 ms inside a click that
+ *  switched apps and closed the launcher's popover in the same commit,
+ *  report-1796597581-e8nnxm) — and tween to it from the last resting one.
+ *  The tween starts as the phase's write, so the first frame painted is
+ *  already the old box; a resize it causes above a running delivery is the
+ *  phase's to answer (`commitInPhase`), never a "ResizeObserver loop" (a
+ *  tween started from the size report instead raised it on every grow /
+ *  shrink). The read was queued when the mutation was delivered, before the
+ *  frame's size reports, so it runs before any rest read they queue. */
+function onContentChange(
+  w: Watch,
+  el: HTMLElement,
+): ReturnType<AfterLayoutRead> {
   w.changedAt = performance.now();
-  const el = w.el;
-  if (el === null || w.running) return;
+  if (w.el !== el || w.running) return undefined;
   const to = measure(el);
   const from = w.rest;
   w.rest = to;
-  if (from === null || sameBox(from, to)) return;
+  if (from === null || sameBox(from, to)) return undefined;
   // A placeholder's box is a guess at the content's: tweening from it is the
   // panel opening at the skeleton's size and then shrinking (or growing) to
   // its real one. The content lands at once — it IS the first real size.
-  if (from.loading) return;
-  if (from.w === 0 || from.h === 0 || to.w === 0 || to.h === 0) return;
-  if (prefersReducedMotion() || othersMoveLayout(w, el)) return;
-  tween(w, el, from, to);
+  if (from.loading) return undefined;
+  if (from.w === 0 || from.h === 0 || to.w === 0 || to.h === 0)
+    return undefined;
+  if (prefersReducedMotion() || othersMoveLayout(w, el)) return undefined;
+  const clip = showsOverflow(el);
+  return () => tween(w, el, from, to, clip);
 }
 
-/** A size report: the new resting box, landed at once. It never animates —
- *  a size change with no content change behind it (a window resize, a
- *  parent's re-layout) is the layout's, and changing the observed element's
- *  size inside its own report is a ResizeObserver loop. */
-function onResize(w: Watch): void {
-  const el = w.el;
-  if (el === null || w.running) return;
-  w.rest = measure(el);
+/** A size report (or the first layout): the new resting box, landed at
+ *  once. It never animates — a size change with no content change behind it
+ *  (a window resize, a parent's re-layout) is the layout's. Read as a queued
+ *  after-layout read, not inline in the report: a content change's read,
+ *  queued when its mutation was delivered, then runs first in the same batch
+ *  — so the box a content change produced becomes a tween, not a rest. */
+function queueRest(w: Watch, el: HTMLElement): void {
+  readAfterLayout(w, "rest", el, () => {
+    if (w.el === el && !w.running) w.rest = measure(el);
+    return undefined;
+  });
+}
+
+/** Stops what a watch runs: its observer, its tween, its queued reads. */
+function stopWatch(w: Watch): void {
+  w.stopMutations?.();
+  w.stopMutations = null;
+  w.running?.cancel();
+  w.running = null;
+  for (const cancel of Object.values(w.reads)) cancel();
+  w.reads = {};
 }
 
 /**
@@ -185,12 +259,13 @@ function onResize(w: Watch): void {
  * it — a card turning into a pill, a list drilling into a detail, a thread
  * growing — instead of letting it jump. `enabled` false watches nothing.
  *
- * - A `MutationObserver` sees the content change after the commit, before
- *   the browser lays the frame out: it measures the new box there and starts
- *   the tween, so the first frame drawn is already the old size. The size
- *   report (`useResizeObserver`) only records the resting box — it never
- *   resizes what it observes, so the tween raises no ResizeObserver loop. A
- *   window resize or a parent's re-layout lands at once.
+ * - `watchMutations` sees the content change and runs once per frame in the
+ *   after-layout phase (`dom/after-layout`): it measures the new box there —
+ *   never a forced layout on the commit path — and starts the tween before
+ *   paint, so the first frame drawn is already the old size. The size report
+ *   (`useResizeObserver`) only records the resting box, as an after-layout
+ *   read queued behind the content's. A window resize or a parent's re-layout
+ *   lands at once.
  * - The tween runs on the element itself: width / height / corner radius
  *   from the last resting box to the new one, the content clipped meanwhile.
  *   Only the dimensions that changed move, so a width the layout owns stays
@@ -212,7 +287,8 @@ export function useSizeMotion(
     rest: null,
     changedAt: Number.NEGATIVE_INFINITY,
     running: null,
-    mutations: null,
+    stopMutations: null,
+    reads: {},
   });
   // After each commit: follow whatever element the ref names now (a remount
   // starts a fresh watch; the same element keeps its own).
@@ -220,34 +296,33 @@ export function useSizeMotion(
     const w = watch.current;
     const el = enabled ? target.current : null;
     if (w.el === el) return;
-    w.mutations?.disconnect();
-    w.running?.cancel();
-    w.running = null;
+    stopWatch(w);
     w.el = el;
-    w.rest = el ? measure(el) : null;
-    w.mutations = null;
+    w.rest = null;
     if (el) {
-      const mutations = new MutationObserver(() => onContentChange(w));
-      mutations.observe(el, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-      });
-      w.mutations = mutations;
+      // The first resting box, read after layout (not here, on the commit
+      // path); a content change before it has no start and lands at once.
+      queueRest(w, el);
+      w.stopMutations = watchMutations(
+        el,
+        { childList: true, subtree: true, characterData: true },
+        () => onContentChange(w, el),
+      );
     }
   });
   useLayoutEffect(() => {
     const w = watch.current;
     return () => {
-      w.mutations?.disconnect();
-      w.running?.cancel();
-      w.running = null;
+      stopWatch(w);
       w.el = null;
     };
   }, []);
   useResizeObserver(
     () => (enabled ? target.current : null),
-    () => onResize(watch.current),
+    () => {
+      const w = watch.current;
+      if (w.el !== null) queueRest(w, w.el);
+    },
     { debounce: false, deps: [enabled] },
   );
 }

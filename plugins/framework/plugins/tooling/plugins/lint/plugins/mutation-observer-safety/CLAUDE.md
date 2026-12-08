@@ -27,7 +27,6 @@ another page, which cannot import the primitive.
     - `apps-core/pane-morph` (0 debt)
     - `apps/browser/engine` (0 debt)
     - `companions/browser-extension` (0 debt)
-    - `primitives/css/motion` (0 debt)
     - `primitives/dom/after-layout` (0 debt)
     - `reports/render-loop` (0 debt)
 
