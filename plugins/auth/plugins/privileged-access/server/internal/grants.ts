@@ -12,15 +12,21 @@ import {
   type MainWriteAsk,
 } from "@plugins/infra/plugins/endpoints/core";
 import { sha256Hex } from "@plugins/packages/plugins/string-hash/core";
+import { MAIN_WORKTREE_NAME } from "@plugins/infra/plugins/namespace/core";
 import {
+  ACCOUNT_WINDOWS_MAX,
   GATE_ROW_ID,
   GRANT_REASON_MAX,
+  grantForStatement,
+  PROVIDER_ID_RE,
+  type AccountWindows,
+  type AccountWriteAnswer,
+  type GrantKind,
   MAIN_WRITE_DEFAULT_MINUTES,
   MAIN_WRITE_MAX_MINUTES,
   privilegedGrantIdKind,
   type BoxWindowTier,
   type GrantCloseReason,
-  type GrantKind,
   type MainWriteWatchEvent,
   type PrivilegedGrantId,
 } from "../../core";
@@ -88,22 +94,31 @@ export type RequestOutcome =
   | { kind: "already"; grant: GrantRecord }
   | { kind: "refused"; message: string };
 
-/** What a request asks for: writes to main, or a window on a box at a tier. */
+/** What a request asks for: writes to main, a window on a box at a tier, or live writes to one account from one checkout. */
 export type GrantAsk =
   | { kind: "main.write" }
-  | { kind: "box.window"; serverId: string; site: string; tier: BoxWindowTier };
+  | { kind: "box.window"; serverId: string; site: string; tier: BoxWindowTier }
+  | { kind: "account.write"; checkout: string; providerId: string };
 
 /** What a grant is about, in words: the line the agent, the bell and the audit read. */
 export function grantSubject(grant: GrantRecord): string {
-  if (grant.kind === "main.write") return "change main";
-  return `run commands on ${grant.boxSite ?? "?"}'s box as tier ${grant.boxTier ?? "?"} (${grant.boxTier === 3 ? "root" : "the site's run user"})`;
+  const scoped = grantForStatement(grant);
+  switch (scoped.kind) {
+    case "main.write":
+      return "change main";
+    case "box.window":
+      return `run commands on ${scoped.site}'s box as tier ${scoped.tier} (${scoped.tier === 3 ? "root" : "the site's run user"})`;
+    case "account.write":
+      return `write live to the user's ${scoped.providerId} account from ${scoped.checkout}`;
+  }
 }
 
 /**
- * `request_main_write` / `request_box_window`: one grant per conversation and
- * kind at a time — a request while one is waiting or open answers that one
- * (for a box window, only when it asks for the same box and tier: otherwise it
- * is refused, naming the one to hand back first).
+ * `request_main_write` / `request_box_window` / `request_account_write`: one
+ * grant per conversation and kind at a time — a request while one is waiting
+ * or open answers that one (for a box window or an account window, only when
+ * it asks for the same scope: otherwise it is refused, naming the one to hand
+ * back first).
  */
 export async function requestGrant(
   exec: DbExecutor,
@@ -120,7 +135,7 @@ export async function requestGrant(
   if (reason === "")
     return {
       kind: "refused",
-      message: "Say why main must change: reason is empty.",
+      message: "Say why you need it: reason is empty.",
     };
   if (reason.length > GRANT_REASON_MAX)
     return {
@@ -138,6 +153,19 @@ export async function requestGrant(
       message: `minutes must be a whole number from 1 to ${MAIN_WRITE_MAX_MINUTES} (default ${MAIN_WRITE_DEFAULT_MINUTES}).`,
     };
   const ask = args.ask;
+  if (ask.kind === "account.write") {
+    if (!PROVIDER_ID_RE.test(ask.providerId))
+      return {
+        kind: "refused",
+        message: `"${ask.providerId}" is not an account provider id (google, notion, …).`,
+      };
+    if (ask.checkout === MAIN_WORKTREE_NAME)
+      return {
+        kind: "refused",
+        message:
+          "main is the user's own app and already writes to their accounts: an account window is for an agent checkout.",
+      };
+  }
   const [live] = await exec
     .select()
     .from(_privilegedGrants)
@@ -160,6 +188,14 @@ export async function requestGrant(
         kind: "refused",
         message: `you already hold ${live.id} (${grantSubject(live)}, ${live.state}). Hand it back with release_box_window first.`,
       };
+    if (
+      ask.kind === "account.write" &&
+      (live.checkout !== ask.checkout || live.providerId !== ask.providerId)
+    )
+      return {
+        kind: "refused",
+        message: `you already hold ${live.id} (${grantSubject(live)}, ${live.state}). Hand it back with release_account_write first.`,
+      };
     return { kind: "already", grant: live };
   }
   const [grant] = await exec
@@ -169,6 +205,9 @@ export async function requestGrant(
       kind: ask.kind,
       ...(ask.kind === "box.window"
         ? { boxServerId: ask.serverId, boxSite: ask.site, boxTier: ask.tier }
+        : {}),
+      ...(ask.kind === "account.write"
+        ? { checkout: ask.checkout, providerId: ask.providerId }
         : {}),
       conversationId: args.conversationId,
       taskId: args.taskId,
@@ -399,5 +438,115 @@ export async function readBoxWindow(
     grant,
     statement: grant.statement,
     assertion: grant.assertion,
+  };
+}
+
+/**
+ * Central's question before it hands `checkout` the `providerId` account's own
+ * token for one write (`what`): allowed while a window the user approved for
+ * that checkout and account is open and unexpired — the write counted and
+ * audited before the answer, so no live write goes unlogged — else refused
+ * saying how to ask. An expired window found here is closed.
+ */
+export async function decideAccountWrite(
+  exec: DbExecutor,
+  ask: { checkout: string; providerId: string; what: string; at: Date },
+): Promise<{ answer: AccountWriteAnswer; changed: GrantRecord | null }> {
+  const open = await exec
+    .select()
+    .from(_privilegedGrants)
+    .where(
+      and(
+        eq(_privilegedGrants.kind, "account.write"),
+        eq(_privilegedGrants.state, "open"),
+        eq(_privilegedGrants.checkout, ask.checkout),
+        eq(_privilegedGrants.providerId, ask.providerId),
+      ),
+    )
+    .limit(ACCOUNT_WINDOWS_MAX);
+  let expired: GrantRecord | null = null;
+  for (const grant of open) {
+    if (
+      grant.expiresAt === null ||
+      grant.expiresAt.getTime() <= ask.at.getTime()
+    ) {
+      expired =
+        (await closeGrant(exec, grant.id, "expired", ask.at)) ?? expired;
+      continue;
+    }
+    const [bumped] = await exec
+      .update(_privilegedGrants)
+      .set({
+        writes: sql`${_privilegedGrants.writes} + 1`,
+        lastWriteAt: ask.at,
+      })
+      .where(
+        and(
+          eq(_privilegedGrants.id, grant.id),
+          eq(_privilegedGrants.state, "open"),
+        ),
+      )
+      .returning();
+    // Closed between the read and the bump: not this window.
+    if (bumped === undefined) continue;
+    await audit(
+      exec,
+      "write.allowed",
+      `${ask.providerId} ${ask.what} (from ${ask.checkout})`,
+      { grantId: grant.id as PrivilegedGrantId, at: ask.at },
+    );
+    return {
+      answer: {
+        kind: "allow",
+        grantId: grant.id,
+        expiresAt: grant.expiresAt.toISOString(),
+      },
+      changed: bumped,
+    };
+  }
+  return {
+    answer: {
+      kind: "refuse",
+      message: `${ask.checkout} holds no open window for live writes to the user's ${ask.providerId} account${expired === null ? "" : ` (${expired.id} ran out)`}: an agent checkout only reads it. Test on your own data first; if only the real account shows the bug, ask the user with request_account_write.`,
+    },
+    changed: expired,
+  };
+}
+
+/** The open, unexpired account windows of `checkout` (what its banner shows). */
+export async function openAccountWindows(
+  exec: DbExecutor,
+  checkout: string,
+  now: Date,
+): Promise<AccountWindows> {
+  const rows = await exec
+    .select()
+    .from(_privilegedGrants)
+    .where(
+      and(
+        eq(_privilegedGrants.kind, "account.write"),
+        eq(_privilegedGrants.state, "open"),
+        eq(_privilegedGrants.checkout, checkout),
+      ),
+    )
+    .orderBy(_privilegedGrants.expiresAt)
+    .limit(ACCOUNT_WINDOWS_MAX);
+  return {
+    windows: rows.flatMap((g) => {
+      if (g.expiresAt === null || g.expiresAt.getTime() <= now.getTime())
+        return [];
+      const scoped = grantForStatement(g);
+      if (scoped.kind !== "account.write")
+        throw new Error(`grant ${g.id} is not an account window`);
+      return [
+        {
+          grantId: g.id,
+          providerId: scoped.providerId,
+          reason: g.reason,
+          expiresAt: g.expiresAt.toISOString(),
+          writes: g.writes,
+        },
+      ];
+    }),
   };
 }

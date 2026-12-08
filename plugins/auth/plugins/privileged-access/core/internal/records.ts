@@ -12,14 +12,16 @@ import { entityRef } from "@plugins/infra/plugins/entities/core";
 import { defineEndpoint } from "@plugins/infra/plugins/endpoints/core";
 import {
   liveCollection,
+  liveValue,
   type LiveRowsCollection,
 } from "@plugins/network/plugins/live/core";
+import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import {
   conversationIdKind,
   taskIdKind,
 } from "@plugins/tasks/plugins/task-ids/core";
 
-/** A privileged grant (`privileged_grants.id`), minted by `request_main_write`. */
+/** A privileged grant (`privileged_grants.id`), minted by `request_main_write` / `request_account_write`. */
 export const privilegedGrantIdKind = defineIdKind({
   prefix: "pgr",
   label: "Privileged grant",
@@ -41,6 +43,28 @@ export const APPROVERS_MAX = 20;
 export const GRANT_REASON_MAX = 2000;
 
 /**
+ * What a grant unlocks:
+ * - `main.write` — writes to main, checked by main's gate (a token);
+ * - `box.window` — commands on a deployed site's box as tier 2 (the site's
+ *   run user) or 3 (root), checked by the box itself (the signed statement);
+ * - `account.write` — live writes to one of the user's real accounts (a
+ *   provider: `google`, …) from ONE agent checkout: central hands that
+ *   checkout a token narrowed to a write it names, once main logged it
+ *   (D16 part B).
+ */
+export const GRANT_KINDS = [
+  "main.write",
+  "box.window",
+  "account.write",
+] as const;
+export type GrantKind = (typeof GRANT_KINDS)[number];
+
+/** An auth provider id, as an account window names it (`google`). */
+export const PROVIDER_ID_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
+/** The longest description of one write (`POST threads.modify 18c…`) the audit keeps. */
+export const WRITE_WHAT_MAX = 300;
+
+/**
  * Where a grant stands:
  * - `requested` — the agent asked; waiting on the user;
  * - `open` — approved: its token writes to main until `expiresAt`, unless closed first;
@@ -52,11 +76,12 @@ export type GrantState = (typeof GRANT_STATES)[number];
 
 /**
  * Why a grant closed:
- * - `released` — the agent handed it back (`release_main_write`);
+ * - `released` — the agent handed it back (`release_main_write` / `release_account_write`);
  * - `session-ended` — its conversation closed;
  * - `expired` — its time ran out;
  * - `user` — the user clicked Close now;
- * - `not-delivered` — approved, but its token could not reach the agent.
+ * - `not-delivered` — approved, but the agent could not be told (its token
+ *   or, for an account window, that it is open).
  */
 export const GRANT_CLOSE_REASONS = [
   "released",
@@ -67,26 +92,18 @@ export const GRANT_CLOSE_REASONS = [
 ] as const;
 export type GrantCloseReason = (typeof GRANT_CLOSE_REASONS)[number];
 
-/**
- * What a grant unlocks:
- * - `main.write` — writes to main, checked by main's gate (a token);
- * - `box.window` — commands on a deployed site's box as tier 2 (the site's
- *   run user) or 3 (root), checked by the box itself (the signed statement).
- */
-export const GRANT_KINDS = ["main.write", "box.window"] as const;
-export type GrantKind = (typeof GRANT_KINDS)[number];
-
 /** How an approval was made: a passkey's signature, or a plain click (no passkey yet on a browser without one). */
 export const APPROVAL_METHODS = ["passkey", "click"] as const;
 
 export const grantFields = {
   id: idKindField(privilegedGrantIdKind),
-  /** What it unlocks: writes to main, or a window on a deployed site's box (D6 tiers 2 and 3). */
+  /** What it unlocks (`GRANT_KINDS`): writes to main, a window on a deployed site's box (D6 tiers 2 and 3), or live writes to a real account from one checkout (D16 B). */
   kind: enumTextField(GRANT_KINDS, {
     label: "Kind",
     options: {
       "main.write": { label: "Change main" },
       "box.window": { label: "Box window" },
+      "account.write": { label: "Live account writes" },
     },
   }),
   conversationId: idKindField(conversationIdKind, { label: "Conversation" }),
@@ -139,6 +156,13 @@ export const grantFields = {
   tokenSha256: nullable(textField()),
   /** The canonical statement the approval signed (or the click recorded). */
   statement: nullable(textField({ label: "Statement" })),
+  /**
+   * `account.write` only: the agent checkout (its attempt id — the checkout a
+   * worktree is named after) whose backends may write, and the account's
+   * provider. Null on every other kind (a CHECK holds it).
+   */
+  checkout: nullable(textField({ label: "Checkout" })),
+  providerId: nullable(textField({ label: "Account" })),
   writes: intField({ label: "Writes", filterable: false }),
   lastWriteAt: nullable(dateField({ label: "Last write", filterable: false })),
 } satisfies FieldsRecord;
@@ -170,6 +194,8 @@ export const privilegedGrants = liveCollection("privileged-access.grants", {
     "closedAt",
     "approval",
     "denyNote",
+    "checkout",
+    "providerId",
     "writes",
     "lastWriteAt",
   ],
@@ -381,6 +407,88 @@ export const changeApprovers = defineEndpoint({
     proof: PasskeyProofSchema,
   }),
 });
+
+// ── Account windows (account.write) ────────────────────────────────────────
+
+/** Central's question for a checkout's write to an account: its window's answer. */
+export const AccountWriteAnswerSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("allow"),
+    grantId: z.string(),
+    expiresAt: z.string(),
+  }),
+  z.object({ kind: z.literal("refuse"), message: z.string() }),
+]);
+export type AccountWriteAnswer = z.infer<typeof AccountWriteAnswerSchema>;
+
+/**
+ * Central asks main, before it hands an agent checkout an account's own token
+ * for one write: allowed only while the user's `account.write` window for that
+ * checkout and provider is open — and then the write is counted and audited
+ * here, before the token leaves central. So every live write is logged, and a
+ * write nobody named never gets a write-capable token.
+ */
+export const recordAccountWrite = defineEndpoint({
+  route: "POST /api/privileged-access/account-writes",
+  body: z.object({
+    checkout: z.string().min(1).max(200),
+    providerId: z.string().regex(PROVIDER_ID_RE),
+    what: z.string().min(1).max(WRITE_WHAT_MAX),
+  }),
+  response: AccountWriteAnswerSchema,
+  internal: { why: "central → main: no browser asks for an account window" },
+  agentWrite: "privileged-window",
+});
+
+/** One open account window, as the checkout it is for shows it. */
+export const AccountWindowSchema = z.object({
+  grantId: z.string(),
+  providerId: z.string(),
+  reason: z.string(),
+  expiresAt: z.string(),
+  writes: z.number().int(),
+});
+export type AccountWindow = z.infer<typeof AccountWindowSchema>;
+
+/** At most one waiting or open grant per conversation and kind: a checkout's open windows stay few. */
+export const ACCOUNT_WINDOWS_MAX = 20;
+
+export const AccountWindowsSchema = z.object({
+  windows: cappedList(AccountWindowSchema, { max: ACCOUNT_WINDOWS_MAX }),
+});
+export type AccountWindows = z.infer<typeof AccountWindowsSchema>;
+
+/** The open account windows of one checkout (main's answer; read by that checkout's backend). */
+export const readAccountWindows = defineEndpoint({
+  route: "GET /api/privileged-access/account-windows/:checkout",
+  response: AccountWindowsSchema,
+});
+
+/**
+ * Main tells a checkout's backend that one of its account windows opened,
+ * closed or wrote: it reads them again (its banner is live from that).
+ */
+export const accountWindowsChanged = defineEndpoint({
+  route: "POST /api/privileged-access/account-windows/changed",
+  internal: { why: "main → an agent checkout's backend: no browser sends it" },
+  needsMachine: { feature: "Showing live writes to your real accounts" },
+});
+
+/**
+ * THIS backend's open account windows — the banner an agent checkout's app
+ * shows while live writes to a real account are on. Empty on main (main is
+ * the user's own app: no window applies to it).
+ */
+export const accountWindowsHere = liveValue(
+  "privileged-access.account-windows",
+  {
+    schema: AccountWindowsSchema,
+    // Main's records, read across the gateway: a host with no computer (the
+    // website's in-browser demo) has no real account to write to and no main
+    // to ask — it answers unavailable, which the banner draws as nothing.
+    needsMachine: { feature: "Showing live writes to your real accounts" },
+  },
+);
 
 /** Switch the gate between watch (false) and enforce (true). */
 export const setMainWriteEnforce = defineEndpoint({

@@ -5,6 +5,7 @@ import {
   latestAgentConversation,
 } from "@plugins/tasks/plugins/orchestration/plugins/message/server";
 import type { GrantRecord, OpenedWindow } from "../../server";
+import { grantForStatement } from "../../core";
 
 /** A line about a grant typed into the agent that asked, or why it could not be. */
 export type Told =
@@ -55,26 +56,57 @@ export async function tellAgent(
 
 /** The tag a grant's lines to its agent are wrapped in. */
 function tag(grant: GrantRecord): string {
-  return grant.kind === "box.window" ? "box-window" : "main-write-window";
+  switch (grant.kind) {
+    case "box.window":
+      return "box-window";
+    case "account.write":
+      return "account-write-window";
+    case "main.write":
+      return "main-write-window";
+  }
+}
+
+/** What the grant unlocks, in words ("your request for …"). */
+function unlocks(grant: GrantRecord): string {
+  const scoped = grantForStatement(grant);
+  switch (scoped.kind) {
+    case "box.window":
+      return `a window on ${scoped.site}'s box`;
+    case "account.write":
+      return `live writes to your ${scoped.providerId} account from your worktree`;
+    case "main.write":
+      return "changing main";
+  }
 }
 
 export function openedText(grant: GrantRecord, opened: OpenedWindow): string {
   const until = opened.expiresAt.toISOString();
-  if (opened.kind === "box.window") {
-    const tier = grant.boxTier ?? 2;
-    return `<box-window grant="${grant.id}" state="open" site="${grant.boxSite ?? "?"}" tier="${tier}" until="${until}">
-The user approved your window on ${grant.boxSite ?? "?"}'s box (${grant.reason}).
+  const scoped = grantForStatement(grant);
+  if (scoped.kind === "box.window") {
+    const { tier, site } = scoped;
+    return `<box-window grant="${grant.id}" state="open" site="${site}" tier="${tier}" until="${until}">
+The user approved your window on ${site}'s box (${grant.reason}).
 Run commands in it until ${until}:
-  ./equin box run --tier ${tier} --site ${grant.boxSite ?? "?"} '<command>'${
+  ./equin box run --tier ${tier} --site ${site} '<command>'${
     tier === 2
       ? `
-  ./equin box sql --tier 2 --site ${grant.boxSite ?? "?"} '<sql>'   # as the site's own database role: writes land`
+  ./equin box sql --tier 2 --site ${site} '<sql>'   # as the site's own database role: writes land`
       : ""
   }
 ${tier === 2 ? "Tier 2 runs as equin-site-<site>: `sudo -u svc-<site> …` for the site's files, `sudo systemctl restart|stop|start equin@<site>` for its unit." : "Tier 3 runs as root."} The box verifies the window itself and records every command.
 Call release_box_window the moment you are done.
 </box-window>`;
   }
+  if (scoped.kind === "account.write")
+    return `<account-write-window grant="${grant.id}" state="open" account="${scoped.providerId}" checkout="${scoped.checkout}" until="${until}">
+The user approved live writes to their real ${scoped.providerId} account from your worktree (${grant.reason}).
+Until ${until}, EVERY write your worktree's app makes to that account goes through for real — yours and its background jobs' alike; nothing to send. Each is logged to the user, and the app shows a banner. Do only what you asked for.
+Call release_account_write the moment you are done.
+</account-write-window>`;
+  if (opened.kind !== "main.write")
+    throw new Error(
+      `openedText: main.write grant ${grant.id} opened without its token`,
+    );
   return `<main-write-window grant="${grant.id}" state="open" until="${until}">
 The user approved your request to change main (${grant.reason}).
 Send this header on each write to main until ${until}:
@@ -84,21 +116,20 @@ Every write is listed to the user. Call release_main_write the moment you are do
 }
 
 export function deniedText(grant: GrantRecord): string {
-  const what =
-    grant.kind === "box.window"
-      ? `a window on ${grant.boxSite ?? "?"}'s box`
-      : "to change main";
   return `<${tag(grant)} grant="${grant.id}" state="denied">
-The user denied your request for ${what}.${grant.denyNote ? `\nTheir note: ${grant.denyNote}` : ""}
+The user denied your request for ${unlocks(grant)}.${grant.denyNote ? `\nTheir note: ${grant.denyNote}` : ""}
 Do not work around it. Carry on without it, or ask the user how they want it done.
 </${tag(grant)}>`;
 }
 
 export function closedByUserText(grant: GrantRecord): string {
+  const scoped = grantForStatement(grant);
   const what =
-    grant.kind === "box.window"
-      ? `your window on ${grant.boxSite ?? "?"}'s box: it runs no more commands`
-      : "your window to main: its token no longer writes there";
+    scoped.kind === "box.window"
+      ? `your window on ${scoped.site}'s box: it runs no more commands`
+      : scoped.kind === "account.write"
+        ? `your live writes to their ${scoped.providerId} account: your worktree only reads it again`
+        : "your window to main: its token no longer writes there";
   return `<${tag(grant)} grant="${grant.id}" state="closed">
 The user closed ${what}.
 </${tag(grant)}>`;

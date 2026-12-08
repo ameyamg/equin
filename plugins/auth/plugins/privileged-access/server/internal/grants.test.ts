@@ -12,25 +12,27 @@ import {
   type DbExecutor,
 } from "@plugins/database/plugins/db-test-fixture/plugins/worktree-db/server/testing";
 import type { MainWriteAsk } from "@plugins/infra/plugins/endpoints/core";
+import { MAIN_WORKTREE_NAME } from "@plugins/infra/plugins/namespace/core";
 import {
   conversationIdKind,
   taskIdKind,
   type ConversationId,
 } from "@plugins/tasks/plugins/task-ids/core";
+import { canonicalJson, grantForStatement, windowStatement } from "../../core";
 import {
   boxWindowStatement,
-  canonicalJson,
   mainWriteStatement,
-} from "../../core";
+} from "../../core/internal/statement";
 import { ApprovalRefused, approveGrant, denyGrant } from "./approve";
 import { bootstrapApprover } from "./approvers";
 import {
   closeConversationGrants,
+  decideAccountWrite,
   decideMainWrite,
+  openAccountWindows,
   readBoxWindow,
   readGrant,
   requestGrant,
-  requestMainWrite,
   setEnforce,
   type GrantAsk,
   type GrantRecord,
@@ -56,9 +58,10 @@ async function requested(
   tx: DbExecutor,
   conv: ConversationId = conversationIdKind.parse("conv-1796000000-aaaaaa"),
 ): Promise<GrantRecord> {
-  const out = await requestMainWrite(tx, {
+  const out = await requestGrant(tx, {
     conversationId: conv,
     taskId: taskIdKind.parse("task-1796000000-bbbbbb"),
+    ask: { kind: "main.write" },
     reason: "restore a config the agent removed",
     minutes: 30,
     now: NOW,
@@ -241,9 +244,10 @@ describe("main write gate: a window", () => {
   test("a second request answers the first", async () => {
     await worktreeDbScenario(async (tx) => {
       const g = await requested(tx);
-      const again = await requestMainWrite(tx, {
+      const again = await requestGrant(tx, {
         conversationId: g.conversationId,
         taskId: g.taskId,
+        ask: { kind: "main.write" },
         reason: "again",
         minutes: undefined,
         now: NOW,
@@ -490,6 +494,238 @@ describe("box windows", () => {
         NOW,
       );
       expect(rest.map((g) => g.kind)).toEqual(["main.write"]);
+    });
+  });
+});
+
+const CHECKOUT = "att-1796000000-cccccc";
+
+async function requestedAccount(
+  tx: DbExecutor,
+  conv: ConversationId = conversationIdKind.parse("conv-1796000000-aaaaaa"),
+): Promise<GrantRecord> {
+  const out = await requestGrant(tx, {
+    conversationId: conv,
+    taskId: taskIdKind.parse("task-1796000000-bbbbbb"),
+    ask: { kind: "account.write", checkout: CHECKOUT, providerId: "google" },
+    reason: "Done all on 3 Inbox threads, to see the archive reach Gmail",
+    minutes: 60,
+    now: NOW,
+  });
+  if (out.kind !== "requested") throw new Error(out.kind);
+  return out.grant;
+}
+
+const accountStatement = (g: GrantRecord, issuedAt = NOW) =>
+  canonicalJson(windowStatement(grantForStatement(g), issuedAt, SITE));
+
+type Signer = Awaited<ReturnType<typeof enrol>>;
+
+async function openAccount(tx: DbExecutor, g: GrantRecord, sign: Signer) {
+  const opened: unknown[] = [];
+  const statement = accountStatement(g);
+  const out = await approveGrant(
+    tx,
+    g.id,
+    { statement, proof: await sign(statement) },
+    SITE,
+    NOW,
+    {
+      scheduleExpiry: async () => {},
+      deliver: async (_g, o) => {
+        opened.push(o);
+        return { kind: "delivered" };
+      },
+    },
+  );
+  expect(out.kind).toBe("opened");
+  // An account window hands nothing out: central asks main by checkout.
+  expect(opened).toMatchObject([{ kind: "account.write" }]);
+  const row = await readGrant(tx, g.id);
+  expect(row?.tokenSha256).toBeNull();
+  expect(row?.assertion).not.toBeNull();
+}
+
+const write = (
+  over: Partial<Parameters<typeof decideAccountWrite>[1]> = {},
+) => ({
+  checkout: CHECKOUT,
+  providerId: "google",
+  what: "POST threads.modify 18c0",
+  at: new Date(NOW.getTime() + 60_000),
+  ...over,
+});
+
+describe("account windows (account.write)", () => {
+  test("no window: a checkout's write is refused, naming how to ask", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const out = await decideAccountWrite(tx, write());
+      expect(out.answer.kind).toBe("refuse");
+      expect(out.answer.kind === "refuse" && out.answer.message).toMatch(
+        /request_account_write/,
+      );
+    });
+  });
+
+  test("an open window admits its checkout's writes to its account, each counted and audited", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const g = await requestedAccount(tx);
+      expect((await decideAccountWrite(tx, write())).answer.kind).toBe(
+        "refuse",
+      );
+      await openAccount(tx, g, await enrol(tx));
+      const out = await decideAccountWrite(tx, write());
+      expect(out.answer).toMatchObject({ kind: "allow", grantId: g.id });
+      expect((await readGrant(tx, g.id))?.writes).toBe(1);
+      // Another checkout, another account: not this window.
+      for (const other of [
+        write({ checkout: "att-1796000000-dddddd" }),
+        write({ providerId: "notion" }),
+      ])
+        expect((await decideAccountWrite(tx, other)).answer.kind).toBe(
+          "refuse",
+        );
+      expect((await readGrant(tx, g.id))?.writes).toBe(1);
+      const listed = await openAccountWindows(tx, CHECKOUT, NOW);
+      expect(listed.windows.map((w) => [w.grantId, w.writes])).toEqual([
+        [g.id, 1],
+      ]);
+      // A main.write token lookup never finds an account window.
+      expect(
+        (await decideMainWrite(tx, ask({ grantToken: "" }), () => {})).kind,
+      ).toBe("refuse");
+    });
+  });
+
+  test("released, expired: refused again", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const sign = await enrol(tx);
+      const g = await requestedAccount(tx);
+      await openAccount(tx, g, sign);
+      const late = await decideAccountWrite(
+        tx,
+        write({ at: new Date(NOW.getTime() + 61 * 60_000) }),
+      );
+      expect(late.answer.kind).toBe("refuse");
+      expect(late.changed?.closeReason).toBe("expired");
+
+      const g2 = await requestedAccount(
+        tx,
+        conversationIdKind.parse("conv-1796000000-eeeeee"),
+      );
+      await openAccount(tx, g2, sign);
+      const closed = await closeConversationGrants(
+        tx,
+        g2.conversationId,
+        "released",
+        NOW,
+        "account.write",
+      );
+      expect(closed.map((c) => c.id)).toEqual([g2.id]);
+      expect((await decideAccountWrite(tx, write())).answer.kind).toBe(
+        "refuse",
+      );
+      expect((await openAccountWindows(tx, CHECKOUT, NOW)).windows).toEqual([]);
+    });
+  });
+
+  test("a conversation holds one main window and one account window; a release closes only its kind", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const main = await requested(tx);
+      const account = await requestedAccount(tx);
+      expect(account.id).not.toBe(main.id);
+      await closeConversationGrants(
+        tx,
+        main.conversationId,
+        "released",
+        NOW,
+        "account.write",
+      );
+      expect((await readGrant(tx, main.id))?.state).toBe("requested");
+      expect((await readGrant(tx, account.id))?.state).toBe("closed");
+    });
+  });
+
+  test("a click never opens one", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const g = await requestedAccount(tx);
+      const err = await approveGrant(
+        tx,
+        g.id,
+        { statement: accountStatement(g), proof: { kind: "click" } },
+        SITE,
+        NOW,
+        delivered,
+      ).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(err).toBeInstanceOf(ApprovalRefused);
+      expect((await readGrant(tx, g.id))?.state).toBe("requested");
+    });
+  });
+
+  test("a statement for another kind, checkout or account is refused", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const sign = await enrol(tx);
+      const g = await requestedAccount(tx);
+      const scoped = grantForStatement(g);
+      if (scoped.kind !== "account.write") throw new Error(scoped.kind);
+      const wrong = [
+        canonicalJson(
+          mainWriteStatement({
+            grantId: g.id,
+            conversationId: g.conversationId,
+            taskId: g.taskId,
+            reason: g.reason,
+            minutes: g.minutes,
+            issuedAt: NOW,
+            ...SITE,
+          }),
+        ),
+        canonicalJson(
+          windowStatement(
+            { ...scoped, checkout: "att-1796000000-dddddd" },
+            NOW,
+            SITE,
+          ),
+        ),
+        canonicalJson(
+          windowStatement({ ...scoped, providerId: "notion" }, NOW, SITE),
+        ),
+      ];
+      for (const statement of wrong) {
+        const err = await approveGrant(
+          tx,
+          g.id,
+          { statement, proof: await sign(statement) },
+          SITE,
+          NOW,
+          delivered,
+        ).then(
+          () => null,
+          (e: unknown) => e,
+        );
+        expect(err).toBeInstanceOf(ApprovalRefused);
+      }
+    });
+  });
+
+  test("main is no checkout an account window opens for", async () => {
+    await worktreeDbScenario(async (tx) => {
+      const out = await requestGrant(tx, {
+        conversationId: conversationIdKind.parse("conv-1796000000-aaaaaa"),
+        taskId: taskIdKind.parse("task-1796000000-bbbbbb"),
+        ask: {
+          kind: "account.write",
+          checkout: MAIN_WORKTREE_NAME,
+          providerId: "google",
+        },
+        reason: "x",
+        minutes: undefined,
+        now: NOW,
+      });
+      expect(out.kind).toBe("refused");
     });
   });
 });

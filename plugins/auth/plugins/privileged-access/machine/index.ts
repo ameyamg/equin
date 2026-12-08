@@ -1,20 +1,30 @@
 import type { MachinePluginDefinition } from "@plugins/framework/plugins/server-core/core";
-import { approveGrant, closeGrant, denyGrant } from "../core";
+import {
+  accountWindowsChanged,
+  approveGrant,
+  closeGrant,
+  denyGrant,
+} from "../core";
 import {
   handleApproveGrant,
   handleCloseGrant,
   handleDenyGrant,
 } from "./internal/handlers";
 import { forkExclusions } from "./internal/fork";
+import {
+  accountWindowsHereServed,
+  handleAccountWindowsChanged,
+} from "./internal/account-windows-here";
 
 export default {
   description:
-    "Main's write gate, desktop-only half — answering an agent's request: POST …/grants/:grantId/approve checks the signed statement (or the click allowed before the first passkey), opens the window and types its token into the conversation that asked (closed again when it cannot be reached), and enqueues its expiry; …/deny and …/close tell the agent. Only the user's own browser may call them. Leaves all five of its tables out of worktree forks: they are main's own.",
+    "Main's write gate, desktop-only half — answering an agent's request: POST …/grants/:grantId/approve checks the signed statement (or the click allowed before the first passkey), opens the window and types its token into the conversation that asked (closed again when it cannot be reached), and enqueues its expiry; …/deny and …/close tell the agent. Only the user's own browser may call them. Serves privileged-access.account-windows (this checkout's open account windows, read from main, re-pushed on main's POST …/account-windows/changed) for the live-writes banner — desktop-only, so the in-browser demo host answers it unavailable. Leaves all five of its tables out of worktree forks: they are main's own.",
   // Main-only tables, left out of every worktree fork (forking is the computer's).
-  contributions: [...forkExclusions],
+  contributions: [...forkExclusions, ...accountWindowsHereServed.declare],
   httpRoutes: {
     [approveGrant.route]: handleApproveGrant,
     [denyGrant.route]: handleDenyGrant,
     [closeGrant.route]: handleCloseGrant,
+    [accountWindowsChanged.route]: handleAccountWindowsChanged,
   },
 } satisfies MachinePluginDefinition;

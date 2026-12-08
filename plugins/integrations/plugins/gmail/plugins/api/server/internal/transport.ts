@@ -108,8 +108,13 @@ export type GmailTransportOptions = {
    * `{ refused }` — the token Google just refused, so the broker refreshes it
    * if it still holds that one (another caller may have refreshed already). A
    * second 401 throws: the grant itself is gone.
+   *
+   * `write` names the one write the request makes (`POST threads.modify 18c…`;
+   * absent for a read, a batch of reads included): an agent checkout gets a
+   * write-capable token only for a named write, while the user's live-write
+   * window is open, and main logs it (`GetAccessTokenArgs.write`).
    */
-  accessToken: (o?: { refused?: string }) => Promise<string>;
+  accessToken: (o?: { refused?: string; write?: string }) => Promise<string>;
   /** The account's ONE pacer (`createQuotaPacer`), shared by all its callers. */
   pacer: QuotaPacer;
   /** Tests replay recorded answers through this. Default: global `fetch`. */
@@ -367,9 +372,12 @@ export function createGmailTransport(
     headers: Record<string, string>,
     body: BodyInit | undefined,
     signal: AbortSignal | undefined,
+    /** Whether the request changes the account (a batch: any of its parts does). */
+    writes: boolean,
     /** A token Google refused inside an earlier answer (a batch part's 401): ask past it. */
     refused?: string,
   ): Promise<{ res: Response; text: string; token: string }> {
+    const write = writes ? `${method} ${what}` : undefined;
     const budgetMs = requestBudgetMs(bodyBytes(body));
     const once = async (token: string) => {
       const end = beginWait(API_WAIT, "remote");
@@ -410,14 +418,16 @@ export function createGmailTransport(
       }
     };
     const token = await opts.accessToken(
-      refused === undefined ? undefined : { refused },
+      refused === undefined && write === undefined
+        ? undefined
+        : { refused, write },
     );
     const first = await once(token);
     // A 401 means Google did nothing (it never read the request), so even a
     // send may go again — with a token the broker refreshed. Not a retry of a
     // failing op: the token's lifetime is Google's, not ours to predict.
     if (first.res.status !== 401) return first;
-    return once(await opts.accessToken({ refused: token }));
+    return once(await opts.accessToken({ refused: token, write }));
   }
 
   async function callOutcome<T>(
@@ -446,6 +456,7 @@ export function createGmailTransport(
           headers,
           body,
           callOpts.signal,
+          spec.method !== "GET",
         ));
       } catch (err) {
         if (!(err instanceof GmailUnreachableError)) throw err;
@@ -518,6 +529,7 @@ export function createGmailTransport(
             boundary,
           ),
           callOpts.signal,
+          pending.some((i) => items[i]!.part.method !== "GET"),
           refusedToken,
         ));
         refusedToken = undefined;

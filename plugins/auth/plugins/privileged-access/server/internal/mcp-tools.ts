@@ -16,20 +16,30 @@ import {
 } from "@plugins/tasks/plugins/tasks-core/server";
 import {
   GRANT_REASON_MAX,
+  PROVIDER_ID_RE,
   MAIN_WRITE_DEFAULT_MINUTES,
   MAIN_WRITE_MAX_MINUTES,
 } from "../../core";
+import { announceAccountWindows } from "./announce";
 import {
   closeConversationGrants,
   grantSubject,
-  requestMainWrite,
+  requestGrant,
   type GrantRecord,
 } from "./grants";
 
 export const REQUEST_MAIN_WRITE_TOOL = "request_main_write";
 export const RELEASE_MAIN_WRITE_TOOL = "release_main_write";
+export const REQUEST_ACCOUNT_WRITE_TOOL = "request_account_write";
+export const RELEASE_ACCOUNT_WRITE_TOOL = "release_account_write";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
+
+/** The attempt (and so the task and checkout) a conversation works on; null when it works on none. */
+async function attemptOf(conversationId: string) {
+  const conversation = await getConversation(conversationId);
+  return conversation === null ? null : getAttempt(conversation.attemptId);
+}
 
 /**
  * The bell line for a new request: who asks for what, for how long, linking
@@ -87,16 +97,15 @@ After calling it, END YOUR TURN: you are woken when the user answers. One reques
       return text(
         "Refused: this is not main's backend. Main's gate is the only one that asks for a window; on your own build you may already write.",
       );
-    const conversation = await getConversation(conversationId);
-    const attempt =
-      conversation === null ? null : await getAttempt(conversation.attemptId);
+    const attempt = await attemptOf(conversationId);
     if (attempt === null)
       return text(
         `Refused: ${conversationId} works on no task of this instance, so nobody could deliver the window to it.`,
       );
-    const out = await requestMainWrite(db, {
+    const out = await requestGrant(db, {
       conversationId: conversationIdKind.parse(conversationId),
       taskId: taskIdKind.parse(attempt.taskId),
+      ask: { kind: "main.write" },
       reason: args.reason,
       minutes: args.minutes,
       now: new Date(),
@@ -133,6 +142,100 @@ export const releaseMainWriteTool = Mcp.tool({
       );
     return text(
       `Handed back: ${closed.map((g) => g.id).join(", ")}. Its token no longer writes to main.`,
+    );
+  },
+});
+
+/**
+ * Ask the user for live writes to one of their real accounts from THIS
+ * agent's checkout (D16 part B). The checkout is the conversation's own —
+ * never a parameter — so a window reaches only the copy that asked.
+ */
+export const requestAccountWriteTool = Mcp.tool({
+  name: REQUEST_ACCOUNT_WRITE_TOOL,
+  description: `Ask the user to let YOUR worktree's app write to one of their real accounts (Gmail's Done all, Send, Label…) for a while. An agent worktree only reads the user's accounts: its writes are refused unless you hold an open window for that account.
+
+Use it only when the bug shows on the real account alone — reproduce on test data first. These writes really change the user's account: say exactly what you will do. The user approves with Touch ID; your worktree's app then shows a banner, and every write it makes to that account is logged to the user. Nothing to send: while the window is open EVERY write your app makes to that account goes through — background jobs' too, not only the ones you trigger. Only OAuth accounts whose tokens expire (Google) can open one; each write gets a token narrowed to the scopes it asked for.
+
+After calling it, END YOUR TURN: you are woken when the user answers. One request per conversation at a time; asking while one waits or is open answers that one. Call ${RELEASE_ACCOUNT_WRITE_TOOL} as soon as you are done. The window also closes when your session ends, when its time runs out, or when the user closes it.`,
+  inputSchema: {
+    provider: z
+      .string()
+      .regex(PROVIDER_ID_RE)
+      .describe(
+        'The account\'s provider id, as Settings → Accounts lists it: "google" for Gmail.',
+      ),
+    reason: z
+      .string()
+      .max(GRANT_REASON_MAX)
+      .describe(
+        "What your app will do to the real account and why only the real account shows it, in one or two sentences the user reads before approving (e.g. 'Done all on 3 threads in Inbox, to check the archive reaches Gmail').",
+      ),
+    minutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAIN_WRITE_MAX_MINUTES)
+      .optional()
+      .describe(
+        `How long the window stays open, at most ${MAIN_WRITE_MAX_MINUTES}. Default ${MAIN_WRITE_DEFAULT_MINUTES}. Ask for what you need: you hand it back early anyway.`,
+      ),
+  },
+  async handler(args, { conversationId }) {
+    // Main holds the windows central asks about.
+    if (!isMain())
+      return text(
+        "Refused: this is not main's backend. Account windows are main's records; ask through main's MCP.",
+      );
+    const attempt = await attemptOf(conversationId);
+    if (attempt === null)
+      return text(
+        `Refused: ${conversationId} works on no task of this instance, so it has no checkout a window could open for.`,
+      );
+    // A worktree lives at <root>/<attemptId> (conversations/workspace's
+    // pathFor): its checkout IS the attempt id.
+    const checkout = attempt.id;
+    const out = await requestGrant(db, {
+      conversationId: conversationIdKind.parse(conversationId),
+      taskId: taskIdKind.parse(attempt.taskId),
+      ask: { kind: "account.write", checkout, providerId: args.provider },
+      reason: args.reason,
+      minutes: args.minutes,
+      now: new Date(),
+    });
+    if (out.kind === "refused") return text(`Refused: ${out.message}`);
+    const g = out.grant;
+    if (out.kind === "already")
+      return text(
+        `grant_id: ${g.id}\nYou already have a live-write request (${args.provider} from ${checkout}) that is ${g.state === "open" ? "open: your app's writes go through" : "waiting for the user"}. Release it with ${RELEASE_ACCOUNT_WRITE_TOOL} to ask for another; otherwise end your turn.`,
+      );
+    await notifyGrantRequested(g);
+    return text(
+      `grant_id: ${g.id}\nAsked the user for ${g.minutes} min of live writes to their ${args.provider} account from ${checkout}. END YOUR TURN now: you are woken when the user approves or denies.`,
+    );
+  },
+});
+
+/** Hand an account window back as soon as the test is done. */
+export const releaseAccountWriteTool = Mcp.tool({
+  name: RELEASE_ACCOUNT_WRITE_TOOL,
+  description: `Hand back your window of live account writes (from ${REQUEST_ACCOUNT_WRITE_TOOL}) the moment you are done, or withdraw a request still waiting. Your worktree's writes to the account are refused again at once.`,
+  inputSchema: {},
+  async handler(_args, { conversationId }) {
+    const closed = await closeConversationGrants(
+      db,
+      conversationIdKind.parse(conversationId),
+      "released",
+      new Date(),
+      "account.write",
+    );
+    if (closed.length === 0)
+      return text(
+        "You hold no account window and no waiting request: nothing to hand back.",
+      );
+    announceAccountWindows(closed);
+    return text(
+      `Handed back: ${closed.map((g) => g.id).join(", ")}. Your worktree only reads the account again.`,
     );
   },
 });

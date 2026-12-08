@@ -1,6 +1,6 @@
 {
-  "id": "d2510867-541a-4bf2-b0a7-37ab23daeef8",
-  "prevId": "95353254-21c3-42da-8813-821d6cf66d3b",
+  "id": "a02ed819-e629-427d-a887-8da6330213f5",
+  "prevId": "d2510867-541a-4bf2-b0a7-37ab23daeef8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9602,6 +9602,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "checkout": {
+          "name": "checkout",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "writes": {
           "name": "writes",
           "type": "integer",
@@ -9674,6 +9686,28 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "privileged_grants_account_window_idx": {
+          "name": "privileged_grants_account_window_idx",
+          "columns": [
+            {
+              "expression": "checkout",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "provider_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"privileged_grants\".\"kind\" = 'account.write' AND \"privileged_grants\".\"state\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -9692,6 +9726,14 @@
         "privileged_grants_box_scope_iff_box_window": {
           "name": "privileged_grants_box_scope_iff_box_window",
           "value": "(\"privileged_grants\".\"kind\" = 'box.window') = COALESCE(\"privileged_grants\".\"box_server_id\" IS NOT NULL AND \"privileged_grants\".\"box_site\" IS NOT NULL AND \"privileged_grants\".\"box_tier\" IN (2, 3), false)"
+        },
+        "privileged_grants_account_write_has_no_token": {
+          "name": "privileged_grants_account_write_has_no_token",
+          "value": "\"privileged_grants\".\"kind\" <> 'account.write' OR \"privileged_grants\".\"token_sha256\" IS NULL"
+        },
+        "privileged_grants_account_scope_iff_account_write": {
+          "name": "privileged_grants_account_scope_iff_account_write",
+          "value": "(\"privileged_grants\".\"kind\" = 'account.write') = COALESCE(\"privileged_grants\".\"checkout\" IS NOT NULL AND \"privileged_grants\".\"provider_id\" IS NOT NULL, false)\n        AND (\"privileged_grants\".\"checkout\" IS NULL) = (\"privileged_grants\".\"provider_id\" IS NULL)"
         }
       },
       "isRLSEnabled": false

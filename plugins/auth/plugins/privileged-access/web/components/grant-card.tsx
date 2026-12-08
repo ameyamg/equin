@@ -24,11 +24,11 @@ import {
   canonicalJson,
   closeGrant,
   denyGrant,
-  boxWindowStatement,
-  mainWriteStatement,
+  grantForStatement,
   privilegedApprovers,
   privilegedAudit,
   privilegedGrants,
+  windowStatement,
   type ApproveGrantBody,
   type PrivilegedGrantRow,
 } from "../../core";
@@ -56,7 +56,9 @@ const CLOSE_REASON = {
 } as const;
 
 /**
- * One request for access to main, live: who asks, why and for how long, with
+ * One request for privileged access — to change main, or for live writes to
+ * one of the user's real accounts from an agent's worktree — live: who asks,
+ * what for, why and for how long, with
  * Approve (Touch ID) / Deny while it waits, Close now and every write made
  * under it while it is open. Drawn in the transcript where the agent asked
  * and in Settings → Privileged access.
@@ -78,39 +80,23 @@ export function GrantCard({ grantId }: { grantId: string }): ReactElement {
 
 /** What the grant asks for, as the card's line says it. */
 function subjectOf(grant: PrivilegedGrantRow): string {
-  if (grant.kind === "main.write") return "change main";
-  return grant.boxTier === 3
-    ? `run commands as root on ${grant.boxSite ?? "?"}'s server`
-    : `run commands as the run user of ${grant.boxSite ?? "?"} (database writes, restarts)`;
+  const scoped = grantForStatement(grant);
+  switch (scoped.kind) {
+    case "main.write":
+      return "change main";
+    case "box.window":
+      return scoped.tier === 3
+        ? `run commands as root on ${scoped.site}'s server`
+        : `run commands as the run user of ${scoped.site} (database writes, restarts)`;
+    case "account.write":
+      return `let its worktree ${scoped.checkout} write to your real ${scoped.providerId} account (every write that copy makes, each logged)`;
+  }
 }
 
 /** The canonical statement approving `grant` now on this page's site. */
 function statementOf(grant: PrivilegedGrantRow): string {
-  const common = {
-    grantId: grant.id,
-    conversationId: grant.conversationId,
-    taskId: grant.taskId,
-    reason: grant.reason,
-    minutes: grant.minutes,
-    issuedAt: new Date(),
-    ...pageSite(),
-  };
-  if (grant.kind === "main.write")
-    return canonicalJson(mainWriteStatement(common));
-  const tier = grant.boxTier;
-  if (
-    grant.boxServerId === null ||
-    grant.boxSite === null ||
-    (tier !== 2 && tier !== 3)
-  )
-    throw new Error(`${grant.id} names no server, site or tier`);
   return canonicalJson(
-    boxWindowStatement({
-      ...common,
-      server: grant.boxServerId,
-      site: grant.boxSite,
-      tier,
-    }),
+    windowStatement(grantForStatement(grant), new Date(), pageSite()),
   );
 }
 
@@ -181,7 +167,8 @@ async function approveFlow(
   let credentialIds = primaries;
   if (credentialIds.length === 0) {
     const platform = await hasPlatformAuthenticator();
-    // A box window always needs a signature: the box verifies it.
+    // A box or account window always needs a signature (the box verifies
+    // it; live account writes are Touch ID by design).
     if (!platform && grant.kind === "main.write") {
       await ports.approve({ statement, proof: { kind: "click" } });
       return;

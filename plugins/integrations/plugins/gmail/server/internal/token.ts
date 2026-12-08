@@ -9,12 +9,15 @@ export async function getGmailToken(
   opts: {
     /** The token Gmail just refused (401): refreshed if it is still the stored one. */
     refused?: string;
+    /** The one write this token is for (`GetAccessTokenArgs.write`); absent for a read. */
+    write?: string;
   } = {},
 ): Promise<GmailTokenResult> {
   const res = await getTokenFromCentral({
     providerId: "google",
     scopes: [...GMAIL_SCOPES],
     refused: opts.refused,
+    write: opts.write,
   });
   if (res.ok) {
     return {
@@ -33,5 +36,12 @@ export async function getGmailToken(
       message: `Gmail access needs consent (${res.reason})${res.hint ? `: ${res.hint}` : ""}`,
     };
   }
-  return { ok: false, needsConsent: false, message: res.message };
+  return {
+    ok: false,
+    needsConsent: false,
+    message: res.message,
+    ...(res.code === "checkout-refused"
+      ? { checkoutRefused: true as const }
+      : {}),
+  };
 }

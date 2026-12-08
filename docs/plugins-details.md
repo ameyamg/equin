@@ -18256,7 +18256,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/ui-kit.Button`
           - `primitives/link-gesture/new-tab.NewTabButton`
           - `shell/health-report.HealthReport`
-    - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse. GrantCard is also what the transcript draws for request_main_write. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
+    - **`privileged-access`** — Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
       - Web:
         - Slots: `privileged-access-pane.actions`
         - Slot contributors: `privileged-access-pane.actions` ← `primitives.pane`
@@ -18264,8 +18264,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Pane.Register` "privileged-access"
           - `IdKinds.Kind` "pau"
           - `IdKinds.Kind` "pgr"
+          - `Core.Root` → `LiveWritesBanner`
           - `Settings.Sidebar` "Privileged access"
-        - Uses: 24 symbols — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
+        - Uses: 26 symbols — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
           - `primitives/data-view` ×4
           - `primitives/pane` ×3
           - `primitives/css/ui-kit` ×2
@@ -18277,22 +18278,25 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live/live-state.foldResource`
           - `network/live.useLive`
           - `primitives/css/badge.Badge`
+          - `primitives/css/pin.Pin`
           - `primitives/css/placeholder.Placeholder`
           - `primitives/css/spacing.Stack`
           - `primitives/css/switch.Switch`
           - `primitives/css/text.Text`
+          - `primitives/css/viewport-overlay.ViewportOverlay`
           - `primitives/loading.Loading`
           - `shell/notifications.useToast`
         - Exports (values): `GrantCard`
       - Server:
-        - Contributes: 23 contributions — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
-          - `resource.declare` ×15
+        - Contributes: 24 contributions — full list in [`plugins/auth/plugins/privileged-access/REFERENCE.md`](../plugins/auth/plugins/privileged-access/REFERENCE.md)
+          - `resource.declare` ×16
           - `fork-data-exclusion` ×5
           - `ids.kind` ×2
           - `trigger` "privileged-access.session-ended"
         - Uses:
           - `database.db`
           - `ids.IdKinds`
+          - `infra/endpoints.callEndpoint`
           - `infra/endpoints.HttpError`
           - `infra/endpoints.implement`
           - `infra/entities.defaultNow`
@@ -18318,6 +18322,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `OpenedWindow`
           - `RequestOutcome`
         - Exports (values):
+          - `announceAccountWindow`
+          - `announceAccountWindows`
           - `ApprovalRefused`
           - `approveGrant`
           - `closeConversationGrants`
@@ -18338,11 +18344,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineTriggerEvent('privilegedAccess.grantClosed')`
           - `mcpTool('request_main_write')`
           - `mcpTool('release_main_write')`
+          - `mcpTool('request_account_write')`
+          - `mcpTool('release_account_write')`
           - `defineJob('privileged-access.window-expire')`
           - `defineJob('privileged-access.session-ended')`
           - `defineJob('retention.main_write_watch')`
           - `defineJob('retention.privileged_audit')`
         - Resources:
+          - `privileged-access.account-windows` (push, notified, capped: ACCOUNT_WINDOWS_MAX)
           - `privileged-access.approvers` (keyed, window)
           - `privileged-access.approvers:groups` (push)
           - `privileged-access.approvers:rows` (keyed, point)
@@ -18362,12 +18371,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `POST /api/privileged-access/approvers/bootstrap`
           - `POST /api/privileged-access/approvers/change`
           - `POST /api/privileged-access/enforce`
+          - `POST /api/privileged-access/account-writes`
+          - `GET /api/privileged-access/account-windows/:checkout`
       - Machine:
-        - Uses: `infra/endpoints.implementMachine`
+        - Uses:
+          - `infra/endpoints.implementMachine`
+          - `network/live.serveValue`
         - Routes:
           - `POST /api/privileged-access/grants/:grantId/approve`
           - `POST /api/privileged-access/grants/:grantId/deny`
           - `POST /api/privileged-access/grants/:grantId/close`
+          - `POST /api/privileged-access/account-windows/changed`
       - Core:
         - Uses:
           - `fields.FieldsRecord`
@@ -18382,11 +18396,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ids.IdOf`
           - `infra/endpoints.defineEndpoint`
           - `infra/entities.entityRef`
+          - `infra/namespace.asNamespace`
+          - `infra/namespace.namespaceParts`
           - `network/live.liveCollection`
           - `network/live.LiveRowsCollection`
+          - `network/live.liveValue`
+          - `packages/list-bound.cappedList`
           - `tasks/task-ids.conversationIdKind`
           - `tasks/task-ids.taskIdKind`
         - Exports (types):
+          - `AccountWindow`
+          - `AccountWindows`
+          - `AccountWriteAnswer`
+          - `AccountWriteStatement`
           - `ApproveGrantBody`
           - `ApproverRole`
           - `ApproversChangeStatement`
@@ -18395,6 +18417,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `BoxWindowTier`
           - `CanonicalValue`
           - `GrantCloseReason`
+          - `GrantForStatement`
           - `GrantKind`
           - `GrantState`
           - `MainWriteStatement`
@@ -18405,7 +18428,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PrivilegedGrantId`
           - `PrivilegedGrantRow`
           - `Statement`
+          - `WindowStatement`
         - Exports (values):
+          - `ACCOUNT_WINDOWS_MAX`
+          - `accountWindowsChanged`
+          - `AccountWindowSchema`
+          - `accountWindowsHere`
+          - `AccountWindowsSchema`
+          - `AccountWriteAnswerSchema`
+          - `accountWriteStatement`
+          - `AccountWriteStatementSchema`
           - `APPROVAL_METHODS`
           - `approveGrant`
           - `ApproveGrantBodySchema`
@@ -18418,10 +18450,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auditFields`
           - `bootstrapApprover`
           - `BOX_WINDOW_TIERS`
-          - `boxWindowStatement`
           - `BoxWindowStatementSchema`
           - `canonicalJson`
           - `changeApprovers`
+          - `checkoutOfNamespace`
           - `closeGrant`
           - `denyGrant`
           - `GATE_ROW_ID`
@@ -18431,11 +18463,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GRANT_REASON_MAX`
           - `GRANT_STATES`
           - `grantFields`
+          - `grantForStatement`
           - `MAIN_WRITE_DEFAULT_MINUTES`
           - `MAIN_WRITE_MAX_MINUTES`
           - `mainWriteGate`
           - `mainWriteGateEntityRef`
-          - `mainWriteStatement`
           - `MainWriteStatementSchema`
           - `mainWriteWatch`
           - `mainWriteWatchEntityRef`
@@ -18449,22 +18481,35 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `privilegedGrantIdKind`
           - `privilegedGrants`
           - `privilegedGrantsEntityRef`
+          - `PROVIDER_ID_RE`
+          - `readAccountWindows`
+          - `recordAccountWrite`
           - `setMainWriteEnforce`
           - `statementTime`
           - `USER_AGENT_MAX`
           - `WATCHED_CALLERS`
+          - `windowStatement`
+          - `WindowStatementSchema`
+          - `WRITE_WHAT_MAX`
       - Cross-plugin:
         - Uses tokens:
+          - `ui/tokens/color-palette --border`
+          - `ui/tokens/color-palette --muted`
+          - `ui/tokens/color-palette --muted-foreground`
+          - `ui/tokens/color-palette --warning`
           - `ui/tokens/density --space-md`
           - `ui/tokens/font-family --font-mono`
           - `ui/tokens/shape --spacing`
         - Imported by:
           - `apps/deploy/box-access`
+          - `auth`
           - `conversations/conversation-view/jsonl-viewer/tool-call/main-write`
           - `framework/cli/box`
           - `framework/cli/deploy`
       - Exemptions:
-        - Exempts itself from: `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
+        - Exempts itself from:
+          - `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
+          - `page-hosts-on-demand` — `web/index.ts` (sanctioned)
 
 - **`backup`** — Backup orchestrator UI: run backups, view history, the health report's Backup row (green after a good backup, attention after a failed or partial one or once the schedule misses a whole firing, hollow while no schedule is set), and open one run's detail pane — whose sections (what went into the archive, where it was dispatched to, and the Grant access repair for a target that lost its OAuth token) are contributed by the backup arm. Backup orchestrator: assembles archives from registered backup sources, dispatches to registered storage targets. The assembly runs OUT OF PROCESS as a supervised job's `run` body, so a backend restart mid-`tar` no longer kills the backup.
   - Web:
@@ -24991,9 +25036,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `ui/tokens/density --space-xs`
                       - `ui/tokens/shape --radius`
                       - `ui/tokens/shape --spacing`
-                - **`main-write`** — Renders request_main_write and request_box_window MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.
+                - **`main-write`** — Renders request_main_write, request_box_window and request_account_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.
                   - Web:
-                    - Contributes: `renderer` "request_(main_write|box_window)$" → `ParsedToolView`
+                    - Contributes:
+                      - `renderer` "request_(main_write|box_window)$" → `ParsedToolView`
+                      - `renderer` "request_account_write$" → `ParsedToolView`
                     - Uses:
                       - `auth/privileged-access.GrantCard`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
@@ -40263,8 +40310,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `Core.Root`
           - `Core.Boot`
-        - Slot contributors: 54 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
-          - `Core.Root` ×52
+        - Slot contributors: 55 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+          - `Core.Root` ×53
           - `Core.Boot` ×2
       - Core:
         - Uses:
@@ -40356,7 +40403,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenPageCanFetch`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 130 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+        - Imported by: 131 plugins — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
           - `primitives` ×30
           - `apps` ×24
           - `ui` ×11
@@ -40370,11 +40417,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell` ×4
           - `conversations` ×3
           - `fields` ×3
+          - `auth` ×2
           - `hints` ×2
           - `network` ×2
           - `tasks` ×2
           - `active-data`
-          - `auth`
           - `build`
           - `ids`
           - `layouts/route-fallback`
@@ -50818,7 +50865,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 154 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 155 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×41
           - `debug` ×21
           - `conversations` ×17
@@ -50832,11 +50879,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `page` ×3
           - `plugin-meta` ×3
           - `primitives` ×3
+          - `auth` ×2
           - `code-explorer` ×2
           - `config_v2` ×2
           - `reports` ×2
           - `apps-core/app-usage`
-          - `auth`
           - `backup`
           - `companions/menu-bar`
           - `database/embedded/major-upgrade`
@@ -58282,7 +58329,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `pinClasses`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --scrim`
-            - Imported by: 70 plugins — full list in [`plugins/primitives/plugins/css/plugins/pin/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/pin/REFERENCE.md)
+            - Imported by: 71 plugins — full list in [`plugins/primitives/plugins/css/plugins/pin/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/pin/REFERENCE.md)
               - `primitives` ×22
               - `apps` ×18
               - `page` ×10
@@ -58290,6 +58337,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks` ×4
               - `apps-core/app-rail`
               - `audience/developer-mark`
+              - `auth/privileged-access`
               - `companions/menu-bar/app-grid`
               - `fields/media/config`
               - `map`
@@ -59488,6 +59536,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core/surface`
               - `apps/prototypes/present`
               - `apps/sonata/audio/metronome`
+              - `auth/privileged-access`
               - `conversations/before-after`
               - `hints`
               - `hints/ask`
@@ -76323,7 +76372,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 585 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 586 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×133
               - `conversations` ×92
               - `primitives` ×88
@@ -76338,9 +76387,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core` ×7
               - `infra` ×7
               - `stats` ×7
+              - `auth` ×6
               - `reorder` ×6
               - `shell` ×6
-              - `auth` ×5
               - `build` ×5
               - `review` ×5
               - `companions` ×4

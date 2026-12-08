@@ -1,11 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@plugins/database/server";
 import {
-  boxWindowStatement,
-  BoxWindowStatementSchema,
   canonicalJson,
-  mainWriteStatement,
-  MainWriteStatementSchema,
+  grantForStatement,
+  windowStatement,
+  WindowStatementSchema,
   privilegedGrantIdKind,
   type ApproveGrantBody,
   type PrivilegedGrantId,
@@ -34,8 +33,9 @@ export interface ApprovePorts {
   /**
    * Tell the grant's agent its window is open (an event turn into the
    * conversation that asked): a `main.write` window with its token, a
-   * `box.window` with how to use it. `not-delivered` when it cannot be
-   * reached (its session ended, its task moved on).
+   * `box.window` with how to use it, an `account.write` that it is open
+   * (central asks main per write: nothing to hand). `not-delivered` when it
+   * cannot be reached (its session ended, its task moved on).
    */
   deliver(
     grant: GrantRecord,
@@ -48,7 +48,8 @@ export interface ApprovePorts {
 /** What the agent is handed when its window opens. */
 export type OpenedWindow =
   | { kind: "main.write"; token: string; expiresAt: Date }
-  | { kind: "box.window"; expiresAt: Date };
+  | { kind: "box.window"; expiresAt: Date }
+  | { kind: "account.write"; expiresAt: Date };
 
 /** Parse a statement as sent, and refuse one that is not in its canonical spelling. */
 export function parseCanonical(statement: string): unknown {
@@ -64,8 +65,9 @@ export function parseCanonical(statement: string): unknown {
 
 /**
  * Check that `statement` is exactly the one opening `grant` now on `site`:
- * every field the browser filled is the grant's, its time is now (±5 min),
- * its window the grant's length, and it is spelled canonically.
+ * every field the browser filled is the grant's (its kind's scope included),
+ * its time is now (±5 min), its window the grant's length, and it is spelled
+ * canonically.
  */
 export function checkGrantStatement(
   grant: GrantRecord,
@@ -73,11 +75,7 @@ export function checkGrantStatement(
   site: { origin: string; rpId: string },
   now: Date,
 ): Date {
-  const parsed = (
-    grant.kind === "box.window"
-      ? BoxWindowStatementSchema
-      : MainWriteStatementSchema
-  ).safeParse(parseCanonical(statement));
+  const parsed = WindowStatementSchema.safeParse(parseCanonical(statement));
   if (!parsed.success)
     throw new ApprovalRefused(
       `The statement is not a ${grant.kind} statement: ${parsed.error.message}`,
@@ -86,6 +84,10 @@ export function checkGrantStatement(
   if (canonicalJson(s) !== statement)
     throw new ApprovalRefused(
       "The statement is not in its canonical spelling.",
+    );
+  if (s.kind !== grant.kind)
+    throw new ApprovalRefused(
+      `The statement opens a ${s.kind} window; this request is for ${grant.kind}.`,
     );
   if (s.origin !== site.origin || s.rpId !== site.rpId)
     throw new ApprovalRefused(
@@ -96,10 +98,10 @@ export function checkGrantStatement(
     throw new ApprovalRefused(
       "The statement's time is not now: check this computer's clock.",
     );
-  const expected = expectedStatement(grant, issuedAt, site);
+  const expected = windowStatement(grantForStatement(grant), issuedAt, site);
   if (canonicalJson(expected) !== statement)
     throw new ApprovalRefused(
-      "The statement does not match this request (its reason, agent or length changed?).",
+      "The statement does not match this request (its reason, agent, scope or length changed?).",
     );
   // Never longer than approved from the server's own clock: the browser's
   // `issuedAt` may run up to the skew ahead of it.
@@ -109,41 +111,6 @@ export function checkGrantStatement(
       now.getTime() + grant.minutes * 60_000,
     ),
   );
-}
-
-/** The statement that opens `grant` from `issuedAt`: the one the browser must have built. */
-function expectedStatement(
-  grant: GrantRecord,
-  issuedAt: Date,
-  site: { origin: string; rpId: string },
-) {
-  const common = {
-    grantId: grant.id,
-    conversationId: grant.conversationId,
-    taskId: grant.taskId,
-    reason: grant.reason,
-    minutes: grant.minutes,
-    issuedAt,
-    origin: site.origin,
-    rpId: site.rpId,
-  };
-  if (grant.kind === "main.write") return mainWriteStatement(common);
-  const tier = grant.boxTier;
-  if (
-    grant.boxServerId === null ||
-    grant.boxSite === null ||
-    (tier !== 2 && tier !== 3)
-  )
-    // A CHECK holds a box window's scope: a row without one is a broken table.
-    throw new Error(
-      `${grant.id}: a box.window without its server, site or tier`,
-    );
-  return boxWindowStatement({
-    ...common,
-    server: grant.boxServerId,
-    site: grant.boxSite,
-    tier,
-  });
 }
 
 /** How many approver passkeys exist. A click approves only while there are none. */
@@ -214,8 +181,8 @@ export type ApproveOutcome =
 
 /**
  * The user's Approve: check the statement and its proof, open the window
- * (only the token's hash is stored), and hand the token to the agent. A
- * window whose token cannot reach the agent is closed again at once.
+ * (a main.write one's token: only its hash is stored), and tell the agent. A
+ * window the agent cannot be told of is closed again at once.
  */
 export async function approveGrant(
   exec: DbExecutor,
@@ -237,6 +204,12 @@ export async function approveGrant(
     throw new ApprovalRefused(
       "A box window opens only with a passkey's signature (Touch ID or the Mac password): the box checks it itself.",
     );
+  // Live writes to a real account (D16 B: "the user approves with Touch ID"):
+  // never a click either.
+  if (grant.kind === "account.write" && body.proof.kind !== "passkey")
+    throw new ApprovalRefused(
+      "Live writes to a real account open only with a passkey's signature (Touch ID or the Mac password).",
+    );
   if (body.proof.kind === "passkey") {
     approver = await verifyApproverProof(
       exec,
@@ -251,6 +224,8 @@ export async function approveGrant(
       "Main has an approver passkey: approve with it, not a click.",
     );
   }
+  // Only a main.write window carries a token: a box checks the signature
+  // itself, and central asks main about an account window by its checkout.
   const token = grant.kind === "main.write" ? mintToken() : null;
   const [opened] = await exec
     .update(_privilegedGrants)
@@ -262,9 +237,10 @@ export async function approveGrant(
       approverCredentialId: approver?.credentialId ?? null,
       statement: body.statement,
       tokenSha256: token === null ? null : tokenHash(token),
-      // What the box verifies (box-access's window-gate): the assertion as signed.
+      // What the box verifies (box-access's window-gate), and an account
+      // window's record of its signature: the assertion as signed.
       assertion:
-        grant.kind === "box.window" && body.proof.kind === "passkey"
+        grant.kind !== "main.write" && body.proof.kind === "passkey"
           ? JSON.stringify({
               credentialId: body.proof.credentialId,
               clientDataJSON: body.proof.clientDataJSON,
@@ -297,9 +273,11 @@ export async function approveGrant(
   try {
     delivery = await ports.deliver(
       opened,
-      token === null
-        ? { kind: "box.window", expiresAt }
-        : { kind: "main.write", token, expiresAt },
+      token !== null
+        ? { kind: "main.write", token, expiresAt }
+        : grant.kind === "box.window"
+          ? { kind: "box.window", expiresAt }
+          : { kind: "account.write", expiresAt },
     );
   } catch (err) {
     await closeGrant(exec, opened.id, "not-delivered", new Date());

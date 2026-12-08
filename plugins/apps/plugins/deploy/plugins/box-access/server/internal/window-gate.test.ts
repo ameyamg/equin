@@ -10,8 +10,8 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  boxWindowStatement,
   canonicalJson,
+  windowStatement,
 } from "@plugins/auth/plugins/privileged-access/core";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
@@ -105,19 +105,21 @@ async function signed(
   } = {},
 ): Promise<string> {
   const statement = canonicalJson(
-    boxWindowStatement({
-      grantId: GRANT,
-      conversationId: over.conv ?? CONV,
-      taskId: "task-1796000000-bbbbbb",
-      reason: "restart the site after a stuck migration",
-      minutes: over.minutes ?? 60,
-      issuedAt: new Date(over.issuedAt ?? NOW),
-      origin: ORIGIN,
-      rpId: RP_ID,
-      server: over.server ?? SERVER,
-      site: over.site ?? "website",
-      tier: over.tier ?? 2,
-    }),
+    windowStatement(
+      {
+        kind: "box.window",
+        id: GRANT,
+        conversationId: over.conv ?? CONV,
+        taskId: "task-1796000000-bbbbbb",
+        reason: "restart the site after a stuck migration",
+        minutes: over.minutes ?? 60,
+        server: over.server ?? SERVER,
+        site: over.site ?? "website",
+        tier: over.tier ?? 2,
+      },
+      new Date(over.issuedAt ?? NOW),
+      { origin: ORIGIN, rpId: RP_ID },
+    ),
   );
   const clientDataJSON = utf8(
     JSON.stringify({

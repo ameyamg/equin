@@ -56,6 +56,8 @@ export const GetTokenBodySchema = z.object({
   refused: z.string().optional(),
   // Absent from a backend built before it existed: read as not main.
   caller: z.string().optional(),
+  // The one write this token is for (GetAccessTokenArgs.write).
+  write: z.string().min(1).max(300).optional(),
 });
 export type GetTokenBody = z.infer<typeof GetTokenBodySchema>;
 

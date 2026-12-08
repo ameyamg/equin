@@ -1221,6 +1221,7 @@ export const hostReads: readonly {
   { key: "places.tags.all", needsMachine: false },
   { key: "plugin-view.facets-tree", needsMachine: true },
   { key: "plugin-view.tree", needsMachine: true },
+  { key: "privileged-access.account-windows", needsMachine: true },
   { key: "privileged-access.approvers", needsMachine: false },
   { key: "privileged-access.audit", needsMachine: false },
   { key: "privileged-access.gate", needsMachine: false },

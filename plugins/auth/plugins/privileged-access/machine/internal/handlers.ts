@@ -7,10 +7,12 @@ import {
   denyGrant as denyGrantEndpoint,
 } from "../../core";
 import {
+  announceAccountWindows,
   approveGrant,
   closeGrant,
   denyGrant,
   expectedSite,
+  readGrant,
   expireWindowJob,
   refusedAs409,
   requireUserBrowser,
@@ -32,6 +34,9 @@ export const handleApproveGrant = implementMachine(
         deliver: (grant, opened) => tellAgent(grant, openedText(grant, opened)),
       }),
     );
+    // Opened, or closed again at once: the checkout's banner reads it either way.
+    const grant = await readGrant(db, params.grantId);
+    if (grant !== null) announceAccountWindows([grant]);
     return out;
   },
 );
@@ -55,6 +60,7 @@ export const handleCloseGrant = implementMachine(
     const closed = await closeGrant(db, params.grantId, "user", new Date());
     if (closed === null)
       throw new HttpError(409, "This window is already closed.");
+    announceAccountWindows([closed]);
     await tellAgent(closed, closedByUserText(closed));
   },
 );

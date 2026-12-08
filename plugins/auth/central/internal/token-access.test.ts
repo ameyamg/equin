@@ -45,6 +45,26 @@ void mock.module("./token-store", () => ({
   },
 }));
 
+// Main's answer for a checkout's named write (its account windows).
+type Verdict =
+  { kind: "allow"; grantId: string } | { kind: "refuse"; why: string };
+let liveVerdict: Verdict = { kind: "refuse", why: "no window" };
+const liveAsks: {
+  caller: string | undefined;
+  providerId: string;
+  what: string;
+}[] = [];
+void mock.module("./live-write", () => ({
+  askLiveWrite: (args: {
+    caller: string | undefined;
+    providerId: string;
+    what: string;
+  }) => {
+    liveAsks.push(args);
+    return Promise.resolve(liveVerdict);
+  },
+}));
+
 const { getAccessTokenInternal } = await import("./token-access");
 const { clearNarrowedTokens } = await import("./checkout-access");
 
@@ -66,6 +86,8 @@ beforeEach(() => {
   } as StoredAccount;
   patches.length = 0;
   unhandled.length = 0;
+  liveAsks.length = 0;
+  liveVerdict = { kind: "refuse", why: "no window" };
   process.on("unhandledRejection", onUnhandled);
   globalThis.fetch = (() => {
     const err = new TypeError(
@@ -290,4 +312,106 @@ test("a worktree is judged by the read-only scope it gets, not the write scope i
   );
 
   expect(result).toMatchObject({ ok: true, scopes: ["gmail.readonly"] });
+});
+
+test("a worktree's named write under an open window gets a token narrowed to its scopes; main is asked once", async () => {
+  account = {
+    ...account,
+    accessToken: "live",
+    expiresAt: Date.now() + 3_600_000,
+    scopes: ["gmail.modify", "drive.file", "gmail.readonly"],
+  };
+  const bodies = tokenEndpoint("gmail.modify");
+  liveVerdict = { kind: "allow", grantId: "pgr-1" };
+  const out = await getAccessTokenInternal(
+    {
+      providerId: descriptor.id,
+      scopes: ["gmail.modify"],
+      write: "POST threads.modify 18c",
+    },
+    WORKTREE,
+  );
+  // Never the grant's own token (which also carries Drive): one narrowed to
+  // the write's scopes, the stored account untouched.
+  expect(out).toMatchObject({
+    ok: true,
+    accessToken: "narrow",
+    scopes: ["gmail.modify"],
+  });
+  expect(bodies.map((b) => b.get("scope"))).toEqual(["gmail.modify"]);
+  expect(patches).toHaveLength(0);
+  expect(liveAsks).toEqual([
+    {
+      caller: "att-1",
+      providerId: descriptor.id,
+      what: "POST threads.modify 18c",
+    },
+  ]);
+});
+
+test("a live write on a static credential is refused before main is asked: the key would outlive the window", async () => {
+  provider = {
+    ...descriptor,
+    kind: "apikey",
+    checkoutAccess: { kind: "refused", why: "write-capable" },
+  } as unknown as AuthProviderDescriptor;
+  account = { kind: "apikey", apiKey: "key" } as StoredAccount;
+  liveVerdict = { kind: "allow", grantId: "pgr-1" };
+  const out = await getAccessTokenInternal(
+    { providerId: descriptor.id, write: "POST x" },
+    WORKTREE,
+  );
+  expect(!out.ok && !out.needsConsent && out.code).toBe("checkout-refused");
+  expect(liveAsks).toEqual([]);
+});
+
+test("a live write whose scope the grant does not hold as such is refused before main is asked", async () => {
+  account = { ...account, scopes: ["https://mail.google.com/"] };
+  liveVerdict = { kind: "allow", grantId: "pgr-1" };
+  const unnamed = await getAccessTokenInternal(
+    { providerId: descriptor.id, write: "POST x" },
+    WORKTREE,
+  );
+  expect(!unnamed.ok && !unnamed.needsConsent && unnamed.code).toBe(
+    "checkout-refused",
+  );
+  const notLiteral = await getAccessTokenInternal(
+    { providerId: descriptor.id, scopes: ["gmail.modify"], write: "POST x" },
+    WORKTREE,
+  );
+  expect(notLiteral.ok).toBe(false);
+  expect(liveAsks).toEqual([]);
+});
+
+test("a worktree's named write without a window is refused with main's reason; nothing minted", async () => {
+  account = {
+    ...account,
+    accessToken: "live",
+    expiresAt: Date.now() + 3_600_000,
+    scopes: ["gmail.modify"],
+  };
+  const out = await getAccessTokenInternal(
+    { providerId: descriptor.id, scopes: ["gmail.modify"], write: "POST x" },
+    WORKTREE,
+  );
+  expect(out.ok).toBe(false);
+  expect(!out.ok && !out.needsConsent && out.code).toBe("checkout-refused");
+  expect(!out.ok && !out.needsConsent && out.message).toMatch(/no window/);
+  expect(patches).toHaveLength(0);
+});
+
+test("a read never asks main; main's own write never asks either", async () => {
+  account = {
+    ...account,
+    accessToken: "live",
+    expiresAt: Date.now() + 3_600_000,
+  };
+  liveVerdict = { kind: "allow", grantId: "pgr-1" };
+  await getAccessTokenInternal({ providerId: descriptor.id }, WORKTREE);
+  const main = await getAccessTokenInternal(
+    { providerId: descriptor.id, write: "POST x" },
+    MAIN,
+  );
+  expect(main.ok && main.accessToken).toBe("live");
+  expect(liveAsks).toEqual([]);
 });

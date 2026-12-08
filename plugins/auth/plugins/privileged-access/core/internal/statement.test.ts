@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  AccountWriteStatementSchema,
   canonicalJson,
   mainWriteStatement,
+  windowStatement,
   MainWriteStatementSchema,
   statementTime,
 } from "./statement";
@@ -48,5 +50,29 @@ describe("mainWriteStatement", () => {
     expect(statementTime(new Date("2026-01-02T03:04:05.999Z"))).toBe(
       "2026-01-02T03:04:05Z",
     );
+  });
+});
+
+describe("windowStatement (account.write)", () => {
+  test("signs the checkout and the account in its scope", () => {
+    const s = windowStatement(
+      {
+        id: "pgr-1",
+        kind: "account.write",
+        conversationId: "conv-1",
+        taskId: "task-1",
+        reason: "r",
+        minutes: 60,
+        checkout: "att-1",
+        providerId: "google",
+      },
+      new Date("2026-12-08T10:00:00.400Z"),
+      { origin: "http://equin.localhost:8700", rpId: "equin.localhost" },
+    );
+    expect(s.kind).toBe("account.write");
+    expect(canonicalJson(s)).toContain(
+      '"scope":{"checkout":"att-1","notAfter":"2026-12-08T11:00:00Z","providerId":"google"}',
+    );
+    expect(AccountWriteStatementSchema.safeParse(s).success).toBe(true);
   });
 });

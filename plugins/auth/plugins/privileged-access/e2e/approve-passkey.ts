@@ -13,7 +13,10 @@
 //      closes it at once, "Not delivered", since no agent can take the token
 //   4. a second request is approved with the stored passkey (a signature, no
 //      registration)
-//   5. a third is seeded already open, to show the open card
+//   5. an account.write request (live writes to google from a checkout) is
+//      approved the same way — its own statement kind, verified — and an open
+//      one is seeded to show its card
+//   6. a main.write one is seeded already open, to show the open card
 //
 // The approve / bootstrap endpoints answer only the user's own browser; this
 // script plays it, so it drops the automated-browser stamp from its context. Writes, so a worktree deploy only (`openDeployDb` refuses main).
@@ -50,17 +53,27 @@ const out = arg("out") ?? "/tmp/approve-passkey";
 const db = openDeployDb();
 const r = report("privileged-access: approve with a passkey");
 
-async function seedGrant(reason: string, open = false): Promise<string> {
+async function seedGrant(
+  reason: string,
+  open = false,
+  /** An account.write request: live writes to google from this checkout. */
+  account = false,
+): Promise<string> {
   const id = privilegedGrantIdKind.mint();
   const conversationId = conversationIdKind.mint();
   const taskId = taskIdKind.mint();
+  const kind = account ? "account.write" : "main.write";
+  const checkout = account ? "att-1796000000-e2eacc" : null;
+  const providerId = account ? "google" : null;
+  // An account window carries no token (a CHECK refuses one).
+  const token = account ? "null" : "md5(random()::text)";
   await db.query(
     open
-      ? `insert into privileged_grants (id, kind, conversation_id, task_id, reason, minutes, state, requested_at, decided_at, expires_at, approval, token_sha256, writes, last_write_at)
-         values ($1, 'main.write', $2, $3, $4, 60, 'open', now() - interval '5 minutes', now() - interval '4 minutes', now() + interval '56 minutes', 'passkey', md5(random()::text), 3, now() - interval '1 minute')`
-      : `insert into privileged_grants (id, kind, conversation_id, task_id, reason, minutes, state, requested_at, writes)
-         values ($1, 'main.write', $2, $3, $4, 60, 'requested', now(), 0)`,
-    [id, conversationId, taskId, reason],
+      ? `insert into privileged_grants (id, kind, conversation_id, task_id, reason, minutes, state, requested_at, decided_at, expires_at, approval, token_sha256, assertion, writes, last_write_at, checkout, provider_id)
+         values ($1, $5, $2, $3, $4, 60, 'open', now() - interval '5 minutes', now() - interval '4 minutes', now() + interval '56 minutes', 'passkey', ${token}, ${account ? "'{}'" : "null"}, 3, now() - interval '1 minute', $6, $7)`
+      : `insert into privileged_grants (id, kind, conversation_id, task_id, reason, minutes, state, requested_at, writes, checkout, provider_id)
+         values ($1, $5, $2, $3, $4, 60, 'requested', now(), 0, $6, $7)`,
+    [id, conversationId, taskId, reason, kind, checkout, providerId],
   );
   return id;
 }
@@ -186,6 +199,52 @@ const passed = await withBrowser(async (h) => {
   });
   r.eq("second approval signed", afterSecond.approval, "passkey");
 
+  // An account.write request (D16 part B): the browser signs its own
+  // statement kind — checkout and account in the scope — and the server's
+  // rebuild must match it byte for byte.
+  const account = await seedGrant(
+    "e2e: Done all on 3 Inbox threads, to see the archive reach Gmail",
+    false,
+    true,
+  );
+  await page
+    .getByText("e2e: Done all on 3 Inbox threads", { exact: false })
+    .first()
+    .click();
+  await page
+    .getByText("write to your real google account", { exact: false })
+    .first()
+    .waitFor({ state: "visible", timeout: 20_000 });
+  await snap(page, out, "3-account-request-waiting");
+  const approveAccount = page.getByRole("button", {
+    name: "Approve with Touch ID",
+  });
+  await approveAccount.first().waitFor({ state: "visible", timeout: 20_000 });
+  await approveAccount.first().click();
+  const afterAccount = await until("the account approval", async () => {
+    const g = await grantState(account);
+    return g.state === "requested" ? null : g;
+  });
+  r.eq(
+    "account.write statement signed and verified (then closed: no agent to tell)",
+    [afterAccount.approval, afterAccount.state, afterAccount.close_reason],
+    ["passkey", "closed", "not-delivered"],
+  );
+  const accountOpen = await seedGrant(
+    "e2e: an open account window (seeded)",
+    true,
+    true,
+  );
+  await page
+    .getByText("e2e: an open account window", { exact: false })
+    .first()
+    .click();
+  await page
+    .getByTestId("main-write-close")
+    .first()
+    .waitFor({ state: "visible", timeout: 20_000 });
+  await snap(page, out, "4-account-window-open");
+
   const open = await seedGrant("e2e: an open window (seeded)", true);
   await page.getByText("e2e: an open window", { exact: false }).first().click();
   await page
@@ -195,7 +254,7 @@ const passed = await withBrowser(async (h) => {
   await snap(page, out, "2-window-open");
   const audit = await db.query<{ event: string }>(
     "select event from privileged_audit where grant_id = any($1) order by at",
-    [[first, second, open]],
+    [[first, second, account, accountOpen, open]],
   );
   r.note(`audit: ${audit.map((a) => a.event).join(", ")}`);
   return true;

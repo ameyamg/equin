@@ -192,6 +192,7 @@ A new plugin, `plugins/auth/plugins/privileged-access`, shared with D6. It owns:
 | Kind | Uses | Scope | Verified by |
 |---|---|---|---|
 | `main.write` | window | `{ conversationId, notAfter }` | main |
+| `account.write` (D16 B, built) | window | `{ checkout, providerId, notAfter }` | main, asked by central per write |
 | `box.window` (D6) | window | `{ server, tier, taskId, notAfter }` | the server itself |
 | `approvers.change` | once | `{ add?: { credentialId, publicKey, role }, remove?: credentialId }` | main and the server |
 | `deploy.secret-approve` (later) | once | `{ deploymentId, secret, fingerprint }` | main |
@@ -272,3 +273,14 @@ whether any exist.
   13.3). If it doesn't, its writes show in the watch list, and the panel gets declared
   another way.
 - Chrome on a Mac without Touch ID offers the Mac password for a passkey.
+
+## Note 2026-12-08: `account.write` (D16 part B)
+
+Built on this primitive: an agent asks `request_account_write({ provider,
+reason, minutes })`; the user approves the `account.write` statement (scope
+`{ checkout, providerId, notAfter }`) with the same passkey; no token is
+minted. Central, before it hands a checkout an account's own token for a write
+the request names, asks main, which allows only under an open window and logs
+the write first. The checkout's app shows a banner while a window is open (a
+live value read from main, re-pushed when main announces a change). Details:
+`plugins/auth/plugins/privileged-access/CLAUDE.md`, "Account windows".

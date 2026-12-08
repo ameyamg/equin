@@ -15,4 +15,14 @@ export type GmailTokenResult =
        *  the connection surfaced none. */
       name: string | null;
     }
-  | { ok: false; needsConsent: boolean; message: string };
+  | {
+      ok: false;
+      needsConsent: boolean;
+      message: string;
+      /**
+       * Central refused this checkout the token (`checkout-refused`): a write
+       * with no open account window, or one it cannot hand out. Not a
+       * connection problem — reconnecting changes nothing.
+       */
+      checkoutRefused?: true;
+    };

@@ -38,6 +38,10 @@ import {
  *   deploy needs from main (the approved secret env converge delivers): a
  *   POST that writes nothing, its handler refusing every browser. The deploy
  *   it serves was started by the user (the Deploy app, `./equin deploy`).
+ * - `"privileged-window"` — central asking main whether a window the user
+ *   approved with a passkey (`auth/privileged-access`) admits one write, which
+ *   it records: refused unless that window is open, so it grants nothing the
+ *   user did not.
  *
  * The same declaration admits a write from a TOOL (no browser behind it) on
  * main: see {@link agentWriteGate} and the main write gate design,
@@ -49,7 +53,8 @@ export type AgentWrite =
   | "proposal"
   | "agent-channel"
   | "build-control"
-  | "deploy-delivery";
+  | "deploy-delivery"
+  | "privileged-window";
 
 /** Methods that cannot write — never gated, and never declare `agentWrite`. */
 export const SAFE_METHODS: ReadonlySet<string> = new Set([

@@ -61,6 +61,71 @@ attached the gate refuses (fails closed). `decideMainWrite`
   own browser (`requireUserBrowser`: `Sec-Fetch-Site`, not the agent browser,
   no window token) — so a window never approves the next one.
 
+## Account windows (`account.write`, D16 part B)
+
+An agent checkout only reads the user's real accounts (`auth`'s Checkout
+access: narrowed read-only tokens, write-capable providers refused). An
+`account.write` window lets ONE checkout write to ONE account for a while,
+approved with the same passkey ceremony — no second approval system.
+
+- `request_account_write({ provider, reason, minutes? })` (MCP, on main): the
+  checkout is the asking conversation's attempt id (a worktree is named after
+  it) — never a parameter, so a window reaches only the copy that asked. One
+  waiting or open grant per conversation and kind (a conversation may hold a
+  main window and an account window at once). 60 min default, 12 h cap. The
+  bell and the transcript's card (`GrantCard`) show it.
+- **Approve**: the browser signs the `account.write` statement (its scope:
+  `{ checkout, providerId, notAfter }`; `windowStatement` builds every kind,
+  the server rebuilds it from the grant). Like a box window, never a click
+  (the first Approve makes the passkey); the assertion is kept on the grant.
+  Opening mints **no token**: the agent is told the window is open, nothing
+  to send.
+- **The write path.** A checkout's backend names each write when it asks
+  central for a token (`GetAccessTokenArgs.write`: the Gmail transport passes
+  `"<method> <what>"` for every non-GET call and every batch holding one).
+  Central asks main `POST /api/privileged-access/account-writes`
+  (`agentWrite: "privileged-window"`): `decideAccountWrite` allows only while
+  an open, unexpired window for that checkout and provider exists, **counts
+  and audits the write first** (`write.allowed`), and only then central hands
+  a token **narrowed to the scopes that write asked for** (never the grant's
+  whole set: a window on Google for Gmail does not hand Drive). Only a provider
+  central can narrow, whose tokens expire (`read-only-scopes`, oauth2 with a
+  refresh token), can go live: a static key handed out would outlive the
+  window. Central refuses everything it can on its own (static credential, no
+  scopes named, a scope the grant lacks) before asking main, so main logs only
+  writes handed a token. Anything else — no window, another checkout or
+  account, main not answering (10 s bound) — is a `checkout-refused` answer
+  naming why and how to ask. A read never asks main; a write nobody named gets
+  the read-only token, which the provider refuses: no live write goes unlogged.
+- **Everything in the copy goes live**, not just what the agent meant: every
+  named write of that checkout's app (background jobs too) while the window
+  is open. The tool's text and the agent's opened turn say so.
+- **The banner.** Every backend's machine half serves `privileged-access.account-windows`
+  (its own checkout's open windows, read from main's
+  `GET …/account-windows/:checkout`; none on main). Main pings the checkout's
+  main-composition backend (`POST …/account-windows/changed`) on every open,
+  close and write (`announceAccountWindows`), which re-pushes it.
+  `LiveWritesBanner` (`Core.Root`) draws it over the page: account, end time,
+  writes so far. Main not running or older than the route reads as "none" —
+  true, since central refuses every write main cannot confirm. Declared
+  `needsMachine`: the website's in-browser demo host answers it unavailable,
+  drawn as nothing.
+- **Known limits.** Main pings only the checkout's main-composition backend:
+  a tab of another composition of the same checkout (`website.att-…`) that
+  subscribed before the window opened shows no banner until it reloads,
+  though that backend's writes go live too. The count is per token ask: a
+  batch of N writes counts one, and Gmail's 401 retry asks (and counts)
+  again. `recordAccountWrite` admits any agent tool on main
+  (`privileged-window`): one could add audit lines or counts, never a token —
+  accident guard, like the rest.
+- **Closes** like any window: `release_account_write`, the session's end, the
+  time running out (closed on the next write or by the expiry job), the
+  user's Close now. A token central already handed stays valid at the
+  provider until its own expiry (Google: ≤ 1 h; an access token cannot be
+  revoked alone without revoking main's grant), but the checkout's code asks
+  central per request, so its next write is refused. Accident guard, like the
+  caller claim it relies on.
+
 ## Approvers
 
 `privileged_approvers`: WebAuthn ES256 passkeys (SPKI public key) for this
@@ -86,8 +151,10 @@ All five tables are main's own and excluded from forks (`machine/internal/fork.t
 a worktree starts empty, its passkeys made for its own host.
 
 - `privileged_grants` — `requested → open | denied`, `open → closed`
-  (`closeReason`); CHECKs hold `closed ⇔ closeReason` and `open ⇒ token +
-  expiresAt`.
+  (`closeReason`); kind `main.write` or `account.write` (with `checkout` and
+  `providerId`). CHECKs hold `closed ⇔ closeReason`, `open ⇒ expiresAt`, an
+  open `main.write` has a token, an `account.write` never one, and the scope
+  columns are set exactly on `account.write`.
 - `privileged_audit` — approvers added / removed, grants requested /
   approved / denied / closed, each write under a window, the switch. Complete,
   not tamper-proof (main's own database). Kept 365 days.
@@ -117,7 +184,7 @@ handler).
 
 ## Plugin reference
 
-- Description: Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse. GrantCard is also what the transcript draws for request_main_write. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
+- Description: Settings → Privileged access: main's write gate — the enforce switch (off by default: watch mode), agents' requests to change main and their windows (each a GrantCard: Approve with Touch ID — the first Approve makes the passkey — or Deny, then the window's writes and Close now), the approver passkeys (add a recovery or another approving passkey, remove one: each signed by an existing one), the audit, and the watch list of writes main would refuse. GrantCard is also what the transcript draws for request_main_write and request_account_write. On an agent checkout, a banner over the whole page while the user let it write to one of their real accounts (privileged-access.account-windows): the account, until when, and how many writes went through. Main's write gate, the authority (phase 2): decides every owner-only write on main no browser of the user's sent — allowed with an open window's token (x-equin-grant; counted and audited), else listed in main_write_watch and, once the user switched the gate to enforce (main_write_gate, off by default), refused. The privileged-access primitive: approver passkeys (privileged_approvers: the first trusted on first use, every later change an approvers.change statement signed by an existing primary or recovery passkey), grants (privileged_grants: the request_main_write / release_main_write MCP tools, and request_account_write / release_account_write — live writes to one of the user's real accounts from one agent checkout, each write asked of main by central (POST …/account-writes) and counted and audited before central hands that checkout the account's own token; main announces every change to the checkout's backend (…/account-windows/changed), whose machine half serves its banner's value; a window closes on hand-back, the conversation closing, its time running out or the user's Close now) and the audit (privileged_audit), each served live; the switch and approver endpoints answer only the user's own browser.
 - Web:
   - Slots: `privileged-access-pane.actions`
   - Slot contributors: `privileged-access-pane.actions` ← `primitives.pane`
@@ -125,8 +192,9 @@ handler).
     - `Pane.Register` "privileged-access"
     - `IdKinds.Kind` "pau"
     - `IdKinds.Kind` "pgr"
+    - `Core.Root` → `LiveWritesBanner`
     - `Settings.Sidebar` "Privileged access"
-  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×4
     - `primitives/pane` ×3
     - `primitives/css/ui-kit` ×2
@@ -138,22 +206,25 @@ handler).
     - `network/live/live-state.foldResource`
     - `network/live.useLive`
     - `primitives/css/badge.Badge`
+    - `primitives/css/pin.Pin`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/css/spacing.Stack`
     - `primitives/css/switch.Switch`
     - `primitives/css/text.Text`
+    - `primitives/css/viewport-overlay.ViewportOverlay`
     - `primitives/loading.Loading`
     - `shell/notifications.useToast`
   - Exports (values): `GrantCard`
 - Server:
-  - Contributes: 23 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `resource.declare` ×15
+  - Contributes: 24 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `resource.declare` ×16
     - `fork-data-exclusion` ×5
     - `ids.kind` ×2
     - `trigger` "privileged-access.session-ended"
   - Uses:
     - `database.db`
     - `ids.IdKinds`
+    - `infra/endpoints.callEndpoint`
     - `infra/endpoints.HttpError`
     - `infra/endpoints.implement`
     - `infra/entities.defaultNow`
@@ -179,6 +250,8 @@ handler).
     - `OpenedWindow`
     - `RequestOutcome`
   - Exports (values):
+    - `announceAccountWindow`
+    - `announceAccountWindows`
     - `ApprovalRefused`
     - `approveGrant`
     - `closeConversationGrants`
@@ -199,11 +272,14 @@ handler).
     - `defineTriggerEvent('privilegedAccess.grantClosed')`
     - `mcpTool('request_main_write')`
     - `mcpTool('release_main_write')`
+    - `mcpTool('request_account_write')`
+    - `mcpTool('release_account_write')`
     - `defineJob('privileged-access.window-expire')`
     - `defineJob('privileged-access.session-ended')`
     - `defineJob('retention.main_write_watch')`
     - `defineJob('retention.privileged_audit')`
   - Resources:
+    - `privileged-access.account-windows` (push, notified, capped: ACCOUNT_WINDOWS_MAX)
     - `privileged-access.approvers` (keyed, window)
     - `privileged-access.approvers:groups` (push)
     - `privileged-access.approvers:rows` (keyed, point)
@@ -223,12 +299,17 @@ handler).
     - `POST /api/privileged-access/approvers/bootstrap`
     - `POST /api/privileged-access/approvers/change`
     - `POST /api/privileged-access/enforce`
+    - `POST /api/privileged-access/account-writes`
+    - `GET /api/privileged-access/account-windows/:checkout`
 - Machine:
-  - Uses: `infra/endpoints.implementMachine`
+  - Uses:
+    - `infra/endpoints.implementMachine`
+    - `network/live.serveValue`
   - Routes:
     - `POST /api/privileged-access/grants/:grantId/approve`
     - `POST /api/privileged-access/grants/:grantId/deny`
     - `POST /api/privileged-access/grants/:grantId/close`
+    - `POST /api/privileged-access/account-windows/changed`
 - Core:
   - Uses:
     - `fields.FieldsRecord`
@@ -243,11 +324,19 @@ handler).
     - `ids.IdOf`
     - `infra/endpoints.defineEndpoint`
     - `infra/entities.entityRef`
+    - `infra/namespace.asNamespace`
+    - `infra/namespace.namespaceParts`
     - `network/live.liveCollection`
     - `network/live.LiveRowsCollection`
+    - `network/live.liveValue`
+    - `packages/list-bound.cappedList`
     - `tasks/task-ids.conversationIdKind`
     - `tasks/task-ids.taskIdKind`
   - Exports (types):
+    - `AccountWindow`
+    - `AccountWindows`
+    - `AccountWriteAnswer`
+    - `AccountWriteStatement`
     - `ApproveGrantBody`
     - `ApproverRole`
     - `ApproversChangeStatement`
@@ -256,6 +345,7 @@ handler).
     - `BoxWindowTier`
     - `CanonicalValue`
     - `GrantCloseReason`
+    - `GrantForStatement`
     - `GrantKind`
     - `GrantState`
     - `MainWriteStatement`
@@ -266,7 +356,16 @@ handler).
     - `PrivilegedGrantId`
     - `PrivilegedGrantRow`
     - `Statement`
+    - `WindowStatement`
   - Exports (values):
+    - `ACCOUNT_WINDOWS_MAX`
+    - `accountWindowsChanged`
+    - `AccountWindowSchema`
+    - `accountWindowsHere`
+    - `AccountWindowsSchema`
+    - `AccountWriteAnswerSchema`
+    - `accountWriteStatement`
+    - `AccountWriteStatementSchema`
     - `APPROVAL_METHODS`
     - `approveGrant`
     - `ApproveGrantBodySchema`
@@ -279,10 +378,10 @@ handler).
     - `auditFields`
     - `bootstrapApprover`
     - `BOX_WINDOW_TIERS`
-    - `boxWindowStatement`
     - `BoxWindowStatementSchema`
     - `canonicalJson`
     - `changeApprovers`
+    - `checkoutOfNamespace`
     - `closeGrant`
     - `denyGrant`
     - `GATE_ROW_ID`
@@ -292,11 +391,11 @@ handler).
     - `GRANT_REASON_MAX`
     - `GRANT_STATES`
     - `grantFields`
+    - `grantForStatement`
     - `MAIN_WRITE_DEFAULT_MINUTES`
     - `MAIN_WRITE_MAX_MINUTES`
     - `mainWriteGate`
     - `mainWriteGateEntityRef`
-    - `mainWriteStatement`
     - `MainWriteStatementSchema`
     - `mainWriteWatch`
     - `mainWriteWatchEntityRef`
@@ -310,21 +409,34 @@ handler).
     - `privilegedGrantIdKind`
     - `privilegedGrants`
     - `privilegedGrantsEntityRef`
+    - `PROVIDER_ID_RE`
+    - `readAccountWindows`
+    - `recordAccountWrite`
     - `setMainWriteEnforce`
     - `statementTime`
     - `USER_AGENT_MAX`
     - `WATCHED_CALLERS`
+    - `windowStatement`
+    - `WindowStatementSchema`
+    - `WRITE_WHAT_MAX`
 - Cross-plugin:
   - Uses tokens:
+    - `ui/tokens/color-palette --border`
+    - `ui/tokens/color-palette --muted`
+    - `ui/tokens/color-palette --muted-foreground`
+    - `ui/tokens/color-palette --warning`
     - `ui/tokens/density --space-md`
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shape --spacing`
   - Imported by:
     - `apps/deploy/box-access`
+    - `auth`
     - `conversations/conversation-view/jsonl-viewer/tool-call/main-write`
     - `framework/cli/box`
     - `framework/cli/deploy`
 - Exemptions:
-  - Exempts itself from: `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
+  - Exempts itself from:
+    - `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
+    - `page-hosts-on-demand` — `web/index.ts` (sanctioned)
 
 <!-- AUTOGENERATED:END -->

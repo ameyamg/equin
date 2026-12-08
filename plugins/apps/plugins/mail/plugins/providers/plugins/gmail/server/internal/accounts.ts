@@ -12,6 +12,7 @@ import {
 import { getGmailToken } from "@plugins/integrations/plugins/gmail/server";
 import {
   MailNotConnectedError,
+  MailRefusedError,
   MailUnreachableError,
   type MailProvider,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
@@ -80,9 +81,13 @@ function openAccount(accountId: string) {
   }
   const client = createGmailClient({
     accessToken: async (o) => {
-      const t = await getGmailToken({ refused: o?.refused });
-      if (!t.ok) throw new MailNotConnectedError(t.message, t.needsConsent);
-      return t.accessToken;
+      const t = await getGmailToken({ refused: o?.refused, write: o?.write });
+      if (t.ok) return t.accessToken;
+      // This copy may not write to the real account (no open account window):
+      // the write is refused as asked, the connection is fine.
+      if (t.checkoutRefused && o?.write !== undefined)
+        throw new MailRefusedError(t.message);
+      throw new MailNotConnectedError(t.message, t.needsConsent);
     },
     // ONE pacer per account per process: every read and write of this
     // account goes through this provider instance (opened once, kept).

@@ -53,3 +53,38 @@ export function RequestMainWriteView({
     </ToolCallCard>
   );
 }
+
+/** `request_account_write`'s input, as its card draws it. */
+export const RequestAccountWriteInputSchema = z.looseObject({
+  provider: z.string(),
+  reason: z.string(),
+  minutes: z.number().optional(),
+});
+type RequestAccountWriteInput = z.infer<typeof RequestAccountWriteInputSchema>;
+
+/** An agent asking for live writes to a real account from its worktree: the same live grant card. */
+export function RequestAccountWriteView({
+  event,
+  input,
+}: ToolViewProps<RequestAccountWriteInput>): ReactElement {
+  const grantId = grantIdOf(event.result?.content);
+  return (
+    <ToolCallCard
+      event={event}
+      summary={
+        <Text as="span">
+          Asks to write to your real {input.provider} account: {input.reason}
+        </Text>
+      }
+      defaultOpen
+    >
+      {grantId !== null ? (
+        <GrantCard grantId={grantId} />
+      ) : (
+        <Text as="p" variant="caption" tone="muted">
+          {event.result?.content ?? "Waiting for the request to be recorded…"}
+        </Text>
+      )}
+    </ToolCallCard>
+  );
+}

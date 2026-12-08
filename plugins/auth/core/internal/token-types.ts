@@ -21,6 +21,17 @@ export interface GetAccessTokenArgs {
    * store's caller header). `getTokenFromCentral` stamps it.
    */
   caller?: string;
+  /**
+   * The ONE write this token is asked for, in words (`POST threads.modify
+   * 18c…`, at most 300 characters); absent for a read. Main ignores it. For
+   * any other caller it is the only way to a write-capable token: central
+   * hands that checkout the account's own token only while the user's
+   * `account.write` window for it is open (`auth/privileged-access`), and main
+   * logs this write first. Without it a checkout gets what `checkoutAccess`
+   * allows — so a write a consumer forgot to name is refused by the provider,
+   * never made unlogged. Ask once per write.
+   */
+  write?: string;
 }
 
 export interface TokenSuccess {

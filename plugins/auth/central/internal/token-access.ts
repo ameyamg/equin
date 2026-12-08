@@ -17,6 +17,7 @@ import {
   ungrantedNarrowScopes,
   type TokenAudience,
 } from "./checkout-access";
+import { askLiveWrite } from "./live-write";
 
 const REFRESH_LEAD_MS = 60_000;
 // One refresh per account at a time: concurrent callers share it. The key is
@@ -184,21 +185,122 @@ async function checkoutReadOnlyToken(
       hint: `An agent worktree gets only a read-only ${descriptor.name} token, and this account has not granted the read-only scope itself yet. Reconnect ${descriptor.name} once (Settings → Accounts) — a connect now asks for the read-only form of every scope too.`,
     };
   }
+  return mintNarrowed(
+    descriptor,
+    oauth,
+    audience,
+    accountId,
+    account,
+    narrowed.scopes,
+    args,
+  );
+}
+
+/**
+ * A checkout's named write under the user's account window: a token narrowed
+ * to exactly the scopes this write asked for (never the grant's whole set —
+ * a window on Google for Gmail must not hand Drive), minted only after main
+ * said yes, which it says only after counting and auditing the write.
+ *
+ * Only a provider whose tokens central can narrow and that expire on their
+ * own (`read-only-scopes`, an oauth2 account with a refresh token) can open
+ * one: a static credential handed out once would outlive the window, and a
+ * close could never take it back. Everything central can refuse on its own
+ * is refused BEFORE main is asked, so main logs only writes handed a token.
+ */
+async function checkoutLiveWriteToken(
+  descriptor: AuthProviderDescriptor,
+  audience: Extract<TokenAudience, { kind: "checkout" }>,
+  accountId: string,
+  account: StoredAccount,
+  args: GetAccessTokenArgs,
+  what: string,
+): Promise<TokenResponse> {
+  const oauth = descriptor.oauth;
+  if (
+    account.kind !== "oauth2" ||
+    descriptor.checkoutAccess.kind !== "read-only-scopes" ||
+    !oauth ||
+    !account.refreshToken
+  ) {
+    return checkoutRefusal(
+      descriptor,
+      audience,
+      "live writes open only on an OAuth account whose tokens expire and can be narrowed to one write's scopes; any other credential, once handed out, would outlive the window",
+    );
+  }
+  const scopes = args.scopes ?? [];
+  if (scopes.length === 0) {
+    return checkoutRefusal(
+      descriptor,
+      audience,
+      "a live write must name the scopes it needs, so its token carries those alone",
+    );
+  }
+  const missing = missingScopes(scopes, account.scopes);
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      needsConsent: true,
+      reason: "missing-scopes",
+      missingScopes: missing,
+    };
+  }
+  const notLiteral = ungrantedNarrowScopes(scopes, account.scopes);
+  if (notLiteral.length > 0) {
+    return checkoutRefusal(
+      descriptor,
+      audience,
+      `the account's grant does not hold ${notLiteral.join(", ")} as such, so no token narrowed to it can be minted; reconnect ${descriptor.name} once (Settings → Accounts)`,
+    );
+  }
+  const verdict = await askLiveWrite({
+    caller: audience.caller,
+    providerId: descriptor.id,
+    what,
+  });
+  if (verdict.kind === "refuse")
+    return checkoutRefusal(descriptor, audience, verdict.why);
+  return mintNarrowed(
+    descriptor,
+    oauth,
+    audience,
+    accountId,
+    account,
+    scopes,
+    args,
+  );
+}
+
+/** One narrowed token for a checkout (see {@link narrowedToken}), as a TokenResponse. */
+async function mintNarrowed(
+  descriptor: AuthProviderDescriptor,
+  oauth: NonNullable<AuthProviderDescriptor["oauth"]>,
+  audience: Extract<TokenAudience, { kind: "checkout" }>,
+  accountId: string,
+  account: StoredAccount,
+  scopes: readonly string[],
+  args: GetAccessTokenArgs,
+): Promise<TokenResponse> {
   const refreshToken = account.refreshToken;
+  if (!refreshToken)
+    throw new Error(
+      "auth: mintNarrowed called for an account with no refresh token",
+    );
   try {
     const result = await narrowedToken({
       grantKey: `${descriptor.id}::${accountId}::${account.connectedAt}`,
-      scopes: narrowed.scopes,
+      scopes,
       refused: args.refused,
       now: Date.now,
-      refresh: async (scopes) => {
+      refresh: async (asked) => {
         const creds = await resolveCredentials(descriptor);
         return refreshAccessToken({
           oauth,
           clientId: creds.clientId,
           clientSecret: creds.clientSecret,
           refreshToken,
-          scopes,
+          scopes: asked,
         });
       },
     });
@@ -215,7 +317,7 @@ async function checkoutReadOnlyToken(
     // account is left as it is (no reconsent mark, no refresh report).
     return {
       ok: false,
-      message: `${descriptor.name}: the read-only token for ${audience.caller ?? "this checkout"} could not be minted: ${err instanceof Error ? err.message : String(err)}`,
+      message: `${descriptor.name}: a narrowed token for ${audience.caller ?? "this checkout"} could not be minted: ${err instanceof Error ? err.message : String(err)}`,
     };
   }
 }
@@ -227,7 +329,7 @@ async function checkoutReadOnlyToken(
  */
 export async function getAccessTokenInternal(
   args: GetAccessTokenArgs,
-  audience: TokenAudience,
+  asked: TokenAudience,
 ): Promise<TokenResponse> {
   const accountId = args.accountId ?? "primary";
   let descriptor: AuthProviderDescriptor;
@@ -257,6 +359,19 @@ export async function getAccessTokenInternal(
       hint: refusalHint(account),
     };
   }
+
+  // A checkout's named write asks main whether the user's account window for
+  // this checkout is open; only then is it handed a write-capable token.
+  if (asked.kind === "checkout" && args.write !== undefined)
+    return checkoutLiveWriteToken(
+      descriptor,
+      asked,
+      accountId,
+      account,
+      args,
+      args.write,
+    );
+  const audience = asked;
 
   switch (account.kind) {
     // A static credential: an API key stored as pasted, or the long-lived token
@@ -327,7 +442,8 @@ export async function getAccessTokenInternal(
   }
 
   if (args.scopes && args.scopes.length > 0) {
-    if (audience.kind === "main") recordMainDemand(descriptor.id, args.scopes);
+    // Main's own demand only: a checkout's live write is not main asking.
+    if (asked.kind === "main") recordMainDemand(descriptor.id, args.scopes);
     const missing = missingScopes(args.scopes, account.scopes);
     if (missing.length > 0) {
       return {

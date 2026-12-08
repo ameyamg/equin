@@ -56,12 +56,17 @@ const grants = defineEntity(privilegedGrantsEntityRef, {
     uniqueIndex("privileged_grants_live_per_conversation_kind_idx")
       .on(t.conversationId, t.kind)
       .where(sql`${t.state} IN ('requested', 'open')`),
+    // Central's question for a checkout's write finds its open window here.
+    index("privileged_grants_account_window_idx")
+      .on(t.checkout, t.providerId)
+      .where(sql`${t.kind} = 'account.write' AND ${t.state} = 'open'`),
     check(
       "privileged_grants_close_reason_iff_closed",
       sql`(${t.state} = 'closed') = (${t.closeReason} IS NOT NULL)`,
     ),
     // An open main.write window is found by its token; an open box.window
-    // is opened on the box by its signed assertion.
+    // is opened on the box by its signed assertion, and an open account.write
+    // keeps its assertion as the record of the signature (it hands nothing).
     check(
       "privileged_grants_open_has_credential",
       sql`${t.state} <> 'open' OR (${t.expiresAt} IS NOT NULL AND CASE ${t.kind} WHEN 'main.write' THEN ${t.tokenSha256} IS NOT NULL ELSE ${t.assertion} IS NOT NULL END)`,
@@ -71,6 +76,17 @@ const grants = defineEntity(privilegedGrantsEntityRef, {
     check(
       "privileged_grants_box_scope_iff_box_window",
       sql`(${t.kind} = 'box.window') = COALESCE(${t.boxServerId} IS NOT NULL AND ${t.boxSite} IS NOT NULL AND ${t.boxTier} IN (2, 3), false)`,
+    ),
+    // An account window hands no token: central asks main per write.
+    check(
+      "privileged_grants_account_write_has_no_token",
+      sql`${t.kind} <> 'account.write' OR ${t.tokenSha256} IS NULL`,
+    ),
+    // An account window names its checkout and account; nothing else does.
+    check(
+      "privileged_grants_account_scope_iff_account_write",
+      sql`(${t.kind} = 'account.write') = COALESCE(${t.checkout} IS NOT NULL AND ${t.providerId} IS NOT NULL, false)
+        AND (${t.checkout} IS NULL) = (${t.providerId} IS NULL)`,
     ),
   ],
 });

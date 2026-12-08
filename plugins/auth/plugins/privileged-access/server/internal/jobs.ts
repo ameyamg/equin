@@ -4,6 +4,7 @@ import { defineJob } from "@plugins/infra/plugins/jobs/server";
 import { defineRetention } from "@plugins/infra/plugins/retention/server";
 import { wallNow } from "@plugins/packages/plugins/deadline/core";
 import { conversationIdKind } from "@plugins/tasks/plugins/task-ids/core";
+import { announceAccountWindows } from "./announce";
 import { closeConversationGrants, closeGrant, readGrant } from "./grants";
 import { _mainWriteWatch, _privilegedAudit } from "./tables";
 
@@ -15,7 +16,7 @@ import { _mainWriteWatch, _privilegedAudit } from "./tables";
 export const expireWindowJob = defineJob({
   name: "privileged-access.window-expire",
   description:
-    "Closes a main-write window when its time runs out (enqueued for its expiry when it is approved).",
+    "Closes a privileged window (main writes, live account writes) when its time runs out (enqueued for its expiry when it is approved).",
   hold: "instant",
   input: z.object({ grantId: z.string() }),
   event: z.never(),
@@ -25,7 +26,8 @@ export const expireWindowJob = defineJob({
     if (grant?.state !== "open" || grant.expiresAt === null) return;
     // The window's end is a wall-clock instant the user was shown.
     if (grant.expiresAt.getTime() > wallNow("expiry")) return;
-    await closeGrant(db, grant.id, "expired", new Date());
+    const closed = await closeGrant(db, grant.id, "expired", new Date());
+    if (closed !== null) announceAccountWindows([closed]);
   },
 });
 
@@ -33,7 +35,7 @@ export const expireWindowJob = defineJob({
 export const closeOnSessionEndJob = defineJob({
   name: "privileged-access.session-ended",
   description:
-    "Closes a conversation's main-write window or waiting request when the conversation closes.",
+    "Closes a conversation's privileged windows and waiting requests when the conversation closes.",
   hold: "instant",
   input: z.object({}),
   dedup: "none",
@@ -42,11 +44,13 @@ export const closeOnSessionEndJob = defineJob({
     .passthrough(),
   run: async ({ event }) => {
     if (event?.status !== "done") return;
-    await closeConversationGrants(
-      db,
-      conversationIdKind.parse(event.conversationId),
-      "session-ended",
-      new Date(),
+    announceAccountWindows(
+      await closeConversationGrants(
+        db,
+        conversationIdKind.parse(event.conversationId),
+        "session-ended",
+        new Date(),
+      ),
     );
   },
 });
