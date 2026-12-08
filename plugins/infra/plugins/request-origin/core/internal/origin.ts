@@ -141,10 +141,37 @@ export async function markAgentContext(
   context: AgentMarkableContext,
   source: string,
 ): Promise<void> {
-  await context.setExtraHTTPHeaders(agentOriginHeaders(source));
-  await context.addInitScript(
-    `globalThis[${JSON.stringify(PAGE_ORIGIN_GLOBAL)}] = ${JSON.stringify(source)};`,
-  );
+  const mark = agentBrowserMark(source);
+  await context.setExtraHTTPHeaders(mark.headers);
+  await context.addInitScript(mark.initScript);
+}
+
+/**
+ * Both halves of the agent mark as plain data: the headers every request
+ * carries and the init script every document runs. {@link markAgentContext}
+ * applies it to one context; an agent session carries it in its environment
+ * (the `AGENT_BROWSER_MARK` env key, delivered by `conversations/agent-launch`) so the Playwright an agent's process
+ * loads applies it to EVERY context it creates — a script that launches its
+ * own browser, bypassing the e2e harness, has no unmarked spelling.
+ */
+export interface AgentBrowserMark {
+  readonly headers: Record<string, string>;
+  readonly initScript: string;
+}
+
+export function agentBrowserMark(source: string): AgentBrowserMark {
+  return {
+    headers: agentOriginHeaders(source),
+    initScript: `globalThis[${JSON.stringify(PAGE_ORIGIN_GLOBAL)}] = ${JSON.stringify(source)};`,
+  };
+}
+
+/**
+ * The source an agent session's own browsers are marked with: any browser a
+ * process of conversation `conversationId` launches through Playwright.
+ */
+export function agentSessionBrowserSource(conversationId: string): string {
+  return `agent-session:${conversationId}`;
 }
 
 /**

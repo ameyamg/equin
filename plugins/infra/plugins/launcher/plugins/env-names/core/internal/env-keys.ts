@@ -107,6 +107,8 @@ export const RUNTIME_WITHHELD_ENV = {
     "where each declared data-dir move (movedFrom) stands on the data root, settled by a backend's boot before it listens and inherited by its workers and children (paths/core settleDataDirMoves); each backend settles its own, so a starter's value never reaches it",
   TOOL_USE_ID:
     "the Bash tool call an e2e script was launched by; a PreToolUse guard exports it into that one command, never a backend's",
+  AGENT_BROWSER_MARK:
+    "the agent mark (request-origin agentBrowserMark: headers + page-mark init script, as JSON) every browser context a Playwright in one agent's process tree creates is stamped with, by the repo's playwright-core patch (patches/playwright-core@*.patch); delivered into that agent's own process environment by the agent launcher, so an agent script that launches its own browser is never read as the user",
   PARENT_URL:
     "the origin (namespaceUrl) an agent's MCP client and hooks dial back to; delivered into that agent's own process environment by the agent launcher",
   PARENT_HOST:

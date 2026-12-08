@@ -10,6 +10,10 @@ import {
 } from "@plugins/infra/plugins/namespace/core";
 import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
 import { agentScratchDir } from "@plugins/infra/plugins/launcher/plugins/agent-scratch/core";
+import {
+  agentBrowserMark,
+  agentSessionBrowserSource,
+} from "@plugins/infra/plugins/request-origin/core";
 
 // What environment does an agent's shell start from? Every app-launched agent
 // is an sdk agent process the runtime starts detached, and its CLI and every
@@ -63,6 +67,13 @@ import { agentScratchDir } from "@plugins/infra/plugins/launcher/plugins/agent-s
  *   (`agentScratchDir(conversationId)`), so a scratch file it names — a push
  *   message, a log — is never another session's file of the same name. The
  *   `shared-tmp` guard refuses fixed names in `/tmp` and points here.
+ * - `EQUIN_AGENT_BROWSER_MARK` — the agent mark (`agentBrowserMark`, as
+ *   JSON) the repo's patched Playwright stamps on every browser context a
+ *   process of this session creates. Main is read-only for agents only as far
+ *   as it can tell an agent's browser from the user's: a scratch script that
+ *   imported `playwright` itself used to be the user to main (two tasks filed
+ *   and launched on 2026-12-08). Now the mark rides the process tree, so the
+ *   harness is no longer the only way to carry it.
  */
 export const AGENT_SESSION_DELIVERED_ENV: readonly string[] = [
   envName("CONVERSATION_ID"),
@@ -72,6 +83,7 @@ export const AGENT_SESSION_DELIVERED_ENV: readonly string[] = [
   envName("GUARDS_ROOT"),
   envName("WORKSPACE_ROOT"),
   envName("SCRATCH"),
+  envName("AGENT_BROWSER_MARK"),
 ];
 
 /** The values one agent session is launched with, by full variable name. */
@@ -106,6 +118,9 @@ export function agentSessionEnv(
       GUARDS_ROOT: roots.guardsRoot,
       WORKSPACE_ROOT: roots.workspaceRoot,
       SCRATCH: agentScratchDir(conversationId),
+      AGENT_BROWSER_MARK: JSON.stringify(
+        agentBrowserMark(agentSessionBrowserSource(conversationId)),
+      ),
     }),
     CLAUDE_CODE_DISABLE_AGENT_VIEW: "1",
   };

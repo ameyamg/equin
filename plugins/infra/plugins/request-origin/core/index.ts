@@ -11,6 +11,8 @@ export {
   agentOriginHeaders,
   pageOrigin,
   markAgentContext,
+  agentBrowserMark,
+  agentSessionBrowserSource,
   requestClientKey,
   parseRequestClientKey,
   AGENT_SOCKET_PARAM,
@@ -20,4 +22,5 @@ export type {
   WriteOrigin,
   PageOrigin,
   AgentMarkableContext,
+  AgentBrowserMark,
 } from "./internal/origin";

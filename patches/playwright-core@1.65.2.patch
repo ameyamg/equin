@@ -1,0 +1,65 @@
+diff --git a/lib/coreBundle.js b/lib/coreBundle.js
+index c09d4f45f03b4cb41bbec4c42c30ed092272b6a9..b8eded5238f59913e7c48f998ca23713e96cd82a 100644
+--- a/lib/coreBundle.js
++++ b/lib/coreBundle.js
+@@ -65517,6 +65517,51 @@ var init_browserType2 = __esm({
+ });
+ 
+ // packages/playwright-core/src/client/clientInstrumentation.ts
++// equin (patches/playwright-core@*.patch): inside an agent session, every
++// browser context this Playwright creates carries the agent mark the session
++// was launched with (EQUIN_AGENT_BROWSER_MARK — request-origin's
++// agentBrowserMark as JSON, delivered by conversations/agent-launch), so a
++// script that launches its own browser is never read as the user. The mark's
++// headers reach the local gateway's hosts only: a custom header makes every
++// third-party fetch preflight, which CDNs refuse. A script's own extra headers
++// are kept beside the mark, and setting them later keeps it too.
++function equinMarkAgentBrowsers(instrumentation) {
++  const raw = process.env.EQUIN_AGENT_BROWSER_MARK;
++  if (!raw)
++    return;
++  const mark = JSON.parse(raw);
++  if (!mark || typeof mark.initScript !== "string" || !mark.headers || typeof mark.headers !== "object" || Object.values(mark.headers).some((v) => typeof v !== "string"))
++    throw new Error("EQUIN_AGENT_BROWSER_MARK is not an agent browser mark: " + raw);
++  const markNames = new Set(Object.keys(mark.headers).map((name) => name.toLowerCase()));
++  const onLocalGateway = (url) => url.hostname === "localhost" || url.hostname.endsWith(".localhost") || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
++  instrumentation.addListener({
++    async runAfterCreateBrowserContext(context) {
++      const own = context._options?.extraHTTPHeaders ?? [];
++      if (!Array.isArray(own))
++        throw new Error("equin agent mark: a BrowserContext's options no longer carry extraHTTPHeaders as a header list; playwright-core changed under patches/playwright-core@*.patch");
++      // A caller that sets the mark's headers itself (the e2e harness, the
++      // agent browser: markAgentContext) owns where they go, its own target
++      // included, so the strip below steps aside for its context.
++      let callerMarked = false;
++      const setHeaders = context.setExtraHTTPHeaders.bind(context);
++      context.setExtraHTTPHeaders = (headers) => {
++        if (Object.keys(headers).some((name) => markNames.has(name.toLowerCase())))
++          callerMarked = true;
++        return setHeaders({ ...mark.headers, ...headers });
++      };
++      await context.setExtraHTTPHeaders(Object.fromEntries(own.map(({ name, value }) => [name, value])));
++      await context.addInitScript(mark.initScript);
++      await context.route((url) => !callerMarked && !onLocalGateway(url), async (route) => {
++        const headers = { ...route.request().headers() };
++        for (const name of Object.keys(headers)) {
++          if (markNames.has(name.toLowerCase()))
++            delete headers[name];
++        }
++        await route.fallback({ headers });
++      });
++    }
++  });
++}
+ function createInstrumentation2() {
+   const listeners = [];
+   return new Proxy({}, {
+@@ -65899,6 +65944,8 @@ var init_connection = __esm({
+         this._tracingCount = 0;
+         this._objectFactories = /* @__PURE__ */ new Map();
+         this._instrumentation = instrumentation || createInstrumentation2();
++        if (!instrumentation)
++          equinMarkAgentBrowsers(this._instrumentation);
+         this._localUtils = localUtils;
+         this._rootObject = new Root(this);
+         this.headers = headers;

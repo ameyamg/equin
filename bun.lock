@@ -8761,6 +8761,7 @@
   "patchedDependencies": {
     "@parcel/watcher@2.6.0": "patches/@parcel%2Fwatcher@2.6.0.patch",
     "eslint-plugin-react-hooks@7.1.1": "patches/eslint-plugin-react-hooks@7.1.1.patch",
+    "playwright-core@1.65.2": "patches/playwright-core@1.65.2.patch",
     "graphile-worker@0.18.1": "patches/graphile-worker@0.18.1.patch",
   },
   "packages": {

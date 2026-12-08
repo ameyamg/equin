@@ -46679,14 +46679,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Uses: `framework/product-name.LEGACY_IDS`
         - Exports (types):
+          - `AgentBrowserMark`
           - `AgentMarkableContext`
           - `PageOrigin`
           - `WriteOrigin`
         - Exports (values):
           - `AGENT_ORIGIN`
           - `AGENT_SOCKET_PARAM`
+          - `agentBrowserMark`
           - `agentMarkedSocketUrl`
           - `agentOriginHeaders`
+          - `agentSessionBrowserSource`
           - `markAgentContext`
           - `ORIGIN_HEADER`
           - `ORIGIN_SOURCE_HEADER`
@@ -46697,7 +46700,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `systemOrigin`
           - `UNREVERTED_WRITE_HEADER`
       - Cross-plugin:
-        - Imported by: 25 plugins — full list in [`plugins/infra/plugins/request-origin/REFERENCE.md`](../plugins/infra/plugins/request-origin/REFERENCE.md)
+        - Imported by: 26 plugins — full list in [`plugins/infra/plugins/request-origin/REFERENCE.md`](../plugins/infra/plugins/request-origin/REFERENCE.md)
           - `apps` ×7
           - `infra` ×4
           - `config_v2` ×3
@@ -46705,6 +46708,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth` ×2
           - `debug` ×2
           - `apps-core/app-usage`
+          - `conversations/agent-launch`
           - `framework/tooling/e2e-harness`
           - `primitives/networking`
           - `ui/theme-engine/saved-themes`

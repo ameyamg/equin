@@ -29,6 +29,47 @@ host both use it, so a session cannot carry one without the other. It is for
 person-only recorders (app usage: `apps-core/app-usage` records nothing on a
 marked page), never an authority — the server still decides from `originOf`.
 
+## An agent session's own browsers
+
+The harness is not the only way an agent drives a browser: a scratch script can
+`import { webkit } from "playwright"` and launch one itself. On 2026-12-08 one
+did, against main, pressed Enter in the Home prompt, and filed two tasks as the
+user (each auto-launched an agent) — its requests carried no mark, so main could
+not tell them from the user's own browser.
+
+So the mark rides the process tree. The agent launcher
+(`conversations/agent-launch`) delivers `EQUIN_AGENT_BROWSER_MARK` —
+`agentBrowserMark(agentSessionBrowserSource(conversationId))` as JSON — into
+every agent session's environment, and the repo patches `playwright-core`
+(`patches/playwright-core@<version>.patch`, `equinMarkAgentBrowsers`) to apply
+it to EVERY browser context its client creates while that variable is set:
+`newContext`, `newPage`, `launchPersistentContext`, a `connectOverCDP` default
+context, any engine. Per context: the headers (a script's own extra headers
+kept beside them, and `setExtraHTTPHeaders` later keeps them too), the page
+mark, and a route that strips the headers off any host that is not the local
+gateway's (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]` — a custom header
+makes a third-party fetch preflight). A context whose caller sets the mark's
+headers itself (the harness, the agent browser: `markAgentContext`) owns them:
+its source wins, and the patch's strip steps aside, so a harness run against a
+remote `--url` keeps its mark there. The strip is best-effort: a script's own
+route that continues a third-party request, a redirect off the gateway, or a
+WebSocket handshake carries the headers out. Any route turns Chromium's HTTP
+cache off, so a raw agent script measures cold-cache loads, as the harness
+always has.
+
+`request-origin:playwright-mark-patched` fails when the locked
+`playwright-core` has no patch carrying `equinMarkAgentBrowsers` (bun keys a
+patch by exact version, so an upgrade must re-make it).
+
+Still unmarked (each needs a deliberate step, not an accident): another
+automation library (puppeteer, Selenium, Python Playwright — none installed), a
+browser binary started by hand and driven over CDP without Playwright, a
+process that unsets the variable, a Playwright `request.newContext()` outside a
+browser (a Node-side fetch — see Known limits), `open <url>` (the user's own
+browser, a GET), and Claude-in-Chrome (the user's own Chrome). An agent
+session started before this mark shipped has no variable until it is
+relaunched.
+
 ## Why this plugin exists
 
 The headers were written out independently in three places — the harness, the
@@ -120,14 +161,17 @@ own server half.)
 - Core:
   - Uses: `framework/product-name.LEGACY_IDS`
   - Exports (types):
+    - `AgentBrowserMark`
     - `AgentMarkableContext`
     - `PageOrigin`
     - `WriteOrigin`
   - Exports (values):
     - `AGENT_ORIGIN`
     - `AGENT_SOCKET_PARAM`
+    - `agentBrowserMark`
     - `agentMarkedSocketUrl`
     - `agentOriginHeaders`
+    - `agentSessionBrowserSource`
     - `markAgentContext`
     - `ORIGIN_HEADER`
     - `ORIGIN_SOURCE_HEADER`
@@ -138,7 +182,7 @@ own server half.)
     - `systemOrigin`
     - `UNREVERTED_WRITE_HEADER`
 - Cross-plugin:
-  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 26 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×7
     - `infra` ×4
     - `config_v2` ×3
@@ -146,6 +190,7 @@ own server half.)
     - `auth` ×2
     - `debug` ×2
     - `apps-core/app-usage`
+    - `conversations/agent-launch`
     - `framework/tooling/e2e-harness`
     - `primitives/networking`
     - `ui/theme-engine/saved-themes`

@@ -123,6 +123,7 @@ export const checkEntries: CollectedEntry[] = [
   { pluginPath: "infra/plugins/namespace", id: "infra.namespace", loader: () => import("@plugins/infra/plugins/namespace/check"), dependsOn: [] },
   { pluginPath: "infra/plugins/paths", id: "infra.paths", loader: () => import("@plugins/infra/plugins/paths/check"), dependsOn: [] },
   { pluginPath: "infra/plugins/paths/plugins/data-files", id: "infra.paths.data-files", loader: () => import("@plugins/infra/plugins/paths/plugins/data-files/check"), dependsOn: [] },
+  { pluginPath: "infra/plugins/request-origin", id: "infra.request-origin", loader: () => import("@plugins/infra/plugins/request-origin/check"), dependsOn: [] },
   { pluginPath: "installer", id: "installer", loader: () => import("@plugins/installer/check"), dependsOn: [] },
   { pluginPath: "installer/plugins/release-assets", id: "installer.release-assets", loader: () => import("@plugins/installer/plugins/release-assets/check"), dependsOn: [] },
   { pluginPath: "integrations/plugins/github-issues", id: "integrations.github-issues", loader: () => import("@plugins/integrations/plugins/github-issues/check"), dependsOn: [] },
