@@ -28,6 +28,7 @@ import {
   type BoxOsRow,
 } from "../../core";
 import { boxOsStatus } from "../internal/status";
+import { Maintenance } from "./maintenance";
 
 const refreshIcon = symbol("refresh");
 
@@ -79,7 +80,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function Facts({ row, facts }: { row: BoxOsRow; facts: BoxOsFacts }) {
   const fmt = useDateFormatter();
   const day = (ms: number) => fmt.date(ms);
-  const { reboot, updates, caddy, support, rebootWindow } = facts;
+  const { reboot, updates, caddy, support, rebootWindow, lastInstall } = facts;
   const oldestSeen = oldestSecuritySeen(facts, {
     securitySeen: row.securitySeen,
     caddySince: null,
@@ -116,6 +117,19 @@ function Facts({ row, facts }: { row: BoxOsRow; facts: BoxOsFacts }) {
           {oldestSeen !== null ? ` — oldest seen ${day(oldestSeen)}` : ""}
         </Text>
       ) : null}
+      <Fact label="Last installed">
+        {lastInstall.kind === "not-read"
+          ? "Not read yet"
+          : lastInstall.kind === "none"
+            ? "Nothing this month"
+            : `${day(lastInstall.at)} · ${lastInstall.packageCount} package${lastInstall.packageCount === 1 ? "" : "s"}`}
+      </Fact>
+      {lastInstall.kind === "read" ? (
+        <Text variant="caption" tone="muted">
+          {lastInstall.packages.slice(0, 12).join(", ")}
+          {lastInstall.packageCount > 12 ? ", …" : ""}
+        </Text>
+      ) : null}
       <Fact label="Package lists">
         {facts.listsUpdatedAt === null ? (
           "Never refreshed"
@@ -141,10 +155,15 @@ function Facts({ row, facts }: { row: BoxOsRow; facts: BoxOsFacts }) {
   );
 }
 
-/** One server's OS facts, as the last probe read them, and Check now. */
+/** One server's OS facts, as the last probe read them, Check now, and Maintain now. */
 export function BoxOsDetail({ rowKey }: SetItemProps) {
   const os = useLive(boxOsRows, { id: rowKey });
+  const server = useLive(servers, { id: rowKey });
   const check = useEndpointMutation(checkBoxOs);
+  const facts =
+    os.status === "ready" && os.found && os.row.read.kind === "read"
+      ? os.row.read.facts
+      : null;
   return (
     <Stack gap="sm">
       {os.status === "loading" ? (
@@ -182,6 +201,18 @@ export function BoxOsDetail({ rowKey }: SetItemProps) {
           Check now
         </Button>
       </Line>
+      {server.status === "ready" && server.found ? (
+        <Maintenance
+          serverId={rowKey}
+          serverName={server.row.name}
+          mayReboot={
+            facts === null ||
+            facts.reboot !== null ||
+            facts.updates.kind === "unreadable" ||
+            facts.updates.securityCount + facts.updates.otherCount > 0
+          }
+        />
+      ) : null}
     </Stack>
   );
 }

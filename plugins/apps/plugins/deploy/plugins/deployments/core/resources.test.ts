@@ -43,6 +43,7 @@ describe("deploy.run-history", () => {
       "converge",
       "ship",
       "restart",
+      "maintain",
     ]);
     expect(f.startedAt.domain).toBe("instant");
     expect(f.deploymentId.domain).toBe("text");

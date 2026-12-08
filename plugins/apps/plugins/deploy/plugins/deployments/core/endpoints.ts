@@ -139,6 +139,11 @@ export const RunDeploymentBodySchema = z.discriminatedUnion("verb", [
    * nothing, so it takes no fields either.
    */
   z.object({ verb: z.literal("restart") }),
+  /**
+   * The server's own maintenance (apt's daily units, then the reboot window),
+   * closed by this deployment's health gate. May reboot the server.
+   */
+  z.object({ verb: z.literal("maintain") }),
 ]);
 export type RunDeploymentBody = z.infer<typeof RunDeploymentBodySchema>;
 

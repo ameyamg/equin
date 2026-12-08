@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineJob } from "@plugins/infra/plugins/jobs/server";
-import { checkAllServersOs } from "./probe";
+import { checkAllServersOs, checkServerOs } from "./probe";
 
 /**
  * Probe every server's OS and record it (`checkAllServersOs`).
@@ -24,4 +24,24 @@ export const boxOsCheckJob = defineJob({
   maxAttempts: 3,
   schedule: { cron: "17 */6 * * *" },
   run: () => checkAllServersOs(),
+});
+
+/**
+ * Probe one server now — after a maintenance run on it ended
+ * (`after-maintenance.ts`), so the row shows what it installed, the new
+ * boot and kernel, and whether a reboot is still pending.
+ */
+export const boxOsCheckServerJob = defineJob({
+  name: "deploy-box-os.check-server",
+  description:
+    "Reads one deployed server's operating system state right after its maintenance ran, so its health row shows the outcome.",
+  hold: "seconds",
+  input: z.object({ serverId: z.string() }),
+  event: z.never(),
+  dedup: "none",
+  maxAttempts: 3,
+  run: async ({ input: { serverId } }) => {
+    // A server deleted since its run ended has nothing to show.
+    await checkServerOs(serverId);
+  },
 });

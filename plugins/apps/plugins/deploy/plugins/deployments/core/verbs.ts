@@ -22,8 +22,20 @@ import { z } from "zod";
  * same health gate a ship does. It is how a site whose server answers but whose
  * equin is not running (the box link's `down`) is brought back, recorded as a
  * run like the others.
+ *
+ * `maintain` is a CLI subcommand too (`./equin deploy maintain`): the SERVER's
+ * own maintenance — apt's daily units and the reboot window, started now —
+ * then the site's health gate. It changes no install, so no deploy gate has a
+ * say; it is launched from the server's OS row on the deployment whose gate
+ * closes it, and holds the server's lock like every run.
  */
-export const DEPLOY_VERBS = ["converge", "ship", "update", "restart"] as const;
+export const DEPLOY_VERBS = [
+  "converge",
+  "ship",
+  "update",
+  "restart",
+  "maintain",
+] as const;
 export const DeployVerbSchema = z.enum(DEPLOY_VERBS);
 export type DeployVerb = z.infer<typeof DeployVerbSchema>;
 

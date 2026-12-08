@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: The health report's server OS rows: one per registered server ("<server> · OS"), from its last probe — a pending reboot judged against the box's weekly reboot window — critical once the window fired (2 h ago or more) without the box rebooting, info while the window is scheduled and has not had its turn (its date said), and with no scheduled window critical over 30 days and attention over 8, saying why nothing will reboot it; critical for a release within 30 days of (or past) the end of standard support; attention for security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 180 days or updates unreadable; info while each is still in its grace; ok when the box is up to date (other updates waiting named in the summary); unknown, saying why, when unreadable (no inspect key, no pinned host key, SSH failing); not-applicable when never checked here (only main runs the check, so a worktree's or a demo's dot never greys for it); a reading over a day old keeps its verdict and says its age; absent for a demo's stand-in. Expanded: every fact the probe read (the reboot window's next and last firing included) and Check now. Owns the deploy_servers_ext_os side-table: each server's last OS probe — read over SSH as equin-inspect with the server's inspect key (one audited command: /etc/os-release, the running kernel and boot time, /var/run/reboot-required and its birth time, the reboot window's timer (loaded, running, next and last firing), the release's end of standard support from the box's distro-info table, apt's last list refresh (Ubuntu's update-success-stamp, else lists/partial), apt list --upgradable split into security and other, apt-cache policy caddy) or why it could not be read — with when each waiting security update (by package) and Caddy behind were first seen. deploy-box-os.check probes every server every six hours on main (the box sends no change signal); POST /api/deploy/servers/:id/os-check probes one now; one server failing never skips the others. A problem past its grace (a reboot the window failed to take, or with no scheduled window one pending 8 days, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 30 days or past) files a box-os-behind report per server and problem.
+- Description: The health report's server OS rows: one per registered server ("<server> · OS"), from its last probe — a pending reboot judged against the box's weekly reboot window — critical once the window fired (2 h ago or more) without the box rebooting, info while the window is scheduled and has not had its turn (its date said), and with no scheduled window critical over 30 days and attention over 8, saying why nothing will reboot it; critical for a release within 30 days of (or past) the end of standard support; attention for security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 180 days or updates unreadable; info while each is still in its grace; ok when the box is up to date (other updates waiting named in the summary); unknown, saying why, when unreadable (no inspect key, no pinned host key, SSH failing); not-applicable when never checked here (only main runs the check, so a worktree's or a demo's dot never greys for it); a reading over a day old keeps its verdict and says its age; absent for a demo's stand-in. Expanded: every fact the probe read (the reboot window's next and last firing, and the last apt session's installs, included), Check now, and Maintain now — after a confirm naming the downtime, the server's own maintenance as a deploy run (the maintain verb on its oldest site: apt's daily units, the reboot window, the site's health gate), blocked while any run holds the server, its deploy-channel tail while it runs and its outcome (a failure in the CLI's words) after; the facts are re-read when it ends. Owns the deploy_servers_ext_os side-table: each server's last OS probe — read over SSH as equin-inspect with the server's inspect key (one audited command: /etc/os-release, the running kernel and boot time, /var/run/reboot-required and its birth time, the reboot window's timer (loaded, running, next and last firing), the release's end of standard support from the box's distro-info table, apt's last list refresh (Ubuntu's update-success-stamp, else lists/partial), apt list --upgradable split into security and other, apt-cache policy caddy) or why it could not be read — with when each waiting security update (by package) and Caddy behind were first seen. deploy-box-os.check probes every server every six hours on main (the box sends no change signal); POST /api/deploy/servers/:id/os-check probes one now, and a maintenance run (the deployments' maintain verb) ending re-probes its server (deploy-box-os.check-server); one server failing never skips the others. The probe also reads apt's history: the newest session that installed or upgraded packages. A problem past its grace (a reboot the window failed to take, or with no scheduled window one pending 8 days, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 30 days or past) files a box-os-behind report per server and problem.
 - Web:
   - Contributes: `HealthReport.Row` "Server OS" → `BoxOsDetail`
   - Uses:
@@ -19,6 +19,8 @@
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.Button`
     - `primitives/loading.Loading`
+    - `primitives/log-channels.LiveLogChannel`
+    - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
     - `primitives/relative-time.RelativeTime`
     - `primitives/relative-time.useNow`
     - `shell/health-report.HealthReport`
@@ -30,6 +32,9 @@
     - `report-kind` "box-os-behind"
   - Uses:
     - `apps/deploy/box-access.readInspectKey`
+    - `apps/deploy/deployments._deployDeployments`
+    - `apps/deploy/deployments.latestDeployRun`
+    - `apps/deploy/deployments.onDeployRunChanged`
     - `apps/deploy/health.serverHealth`
     - `apps/deploy/host-query.standInServerIds`
     - `apps/deploy/host-query.withBoxSshSession`
@@ -47,7 +52,9 @@
   - DB schema: `plugins/apps/plugins/deploy/plugins/box-os/server/internal/tables.ts`
   - Entity extension of: `apps/deploy/servers` (table `deploy_servers_ext_os`)
   - Exports (values): `_deployServersOsExt`
-  - Register: `defineJob('deploy-box-os.check')`
+  - Register:
+    - `defineJob('deploy-box-os.check')`
+    - `defineJob('deploy-box-os.check-server')`
   - Resources:
     - `deploy.box-os` (keyed)
     - `deploy.box-os:rows` (keyed, point)
@@ -65,6 +72,7 @@
     - `packages/list-bound.cappedList`
     - `packages/list-bound.cappedRecord`
   - Exports (types):
+    - `BoxMaintenanceOutcome`
     - `BoxOsFacts`
     - `BoxOsLevel`
     - `BoxOsProblem`
@@ -73,8 +81,11 @@
     - `BoxOsReportPayload`
     - `BoxOsRow`
     - `BoxOsSince`
+    - `RebootProgress`
   - Exports (values):
+    - `APT_SESSION_GAP_MS`
     - `BOX_DEPLOY_LOCK`
+    - `BOX_MAINTENANCE_REFUSED_EXIT`
     - `BOX_OS_PACKAGE_NAMES_MAX`
     - `BOX_OS_PROBE_COMMAND`
     - `BOX_OS_PROBLEM_KINDS`
@@ -85,6 +96,8 @@
     - `BOX_OS_UNREADABLE_REASONS`
     - `BOX_REBOOT_WINDOW`
     - `BOX_REBOOT_WINDOW_PERIOD_MS`
+    - `BoxMaintenanceParseError`
+    - `boxMaintenanceSh`
     - `BoxOsFactsSchema`
     - `BoxOsProbeParseError`
     - `boxOsProblems`
@@ -96,9 +109,12 @@
     - `BoxOsRowSchema`
     - `boxOsShape`
     - `checkBoxOs`
+    - `judgeRebootProgress`
     - `nextSince`
     - `oldestSecuritySeen`
+    - `parseBoxMaintenanceOutcome`
     - `parseBoxOsProbe`
+    - `REBOOT_PROGRESS_COMMAND`
     - `REBOOT_WINDOW_UNIT`
     - `rebootWindowCalendar`
     - `rebootWindowConvergeSh`
@@ -109,7 +125,9 @@
     - `ubuntuProConvergeSh`
     - `worstLevel`
 - Cross-plugin:
-  - Uses tokens: `ui/tokens/density --space-sm`
+  - Uses tokens:
+    - `ui/tokens/density --space-sm`
+    - `ui/tokens/shape --spacing`
   - Imported by: `framework/cli/deploy`
   - Endpoint callers: `inbox`
 - Deploy-secrets:

@@ -24,7 +24,7 @@ import type { DeployPhase, DeployVerb } from "../../core/runs";
  * whose memo remembers the child it spawned and whose wait is durable, so "who
  * is sequencing this run" stopped being a question about which process is alive.
  */
-export type DeployLeg = "converge" | "ship" | "restart";
+export type DeployLeg = "converge" | "ship" | "restart" | "maintain";
 
 /**
  * `.` rather than `-`, because a run id is already full of dashes: with a dot
@@ -33,7 +33,7 @@ export type DeployLeg = "converge" | "ship" | "restart";
  */
 const LEG_SEPARATOR = ".";
 
-const LEGS: readonly DeployLeg[] = ["converge", "ship", "restart"];
+const LEGS: readonly DeployLeg[] = ["converge", "ship", "restart", "maintain"];
 
 /** The supervised-run id of one leg of `runId`. */
 export function legRunId(runId: string, leg: DeployLeg): string {
@@ -135,8 +135,9 @@ export function finalLeg(verb: DeployVerb): DeployLeg {
 
 /**
  * The live phase a leg stands for — only an `update`'s legs are phases (its
- * converge and its ship); a `restart` is never part of one, so it has none.
+ * converge and its ship); a `restart` or a `maintain` is never part of one,
+ * so it has none.
  */
 export function legPhase(leg: DeployLeg): DeployPhase | null {
-  return leg === "restart" ? null : leg;
+  return leg === "restart" || leg === "maintain" ? null : leg;
 }

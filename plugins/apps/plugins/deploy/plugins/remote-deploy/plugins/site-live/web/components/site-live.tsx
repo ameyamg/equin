@@ -168,7 +168,10 @@ function rowActionOf(site: SiteHealth): RowAction {
   // A failed run is retried from here ("Retry deploy"): once its cause is
   // fixed on main, deploying again is the next step — Investigate sits
   // beside it in the footer.
-  if (run?.status === "failed") return { kind: "deploy", blocked: null };
+  // A failed maintenance is the server's (apt, its reboot), not the site's
+  // release: deploying again would not retry it — the OS row does.
+  if (run?.status === "failed" && run.verb !== "maintain")
+    return { kind: "deploy", blocked: null };
   return release.kind === "known" && release.behindMain > 0
     ? { kind: "deploy", blocked: null }
     : { kind: "hidden" };

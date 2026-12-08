@@ -1,10 +1,12 @@
 /**
- * `./equin deploy converge|ship|restart|check-edge` — the verbs over a deployment.
+ * `./equin deploy converge|ship|restart|maintain|check-edge` — the verbs over a deployment.
  *
  * **converge** makes a host serve a composition: run user, dir layout, the
  * `env` EnvironmentFile, Caddy, the systemd unit, the firewall.
  * **ship** puts a bundle on it and activates it behind a health gate.
  * **restart** restarts the installed service and holds that same gate.
+ * **maintain** runs the server's own apt and reboot-window units now, then
+ * holds that gate.
  *
  * Design: `research/2026-07-29-global-composition-production-deployment.md`
  * (D3 + D4). Three properties of that design shape this command:
@@ -117,6 +119,26 @@ export default defineCliCommand({
         },
       ],
       run: () => import("./restart"),
+    }),
+    defineCliCommand<[string], { server: string }>({
+      name: "maintain",
+      description:
+        "Run a server's own maintenance now: refresh apt's lists (apt-daily), install updates (apt-daily-upgrade), run the reboot window (reboots only if an update asks), then hold the site's health gate",
+      arguments: [
+        {
+          name: "<composition>",
+          description:
+            "The site whose health gate closes the run (as in the `compositions` config)",
+        },
+      ],
+      options: [
+        {
+          flags: "--server <server>",
+          description: "Registered deploy server (id, or its name)",
+          required: true,
+        },
+      ],
+      run: () => import("./maintain"),
     }),
     defineCliCommand<[string], { uncached?: string[]; mx?: string }>({
       name: "check-edge",

@@ -297,3 +297,56 @@ describe("boxOsProblems", () => {
     expect(level("2026-01-01")).toBe("critical");
   });
 });
+
+describe("the last install", () => {
+  const withHistory = (lines: string[]) =>
+    parseBoxOsProbe(
+      PUBLIC_SERVER.replace(
+        "@@box-os caddy",
+        ["@@box-os apt-history", ...lines, "@@box-os caddy"].join("\n"),
+      ),
+    ).lastInstall;
+
+  test("an answer from before the probe read apt's history is not-read", () => {
+    expect(parseBoxOsProbe(PUBLIC_SERVER).lastInstall).toEqual({
+      kind: "not-read",
+    });
+  });
+
+  test("groups one unattended-upgrades run's entries and names its packages", () => {
+    expect(
+      withHistory([
+        "+0100",
+        "Start-Date: 2026-11-20  06:10:00",
+        "Upgrade: older:amd64 (1, 2)",
+        "End-Date: 2026-11-20  06:10:02",
+        "Start-Date: 2026-12-04  06:40:37",
+        "Upgrade: libasound2t64:amd64 (1.2.11-1ubuntu0.5, 1.2.11-1ubuntu0.6), libasound2-data:amd64 (1.2.11-1ubuntu0.5, 1.2.11-1ubuntu0.6)",
+        "End-Date: 2026-12-04  06:40:39",
+        "Start-Date: 2026-12-04  06:40:44",
+        "Install: linux-image-6.8.0-140-generic:amd64 (6.8.0-140.140, automatic), rsyslog:amd64 (8.2312.0-3ubuntu9.6)",
+        "End-Date: 2026-12-04  06:40:46",
+      ]),
+    ).toEqual({
+      kind: "read",
+      at: Date.parse("2026-12-04T06:40:46+01:00"),
+      packages: [
+        "libasound2t64",
+        "libasound2-data",
+        "linux-image-6.8.0-140-generic",
+        "rsyslog",
+      ],
+      packageCount: 4,
+    });
+  });
+
+  test("entries that installed nothing are not a session; none at all is none", () => {
+    expect(
+      withHistory([
+        "+0000",
+        "Start-Date: 2026-12-04  06:40:37",
+        "End-Date: 2026-12-04  06:40:39",
+      ]),
+    ).toEqual({ kind: "none" });
+  });
+});

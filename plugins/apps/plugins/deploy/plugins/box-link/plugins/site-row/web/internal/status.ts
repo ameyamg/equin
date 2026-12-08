@@ -1,4 +1,5 @@
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
+import type { DeployVerb } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 import {
   behindMainSummary,
   type HealthStatus,
@@ -12,6 +13,24 @@ import {
   type PublicPathFailure,
   type SiteHealth,
 } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link/core";
+
+/** What a run in flight reads as on the site's row, per verb. */
+const RUNNING_WORDS: Record<DeployVerb, string> = {
+  converge: "Deploying",
+  ship: "Deploying",
+  update: "Deploying",
+  restart: "Restarting",
+  maintain: "Maintaining its server",
+};
+
+/** What a failed latest run reads as on the site's row, per verb. */
+const FAILED_WORDS: Record<DeployVerb, string> = {
+  converge: "Deploy failed",
+  ship: "Deploy failed",
+  update: "Deploy failed",
+  restart: "Restart failed",
+  maintain: "Server maintenance failed",
+};
 
 /** A site's name on its row: its first public hostname, else its composition. */
 export function siteTitle(site: SiteHealth): string {
@@ -114,7 +133,7 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
     return {
       state: "info",
       transitioning: true,
-      summary: `${inFlight.verb === "restart" ? "Restarting" : "Deploying"} · since ${clockTime(inFlight.startedAt, fmt)}`,
+      summary: `${RUNNING_WORDS[inFlight.verb]} · since ${clockTime(inFlight.startedAt, fmt)}`,
     };
   }
   // What the box itself says comes first: a site that is not answering is
@@ -170,7 +189,7 @@ export function siteStatus(site: SiteHealth, fmt: DateFormatter): HealthStatus {
   if (run?.status === "failed") {
     return {
       state: "attention",
-      summary: "Deploy failed",
+      summary: FAILED_WORDS[run.verb],
     };
   }
   // Behind main is the normal state (main moves on every push): the summary

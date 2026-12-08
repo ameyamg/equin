@@ -98,7 +98,7 @@ converged and running an install no row describes any more.
 ## The UI launches the CLI; it does not reimplement it
 
 `POST /api/deploy/deployments/:id/run` spawns exactly
-`./equin deploy converge|ship|restart <composition> --server <serverId>` and streams
+`./equin deploy converge|ship|restart|maintain <composition> --server <serverId>` and streams
 its output into the durable **`deploy`** log channel — the split `release`
 (CLI) / Studio (UI) already uses. (`update` is a _sequence_ of converge and
 ship — see below — not a command of its own.) `restart` restarts the installed
@@ -106,7 +106,13 @@ service on the release it already has and holds the ship's health gate: the
 health report's site row offers it as *Restart site* while the server answers
 but equin does not (box-link's `down`), and it is recorded like any run —
 ledger row, transcript, history. Like converge and ship it is one leg
-(`<runId>.restart`), has no phases, and holds the server's lock. The endpoint owns two verdicts and no others:
+(`<runId>.restart`), has no phases, and holds the server's lock.
+`maintain` (`./equin deploy maintain`) is the SERVER's own maintenance —
+apt's daily units, then the reboot window — closed by this deployment's
+health gate; the server's OS row in the health report launches it on the
+server's oldest site. One leg (`<runId>.maintain`), no phases, the server's
+lock; no deploy gate applies (it puts nothing of equin's on the box), and a
+failed one is not offered "Retry deploy" (deploying would not retry it). The endpoint owns two verdicts and no others:
 
 - **404** — no such deployment.
 - **409** — a run is already in flight **on this server**. Scoped to the server,
@@ -712,8 +718,8 @@ default, a left rail revealing each (`useRevealSection`).
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
-  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×20
+  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×21
     - `framework` ×2
   - Extended by:
     - `apps/deploy/box-link/link` (table `deploy_deployments_ext_box_link`)

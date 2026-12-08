@@ -42,6 +42,7 @@ async function runRestart(opts: {
   shipped: string | null;
   health?: string;
   restartFails?: boolean;
+  mode?: "restart" | "gate-only";
 }): Promise<{ code: number; stderr: string; calls: string }> {
   const dir = join(tmp, `case-${n++}`);
   const bin = join(dir, "bin");
@@ -84,7 +85,11 @@ esac`,
   );
   // The unit template's path is fixed (`/etc/systemd/system/…`): point the
   // script at the case's own copy.
-  const script = restartScript({ install, loopbackPort: 9100 }).replace(
+  const script = restartScript({
+    install,
+    loopbackPort: 9100,
+    mode: opts.mode,
+  }).replace(
     `UNIT_TEMPLATE='${UNIT_TEMPLATE_PATH}'`,
     `UNIT_TEMPLATE='${unitTemplate}'`,
   );
@@ -171,4 +176,24 @@ test("fails when another release answers than the one current names", async () =
   });
   expect(r.code).toBe(1);
   expect(r.stderr).toContain("does not report run-7");
+});
+
+test("gate-only (after a maintenance) restarts nothing and holds the same gate", async () => {
+  const ok = await runRestart({
+    shipped: "run-7",
+    health: health("run-7", "settled"),
+    mode: "gate-only",
+  });
+  expect(ok.code).toBe(0);
+  expect(ok.calls).not.toContain("systemctl restart");
+  expect(ok.stderr).toContain(
+    "[ok] equin@website.service is serving runId run-7\n",
+  );
+  const wrong = await runRestart({
+    shipped: "run-7",
+    health: health("run-6", "settled"),
+    mode: "gate-only",
+  });
+  expect(wrong.code).toBe(1);
+  expect(wrong.stderr).toContain("does not report run-7");
 });

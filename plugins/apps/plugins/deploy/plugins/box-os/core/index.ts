@@ -1,4 +1,5 @@
 export {
+  APT_SESSION_GAP_MS,
   BOX_OS_PACKAGE_NAMES_MAX,
   BOX_OS_UNREADABLE_REASONS,
   BoxOsFactsSchema,
@@ -51,4 +52,16 @@ export {
   rebootWindowServiceUnit,
   rebootWindowTimerUnit,
 } from "./internal/reboot-window";
+export {
+  BOX_MAINTENANCE_REFUSED_EXIT,
+  BoxMaintenanceParseError,
+  REBOOT_PROGRESS_COMMAND,
+  boxMaintenanceSh,
+  judgeRebootProgress,
+  parseBoxMaintenanceOutcome,
+} from "./internal/maintenance";
+export type {
+  BoxMaintenanceOutcome,
+  RebootProgress,
+} from "./internal/maintenance";
 export { UBUNTU_PRO_TOKEN, ubuntuProConvergeSh } from "./internal/ubuntu-pro";

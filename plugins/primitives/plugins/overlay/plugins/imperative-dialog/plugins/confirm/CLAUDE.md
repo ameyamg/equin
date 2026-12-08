@@ -76,6 +76,7 @@ appears (YAGNI).
   - Exports (values): `useConfirmDialog`
 - Cross-plugin:
   - Imported by:
+    - `apps/deploy/box-os`
     - `apps/deploy/deploy-history/rollback`
     - `apps/mail/threads`
     - `apps/places/places-map`

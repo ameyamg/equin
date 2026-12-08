@@ -375,7 +375,7 @@ export async function withTarget<T>(
   opts: {
     composition: string;
     serverRef: string;
-    verb: "converge" | "ship" | "restart";
+    verb: "converge" | "ship" | "restart" | "maintain";
     ttlMs: number;
   },
   fn: (target: DeployTarget) => Promise<T>,
@@ -476,7 +476,7 @@ export async function remote(
 
 /**
  * Upload a generated script to `/tmp` and run it with `bash`, under the box's
- * deploy lock.
+ * deploy lock. Answers the script's stdout.
  *
  * The script is left on the box deliberately: it is overwritten by the next
  * converge/ship (so it cannot go stale), `/tmp` is transient, and after a
@@ -504,8 +504,16 @@ export async function runScript(
      * host, so what follows it is not yet final.
      */
     afterRun?: (outcome: { seenToEnd: boolean }) => Promise<void>;
+    /**
+     * The exit status by which the script says "the box refused" (its own
+     * words already printed) — a refusal, not a deploy-script fault: what
+     * failed is the box's or the network's, not equin's script.
+     */
+    refusalExit?: number;
+    /** Added to a failure's message: what may still be going on, on the box. */
+    note?: string;
   },
-): Promise<void> {
+): Promise<string> {
   const localPath = join(tmpdir(), opts.remoteName);
   writeFileSync(localPath, opts.script, { mode: 0o700 });
   const remotePath = `/tmp/${opts.remoteName}`;
@@ -540,16 +548,27 @@ export async function runScript(
   }
   if (result.ok) {
     if (result.stderr !== "") console.log(result.stderr.trimEnd());
-    return;
+    // A script's stdout is its answer to the CLI (maintain's outcome line);
+    // every other script writes nothing there.
+    return result.stdout;
   }
   // The login user is not root: the server's setup, not our script — so a
   // refusal, never a deploy-script fault (locked-script.ts).
   if (refusedAsNotRoot(result)) {
     refuse(needsRootMessage(opts.what, target.server.sshUser));
   }
+  if (
+    opts.refusalExit !== undefined &&
+    result.kind === "command-failed" &&
+    result.exitCode === opts.refusalExit
+  ) {
+    const said = result.stderr.trimEnd().split("\n");
+    console.error(said.slice(0, -1).join("\n"));
+    refuse(said.at(-1) ?? `${opts.what} refused on ${target.server.name}`);
+  }
   sshFailed(target, result, {
     step: `${opts.what}-script`,
     what: opts.what,
-    note: `(the script is left at ${remotePath} on the host)`,
+    note: `(the script is left at ${remotePath} on the host)${opts.note === undefined ? "" : `\n${opts.note}`}`,
   });
 }

@@ -182,9 +182,10 @@ async function runDeploy(
     // having converged and shipped nothing. A `restart` puts nothing there —
     // it restarts what was already converged and shipped — so no gate can
     // have a say, and holding it would keep a down site down for a reason
-    // that does not apply to it. Memoized, so a resumed sequence is not
-    // re-judged halfway through.
-    if (run.verb !== "restart") {
+    // that does not apply to it. A `maintain` puts nothing of equin's there
+    // either (the box's own apt and reboot units). Memoized, so a resumed
+    // sequence is not re-judged halfway through.
+    if (run.verb !== "restart" && run.verb !== "maintain") {
       const verdict = await ctx.step("gate", () =>
         checkDeployGates(
           { deploymentId: run.deploymentId, compositionId: run.compositionId },

@@ -1,5 +1,5 @@
 import type { BoxOsFacts } from "./facts";
-import { BOX_OS_PACKAGE_NAMES_MAX } from "./facts";
+import { APT_SESSION_GAP_MS, BOX_OS_PACKAGE_NAMES_MAX } from "./facts";
 import { REBOOT_WINDOW_UNIT } from "./reboot-window";
 
 const MARK = "@@box-os ";
@@ -33,6 +33,9 @@ export const BOX_OS_PROBE_COMMAND = [
   // without it, lists/partial is touched by every `apt update` that ran.
   "s lists-updated; stat -c %Y /var/lib/apt/periodic/update-success-stamp 2>/dev/null || stat -c %Y /var/lib/apt/lists/partial 2>/dev/null",
   `s upgradable; LC_ALL=C apt list --upgradable 2>/dev/null; echo "${RC}$?"`,
+  // apt's own record of what it installed: the box's UTC offset first (the
+  // log writes local time), then the recent entries' dates and package lines.
+  "s apt-history; date +%z; tail -n 400 /var/log/apt/history.log 2>/dev/null | grep -E '^(Start-Date|End-Date|Install|Upgrade): ' | cut -c1-8000",
   "s caddy; LC_ALL=C apt-cache policy caddy 2>/dev/null | head -3",
   "s end",
 ].join("\n");
@@ -204,6 +207,72 @@ function rebootWindowOf(
   };
 }
 
+/** `2026-12-04  06:40:41` in the box's offset (`+0000`) → epoch ms; null when unreadable. */
+function aptDate(text: string, offset: string): number | null {
+  const m = /^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})$/.exec(text.trim());
+  const o = /^([+-])(\d{2})(\d{2})$/.exec(offset.trim());
+  if (!m || !o) return null;
+  const ms = Date.parse(`${m[1]}T${m[2]}${o[1]}${o[2]}:${o[3]}`);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/**
+ * The newest install session in apt's history section: entries (a
+ * `Start-Date` and the lines up to the next) that installed or upgraded
+ * something, grouped while less than {@link APT_SESSION_GAP_MS} apart. An
+ * entry whose dates cannot be read is skipped; a missing section (an older
+ * stored answer) is `not-read`.
+ */
+function lastInstallOf(
+  lines: readonly string[] | undefined,
+): BoxOsFacts["lastInstall"] {
+  if (lines === undefined) return { kind: "not-read" };
+  const [offset = "", ...rest] = lines;
+  interface Entry {
+    start: number;
+    end: number;
+    packages: string[];
+  }
+  const entries: Entry[] = [];
+  let current: Entry | null = null;
+  for (const line of rest) {
+    const colon = line.indexOf(": ");
+    const key = line.slice(0, colon);
+    const value = line.slice(colon + 2);
+    if (key === "Start-Date") {
+      const start = aptDate(value, offset);
+      current = start === null ? null : { start, end: start, packages: [] };
+      if (current !== null) entries.push(current);
+    } else if (current === null) {
+      continue;
+    } else if (key === "End-Date") {
+      current.end = aptDate(value, offset) ?? current.end;
+    } else {
+      // `name:arch (old, new), name2:arch (new, automatic)`.
+      for (const m of value.matchAll(/(?:^|\), )([^\s:(),]+)(?::[^\s(]+)? \(/g))
+        current.packages.push(m[1]!);
+    }
+  }
+  const installs = entries.filter((e) => e.packages.length > 0);
+  const last = installs.at(-1);
+  if (last === undefined) return { kind: "none" };
+  let first = installs.length - 1;
+  while (
+    first > 0 &&
+    installs[first]!.start - installs[first - 1]!.end < APT_SESSION_GAP_MS
+  )
+    first--;
+  const packages = uniqueInOrder(
+    installs.slice(first).flatMap((e) => e.packages),
+  );
+  return {
+    kind: "read",
+    at: last.end,
+    packages: packages.slice(0, BOX_OS_PACKAGE_NAMES_MAX),
+    packageCount: packages.length,
+  };
+}
+
 /** Read the probe's stdout into facts; throws {@link BoxOsProbeParseError} on an answer of another shape. */
 export function parseBoxOsProbe(stdout: string): BoxOsFacts {
   const s = sections(stdout);
@@ -255,5 +324,6 @@ export function parseBoxOsProbe(stdout: string): BoxOsFacts {
         : epochSeconds(listsUpdated, "update-success-stamp's mtime"),
     updates: updatesOf(get("upgradable")),
     caddy: caddyOf(get("caddy")),
+    lastInstall: lastInstallOf(s.get("apt-history")),
   };
 }

@@ -8,6 +8,9 @@ import { SshFailureKindSchema } from "@plugins/infra/plugins/ssh/core";
  */
 export const BOX_OS_PACKAGE_NAMES_MAX = 200;
 
+/** Entries of apt's history closer than this are one session (an unattended-upgrades run). */
+export const APT_SESSION_GAP_MS = 30 * 60 * 1000;
+
 const packageNames = cappedList(z.string(), { max: BOX_OS_PACKAGE_NAMES_MAX });
 
 /**
@@ -67,6 +70,28 @@ export const BoxOsFactsSchema = z.object({
          * reboot asked for; null when it has not.
          */
         lastRanAt: z.number().nullable(),
+      }),
+      z.object({ kind: z.literal("not-read") }),
+    ])
+    .default({ kind: "not-read" }),
+  /**
+   * The newest apt session that installed or upgraded packages, from
+   * `/var/log/apt/history.log` (unattended-upgrades writes one entry per
+   * batch, so entries less than {@link APT_SESSION_GAP_MS} apart count as one
+   * session): what the box's daily upgrade, or an on-demand maintenance,
+   * last put on it. `none`: no such entry in the current log (it rotates
+   * monthly). `not-read`: a probe stored before the probe read it.
+   */
+  lastInstall: z
+    .discriminatedUnion("kind", [
+      z.object({ kind: z.literal("none") }),
+      z.object({
+        kind: z.literal("read"),
+        /** The session's last entry's end (its start when it has no end). */
+        at: z.number(),
+        /** Installed or upgraded, deduplicated, in order. */
+        packages: packageNames,
+        packageCount: z.number().int(),
       }),
       z.object({ kind: z.literal("not-read") }),
     ])

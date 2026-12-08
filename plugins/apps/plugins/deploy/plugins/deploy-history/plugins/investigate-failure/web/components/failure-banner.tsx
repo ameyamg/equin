@@ -66,7 +66,11 @@ function failureSpec(
   return {
     tone: "destructive",
     icon: errorIcon,
-    title: run.phaseFailed ? `Failed on ${run.phaseFailed}` : "Deploy failed",
+    title: run.phaseFailed
+      ? `Failed on ${run.phaseFailed}`
+      : run.verb === "maintain"
+        ? "Server maintenance failed"
+        : "Deploy failed",
     body: `${when}${run.message ? ` — ${run.message}` : ""}.${serves}`,
     // The refusal's own fix first (a typed remedy, e.g. the account to
     // connect), then Investigate for everything a remedy does not cover.

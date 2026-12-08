@@ -30,8 +30,14 @@ const RUN_ID_FIELD = "runId" satisfies keyof HealthResponse;
 export function restartScript(opts: {
   install: InstallLayout;
   loopbackPort: number;
+  /**
+   * `restart` (default): restart the unit, then hold the gate. `gate-only`:
+   * hold the gate on whatever is running — after a box's maintenance, whose
+   * reboot (or package restarts) started the unit itself.
+   */
+  mode?: "restart" | "gate-only";
 }): string {
-  const { install, loopbackPort } = opts;
+  const { install, loopbackPort, mode = "restart" } = opts;
   const base = `http://${listenAddress(loopbackPort)}`;
 
   return `${REMOTE_SCRIPT_SHEBANG}
@@ -68,14 +74,20 @@ fi
 # release \`current\` names.
 RUN_ID="$(basename "$RELEASE")"
 
-# ── 2. Restart. ──────────────────────────────────────────────────────────────
+${
+  mode === "restart"
+    ? `# ── 2. Restart. ──────────────────────────────────────────────────────────────
 BEFORE="$(systemctl is-active "$UNIT" 2>/dev/null || true)"
 echo "[~] $UNIT is \${BEFORE:-unknown}; restarting it on $RUN_ID"
 if ! systemctl restart "$UNIT"; then
   echo "restart: systemctl restart $UNIT failed" >&2
   journal_tail
   exit 1
-fi
+fi`
+    : `# ── 2. Not restarted: the gate checks what is running. ───────────────────────
+STATE="$(systemctl is-active "$UNIT" 2>/dev/null || true)"
+echo "[~] $UNIT is \${STATE:-unknown}; checking it serves $RUN_ID"`
+}
 
 # ── 3. The health gate: ready, serving the release \`current\` names, settled.
 ok=0
@@ -117,7 +129,7 @@ case "$settle_status" in
     ;;
 esac
 
-echo "[ok] $UNIT is serving runId $RUN_ID (restarted)"
+echo "[ok] $UNIT is serving runId $RUN_ID${mode === "restart" ? " (restarted)" : ""}"
 printf '%s\\n' "$body"
 `;
 }
