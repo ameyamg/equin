@@ -23,13 +23,27 @@ export interface DeploySecret {
    * once entered, is approved like any other (nothing reaches a box unseen).
    */
   readonly optional: boolean;
+  /**
+   * Who reads it on the box. `app` (the default): the deployed composition,
+   * as an encrypted systemd credential of its unit — declared in a plugin of
+   * its closure. `box`: converge itself, to configure the machine (an Ubuntu
+   * Pro token). Never installed as a credential, so neither the app nor an
+   * agent acting as its run user can read it; and required of EVERY
+   * deployment whatever its closure, since every deployment is converged.
+   */
+  readonly target: DeploySecretTarget;
 }
+
+/** Who reads a deploy secret on the box: see {@link DeploySecret.target}. */
+export type DeploySecretTarget = "app" | "box";
 
 export function defineDeploySecret(spec: {
   key: string;
   description: string;
   /** A static `true` literal or absent — the deploy side reads it from source (`plugin-meta/facets/deploy-secrets`). */
   optional?: true;
+  /** A static `"box"` literal or absent (`app`) — read from source like `optional`. */
+  for?: "box";
 }): DeploySecret {
   if (!DEPLOY_SECRET_KEY_PATTERN.test(spec.key)) {
     throw new Error(
@@ -41,5 +55,6 @@ export function defineDeploySecret(spec: {
     key: spec.key,
     description: spec.description,
     optional: spec.optional === true,
+    target: spec.for ?? "app",
   };
 }

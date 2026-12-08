@@ -41,3 +41,14 @@ export {
   boxOsReportSummary,
 } from "./internal/report";
 export type { BoxOsReportPayload } from "./internal/report";
+export {
+  BOX_DEPLOY_LOCK,
+  BOX_REBOOT_WINDOW,
+  BOX_REBOOT_WINDOW_PERIOD_MS,
+  REBOOT_WINDOW_UNIT,
+  rebootWindowCalendar,
+  rebootWindowConvergeSh,
+  rebootWindowServiceUnit,
+  rebootWindowTimerUnit,
+} from "./internal/reboot-window";
+export { UBUNTU_PRO_TOKEN, ubuntuProConvergeSh } from "./internal/ubuntu-pro";

@@ -46,7 +46,14 @@ export const deliverDeploySecrets = defineEndpoint({
   response: z.discriminatedUnion("kind", [
     z.object({
       kind: z.literal("ready"),
-      env: z.array(z.object({ key: z.string(), value: z.string() })),
+      env: z.array(
+        z.object({
+          key: z.string(),
+          value: z.string(),
+          /** `box`: converge reads it, never installed as the app's credential. */
+          target: z.enum(["app", "box"]),
+        }),
+      ),
     }),
     z.object({ kind: z.literal("needs-approval"), message: z.string() }),
   ]),

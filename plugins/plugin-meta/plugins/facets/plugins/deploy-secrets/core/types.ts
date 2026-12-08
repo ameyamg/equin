@@ -11,6 +11,11 @@ export interface DeclaredDeploySecret {
   description: string;
   /** `optional: true` in the call: the box runs without it (see `defineDeploySecret`). */
   optional: boolean;
+  /**
+   * `for: "box"` in the call: converge reads it, never the app, and every
+   * deployment needs it whatever its closure (see `defineDeploySecret`).
+   */
+  target: "app" | "box";
   /** The declaring file, relative to the plugin's own folder. */
   file: string;
 }

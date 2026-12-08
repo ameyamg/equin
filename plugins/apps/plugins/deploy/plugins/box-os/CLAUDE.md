@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: The health report's server OS rows: one per registered server ("<server> · OS"), from its last probe — critical for a reboot pending over 30 days or a release within 30 days of (or past) the end of standard support; attention for a reboot pending 3 days, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 180 days or updates unreadable; info while each is still in its grace; ok when the box is up to date (other updates waiting named in the summary); unknown, saying why, when unreadable (no inspect key, no pinned host key, SSH failing); not-applicable when never checked here (only main runs the check, so a worktree's or a demo's dot never greys for it); a reading over a day old keeps its verdict and says its age; absent for a demo's stand-in. Expanded: every fact the probe read and Check now. Owns the deploy_servers_ext_os side-table: each server's last OS probe — read over SSH as equin-inspect with the server's inspect key (one audited command: /etc/os-release, the running kernel and boot time, /var/run/reboot-required and its birth time, the release's end of standard support from the box's distro-info table, apt's last list refresh (Ubuntu's update-success-stamp, else lists/partial), apt list --upgradable split into security and other, apt-cache policy caddy) or why it could not be read — with when each waiting security update (by package) and Caddy behind were first seen. deploy-box-os.check probes every server every six hours on main (the box sends no change signal); POST /api/deploy/servers/:id/os-check probes one now; one server failing never skips the others. A problem past its grace (a reboot pending 3 days, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 30 days or past) files a box-os-behind report per server and problem.
+- Description: The health report's server OS rows: one per registered server ("<server> · OS"), from its last probe — critical for a reboot pending over 30 days or a release within 30 days of (or past) the end of standard support; attention for a reboot pending 8 days (the weekly reboot window and a day), security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 180 days or updates unreadable; info while each is still in its grace; ok when the box is up to date (other updates waiting named in the summary); unknown, saying why, when unreadable (no inspect key, no pinned host key, SSH failing); not-applicable when never checked here (only main runs the check, so a worktree's or a demo's dot never greys for it); a reading over a day old keeps its verdict and says its age; absent for a demo's stand-in. Expanded: every fact the probe read and Check now. Owns the deploy_servers_ext_os side-table: each server's last OS probe — read over SSH as equin-inspect with the server's inspect key (one audited command: /etc/os-release, the running kernel and boot time, /var/run/reboot-required and its birth time, the release's end of standard support from the box's distro-info table, apt's last list refresh (Ubuntu's update-success-stamp, else lists/partial), apt list --upgradable split into security and other, apt-cache policy caddy) or why it could not be read — with when each waiting security update (by package) and Caddy behind were first seen. deploy-box-os.check probes every server every six hours on main (the box sends no change signal); POST /api/deploy/servers/:id/os-check probes one now; one server failing never skips the others. A problem past its grace (a reboot pending 8 days — the weekly reboot window and a day —, security updates waiting 2 days, apt's lists 2 days stale, Caddy behind a week, standard support ending within 30 days or past) files a box-os-behind report per server and problem.
 - Web:
   - Contributes: `HealthReport.Row` "Server OS" → `BoxOsDetail`
   - Uses:
@@ -54,6 +54,7 @@
   - Routes: `POST /api/deploy/servers/:id/os-check`
 - Core:
   - Uses:
+    - `apps/deploy/deploy-secrets.defineDeploySecret`
     - `fields.nullable`
     - `fields/date/config.dateField`
     - `fields/json/config.jsonField`
@@ -73,6 +74,7 @@
     - `BoxOsRow`
     - `BoxOsSince`
   - Exports (values):
+    - `BOX_DEPLOY_LOCK`
     - `BOX_OS_PACKAGE_NAMES_MAX`
     - `BOX_OS_PROBE_COMMAND`
     - `BOX_OS_PROBLEM_KINDS`
@@ -81,6 +83,8 @@
     - `BOX_OS_REPORT_TAG`
     - `BOX_OS_THRESHOLDS`
     - `BOX_OS_UNREADABLE_REASONS`
+    - `BOX_REBOOT_WINDOW`
+    - `BOX_REBOOT_WINDOW_PERIOD_MS`
     - `BoxOsFactsSchema`
     - `BoxOsProbeParseError`
     - `boxOsProblems`
@@ -95,10 +99,20 @@
     - `nextSince`
     - `oldestSecuritySeen`
     - `parseBoxOsProbe`
+    - `REBOOT_WINDOW_UNIT`
+    - `rebootWindowCalendar`
+    - `rebootWindowConvergeSh`
+    - `rebootWindowServiceUnit`
+    - `rebootWindowTimerUnit`
     - `spanWords`
+    - `UBUNTU_PRO_TOKEN`
+    - `ubuntuProConvergeSh`
     - `worstLevel`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/density --space-sm`
+  - Imported by: `framework/cli/deploy`
   - Endpoint callers: `inbox`
+- Deploy-secrets:
+  - Deploy secrets: `UBUNTU_PRO_TOKEN` — Your Ubuntu Pro token (ubuntu.com/pro/dashboard): converge attaches the server to Ubuntu Pro and turns on Livepatch, so kernel security fixes apply without waiting for the weekly reboot.
 
 <!-- AUTOGENERATED:END -->

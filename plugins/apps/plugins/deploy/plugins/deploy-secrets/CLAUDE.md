@@ -53,6 +53,21 @@ and on the box: `readDeploySecret(RESEND_API_KEY)` → `{ kind: "set", value } |
   key is optional only when every plugin declaring it says so. For a value that only
   improves the site (e.g. `GOOGLE_MAPS_MAP_ID`, the vector map's Map ID).
 
+## Box secrets (`for: "box"`)
+
+A secret converge itself needs to configure the machine — the user's Ubuntu
+Pro token (`apps/deploy/box-os` `UBUNTU_PRO_TOKEN`) — is declared with
+`for: "box"` (a static literal, read by the facet like `optional`):
+
+- It is required of **every** deployment, whatever its closure (collected from
+  the whole tree), since every deployment is converged. Its row shows in every
+  site's Secrets section; set and approve it there like any other.
+- It travels the same way (approved value, stdin) but is **never installed as a
+  credential**: converge reads it from the delivered lines (`$BOX_SECRET_KEYS`,
+  `secret_value`), so neither the app nor an agent acting as its run user can
+  read it, and ship's read check never asks about it.
+- One key, one reader: a key declared both ways throws (`mergeDeclarations`).
+
 ## This computer's value (`DeploySecrets.LocalValue`)
 
 Often the computer already holds a deploy secret's value (the Maps browser key
@@ -189,7 +204,9 @@ failure notice.
   - Uses:
     - `infra/endpoints.defineEndpoint`
     - `packages/list-bound.cappedRecord`
-  - Exports (types): `DeploySecret`
+  - Exports (types):
+    - `DeploySecret`
+    - `DeploySecretTarget`
   - Exports (values):
     - `defineDeploySecret`
     - `DEPLOY_SECRET_KEY_PATTERN`
@@ -198,6 +215,7 @@ failure notice.
     - `MAX_VISIBILITY_KEYS`
 - Cross-plugin:
   - Imported by:
+    - `apps/deploy/box-os`
     - `apps/deploy/deploy-secrets/approvals`
     - `apps/deploy/site-messages/intake`
     - `framework/cli/deploy`

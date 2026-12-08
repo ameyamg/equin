@@ -1,4 +1,5 @@
 import type { BoxOsFacts } from "./facts";
+import { BOX_REBOOT_WINDOW_PERIOD_MS } from "./reboot-window";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -7,11 +8,13 @@ const DAY_MS = 24 * HOUR_MS;
  * How long each condition may stand before it needs a look. Each grace is
  * longer than the box's own cycle that should clear it: unattended-upgrades
  * and the apt lists run daily, so a security update or a stale list older
- * than two days means the cycle stopped; a reboot the policy should take
- * within days; Caddy's repository is not a security origin, so a week.
+ * than two days means the cycle stopped; a reboot is taken at the weekly
+ * window (`BOX_REBOOT_WINDOW`), so one pending past a window and a day means
+ * the window did not reboot; Caddy's repository is not a security origin, so a
+ * week.
  */
 export const BOX_OS_THRESHOLDS = Object.freeze({
-  rebootAttentionMs: 3 * DAY_MS,
+  rebootAttentionMs: BOX_REBOOT_WINDOW_PERIOD_MS + DAY_MS,
   rebootCriticalMs: 30 * DAY_MS,
   securityAttentionMs: 2 * DAY_MS,
   listsStaleMs: 2 * DAY_MS,

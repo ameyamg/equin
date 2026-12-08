@@ -55,6 +55,10 @@ import {
 } from "@plugins/apps/plugins/deploy/plugins/box-access/core";
 import { linkAccessConvergeSh } from "@plugins/apps/plugins/deploy/plugins/box-link/plugins/link-key/core";
 import { LEGACY_IDS } from "@plugins/framework/plugins/product-name/core";
+import {
+  rebootWindowConvergeSh,
+  ubuntuProConvergeSh,
+} from "@plugins/apps/plugins/deploy/plugins/box-os/core";
 
 /**
  * The Postgres a release runs: the cluster's superuser, and its port — the
@@ -193,7 +197,8 @@ fi`;
  * stdin (`runScript`'s `stdin`), never in argv and never in the uploaded
  * script — so a value is in no process list, no file under `/tmp`, and no
  * transcript. `render_secret_env` reads those lines, checks that the keys are
- * EXACTLY `$SECRET_KEYS` (the ones the script was generated for — not
+ * EXACTLY `$SECRET_KEYS` and `$BOX_SECRET_KEYS` (the app's credentials and
+ * the ones converge reads itself; both are the keys the script was generated for — not
  * secret, so they ride in the script), each once, and prints them back for
  * {@link SECRET_CREDENTIALS_SH}. Every diagnostic it writes names the key alone.
  *
@@ -215,9 +220,9 @@ export const SECRET_ENV_SH = `render_secret_env() {
     case "$_k" in
       ""|*[!A-Z0-9_]*) echo "converge: refusing a malformed secret line on stdin" >&2; return 1 ;;
     esac
-    case " $SECRET_KEYS " in
+    case " $SECRET_KEYS \${BOX_SECRET_KEYS:-} " in
       *" $_k "*) ;;
-      *) echo "converge: refusing a secret line on stdin that is not one of: $SECRET_KEYS" >&2; return 1 ;;
+      *) echo "converge: refusing a secret line on stdin that is not one of: $SECRET_KEYS \${BOX_SECRET_KEYS:-}" >&2; return 1 ;;
     esac
     case "$_seen" in
       *" $_k "*) echo "converge: secret $_k was delivered twice" >&2; return 1 ;;
@@ -225,7 +230,7 @@ export const SECRET_ENV_SH = `render_secret_env() {
     _seen="$_seen$_k "
     printf '%s\\n' "$_line"
   done
-  for _k in $SECRET_KEYS; do
+  for _k in $SECRET_KEYS \${BOX_SECRET_KEYS:-}; do
     case "$_seen" in
       *" $_k "*) ;;
       *) echo "converge: secret $_k was not delivered" >&2; return 1 ;;
@@ -1116,6 +1121,11 @@ export function convergeScript(opts: {
    */
   secretKeys: readonly string[];
   /**
+   * The approved deploy secrets converge reads itself (`for: "box"`) — KEYS
+   * only, values on stdin like the app's. Never installed as credentials.
+   */
+  boxSecretKeys: readonly string[];
+  /**
    * The `authorized_keys` line of the server's inspect key — the agents'
    * read-only tier (apps/deploy/box-access), installed and self-tested by
    * steps 10 and 11.
@@ -1152,6 +1162,7 @@ export function convergeScript(opts: {
     sshPort,
     sshUser,
     secretKeys,
+    boxSecretKeys,
     inspectPublicKey,
     windows,
     link,
@@ -1183,6 +1194,7 @@ exec 1>&2
 # The approved deploy secrets, read from stdin FIRST — before any command that
 # could consume it — and stdin closed after. See \`SECRET_ENV_SH\`.
 SECRET_KEYS=${sq(secretKeys.join(" "))}
+BOX_SECRET_KEYS=${sq(boxSecretKeys.join(" "))}
 ${SECRET_ENV_SH}
 SECRET_ENV_LINES="$(render_secret_env)"
 exec </dev/null
@@ -1357,6 +1369,13 @@ fi
 #       no longer required is removed. See \`SECRET_CREDENTIALS_SH\`.
 ${SECRET_CREDENTIALS_SH}
 
+# ── 4c. Ubuntu Pro and Livepatch, when the user gave a Pro token (a deploy
+#       secret for the box, apps/deploy/box-os UBUNTU_PRO_TOKEN). Without
+#       one, nothing about Pro is touched.
+${ubuntuProConvergeSh()}
+# ── 4d. The weekly reboot window (apps/deploy/box-os BOX_REBOOT_WINDOW): the
+#       only reboot equin schedules, and only when an update asked for one.
+${rebootWindowConvergeSh()}
 # ── 5. Caddy terminates TLS in front; the gateway stays plain HTTP on
 #       loopback. The site file is only written when this deployment declares a
 #       hostname — a hostname-less deployment is loopback-only and needs no

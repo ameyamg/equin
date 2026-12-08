@@ -126,24 +126,29 @@ function requiredInTree(
       `[deploy-secrets] "${compositionId}" resolves to no plugin in the plugin tree, so the secrets its closure needs cannot be computed.`,
     );
   }
-  const declared = [...tree.byDir.values()]
-    .filter((node) => bundle.has(node.id))
-    .flatMap((node) => {
-      // Every node of a faceted tree carries the facet; one that does not is a
-      // tree built without it, and reading it as "declares nothing" would pass
-      // a run whose secrets were never looked at.
-      const data = getFacet(node, deploySecretsFacetDef);
-      if (data === undefined) {
-        throw new Error(
-          `[deploy-secrets] plugin ${node.id} has no "${deploySecretsFacetDef.id}" facet — the plugin tree was built without it.`,
-        );
-      }
-      return data.declared.map((d) => ({
+  // An app secret is needed when a plugin of the closure declares it; a box
+  // secret by every deployment, since converge (which reads it) runs for
+  // every one — so it is collected from the whole tree.
+  const declared = [...tree.byDir.values()].flatMap((node) => {
+    // Every node of a faceted tree carries the facet; one that does not is a
+    // tree built without it, and reading it as "declares nothing" would pass
+    // a run whose secrets were never looked at.
+    const data = getFacet(node, deploySecretsFacetDef);
+    if (data === undefined) {
+      throw new Error(
+        `[deploy-secrets] plugin ${node.id} has no "${deploySecretsFacetDef.id}" facet — the plugin tree was built without it.`,
+      );
+    }
+    const inClosure = bundle.has(node.id);
+    return data.declared
+      .filter((d) => d.target === "box" || inClosure)
+      .map((d) => ({
         plugin: node.id,
         key: d.key,
         description: d.description,
         optional: d.optional,
+        target: d.target,
       }));
-    });
+  });
   return mergeDeclarations(declared);
 }

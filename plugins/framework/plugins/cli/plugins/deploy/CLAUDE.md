@@ -138,6 +138,23 @@ unattended-upgrades also takes `<codename>-updates` and Caddy's repository,
 removes unused kernels, and never reboots (`Automatic-Reboot "false"`, stated):
 when a box reboots is a separate policy's call. Its timers stay the distro's.
 
+**A box reboots only in its weekly window, and only when an update asks**
+(step 4d; `BOX_REBOOT_WINDOW` in `apps/deploy/box-os`, Sunday 03:00 UTC, the
+one knob). `equin-reboot-window.timer` has no random delay and is not
+`Persistent`, so installing or moving it never fires it. Its oneshot runs only
+when `/var/run/reboot-required` exists, after apt's own services, and reboots
+under the deploy lock. The OS health row expects that cadence.
+
+**Every deploy script runs under the box's deploy lock**: `runScript` runs
+`flock -o /run/equin-box.lock bash <script>` (`BOX_DEPLOY_LOCK`). Converge,
+ship, restart and the reboot never overlap; the reboot keeps the lock until
+shutdown. `/run` is root's, so no other account can take it first.
+
+**Ubuntu Pro and Livepatch** (step 4c), when the user set the box deploy
+secret `UBUNTU_PRO_TOKEN` (`for: "box"`, optional; any site's Settings →
+Secrets). Converge attaches once (token on `pro`'s stdin, never argv) and
+turns Livepatch on if off. No token: Pro is left as it is; detach by hand.
+
 **converge's `apt-get` waits for the box's own apt runs** (`APT_GET_SH`): a
 function of that name, so every call in the script goes through it. It waits
 for apt-daily / apt-daily-upgrade through a transient unit ordered after them

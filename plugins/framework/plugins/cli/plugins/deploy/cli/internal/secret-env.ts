@@ -14,6 +14,8 @@ import { refuse, toBackend } from "./target";
 export interface SecretEntry {
   readonly key: string;
   readonly value: string;
+  /** `app`: installed as the site's credential; `box`: read by converge only. */
+  readonly target: "app" | "box";
 }
 
 /**
@@ -39,7 +41,9 @@ export async function approvedSecretEnv(
  * env-var name or a value the env file cannot hold verbatim would otherwise
  * corrupt the file on the box. The error names the key, never the value.
  */
-export function secretEnvStdin(entries: readonly SecretEntry[]): string {
+export function secretEnvStdin(
+  entries: readonly Pick<SecretEntry, "key" | "value">[],
+): string {
   return entries
     .map(({ key, value }) => {
       if (!DEPLOY_SECRET_KEY_PATTERN.test(key)) {

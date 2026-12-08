@@ -135,7 +135,7 @@ export const handleDeliver = implement(
               `[deploy-secrets] ${r.key} is approved but has no value in this plan — the diff and the values disagree.`,
             );
           }
-          return { key: r.key, value };
+          return { key: r.key, value, target: r.target };
         }),
     };
   },

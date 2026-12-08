@@ -58,6 +58,10 @@ import {
   UPDATE_POLICY_APT_CONF,
   UPDATE_POLICY_SH,
 } from "./converge-script";
+import {
+  rebootWindowConvergeSh,
+  ubuntuProConvergeSh,
+} from "@plugins/apps/plugins/deploy/plugins/box-os/core";
 import type { DeploymentEdge } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
 
 const tmp = mkdtempSync(join(tmpdir(), "converge-script-test-"));
@@ -72,6 +76,7 @@ const script = (hostnames: string[], edge: DeploymentEdge = "direct") =>
     sshPort: 22,
     sshUser: "root",
     secretKeys: ["RESEND_API_KEY"],
+    boxSecretKeys: [],
     inspectPublicKey:
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-inspect-srv-test",
     windows: {
@@ -419,6 +424,19 @@ apt-get install -y caddy`,
         "",
       ].join("\n"),
     );
+  });
+});
+
+describe("box maintenance in the converge script", () => {
+  test("Ubuntu Pro reads the delivered lines after the credentials step, then the reboot window", () => {
+    const text = script(["equin.ai"], "cloudflare");
+    const creds = text.indexOf(SECRET_CREDENTIALS_SH);
+    const pro = text.indexOf(ubuntuProConvergeSh());
+    const reboot = text.indexOf(rebootWindowConvergeSh());
+    expect(creds).toBeGreaterThan(-1);
+    expect(pro).toBeGreaterThan(creds);
+    expect(reboot).toBeGreaterThan(pro);
+    expect(text).toContain("BOX_SECRET_KEYS=''");
   });
 });
 

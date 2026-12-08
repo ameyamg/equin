@@ -199,7 +199,12 @@ const run: CliAction<[string], { server: string }> = async (
           edge: deployment.edge,
           sshPort: server.port,
           sshUser: server.sshUser,
-          secretKeys: secrets.map((s) => s.key),
+          secretKeys: secrets
+            .filter((s) => s.target === "app")
+            .map((s) => s.key),
+          boxSecretKeys: secrets
+            .filter((s) => s.target === "box")
+            .map((s) => s.key),
           inspectPublicKey,
           windows,
           link: { publicKey: link.publicKey, loopbackPorts },

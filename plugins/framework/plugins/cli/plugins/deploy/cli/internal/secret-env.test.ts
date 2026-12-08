@@ -20,12 +20,13 @@ const VALUE_B = "sk-other-0123456789";
 async function renderWith(
   keys: string,
   stdin: string,
+  boxKeys?: string,
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(
     [
       "bash",
       "-c",
-      `set -euo pipefail\nSECRET_KEYS=${JSON.stringify(keys)}\n${SECRET_ENV_SH}\nSECRET_ENV_LINES="$(render_secret_env)"\nprintf '%s' "$SECRET_ENV_LINES"`,
+      `set -euo pipefail\nSECRET_KEYS=${JSON.stringify(keys)}\n${boxKeys === undefined ? "" : `BOX_SECRET_KEYS=${JSON.stringify(boxKeys)}\n`}${SECRET_ENV_SH}\nSECRET_ENV_LINES="$(render_secret_env)"\nprintf '%s' "$SECRET_ENV_LINES"`,
     ],
     { stdin: new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe" },
   );
@@ -74,6 +75,7 @@ describe("the converge script never carries a value", () => {
       sshPort: 22,
       sshUser: "root",
       secretKeys: ["A_KEY", "B_KEY"],
+      boxSecretKeys: [],
       inspectPublicKey:
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTests equin-inspect-srv-test",
       windows: {
@@ -117,6 +119,26 @@ describe("SECRET_ENV_SH", () => {
     expect(r.code).toBe(0);
     expect(r.stdout).toBe(`A_KEY=${VALUE_A}\nB_KEY=${VALUE_B}`);
     expect(r.stderr).toBe("");
+  });
+
+  test("a box secret is one of the expected lines, and must be delivered", async () => {
+    const ok = await renderWith(
+      "A_KEY",
+      secretEnvStdin([
+        { key: "A_KEY", value: VALUE_A },
+        { key: "PRO_KEY", value: VALUE_B },
+      ]),
+      "PRO_KEY",
+    );
+    expect(ok.code).toBe(0);
+    expect(ok.stdout).toBe(`A_KEY=${VALUE_A}\nPRO_KEY=${VALUE_B}`);
+    const missing = await renderWith(
+      "A_KEY",
+      secretEnvStdin([{ key: "A_KEY", value: VALUE_A }]),
+      "PRO_KEY",
+    );
+    expect(missing.code).not.toBe(0);
+    expect(missing.stderr).toContain("PRO_KEY was not delivered");
   });
 
   test("no secrets: empty stdin, empty lines", async () => {

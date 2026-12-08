@@ -28,6 +28,7 @@ import {
 } from "@plugins/apps/plugins/deploy/plugins/servers/server";
 import { serverHealth } from "@plugins/apps/plugins/deploy/plugins/health/server";
 import { deployServerIdKind } from "@plugins/apps/plugins/deploy/plugins/servers/core";
+import { BOX_DEPLOY_LOCK } from "@plugins/apps/plugins/deploy/plugins/box-os/core";
 import {
   DEFAULT_LOOPBACK_PORT,
   createDeployment,
@@ -470,7 +471,8 @@ export async function remote(
 }
 
 /**
- * Upload a generated script to `/tmp` and run it with `bash`.
+ * Upload a generated script to `/tmp` and run it with `bash`, under the box's
+ * deploy lock.
  *
  * The script is left on the box deliberately: it is overwritten by the next
  * converge/ship (so it cannot go stale), `/tmp` is transient, and after a
@@ -518,7 +520,12 @@ export async function runScript(
 
   const result = await sshRun(
     sshTargetFor(target, opts.timeoutMs),
-    ["bash", remotePath],
+    // Under the box's deploy lock: one deploy script at a time, and never
+    // beside the weekly reboot, which takes the same lock (apps/deploy/box-os
+    // BOX_DEPLOY_LOCK). Every script runs here, so none can skip it. \`-o\`:
+    // the lock stays with flock itself, so a process the script leaves
+    // running (a service it started) never holds it.
+    ["flock", "-o", BOX_DEPLOY_LOCK, "bash", remotePath],
     opts.stdin !== undefined ? { stdin: opts.stdin } : undefined,
   );
   // Both scripts send ALL their progress to stderr (`exec 1>&2`), because

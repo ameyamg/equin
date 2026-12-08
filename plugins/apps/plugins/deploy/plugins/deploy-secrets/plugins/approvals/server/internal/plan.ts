@@ -1,4 +1,5 @@
 import type { SecretWrite } from "@plugins/infra/plugins/secrets/core";
+import type { DeploySecretTarget } from "@plugins/apps/plugins/deploy/plugins/deploy-secrets/core";
 import {
   DEPLOY_SECRET_STATUS_LABELS,
   DeploySecretValueSchema,
@@ -67,6 +68,8 @@ export interface RequiredSecret {
   readonly plugins: readonly string[];
   /** Every declaring plugin marked it optional: the box runs without it. */
   readonly optional: boolean;
+  /** Who reads it on the box: the app, or converge (`box`). */
+  readonly target: DeploySecretTarget;
 }
 
 /**
@@ -106,6 +109,7 @@ export function diffSecrets(
       key: r.key,
       plugins: [...r.plugins],
       description: r.description,
+      target: r.target,
       status,
       fingerprint,
       lastWrite: lastWrites.get(r.key) ?? null,
@@ -164,18 +168,32 @@ export function mergeDeclarations(
     key: string;
     description: string;
     optional: boolean;
+    target: DeploySecretTarget;
   }[],
 ): RequiredSecret[] {
   const byKey = new Map<
     string,
-    { descriptions: string[]; plugins: string[]; optional: boolean }
+    {
+      descriptions: string[];
+      plugins: string[];
+      optional: boolean;
+      target: DeploySecretTarget;
+    }
   >();
   for (const d of declared) {
     const entry = byKey.get(d.key) ?? {
       descriptions: [],
       plugins: [],
       optional: true,
+      target: d.target,
     };
+    // One value goes one place: a key both an app and converge read would
+    // either hand the box's secret to the app or keep the app's from it.
+    if (entry.target !== d.target) {
+      throw new Error(
+        `[deploy-secrets] ${d.key} is declared for the ${entry.target} by ${entry.plugins.join(", ")} and for the ${d.target} by ${d.plugin} — one key, one reader: rename one.`,
+      );
+    }
     entry.optional &&= d.optional;
     if (!entry.descriptions.includes(d.description))
       entry.descriptions.push(d.description);
@@ -189,5 +207,6 @@ export function mergeDeclarations(
       description: e.descriptions.join(" / "),
       plugins: e.plugins.sort(),
       optional: e.optional,
+      target: e.target,
     }));
 }

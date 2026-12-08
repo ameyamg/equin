@@ -53,8 +53,24 @@ export function extractDeploySecrets(
       // nothing else); anything unreadable reads as required — the side that
       // asks the user more, never less.
       optional: parseBoolField(body, "optional", { depth0: true }),
+      target: targetOf(body, where),
       file,
     });
   }
   return out;
+}
+
+/**
+ * The call's `for`: absent is `app`, the literal `"box"` is `box`. Anything
+ * else throws: guessing would either install a box secret as an app
+ * credential or ask for an app secret on deployments that do not need it.
+ */
+function targetOf(body: string, where: string): "app" | "box" {
+  const r = parseStringField(body, "for", { depth0: true });
+  if (r.kind === "absent") return "app";
+  if (r.kind === "value" && r.value === "box") return "box";
+  throw new Error(
+    `[deploy-secrets facet] ${where}: ${MARKER}'s \`for\` must be the static ` +
+      `literal "box" or absent (got ${r.kind === "dynamic" ? r.expr : JSON.stringify(r.value)}).`,
+  );
 }

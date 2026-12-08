@@ -82,6 +82,11 @@ export const DeploySecretRowSchema = z.object({
     reason: "the plugins in one closure declaring the same key — normally one",
   }),
   description: z.string(),
+  /**
+   * Who reads it on the box: `app` (a credential of the site's unit) or
+   * `box` (converge, configuring the machine — never a credential).
+   */
+  target: z.enum(["app", "box"]),
   status: z.enum(DEPLOY_SECRET_STATUSES),
   /**
    * The current value's fingerprint (an HMAC under a local key — reveals

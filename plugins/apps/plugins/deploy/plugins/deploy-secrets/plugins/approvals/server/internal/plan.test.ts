@@ -16,6 +16,7 @@ const req = (key: string, optional = false): RequiredSecret => ({
   description: `${key} description`,
   plugins: ["apps.example"],
   optional,
+  target: "app",
 });
 
 describe("diffSecrets", () => {
@@ -107,35 +108,129 @@ describe("diffSecrets", () => {
 });
 
 describe("mergeDeclarations", () => {
+  const app = "app" as const;
+
   test("one row per key, naming every declaring plugin", () => {
     expect(
       mergeDeclarations([
-        { plugin: "b", key: "K", description: "for b", optional: false },
-        { plugin: "a", key: "K", description: "for a", optional: false },
-        { plugin: "a", key: "A", description: "x", optional: false },
+        {
+          plugin: "b",
+          key: "K",
+          description: "for b",
+          optional: false,
+          target: app,
+        },
+        {
+          plugin: "a",
+          key: "K",
+          description: "for a",
+          optional: false,
+          target: app,
+        },
+        {
+          plugin: "a",
+          key: "A",
+          description: "x",
+          optional: false,
+          target: app,
+        },
       ]),
     ).toEqual([
-      { key: "A", description: "x", plugins: ["a"], optional: false },
+      {
+        key: "A",
+        description: "x",
+        plugins: ["a"],
+        optional: false,
+        target: app,
+      },
       {
         key: "K",
         description: "for b / for a",
         plugins: ["a", "b"],
         optional: false,
+        target: app,
       },
     ]);
   });
 
   test("optional only when every declaring plugin says so", () => {
     const merged = mergeDeclarations([
-      { plugin: "a", key: "BOTH", description: "x", optional: true },
-      { plugin: "b", key: "BOTH", description: "x", optional: true },
-      { plugin: "a", key: "MIXED", description: "x", optional: true },
-      { plugin: "b", key: "MIXED", description: "x", optional: false },
+      {
+        plugin: "a",
+        key: "BOTH",
+        description: "x",
+        optional: true,
+        target: app,
+      },
+      {
+        plugin: "b",
+        key: "BOTH",
+        description: "x",
+        optional: true,
+        target: app,
+      },
+      {
+        plugin: "a",
+        key: "MIXED",
+        description: "x",
+        optional: true,
+        target: app,
+      },
+      {
+        plugin: "b",
+        key: "MIXED",
+        description: "x",
+        optional: false,
+        target: app,
+      },
     ]);
     expect(merged.map((r) => [r.key, r.optional])).toEqual([
       ["BOTH", true],
       ["MIXED", false],
     ]);
+  });
+
+  test("a box secret keeps its target; one key for both readers throws", () => {
+    expect(
+      mergeDeclarations([
+        {
+          plugin: "a",
+          key: "PRO",
+          description: "x",
+          optional: true,
+          target: "box",
+        },
+      ]).map((r) => r.target),
+    ).toEqual(["box"]);
+    expect(() =>
+      mergeDeclarations([
+        {
+          plugin: "a",
+          key: "K",
+          description: "x",
+          optional: true,
+          target: "box",
+        },
+        {
+          plugin: "b",
+          key: "K",
+          description: "x",
+          optional: true,
+          target: app,
+        },
+      ]),
+    ).toThrow(/one key, one reader/);
+  });
+
+  test("a row carries its secret's target", () => {
+    const [row] = diffSecrets(
+      [{ ...req("PRO", true), target: "box" }],
+      new Map(),
+      new Map(),
+      new Map(),
+      new Map(),
+    );
+    expect(row?.target).toBe("box");
   });
 });
 
