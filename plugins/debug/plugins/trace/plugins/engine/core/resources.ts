@@ -1,22 +1,8 @@
-import { durationField } from "@plugins/fields/plugins/duration/plugins/config/core";
-import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
 import {
   liveCollection,
   type LiveRowsCollection,
 } from "@plugins/network/plugins/live/core";
 import { tracesEntityRef } from "./fields";
-
-/**
- * One trace's list-row metadata — NO snapshot blob, so the list stays cheap even
- * though a snapshot is tens of KB. `wallTime` (the ISO trip anchor, the
- * interval END) and `windowSpanMs` (`atMs − windowStartMs`, the interval width)
- * are two scalar extractions off the unprojected snapshot, for read-side
- * incident grouping.
- */
-const TRACE_LIST_CARRIED = {
-  wallTime: textField(),
-  windowSpanMs: durationField(),
-};
 
 /**
  * The recent slow-event traces (`traces`), newest first — the Slow Events list
@@ -30,8 +16,10 @@ export const traceEvents = liveCollection("debug.traces", {
   from: tracesEntityRef,
   pick: ["createdAt", "triggerKind", "triggerLabel", "durationMs"],
   carry: {
-    pick: ["id", "worktree", "thresholdMs"],
-    fields: TRACE_LIST_CARRIED,
+    // `wallTime` (the trip anchor, the interval END) and `windowSpanMs` (the
+    // interval width) are for read-side incident grouping: plain columns, so
+    // the list never reads the snapshot blob.
+    pick: ["id", "worktree", "thresholdMs", "wallTime", "windowSpanMs"],
   },
   id: "id",
   sortable: ["createdAt", "durationMs"],

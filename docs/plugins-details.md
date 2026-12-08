@@ -50350,18 +50350,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `liveSetOverBudgetSink`
               - `SQL_TYPE_RE`
           - Cross-plugin:
-            - Imported by: 37 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
+            - Imported by: 36 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
               - `apps` ×11
               - `page` ×4
               - `conversations` ×3
               - `infra` ×3
               - `tasks` ×3
-              - `debug` ×2
               - `network` ×2
               - `primitives` ×2
               - `active-data`
               - `backup/runs-arm`
               - `build/runs-arm`
+              - `debug/slow-ops`
               - `integrations/github-events/runs-arm`
               - `release/runs-arm`
               - `reports/live-set-budget`

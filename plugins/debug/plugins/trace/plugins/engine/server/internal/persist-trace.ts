@@ -6,9 +6,9 @@ import { tracesProducer } from "./producer";
 // Assemble the snapshot envelope and insert one durable row through the traces
 // change producer (./producer), which routes the new id to the live list and
 // lookup. Runs inside the engine's runWithoutProfiling scope (its caller), so
-// the insert never re-feeds the profiler. The flat trigger* / duration* /
-// threshold* columns duplicate the snapshot's trigger so the list never
-// projects the blob.
+// the insert never re-feeds the profiler. Every column but `snapshot`
+// duplicates a snapshot value so no list or scan ever reads the blob
+// (core/fields.ts).
 export async function persistTrace(
   ctx: TripContext,
   events: Record<string, unknown>,
@@ -34,6 +34,9 @@ export async function persistTrace(
         triggerLabel: ctx.trigger.label,
         durationMs: ctx.trigger.durationMs,
         thresholdMs: ctx.trigger.thresholdMs,
+        wallTime: ctx.wallTime,
+        windowSpanMs: ctx.atMs - ctx.windowStartMs,
+        critical: ctx.trigger.critical ?? false,
         snapshot,
       }),
     { latency: "background" },

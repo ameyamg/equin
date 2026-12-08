@@ -18,11 +18,11 @@ import {
 // discarded, never false events.
 const ENRICH_SLACK_MS = 30 * 60 * 1000;
 
-// The JSON extractions pull only the three scalars the interval mapping needs
-// — never the (potentially tens-of-KB) snapshot blob itself. `duration_ms` is
-// float8 and the two `->>` extractions are cast to double precision, so all
-// three really are numbers; `created_at` is timestamptz, which node-postgres
-// decodes to a Date. Nothing here needs coercing.
+// Plain columns only — the engine writes `wall_time`, `window_span_ms` and
+// `critical` at insert so no reader touches the TOASTed snapshot blob.
+// `duration_ms` / `window_span_ms` are float8, so really numbers; `created_at`
+// is timestamptz, which node-postgres decodes to a Date. Nothing here needs
+// coercing.
 const RawTraceRowSchema = z.object({
   id: z.string(),
   worktree: z.string(),
@@ -30,10 +30,9 @@ const RawTraceRowSchema = z.object({
   trigger_label: z.string(),
   duration_ms: z.number(),
   created_at: z.date(),
-  wall_time: z.string().nullable(),
-  at_ms: z.number().nullable(),
-  window_start_ms: z.number().nullable(),
-  critical: z.boolean().nullable(),
+  wall_time: z.string(),
+  window_span_ms: z.number(),
+  critical: z.boolean(),
 });
 export type TraceRow = z.infer<typeof RawTraceRowSchema>;
 
@@ -45,10 +44,7 @@ function buildTracesQuery(ctx: DbSourceCtx): SqlQuery {
   return {
     text: `
       SELECT id, worktree, trigger_kind, trigger_label, duration_ms, created_at,
-             snapshot->>'wallTime' AS wall_time,
-             (snapshot->>'atMs')::double precision AS at_ms,
-             (snapshot->>'windowStartMs')::double precision AS window_start_ms,
-             (snapshot->'trigger'->>'critical')::boolean AS critical
+             wall_time, window_span_ms, critical
       FROM traces
       WHERE created_at >= to_timestamp($1::double precision / 1000.0)
         AND created_at <= to_timestamp(($2::double precision + ${ENRICH_SLACK_MS}) / 1000.0)
@@ -69,19 +65,13 @@ export function mapTraceRows(
     // wallTime is the single profiler→wall join point (engine clock
     // discipline); the captured window span is a profiler-clock DURATION, so
     // it transfers to the wall clock as-is.
-    const endMs =
-      row.wall_time !== null
-        ? Date.parse(row.wall_time)
-        : row.created_at.getTime();
+    const endMs = Date.parse(row.wall_time);
     if (Number.isNaN(endMs)) {
       throw new Error(
-        `traces row ${row.id}: unparseable snapshot wallTime ${row.wall_time}`,
+        `traces row ${row.id}: unparseable wallTime ${row.wall_time}`,
       );
     }
-    const windowSpanMs =
-      row.at_ms !== null && row.window_start_ms !== null
-        ? row.at_ms - row.window_start_ms
-        : row.duration_ms;
+    const windowSpanMs = row.window_span_ms;
     const startMs = endMs - Math.max(windowSpanMs, 0);
     if (!overlapsWindow(startMs, endMs, ctx.fromMs, ctx.toMs)) continue;
     events.push({
@@ -91,7 +81,7 @@ export function mapTraceRows(
       startMs,
       endMs,
       label: `${row.trigger_kind}: ${row.trigger_label}`,
-      severity: traceSeverity(row.critical ?? false),
+      severity: traceSeverity(row.critical),
       traceId: row.id,
       detail: {
         triggerKind: row.trigger_kind,

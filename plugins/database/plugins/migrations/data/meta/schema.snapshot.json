@@ -1,6 +1,6 @@
 {
-  "id": "7e263074-84bc-42c5-9179-eeea7c3494cd",
-  "prevId": "a02ed819-e629-427d-a887-8da6330213f5",
+  "id": "0abf2298-ec0b-41e9-87c7-9655686146cc",
+  "prevId": "7e263074-84bc-42c5-9179-eeea7c3494cd",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -15675,6 +15675,24 @@
         "threshold_ms": {
           "name": "threshold_ms",
           "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wall_time": {
+          "name": "wall_time",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_span_ms": {
+          "name": "window_span_ms",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "critical": {
+          "name": "critical",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": true
         },

@@ -53,8 +53,8 @@ beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "backup-exclusion-test-"));
   // The real schema, so `traces` and `tasks` carry their production DDL.
   await source.db.execute(sql`
-    INSERT INTO traces (worktree, trigger_kind, trigger_label, duration_ms, threshold_ms, snapshot)
-    VALUES ('test', 'span', 'slow thing', 1200, 1000, '{}'::jsonb)
+    INSERT INTO traces (worktree, trigger_kind, trigger_label, duration_ms, threshold_ms, wall_time, window_span_ms, critical, snapshot)
+    VALUES ('test', 'span', 'slow thing', 1200, 1000, '2026-12-08T00:00:00.000Z', 30000, false, '{}'::jsonb)
   `);
   await source.db.execute(
     sql`INSERT INTO tasks (id, cluster_id, title, rank, mandate_ref, author_kind) VALUES ('task-kept', 'task-kept', 'kept row', 'a0', 'interactive', 'human')`,
