@@ -20,6 +20,9 @@ export {
   type CheckoutHead,
   removeWorktree,
   type WorktreeRemoval,
+  ensureAttemptCheckout,
+  externalCheckoutState,
+  removeCheckout,
   emptyWorktreeTrash,
   WorktreeGitTimeoutError,
 } from "./internal/worktree";

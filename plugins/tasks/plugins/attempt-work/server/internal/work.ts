@@ -24,6 +24,7 @@ import {
   listConversationIdsForAttempt,
   listPushesForAttempt,
 } from "@plugins/tasks/plugins/tasks-core/server";
+import { isLandedDeliveryBasis } from "@plugins/tasks/plugins/tasks-core/core";
 import {
   hasCapability,
   type WorkspaceKind,
@@ -74,7 +75,7 @@ export interface AttemptFacts {
   readonly convIds: readonly string[];
   /** The push ledger's row count for the attempt — corroboration only (I3). */
   readonly ledgerPushes: number;
-  /** Whether the attempt recorded a non-push delivery (a scratch workspace's standing). */
+  /** Whether the attempt recorded a landed non-push delivery (the standing of a workspace with no equin git). */
   readonly delivered: boolean;
 }
 
@@ -93,9 +94,10 @@ export function attemptFactsFrom(followed: {
     attempt: followed.attempt[0] ?? null,
     convIds: followed.convIds.map((c) => c.id),
     ledgerPushes: followed.pushIds.length,
-    // Only a scratch delivery is landed work; a finished run with nothing to
-    // land (`nothing-to-land`) is not, so the standing stays `none`.
-    delivered: followed.delivery.some((d) => d.basis === "scratch"),
+    // Only a landed basis is landed work (a scratch hand-over, a repo
+    // workspace's land); a finished run with nothing to land
+    // (`nothing-to-land`) is not, so the standing stays `none`.
+    delivered: followed.delivery.some((d) => isLandedDeliveryBasis(d.basis)),
   };
 }
 

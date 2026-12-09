@@ -36,6 +36,13 @@ export type LaunchBinding<V> = ResourceResult<{
    * never offered, and the user is told why.
    */
   disabledReason?: string;
+  /**
+   * The ancestor task `value` is inherited from, when the task states none
+   * itself and the option follows its tree (a workspace a whole tree runs
+   * in). The host marks the value "inherited from <task>", linked; a pick
+   * still states the task's own.
+   */
+  inheritedFrom?: string;
 }>;
 
 /**
@@ -67,6 +74,13 @@ export type LaunchBinding<V> = ResourceResult<{
 export interface LaunchOptionPill<V> {
   /** Leading glyph on the pill's trigger. */
   icon: IconRef;
+  /**
+   * The trigger's glyph for a set value, when the value has one of its own (a
+   * chosen workspace's kind: a repository's, a scratch dir's). Pure — read off
+   * the value, never a fetch; an unset value, or no `iconOf`, keeps `icon`.
+   * A fused pill reads its lead's only — the trigger has one glyph.
+   */
+  iconOf?: (value: NonNullable<V>) => IconRef;
   /**
    * This option's current value as pill text.
    *

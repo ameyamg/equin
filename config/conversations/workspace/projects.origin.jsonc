@@ -1,0 +1,5 @@
+// @hash 70a4d96d40a1
+{
+  // External git repositories (not equin) agents can run in. Each runs a task in its own git worktree branched from the repository's main; work lands by fast-forwarding main.
+  "projects": []
+}

@@ -197,9 +197,13 @@ not caught up*, and it is `false` for every hibernated (`gone`) attempt too.
 Consequence: `attempts_v.status` cannot contradict `standingOf` — its only
 landed-claiming arm is backed by the same rows `standingOf` ORs into `"landed"`.
 One fact completes an attempt without a push: a **delivery**
-(`attempt_deliveries`), of one of two `basis` values. A `scratch` delivery
-(`recordScratchDelivery`) is a workspace with no git's landed fact, and
-`standingOf` reads it as such. A `nothing-to-land` delivery
+(`attempt_deliveries`), of one of three `basis` values. A `scratch` delivery
+or a `landed` one (`recordDelivery` — a scratch hand-over, or a repo
+workspace's `land`, which stamps the commit it fast-forwarded its
+repository's `main` to in `sha`) is a workspace with no equin git's landed
+fact, and `standingOf` reads it as such: both are `LANDED_DELIVERY_BASES`,
+the one list `hasAttemptDelivery` and attempt-work's `attemptFactsFrom`
+filter by. Delivering is refused for a workspace kind with `git`. A `nothing-to-land` delivery
 (`recordFinishedRun`, reached only through drop-and-exit's `settleTaskOnExit`
 when an agent's `exit_clean` finds a measured `none`) is a **finished run**:
 non-code work (an investigation, a filed issue, a design). It makes the
@@ -515,6 +519,7 @@ serves them.
     - `DropTaskTreeResult`
     - `InsertConversationInput`
     - `InsertPushInput`
+    - `LandedDelivery`
     - `NearestMandate`
     - `OrphanedAttempt`
     - `Push`
@@ -621,7 +626,7 @@ serves them.
     - `PushSchema`
     - `readTaskStatuses`
     - `RECENT_GONE_LIMIT`
-    - `recordScratchDelivery`
+    - `recordDelivery`
     - `refreshEffectiveMandates`
     - `removeTaskDependency`
     - `runtimeOfConversationLookup`
@@ -744,6 +749,7 @@ serves them.
     - `ConversationStatus`
     - `ConversationSummary`
     - `ConversationWorkingOn`
+    - `DeliveryBasis`
     - `Push`
     - `Task`
     - `TaskAuthor`
@@ -796,7 +802,9 @@ serves them.
     - `conversationWorkspaces`
     - `isAdoptedConversation`
     - `isBlockedStatus`
+    - `isLandedDeliveryBasis`
     - `isSettled`
+    - `LANDED_DELIVERY_BASES`
     - `parseTrailerLog`
     - `pushesEntityRef`
     - `pushRows`
@@ -836,8 +844,8 @@ serves them.
     - `TrackFilingGrantSchema`
     - `TRAILER_LOG_FORMAT`
 - Cross-plugin:
-  - Imported by: 140 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×54
+  - Imported by: 141 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×55
     - `tasks` ×47
     - `debug` ×6
     - `active-data` ×5

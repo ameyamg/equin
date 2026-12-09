@@ -12,10 +12,16 @@ import {
 } from "@plugins/tasks/plugins/orchestration/plugins/mandate/server";
 import { watchTask } from "@plugins/tasks/plugins/orchestration/plugins/watch/server";
 import { watchChildren } from "@plugins/tasks/plugins/orchestration/plugins/watch/plugins/capabilities/core";
-import { supervisorRole } from "@plugins/tasks/plugins/supervisor-roles/core";
+import { WorkspaceSpecSchema } from "@plugins/conversations/plugins/workspace/core";
+import {
+  roleActsFor,
+  supervisorRole,
+} from "@plugins/tasks/plugins/supervisor-roles/core";
 import {
   BACKLOG_READ_LIMIT,
+  createRole,
   getSupervisorRole,
+  listSupervisorRoles,
   roleBacklog,
   roleOfConversation,
   routeRefusal,
@@ -25,6 +31,8 @@ import {
 } from "@plugins/tasks/plugins/supervisor-roles/server";
 import { formatBacklog, type BacklogLine } from "../../core";
 import { BacklogSection } from "./backlog-section";
+import { openRoleSession } from "./launch";
+import { launchRoleRefusal } from "./launch-refusal";
 import {
   adoptIntoSession,
   adoptRefusalMessage,
@@ -168,7 +176,7 @@ To queue it behind running work, pass \`after\` (the task ids it waits on — pl
 export const routeTaskTool = Mcp.tool({
   name: "route_task",
   when: granted(supervisorRole),
-  description: `Hand a task of your role's backlog to another supervisor role: it moves to that role's backlog. \`supervisor\` is a role id. Only a backlog task of your own role — a session's root keeps its role, and an adopted task belongs to your session's tree.`,
+  description: `Hand a task of your role's backlog (or of a sub-role's) to another supervisor role: it moves to that role's backlog. \`supervisor\` is a role id. Only a backlog task of your own role or one of its sub-roles — a session's root keeps its role, and an adopted task belongs to its session's tree.`,
   inputSchema: {
     task_id: z.string().min(1).describe("The task to route."),
     supervisor: z
@@ -182,11 +190,101 @@ export const routeTaskTool = Mcp.tool({
     const refusal = await routeRefusal(taskId);
     if (taskId === rootTaskId || refusal?.kind === "session-root")
       return text(`${taskId} is a session's root: it keeps its role.`);
-    if (refusal !== null || (await supervisorOfTask(taskId)) !== roleId)
-      return text(`${taskId} is not in your role's backlog.`);
+    const owner = await supervisorOfTask(taskId);
+    if (
+      refusal !== null ||
+      owner === null ||
+      !roleActsFor(roleId, owner, await listSupervisorRoles())
+    )
+      return text(
+        `${taskId} is not in the backlog of your role or one of its sub-roles.`,
+      );
     const role = await getSupervisorRole(input.supervisor);
     if (!role) return text(await unknownRoleMessage(input.supervisor));
     await setTaskSupervisorRole(taskId, role.id);
     return text(`Routed ${taskId} to ${role.id}.`);
+  },
+});
+
+export const createRoleTool = Mcp.tool({
+  name: "create_role",
+  when: granted(supervisorRole),
+  description: `Create a sub-role of your supervisor role: a new long-lived supervisor role under yours, with its own backlog and sessions. It is listed (agents can file to it with \`add_task\` \`supervisor\`), runs in your role's workspace (its project) unless you pass its own \`workspace\`, and you manage its work as your own. Launch its first session with \`launch_role_session\`. Answers the new role's id.`,
+  inputSchema: {
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .describe("The role's name, unique among all roles (case-insensitive)."),
+    description: z
+      .string()
+      .describe(
+        "What belongs to it: what agents read in the roles list to decide where to file.",
+      ),
+    prompt: z
+      .string()
+      .describe("The brief each of its sessions is launched with."),
+    workspace: WorkspaceSpecSchema.optional().describe(
+      "Where its work runs; absent: your role's (inherited, so it follows yours).",
+    ),
+  },
+  async handler(input, { conversationId }) {
+    const { roleId } = await callerRole(conversationId);
+    const created = await createRole({
+      name: input.name,
+      description: input.description,
+      prompt: input.prompt,
+      listed: true,
+      parentRoleId: roleId,
+      ...(input.workspace !== undefined ? { workspace: input.workspace } : {}),
+    });
+    if (!created.ok) return text(created.message);
+    return text(
+      `Created ${created.id} (${input.name}), a sub-role of ${roleId}. Launch a session of it with \`launch_role_session\`.`,
+    );
+  },
+});
+
+export const launchRoleSessionTool = Mcp.tool({
+  name: "launch_role_session",
+  when: granted(supervisorRole),
+  description: `Open the live session of one of your sub-roles (or of theirs), launching one when none is live: a root task owned by that role, its brief the role's prompt, then its pending hand-off, then your \`brief\`, running in the role's workspace. A role has one live session: when one is live it is answered as it is (your brief is not sent — message it instead).`,
+  inputSchema: {
+    role_id: z.string().min(1).describe("The sub-role's id."),
+    brief: z
+      .string()
+      .optional()
+      .describe(
+        "What this session is for, appended to the role's prompt (only for a session this call launches).",
+      ),
+    model: ModelChoiceSchema.optional().describe(
+      "The model its session launches with; absent = your filing default.",
+    ),
+  },
+  async handler(input, { conversationId }) {
+    const { roleId } = await callerRole(conversationId);
+    const targetId = input.role_id.trim();
+    const refusal = launchRoleRefusal(
+      roleId,
+      targetId,
+      await listSupervisorRoles(),
+    );
+    if (refusal !== null) return text(refusal);
+    const role = await getSupervisorRole(targetId);
+    if (!role) return text(await unknownRoleMessage(targetId));
+    const grant = await grantOf(tasksFile, conversationId);
+    const model = input.model ?? grant?.main?.model ?? DEFAULT_MODEL_CHOICE;
+    const opened = await openRoleSession(role, model, input.brief);
+    if (
+      opened.started &&
+      (await grantOf(watchChildren, conversationId)) !== null
+    )
+      await watchTask(opened.taskId, { kind: "conversation", conversationId });
+    return text(
+      opened.started
+        ? `Launched ${role.name}'s session ${opened.taskId} with ${model}.`
+        : `${role.name}'s session ${opened.taskId} is already live: nothing launched, your brief not sent.`,
+    );
   },
 });

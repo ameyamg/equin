@@ -8,7 +8,7 @@ import {
  * The hover card beside a workspace's menu row: what it is, every capability
  * with the ones the agent does not get there struck out, why it cannot be
  * picked (if so), and — for a scratch profile — which plugin provides it and
- * how many tools the agent sees.
+ * how many tools the agent sees; for a repository, its folder.
  */
 export function workspaceCard(choice: WorkspaceChoice): HoverCardContent {
   const profile = choice.profile;
@@ -26,6 +26,8 @@ export function workspaceCard(choice: WorkspaceChoice): HoverCardContent {
           ...(profile.owner != null ? [profile.owner] : []),
           `${profile.mcpToolCount} MCP tools`,
         ]
-      : undefined,
+      : choice.project
+        ? [choice.project.path]
+        : undefined,
   };
 }

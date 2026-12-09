@@ -1,6 +1,6 @@
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
 import { workspaceOfConversation } from "@plugins/conversations/plugins/workspace/server";
-import { recordScratchDelivery } from "@plugins/tasks/plugins/tasks-core/server";
+import { recordDelivery } from "@plugins/tasks/plugins/tasks-core/server";
 import {
   importMusicXmlForSong,
   MusicXmlParseError,
@@ -43,7 +43,8 @@ If the document cannot be imported, the error names the element and measure at f
         importMusicXml: importMusicXmlForSong,
         isParseError: (err): err is Error => err instanceof MusicXmlParseError,
         markReady: markReadyKeepingInputs,
-        recordDelivery: (id, summary) => recordScratchDelivery(id, { summary }),
+        recordDelivery: (id, summary) =>
+          recordDelivery(id, { basis: "scratch", summary }),
       },
     );
     return {

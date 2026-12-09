@@ -54,6 +54,7 @@ export async function renderSupervisorPrompt(
   if (mandate.kind === "none" || mandate.at !== "root") return null;
   if (!mandateIsKindOf(mandate.mandateId, supervisorMandate)) return null;
   let role: SupervisorRole | null = null;
+  let parentRole: SupervisorRole | null = null;
   if (mandate.mandateId === supervisorRoleMandate.id) {
     const roleId = await supervisorOfTask(mandate.rootTaskId);
     role = roleId === null ? null : await getSupervisorRole(roleId);
@@ -61,10 +62,18 @@ export async function renderSupervisorPrompt(
       throw new Error(
         `Task ${mandate.rootTaskId} states the supervisor-role mandate but owns no existing supervisor role.`,
       );
+    if (role.parentRoleId !== null) {
+      parentRole = await getSupervisorRole(role.parentRoleId);
+      if (parentRole === null)
+        throw new Error(
+          `Supervisor role ${role.id}'s parent ${role.parentRoleId} does not exist.`,
+        );
+    }
   }
   const decisions = (await grantOf(decisionsOpen, conversationId)) === true;
   return supervisorBody(getConfig(supervisorPromptConfig), {
     role,
+    parentRole,
     decisionsTaskId: decisions ? mandate.rootTaskId : null,
   });
 }

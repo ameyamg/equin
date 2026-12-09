@@ -9,7 +9,9 @@ imports the parent.
   model? }`) → `{ taskId, started }`: the live session when one is (`started:
   false` — re-armed if it never ran, so a failed arm cannot hold the slot),
   else a new root task — `<name> session`, the role's prompt as its
-  description, mandate `supervisor-role`, owned by the role — armed at once.
+  description, mandate `supervisor-role`, owned by the role, its workspace
+  the role's effective one (`applyRoleWorkspace`, before the arm) — armed at
+  once.
 - Tools (gated on `supervisorRole`, i.e. a role session's root):
   `backlog` (the role's backlog, oldest first), `adopt_task` (a backlog task
   moves under the session root, its own interactive mandate cleared so it
@@ -19,8 +21,13 @@ imports the parent.
   like a filed task and armed, unless `start: "manual"`. The edges land
   before the arm, so a task adopted behind running work never launches early
   — `edit_task add_after` cannot do this afterwards: it is refused once the
-  agent launched), `route_task` (hand a backlog task to another role; never a
-  session root), and `handoff` (below).
+  agent launched), `route_task` (hand a backlog task of the role or of one of
+  its sub-roles to another role; never a session root), `create_role` (a
+  listed sub-role of the caller's role through `createRole`; its workspace
+  inherited unless given), `launch_role_session` (`openRoleSession` for a
+  STRICT descendant of the caller's role only — `launchRoleRefusal`; the
+  caller watches a session it launched when it watches its children; no
+  approval, by the user's decision), and `handoff` (below).
   Editing and dropping use `edit_task` / `drop_task`, scoped to what the
   caller owns: the parent's `TaskOwnerClaim` makes the role's tasks the
   session's.
@@ -50,10 +57,10 @@ a role session's root, so that new task is the role's NEXT session:
 
 ## Plugin reference
 
-- Description: Supervisor role sessions: POST /api/supervisor-roles/:id/sessions opens the role's live session or launches one (one live session per role — a root task stating the supervisor-role mandate, owned by the role, its brief the role's prompt, armed at once), POST …/:id/backlog/:taskId/adopt (the Supervisors pane's Adopt: into the live session, launching one when none is live), and the role powers' MCP tools, gated on the role capability: backlog (list the role's backlog), adopt_task (move a backlog task under the live session's root, wired after any `after` tasks in the same transaction, then armed unless start is manual) and route_task (hand a task the role owns to another role). Hand-offs (tasks/orchestration/handoff's task_handoffs; the handoff child's successor claims a role session's root, so handoff.launch opens the role's next session): the role's next launch, whichever path launches it, takes the newest ended session's pending note (pendingHandoffOf + consumeHandoff on its transaction) — the role's prompt then the note as its brief, the carries (the open decisions) run, the ended session's open tasks moved under the new root only when the hand-off asked for it.
+- Description: Supervisor role sessions: POST /api/supervisor-roles/:id/sessions opens the role's live session or launches one (one live session per role — a root task stating the supervisor-role mandate, owned by the role, its brief the role's prompt, its workspace the role's effective one, armed at once), POST …/:id/backlog/:taskId/adopt (the Supervisors pane's Adopt: into the live session, launching one when none is live), and the role powers' MCP tools, gated on the role capability: backlog (list the role's backlog), adopt_task (move a backlog task under the live session's root, wired after any `after` tasks in the same transaction, then armed unless start is manual) and route_task (hand a task the role or a sub-role owns to another role), create_role (a sub-role of the caller's role, listed, its workspace inherited unless given) and launch_role_session (open a session of a sub-role, at any depth, through openRoleSession). Hand-offs (tasks/orchestration/handoff's task_handoffs; the handoff child's successor claims a role session's root, so handoff.launch opens the role's next session): the role's next launch, whichever path launches it, takes the newest ended session's pending note (pendingHandoffOf + consumeHandoff on its transaction) — the role's prompt then the note as its brief, the carries (the open decisions) run, the ended session's open tasks moved under the new root only when the hand-off asked for it.
 - Server:
-  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `tasks/supervisor-roles` ×13
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `tasks/supervisor-roles` ×15
     - `tasks/tasks-core` ×10
     - `tasks/orchestration/handoff` ×4
     - `infra/endpoints` ×2
@@ -72,6 +79,8 @@ a role session's root, so that new task is the role's NEXT session:
     - `mcpTool('backlog')`
     - `mcpTool('adopt_task')`
     - `mcpTool('route_task')`
+    - `mcpTool('create_role')`
+    - `mcpTool('launch_role_session')`
   - Routes:
     - `POST /api/supervisor-roles/:id/sessions`
     - `POST /api/supervisor-roles/:id/backlog/:taskId/adopt`

@@ -52,6 +52,8 @@ The `scratch` workspace: `state/workspaces/<attemptId>/`, holding the profile's
     - `ensureDirTrusted`
     - `isDirTrusted`
     - `withDirTrusted`
+- Cross-plugin:
+  - Imported by: `conversations/workspace/repo`
 - Exemptions:
   - Exempts itself from: `boundaries/no-platform-api` — `core/claude-trust.ts`, `server/internal/reap-job.ts`, `server/internal/scratch-workspace.ts` (debt)
 

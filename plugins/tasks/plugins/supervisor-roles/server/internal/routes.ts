@@ -1,4 +1,4 @@
-import { count, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { HttpError, implement } from "@plugins/infra/plugins/endpoints/server";
 import { _conversationSections } from "@plugins/conversations/plugins/conversations-view/plugins/queue/server";
@@ -7,8 +7,6 @@ import {
   createSupervisorRole,
   deleteSupervisorRole,
   setTaskSupervisor,
-  SUPERVISOR_ROLES_MAX,
-  supervisorRoleIdKind,
   updateSupervisorRole,
 } from "../../core";
 import { _supervisorRoles } from "./tables";
@@ -18,8 +16,10 @@ import {
 } from "./tables-events";
 import { listingChanged } from "./listing-changed";
 import {
+  createRole,
   deleteRoleReleasing,
   getSupervisorRole,
+  parseRoleWorkspace,
   routeRefusal,
   setTaskSupervisorRole,
 } from "./roles";
@@ -46,36 +46,9 @@ async function assertSectionExists(id: ConversationSectionId): Promise<void> {
 export const handleCreateSupervisorRole = implement(
   createSupervisorRole,
   async ({ body }) => {
-    await assertNameFree(body.name);
-    const id = supervisorRoleIdKind.mint();
-    await db.transaction(async (tx) => {
-      // Serialize creates: the cap reads the whole set.
-      await tx.execute(
-        sql`LOCK TABLE ${_supervisorRoles} IN SHARE ROW EXCLUSIVE MODE`,
-      );
-      const [{ n } = { n: 0 }] = await tx
-        .select({ n: count() })
-        .from(_supervisorRoles);
-      if (n >= SUPERVISOR_ROLES_MAX)
-        throw new HttpError(
-          400,
-          `At most ${SUPERVISOR_ROLES_MAX} supervisor roles: delete one first.`,
-        );
-      await tx.insert(_supervisorRoles).values({
-        id,
-        name: body.name,
-        description: body.description ?? "",
-        prompt: body.prompt ?? "",
-        listed: body.listed ?? true,
-        icon: body.icon ?? null,
-        iconByUser: body.icon !== undefined,
-      });
-      if (body.icon === undefined)
-        await supervisorRoleIconStale.emit({ roleId: id }, { tx });
-      if (body.listed ?? true)
-        await supervisorRolesListingChanged.emit({ roleId: id }, { tx });
-    });
-    return { id };
+    const created = await createRole(body);
+    if (!created.ok) throw new HttpError(400, created.message);
+    return { id: created.id };
   },
 );
 
@@ -86,6 +59,12 @@ export const handleUpdateSupervisorRole = implement(
     if (!role) throw new HttpError(404, `No supervisor role "${params.id}".`);
     if (body.name !== undefined) await assertNameFree(body.name, role.id);
     if (body.section != null) await assertSectionExists(body.section);
+    let workspace = body.workspace;
+    if (workspace != null) {
+      const parsed = parseRoleWorkspace(workspace);
+      if (!parsed.ok) throw new HttpError(400, parsed.message);
+      workspace = parsed.spec;
+    }
     const iconByUser =
       body.icon === undefined ? role.iconByUser : body.icon !== null;
     const textChanged =
@@ -106,6 +85,7 @@ export const handleUpdateSupervisorRole = implement(
           ...(body.listed !== undefined ? { listed: body.listed } : {}),
           ...(body.icon !== undefined ? { icon: body.icon, iconByUser } : {}),
           ...(body.section !== undefined ? { section: body.section } : {}),
+          ...(workspace !== undefined ? { workspace } : {}),
         })
         .where(eq(_supervisorRoles.id, role.id));
       if (repick)
@@ -114,6 +94,7 @@ export const handleUpdateSupervisorRole = implement(
         listed: body.listed ?? role.listed,
         name: body.name ?? role.name,
         description: body.description ?? role.description,
+        parentRoleId: role.parentRoleId,
       };
       if (listingChanged(role, after))
         await supervisorRolesListingChanged.emit({ roleId: role.id }, { tx });
@@ -132,6 +113,11 @@ export const handleDeleteSupervisorRole = implement(
         await supervisorRolesListingChanged.emit({ roleId: role.id }, { tx });
       return refused;
     });
+    if (refusal?.kind === "sub-roles")
+      throw new HttpError(
+        409,
+        `"${role.name}" has ${refusal.count} sub-role(s): delete them first.`,
+      );
     if (refusal?.kind === "live-session")
       throw new HttpError(
         409,

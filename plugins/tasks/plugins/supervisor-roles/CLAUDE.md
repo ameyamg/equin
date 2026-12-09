@@ -17,15 +17,38 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
 - **Roles** — `supervisor_roles` (`core/internal/roles.ts`): `name` (unique,
   case-insensitive), `icon` (Haiku's pick from name + description, re-picked
   when either changes, unless `iconByUser`; null until the first pick),
-  `listed`, `description`, `prompt`. Read whole as
+  `listed`, `description`, `prompt`, `parentRoleId` (a sub-role's parent,
+  self-FK RESTRICT; set only at create, so the tree has no cycle) and
+  `workspace` (where its work runs — its project, a `repo` workspace;
+  `null` inherits). The tree is read in memory over the whole set
+  (`core/internal/role-tree.ts`: `roleAncestors`, `roleActsFor`,
+  `effectiveRoleWorkspace` — own, else the nearest ancestor's, else the
+  worktree). Read whole as
   `supervisor-roles.all` (capped at `SUPERVISOR_ROLES_MAX`, the create
   endpoint refuses one more). Written through `POST /api/supervisor-roles`,
   `PATCH /api/supervisor-roles/:id` (`icon: null` hands the icon back to
-  Haiku) and `DELETE …/:id`
-  (`deleteRoleReleasing`: 409 while the role has a live session or a
-  backlog; otherwise it RELEASES what it
+  Haiku; `workspace` parsed through the workspace kinds, 400 for one no task
+  could launch in) and `DELETE …/:id`
+  (`deleteRoleReleasing`: 409 while the role has sub-roles, a live session or
+  a backlog; otherwise it RELEASES what it
   owned — each ended session root states the interactive mandate instead,
   every owner row goes, then the role; no task is deleted).
+- **Create** — ONE `createRole()` (`server/internal/roles.ts`), behind the
+  endpoint and a role session's `create_role` (`plugins/sessions`): under the
+  roles table's lock it refuses a taken name, one past the cap, an unknown
+  parent or an unlaunchable workspace (a discriminated result, never a
+  throw), then emits the icon pick and the listing change.
+- **Sub-roles** — a role session's `create_role` makes a listed sub-role of
+  its own role (workspace inherited unless given), and `launch_role_session`
+  opens the session of any DESCENDANT role (`openRoleSession`; no approval).
+  An ancestor role acts for its descendants' work (`roleActsFor`): the owner
+  claim and `route_task` let it manage their backlogs and session trees —
+  never a sibling's or a parent's.
+- **Workspace** — a role's session roots (`openRoleSession`, before the arm)
+  and backlog filings (`insertBacklogTask`) get the role's effective
+  workspace (`applyRoleWorkspace`); every task below a root resolves it
+  (workspace/launch-option's `resolveTaskWorkspace`). A hand-off
+  (`handOffToBacklog`) keeps the task's own workspace.
 - **Who owns a task** — `tasks_ext_supervisor` (`taskId → supervisor`, plus
   `filedFromTaskId`: the task whose agent filed it into a backlog), exposed
   as the `supervisor` field of every task list (options: the roles, by
@@ -102,12 +125,12 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
   in the backlog, or a role with no live session, says nothing (the next
   session reads its backlog). The filing agent never hears its own filing.
 - **System prompt** — `supervisor-roles` section: the listed roles (name, id,
-  description) and how to file, for a conversation whose grant has
+  description; a sub-role nested under its listed parent) and how to file, for a conversation whose grant has
   `backlog`. Rendered at each spawn, so a running agent would keep the list
   it started with (2026-11: long-lived supervisor sessions never saw roles
   listed after they started and ran that work themselves): a write that
   changes what it lists (`listingChanged`: a listed role created, deleted,
-  renamed or re-described; a role listed or unlisted) emits
+  renamed, re-described or re-parented; a role listed or unlisted) emits
   `supervisorRoles.listingChanged` on its transaction, and the
   desktop's `supervisor-roles.listing-notice` job (`machine/`) re-sends the section to every live
   agent it speaks to, through the mandate change notice's path
@@ -120,7 +143,9 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
   `route_task` — `unknownRoleMessage`). `supervisor-prompt` section: for the conversation at the ROOT of
   a mandate that is a kind of `supervisor` (`mandateIsKindOf` over the
   definitions' lineage — `supervisor-role` among them; never a worker), a role
-  session's role line plus the shared supervisor prompt and, for a root
+  session's role line (then, for a sub-role, the parent role line, and the
+  sub-roles prompt explaining `create_role` / `launch_role_session`) plus the
+  shared supervisor prompt and, for a root
   granted `decisions.open`, the decisions prompt
   (`supervisorPromptConfig` in `core/`, so the pane edits it too — Settings
   → Config → Supervisors, or the pane's All supervisors entry). The bodies
@@ -136,8 +161,8 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
   a model hears nobody.
 - **Every instruction a supervisor reads is a prompt field** of
   `supervisorPromptConfig` (`config_v2/prompts`' `promptField`): the shared
-  prompt, the decisions prompt, the role session line and the Supervisor
-  roles listing's words — edited in the Supervisors pane (All supervisors) or
+  prompt, the decisions prompt, the role session line, the sub-roles and
+  parent role lines and the Supervisor roles listing's words — edited in the Supervisors pane (All supervisors) or
   Settings → Config → Supervisors. Code supplies only whether a part applies
   and the data it is filled with (role name and id, the listed roles, the root
   task id). Never write supervisor guidance in code (0b44ce62fa did, reverted
@@ -150,7 +175,7 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
 
 ## Plugin reference
 
-- Description: Supervisor roles, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Supervisor roles, data half: the supervisor_roles table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection) served whole as supervisor-roles.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a role id, exposed as the `supervisor` field of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a role's backlog (fileToBacklog — a root task owned by the role, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the supervisor-role mandate (the supervisor preset plus the role powers on the root) and its ownership claim (a role owns its backlog and session trees, so its session manages them); the system-prompt sections listing the listed roles to agents that may file into a backlog (a write that changes the listing emits supervisorRoles.listingChanged; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
+- Description: Supervisor roles, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Supervisor roles, data half: the supervisor_roles table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection, its parent role — a sub-role a supervisor created with createRole — and its workspace, inherited down the role tree and given to its session roots and backlog filings) served whole as supervisor-roles.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a role id, exposed as the `supervisor` field of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a role's backlog (fileToBacklog — a root task owned by the role, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the supervisor-role mandate (the supervisor preset plus the role powers on the root) and its ownership claim (a role owns its backlog and session trees, and an ancestor role its sub-roles', so its session manages them); the system-prompt sections listing the listed roles to agents that may file into a backlog (a write that changes the listing emits supervisorRoles.listingChanged; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
 - Web:
   - Contributes:
     - `IdKinds.Kind` "srole"
@@ -182,11 +207,12 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `trigger` "supervisor-roles.icon"
     - `trigger` "supervisor-roles.listing-notice"
     - `trigger` "watch.ingest"
-  - Uses: 36 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `tasks/tasks-core` ×9
     - `tasks/orchestration/mandate` ×4
     - `config_v2` ×2
     - `conversations/conversations-view/queue` ×2
+    - `conversations/workspace/launch-option` ×2
     - `database` ×2
     - `infra/endpoints` ×2
     - `infra/entities` ×2
@@ -194,6 +220,7 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `network/live` ×2
     - `tasks/orchestration/mandate/definitions` ×2
     - `conversations/system-prompt.SystemPrompt`
+    - `conversations/workspace.parseWorkspaceSpec`
     - `ids.IdKinds`
     - `infra/entity-extensions.defineExtension`
     - `infra/events.defineTriggerEvent`
@@ -206,6 +233,7 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
   - Entity extension of: `tasks/tasks-core` (table `tasks_ext_supervisor`)
   - Exports (types):
     - `BacklogFiling`
+    - `CreateRoleInput`
     - `RoleTaskRow`
     - `RouteRefusal`
     - `SupervisorRoleBacklogArrivedPayload`
@@ -213,18 +241,21 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
   - Exports (values):
     - `_supervisorRoles`
     - `BACKLOG_READ_LIMIT`
+    - `createRole`
     - `fileSystemBacklogTask`
     - `fileToBacklog`
     - `getSupervisorRole`
     - `handOffToBacklog`
     - `isInRoleBacklog`
     - `isSessionRoot`
+    - `listSupervisorRoles`
     - `liveSessionOf`
     - `lockRoleSessions`
     - `newestEndedSessionOf`
     - `roleBacklog`
     - `roleBacklogSql`
     - `roleOfConversation`
+    - `roleWorkspace`
     - `routeRefusal`
     - `setTaskSupervisorRole`
     - `SUPERVISOR_ROLES_SECTION_ID`
@@ -255,7 +286,7 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `defineJob('supervisor-roles.icon')`
     - `defineJob('supervisor-roles.listing-notice')`
 - Core:
-  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `tasks/tasks-core` ×4
     - `fields` ×3
     - `ids` ×3
@@ -266,8 +297,10 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `config_v2/prompts.promptField`
     - `config_v2.defineConfig`
     - `conversations/conversations-view/queue.conversationSectionIdKind`
+    - `conversations/workspace.WorkspaceSpecSchema`
     - `fields/bool/config.boolField`
     - `fields/date/config.dateField`
+    - `fields/json/config.jsonField`
     - `infra/endpoints.defineEndpoint`
     - `infra/entities.entityRef`
     - `infra/entity-extensions.defineExtensionShape`
@@ -284,8 +317,12 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `createSupervisorRole`
     - `CreateSupervisorRoleBodySchema`
     - `deleteSupervisorRole`
+    - `effectiveRoleWorkspace`
     - `ENDED_SESSION_STATUSES`
     - `isLiveSessionStatus`
+    - `isRoleAncestor`
+    - `roleActsFor`
+    - `roleAncestors`
     - `roleBacklogWhere`
     - `roleSessionsWhere`
     - `setTaskSupervisor`

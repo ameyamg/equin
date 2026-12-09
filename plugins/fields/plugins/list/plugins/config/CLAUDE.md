@@ -71,6 +71,7 @@ external keys** (the DataView `views` list is the example — its ids key
     - `conversations/conversation-view/prompt-templates`
     - `conversations/conversation-view/selection-actions`
     - `conversations/preprompts`
+    - `conversations/workspace`
     - `plugin-meta/composition`
     - `primitives/data-view`
     - `primitives/data-view/view-core`

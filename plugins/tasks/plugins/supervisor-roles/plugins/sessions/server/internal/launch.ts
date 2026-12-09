@@ -41,7 +41,7 @@ async function roleOr404(id: string): Promise<SupervisorRole> {
 /**
  * Open `role`'s live session, launching one when none is live: a root task
  * stating the supervisor-role mandate, owned by the role, its brief the
- * role's prompt, then the role's pending hand-off (`handoff`: the last ended
+ * role's prompt, running in the role's effective workspace, then the role's pending hand-off (`handoff`: the last ended
  * session's note, its carries run, its open tasks moved under the new root
  * when it asked — taken by whichever launch comes first), then `brief`, when given (what the launch is
  * for, e.g. the events that woke it); armed with `model`. A live session found
@@ -89,6 +89,9 @@ export async function openRoleSession(
       },
       tx,
     );
+    // Owned by the role, the session root runs where the role's work runs
+    // (its project, or an ancestor role's) — before the arm; its tree
+    // resolves it from here.
     await setTaskSupervisorRole(task.id, role.id, tx);
     if (handoff !== null) {
       const carried = await consumeHandoff(

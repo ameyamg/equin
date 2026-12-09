@@ -4,6 +4,7 @@ import {
   promptField,
   type PromptText,
 } from "@plugins/config_v2/plugins/prompts/core";
+import type { WorkspaceLanding } from "@plugins/conversations/plugins/workspace/core";
 import type { ExitWhen, MandatePushPolicy, PushPolicy } from "./capabilities";
 
 /**
@@ -55,6 +56,43 @@ export const pushExitPromptsConfig = defineConfig({
         { name: "policy", description: "the push policy's own prompt" },
       ],
     }),
+    landOnRequest: promptField({
+      label: "Land: on request",
+      description:
+        "The push policy of a task a person drives, for an agent working in a registered external repository: land only when asked. Unlike ./equin push (whose only-when-asked rule is equin's CLAUDE.md), nothing else tells a repository's agent, so its Mandate carries this line.",
+      default:
+        "Land only when the user asks you to, with the `land` tool — never on your own initiative.",
+    }),
+    landNever: promptField({
+      label: "Land: never",
+      description:
+        "The push policy Never, for an agent working in a registered external repository (it lands with the land tool, not ./equin push): it stops at a ready checkout and raises a flag.",
+      default:
+        "Do NOT land. When the repository's check passes, stop and raise a flag so a person reviews your checkout — say what changed and why.",
+    }),
+    landSafe: promptField({
+      label: "Land: if uncontroversial",
+      description:
+        "The push policy If uncontroversial, for an agent working in a registered external repository: it lands only a small, local change with no decision left to make.",
+      default:
+        "Land with the `land` tool ONLY if the change is uncontroversial: small and local, no behaviour or API a person relies on changes, no design choice is left to make, and the repository's check passes. **You are authorized to land such a change without asking.** Anything else: do NOT land — raise a flag that says what needs a decision.",
+    }),
+    landChecks: promptField({
+      label: "Land: when checks pass",
+      description:
+        "The push policy When checks pass, for an agent working in a registered external repository: it lands once the repository's check passes.",
+      default:
+        "**You are authorized to land this task's change without asking** once it is done and tested: the `land` tool runs the repository's check and lands it only if it passes.",
+    }),
+    mandateLandLine: promptField({
+      label: "Mandate land line",
+      description:
+        "The line a push policy becomes in the Mandate section of an agent working in a registered external repository (on request included).",
+      default: "Landing: {{policy}}",
+      variables: [
+        { name: "policy", description: "the push policy's own prompt" },
+      ],
+    }),
     exitOnRequest: promptField({
       label: "Exit: on request",
       description:
@@ -68,6 +106,20 @@ export const pushExitPromptsConfig = defineConfig({
         "When a supervisor's worker closes its own conversation with exit_clean: in its Mandate section.",
       default:
         "Close this conversation with `exit_clean` on your own — without waiting to be asked — but only once the whole session is finished: your change pushed and the push landed (or, when your push policy keeps you from pushing, your flag raised), no build, push, test or other `./equin` op still running, and nothing left to do. If a push is still to run or in flight, finish it first (`./equin await <op>` until it settles) and only then close. Whoever supervises you can still message you: that resumes you.",
+    }),
+    exitWhenDoneLand: promptField({
+      label: "Exit: when done (repository)",
+      description:
+        "Exit: when done, for a supervisor's worker in a registered external repository (it lands with the land tool).",
+      default:
+        "Close this conversation with `exit_clean` on your own — without waiting to be asked — but only once the whole session is finished: your change landed with the `land` tool (or, when your push policy keeps you from landing, your flag raised), and nothing left to do. Whoever supervises you can still message you: that resumes you.",
+    }),
+    exitWhenDoneDelivery: promptField({
+      label: "Exit: when done (scratch)",
+      description:
+        "Exit: when done, for a supervisor's worker in a scratch workspace — nothing to push: its work is the delivery its workspace's own tools record.",
+      default:
+        "Close this conversation with `exit_clean` on your own — without waiting to be asked — but only once the whole session is finished: your work delivered (or your flag raised), and nothing left to do. Whoever supervises you can still message you: that resumes you.",
     }),
   },
 });
@@ -109,20 +161,76 @@ export function pushPolicyPrompt(
   );
 }
 
-/** The `## Mandate` line of a push policy (`Pushing: …`). */
+/**
+ * How each way of landing words a push policy in the Mandate: the line
+ * template and the prompt per policy (`null`: no line) — or `null` where
+ * nothing is pushed or landed (a scratch workspace's work is the delivery its
+ * own tools record). `./equin push` on request has no line: equin's CLAUDE.md
+ * says it; a repository's CLAUDE.md does not, so `land` on request does.
+ */
+const MANDATE_LANDING_PROMPTS = {
+  "equin-push": {
+    line: "mandatePushLine",
+    policy: { "on-request": null, ...PUSH_POLICY_PROMPT },
+  },
+  "land-tool": {
+    line: "mandateLandLine",
+    policy: {
+      "on-request": "landOnRequest",
+      never: "landNever",
+      safe: "landSafe",
+      checks: "landChecks",
+    },
+  },
+  delivery: null,
+} as const satisfies Record<
+  WorkspaceLanding,
+  {
+    line: keyof PushExitPrompts;
+    policy: Record<MandatePushPolicy, keyof PushExitPrompts | null>;
+  } | null
+>;
+
+/** The prompt of {@link pushExitPromptsConfig} `when-done` reads as, per way of landing. */
+const EXIT_WHEN_DONE_PROMPT = {
+  "equin-push": "exitWhenDone",
+  "land-tool": "exitWhenDoneLand",
+  delivery: "exitWhenDoneDelivery",
+} as const satisfies Record<WorkspaceLanding, keyof PushExitPrompts>;
+
+/**
+ * The `## Mandate` line of a push policy (`Pushing: …` / `Landing: …`), in
+ * the words of how the conversation's workspace lands its work (`lands`, the
+ * kind's `WORKSPACE_KINDS` entry); `null` where there is no line — nothing
+ * is pushed, or `./equin push` on request (equin's CLAUDE.md says it).
+ */
 export function mandatePushLine(
   prompts: PushExitPrompts,
   policy: MandatePushPolicy,
-): PromptText {
-  return fillPrompt(pushExitPromptsConfig, prompts, "mandatePushLine", {
-    policy: pushPolicyPrompt(prompts, policy),
+  lands: WorkspaceLanding,
+): PromptText | null {
+  const wording = MANDATE_LANDING_PROMPTS[lands];
+  if (wording === null) return null;
+  const policyPrompt = wording.policy[policy];
+  if (policyPrompt === null) return null;
+  return fillPrompt(pushExitPromptsConfig, prompts, wording.line, {
+    policy: fillPrompt(pushExitPromptsConfig, prompts, policyPrompt, {}),
   });
 }
 
-/** What an exit policy tells the agent about closing with `exit_clean`. */
+/** What an exit policy tells the agent about closing with `exit_clean`, in
+ * the words of how its workspace lands its work. */
 export function exitWhenPrompt(
   prompts: PushExitPrompts,
   when: ExitWhen,
+  lands: WorkspaceLanding,
 ): PromptText {
-  return fillPrompt(pushExitPromptsConfig, prompts, EXIT_WHEN_PROMPT[when], {});
+  return fillPrompt(
+    pushExitPromptsConfig,
+    prompts,
+    when === "when-done"
+      ? EXIT_WHEN_DONE_PROMPT[lands]
+      : EXIT_WHEN_PROMPT[when],
+    {},
+  );
 }

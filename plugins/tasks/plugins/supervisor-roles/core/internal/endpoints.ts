@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineEndpoint } from "@plugins/infra/plugins/endpoints/core";
 import { SavedSymbolNameSchema } from "@plugins/ui/plugins/icons/plugins/saved-names/core";
 import { conversationSectionIdKind } from "@plugins/conversations/plugins/conversations-view/plugins/queue/core";
+import { WorkspaceSpecSchema } from "@plugins/conversations/plugins/workspace/core";
 
 // The writes of the roles set. Rows reach clients only through the
 // `supervisor-roles.all` collection, which every write reaches through the
@@ -46,6 +47,12 @@ export const UpdateSupervisorRoleBodySchema = z.object({
    * the Queue. An unknown section is a 400.
    */
   section: conversationSectionIdKind.schema.nullable().optional(),
+  /**
+   * Where the role's work runs (its project); `null`: inherited from the
+   * parent role, else the worktree. One a task could not launch in (an
+   * unknown project or scratch profile) is a 400.
+   */
+  workspace: WorkspaceSpecSchema.nullable().optional(),
 });
 export type UpdateSupervisorRoleBody = z.infer<
   typeof UpdateSupervisorRoleBodySchema
@@ -58,8 +65,9 @@ export const updateSupervisorRole = defineEndpoint({
 });
 
 /**
- * Delete a role. Refused (409) while it has a live session (end it first) or
- * a backlog (route it to another role first). Otherwise what it owned is
+ * Delete a role. Refused (409) while it has sub-roles (delete or re-home them
+ * first), a live session (end it first) or a backlog (route it to another
+ * role first). Otherwise what it owned is
  * released, never deleted: its ended sessions' roots state the interactive
  * mandate instead, and the tasks lose their owner.
  */

@@ -21,6 +21,7 @@ import {
 import { armTaskAutoStart } from "@plugins/tasks/server";
 import {
   roleBacklogSql,
+  setTaskSupervisorRole,
   tasksSupervisor,
 } from "@plugins/tasks/plugins/supervisor-roles/server";
 
@@ -79,7 +80,9 @@ export async function moveIntoSession(
   if (row.status === "held") throw new AdoptRefused({ kind: "held" });
   await updateTask(taskId, { folderId: rootTaskId }, tx);
   await clearMandate(taskId, tx);
-  await tasksSupervisor.delete(taskId, tx);
+  // Its owner row goes, and with it the role's workspace row: it runs where
+  // the session's tree runs, resolved from the root.
+  await setTaskSupervisorRole(taskId, null, tx);
   for (const id of after) await addTaskDependency(taskId, id, tx);
 }
 

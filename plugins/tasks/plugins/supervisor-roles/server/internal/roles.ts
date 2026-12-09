@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   inArray,
@@ -38,9 +39,19 @@ import { interactiveMandate } from "@plugins/tasks/plugins/mandate-presets/core"
 import type { TaskTrack } from "@plugins/tasks/plugins/task-track/core";
 import { setTaskTrack } from "@plugins/tasks/plugins/task-track/server";
 import { conversationMandate } from "@plugins/tasks/plugins/orchestration/plugins/mandate/server";
+import type { WorkspaceSpec } from "@plugins/conversations/plugins/workspace/core";
+import { parseWorkspaceSpec } from "@plugins/conversations/plugins/workspace/server";
+import {
+  setTaskWorkspace,
+  stateTaskWorkspace,
+} from "@plugins/conversations/plugins/workspace/plugins/launch-option/server";
+import type { SavedSymbolName } from "@plugins/ui/plugins/icons/core";
 import {
   BACKLOG_STATUSES,
+  effectiveRoleWorkspace,
   ENDED_SESSION_STATUSES,
+  roleAncestors,
+  SUPERVISOR_ROLES_MAX,
   supervisorRoleIdKind,
   supervisorRoleMandate,
   type SupervisorRole,
@@ -50,7 +61,11 @@ import {
   supervisorRolesEntity,
   tasksSupervisor,
 } from "./tables";
-import { supervisorRoleBacklogArrived } from "./tables-events";
+import {
+  supervisorRoleBacklogArrived,
+  supervisorRoleIconStale,
+  supervisorRolesListingChanged,
+} from "./tables-events";
 
 /** Emit the backlog arrival on `exec`'s transaction, so it commits (or rolls
  * back) with the owner row. Same PgTransaction ⇄ EmitTx cast as tasks-core's
@@ -94,6 +109,195 @@ export async function getSupervisorRole(
     .where(eq(_supervisorRoles.id, supervisorRoleIdKind.key(id)))
     .limit(1);
   return row ? parseRole(row) : null;
+}
+
+/**
+ * Where role `roleId`'s work runs: its own workspace, else the nearest
+ * ancestor role's, else `null` (the worktree) — `effectiveRoleWorkspace` over
+ * the whole set. What its session roots and backlog filings are given.
+ */
+export async function roleWorkspace(
+  roleId: string,
+  exec: DbExecutor = db,
+): Promise<WorkspaceSpec | null> {
+  return effectiveRoleWorkspace(roleId, await listSupervisorRoles(exec));
+}
+
+/**
+ * Role `roleId`'s effective workspace, checked: one no task can launch in
+ * any more — a project removed from Settings since the role named it — is
+ * refused with a message naming the role (and the ancestor role it is
+ * inherited from) and where to fix it, rather than a bare "Unknown project"
+ * surfacing inside an unrelated filing.
+ */
+async function checkedRoleWorkspace(
+  roleId: string,
+  exec: DbExecutor,
+): Promise<WorkspaceSpec | null> {
+  const roles = await listSupervisorRoles(exec);
+  const ws = effectiveRoleWorkspace(roleId, roles);
+  if (ws === null) return null;
+  const parsed = parseRoleWorkspace(ws);
+  if (parsed.ok) return parsed.spec;
+  const role = roles.find((r) => r.id === roleId);
+  const name = role?.name ?? roleId;
+  const stater = role?.workspace
+    ? null
+    : roleAncestors(roleId, roles).find((r) => r.workspace);
+  const from = stater ? ` (inherited from role "${stater.name}")` : "";
+  const fixIn = stater?.name ?? name;
+  throw new Error(
+    ws.kind === "repo"
+      ? `Supervisor role "${name}" runs its work in project "${ws.project}"${from}, which was removed from Settings → Config → projects. Pick the role's project again in Supervisor roles → ${fixIn} → Project, or register the repository again.`
+      : `Supervisor role "${name}"${from}: ${parsed.message}. Pick its workspace again in Supervisor roles → ${fixIn} → Project.`,
+  );
+}
+
+/**
+ * THE write of a task's owning role (`null`: none) — behind filing into a
+ * backlog, handing a task to one, routing it and a session's root. Whenever
+ * the owner changes (or `rerooted`: the task was just moved to the root,
+ * leaving whatever it inherited), the task's workspace row becomes the new
+ * role's effective workspace — the worktree stated explicitly when the role
+ * names it — or is cleared when the role has none, so a task never keeps the
+ * old role's project. Tasks below it resolve it up their chain
+ * (launch-option's `resolveTaskWorkspace`). `filedFromTaskId` `undefined`
+ * keeps the one stored. Answers whether the owner changed.
+ */
+async function writeTaskOwner(
+  taskId: string,
+  roleId: string | null,
+  opts: { filedFromTaskId?: string | null; rerooted?: true },
+  exec: DbExecutor,
+): Promise<{ changed: boolean }> {
+  const existing = await tasksSupervisor.get(taskId, exec);
+  if (roleId === null) await tasksSupervisor.delete(taskId, exec);
+  else
+    await tasksSupervisor.upsert(
+      taskId,
+      {
+        supervisor: roleId,
+        filedFromTaskId:
+          opts.filedFromTaskId === undefined
+            ? (existing?.filedFromTaskId ?? null)
+            : opts.filedFromTaskId,
+      },
+      exec,
+    );
+  const changed = (existing?.supervisor ?? null) !== roleId;
+  if (changed || opts.rerooted) {
+    const ws =
+      roleId === null ? null : await checkedRoleWorkspace(roleId, exec);
+    if (ws === null) await setTaskWorkspace(taskId, null, exec);
+    else await stateTaskWorkspace(taskId, ws, exec);
+  }
+  return { changed };
+}
+
+/**
+ * A role's workspace as stored: parsed through its kind (an unknown project
+ * or scratch profile is refused), or the refusal's message.
+ */
+export function parseRoleWorkspace(
+  spec: WorkspaceSpec,
+): { ok: true; spec: WorkspaceSpec } | { ok: false; message: string } {
+  try {
+    return { ok: true, spec: parseWorkspaceSpec(spec) };
+  } catch (err) {
+    if (!(err instanceof Error)) throw err;
+    return {
+      ok: false,
+      message: `Cannot run a role's work in this workspace: ${err.message}`,
+    };
+  }
+}
+
+export interface CreateRoleInput {
+  name: string;
+  description?: string;
+  prompt?: string;
+  /** Absent: listed. */
+  listed?: boolean;
+  /** A person's pick (never re-picked); absent: Haiku picks one. */
+  icon?: SavedSymbolName;
+  /** The role this one is a sub-role of; absent: a top-level role. */
+  parentRoleId?: string;
+  /** Where its work runs; absent: inherited from its parent (else the worktree). */
+  workspace?: WorkspaceSpec;
+}
+
+/**
+ * Create a role — THE create, behind the endpoint and a supervisor's
+ * `create_role`. One transaction holding the roles table's lock (the cap
+ * reads the whole set; the name check must see every create): refused for a
+ * name another role has (case-insensitive), past `SUPERVISOR_ROLES_MAX`, an
+ * unknown parent, or a workspace no task could launch in. Emits the icon
+ * pick (unless a person picked one) and, for a listed role, the listing
+ * change.
+ */
+export async function createRole(
+  input: CreateRoleInput,
+  exec: DbExecutor = db,
+): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  let workspace: WorkspaceSpec | null = null;
+  if (input.workspace !== undefined) {
+    const parsed = parseRoleWorkspace(input.workspace);
+    if (!parsed.ok) return parsed;
+    workspace = parsed.spec;
+  }
+  const id = supervisorRoleIdKind.mint();
+  const listed = input.listed ?? true;
+  return exec.transaction(async (tx) => {
+    // Serialize creates: the cap and the name check read the whole set.
+    await tx.execute(
+      sql`LOCK TABLE ${_supervisorRoles} IN SHARE ROW EXCLUSIVE MODE`,
+    );
+    const [{ n } = { n: 0 }] = await tx
+      .select({ n: count() })
+      .from(_supervisorRoles);
+    if (n >= SUPERVISOR_ROLES_MAX)
+      return {
+        ok: false as const,
+        message: `At most ${SUPERVISOR_ROLES_MAX} supervisor roles: delete one first.`,
+      };
+    const [named] = await tx
+      .select({ id: _supervisorRoles.id })
+      .from(_supervisorRoles)
+      .where(sql`lower(${_supervisorRoles.name}) = lower(${input.name})`)
+      .limit(1);
+    if (named)
+      return {
+        ok: false as const,
+        message: `A supervisor role is already named "${input.name}".`,
+      };
+    if (
+      input.parentRoleId !== undefined &&
+      (await getSupervisorRole(input.parentRoleId, tx)) === null
+    )
+      return {
+        ok: false as const,
+        message: `No supervisor role "${input.parentRoleId}" to be the parent.`,
+      };
+    await tx.insert(_supervisorRoles).values({
+      id,
+      name: input.name,
+      description: input.description ?? "",
+      prompt: input.prompt ?? "",
+      listed,
+      icon: input.icon ?? null,
+      iconByUser: input.icon !== undefined,
+      parentRoleId:
+        input.parentRoleId === undefined
+          ? null
+          : supervisorRoleIdKind.key(input.parentRoleId),
+      workspace,
+    });
+    if (input.icon === undefined)
+      await supervisorRoleIconStale.emit({ roleId: id }, { tx });
+    if (listed)
+      await supervisorRolesListingChanged.emit({ roleId: id }, { tx });
+    return { ok: true as const, id };
+  });
 }
 
 /** How a role reads in a list an agent gets: its name and id. */
@@ -141,29 +345,19 @@ export async function supervisorOfTask(
   return row?.supervisor ?? null;
 }
 
-/** Route `taskId` to `roleId` (`null`: no role). The role must exist. */
+/**
+ * Route `taskId` to `roleId` (`null`: no role). The role must exist. Its
+ * workspace follows the owner ({@link writeTaskOwner}).
+ */
 export async function setTaskSupervisorRole(
   taskId: string,
   roleId: string | null,
   exec: DbExecutor = db,
 ): Promise<void> {
-  if (roleId === null) {
-    await tasksSupervisor.delete(taskId, exec);
-    return;
-  }
-  // Keep who asked when a backlog task only changes hands.
-  const existing = await tasksSupervisor.get(taskId, exec);
-  await tasksSupervisor.upsert(
-    taskId,
-    {
-      supervisor: roleId,
-      filedFromTaskId: existing?.filedFromTaskId ?? null,
-    },
-    exec,
-  );
+  const { changed } = await writeTaskOwner(taskId, roleId, {}, exec);
   // A new owner hears of it (a session root's own write too: the source
   // keeps only a task really in the backlog).
-  if (existing?.supervisor !== roleId)
+  if (roleId !== null && changed)
     await emitBacklogArrived(taskId, roleId, null, exec);
 }
 
@@ -421,9 +615,11 @@ async function insertBacklogTask(
     },
     exec,
   );
-  await tasksSupervisor.upsert(
+  // A backlog task is a root: it runs where its role's work runs.
+  await writeTaskOwner(
     task.id,
-    { supervisor: f.role.id, filedFromTaskId: f.filedFromTaskId },
+    f.role.id,
+    { filedFromTaskId: f.filedFromTaskId },
     exec,
   );
   await setTaskTrack(task.id, f.track, exec);
@@ -490,9 +686,12 @@ export async function handOffToBacklog(
     await removeTaskDependency(taskId, dep, exec);
   await updateTask(taskId, { folderId: null }, exec);
   await setMandate(taskId, interactiveMandate, exec);
-  await tasksSupervisor.upsert(
+  // Now a root: it runs where its new role's work runs, never where its old
+  // tree or owner did.
+  await writeTaskOwner(
     taskId,
-    { supervisor: role.id, filedFromTaskId: handOff.fromTaskId },
+    role.id,
+    { filedFromTaskId: handOff.fromTaskId, rerooted: true },
     exec,
   );
   await emitBacklogArrived(taskId, role.id, handOff.conversationId, exec);
@@ -594,10 +793,13 @@ export async function lockRoleSessions(
 
 /** Why a role could not be deleted. */
 export type RoleDeleteRefusal =
-  { kind: "live-session"; taskId: string } | { kind: "backlog"; count: number };
+  | { kind: "sub-roles"; count: number }
+  | { kind: "live-session"; taskId: string }
+  | { kind: "backlog"; count: number };
 
 /**
- * Delete role `roleId` on `tx`, releasing what it owns. Refused while work
+ * Delete role `roleId` on `tx`, releasing what it owns. Refused while it has
+ * sub-roles (delete them first — the self-FK is RESTRICT), or while work
  * waits on it or runs for it: a live session (end it first), or a backlog
  * (route it to another role first). Otherwise its ended sessions and the
  * other roots it owns are RELEASED, not deleted: each task stating the
@@ -611,6 +813,11 @@ export async function deleteRoleReleasing(
   tx: DbExecutor,
 ): Promise<RoleDeleteRefusal | null> {
   await lockRoleSessions(roleId, tx);
+  const [{ n: subRoles } = { n: 0 }] = await tx
+    .select({ n: count() })
+    .from(_supervisorRoles)
+    .where(eq(_supervisorRoles.parentRoleId, supervisorRoleIdKind.key(roleId)));
+  if (subRoles > 0) return { kind: "sub-roles", count: subRoles };
   const live = await liveSessionOf(roleId, tx);
   if (live) return { kind: "live-session", taskId: live.id };
   const backlog = await roleBacklog(roleId, tx);

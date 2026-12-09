@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { uniqueIndex } from "drizzle-orm/pg-core";
+import { uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   defaultNow,
   defineEntity,
@@ -25,6 +25,14 @@ export const supervisorRolesEntity = defineEntity(supervisorRolesEntityRef, {
       references: {
         column: () => _conversationSections.id,
         onDelete: "set null",
+      },
+    },
+    // A role with sub-roles cannot be deleted (the delete answers 409
+    // before the database would).
+    parentRoleId: {
+      references: {
+        column: (): AnyPgColumn => _supervisorRoles.id,
+        onDelete: "restrict",
       },
     },
     createdAt: { default: defaultNow() },

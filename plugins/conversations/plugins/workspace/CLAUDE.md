@@ -2,22 +2,37 @@
 
 **Where a conversation runs.** Every attempt carries a `WorkspaceSpec`
 (`attempts.workspace`, decoded by its zod schema): `{kind: "worktree"}` — the
-agent's own git checkout of this repo, with a forked DB — or
+agent's own git checkout of this repo, with a forked DB —
 `{kind: "scratch", profile, input}` — a plain directory holding only what its
-scratch profile provides. Design:
-[`research/2026-10-13-global-agent-workspaces-and-sonata-transcription.md`](../../../../research/2026-10-13-global-agent-workspaces-and-sonata-transcription.md).
+scratch profile provides — or `{kind: "repo", project}` — a git worktree of a
+registered external repository (`plugins/repo`). Design:
+[`research/2026-10-13-global-agent-workspaces-and-sonata-transcription.md`](../../../../research/2026-10-13-global-agent-workspaces-and-sonata-transcription.md),
+repo: [`research/2026-12-09-global-external-repo-supervisors.md`](../../../../research/2026-12-09-global-external-repo-supervisors.md).
 
 - `core/` — the closed set as data: `WorkspaceKind`, `WorkspaceCapability`,
-  `WORKSPACE_KINDS` (what each kind offers), `WorkspaceSpecSchema`, and the
-  capability reads (`hasCapability`, `assertCapability` for a server git read's
-  boundary, `workspaceAllows` for a web slot host).
+  `WORKSPACE_KINDS` (what each kind offers, and whether a task's subtasks
+  follow it — `followsSubtasks`: a stated repo or worktree row is followed down the tree, a scratch one is skipped), `WorkspaceSpecSchema`,
+  and the capability reads (`hasCapability`, `assertCapability` for a server
+  git read's boundary, `workspaceAllows` for a web slot host).
+  - `projectsConfig` (`projects.ts`) — the registered external repositories
+    (`{ id, name, path }`), registered server- and web-side here; read by
+    `parseWorkspaceSpec` and the catalog, which a child plugin's code cannot
+    be (a parent never imports its child). Added from the Workspace pill (Add
+    a repository…, `plugins/repo`'s endpoint) or edited in Settings → Config.
+    Each id is a slug (`ProjectIdSchema`, refused by the config itself: it
+    names the land lock file); `findProject(projects, id)` is the one lookup
+    and `registeredProjects` the one list read — both refuse two entries
+    sharing an id, naming them.
+  - `choiceKeyOf(spec)` — the one identity of a workspace choice
+    (`worktree`, `scratch:<profile>`, `repo:<project>`); every choice carries
+    it as `key`, and every list of choices keys by it.
 - `server/` — **portable**: it runs on every host, the
   demo's in-browser server included.
   - The open set: `ScratchProfile.define(defineScratchProfile({…}))`, and
     `workspaceOfConversation` for a profile's MCP tools.
   - `parseWorkspaceSpec(spec)` — a new attempt's spec, validated (and
-    normalized) before any write: an unknown scratch profile, or an input its
-    profile refuses, throws. Pure over the scratch-profile registry, so a
+    normalized) before any write: an unknown scratch profile, an input its
+    profile refuses, or a project not registered, throws. Pure over the scratch-profile registry, so a
     task's workspace is set and refused where the task is filed (the launch
     option) as well as at launch.
   - The `WorkspaceImpl` contract and the `Workspace` registry (`define` /
@@ -36,12 +51,13 @@ scratch profile provides. Design:
 - `workspace.catalog` (core declaration, served here) — every workspace a task
   can name: the worktree, then one choice per scratch profile (label, owner
   plugin via `registeringPlugin()`, MCP tool count, `unavailable` when its
-  input has no defaults). Readers never name a profile.
+  input has no defaults), then one per registered project. `notified` from
+  `watchConfig(projectsConfig)`. Readers never name a profile or a project.
 - **`Workspace.Reclaimed`** — what a plugin keeps per attempt (an SDK
   agent's state) goes with the attempt's workspace. Every reaper calls
   `announceWorkspacesReclaimed(attemptIds)` once it deleted workspaces (the
   worktree sweep in `debug/worktree-cleanup`'s `reapAttempt`, the scratch
-  reaper); every plugin with per-attempt state contributes
+  and repo reapers); every plugin with per-attempt state contributes
   `WorkspaceReclaimed({ id, onReclaimed })`. Neither side names the other. A
   server contribution, not a trigger event: the worktree sweep runs in a
   supervised child, which collects contributions but must not enqueue. Every
@@ -75,10 +91,18 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
 
 ## Plugin reference
 
-- Description: Workspace web presence: eagerly registers the boot-preloaded workspace.catalog live value (every workspace a task can name) so boot-snapshot can hydrate it before first paint. Agent workspaces — where a conversation runs (a git worktree, or a scratch directory): the WorkspaceImpl contract and the per-kind registry the conversation lifecycle calls through (path, commit, prepare, finish, launch fragment, resumability), the scratch-profile registry feature plugins contribute to and parseWorkspaceSpec over it (a new attempt's spec, validated before any write), the workspace.catalog live value (every workspace a task can name), the conversation → workspace lookup, and the Workspace.Reclaimed announcement (every reaper calls announceWorkspacesReclaimed once it deleted attempts' workspaces; every plugin keeping per-attempt state contributes a handler that frees it).
+- Description: Workspace web presence: eagerly registers the boot-preloaded workspace.catalog live value (every workspace a task can name) so boot-snapshot can hydrate it before first paint; registers the projects config (the external repositories agents can run in) for Settings → Config. Agent workspaces — where a conversation runs (a git worktree, a scratch directory, or a worktree of a registered external repository): the WorkspaceImpl contract and the per-kind registry the conversation lifecycle calls through (path, commit, prepare, finish, launch fragment, resumability), the scratch-profile registry feature plugins contribute to and parseWorkspaceSpec over it (a new attempt's spec, validated before any write), the projects config (the external repositories a `repo` workspace runs in) and the workspace.catalog live value (every workspace a task can name, notified as projects change), the conversation → workspace lookup, and the Workspace.Reclaimed announcement (every reaper calls announceWorkspacesReclaimed once it deleted attempts' workspaces; every plugin keeping per-attempt state contributes a handler that frees it).
+- Web:
+  - Contributes: `ConfigV2.WebRegister` "projects"
+  - Uses: `config_v2.ConfigV2`
 - Server:
-  - Contributes: `resource.declare` "workspace.catalog"
+  - Contributes:
+    - `resource.declare` "workspace.catalog"
+    - `ConfigV2.Register` "projects"
   - Uses:
+    - `config_v2.ConfigV2`
+    - `config_v2.getConfig`
+    - `config_v2.watchConfig`
     - `database.db`
     - `network/live.serveValue`
   - Exports (types):
@@ -103,22 +127,37 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `Workspace`
     - `workspaceOfConversation`
     - `WorkspaceReclaimed`
-  - Resources: `workspace.catalog` (push, fixed, whole: the worktree plus one entry per registered scratch profile — a handful, fixed at boot, capped: WorkspaceCapabilitySchema.options.length)
+  - Resources: `workspace.catalog` (push, notified, whole: the worktree, one entry per registered scratch profile (fixed at boot) and one per registered repository (added one by one by the user) — a handful, capped: WorkspaceCapabilitySchema.options.length)
 - Core:
   - Uses:
+    - `config_v2.ConfigValues`
+    - `config_v2.defineConfig`
+    - `fields/directory-path/config.dirPathField`
+    - `fields/list/config.listField`
+    - `fields/text/config.parsedTextField`
+    - `fields/text/config.textField`
     - `network/live.liveValue`
     - `packages/list-bound.cappedList`
     - `packages/list-bound.wholeList`
+    - `ui/icons.symbol`
+    - `ui/icons.SymbolRef`
   - Exports (types):
+    - `Project`
     - `WorkspaceCapability`
     - `WorkspaceChoice`
     - `WorkspaceKind`
     - `WorkspaceKindState`
+    - `WorkspaceLanding`
     - `WorkspaceSpec`
   - Exports (values):
     - `assertCapability`
+    - `choiceKeyOf`
     - `DEFAULT_WORKSPACE`
+    - `findProject`
     - `hasCapability`
+    - `ProjectIdSchema`
+    - `projectsConfig`
+    - `registeredProjects`
     - `satisfiesCapabilities`
     - `WORKSPACE_CAPABILITIES`
     - `WORKSPACE_KINDS`
@@ -127,11 +166,12 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `workspaceCatalog`
     - `WorkspaceChoiceSchema`
     - `WorkspaceKindSchema`
+    - `WorkspaceLandingSchema`
     - `WorkspaceSpecSchema`
 - Cross-plugin:
-  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×10
-    - `tasks` ×4
+  - Imported by: 27 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×11
+    - `tasks` ×7
     - `apps` ×3
     - `debug` ×3
     - `code-explorer`
@@ -143,7 +183,8 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `resetScratchProfiles` — Clears the profile registry (tests).
     - `resetWorkspaceRegistry` — Clears the registry.
 - Sub-plugins:
-  - **`launch-option`** — Workspace picker as a launch option: where the task's agent runs — the worktree, or one of the registered scratch profiles — on the task-draft composer (a pill whose menu lists every workspace…
+  - **`launch-option`** — Workspace picker as a launch option: where the task's agent runs — the worktree, one of the registered scratch profiles, or one of the registered repositories — on the task-draft composer (a pill…
+  - **`repo`** — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no…
   - **`scratch`** [exempt] — The scratch workspace: a conversation runs in a plain directory (`state/workspaces/<attemptId>`) holding only its scratch profile's CLAUDE.md and inputs — no git, DB fork or build. Launched with the…
   - **`worktree`** [test helpers] [exempt] — The worktree workspace: a conversation runs in its attempt's git checkout of this repo (`.claude/worktrees/<id>`), with a forked DB and config dir — checked out by the supervised worktree.prepare…
 

@@ -32,7 +32,7 @@ export default [
     paths: ["server/internal/worktree.ts"],
     kind: "sanctioned",
     reason:
-      "The main worktree — git's first `worktree list` entry, the checkout the app runs from (ensureMainWorktreeRoot). Every other listed path stays a plain string: git lists worktrees wherever their owner put them.",
+      "The main worktree — git's first `worktree list` entry, the checkout the app runs from (ensureMainWorktreeRoot). Every other listed path stays a plain string: git lists worktrees wherever their owner put them. And an external repository's root (externalRoot: a project a repo workspace runs in), claimed at that one boundary so the checkout routines typed over AppPath can run on it — they reach it only through git children and async fs, never a synchronous call.",
   },
   {
     rule: "blocking-fs/no-sync-fs",

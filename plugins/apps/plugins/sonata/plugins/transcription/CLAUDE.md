@@ -27,7 +27,7 @@ Sonata transcription (design: `research/2026-10-13-global-agent-workspaces-and-s
 4. `sonata_submit_transcription({ path })` (`mcp-tool.ts` / `submit.ts`): the song comes from the
    conversation's workspace spec, never from the agent; `path` must resolve inside the workspace
    (symlinks included, `workspace-file.ts`); `importMusicXmlForSong` — a `MusicXmlParseError` goes
-   back to the agent as the tool's error — then status `ready` and `recordScratchDelivery` (tasks-core's
+   back to the agent as the tool's error — then status `ready` and `recordDelivery` (basis `scratch`, tasks-core's
    `attempt_deliveries` fact). The agent writes a two-line summary and ends its turn. The tool's
    schema is `transcriptionScore` (`core/result.ts`, a `defineThreadResult`), so the thread parses
    exactly what the tool accepted.

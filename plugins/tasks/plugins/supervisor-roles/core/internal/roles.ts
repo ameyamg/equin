@@ -10,6 +10,8 @@ import {
   textField,
 } from "@plugins/fields/plugins/text/plugins/config/core";
 import { boolField } from "@plugins/fields/plugins/bool/plugins/config/core";
+import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
+import { WorkspaceSpecSchema } from "@plugins/conversations/plugins/workspace/core";
 import { dateField } from "@plugins/fields/plugins/date/plugins/config/core";
 import { entityRef } from "@plugins/infra/plugins/entities/core";
 import { liveCollection } from "@plugins/network/plugins/live/core";
@@ -42,6 +44,12 @@ export const SUPERVISOR_ROLES_MAX = 50;
  * - `prompt` — the brief each of the role's sessions is launched with.
  * - `section` — the sidebar queue section each new session lands in (a user
  *   section, `csec-…`); `null` is the Queue. Deleting the section clears it.
+ * - `parentRoleId` — the role this one is a sub-role of (a supervisor's
+ *   `create_role`), `null` for a top-level role. The parent owns the
+ *   sub-role's tasks too (an ancestor role owns its descendants' work).
+ * - `workspace` — where the role's work runs (its project: a `repo`
+ *   workspace); `null` inherits the nearest parent's, and none at all is the
+ *   worktree (`effectiveRoleWorkspace`).
  */
 export const supervisorRoleFields = {
   id: idKindField(supervisorRoleIdKind),
@@ -57,6 +65,10 @@ export const supervisorRoleFields = {
   description: textField({ label: "Description" }),
   prompt: textField({ label: "Prompt" }),
   section: nullable(idKindField(conversationSectionIdKind)),
+  parentRoleId: nullable(
+    idKindField(supervisorRoleIdKind, { label: "Parent role" }),
+  ),
+  workspace: nullable(jsonField({ schema: WorkspaceSpecSchema })),
   createdAt: dateField({ label: "Created" }),
 } satisfies FieldsRecord;
 
@@ -77,7 +89,17 @@ export type SupervisorRole = z.infer<typeof SupervisorRoleSchema>;
 export const supervisorRoles = liveCollection("supervisor-roles.all", {
   from: supervisorRolesEntityRef,
   pick: ["name", "listed", "description", "createdAt"],
-  carry: { pick: ["id", "icon", "iconByUser", "prompt", "section"] },
+  carry: {
+    pick: [
+      "id",
+      "icon",
+      "iconByUser",
+      "prompt",
+      "section",
+      "parentRoleId",
+      "workspace",
+    ],
+  },
   id: "id",
   all: {
     orderBy: [["name", "asc"]],

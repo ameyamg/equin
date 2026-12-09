@@ -3012,6 +3012,10 @@
       "name": "@equin/plugin-conversations-workspace-launch-option",
       "version": "0.0.1",
     },
+    "plugins/conversations/plugins/workspace/plugins/repo": {
+      "name": "@equin/plugin-conversations-workspace-repo",
+      "version": "0.0.1",
+    },
     "plugins/conversations/plugins/workspace/plugins/scratch": {
       "name": "@equin/plugin-conversations-workspace-scratch",
       "version": "0.0.1",
@@ -10460,6 +10464,8 @@
     "@equin/plugin-conversations-workspace": ["@equin/plugin-conversations-workspace@workspace:plugins/conversations/plugins/workspace"],
 
     "@equin/plugin-conversations-workspace-launch-option": ["@equin/plugin-conversations-workspace-launch-option@workspace:plugins/conversations/plugins/workspace/plugins/launch-option"],
+
+    "@equin/plugin-conversations-workspace-repo": ["@equin/plugin-conversations-workspace-repo@workspace:plugins/conversations/plugins/workspace/plugins/repo"],
 
     "@equin/plugin-conversations-workspace-scratch": ["@equin/plugin-conversations-workspace-scratch@workspace:plugins/conversations/plugins/workspace/plugins/scratch"],
 

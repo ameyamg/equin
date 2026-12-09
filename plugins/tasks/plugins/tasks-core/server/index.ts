@@ -246,7 +246,8 @@ export type {
 } from "./internal/mutations/conversations";
 
 export { insertPush } from "./internal/mutations/pushes";
-export { recordScratchDelivery } from "./internal/mutations/deliveries";
+export { recordDelivery } from "./internal/mutations/deliveries";
+export type { LandedDelivery } from "./internal/mutations/deliveries";
 export type { InsertPushInput } from "./internal/mutations/pushes";
 
 // Event emitted after a push row is inserted. Consumers subscribe via

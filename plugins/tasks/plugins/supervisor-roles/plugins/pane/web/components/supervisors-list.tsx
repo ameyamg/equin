@@ -80,6 +80,14 @@ const ADHOC_PLACE = {
   state: "line2",
 } as const;
 
+/** Sub-roles nest under their parent role (the set is whole: every parent is
+ * loaded). */
+const ROLE_TREE = {
+  getKey: (r: RoleRow) => r.role.id,
+  getParentKey: (r: RoleRow) => r.role.parentRoleId,
+  defaultExpanded: true,
+} as const;
+
 /** The role rows' one main verb: Open the live session, else Launch one. */
 export const RoleActions = defineItemActions<RoleRow>();
 
@@ -276,6 +284,8 @@ function RolesView({
       place={ROLE_PLACE}
       viewOptions={{ list: { actionsAtRest: true, columnCaptions: true } }}
       itemActions={RoleActions}
+      // A sub-role is drawn beneath the role that created it, open.
+      attach={ROLE_TREE}
       actions={
         <IconButton
           icon={addIcon}

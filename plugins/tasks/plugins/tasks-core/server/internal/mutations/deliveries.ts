@@ -3,22 +3,32 @@ import type { Conversation } from "../schema";
 import { db } from "@plugins/database/server";
 import { _attemptDeliveries, _attempts, _conversations } from "../tables";
 import { withTaskStatusChange } from "../status-scope";
+import { hasCapability } from "@plugins/conversations/plugins/workspace/core";
 
 /**
- * Record that a scratch conversation delivered its work — a scratch workspace
- * has no git, so this row is its "landed" fact where a worktree's is a push:
- * once no agent is working on the attempt (its turn ended, or its conversation
- * hibernated or closed) it reads `completed`, and its task `done` — the
- * conversation may stay open for a follow-up (derived.ts, rollup-spec.ts
- * `attempt_push_agg`). A fact, never a status (I6).
- *
- * Idempotent per attempt: a second delivery replaces the summary and keeps the
- * first instant. Throws for an unknown conversation, and for one whose
- * workspace is not scratch (a worktree delivers by pushing).
+ * What a landed delivery is: a scratch workspace handing its work over (it
+ * has no git), or a repo workspace fast-forwarding its repository's `main`
+ * (the `land` tool) to `sha`.
  */
-export async function recordScratchDelivery(
+export type LandedDelivery =
+  | { basis: "scratch"; summary: string }
+  | { basis: "landed"; summary: string; sha: string };
+
+/**
+ * Record that a conversation delivered its work where it has no equin push —
+ * this row is its "landed" fact where a worktree's is a push: once no agent
+ * is working on the attempt (its turn ended, or its conversation hibernated
+ * or closed) it reads `completed`, and its task `done` — the conversation may
+ * stay open for a follow-up (derived.ts, rollup-spec.ts `attempt_push_agg`).
+ * A fact, never a status (I6).
+ *
+ * Idempotent per attempt: a second delivery replaces the summary (and sha)
+ * and keeps the first instant. Throws for an unknown conversation, and for
+ * one whose workspace has equin's `git` (a worktree delivers by pushing).
+ */
+export async function recordDelivery(
   conversationId: string,
-  { summary }: { summary: string },
+  delivery: LandedDelivery,
 ): Promise<void> {
   const [row] = await db
     .select({
@@ -31,7 +41,7 @@ export async function recordScratchDelivery(
     .where(eq(_conversations.id, conversationId))
     .limit(1);
   if (!row) throw new Error(`Unknown conversation "${conversationId}"`);
-  if (row.workspace.kind !== "scratch") {
+  if (hasCapability(row.workspace.kind, "git")) {
     throw new Error(
       `Conversation ${conversationId} runs in a ${row.workspace.kind} workspace, which delivers by pushing, not by a recorded delivery`,
     );
@@ -42,8 +52,9 @@ export async function recordScratchDelivery(
       .values({
         attemptId: row.attemptId,
         conversationId,
-        summary,
-        basis: "scratch",
+        summary: delivery.summary,
+        basis: delivery.basis,
+        sha: delivery.basis === "landed" ? delivery.sha : null,
       })
       .onConflictDoUpdate({
         target: _attemptDeliveries.attemptId,
@@ -51,6 +62,7 @@ export async function recordScratchDelivery(
           conversationId: sql`excluded.conversation_id`,
           summary: sql`excluded.summary`,
           basis: sql`excluded.basis`,
+          sha: sql`excluded.sha`,
         },
       });
   });
@@ -88,6 +100,7 @@ export async function recordFinishedRun(
         conversationId: conversation.id,
         summary,
         basis: "nothing-to-land",
+        sha: null,
       })
       .onConflictDoUpdate({
         target: _attemptDeliveries.attemptId,
@@ -95,6 +108,7 @@ export async function recordFinishedRun(
           conversationId: sql`excluded.conversation_id`,
           summary: sql`excluded.summary`,
           basis: sql`excluded.basis`,
+          sha: sql`excluded.sha`,
         },
       });
   });

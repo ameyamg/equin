@@ -16,6 +16,7 @@
   - Imported by:
     - `conversations/conversation-view/jsonl-viewer/tool-call/exit-clean`
     - `conversations/conversation-view/push-and-exit`
+    - `conversations/workspace/repo`
     - `tasks`
     - `tasks/decisions`
 - Server:

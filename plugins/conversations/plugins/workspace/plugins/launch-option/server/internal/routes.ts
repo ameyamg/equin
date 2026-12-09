@@ -1,11 +1,11 @@
 import { implement } from "@plugins/infra/plugins/endpoints/server";
 import { putTaskWorkspace, deleteTaskWorkspace } from "../../shared/endpoints";
-import { setTaskWorkspace } from "./mutations";
+import { setTaskWorkspace, stateTaskWorkspace } from "./mutations";
 
 export const handlePutTaskWorkspace = implement(
   putTaskWorkspace,
   async ({ params, body }) => {
-    await setTaskWorkspace(params.taskId, body.spec);
+    await stateTaskWorkspace(params.taskId, body.spec);
   },
 );
 

@@ -34,6 +34,7 @@ import type { LinkTarget } from "@plugins/primitives/plugins/link-gesture/core";
 import { linkProps } from "@plugins/primitives/plugins/link-gesture/web";
 import type { TaskTreeRow } from "@plugins/tasks/plugins/tasks-core/core";
 import {
+  effectiveRoleWorkspace,
   supervisorPromptConfig,
   updateSupervisorRole,
   type SupervisorRole,
@@ -47,6 +48,7 @@ import { BacklogSection } from "./backlog-section";
 import { SessionsSection } from "./sessions-section";
 import { SettingRow } from "./setting-row";
 import { SectionSelect } from "./section-select";
+import { ProjectSelect } from "./project-select";
 import { EventsSection } from "./events-section";
 
 const autoIcon = symbol("auto-awesome");
@@ -57,9 +59,11 @@ const chevronIcon = symbol("chevron-right");
 /** One role, read from the (whole, live) roles set. */
 export function RoleDetail({
   roleId,
+  linkToRole,
   linkToShared,
 }: {
   roleId: string;
+  linkToRole: (roleId: string) => LinkTarget;
   linkToShared: () => LinkTarget;
 }): ReactElement {
   const roles = useRoles();
@@ -81,7 +85,9 @@ export function RoleDetail({
         <RoleDetailBody
           key={role.id}
           role={role}
+          roles={rs}
           justCreated={isUnsetUp(role)}
+          linkToRole={linkToRole}
           linkToShared={linkToShared}
         />
       ) : (
@@ -111,13 +117,22 @@ function useSaveRole(roleId: string) {
 
 function RoleDetailBody({
   role,
+  roles,
   justCreated,
+  linkToRole,
   linkToShared,
 }: {
   role: SupervisorRole;
+  /** The whole roles set: the parent and the inherited project read from it. */
+  roles: readonly SupervisorRole[];
   justCreated: boolean;
+  linkToRole: (roleId: string) => LinkTarget;
   linkToShared: () => LinkTarget;
 }): ReactElement {
+  const parent =
+    role.parentRoleId === null
+      ? null
+      : (roles.find((r) => r.id === role.parentRoleId) ?? null);
   const save = useSaveRole(role.id);
   const backlog = useRoleBacklog(role.id);
   const sessions = useRoleSessions(role.id);
@@ -153,6 +168,16 @@ function RoleDetailBody({
       )}
 
       <Card padding="none">
+        {parent === null ? null : (
+          <SettingRow label="Sub-role of">
+            <Button variant="link" {...linkProps(linkToRole(parent.id))}>
+              <Inline gap="xs">
+                <RoleIcon role={parent} className="size-4" />
+                {parent.name}
+              </Inline>
+            </Button>
+          </SettingRow>
+        )}
         <SettingRow label="Listed to agents">
           <Stack direction="row" gap="sm" align="center">
             <Switch
@@ -182,6 +207,17 @@ function RoleDetailBody({
           <SectionSelect
             value={role.section}
             onChange={(section) => void save({ section })}
+          />
+        </SettingRow>
+        <SettingRow label="Project">
+          <ProjectSelect
+            value={role.workspace}
+            inherited={
+              role.parentRoleId === null
+                ? null
+                : effectiveRoleWorkspace(role.parentRoleId, roles)
+            }
+            onChange={(workspace) => void save({ workspace })}
           />
         </SettingRow>
         <SettingRow label="Supervisor prompt" top>

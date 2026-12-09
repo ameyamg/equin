@@ -33,6 +33,21 @@ const DEFAULT_ROLE_SESSION_PROMPT =
   "You are this session of the **{{roleName}}** supervisor role (`{{roleId}}`): work through its backlog (`backlog` lists it, `adopt_task` moves a task into your tree and arms it), route what belongs elsewhere (`route_task`), and manage every task the role owns — its backlog and its earlier sessions — with `edit_task` / `drop_task`. Your task's description is the role's brief.";
 
 /**
+ * What a role's session is told about sub-roles — creating one and launching
+ * its sessions — unless the user wrote their own.
+ */
+const DEFAULT_SUB_ROLES_PROMPT =
+  "**Sub-roles.** A lasting part of your role's work that needs its own supervisor — its own backlog and sessions — can become a sub-role of yours: `create_role` creates one under your role (listed, so agents can file to it; it runs in your role's project unless you give it its own `workspace`), and `launch_role_session` opens a session of one of your sub-roles, or of theirs, with an optional `brief` saying what it is for. You manage your sub-roles' work as your own: their backlogs and their sessions' tasks, with `edit_task` / `drop_task` / `route_task`. Never create a sub-role for one task: file that with `add_task`.";
+
+/**
+ * What a sub-role's session is told about the role above it, unless the user
+ * wrote their own. `{{parentRoleName}}` / `{{parentRoleId}}` are the parent
+ * role's, filled at render.
+ */
+const DEFAULT_PARENT_ROLE_PROMPT =
+  "Your role is a sub-role of **{{parentRoleName}}** (`{{parentRoleId}}`): that role's supervisor created your role, launches its sessions and manages its work. Work outside your area goes back to it, or to the role it belongs to, with `add_task` `supervisor`.";
+
+/**
  * How an agent that may file into a backlog hands work to a supervisor role,
  * unless the user wrote their own. `{{roles}}` is the listed roles (one item
  * each), filled at render.
@@ -79,6 +94,24 @@ export const supervisorPromptConfig = defineConfig({
         { name: "roleId", description: "the role's id" },
       ],
     }),
+    subRolesPrompt: promptField({
+      label: "Sub-roles prompt",
+      description:
+        "What a supervisor role's session is told at its root, after its role line: how it creates sub-roles (create_role) and launches their sessions (launch_role_session). Empty: nothing.",
+      default: DEFAULT_SUB_ROLES_PROMPT,
+      rows: 5,
+    }),
+    parentRolePrompt: promptField({
+      label: "Parent role prompt",
+      description:
+        "What a sub-role's session is told at its root, after its role line: which role it is a sub-role of.",
+      default: DEFAULT_PARENT_ROLE_PROMPT,
+      rows: 3,
+      variables: [
+        { name: "parentRoleName", description: "the parent role's name" },
+        { name: "parentRoleId", description: "the parent role's id" },
+      ],
+    }),
     rolesPrompt: promptField({
       label: "Supervisor roles prompt",
       description:
@@ -89,7 +122,7 @@ export const supervisorPromptConfig = defineConfig({
         {
           name: "roles",
           description:
-            "the listed roles, one list item each: name, id and description",
+            "the listed roles, one list item each: name, id and description, a sub-role nested under its parent",
         },
       ],
     }),

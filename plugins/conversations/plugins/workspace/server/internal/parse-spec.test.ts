@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { parseWorkspaceSpec } from "./parse-spec";
+import { parseWorkspaceSpec, parseWorkspaceSpecAgainst } from "./parse-spec";
 import {
   defineScratchProfile,
   resetScratchProfiles,
@@ -56,5 +56,24 @@ describe("parseWorkspaceSpec", () => {
     expect(() =>
       parseWorkspaceSpec({ kind: "scratch", profile: "nope", input: {} }),
     ).toThrow('Unknown scratch profile "nope"');
+  });
+});
+
+describe("parseWorkspaceSpecAgainst — repo", () => {
+  const projects = () =>
+    [{ id: "game", name: "Game", path: "/tmp/game" }] as unknown as ReturnType<
+      Parameters<typeof parseWorkspaceSpecAgainst>[1]
+    >;
+
+  test("a registered project is stored as given", () => {
+    expect(
+      parseWorkspaceSpecAgainst({ kind: "repo", project: "game" }, projects),
+    ).toEqual({ kind: "repo", project: "game" });
+  });
+
+  test("an unknown project throws", () => {
+    expect(() =>
+      parseWorkspaceSpecAgainst({ kind: "repo", project: "nope" }, projects),
+    ).toThrow('Unknown project "nope"');
   });
 });

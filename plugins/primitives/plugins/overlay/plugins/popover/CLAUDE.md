@@ -27,11 +27,11 @@ required `draftKey`.
   - Exports (types): `InlinePopoverProps`
   - Exports (values): `InlinePopover`
 - Cross-plugin:
-  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `page` ×7
     - `apps` ×6
+    - `conversations` ×6
     - `primitives` ×6
-    - `conversations` ×5
     - `fields` ×2
     - `shell` ×2
     - `tasks` ×2

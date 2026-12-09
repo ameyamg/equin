@@ -120,6 +120,24 @@ signals the backend's whole process group (see
   path) or removed before it is read: its age read answers `"gone"` and the
   prune passes it over — only ENOENT is that outcome, anything else throws.
 
+## External repositories' checkouts (`ensureAttemptCheckout`, `removeCheckout`)
+
+A `repo` workspace (`conversations/workspace/repo`) runs an agent in a
+checkout of a registered EXTERNAL repository, not this app's. Its checkout
+is made with the same routines — `ensureAttemptCheckout(repoRoot, id, path,
+onStep, signal)` converges an existing dir (`convergeExistingCheckout`) or runs
+`checkoutAttempt` (spare claim, else the cold add on `claude-web/<id>` from the
+repository's `main`) in the mutate gate — with none of `setupWorktree`'s
+equin-specific steps (namespace guard, install, fsmonitor, index refresh,
+minter stamp). `externalCheckoutState` is `checkoutState` for it, and
+`removeCheckout(repoRoot, { root, attemptId })` removes one: unlock, delete,
+prune, inside the gate, at the path it derives (`<root>/<attemptId>` — an
+attempt id is one path segment, so the delete cannot be pointed elsewhere) —
+no trash rename or pool harvest (those are this app's tree). The repository's
+root is a user's path: it is claimed `AppPath` at that one boundary
+(`externalRoot`, a sanctioned claim in `exempt/`), since these routines reach
+it only through git children and async fs.
+
 ## Every checkout is installed (`server/internal/install-checkout.ts`)
 
 `installCheckout(repoRoot, path, opts, signal?)` adopts a waiting dependency
@@ -447,7 +465,9 @@ pid liveness.
     - `describeTreeStart`
     - `dropRetiredBranchReflogs`
     - `emptyWorktreeTrash`
+    - `ensureAttemptCheckout`
     - `ensureMainWorktreeRoot`
+    - `externalCheckoutState`
     - `gitWorktreesDir`
     - `hasCompositionMarker`
     - `hasWorktreeSpec`
@@ -471,6 +491,7 @@ pid liveness.
     - `pruneSpares`
     - `readWorktreeSpec`
     - `recordSetupSteps`
+    - `removeCheckout`
     - `removeWorktree`
     - `removeWorktreeSpec`
     - `setupWorktree`
@@ -481,11 +502,11 @@ pid liveness.
     - `worktreePathFor`
     - `writeWorktreeSpec`
 - Cross-plugin:
-  - Imported by: 41 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 42 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `debug` ×9
     - `infra` ×9
+    - `conversations` ×5
     - `framework` ×5
-    - `conversations` ×4
     - `tasks` ×4
     - `backup` ×2
     - `build` ×2

@@ -1,6 +1,6 @@
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
 import { workspaceOfConversation } from "@plugins/conversations/plugins/workspace/server";
-import { recordScratchDelivery } from "@plugins/tasks/plugins/tasks-core/server";
+import { recordDelivery } from "@plugins/tasks/plugins/tasks-core/server";
 import { runGit } from "@plugins/primitives/plugins/commit-list/server";
 import { TriageResultSchema } from "../../core";
 import { wakeTriageDispatcher } from "./dispatch";
@@ -49,7 +49,8 @@ Once it succeeds, write two lines (your verdict and priority, and the one reason
       mainSha,
       now: new Date(),
     });
-    await recordScratchDelivery(conversationId, {
+    await recordDelivery(conversationId, {
+      basis: "scratch",
       summary: `Triaged ${taskId}: ${result.verdict}, ${result.priority}, ${result.taskType}, ${result.risk} risk.`,
     });
     await wakeTriageDispatcher();

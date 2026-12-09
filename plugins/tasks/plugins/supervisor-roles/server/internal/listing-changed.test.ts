@@ -1,7 +1,13 @@
 import { describe, expect, it } from "bun:test";
+import { supervisorRoleIdKind } from "../../core";
 import { listingChanged } from "./listing-changed";
 
-const role = { listed: true, name: "Perf", description: "Slow things." };
+const role = {
+  listed: true,
+  name: "Perf",
+  description: "Slow things.",
+  parentRoleId: null,
+};
 
 describe("listingChanged", () => {
   it("a listed role created or deleted changes the listing", () => {
@@ -23,6 +29,11 @@ describe("listingChanged", () => {
   it("a listed role's name or description changes it", () => {
     expect(listingChanged(role, { ...role, name: "Performance" })).toBe(true);
     expect(listingChanged(role, { ...role, description: "Other." })).toBe(true);
+  });
+
+  it("a listed role's parent (where it nests in the listing) changes it", () => {
+    const parentRoleId = supervisorRoleIdKind.parse("srole-1795600000-game01");
+    expect(listingChanged(role, { ...role, parentRoleId })).toBe(true);
   });
 
   it("an unlisted role's edit, or an edit the section does not show, does not", () => {

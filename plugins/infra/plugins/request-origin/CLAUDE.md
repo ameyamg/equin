@@ -182,16 +182,16 @@ own server half.)
     - `systemOrigin`
     - `UNREVERTED_WRITE_HEADER`
 - Cross-plugin:
-  - Imported by: 27 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×7
     - `infra` ×4
     - `config_v2` ×3
     - `tasks` ×3
     - `auth` ×2
+    - `conversations` ×2
     - `debug` ×2
     - `framework` ×2
     - `apps-core/app-usage`
-    - `conversations/agent-launch`
     - `primitives/networking`
     - `ui/theme-engine/saved-themes`
 - Sub-plugins:

@@ -48,6 +48,7 @@ conversation keys itself.
   - Imported by:
     - `code-explorer/commit-detail`
     - `conversations/commit-conversation`
+    - `conversations/workspace/repo`
     - `framework/cli/git-artifacts`
     - `framework/cli/push`
     - `primitives/commit-list`

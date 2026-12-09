@@ -1,5 +1,5 @@
-import type { z } from "zod";
-import { liveCollection } from "@plugins/network/plugins/live/core";
+import { z } from "zod";
+import { liveValue } from "@plugins/network/plugins/live/core";
 import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
 import { defineExtensionShape } from "@plugins/infra/plugins/entity-extensions/core";
 import {
@@ -23,10 +23,27 @@ export const taskWorkspaceShape = defineExtensionShape({
 export const TaskWorkspaceSchema = taskWorkspaceShape.schema;
 export type TaskWorkspace = z.infer<typeof TaskWorkspaceSchema>;
 
-// Lookup-only, like task-preprompts: every reader asks about ONE task (the
-// launch option's picker reads and writes this row), so a point read keyed by
-// the task id. `found: false` = the default worktree.
-export const taskWorkspaces = liveCollection("task-workspaces", {
-  from: taskWorkspaceShape,
-  id: "taskId",
+/**
+ * What a task's next attempt runs in (`resolveTaskWorkspace`): its own
+ * workspace, else the nearest ancestor's whose kind follows subtasks (a
+ * repository), else the worktree — with the ancestor it is inherited from
+ * (`null` when the task states it, or it is the default). The task detail's
+ * Workspace control shows it; a pick there still writes the task's own row.
+ */
+export const ResolvedTaskWorkspaceSchema = z.object({
+  spec: WorkspaceSpecSchema,
+  /** The ancestor task `spec` is inherited from; null when the task states it or it is the default. */
+  inheritedFrom: z.string().nullable(),
+  /**
+   * The ancestor whose workspace the task inherits when it states none —
+   * set even while its own wins. Picking the worktree under one is stated as
+   * a row (clearing would inherit it again).
+   */
+  followedAncestor: z.string().nullable(),
+});
+export type ResolvedTaskWorkspace = z.infer<typeof ResolvedTaskWorkspaceSchema>;
+
+export const resolvedTaskWorkspace = liveValue("task-workspaces.resolved", {
+  schema: ResolvedTaskWorkspaceSchema,
+  params: { taskId: z.string().min(1) },
 });

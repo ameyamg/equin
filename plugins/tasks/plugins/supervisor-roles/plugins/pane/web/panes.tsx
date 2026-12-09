@@ -94,6 +94,9 @@ function SupervisorRoleBody(): ReactElement {
     <PaneChrome pane={supervisorRolePane} layout="flow">
       <RoleDetail
         roleId={roleId}
+        linkToRole={(id) =>
+          openPane.to(supervisorRolePane, { roleId: id }, { mode: "swap" })
+        }
         linkToShared={() =>
           openPane.to(supervisorsSharedPane, {}, { mode: "push" })
         }

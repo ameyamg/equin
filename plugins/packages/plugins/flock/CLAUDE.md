@@ -112,13 +112,14 @@ coalescing; `checkout-lock.ts` builds a size-1 mutex.
     - `holdParentLifeline`
     - `waitForFlock`
 - Cross-plugin:
-  - Imported by: 34 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×13
     - `framework` ×8
     - `packages` ×4
     - `database` ×3
     - `apps/chord/song-index`
     - `config_v2`
+    - `conversations/workspace/repo`
     - `debug/browser-recordings/writer`
     - `integrations/youtube/audio-fetch`
     - `release/source-checkout`

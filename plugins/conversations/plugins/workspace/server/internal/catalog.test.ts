@@ -30,8 +30,13 @@ describe("listWorkspaceChoices", () => {
   test("the worktree, then one choice per scratch profile", async () => {
     await ScratchProfile.define(bare).register();
     await ScratchProfile.define(needsInput).register();
-    const choices = listWorkspaceChoices();
+    const choices = listWorkspaceChoices([]);
 
+    expect(choices.map((c) => c.key)).toEqual([
+      "worktree",
+      "scratch:test.bare",
+      "scratch:test.needs-input",
+    ]);
     expect(choices.map((c) => c.spec)).toEqual([
       { kind: "worktree" },
       { kind: "scratch", profile: "test.bare", input: {} },
@@ -49,8 +54,32 @@ describe("listWorkspaceChoices", () => {
   test("a profile whose input has no defaults is listed, unavailable", async () => {
     await ScratchProfile.define(bare).register();
     await ScratchProfile.define(needsInput).register();
-    const [, ok, blocked] = listWorkspaceChoices();
+    const [, ok, blocked] = listWorkspaceChoices([]);
     expect(ok?.unavailable).toBeUndefined();
     expect(blocked?.unavailable).toBe("Needs input — started from its own app");
+  });
+});
+
+describe("listWorkspaceChoices — projects", () => {
+  test("one repo choice per registered project, keyed by its id, last", () => {
+    const projects = [
+      { id: "game", name: "Game", path: "/tmp/game" },
+      { id: "site", name: "Site", path: "/tmp/site" },
+    ] as unknown as Parameters<typeof listWorkspaceChoices>[0];
+    const choices = listWorkspaceChoices(projects);
+    expect(choices.map((c) => c.key)).toEqual([
+      "worktree",
+      "repo:game",
+      "repo:site",
+    ]);
+    expect(choices[1]).toMatchObject({
+      spec: { kind: "repo", project: "game" },
+      kind: "repo",
+      label: "Game",
+      capabilities: [],
+      project: { path: "/tmp/game" },
+    });
+    // Keys are unique across the list: every reader keys by them.
+    expect(new Set(choices.map((c) => c.key)).size).toBe(choices.length);
   });
 });

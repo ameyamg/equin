@@ -5,6 +5,7 @@ import { _attemptConvAgg } from "../rollup-table";
 import { attempts } from "../views";
 import type { Attempt } from "../schema";
 import type { DbExecutor } from "../status-batch";
+import { LANDED_DELIVERY_BASES } from "../../../core";
 
 export async function listAttempts(): Promise<Attempt[]> {
   return db.select().from(attempts).orderBy(asc(attempts.createdAt));
@@ -144,9 +145,11 @@ export async function listAttemptsForTask(
 }
 
 /**
- * Whether a scratch attempt recorded its delivery (`recordScratchDelivery`) —
- * the "landed" fact of a workspace with no git. A `nothing-to-land` row (a
- * finished run, `recordFinishedRun`) is not landed work and does not count. Reads the `attempt_deliveries`
+ * Whether an attempt recorded a landed delivery (`recordDelivery`: a scratch
+ * hand-over, or a repo workspace's `land`) — the "landed" fact of a workspace
+ * with no equin git. A `nothing-to-land` row (a finished run,
+ * `recordFinishedRun`) is not landed work and does not count
+ * (`LANDED_DELIVERY_BASES`). Reads the `attempt_deliveries`
  * TABLE alone, so a live loader's read-set stays that table.
  */
 export async function hasAttemptDelivery(attemptId: string): Promise<boolean> {
@@ -156,7 +159,7 @@ export async function hasAttemptDelivery(attemptId: string): Promise<boolean> {
     .where(
       and(
         eq(_attemptDeliveries.attemptId, attemptId),
-        eq(_attemptDeliveries.basis, "scratch"),
+        inArray(_attemptDeliveries.basis, [...LANDED_DELIVERY_BASES]),
       ),
     )
     .limit(1);

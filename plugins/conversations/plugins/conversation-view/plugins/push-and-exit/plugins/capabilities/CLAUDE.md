@@ -24,10 +24,26 @@ holds one prompt field per policy — `pushOnRequest`, `pushNever`, `pushSafe`,
 through pure renders handed the config's values (`getConfig` on the server,
 `useConfig` on the web, `descriptor.defaults` in a test):
 `pushPolicyPrompt(values, policy)` — an automation's `{{pushPolicy}}` and the
-updates row's launch; `mandatePushLine(values, policy)` — the `## Mandate`
-line; `exitWhenPrompt(values, when)` — the Mandate line and the outcome
-report's next step. `prompts-unchanged.test.ts` holds the defaults to the
-words the constants they replaced carried.
+updates row's launch (both equin's own repository); `mandatePushLine(values,
+policy, lands)` — the `## Mandate` line; `exitWhenPrompt(values, when, lands)`
+— the Mandate line and the outcome report's next step.
+`prompts-unchanged.test.ts` holds a worktree's defaults to the words the
+constants they replaced carried, and checks every kind's line.
+
+**The wording follows how the conversation's workspace lands its work** —
+`lands` is data on each workspace kind (`WORKSPACE_KINDS`,
+`conversations/workspace/core`): `equin-push` (a worktree: the `push*` /
+`mandatePushLine` / `exitWhenDone` prompts), `land-tool` (a registered
+repository: `landOnRequest` / `landNever` / `landSafe` / `landChecks`,
+`mandateLandLine` — `Landing: {{policy}}` — and `exitWhenDoneLand`; on
+request gets a line here, since the repository's CLAUDE.md is not equin's and
+says nothing of landing, and the `land` tool itself refuses under `never`), `delivery` (scratch:
+nothing to push, so no push line, and `exitWhenDoneDelivery`). Parallel
+fields rather than a `{{landCommand}}` variable: the words differ beyond the
+command (no build, the repository's check), and a new field reaches a user
+who overrode the old ones. The server's `Mandate.Capability` describes read
+the conversation's workspace (`workspaceOfConversation`) through the
+Mandate's `{ conversationId }` line context; the Mandate names no kind.
 
 **Why a leaf.** Every root task states a mandate, and root creators include the
 conversations plugin itself (a new conversation files a root task). Push-and-exit
@@ -76,6 +92,7 @@ push-and-exit's server (`Mandate.Capability`, `granted(cap)`).
   - Imported by:
     - `conversations/conversation-view/push-and-exit`
     - `conversations/conversation-view/push-and-exit/handoff`
+    - `conversations/workspace/repo`
     - `infra/deps/updates`
     - `tasks/automations`
     - `tasks/mandate-presets`

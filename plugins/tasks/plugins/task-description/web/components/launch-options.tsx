@@ -11,6 +11,27 @@ import {
   TaskLaunch,
   type LaunchOptionEntry,
 } from "@plugins/tasks/plugins/launch-options/web";
+import { useTask } from "@plugins/tasks/web";
+import { TaskLink } from "@plugins/tasks/plugins/task-detail/web";
+
+/**
+ * "inherited from <task>": the ancestor a bound value comes from, linked to
+ * its detail. Its raw id stands in until (or unless) the task reads.
+ */
+function InheritedFrom({ taskId }: { taskId: string }) {
+  const source = useTask(taskId);
+  const title =
+    source.status === "ready" && source.data ? source.data.title : null;
+  return (
+    <TaskLink
+      taskId={taskId}
+      title={title ?? taskId}
+      prefix="Inherited from"
+      variant="caption"
+      tone="muted"
+    />
+  );
+}
 
 /**
  * Resolves the contribution's `useTaskBinding` hook. Its own component so the
@@ -49,18 +70,24 @@ function BoundOptionRow({
             refetch={binding.refetch}
           />
         ),
-        ready: ({ value, onChange, disabledReason }) =>
-          disabledReason === undefined ? (
-            <Control value={value} onChange={onChange} />
-          ) : (
-            // A disabled control swallows pointer events, so the tooltip
-            // anchors on a wrapper.
-            <WithTooltip content={disabledReason}>
-              <span>
-                <Control value={value} onChange={onChange} disabled />
-              </span>
-            </WithTooltip>
-          ),
+        ready: ({ value, onChange, disabledReason, inheritedFrom }) => (
+          <>
+            {disabledReason === undefined ? (
+              <Control value={value} onChange={onChange} />
+            ) : (
+              // A disabled control swallows pointer events, so the tooltip
+              // anchors on a wrapper.
+              <WithTooltip content={disabledReason}>
+                <span>
+                  <Control value={value} onChange={onChange} disabled />
+                </span>
+              </WithTooltip>
+            )}
+            {inheritedFrom !== undefined && (
+              <InheritedFrom taskId={inheritedFrom} />
+            )}
+          </>
+        ),
       })}
     </Stack>
   );

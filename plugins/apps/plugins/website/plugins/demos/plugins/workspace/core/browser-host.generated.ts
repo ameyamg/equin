@@ -1295,7 +1295,7 @@ export const hostReads: readonly {
   { key: "task-subject.by-subject", needsMachine: false },
   { key: "task-supervisors.by-id", needsMachine: false },
   { key: "task-tracks.by-id", needsMachine: false },
-  { key: "task-workspaces", needsMachine: false },
+  { key: "task-workspaces.resolved", needsMachine: false },
   { key: "tasks-auto-start", needsMachine: false },
   { key: "tasks.manage-grant", needsMachine: false },
   { key: "tasks.repo-info", needsMachine: true },

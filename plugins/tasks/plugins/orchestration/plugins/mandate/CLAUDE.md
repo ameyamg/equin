@@ -104,6 +104,7 @@ automations define theirs through `defineAutomation({ mandate })`.
     - `ConversationMandate`
     - `EffectiveMandate`
     - `MandateCapabilityEntry`
+    - `MandateLineContext`
     - `MandateOverlayEntry`
     - `TaskOwnerClaimEntry`
   - Exports (values):
@@ -131,6 +132,7 @@ automations define theirs through `defineAutomation({ mandate })`.
     - `conversations/conversation-view/push-and-exit/close-task`
     - `conversations/conversation-view/push-and-exit/handoff`
     - `conversations/self-compact`
+    - `conversations/workspace/repo`
     - `tasks`
     - `tasks/decisions`
     - `tasks/orchestration/handoff`

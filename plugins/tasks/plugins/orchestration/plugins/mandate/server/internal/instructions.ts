@@ -25,7 +25,7 @@ export async function renderMandateInstructions(
   for (const entry of entries) {
     const value = grantIn(entry.cap, mandate.policy, mandate.at);
     if (value === null) continue;
-    const line = entry.describe(value);
+    const line = await entry.describe(value, { conversationId });
     if (line !== null) lines.push(line);
   }
   return promptList(lines);

@@ -114,12 +114,30 @@ export const pushFields = {
 } satisfies FieldsRecord;
 
 // Why an attempt recorded a delivery instead of a push. `scratch`: a workspace
-// with no git handed its work over — its landed fact, permanent.
+// with no git handed its work over — its landed fact, permanent. `landed`: a
+// workspace on an external repo (`repo`) fast-forwarded that repo's `main`
+// with the attempt's work (the `land` tool) — permanent, its commit in `sha`.
 // `nothing-to-land`: the agent closed its run as finished (exit_clean) with a
 // measured `none` git standing — finished non-code work, which lasts only until
 // a new run begins on the task (the tasks.finished-run trigger deletes it).
-export const DELIVERY_BASES = ["scratch", "nothing-to-land"] as const;
+export const DELIVERY_BASES = ["scratch", "landed", "nothing-to-land"] as const;
 export type DeliveryBasis = (typeof DELIVERY_BASES)[number];
+
+/**
+ * The bases that are landed work — an attempt's "landed" fact where it has no
+ * equin push. The one list every reader of "did it deliver" filters by
+ * (`hasAttemptDelivery`, attempt-work's `attemptFactsFrom`), so a new landed
+ * basis cannot be counted by one and missed by another.
+ */
+export const LANDED_DELIVERY_BASES = [
+  "scratch",
+  "landed",
+] as const satisfies readonly DeliveryBasis[];
+
+/** Whether a delivery of `basis` is landed work (see {@link LANDED_DELIVERY_BASES}). */
+export function isLandedDeliveryBasis(basis: string): boolean {
+  return (LANDED_DELIVERY_BASES as readonly string[]).includes(basis);
+}
 
 // An attempt's DELIVERY that is not a push (see `DELIVERY_BASES`). One row per attempt
 // (the first delivery's instant; a later one replaces the summary). With the
@@ -131,6 +149,9 @@ export const attemptDeliveryFields = {
   conversationId: textField(),
   summary: textField(),
   basis: enumTextField(DELIVERY_BASES),
+  // The commit a `landed` delivery fast-forwarded its repo's main to; null
+  // for every other basis.
+  sha: nullable(textField()),
   deliveredAt: dateField(),
 } satisfies FieldsRecord;
 

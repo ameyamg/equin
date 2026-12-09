@@ -9,6 +9,12 @@ export {
 } from "./internal/roles";
 export type { SupervisorRole } from "./internal/roles";
 export {
+  effectiveRoleWorkspace,
+  isRoleAncestor,
+  roleActsFor,
+  roleAncestors,
+} from "./internal/role-tree";
+export {
   taskSupervisors,
   taskSupervisorShape,
   TaskSupervisorRowSchema,

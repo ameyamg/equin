@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { symbol, type SymbolRef } from "@plugins/ui/plugins/icons/core";
 
 // Where a conversation runs. A closed set, so plain data both runtimes read
 // (the open set is a scratch workspace's *profile*, contributed by feature
 // plugins). Design: research/2026-10-13-global-agent-workspaces-and-sonata-transcription.md.
 
-export const WorkspaceKindSchema = z.enum(["worktree", "scratch"]);
+export const WorkspaceKindSchema = z.enum(["worktree", "scratch", "repo"]);
 export type WorkspaceKind = z.infer<typeof WorkspaceKindSchema>;
 
 /** What a workspace offers the agent and the surfaces around it. */
@@ -16,24 +17,72 @@ export const WorkspaceCapabilitySchema = z.enum([
 ]);
 export type WorkspaceCapability = z.infer<typeof WorkspaceCapabilitySchema>;
 
+/**
+ * How finished work leaves a workspace — what an agent is told to do with it
+ * (push-and-exit's Mandate lines pick their wording by it):
+ *
+ * - `equin-push` — `./equin push` lands this repo's branch on main;
+ * - `land-tool` — the `land` MCP tool fast-forwards an external
+ *   repository's main;
+ * - `delivery` — nothing to push: the work is the delivery the workspace's
+ *   own tools record (a scratch profile's).
+ */
+export const WorkspaceLandingSchema = z.enum([
+  "equin-push",
+  "land-tool",
+  "delivery",
+]);
+export type WorkspaceLanding = z.infer<typeof WorkspaceLandingSchema>;
+
 export const WORKSPACE_KINDS: Record<
   WorkspaceKind,
   {
     label: string;
     description: string;
+    /** The glyph of a workspace of this kind, wherever one is listed or picked. */
+    icon: SymbolRef;
     capabilities: readonly WorkspaceCapability[];
+    /** How finished work leaves it (see {@link WorkspaceLandingSchema}). */
+    lands: WorkspaceLanding;
+    /**
+     * Whether a task's STATED workspace of this kind is where its subtasks
+     * run too unless they state their own (resolved nearest-wins up the task
+     * tree): a place the whole tree works in. True for a repo and for an
+     * explicit worktree (the opt-out from an ancestor's repo — it stops the
+     * walk, so a grandchild stays out too); false only for a scratch dir,
+     * whose profile is one job's, so the walk skips it. A task stating
+     * nothing up its chain runs in the default worktree.
+     */
+    followsSubtasks: boolean;
   }
 > = {
   worktree: {
     label: "Worktree",
     description:
       "A git checkout of this repo, with its own forked database and deploy.",
+    icon: symbol("call-split"),
     capabilities: ["git", "db-fork", "build", "project-context"],
+    lands: "equin-push",
+    followsSubtasks: true,
   },
   scratch: {
     label: "Scratch",
     description: "A plain directory holding only what its profile provides.",
+    icon: symbol("folder"),
     capabilities: [],
+    lands: "delivery",
+    followsSubtasks: false,
+  },
+  repo: {
+    label: "Repository",
+    description:
+      "A git worktree of a registered external repository (not equin): its own CLAUDE.md, no DB fork, no equin build. Work lands with the land tool.",
+    icon: symbol("folder-code"),
+    // None of equin's: `git` means an equin checkout (review, commits graph,
+    // attempt-work read equin's main), so equin's git surfaces hide here.
+    capabilities: [],
+    lands: "land-tool",
+    followsSubtasks: true,
   },
 };
 
@@ -61,6 +110,11 @@ export const WorkspaceSpecSchema = z.discriminatedUnion("kind", [
     // The launch's input, validated by the profile's `inputSchema` when the
     // attempt is created and stored as parsed.
     input: z.unknown(),
+  }),
+  z.object({
+    kind: z.literal("repo"),
+    // A registered project id (`projectsConfig`, ./projects.ts).
+    project: z.string().min(1),
   }),
 ]);
 export type WorkspaceSpec = z.infer<typeof WorkspaceSpecSchema>;

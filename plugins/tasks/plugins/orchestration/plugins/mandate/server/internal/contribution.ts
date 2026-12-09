@@ -26,8 +26,20 @@ export interface MandateCapabilityEntry<T> {
    * The line's words are a prompt field the user edits (a `PromptText`, which
    * only rendering one makes — a literal does not type-check): the code picks
    * the prompt for the value and fills its data, never writes the sentence.
+   *
+   * `ctx` names the conversation the line is for, so a line can be worded for
+   * where it runs (push-and-exit reads its workspace: `./equin push`, the
+   * `land` tool, or nothing to push).
    */
-  describe: (value: T) => PromptText | null;
+  describe: (
+    value: T,
+    ctx: MandateLineContext,
+  ) => PromptText | null | Promise<PromptText | null>;
+}
+
+/** What a capability's Mandate line is rendered for. */
+export interface MandateLineContext {
+  conversationId: string;
 }
 
 const CapabilityToken = defineServerContribution<

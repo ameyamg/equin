@@ -21339,8 +21339,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 119 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×119
+    - Slot contributors: 120 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×120
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -21613,10 +21613,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 176 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 178 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×52
       - `debug` ×18
-      - `conversations` ×15
+      - `conversations` ×17
       - `tasks` ×13
       - `backup` ×12
       - `ui` ×11
@@ -22165,7 +22165,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `conversations/preprompts.resolvePrepromptItem`
       - `conversations/session-chain.recordSessionId`
       - `conversations/system-prompt/composer.composeSystemPromptAppend`
-      - `conversations/workspace/launch-option.getTaskWorkspace`
+      - `conversations/workspace/launch-option.resolveTaskWorkspace`
       - `database/fork-point.databaseForkedAt`
       - `infra/attachments.getAttachment`
       - `infra/paths.claudeTranscriptPath`
@@ -27073,7 +27073,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mandateCapability` "push.policy"
               - `watchSource` "flag"
               - `trigger` "watch.ingest"
-            - Uses: 24 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/push-and-exit/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/push-and-exit/REFERENCE.md)
+            - Uses: 25 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/push-and-exit/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/push-and-exit/REFERENCE.md)
               - `tasks/tasks-core` ×5
               - `conversations` ×3
               - `config_v2` ×2
@@ -27082,6 +27082,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/orchestration/mandate` ×2
               - `conversations/conversation-view/drop-and-exit.settleTaskOnExit`
               - `conversations/conversation-view/push-and-exit/exit-precondition.exitCleanRefusals`
+              - `conversations/workspace.workspaceOfConversation`
               - `database/sql-column.parsedJson`
               - `database.db`
               - `infra/events.defineTriggerEvent`
@@ -27179,6 +27180,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `conversations/conversation-view/push-and-exit`
                   - `conversations/conversation-view/push-and-exit/handoff`
+                  - `conversations/workspace/repo`
                   - `infra/deps/updates`
                   - `tasks/automations`
                   - `tasks/mandate-presets`
@@ -27209,6 +27211,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `conversations/conversation-view/jsonl-viewer/tool-call/exit-clean`
                   - `conversations/conversation-view/push-and-exit`
+                  - `conversations/workspace/repo`
                   - `tasks`
                   - `tasks/decisions`
               - Server:
@@ -29427,10 +29430,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `conversations/conversation-view/jsonl-viewer/transcript-stats/cost`
           - `conversations/runtime-sdk`
-    - **`workspace`** — Workspace web presence: eagerly registers the boot-preloaded workspace.catalog live value (every workspace a task can name) so boot-snapshot can hydrate it before first paint. Agent workspaces — where a conversation runs (a git worktree, or a scratch directory): the WorkspaceImpl contract and the per-kind registry the conversation lifecycle calls through (path, commit, prepare, finish, launch fragment, resumability), the scratch-profile registry feature plugins contribute to and parseWorkspaceSpec over it (a new attempt's spec, validated before any write), the workspace.catalog live value (every workspace a task can name), the conversation → workspace lookup, and the Workspace.Reclaimed announcement (every reaper calls announceWorkspacesReclaimed once it deleted attempts' workspaces; every plugin keeping per-attempt state contributes a handler that frees it).
+    - **`workspace`** — Workspace web presence: eagerly registers the boot-preloaded workspace.catalog live value (every workspace a task can name) so boot-snapshot can hydrate it before first paint; registers the projects config (the external repositories agents can run in) for Settings → Config. Agent workspaces — where a conversation runs (a git worktree, a scratch directory, or a worktree of a registered external repository): the WorkspaceImpl contract and the per-kind registry the conversation lifecycle calls through (path, commit, prepare, finish, launch fragment, resumability), the scratch-profile registry feature plugins contribute to and parseWorkspaceSpec over it (a new attempt's spec, validated before any write), the projects config (the external repositories a `repo` workspace runs in) and the workspace.catalog live value (every workspace a task can name, notified as projects change), the conversation → workspace lookup, and the Workspace.Reclaimed announcement (every reaper calls announceWorkspacesReclaimed once it deleted attempts' workspaces; every plugin keeping per-attempt state contributes a handler that frees it).
+      - Web:
+        - Contributes: `ConfigV2.WebRegister` "projects"
+        - Uses: `config_v2.ConfigV2`
       - Server:
-        - Contributes: `resource.declare` "workspace.catalog"
+        - Contributes:
+          - `resource.declare` "workspace.catalog"
+          - `ConfigV2.Register` "projects"
         - Uses:
+          - `config_v2.ConfigV2`
+          - `config_v2.getConfig`
+          - `config_v2.watchConfig`
           - `database.db`
           - `network/live.serveValue`
         - Exports (types):
@@ -29455,22 +29466,37 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Workspace`
           - `workspaceOfConversation`
           - `WorkspaceReclaimed`
-        - Resources: `workspace.catalog` (push, fixed, whole: the worktree plus one entry per registered scratch profile — a handful, fixed at boot, capped: WorkspaceCapabilitySchema.options.length)
+        - Resources: `workspace.catalog` (push, notified, whole: the worktree, one entry per registered scratch profile (fixed at boot) and one per registered repository (added one by one by the user) — a handful, capped: WorkspaceCapabilitySchema.options.length)
       - Core:
         - Uses:
+          - `config_v2.ConfigValues`
+          - `config_v2.defineConfig`
+          - `fields/directory-path/config.dirPathField`
+          - `fields/list/config.listField`
+          - `fields/text/config.parsedTextField`
+          - `fields/text/config.textField`
           - `network/live.liveValue`
           - `packages/list-bound.cappedList`
           - `packages/list-bound.wholeList`
+          - `ui/icons.symbol`
+          - `ui/icons.SymbolRef`
         - Exports (types):
+          - `Project`
           - `WorkspaceCapability`
           - `WorkspaceChoice`
           - `WorkspaceKind`
           - `WorkspaceKindState`
+          - `WorkspaceLanding`
           - `WorkspaceSpec`
         - Exports (values):
           - `assertCapability`
+          - `choiceKeyOf`
           - `DEFAULT_WORKSPACE`
+          - `findProject`
           - `hasCapability`
+          - `ProjectIdSchema`
+          - `projectsConfig`
+          - `registeredProjects`
           - `satisfiesCapabilities`
           - `WORKSPACE_CAPABILITIES`
           - `WORKSPACE_KINDS`
@@ -29479,11 +29505,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `workspaceCatalog`
           - `WorkspaceChoiceSchema`
           - `WorkspaceKindSchema`
+          - `WorkspaceLandingSchema`
           - `WorkspaceSpecSchema`
       - Cross-plugin:
-        - Imported by: 23 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
-          - `conversations` ×10
-          - `tasks` ×4
+        - Imported by: 27 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
+          - `conversations` ×11
+          - `tasks` ×7
           - `apps` ×3
           - `debug` ×3
           - `code-explorer`
@@ -29495,21 +29522,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resetScratchProfiles` — Clears the profile registry (tests).
           - `resetWorkspaceRegistry` — Clears the registry.
       - Plugins:
-        - **`launch-option`** — Workspace picker as a launch option: where the task's agent runs — the worktree, or one of the registered scratch profiles — on the task-draft composer (a pill whose menu lists every workspace, details on hover) and the task detail's Prompt card. Owns the tasks_ext_workspace side-table: the workspace (worktree, or a scratch profile) a task's next attempt runs in, read when the attempt is created.
+        - **`launch-option`** — Workspace picker as a launch option: where the task's agent runs — the worktree, one of the registered scratch profiles, or one of the registered repositories — on the task-draft composer (a pill whose menu lists every workspace, details on hover, and ends with Add a repository…, an inline form) and the task detail's Prompt card (a select, with Add a repository… in a popover beside it); a repository added there is selected. Owns the tasks_ext_workspace side-table: the workspace (worktree, a scratch profile, or a registered repository) a task states; resolveTaskWorkspace — what a task's next attempt runs in: its own, else the nearest ancestor's whose kind follows subtasks (a repository) — read when the attempt is created. A filed subtask inherits a followed workspace explicitly.
           - Web:
             - Contributes: `TaskLaunch.Option` "Workspace" → `WorkspaceLaunchControl`
-            - Uses:
-              - `infra/endpoints.useFetchEndpoint`
-              - `network/live.mapRow`
+            - Uses: 24 symbols — full list in [`plugins/conversations/plugins/workspace/plugins/launch-option/REFERENCE.md`](../plugins/conversations/plugins/workspace/plugins/launch-option/REFERENCE.md)
+              - `primitives/css/ui-kit` ×7
+              - `infra/endpoints` ×4
+              - `network/live/live-state` ×2
               - `network/live.useLive`
-              - `network/live/live-state.combineResources`
-              - `network/live/live-state.mapResource`
-              - `primitives/css/ui-kit.Select`
-              - `primitives/css/ui-kit.SelectContent`
-              - `primitives/css/ui-kit.SelectItem`
-              - `primitives/css/ui-kit.SelectTrigger`
-              - `primitives/css/ui-kit.SelectValue`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+              - `primitives/folder-picker.FolderPickerPopover`
               - `primitives/loading.Loading`
+              - `primitives/overlay/popover.InlinePopover`
               - `primitives/text-editor/composer/picker-pill.PickerPill`
               - `shell/notifications.useToast`
               - `tasks/launch-options.TaskLaunch`
@@ -29517,22 +29542,26 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.Icon`
           - Server:
             - Contributes:
-              - `resource.declare` "task-workspaces:rows"
+              - `resource.declare` "task-workspaces.resolved"
               - `taskLaunchServer` "workspace"
             - Uses:
               - `conversations/workspace.parseWorkspaceSpec`
+              - `database.db`
+              - `database.DbExecutor`
               - `infra/endpoints.implement`
               - `infra/entity-extensions.defineExtension`
-              - `network/live.serveCollection`
+              - `network/live.serveValue`
               - `tasks/launch-options.TaskLaunchServer`
               - `tasks/tasks-core._tasks`
             - DB schema: `plugins/conversations/plugins/workspace/plugins/launch-option/server/internal/tables.ts`
             - Entity extension of: `tasks/tasks-core` (table `tasks_ext_workspace`)
             - Exports (values):
               - `getTaskWorkspace`
+              - `resolveTaskWorkspace`
               - `setTaskWorkspace`
+              - `stateTaskWorkspace`
               - `tasksWorkspace`
-            - Resources: `task-workspaces:rows` (keyed, point)
+            - Resources: `task-workspaces.resolved` (push)
             - Routes:
               - `PUT /api/task-workspaces/:taskId`
               - `DELETE /api/task-workspaces/:taskId`
@@ -29550,13 +29579,36 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/sonata/transcription`
               - `conversations`
               - `conversations/agent-thread`
+              - `tasks/supervisor-roles`
           - Shared:
-            - Exports (types): `TaskWorkspace`
+            - Exports (types):
+              - `ResolvedTaskWorkspace`
+              - `TaskWorkspace`
             - Exports (values):
               - `deleteTaskWorkspace`
               - `putTaskWorkspace`
-              - `taskWorkspaces`
+              - `resolvedTaskWorkspace`
               - `taskWorkspaceShape`
+        - **`repo`** — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared check (.equin/project.json) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
+          - Server:
+            - Contributes: `exitCleanPrecondition` "workspace.repo-unlanded"
+          - Machine:
+            - Uses: `infra/endpoints.implementMachine`
+            - Register:
+              - `mcpTool('land')`
+              - `defineJob('workspace.repo-reap')`
+            - Routes: `POST /api/workspace/projects`
+          - Core:
+            - Uses:
+              - `conversations/workspace.WorkspaceSpecSchema`
+              - `infra/endpoints.defineEndpoint`
+            - Exports (types): `AddProjectBody`
+            - Exports (values):
+              - `AddProjectBodySchema`
+              - `addProjectEndpoint`
+              - `AddProjectResponseSchema`
+          - Cross-plugin:
+            - Imported by: `conversations/workspace/launch-option`
         - **`scratch`** — The scratch workspace: a conversation runs in a plain directory (`state/workspaces/<attemptId>`) holding only its scratch profile's CLAUDE.md and inputs — no git, DB fork or build. Launched with the user's own settings, the app's MCP server scoped to the profile's tool allowlist, and the profile's permissions; reaped a week after its task is done or dropped.
           - Server:
             - Uses:
@@ -29585,6 +29637,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ensureDirTrusted`
               - `isDirTrusted`
               - `withDirTrusted`
+          - Cross-plugin:
+            - Imported by: `conversations/workspace/repo`
           - Exemptions:
             - Exempts itself from: `boundaries/no-platform-api` — `core/claude-trust.ts`, `server/internal/reap-job.ts`, `server/internal/scratch-workspace.ts` (debt)
         - **`worktree`** — The worktree workspace: a conversation runs in its attempt's git checkout of this repo (`.claude/worktrees/<id>`), with a forked DB and config dir — checked out by the supervised worktree.prepare job (a detached child a restart does not kill) that the spawn job requests and waits on, resumable while the checkout exists. Keeps git's fsmonitor daemon running for main's own checkout and for exactly the checkouts in use — whose attempt is still retained, or that someone reads now (a checkout watch open in main's backend: a tab showing a closed conversation's edited files, a file explorer over it) — main only: worktree.fsmonitor-reconcile at start and every 10 minutes, one pass at a time; worktree.fsmonitor-on-read for a checkout whose first reader came; worktree.fsmonitor-release for the one checkout whose conversation closed.
@@ -29720,10 +29774,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 226 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 227 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×66
       - `tasks` ×26
-      - `conversations` ×22
+      - `conversations` ×23
       - `infra` ×19
       - `debug` ×16
       - `page` ×14
@@ -31010,14 +31064,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `toMapper`
     - **`sql-rows`** — Parsed raw-SQL row reads: queryRows / executeRows parse every row against a zod schema and throw a SqlRowError naming the column, the value and its Postgres type OID — closing the pool.query<T>() assertion hole.
       - Cross-plugin:
-        - Imported by: 69 plugins — full list in [`plugins/database/plugins/sql-rows/REFERENCE.md`](../plugins/database/plugins/sql-rows/REFERENCE.md)
+        - Imported by: 70 plugins — full list in [`plugins/database/plugins/sql-rows/REFERENCE.md`](../plugins/database/plugins/sql-rows/REFERENCE.md)
           - `database` ×19
           - `apps` ×11
           - `debug` ×7
           - `tasks` ×7
           - `infra` ×5
+          - `conversations` ×4
           - `network` ×4
-          - `conversations` ×3
           - `page` ×3
           - `stats` ×3
           - `framework` ×2
@@ -35988,6 +36042,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/sonata/sources/midi/folders`
               - `companions/browser-extension/recorder`
+              - `conversations/workspace`
     - **`duration`** — Duration field type: identity only, extends number — a span in milliseconds, drawn compact (`850ms`, `4.2s`, `1m 04s`, `2h 05m`) and filtered by operands typed in units (`30s`, `5m`); sort and grouping inherited from number.
       - Web:
         - Contributes: `Fields.Identity` "duration"
@@ -36706,10 +36761,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
-            - Imported by: 55 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
+            - Imported by: 56 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
               - `apps` ×16
               - `conversations` ×8
-              - `tasks` ×7
+              - `tasks` ×8
               - `debug` ×5
               - `infra` ×5
               - `page` ×4
@@ -36788,6 +36843,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/prompt-templates`
               - `conversations/conversation-view/selection-actions`
               - `conversations/preprompts`
+              - `conversations/workspace`
               - `plugin-meta/composition`
               - `primitives/data-view`
               - `primitives/data-view/view-core`
@@ -37751,9 +37807,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 133 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+            - Imported by: 134 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
               - `apps` ×42
-              - `conversations` ×23
+              - `conversations` ×24
               - `tasks` ×18
               - `infra` ×8
               - `page` ×8
@@ -40618,6 +40674,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/agent-launch`
                   - `conversations/compaction-context`
                   - `conversations/stop-gate`
+                  - `conversations/workspace/repo`
                   - `conversations/workspace/scratch`
                   - `framework/tooling/codegen`
             - **`bypass`** — The guard bypass grammar: a denied call's bypass id (<guard>#<call hash>), the `./equin guard bypass <id> --reason "…"` command that lets that one call through, and its parser — shared by the hook that records it and the CLI that confirms it. A leaf, so both read one spelling.
@@ -43666,9 +43723,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 318 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 319 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×106
-          - `conversations` ×38
+          - `conversations` ×39
           - `infra` ×24
           - `tasks` ×24
           - `debug` ×22
@@ -44343,6 +44400,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `code-explorer/commit-detail`
               - `conversations/commit-conversation`
+              - `conversations/workspace/repo`
               - `framework/cli/git-artifacts`
               - `framework/cli/push`
               - `primitives/commit-list`
@@ -45516,7 +45574,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `boundaries/no-platform-api` — `server/internal/sweep.ts` (debt)
         - **`user-path`** — Which host paths a synchronous fs call may touch: AppPath (a path the app owns — its data dirs, its checkout; the only kind a sync fs call in runtime code may take) and UserPath (one the user or their config chose), with the type-aware lint that refuses a sync fs call on any path not proven app-owned — so a macOS Files & Folders prompt can never freeze a backend's JS thread, whether or not anyone marked the user's path.
           - Cross-plugin:
-            - Imported by: 120 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
+            - Imported by: 121 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
               - `infra` ×47
               - `framework` ×23
               - `apps` ×8
@@ -45528,10 +45586,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `code-explorer` ×2
               - `companions` ×2
               - `config_v2` ×2
+              - `conversations` ×2
               - `fields` ×2
               - `primitives` ×2
               - `backup/sources/project-memory`
-              - `conversations/runtime-sdk`
               - `integrations/youtube/audio-fetch`
               - `reports/outbox/file`
               - `review/plugin-changes`
@@ -45811,9 +45869,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TOTAL_JOB_SLOTS`
           - `zombieAfterMsFor`
       - Cross-plugin:
-        - Imported by: 116 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
+        - Imported by: 117 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
           - `apps` ×35
-          - `conversations` ×19
+          - `conversations` ×20
           - `infra` ×16
           - `debug` ×14
           - `tasks` ×13
@@ -46382,13 +46440,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `renderGatewayPortRecord`
               - `servedGatewayPort`
           - Cross-plugin:
-            - Imported by: 47 plugins — full list in [`plugins/infra/plugins/launcher/plugins/gateway-port/REFERENCE.md`](../plugins/infra/plugins/launcher/plugins/gateway-port/REFERENCE.md)
+            - Imported by: 48 plugins — full list in [`plugins/infra/plugins/launcher/plugins/gateway-port/REFERENCE.md`](../plugins/infra/plugins/launcher/plugins/gateway-port/REFERENCE.md)
               - `framework` ×11
               - `debug` ×7
               - `apps` ×6
               - `infra` ×5
+              - `conversations` ×4
               - `auth` ×3
-              - `conversations` ×3
               - `build` ×2
               - `companions` ×2
               - `integrations` ×2
@@ -46615,8 +46673,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `mcpRequest`
           - `mcpStream`
       - Cross-plugin:
-        - Imported by: 36 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
-          - `conversations` ×9
+        - Imported by: 37 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
+          - `conversations` ×10
           - `tasks` ×9
           - `debug` ×6
           - `apps` ×5
@@ -46787,12 +46845,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `namespaceUrl`
           - `resolveNamespaceAlias`
       - Cross-plugin:
-        - Imported by: 100 plugins — full list in [`plugins/infra/plugins/namespace/REFERENCE.md`](../plugins/infra/plugins/namespace/REFERENCE.md)
+        - Imported by: 101 plugins — full list in [`plugins/infra/plugins/namespace/REFERENCE.md`](../plugins/infra/plugins/namespace/REFERENCE.md)
           - `framework` ×20
           - `apps` ×15
           - `debug` ×12
           - `infra` ×12
-          - `conversations` ×8
+          - `conversations` ×9
           - `build` ×6
           - `database` ×5
           - `tasks` ×4
@@ -46940,13 +46998,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 162 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 163 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×40
           - `framework` ×29
           - `apps` ×23
           - `debug` ×15
+          - `conversations` ×9
           - `build` ×8
-          - `conversations` ×8
           - `backup` ×4
           - `primitives` ×4
           - `database` ×3
@@ -47429,14 +47487,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `REPO_ROOT_MODULE`
               - `scriptPath`
           - Cross-plugin:
-            - Imported by: 69 plugins — full list in [`plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md`](../plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md)
+            - Imported by: 70 plugins — full list in [`plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md`](../plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md)
               - `framework` ×16
               - `infra` ×14
               - `apps` ×8
               - `build` ×6
+              - `conversations` ×4
               - `packages` ×4
               - `plugin-meta` ×4
-              - `conversations` ×3
               - `debug` ×3
               - `reports` ×3
               - `code-explorer`
@@ -47479,16 +47537,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `systemOrigin`
           - `UNREVERTED_WRITE_HEADER`
       - Cross-plugin:
-        - Imported by: 27 plugins — full list in [`plugins/infra/plugins/request-origin/REFERENCE.md`](../plugins/infra/plugins/request-origin/REFERENCE.md)
+        - Imported by: 28 plugins — full list in [`plugins/infra/plugins/request-origin/REFERENCE.md`](../plugins/infra/plugins/request-origin/REFERENCE.md)
           - `apps` ×7
           - `infra` ×4
           - `config_v2` ×3
           - `tasks` ×3
           - `auth` ×2
+          - `conversations` ×2
           - `debug` ×2
           - `framework` ×2
           - `apps-core/app-usage`
-          - `conversations/agent-launch`
           - `primitives/networking`
           - `ui/theme-engine/saved-themes`
       - Plugins:
@@ -47577,11 +47635,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `runtimeNamespace`
           - `servingSocketPath`
       - Cross-plugin:
-        - Imported by: 92 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
+        - Imported by: 93 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
           - `infra` ×18
           - `debug` ×16
           - `apps` ×11
-          - `conversations` ×10
+          - `conversations` ×11
           - `build` ×9
           - `tasks` ×5
           - `database` ×4
@@ -47960,15 +48018,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 122 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+        - Imported by: 123 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
           - `infra` ×36
           - `framework` ×34
           - `apps` ×12
           - `database` ×7
           - `debug` ×5
+          - `conversations` ×3
           - `build` ×2
           - `code-explorer` ×2
-          - `conversations` ×2
           - `installer` ×2
           - `primitives` ×2
           - `release` ×2
@@ -48339,7 +48397,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `describeTreeStart`
           - `dropRetiredBranchReflogs`
           - `emptyWorktreeTrash`
+          - `ensureAttemptCheckout`
           - `ensureMainWorktreeRoot`
+          - `externalCheckoutState`
           - `gitWorktreesDir`
           - `hasCompositionMarker`
           - `hasWorktreeSpec`
@@ -48363,6 +48423,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `pruneSpares`
           - `readWorktreeSpec`
           - `recordSetupSteps`
+          - `removeCheckout`
           - `removeWorktree`
           - `removeWorktreeSpec`
           - `setupWorktree`
@@ -48373,11 +48434,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreePathFor`
           - `writeWorktreeSpec`
       - Cross-plugin:
-        - Imported by: 41 plugins — full list in [`plugins/infra/plugins/worktree/REFERENCE.md`](../plugins/infra/plugins/worktree/REFERENCE.md)
+        - Imported by: 42 plugins — full list in [`plugins/infra/plugins/worktree/REFERENCE.md`](../plugins/infra/plugins/worktree/REFERENCE.md)
           - `debug` ×9
           - `infra` ×9
+          - `conversations` ×5
           - `framework` ×5
-          - `conversations` ×4
           - `tasks` ×4
           - `backup` ×2
           - `build` ×2
@@ -52000,13 +52061,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `holdParentLifeline`
           - `waitForFlock`
       - Cross-plugin:
-        - Imported by: 34 plugins — full list in [`plugins/packages/plugins/flock/REFERENCE.md`](../plugins/packages/plugins/flock/REFERENCE.md)
+        - Imported by: 35 plugins — full list in [`plugins/packages/plugins/flock/REFERENCE.md`](../plugins/packages/plugins/flock/REFERENCE.md)
           - `infra` ×13
           - `framework` ×8
           - `packages` ×4
           - `database` ×3
           - `apps/chord/song-index`
           - `config_v2`
+          - `conversations/workspace/repo`
           - `debug/browser-recordings/writer`
           - `integrations/youtube/audio-fetch`
           - `release/source-checkout`
@@ -52135,10 +52197,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `installInflightJoinMeter`
     - **`keyed-mutex`** — Keyed FIFO mutex: createKeyedMutex(name).run(key, fn) runs fn once every earlier run for the same key has settled, in arrival order, while different keys run concurrently; a key's entry is dropped the moment its queue drains.
       - Cross-plugin:
-        - Imported by: 30 plugins — full list in [`plugins/packages/plugins/keyed-mutex/REFERENCE.md`](../plugins/packages/plugins/keyed-mutex/REFERENCE.md)
+        - Imported by: 31 plugins — full list in [`plugins/packages/plugins/keyed-mutex/REFERENCE.md`](../plugins/packages/plugins/keyed-mutex/REFERENCE.md)
           - `infra` ×12
           - `apps` ×6
-          - `conversations` ×5
+          - `conversations` ×6
           - `companions/browser-extension/recorder`
           - `config_v2`
           - `debug/sentinel/status-file`
@@ -53029,12 +53091,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withChangedFilesWork`
           - `withFsCallTally`
       - Cross-plugin:
-        - Imported by: 208 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
+        - Imported by: 209 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
           - `infra` ×60
           - `framework` ×34
           - `apps` ×20
           - `debug` ×17
-          - `conversations` ×13
+          - `conversations` ×14
           - `backup` ×11
           - `build` ×7
           - `database` ×7
@@ -60074,9 +60136,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 507 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 508 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×131
-              - `conversations` ×79
+              - `conversations` ×80
               - `primitives` ×61
               - `debug` ×38
               - `ui` ×33
@@ -60442,9 +60504,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 483 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 484 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×132
-              - `conversations` ×85
+              - `conversations` ×86
               - `primitives` ×52
               - `debug` ×39
               - `page` ×26
@@ -64102,6 +64164,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --spacing`
         - Imported by:
           - `apps/sonata/sources/midi/folders`
+          - `conversations/workspace/launch-option`
           - `fields/directory-path/config`
     - **`graph-canvas`** — Generic dagre+xyflow graph canvas primitive: a pan/zoom/fit viewer with HTML/Tailwind nodes and solid/dashed directed edges, behind a domain-agnostic node/edge API. Read-only by default, with opt-in editor affordances (hover connect handles + onConnect, node/edge action overlays, group-background layers, smoothstep edges).
       - Web:
@@ -64309,10 +64372,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 148 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+        - Imported by: 149 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
           - `apps` ×44
           - `primitives` ×29
-          - `conversations` ×13
+          - `conversations` ×14
           - `fields` ×11
           - `page` ×9
           - `auth` ×8
@@ -64764,13 +64827,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
-        - Imported by: 88 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
+        - Imported by: 89 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
           - `apps` ×15
           - `debug` ×15
           - `infra` ×13
+          - `conversations` ×7
           - `database` ×7
           - `framework` ×7
-          - `conversations` ×6
           - `network` ×4
           - `plugin-meta` ×3
           - `build` ×2
@@ -65877,11 +65940,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlinePopoverProps`
             - Exports (values): `InlinePopover`
           - Cross-plugin:
-            - Imported by: 35 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md)
+            - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md)
               - `page` ×7
               - `apps` ×6
+              - `conversations` ×6
               - `primitives` ×6
-              - `conversations` ×5
               - `fields` ×2
               - `shell` ×2
               - `tasks` ×2
@@ -73588,6 +73651,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConversationMandate`
               - `EffectiveMandate`
               - `MandateCapabilityEntry`
+              - `MandateLineContext`
               - `MandateOverlayEntry`
               - `TaskOwnerClaimEntry`
             - Exports (values):
@@ -73615,6 +73679,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/push-and-exit/close-task`
               - `conversations/conversation-view/push-and-exit/handoff`
               - `conversations/self-compact`
+              - `conversations/workspace/repo`
               - `tasks`
               - `tasks/decisions`
               - `tasks/orchestration/handoff`
@@ -74164,7 +74229,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/task-category.TaskCategory`
           - `tasks/tasks-core.createTask`
           - `tasks/tasks-core.getTask`
-    - **`supervisor-roles`** — Supervisor roles, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Supervisor roles, data half: the supervisor_roles table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection) served whole as supervisor-roles.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a role id, exposed as the `supervisor` field of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a role's backlog (fileToBacklog — a root task owned by the role, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the supervisor-role mandate (the supervisor preset plus the role powers on the root) and its ownership claim (a role owns its backlog and session trees, so its session manages them); the system-prompt sections listing the listed roles to agents that may file into a backlog (a write that changes the listing emits supervisorRoles.listingChanged; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
+    - **`supervisor-roles`** — Supervisor roles, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Supervisor roles, data half: the supervisor_roles table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection, its parent role — a sub-role a supervisor created with createRole — and its workspace, inherited down the role tree and given to its session roots and backlog filings) served whole as supervisor-roles.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a role id, exposed as the `supervisor` field of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a role's backlog (fileToBacklog — a root task owned by the role, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the supervisor-role mandate (the supervisor preset plus the role powers on the root) and its ownership claim (a role owns its backlog and session trees, and an ancestor role its sub-roles', so its session manages them); the system-prompt sections listing the listed roles to agents that may file into a backlog (a write that changes the listing emits supervisorRoles.listingChanged; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
       - Web:
         - Contributes:
           - `IdKinds.Kind` "srole"
@@ -74196,11 +74261,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `trigger` "supervisor-roles.icon"
           - `trigger` "supervisor-roles.listing-notice"
           - `trigger` "watch.ingest"
-        - Uses: 36 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/REFERENCE.md)
+        - Uses: 39 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/REFERENCE.md)
           - `tasks/tasks-core` ×9
           - `tasks/orchestration/mandate` ×4
           - `config_v2` ×2
           - `conversations/conversations-view/queue` ×2
+          - `conversations/workspace/launch-option` ×2
           - `database` ×2
           - `infra/endpoints` ×2
           - `infra/entities` ×2
@@ -74208,6 +74274,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live` ×2
           - `tasks/orchestration/mandate/definitions` ×2
           - `conversations/system-prompt.SystemPrompt`
+          - `conversations/workspace.parseWorkspaceSpec`
           - `ids.IdKinds`
           - `infra/entity-extensions.defineExtension`
           - `infra/events.defineTriggerEvent`
@@ -74220,6 +74287,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Entity extension of: `tasks/tasks-core` (table `tasks_ext_supervisor`)
         - Exports (types):
           - `BacklogFiling`
+          - `CreateRoleInput`
           - `RoleTaskRow`
           - `RouteRefusal`
           - `SupervisorRoleBacklogArrivedPayload`
@@ -74227,18 +74295,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `_supervisorRoles`
           - `BACKLOG_READ_LIMIT`
+          - `createRole`
           - `fileSystemBacklogTask`
           - `fileToBacklog`
           - `getSupervisorRole`
           - `handOffToBacklog`
           - `isInRoleBacklog`
           - `isSessionRoot`
+          - `listSupervisorRoles`
           - `liveSessionOf`
           - `lockRoleSessions`
           - `newestEndedSessionOf`
           - `roleBacklog`
           - `roleBacklogSql`
           - `roleOfConversation`
+          - `roleWorkspace`
           - `routeRefusal`
           - `setTaskSupervisorRole`
           - `SUPERVISOR_ROLES_SECTION_ID`
@@ -74269,7 +74340,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineJob('supervisor-roles.icon')`
           - `defineJob('supervisor-roles.listing-notice')`
       - Core:
-        - Uses: 28 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/REFERENCE.md)
+        - Uses: 30 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/REFERENCE.md)
           - `tasks/tasks-core` ×4
           - `fields` ×3
           - `ids` ×3
@@ -74280,8 +74351,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2/prompts.promptField`
           - `config_v2.defineConfig`
           - `conversations/conversations-view/queue.conversationSectionIdKind`
+          - `conversations/workspace.WorkspaceSpecSchema`
           - `fields/bool/config.boolField`
           - `fields/date/config.dateField`
+          - `fields/json/config.jsonField`
           - `infra/endpoints.defineEndpoint`
           - `infra/entities.entityRef`
           - `infra/entity-extensions.defineExtensionShape`
@@ -74298,8 +74371,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `createSupervisorRole`
           - `CreateSupervisorRoleBodySchema`
           - `deleteSupervisorRole`
+          - `effectiveRoleWorkspace`
           - `ENDED_SESSION_STATUSES`
           - `isLiveSessionStatus`
+          - `isRoleAncestor`
+          - `roleActsFor`
+          - `roleAncestors`
           - `roleBacklogWhere`
           - `roleSessionsWhere`
           - `setTaskSupervisor`
@@ -74571,10 +74648,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
               - `tasks/supervisor-roles/spend`
               - `tasks/task-header`
-        - **`sessions`** — Supervisor role sessions: POST /api/supervisor-roles/:id/sessions opens the role's live session or launches one (one live session per role — a root task stating the supervisor-role mandate, owned by the role, its brief the role's prompt, armed at once), POST …/:id/backlog/:taskId/adopt (the Supervisors pane's Adopt: into the live session, launching one when none is live), and the role powers' MCP tools, gated on the role capability: backlog (list the role's backlog), adopt_task (move a backlog task under the live session's root, wired after any `after` tasks in the same transaction, then armed unless start is manual) and route_task (hand a task the role owns to another role). Hand-offs (tasks/orchestration/handoff's task_handoffs; the handoff child's successor claims a role session's root, so handoff.launch opens the role's next session): the role's next launch, whichever path launches it, takes the newest ended session's pending note (pendingHandoffOf + consumeHandoff on its transaction) — the role's prompt then the note as its brief, the carries (the open decisions) run, the ended session's open tasks moved under the new root only when the hand-off asked for it.
+        - **`sessions`** — Supervisor role sessions: POST /api/supervisor-roles/:id/sessions opens the role's live session or launches one (one live session per role — a root task stating the supervisor-role mandate, owned by the role, its brief the role's prompt, its workspace the role's effective one, armed at once), POST …/:id/backlog/:taskId/adopt (the Supervisors pane's Adopt: into the live session, launching one when none is live), and the role powers' MCP tools, gated on the role capability: backlog (list the role's backlog), adopt_task (move a backlog task under the live session's root, wired after any `after` tasks in the same transaction, then armed unless start is manual) and route_task (hand a task the role or a sub-role owns to another role), create_role (a sub-role of the caller's role, listed, its workspace inherited unless given) and launch_role_session (open a session of a sub-role, at any depth, through openRoleSession). Hand-offs (tasks/orchestration/handoff's task_handoffs; the handoff child's successor claims a role session's root, so handoff.launch opens the role's next session): the role's next launch, whichever path launches it, takes the newest ended session's pending note (pendingHandoffOf + consumeHandoff on its transaction) — the role's prompt then the note as its brief, the carries (the open decisions) run, the ended session's open tasks moved under the new root only when the hand-off asked for it.
           - Server:
-            - Uses: 37 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/plugins/sessions/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/plugins/sessions/REFERENCE.md)
-              - `tasks/supervisor-roles` ×13
+            - Uses: 39 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/plugins/sessions/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/plugins/sessions/REFERENCE.md)
+              - `tasks/supervisor-roles` ×15
               - `tasks/tasks-core` ×10
               - `tasks/orchestration/handoff` ×4
               - `infra/endpoints` ×2
@@ -74593,6 +74670,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mcpTool('backlog')`
               - `mcpTool('adopt_task')`
               - `mcpTool('route_task')`
+              - `mcpTool('create_role')`
+              - `mcpTool('launch_role_session')`
             - Routes:
               - `POST /api/supervisor-roles/:id/sessions`
               - `POST /api/supervisor-roles/:id/backlog/:taskId/adopt`
@@ -74900,10 +74979,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`task-description`** — Prompt section of the task detail pane: the description editor, the contributed launch options (tasks/launch-options), and the Launch button — everything that feeds the agent's first turn, in one card. Inline file-link parsing routes clicks to the active file-peek context.
       - Web:
         - Contributes: `TaskDetailSlots.Section` "Prompt" → `TaskDescription`
-        - Uses: 29 symbols — full list in [`plugins/tasks/plugins/task-description/REFERENCE.md`](../plugins/tasks/plugins/task-description/REFERENCE.md)
+        - Uses: 30 symbols — full list in [`plugins/tasks/plugins/task-description/REFERENCE.md`](../plugins/tasks/plugins/task-description/REFERENCE.md)
           - `network/live/live-state` ×4
+          - `tasks/task-detail` ×4
           - `primitives/css/ui-kit` ×3
-          - `tasks/task-detail` ×3
           - `network/live` ×2
           - `primitives/css/text` ×2
           - `primitives/hover-reveal` ×2
@@ -75261,11 +75340,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversationIdKind`
           - `taskIdKind`
       - Cross-plugin:
-        - Imported by: 21 plugins — full list in [`plugins/tasks/plugins/task-ids/REFERENCE.md`](../plugins/tasks/plugins/task-ids/REFERENCE.md)
+        - Imported by: 22 plugins — full list in [`plugins/tasks/plugins/task-ids/REFERENCE.md`](../plugins/tasks/plugins/task-ids/REFERENCE.md)
           - `tasks` ×8
           - `active-data` ×3
           - `apps` ×3
-          - `conversations` ×2
+          - `conversations` ×3
           - `auth/privileged-access`
           - `build`
           - `debug/read-set`
@@ -76063,6 +76142,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DropTaskTreeResult`
           - `InsertConversationInput`
           - `InsertPushInput`
+          - `LandedDelivery`
           - `NearestMandate`
           - `OrphanedAttempt`
           - `Push`
@@ -76169,7 +76249,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PushSchema`
           - `readTaskStatuses`
           - `RECENT_GONE_LIMIT`
-          - `recordScratchDelivery`
+          - `recordDelivery`
           - `refreshEffectiveMandates`
           - `removeTaskDependency`
           - `runtimeOfConversationLookup`
@@ -76292,6 +76372,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ConversationStatus`
           - `ConversationSummary`
           - `ConversationWorkingOn`
+          - `DeliveryBasis`
           - `Push`
           - `Task`
           - `TaskAuthor`
@@ -76344,7 +76425,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversationWorkspaces`
           - `isAdoptedConversation`
           - `isBlockedStatus`
+          - `isLandedDeliveryBasis`
           - `isSettled`
+          - `LANDED_DELIVERY_BASES`
           - `parseTrailerLog`
           - `pushesEntityRef`
           - `pushRows`
@@ -76384,8 +76467,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrantSchema`
           - `TRAILER_LOG_FORMAT`
       - Cross-plugin:
-        - Imported by: 140 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
-          - `conversations` ×54
+        - Imported by: 141 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+          - `conversations` ×55
           - `tasks` ×47
           - `debug` ×6
           - `active-data` ×5
@@ -76618,9 +76701,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 648 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 649 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×174
-          - `conversations` ×124
+          - `conversations` ×125
           - `primitives` ×61
           - `page` ×51
           - `fields` ×45

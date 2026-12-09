@@ -5,9 +5,10 @@ import {
   Mandate,
   TaskOwnerClaim,
 } from "@plugins/tasks/plugins/orchestration/plugins/mandate/server";
-import { supervisorRole } from "../../core";
+import { roleActsFor, supervisorRole } from "../../core";
 import {
   getSupervisorRole,
+  listSupervisorRoles,
   roleOfConversation,
   supervisorOfTask,
 } from "./roles";
@@ -26,8 +27,10 @@ async function owningRole(taskId: string): Promise<string | null> {
 /**
  * A role owns its backlog and its session trees, earlier ones included; its
  * sessions act as it — the session's ROOT conversation only (the role powers
- * are granted at the root: a worker of the session manages nothing). So a role
- * session manages every task its role owns, never another role's.
+ * are granted at the root: a worker of the session manages nothing) — and as
+ * every ANCESTOR role (a supervisor manages its sub-roles' work,
+ * `roleActsFor`). So a role session manages every task its role or one of its
+ * sub-roles owns, never a sibling's or a parent's.
  */
 export const supervisorRoleOwnerClaim = TaskOwnerClaim({
   id: "supervisor-roles",
@@ -40,7 +43,9 @@ export const supervisorRoleOwnerClaim = TaskOwnerClaim({
       owns: async (conversationId) => {
         if ((await grantOf(supervisorRole, conversationId)) === null)
           return false;
-        return (await roleOfConversation(conversationId))?.roleId === roleId;
+        const caller = await roleOfConversation(conversationId);
+        if (caller === null) return false;
+        return roleActsFor(caller.roleId, roleId, await listSupervisorRoles());
       },
     };
   },

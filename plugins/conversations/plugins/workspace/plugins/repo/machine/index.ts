@@ -1,0 +1,25 @@
+import type { MachinePluginDefinition } from "@plugins/framework/plugins/server-core/core";
+import { Workspace } from "@plugins/conversations/plugins/workspace/server";
+import { ensureDirTrusted } from "@plugins/conversations/plugins/workspace/plugins/scratch/core";
+import { addProjectEndpoint } from "../core";
+import { repoWorkspacesDir } from "../data-dirs";
+import { handleAddProject } from "./internal/add-project-endpoint";
+import { unlandedWorkGate } from "./internal/exit-gate";
+import { landTool } from "./internal/land-tool";
+import { repoReapJob } from "./internal/reap-job";
+import { repoWorkspace } from "./internal/repo-workspace";
+
+export default {
+  description:
+    "The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared check (.equin/project.json) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).",
+  register: [Workspace.define(repoWorkspace), landTool, repoReapJob],
+  contributions: [unlandedWorkGate],
+  httpRoutes: {
+    [addProjectEndpoint.route]: handleAddProject,
+  },
+  // Before any repo spawn can run: an untrusted root would hold every repo
+  // session at Claude Code's trust dialog (`prepare` asserts it).
+  onReady: async () => {
+    await ensureDirTrusted(repoWorkspacesDir.path);
+  },
+} satisfies MachinePluginDefinition;

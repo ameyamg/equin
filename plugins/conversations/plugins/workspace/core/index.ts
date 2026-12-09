@@ -2,6 +2,7 @@ export {
   WorkspaceKindSchema,
   WorkspaceCapabilitySchema,
   WorkspaceSpecSchema,
+  WorkspaceLandingSchema,
   WORKSPACE_KINDS,
   WORKSPACE_CAPABILITIES,
   DEFAULT_WORKSPACE,
@@ -15,6 +16,18 @@ export type {
   WorkspaceCapability,
   WorkspaceSpec,
   WorkspaceKindState,
+  WorkspaceLanding,
 } from "./workspace";
-export { WorkspaceChoiceSchema, workspaceCatalog } from "./catalog";
+export {
+  WorkspaceChoiceSchema,
+  choiceKeyOf,
+  workspaceCatalog,
+} from "./catalog";
 export type { WorkspaceChoice } from "./catalog";
+export {
+  projectsConfig,
+  findProject,
+  registeredProjects,
+  ProjectIdSchema,
+} from "./projects";
+export type { Project } from "./projects";

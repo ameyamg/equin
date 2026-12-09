@@ -7,7 +7,8 @@ import { PickerPill } from "@plugins/primitives/plugins/text-editor/plugins/comp
 import { TooltipDoc } from "@plugins/primitives/plugins/overlay/plugins/tooltip/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { useConfigLink } from "@plugins/config_v2/plugins/config-link/web";
-import { symbol } from "@plugins/ui/plugins/icons/core";
+import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
+import type { LaunchOptionPill } from "../slots";
 import { TaskLaunch } from "../slots";
 import {
   launchOptionValue,
@@ -16,6 +17,11 @@ import {
 } from "../internal/values";
 
 const settingsIcon = symbol("settings");
+
+/** The trigger's glyph: the lead's value's own (`iconOf`), else the pill's. */
+function triggerIcon(pill: LaunchOptionPill<unknown>, value: unknown): IconRef {
+  return value != null && pill.iconOf ? pill.iconOf(value) : pill.icon;
+}
 
 /** One registered launch option, as the slot hands it over. */
 type OptionItem = ReturnType<typeof TaskLaunch.Option.useContributions>[number];
@@ -167,7 +173,7 @@ function LaunchOptionGroup({
 
   return (
     <PickerPill
-      icon={pill.icon}
+      icon={triggerIcon(pill, launchOptionValue(values, lead))}
       placeholder={lead.label}
       highlight={isChanged(members, values)}
       disabled={disabled}

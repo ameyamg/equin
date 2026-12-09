@@ -19,6 +19,15 @@ definition of a backlog and a session (`roleBacklogWhere` /
   exposed `mandateSource`) are three groupings for all of a role's listed
   sessions at once — mounted only on a role's page, never one per row.
 
+## Sub-roles and projects
+
+The roles list nests a sub-role under its parent (the DataView's `attach`
+over `parentRoleId`, open by default — the roles set is whole, so every
+parent is loaded). A role's detail shows a **Sub-role of** row (a link to the
+parent) and a **Project** row (`ProjectSelect`: the repo choices of
+`workspace.catalog`, or none of its own — then "Inherited: <project>" when an
+ancestor has one).
+
 ## Writes
 
 Role settings `PATCH /api/supervisor-roles/:id` (inline, autosaved by

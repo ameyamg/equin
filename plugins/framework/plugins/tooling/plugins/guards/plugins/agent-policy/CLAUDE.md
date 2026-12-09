@@ -82,6 +82,7 @@ portable `agent-launch` server barrel imports it.
     - `conversations/agent-launch`
     - `conversations/compaction-context`
     - `conversations/stop-gate`
+    - `conversations/workspace/repo`
     - `conversations/workspace/scratch`
     - `framework/tooling/codegen`
 

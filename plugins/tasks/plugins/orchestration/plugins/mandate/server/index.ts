@@ -12,6 +12,7 @@ export {
 } from "./internal/contribution";
 export type {
   MandateCapabilityEntry,
+  MandateLineContext,
   ClaimedOwner,
   TaskOwnerClaimEntry,
   MandateOverlayEntry,

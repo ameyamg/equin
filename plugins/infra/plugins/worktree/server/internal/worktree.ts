@@ -19,6 +19,7 @@ import {
 } from "@plugins/packages/plugins/timed-fs/core";
 import { randomUUID } from "node:crypto";
 import { basename, dirname, join, resolve } from "node:path";
+import type { AttemptId } from "@plugins/tasks/plugins/task-ids/core";
 import {
   asNamespace,
   type Namespace,
@@ -1870,6 +1871,98 @@ export async function removeWorktree(
     await deleteTrashEntry(trashedIndexPath(trashPath));
   }
   return { kind: "removed", depStore, tree };
+}
+
+// An attempt's checkout of an EXTERNAL repository — a project a `repo`
+// workspace runs in (conversations/workspace/repo), registered by the user.
+//
+// Its root is a path the user chose. The checkout routines below are typed
+// over `AppPath` (they build paths under it with `joinAppPath`), but they
+// reach it only through git children and async fs — no synchronous call
+// touches it, which is all `AppPath` guards. The root is claimed here, at the
+// one boundary, rather than passed in already branded (a `UserPath` is never
+// claimable; a caller holds one), so the claim is in one audited place.
+function externalRoot(repoRoot: string): AppPath {
+  return asAppPath(repoRoot);
+}
+
+/**
+ * An attempt's checkout of an external repository — not this app's own
+ * (`setupWorktree` is that one: it adds the namespace guard, the install,
+ * the fsmonitor and the minter stamp, all of which are this app's). The
+ * checkout alone, with the same crash convergence: a dir already at
+ * `wtPath` is converged (an add or claim cut short is discarded and checked
+ * out again; a finished one is re-locked), else `checkoutAttempt` —
+ * `claude-web/<id>` from the repository's `main`, or the existing branch when
+ * it outlived a removed checkout — inside the host-wide mutate gate.
+ * Idempotent, as a durable spawn's retry needs.
+ */
+export async function ensureAttemptCheckout(
+  repoRoot: string,
+  id: string,
+  wtPath: string,
+  onStep: OnSetupStep,
+  signal?: AbortSignal,
+): Promise<Pick<WorktreeSetup, "source" | "tree">> {
+  const root = externalRoot(repoRoot);
+  const gate = <T>(fn: () => Promise<T>) =>
+    withWorktreeMutateSlot(fn, signal, onStep);
+  if (await pathExists(wtPath)) {
+    return convergeExistingCheckout(root, id, wtPath, gate, onStep, signal);
+  }
+  return gate(() => checkoutAttempt(root, id, wtPath, onStep, signal));
+}
+
+/** `checkoutState` of an external repository's checkout (read only). */
+export function externalCheckoutState(
+  repoRoot: string,
+  wtPath: string,
+  signal?: AbortSignal,
+): Promise<CheckoutState> {
+  return checkoutState(externalRoot(repoRoot), wtPath, signal);
+}
+
+/**
+ * Remove an attempt's checkout of an external repository
+ * (`ensureAttemptCheckout`): unlock it, delete its files, `git worktree
+ * prune` its registration — all inside the mutate gate. The checkout is
+ * named by where checkouts of its kind live (`root`) and its attempt: the
+ * path is derived (`<root>/<attemptId>`), and an attempt id is one path
+ * segment by its kind's shape, so no caller can point the delete anywhere
+ * else.
+ *
+ * Not `removeWorktree`: none of this app's pools (trash rename, dependency
+ * store, tree recycling) apply to another repository's tree. The branch ref
+ * is kept, as `removeWorktree` keeps it. The caller decides WHETHER a
+ * checkout may go (its work landed, nothing uncommitted) — this deletes
+ * whatever is there.
+ */
+export async function removeCheckout(
+  repoRoot: string,
+  checkout: { root: string; attemptId: AttemptId },
+  signal?: AbortSignal,
+): Promise<"removed" | "absent"> {
+  const wtPath = join(checkout.root, checkout.attemptId);
+  const root = externalRoot(repoRoot);
+  return withWorktreeMutateSlot(async () => {
+    const registered = (await listWorktreeEntries(root, signal)).some(
+      (e) => e.path === wtPath,
+    );
+    if (registered) await unlockWorktreeForRemoval(root, wtPath, signal);
+    const existed = await pathExists(wtPath);
+    if (existed) await rm(wtPath, { recursive: true, force: true });
+    const pruned = await spawnCaptured([GIT, "-C", root, "worktree", "prune"], {
+      tier: "background",
+      timeoutMs: PRUNE_TIMEOUT_MS,
+      ...(signal ? { signal } : {}),
+    });
+    if (pruned.timedOut || pruned.exitCode !== 0) {
+      throw new Error(
+        `'git worktree prune' in ${root} after removing ${wtPath} failed (${pruned.ended}): ${pruned.stderr.trim() || "<no stderr>"}`,
+      );
+    }
+    return existed || registered ? "removed" : "absent";
+  }, signal);
 }
 
 // The admin dir whose index `keepIndex` takes, read inside the removal's gate
