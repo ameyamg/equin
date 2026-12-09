@@ -129,14 +129,14 @@ describe("boxOsProblems", () => {
         (p) => p.kind === "reboot-pending",
       )!;
 
-    test("a scheduled window that has not had its turn: info, its date said", () => {
+    test("a scheduled window that has not had its turn: ok, its date said", () => {
       const p = reboot({
         kind: "installed",
         scheduled: true,
         nextAt: Date.UTC(2026, 11, 13, 3),
         lastRanAt: null,
       });
-      expect(p.level).toBe("info");
+      expect(p.level).toBe("ok");
       expect(p.text).toBe(
         "Reboot pending for 122 days (8 kernel updates, libc6): the reboot window applies it 2026-12-13 03:00 UTC",
       );
@@ -177,7 +177,7 @@ describe("boxOsProblems", () => {
           nextAt: now + DAY,
           lastRanAt: facts.reboot!.since! - DAY,
         }).level,
-      ).toBe("info");
+      ).toBe("ok");
     });
 
     test("no scheduled window: the age decides, and the text says why", () => {
@@ -202,8 +202,8 @@ describe("boxOsProblems", () => {
     const problems = boxOsProblems(facts, since, now);
     expect(problems.map((p) => [p.kind, p.level])).toEqual([
       ["reboot-pending", "critical"],
-      ["security-updates", "info"],
-      ["caddy-behind", "info"],
+      ["security-updates", "ok"],
+      ["caddy-behind", "ok"],
     ]);
     expect(problems[0]!.text).toBe(
       "Reboot pending for 122 days (8 kernel updates, libc6)",
@@ -244,7 +244,7 @@ describe("boxOsProblems", () => {
       boxOsProblems(onlyParted, since, now).find(
         (p) => p.kind === "security-updates",
       )?.level,
-    ).toBe("info");
+    ).toBe("ok");
   });
 
   test("first-seen times survive a probe and clear with the condition", () => {
@@ -281,8 +281,8 @@ describe("boxOsProblems", () => {
     ).toEqual([
       ["lists-stale", "attention"],
       ["support-ending", "attention"],
-      ["security-updates", "info"],
-      ["caddy-behind", "info"],
+      ["security-updates", "ok"],
+      ["caddy-behind", "ok"],
     ]);
   });
 

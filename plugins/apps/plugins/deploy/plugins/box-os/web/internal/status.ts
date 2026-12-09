@@ -47,7 +47,7 @@ export function boxOsStatus(
       ? `${read.facts.updates.otherCount} other update${read.facts.updates.otherCount === 1 ? "" : "s"} waiting`
       : null;
   const level = worstLevel(problems);
-  if (level === "ok") {
+  if (problems.length === 0) {
     return {
       state: "ok",
       summary: [`${read.facts.os.prettyName} up to date`, other, asOf]
@@ -55,6 +55,7 @@ export function boxOsStatus(
         .join(" · "),
     };
   }
+  // An `ok` problem is in its grace: said, the row still green.
   return {
     state: level,
     summary: [...problems.map((p) => p.text), other, asOf]

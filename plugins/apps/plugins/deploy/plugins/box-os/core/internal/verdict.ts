@@ -66,7 +66,17 @@ export const BOX_OS_PROBLEM_KINDS = [
 ] as const;
 export type BoxOsProblemKind = (typeof BOX_OS_PROBLEM_KINDS)[number];
 
-export type BoxOsLevel = "info" | "attention" | "critical";
+/**
+ * How much a condition matters now:
+ * - `ok`: in its grace — the box's own cycle clears it (unattended-upgrades
+ *   installs a security update within a day, the weekly reboot window applies
+ *   a pending reboot). Said in the row's summary, but the row stays green: a
+ *   box gets a security update most days, so anything louder would keep the
+ *   health dot off green for good.
+ * - `info`: the box is clearing it right now (the reboot window started).
+ * - `attention` / `critical`: the cycle did not clear it.
+ */
+export type BoxOsLevel = "ok" | "info" | "attention" | "critical";
 
 /** One thing the box is behind on, with how much it matters now. */
 export interface BoxOsProblem {
@@ -77,9 +87,10 @@ export interface BoxOsProblem {
 }
 
 const LEVEL_RANK: Record<BoxOsLevel, number> = {
-  info: 0,
-  attention: 1,
-  critical: 2,
+  ok: 0,
+  info: 1,
+  attention: 2,
+  critical: 3,
 };
 
 /** "1 day" / "122 days" / "5 hours" — whole units, no locale. */
@@ -121,7 +132,7 @@ function utcMinute(ms: number): string {
  *   `rebootWindowRunMs` (info), then the window is broken — critical,
  *   whatever the age;
  * - the window is scheduled and has not had its turn yet: it will reboot the
- *   box then — info, the date said, however old the request (a box converged
+ *   box then — ok, the date said, however old the request (a box converged
  *   long after its updates waits for its first window, not a report);
  * - no scheduled window (absent, stopped, or not read by an older probe):
  *   nothing will reboot the box — the age thresholds decide, and the text
@@ -157,7 +168,7 @@ function rebootVerdict(
   if (w.kind === "installed" && w.scheduled && w.nextAt !== null) {
     return {
       kind: "reboot-pending",
-      level: "info",
+      level: "ok",
       text: `${head}: the reboot window applies it ${utcMinute(w.nextAt)}`,
     };
   }
@@ -174,7 +185,7 @@ function rebootVerdict(
         ? "critical"
         : age >= t.rebootAttentionMs
           ? "attention"
-          : "info",
+          : "ok",
     text: `${head}${why}`,
   };
 }
@@ -206,7 +217,7 @@ export function boxOsProblems(
     const age = oldest === null ? 0 : Math.max(0, now - oldest);
     problems.push({
       kind: "security-updates",
-      level: age >= t.securityAttentionMs ? "attention" : "info",
+      level: age >= t.securityAttentionMs ? "attention" : "ok",
       text: `${count(facts.updates.securityCount, "security update")} waiting${age >= HOUR_MS ? ` for ${spanWords(age)}` : ""}`,
     });
   }
@@ -233,7 +244,7 @@ export function boxOsProblems(
       since.caddySince === null ? 0 : Math.max(0, now - since.caddySince);
     problems.push({
       kind: "caddy-behind",
-      level: age >= t.caddyAttentionMs ? "attention" : "info",
+      level: age >= t.caddyAttentionMs ? "attention" : "ok",
       text: `Caddy ${facts.caddy.installed}, ${facts.caddy.candidate} available`,
     });
   }
@@ -286,8 +297,6 @@ export function nextSince(
 }
 
 /** The worst level among `problems`, or `ok` when none. */
-export function worstLevel(
-  problems: readonly BoxOsProblem[],
-): BoxOsLevel | "ok" {
+export function worstLevel(problems: readonly BoxOsProblem[]): BoxOsLevel {
   return problems[0]?.level ?? "ok";
 }

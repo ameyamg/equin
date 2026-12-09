@@ -157,7 +157,7 @@ export async function checkServerOs(
 
   if (read.kind === "read") {
     for (const problem of boxOsProblems(read.facts, since, now.getTime())) {
-      if (problem.level === "info") continue;
+      if (problem.level === "ok" || problem.level === "info") continue;
       // A release ending in months is a plan, shown on the row; reported
       // only once urgent, so the bell does not ring for half a year.
       if (problem.kind === "support-ending" && problem.level !== "critical")

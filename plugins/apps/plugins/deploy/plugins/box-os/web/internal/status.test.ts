@@ -95,4 +95,34 @@ describe("boxOsStatus", () => {
       boxOsStatus(row({ read: { kind: "read", facts: clean } }), facts.readAt),
     ).toEqual({ state: "ok", summary: "Ubuntu 24.04.4 LTS up to date" });
   });
+
+  test("a security update the daily cycle has not had its turn at is said, the row green", () => {
+    const fresh = {
+      ...facts,
+      reboot: null,
+      updates: {
+        kind: "read" as const,
+        security: ["libc6"],
+        securityCount: 1,
+        otherCount: 0,
+      },
+      caddy: {
+        kind: "installed" as const,
+        installed: "2.11.9",
+        candidate: "2.11.9",
+      },
+    };
+    expect(
+      boxOsStatus(
+        row({
+          read: { kind: "read", facts: fresh },
+          securitySeen: { libc6: facts.readAt - 5 * 3600_000 },
+        }),
+        facts.readAt,
+      ),
+    ).toEqual({
+      state: "ok",
+      summary: "1 security update waiting for 5 hours",
+    });
+  });
 });
