@@ -98,8 +98,11 @@ export interface ToggleChipProps
   variant?: ToggleChipVariant;
   /** Leading icon, rendered before children. */
   icon?: React.ReactNode;
-  /** Marks after the label (a count, a dot): the Badge's `trailing`, each
-   *  its own item on the chip's gap, never part of the truncating label. */
+  /** Words after the label (a count): the Badge's `suffix`, on the label's
+   *  baseline and the chip's gap, never part of the truncating label. */
+  suffix?: React.ReactNode;
+  /** Graphic marks after the label (a dot): the Badge's `trailing`, each
+   *  centred on the chip's line and its gap. Words go in `suffix`. */
   trailing?: React.ReactNode;
   /** Element to render. Default "button"; pass "a" for link-style chips. */
   as?: React.ElementType;
@@ -112,6 +115,7 @@ export function ToggleChip({
   active,
   variant = "solid",
   icon,
+  suffix,
   trailing,
   as: As = "button",
   disabled,
@@ -131,6 +135,7 @@ export function ToggleChip({
       as={As}
       shape="pill"
       icon={icon}
+      suffix={suffix}
       trailing={trailing}
       colorClass={
         active ? VARIANT_CLASS[variant].active : VARIANT_CLASS[variant].inactive

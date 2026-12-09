@@ -49,6 +49,8 @@ export interface ChildItem {
   y: number;
   w: number;
   h: number;
+  /** text: where the run's baseline stands, from the part's top. */
+  baseline?: number;
   /** text: the run's own type and ink. */
   fontSize?: number;
   fontWeight?: number;
@@ -363,6 +365,31 @@ export function compareChildren(
           round(mc.y + mc.h / 2 - mock.h / 2),
           round(ac.y + ac.h / 2 - app.h / 2),
         );
+        // Words after words: where this run stands against the run before
+        // it. Centres say nothing here — an 11px count centred beside a
+        // 13px label has the same centre either way, and its baseline 2px
+        // above the label's (a superscript) read "dy ok"
+        // (task-1796854680-4yrpoe). 0 = one baseline.
+        const pm = prevFlowing(mockOver, i);
+        const pa = prevFlowing(appOver, j);
+        const mp = mock.items[pm];
+        const ap = app.items[pa];
+        if (
+          prevPaired(i, j) &&
+          mc.kind === "text" &&
+          mp?.kind === "text" &&
+          mc.baseline !== undefined &&
+          ac.baseline !== undefined &&
+          mp.baseline !== undefined &&
+          ap?.baseline !== undefined
+        ) {
+          row(
+            "baseline",
+            "px",
+            round(mc.baseline - mp.baseline),
+            round(ac.baseline - ap.baseline),
+          );
+        }
       }
     }
     if (mc.kind === "text") {

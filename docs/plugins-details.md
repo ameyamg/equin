@@ -61748,8 +61748,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `visibleSections`
           - `windowsSurface`
       - Cross-plugin:
-        - Uses tokens: 107 vars — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ui/tokens/data-view` ×57
+        - Uses tokens: 108 vars — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ui/tokens/data-view` ×58
           - `ui/tokens/density` ×15
           - `ui/tokens/color-palette` ×11
           - `ui/tokens/categorical` ×10

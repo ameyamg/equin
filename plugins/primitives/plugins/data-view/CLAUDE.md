@@ -831,7 +831,8 @@ header).
 
 `DataViewGroupHeader` (web barrel) is the ONE group header (no treatment prop):
 `SectionHeaderRow variant="group" disclosure="trailing" rule` — identity, label
-(`groupLabelInk`), count beside it, the rule box, trailing chevron (on hover/focus
+(`groupLabelInk`), count beside it on the label's baseline (one
+`Inline` run, centred on the row), the rule box, trailing chevron (on hover/focus
 and while collapsed).
 
 - The theme token **`groupCount`** (`shown` / `hidden`) shows or hides the
@@ -1404,7 +1405,8 @@ new plugin (`capsule-toolbar`, `floating-toolbar`).
 - **Pills are flat by default** (`toolbarPillSurface: flat`; `float` restores glass
   pills). **An overlay pill ignores the token** (keeps its glass). One
   `ControlSizeProvider size="sm"`.
-- **View chips**: icon + name, then the count as the chip's `trailing` mark;
+- **View chips**: icon + name, then the count as the chip's `suffix` (on
+  the name's baseline) and the dirty dot as its `trailing` mark;
   active on `viewChipActiveFill`. The add-view `+` reveals while the views
   LANE is hovered — the chips and the free room after them, up to the tools
   (`VIEW_STRIP_HOVER_GROUP`, view-core; `viewAddReveal: hover`, still
@@ -3649,8 +3651,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `visibleSections`
     - `windowsSurface`
 - Cross-plugin:
-  - Uses tokens: 107 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/data-view` ×57
+  - Uses tokens: 108 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/data-view` ×58
     - `ui/tokens/density` ×15
     - `ui/tokens/color-palette` ×11
     - `ui/tokens/categorical` ×10

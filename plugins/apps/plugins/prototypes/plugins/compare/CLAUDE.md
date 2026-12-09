@@ -323,7 +323,11 @@ after it. Rows (`<key> › <n> <child>`):
   only, whose own row already says so — (a gap wider than the part is tall is a spacer's —
   a flex-grown name pushing a price to the end — and is compared as the
   child's `inset-right` instead); `dy`, its centre's offset from the part's
-  centre line, when both sides lay their children on one line. A child laid
+  centre line, when both sides lay their children on one line, and for a
+  text run right after a text run, `baseline` — where it stands against the
+  run before it (0 = one baseline; the text box's top plus the font's ascent).
+  An 11px count centred beside a 13px label, its baseline 2px higher, matches
+  on `dy` and is off here. A child laid
   over another (a badge on a picture, a glyph over an input) is an overlay:
   compared by its insets from the edges it sits nearer to.
 - a text run's `font-size`, `font-weight` and `color`; a painted box's

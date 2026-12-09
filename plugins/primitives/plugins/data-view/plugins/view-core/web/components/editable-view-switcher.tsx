@@ -159,55 +159,53 @@ function ChipLabel(props: {
 }
 
 /**
- * A chip's row count and dirty dot, after its name: the chip's `trailing`
- * marks, each its own item of the chip's line — centred on it and parted
- * from the name by the chip's gap (`viewChipGap`), never a space in the
- * truncating name run (where the gap cannot reach and the count sat on the
- * name's baseline, low and close). The count is the caption's faint tally;
- * it goes with the name when the theme draws inactive chips icon-only
- * (`hideClass`). The dot (unsaved edits) always shows.
+ * A chip's row count, after its name: the chip's `suffix` — words on the
+ * name's own baseline, parted from it by the chip's gap (`viewChipGap`),
+ * never a space in the truncating name run (where the gap cannot reach). Not
+ * a `trailing` mark: centred on the line, an 11px count beside a 13px name
+ * sat ~2px above the name's baseline (task-1796854680-4yrpoe). The count is
+ * the caption's faint tally; it goes with the name when the theme draws
+ * inactive chips icon-only (`hideClass`).
  */
-function ChipMarks(props: {
+function ChipCount(props: {
   /** The `md` chip: the count takes the theme's `viewChipCount` pick (the
    *  compact chip's count inherits its 2xs, as its name does). */
   picked: boolean;
   /** The active chip's count wears `viewChipActiveCountInk`. */
   active: boolean;
-  count: number | undefined;
-  dirty: boolean;
+  count: number;
   hideClass: string | undefined;
 }): ReactNode {
-  const { picked, active, count, dirty, hideClass } = props;
+  const { picked, active, count, hideClass } = props;
   const pick = DATA_VIEW_PICKS.viewChipCount;
   return (
-    <>
-      {count !== undefined ? (
-        <span
-          className={cn(
-            "tabular-nums",
-            picked ? rolePickClass(pick.fallback) : "font-normal",
-            active
-              ? "text-view-chip-active-count-ink"
-              : "text-view-chip-count-ink",
-            hideClass,
-          )}
-          style={picked ? rolePickScope(pick) : undefined}
-          data-part="dv.view-chip-count"
-        >
-          {count}
-        </span>
-      ) : null}
-      {dirty ? (
-        <span
-          title="Unsaved changes"
-          aria-label="Unsaved changes"
-          data-part="dv.view-chip-dirty"
-        >
-          <StatusDot colorClass={paintClass("bg-primary")} />
-        </span>
-      ) : null}
-    </>
+    <span
+      className={cn(
+        "tabular-nums",
+        picked ? rolePickClass(pick.fallback) : "font-normal",
+        active ? "text-view-chip-active-count-ink" : "text-view-chip-count-ink",
+        hideClass,
+      )}
+      style={picked ? rolePickScope(pick) : undefined}
+      data-part="dv.view-chip-count"
+    >
+      {count}
+    </span>
   );
+}
+
+/** A chip's unsaved-edits dot: the chip's `trailing` mark, centred on its
+ *  line. Always shown, even when the theme draws inactive chips icon-only. */
+function ChipDirtyDot(props: { dirty: boolean }): ReactNode {
+  return props.dirty ? (
+    <span
+      title="Unsaved changes"
+      aria-label="Unsaved changes"
+      data-part="dv.view-chip-dirty"
+    >
+      <StatusDot colorClass={paintClass("bg-primary")} />
+    </span>
+  ) : null;
 }
 
 /**
@@ -344,6 +342,7 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
           {instances.map((r) => {
             const id = r.instance.id;
             const isActive = id === activeId;
+            const count = countFor?.(id);
             const chip = (
               <ToggleChip
                 active={isActive}
@@ -357,15 +356,19 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
                     )}
                   />
                 }
-                trailing={
-                  <ChipMarks
-                    picked={mdChip}
-                    active={isActive}
-                    count={countFor?.(id)}
-                    dirty={dirtyFor?.(id) ?? false}
-                    hideClass={isActive ? undefined : INACTIVE_LABEL_HIDE_CLASS}
-                  />
+                suffix={
+                  count === undefined ? undefined : (
+                    <ChipCount
+                      picked={mdChip}
+                      active={isActive}
+                      count={count}
+                      hideClass={
+                        isActive ? undefined : INACTIVE_LABEL_HIDE_CLASS
+                      }
+                    />
+                  )
                 }
+                trailing={<ChipDirtyDot dirty={dirtyFor?.(id) ?? false} />}
                 tooltip={r.instance.name}
                 // The name, also when the theme draws inactive chips icon-only.
                 aria-label={r.instance.name}

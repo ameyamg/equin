@@ -7,6 +7,8 @@ import { SectionHeaderRow } from "@plugins/primitives/plugins/css/plugins/row/we
 import { RowActions } from "@plugins/primitives/plugins/row-actions/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
+import { Inline } from "@plugins/primitives/plugins/css/plugins/inline/web";
+import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { DATA_VIEW_PICKS } from "@plugins/ui/plugins/tokens/plugins/data-view/core";
@@ -312,33 +314,50 @@ export function DataViewGroupHeader({
       }
     >
       {identityMark(section)}
+      {/* The label and its count are ONE run of words on one baseline (the
+          mock's `align-items: baseline`): the row centres the run (and the
+          identity mark, the rule, the chevron), and inside it the 11px count
+          sits on the 13px label's baseline. Each centred on the row on its
+          own, the count's baseline sat ~2px above the label's and read as a
+          superscript (task-1796854680-4yrpoe). `yieldClass` keeps the
+          label's truncation: the run gives below its content. */}
       {editing ? (
+        // The name field takes the row's room (`w-full`), so it is a row
+        // item of its own, never inside the run below (sized to its content,
+        // which would leave the field its default width).
         <GroupRenameField
           name={typeof section.label === "string" ? section.label : ""}
           onDone={rename.onDone}
         />
-      ) : rename ? (
-        <span
-          onDoubleClick={(e) => {
-            e.stopPropagation();
-            rename.onStart();
-          }}
-        >
-          <GroupLabel label={section.label} sub={sub} />
-        </span>
-      ) : (
-        <GroupLabel label={section.label} sub={sub} />
-      )}
-      {/* The count right beside its label: a faint tally (`groupCountInk`) in
-          the `groupCount` part, part of the label's run so the rule (under
-          `rule`) starts after it. */}
-      <Text
-        pick={DATA_VIEW_PICKS.groupCount}
-        className={cn("text-group-count-ink", GROUP_COUNT_CLASS)}
-        {...dataPart("dv.group-count")}
+      ) : null}
+      <Inline
+        gap="none"
+        align="baseline"
+        className={cn("gap-group-header", yieldClass("x"))}
       >
-        {formatSectionCount(section.count)}
-      </Text>
+        {editing ? null : rename ? (
+          <span
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              rename.onStart();
+            }}
+          >
+            <GroupLabel label={section.label} sub={sub} />
+          </span>
+        ) : (
+          <GroupLabel label={section.label} sub={sub} />
+        )}
+        {/* The count right beside its label: a faint tally (`groupCountInk`) in
+            the `groupCount` part, part of the label's run so the rule (under
+            `rule`) starts after it. */}
+        <Text
+          pick={DATA_VIEW_PICKS.groupCount}
+          className={cn("text-group-count-ink", GROUP_COUNT_CLASS)}
+          {...dataPart("dv.group-count")}
+        >
+          {formatSectionCount(section.count)}
+        </Text>
+      </Inline>
     </SectionHeaderRow>
   );
 }

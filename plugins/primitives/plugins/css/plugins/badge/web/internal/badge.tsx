@@ -9,6 +9,7 @@ import {
 import type { BadgeVariant, PaintClass, StatusTone } from "../../core";
 import type { Passthrough } from "@plugins/primitives/plugins/passthrough/core";
 import { copiesAsOwnText } from "@plugins/primitives/plugins/dom/plugins/copy-source-text/web";
+import { Fragment, isValidElement } from "react";
 import type React from "react";
 
 // Re-exported so every existing `import { BadgeVariant } from ".../badge/web"`
@@ -70,11 +71,22 @@ export interface BadgeProps extends DensityControlled, Tooltipped, Passthrough {
   /** Leading icon or StatusDot, rendered before the label (stays rigid; never truncates). */
   icon?: React.ReactNode;
   /**
-   * Marks after the label — a count, a dot — each its own flex item of the
-   * chip's content line: never truncated with the label, centred on
-   * the line like the icon, and spaced from the label by the chip's own gap
+   * WORDS after the label — a count, a `+N` — on the label's own baseline,
+   * like the next word of the same line, and spaced from it by the chip's gap
    * (never a literal space inside the truncating label run, where a flex gap
-   * cannot reach and the mark sits on the label's baseline).
+   * cannot reach). Never truncated with the label.
+   *
+   * Words go here, never in `trailing`: a run in a smaller type (a 11px count
+   * beside a 13px name) centred on the line sits its baseline ~2px above the
+   * label's and reads as a superscript (task-1796854680-4yrpoe — the view
+   * chip's count, once centred as a `trailing` mark).
+   */
+  suffix?: React.ReactNode;
+  /**
+   * GRAPHIC marks after the label and its `suffix` — a dot, a glyph — each
+   * its own flex item of the chip's content line, centred on it like the
+   * leading icon and spaced by the chip's gap. A graphic has no text baseline
+   * to share; words go in `suffix`.
    */
   trailing?: React.ReactNode;
   /** Monospace label (for ids). Applies font-mono to the label wrapper. */
@@ -100,6 +112,7 @@ export function Badge({
   shape = "rect",
   colorClass,
   icon,
+  suffix,
   trailing,
   mono,
   bounded,
@@ -210,6 +223,28 @@ export function Badge({
           >
             {children}
           </span>
+          {/*
+           * The suffix joins the label's baseline group (`self-baseline`, like
+           * the label): the two words share one baseline whatever their sizes,
+           * while the icon and the trailing marks stay centred. This line box
+           * is only as tall as its content, so a baseline group has no spare
+           * height to sit at the top of (see the line above).
+           *
+           * The wrapper is `contents`, so the caller's own element is the flex
+           * item: one the caller hides (`hidden`) takes no box and no gap.
+           * Anything but one element (bare words, a fragment, a list) gets a
+           * span of its own: an anonymous flex item cannot be aligned by a
+           * class, and would be centred — the superscript again.
+           */}
+          {suffix == null ? null : (
+            <span className="contents *:self-baseline">
+              {isValidElement(suffix) && suffix.type !== Fragment ? (
+                suffix
+              ) : (
+                <span>{suffix}</span>
+              )}
+            </span>
+          )}
           {trailing}
         </span>
       </As>

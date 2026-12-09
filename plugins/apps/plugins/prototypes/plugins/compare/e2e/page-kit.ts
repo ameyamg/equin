@@ -163,6 +163,27 @@ export function installPageKit(maxChildren: number): void {
     range.selectNodeContents(n);
     return range.getBoundingClientRect();
   };
+  // How far a font's baseline sits below the top of its text box: a text
+  // range's box is the font's content area (ascent over descent), so its top
+  // plus the font's ascent is where the words stand. Read off the font as
+  // drawn (canvas metrics of the same computed font), never off a probe
+  // element put in the page.
+  const ascentCanvas = document.createElement("canvas").getContext("2d");
+  const ascentOf = (cs: CSSStyleDeclaration): number => {
+    if (!ascentCanvas)
+      throw new Error("page-kit: no 2d canvas to read a font's ascent");
+    // A font string the canvas cannot parse is ignored, keeping the font
+    // before it: set a sentinel first, so a refused one is seen, not read
+    // as the sentinel's ascent.
+    ascentCanvas.font = "1px monospace";
+    const sentinel = ascentCanvas.font;
+    const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    ascentCanvas.font = font;
+    if (ascentCanvas.font === sentinel) {
+      throw new Error(`page-kit: the canvas refused the font "${font}"`);
+    }
+    return ascentCanvas.measureText("0").fontBoundingBoxAscent;
+  };
 
   const wordsOf = (el: Element): Element | null => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -369,6 +390,7 @@ export function installPageKit(maxChildren: number): void {
               fontSize: parseFloat(cs.fontSize),
               fontWeight: Number(cs.fontWeight),
               color: ink(cs.color, parent),
+              baseline: round(box.top - o.top + ascentOf(cs)),
             };
             push(item, parent);
             run = { item, node: child, words: text };

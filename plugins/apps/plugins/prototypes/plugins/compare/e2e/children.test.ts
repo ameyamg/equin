@@ -226,3 +226,46 @@ describe("compareChildren", () => {
     ).toEqual(["tool children", "tool › icon expand-more only in app"]);
   });
 });
+
+describe("baseline: words after words", () => {
+  // task-1796854680-4yrpoe: the group header "Today 15". The mock lays the
+  // 11px count on the 13px label's baseline; the app centred both on the
+  // row, so the count's box sat at the same centre while its baseline stood
+  // 1.94px above the label's — a superscript the dy row passed.
+  const part = (countBaseline: number, countY: number) =>
+    reading(
+      [
+        text("Today", 0, 3, 38, 16, { baseline: 16 }),
+        text("15", 46, countY, 14, 13, {
+          fontSize: 11,
+          baseline: countBaseline,
+        }),
+      ],
+      80,
+      22,
+    );
+
+  test("a count raised off the label's baseline is off, though centred alike", () => {
+    const rows = compareChildren(
+      "group",
+      "group",
+      part(16, 4.5),
+      part(14.06, 4.5),
+      DEFAULT_TOLERANCE,
+    );
+    expect(off(rows)).toEqual(['group › 2 text "15" baseline']);
+    const dy = rows.find((r) => r.prop === "dy" && r.key.includes("15"));
+    expect(dy?.ok).toBe(true);
+  });
+
+  test("one baseline on both sides is ok", () => {
+    const rows = compareChildren(
+      "group",
+      "group",
+      part(16, 4.5),
+      part(16, 6.44),
+      DEFAULT_TOLERANCE,
+    );
+    expect(rows.find((r) => r.prop === "baseline")?.ok).toBe(true);
+  });
+});

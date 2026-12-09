@@ -40,6 +40,16 @@ the whole inner box — label at the top, icon centred. The inner span is only a
 tall as its content and is centred in the shell; the shell's baseline is still
 the label's. It takes `gap-inherit`, so callers keep setting the gap on the chip.
 
+## After the label: `suffix` is words, `trailing` is graphics
+
+Words after the label (a count, a `+N`) go in `suffix`: a `contents` wrapper
+puts the caller's element in the label's baseline group (`*:self-baseline`), so
+an 11px count beside a 13px label stands on the label's baseline, and one the
+caller hides takes no gap. Graphic marks (a dot, a glyph) go in `trailing`,
+centred on the content line like the icon — a graphic has no text baseline.
+Words in `trailing` are centred instead, and a smaller run's baseline lands
+~2px above the label's: a superscript (task-1796854680-4yrpoe).
+
 ## Passthrough: `ref` is the OUTER element
 
 A badge renders three elements — the chip shell, the content line inside it, and

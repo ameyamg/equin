@@ -8,12 +8,13 @@ inside it. `ref` is newly typed; it was already flowing untyped through the old
 anonymous index signature. See
 [the passthrough contract](../../../passthrough/CLAUDE.md).
 
-## Marks after the label: `trailing`
+## After the label: `suffix` (words) and `trailing` (graphics)
 
-A count or a dot after a chip's label goes in `trailing` (Badge's), never as
-a space-separated child: there it is its own item of the chip's content line —
-centred, on the chip's gap, never truncated with the label. As a child it sat
-in the truncating label run, on the label's baseline, where no gap reaches.
+A count after a chip's label goes in `suffix` (Badge's): its own item, on the
+label's baseline and the chip's gap, never truncated with the label. A dot or
+a glyph goes in `trailing`, centred on the chip's line. Never a
+space-separated child: it would sit in the truncating label run, where no gap
+reaches. See badge's CLAUDE.md.
 
 ## `SegmentedControl variant="underline"` is not a chip
 
