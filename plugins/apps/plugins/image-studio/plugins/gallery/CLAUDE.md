@@ -34,14 +34,12 @@ The gallery pane (`/images`, the app's index).
     - `sources` "From agents" → `GallerySource`
     - `sources` "Trash" → `TrashSource`
     - `tile-actions` "iterate" → `IterateTileAction`
-    - `tile-actions` "model" → `ModelTileAction`
     - `tile-actions` "remix" → `RemixTileAction`
     - `tile-actions` "reference" → `UseAsReferenceTileAction`
     - `tile-actions` "trash" → `TrashTileAction`
     - `trash-tile-actions` "restore" → `RestoreTileAction`
-    - `trash-tile-actions` "model" → `ModelTileAction`
     - `trash-tile-actions` "purge" → `PurgeTileAction`
-  - Uses: 109 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 108 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/image-studio/canvas` ×24
     - `primitives/css/ui-kit` ×21
     - `primitives/data-view` ×19
@@ -64,7 +62,6 @@ The gallery pane (`/images`, the app's index).
     - `primitives/css/text.Text`
     - `primitives/css/theme-boundary.Theme`
     - `primitives/css/toggle-chip.SegmentedControl`
-    - `primitives/dom/input-mode.useIsTouch`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/dom/web-storage.defineStore`
     - `primitives/icon-button.IconButton`

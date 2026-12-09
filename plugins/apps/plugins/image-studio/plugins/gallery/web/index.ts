@@ -15,7 +15,6 @@ import {
 } from "./components/gallery-sources";
 import {
   IterateTileAction,
-  ModelTileAction,
   RemixTileAction,
   TrashTileAction,
   UseAsReferenceTileAction,
@@ -78,7 +77,6 @@ export default {
       zone: "primary",
       component: IterateTileAction,
     }),
-    ImageTileActions({ id: "model", component: ModelTileAction }),
     ImageTileActions({ id: "remix", component: RemixTileAction }),
     ImageTileActions({ id: "reference", component: UseAsReferenceTileAction }),
     ImageTileActions({ id: "trash", component: TrashTileAction }),
@@ -87,7 +85,6 @@ export default {
       zone: "primary",
       component: RestoreTileAction,
     }),
-    TrashTileActions({ id: "model", component: ModelTileAction }),
     TrashTileActions({ id: "purge", component: PurgeTileAction }),
   ],
   slots: {

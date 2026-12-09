@@ -8,7 +8,6 @@ import {
 import type { MasonryViewOptions } from "@plugins/primitives/plugins/data-view/plugins/masonry/core";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
-import { useIsTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { LiveRowsCollection } from "@plugins/network/plugins/live/core";
@@ -64,34 +63,21 @@ const SCOPES = {
   agents: imagesSource.scoped({ where: { origin: "agent" } }),
 };
 
-/**
- * The model, drawn as its mark ("🍌 3") where a tile's caption carries it
- * (on touch: `useModelPlace`), its full name the mark's tooltip.
- */
-const modelCell = (row: Pick<GeneratedImageRow, "model" | "settings">) => (
-  <ModelMark modelId={row.model} quality={row.settings.quality} />
-);
-
 const overrides = fieldOverrides(generatedImages, {
   prompt: { primary: true },
-  model: { cell: modelCell },
 });
 
-const MODEL_IN_CAPTION = { model: "line2" } as const;
-
 /**
- * Where a tile draws its model's mark: with a pointer, leading the hover chip
- * at its top-right (the `model` tile action), so the caption draws none; on
- * touch, where that chip is the long-press menu, under the prompt in the
- * caption (shown at rest there).
+ * The corner mark's reveal: with the masonry tile's cover hover look (hovered,
+ * held by another surface's hover, or focused) — and at rest on touch, where
+ * nothing hovers (as the caption is).
  */
-function useModelPlace(): typeof MODEL_IN_CAPTION | undefined {
-  return useIsTouch() ? MODEL_IN_CAPTION : undefined;
-}
+const MODEL_ON_HOVER =
+  "opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 group-data-[cover-held=true]/cover:opacity-100 group-focus-visible/cover:opacity-100 touch:opacity-100";
 
 /**
- * A tile: the picture, an agent's mark at its corner while tiles are big
- * enough for it, and — for a comparison's picture in the Grid — its (model,
+ * A tile: the picture, its top-left corner while tiles are big enough for
+ * it (an agent's mark, then — on hover — the model's, "🍌 3"), and — for a comparison's picture in the Grid — its (model,
  * quality) pair on its bottom-left corner.
  */
 function renderTile(
@@ -103,10 +89,17 @@ function renderTile(
   return (
     <>
       <StudioPicture row={image} compact={stage !== "full"} />
-      {image.origin === "agent" && stage !== "sheet" ? (
-        <span className="studio-agent-badge" title="Made by an agent">
-          {/* The mockup's `.badge .ms`: a 14px glyph in the 22px badge. */}
-          <Icon icon={agentIcon} className="size-3.5" />
+      {stage !== "sheet" ? (
+        <span className="studio-tile-corner">
+          {image.origin === "agent" ? (
+            <span className="studio-agent-badge" title="Made by an agent">
+              {/* The mockup's `.badge .ms`: a 14px glyph in the 22px badge. */}
+              <Icon icon={agentIcon} className="size-3.5" />
+            </span>
+          ) : null}
+          <span className={MODEL_ON_HOVER}>
+            <ModelMark modelId={image.model} quality={image.settings.quality} />
+          </span>
         </span>
       ) : null}
       {pairTag && stage === "full" && image.comparisonId !== null ? (
@@ -267,11 +260,9 @@ function source(
   return function GallerySource({
     render,
   }: DataViewSourceProps<GalleryHostProps>) {
-    const place = useModelPlace();
     return render<GeneratedImageRow>({
       source: scope,
       overrides,
-      place,
       itemActions: ImageTileActions,
       viewOptions: { masonry, "image-feed": feed },
       emptyState,
@@ -307,15 +298,12 @@ const trashSource = liveDataSource(trashedImages, {
 
 const trashOverrides = fieldOverrides(trashedImages, {
   prompt: { primary: true },
-  model: { cell: modelCell },
 });
 
 export function TrashSource({ render }: DataViewSourceProps<GalleryHostProps>) {
-  const place = useModelPlace();
   return render<TrashedImageRow>({
     source: trashSource,
     overrides: trashOverrides,
-    place,
     itemActions: TrashTileActions,
     viewOptions: { masonry },
     emptyState:

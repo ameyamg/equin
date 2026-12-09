@@ -19,11 +19,18 @@
   text-align: center;
 }
 
-/* An agent's mark on a tile's top-left corner. */
-.studio-agent-badge {
+/* A tile's top-left corner: the agent's mark, then the model's (on hover). */
+.studio-tile-corner {
   position: absolute;
   top: 7px;
   left: 7px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+/* An agent's mark on a tile's top-left corner. */
+.studio-agent-badge {
   display: grid;
   place-items: center;
   width: 22px;

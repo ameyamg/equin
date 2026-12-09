@@ -1,4 +1,4 @@
-// @hash ab21260a0f58
+// @hash 0f0092f60758
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -8,7 +8,6 @@
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
     "apps.image-studio.gallery:restore",
-    "apps.image-studio.gallery:model",
     "apps.image-studio.gallery:purge"
   ]
 }

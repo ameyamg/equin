@@ -47,6 +47,6 @@ export default [
     kind: "local-part",
     part: "ModelMark",
     reason:
-      "A model's mark (its emoji and short word) in a tile's hover caption: a soft capsule over the image, its content inset from its rounded ends.",
+      "A model's mark (its emoji and short word) in a tile's top-left corner: a glass chip over the image, its content inset from its rounded ends.",
   },
 ] satisfies Exemptions;

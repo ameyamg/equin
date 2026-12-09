@@ -11,7 +11,7 @@ import "./model-mark.css";
 /**
  * A model at a glance — its catalog mark, an emoji and a short word ("🍌 3",
  * "🍌 Pro", "🖌️ 2.6") — for where its name does not fit (a gallery tile's
- * caption). Its full name, quality and account are its tooltip and
+ * corner): a dark frosted chip, straight on a picture. Its full name, quality and account are its tooltip and
  * accessible name. Nothing while the catalog loads; "?" for a model the
  * catalog does not list (a provider removed since the image was made) or a
  * catalog that failed, its id in the tooltip.

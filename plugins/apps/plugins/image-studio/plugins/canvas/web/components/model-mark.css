@@ -1,14 +1,16 @@
-/* A model's mark on a picture: its emoji and short word, in a soft pill. */
+/* A model's mark on a picture: its emoji and short word, in the glass of a
+   tile's corner badges and as tall as them. */
 .studio-model-mark {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   padding-inline: 6px;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.16);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(8px);
   color: #fff;
   font-size: 11px;
-  line-height: 18px;
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
