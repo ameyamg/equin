@@ -9,7 +9,8 @@ Image Studio, at `/images`. Design: [`research/2026-12-08-global-image-generatio
 
 Rules:
 
-- **No provider is named.** Models come from the live catalog (`image-gen.models`), connection from auth's state, and the connect screen links each catalog entry's Accounts row. The fake test model is shown to the developer audience only (`ForAudience`).
+- **No provider is named.** Models come from the live catalog (`image-gen.models`), connection from auth's state, and the connect screen links each catalog entry's Accounts row. A provider with no account (the fake test provider) is never offered in the Studio, to anyone — it stays for tests.
+- **The selection is a set of (model, quality) pairs.** Several are a comparison: one request per pair, linked by `comparisonId` (images plugin). The gallery's Feed draws it as one card with a lane per pair, the Grid tags each tile with its pair, the canvas draws a column per pair and continues only the result the user picks.
 - **Generation is the images plugin's.** The prompt bar posts `POST /api/image-gen/requests` (D5) and opens the new request's canvas; the agent path is `generate_image` inside the thread. Images, cost and budget are never computed here.
 - **Unsent text is kept work** (`defineKept`, tier `work`): the prompt and a thread's first message survive a reload and clear only once the send is taken (`submitKept`).
 
@@ -23,8 +24,10 @@ Rules:
     - `surface-parts:no-spacing-in-feature-css` — `plugins/gallery/web/components/prompt-bar.css` (local-part)
     - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/canvas-screen.css` (local-part)
     - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/thread-side.css` (local-part)
+    - `surface-parts:no-spacing-in-feature-css` — `plugins/gallery/web/components/feed-view.css` (local-part)
+    - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/pair-tag.css` (local-part)
 - Sub-plugins:
-  - **`canvas`** — Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed; its prompt and settings; the Studio…
+  - **`canvas`** — Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed — a comparison one column per (model…
   - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its…
   - **`shell`** — The Image Studio's rail entry and frame: the sidebar-less app shell around the full-pane renderer (the gallery and the canvas are its panes), and the app's own theme from its mockup — near-black…
   - **`thread`** — Image Studio threads, web half: the thread config in Settings → Config (its model picked from the live catalog, its instructions), useStudioThreadOf (a request's thread: its own conversation when…

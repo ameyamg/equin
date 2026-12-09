@@ -2,9 +2,13 @@
 // and request collections, the monthly spend, the config, and the endpoints
 // the Studio writes through. Generation itself is `server/` (and the
 // `generate_image` tool, `machine/`).
-export { igrIdKind, imgIdKind } from "./internal/id-kinds";
+export { igcIdKind, igrIdKind, imgIdKind } from "./internal/id-kinds";
 export { IMAGE_REQUEST_SUBJECT_KIND } from "./internal/subject";
-export type { ImageId, ImageRequestId } from "./internal/id-kinds";
+export type {
+  ImageComparisonId,
+  ImageId,
+  ImageRequestId,
+} from "./internal/id-kinds";
 export {
   IMAGE_ORIGINS,
   IMAGE_REQUEST_STATES,
@@ -48,6 +52,8 @@ export {
 } from "./internal/config";
 export {
   ImagePromptSchema,
+  ImageVariantSchema,
+  MAX_COMPARISON_VARIANTS,
   MAX_IMAGES_PER_REQUEST,
   MAX_IMAGE_PROMPT_CHARS,
   attachImageRequestEndpoint,

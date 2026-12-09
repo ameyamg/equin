@@ -16,7 +16,9 @@ import { generatedImagesEntityRef, imageRequestsEntityRef } from "../../core";
 //   • requests (createdAt) — the month's spend.
 //   • images (createdAt) — the gallery, newest first; (origin, createdAt) its
 //     Mine / From agents sources; (conversationId, createdAt) a
-//     conversation's images; (requestId, index) a request's batch.
+//     conversation's images; (requestId, index) a request's batch;
+//     (comparisonId, comparisonIndex, index) a comparison's variants, and
+//     its requests the same on the requests table.
 const imageRequests = defineEntity(imageRequestsEntityRef, {
   primaryKey: "id",
   columns: {
@@ -25,6 +27,10 @@ const imageRequests = defineEntity(imageRequestsEntityRef, {
   indexes: (t) => [
     index("image_gen_requests_by_conv_idx").on(t.conversationId, t.createdAt),
     index("image_gen_requests_created_idx").on(t.createdAt),
+    index("image_gen_requests_by_comparison_idx").on(
+      t.comparisonId,
+      t.comparisonIndex,
+    ),
   ],
 });
 export const _imageGenRequests = imageRequests.table;
@@ -45,6 +51,11 @@ const generatedImages = defineEntity(generatedImagesEntityRef, {
     index("image_gen_images_origin_idx").on(t.origin, t.createdAt),
     index("image_gen_images_by_conv_idx").on(t.conversationId, t.createdAt),
     index("image_gen_images_by_request_idx").on(t.requestId, t.index),
+    index("image_gen_images_by_comparison_idx").on(
+      t.comparisonId,
+      t.comparisonIndex,
+      t.index,
+    ),
   ],
 });
 export const _imageGenImages = generatedImages.table;

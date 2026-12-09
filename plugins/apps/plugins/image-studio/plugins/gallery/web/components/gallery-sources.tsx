@@ -10,11 +10,21 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { generatedImages } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import {
+  generatedImages,
+  type ImageComparisonId,
+} from "@plugins/media/plugins/image-gen/plugins/images/core";
+import {
+  PairSwatch,
+  PairTag,
   StudioPicture,
+  selectionLabel,
   sizeWord,
   useModelLabel,
+  billedWords,
+  useComparisonBilled,
+  usePairNames,
+  useRequestBilled,
   type GeneratedImageRow,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 import { ImageTileActions, type GalleryHostProps } from "../slots";
@@ -50,10 +60,15 @@ const overrides = fieldOverrides(generatedImages, {
   prompt: { primary: true },
 });
 
-/** A tile: the picture, an agent's mark at its corner while tiles are big enough for it. */
+/**
+ * A tile: the picture, an agent's mark at its corner while tiles are big
+ * enough for it, and — for a comparison's picture in the Grid — its (model,
+ * quality) pair on its bottom-left corner.
+ */
 function renderTile(
   row: unknown,
   stage: "full" | "dense" | "sheet",
+  pairTag: boolean,
 ): ReactNode {
   const image = row as GeneratedImageRow;
   return (
@@ -64,26 +79,130 @@ function renderTile(
           <Icon icon={agentIcon} />
         </span>
       ) : null}
+      {pairTag && stage === "full" && image.comparisonId !== null ? (
+        <PairTag
+          modelId={image.model}
+          quality={image.settings.quality}
+          index={image.comparisonIndex ?? 0}
+        />
+      ) : null}
     </>
   );
 }
 
 const masonry: MasonryViewOptions = {
   size: { width: "width", height: "height" },
-  renderTile: (row, { stage }) => renderTile(row, stage),
+  renderTile: (row, { stage }) => renderTile(row, stage, true),
 };
 
+/**
+ * The Feed: a request's images are one batch, a comparison's (every
+ * variant's) one card with a lane per variant, in the order sent.
+ */
 const feed: ImageFeedOptions = {
-  batchOf: (row) => (row as GeneratedImageRow).requestId,
+  batchOf: (row) => {
+    const image = row as GeneratedImageRow;
+    return image.comparisonId ?? image.requestId;
+  },
   aspectOf: (row) => {
     const { width, height } = row as GeneratedImageRow;
     return width / height;
   },
-  renderTile: (row) => renderTile(row, "full"),
-  renderHeader: (rows) => <BatchHeader first={rows[0] as GeneratedImageRow} />,
-  compareInBatch: (a, b) =>
-    (a as GeneratedImageRow).index - (b as GeneratedImageRow).index,
+  renderTile: (row) => renderTile(row, "full", false),
+  renderHeader: (rows) => {
+    const images = rows as readonly GeneratedImageRow[];
+    const first = images[0]!;
+    return first.comparisonId === null ? (
+      <BatchHeader first={first} />
+    ) : (
+      <ComparisonHeader comparisonId={first.comparisonId} images={images} />
+    );
+  },
+  compareInBatch: (a, b) => {
+    const x = a as GeneratedImageRow;
+    const y = b as GeneratedImageRow;
+    return (
+      (x.comparisonIndex ?? 0) - (y.comparisonIndex ?? 0) || x.index - y.index
+    );
+  },
+  laneOf: (row) => {
+    const image = row as GeneratedImageRow;
+    return image.comparisonId === null ? null : image.requestId;
+  },
+  renderLaneHeader: (rows) => (
+    <LaneHeader images={rows as readonly GeneratedImageRow[]} />
+  ),
 };
+
+/** Over a comparison card: the prompt, then how many variants, images each and what it cost. */
+function ComparisonHeader({
+  comparisonId,
+  images,
+}: {
+  comparisonId: ImageComparisonId;
+  images: readonly GeneratedImageRow[];
+}): ReactNode {
+  const first = images[0]!;
+  const lanes = [...new Map(images.map((i) => [i.requestId, i])).values()];
+  const label = selectionLabel(
+    lanes.map((i) => ({ modelId: i.model, quality: i.settings.quality })),
+    () => "",
+  );
+  const perLane = Math.max(
+    ...lanes.map(
+      (l) => images.filter((i) => i.requestId === l.requestId).length,
+    ),
+  );
+  const cost = useComparisonBilled(comparisonId);
+  const pending = images.some((i) => i.state === "pending");
+  return (
+    <div className="studio-feed-head">
+      <Fill>
+        <Text variant="body">{first.prompt}</Text>
+      </Fill>
+      <Text
+        variant="caption"
+        tone="faint"
+        className="font-mono whitespace-nowrap"
+      >
+        {first.origin === "agent" ? "agent · " : ""}
+        {label} · {perLane} each · {sizeWord(sizeOf(first))}
+        {billedWords(cost) === null ? "" : ` · ${billedWords(cost)}`}
+        {pending ? " · generating…" : ""}
+      </Text>
+    </div>
+  );
+}
+
+/** Over a comparison lane: its pair's dot and name, its account, what it cost. */
+function LaneHeader({
+  images,
+}: {
+  images: readonly GeneratedImageRow[];
+}): ReactNode {
+  const first = images[0]!;
+  const names = usePairNames(first.model, first.settings.quality);
+  const cost = useRequestBilled(first.requestId);
+  return (
+    <div className="studio-feed-lane-head">
+      <PairSwatch index={first.comparisonIndex ?? 0} />
+      <Text variant="caption" className="truncate">
+        {names.label}
+      </Text>
+      {names.account === null ? null : (
+        <Text variant="caption" tone="faint" className="whitespace-nowrap">
+          {names.account}
+        </Text>
+      )}
+      <Fill />
+      {billedWords(cost) === null ? null : (
+        <Text variant="caption" tone="faint" className="font-mono">
+          {billedWords(cost)}
+        </Text>
+      )}
+    </div>
+  );
+}
 
 /** Over a Feed batch: the request's prompt, then its model and size. */
 function BatchHeader({ first }: { first: GeneratedImageRow }): ReactNode {

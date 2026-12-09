@@ -40,10 +40,12 @@ import {
   type ReferenceImage,
 } from "@plugins/media/plugins/image-gen/plugins/providers/server";
 import {
+  MAX_COMPARISON_VARIANTS,
   MAX_IMAGES_PER_REQUEST,
   igrIdKind,
   imageGenConfig,
   resolvePreferredModel,
+  type ImageComparisonId,
   type ImageId,
   type ImageOrigin,
   type ImageReference,
@@ -64,6 +66,7 @@ import {
   type ImageRow,
   type ReadyImage,
   type RequestRow,
+  type VariantInsert,
 } from "./store";
 import {
   generatedImageAttachments,
@@ -117,19 +120,35 @@ export interface SettingsInput {
   transparent?: boolean;
 }
 
+/** One variant of a send: a model from outside (`<provider>/<key>`, or `null` for the default) and its settings. */
+export interface ImageVariantInput {
+  model: string | null;
+  settings: SettingsInput;
+}
+
+/** Who asks for a send. */
+export type ImageRequestCaller =
+  /** The Studio: always `studio`, with the conversation it names, if any. */
+  | { kind: "studio"; conversationId: string | null }
+  /** A tool call: its conversation; the origin rule decides. */
+  | { kind: "tool"; conversationId: string };
+
+/** One send: a prompt over one or more variants (several are one comparison). */
+export interface NewImageRequests {
+  prompt: string;
+  variants: readonly ImageVariantInput[];
+  references: readonly ImageReference[];
+  caller: ImageRequestCaller;
+}
+
+/** One request, a tool call's: a single variant. */
 export interface NewImageRequest {
   prompt: string;
   /** A model id from outside (`<provider>/<key>`), or `null` for the default. */
   model: string | null;
   settings: SettingsInput;
   references: readonly ImageReference[];
-  /**
-   * Who asks: the Studio (always `studio`, with the conversation it names, if
-   * any), or a tool call (its conversation; the origin rule decides).
-   */
-  caller:
-    | { kind: "studio"; conversationId: string | null }
-    | { kind: "tool"; conversationId: string };
+  caller: ImageRequestCaller;
 }
 
 export interface CreatedImageRequest {
@@ -139,6 +158,13 @@ export interface CreatedImageRequest {
   settings: GenerationSettings;
   origin: ImageOrigin;
   estimatedUsd: number;
+}
+
+export interface CreatedImageRequests {
+  /** `null` for a send of one variant. */
+  comparisonId: ImageComparisonId | null;
+  /** One per variant, in the order sent. */
+  requests: CreatedImageRequest[];
 }
 
 /** Every model of every installed provider. */
@@ -189,32 +215,20 @@ export function requestSettings(
   };
 }
 
-/**
- * Validates a request, checks the budget and inserts it with its pending
- * images — the one path the endpoint and the tool share. Steps, in order:
- * the model (named or default), the settings over its defaults and their
- * fit, the references (each must exist: a ready image, or an attachment),
- * then in one transaction the budget reservation, the origin rule, the rows
- * and the request's expiry job; then the reference links and — for the
- * Studio — its run job (either failing fails the request at once, charged
- * nothing). Throws {@link ImageRequestRefusedError} /
- * `ImageBudgetExceededError` for a request that cannot be made.
- */
-export async function createImageRequest(
-  input: NewImageRequest,
-): Promise<CreatedImageRequest> {
-  const model = requestModel(input.model);
-  const settings = requestSettings(model, input.settings);
+/** A variant resolved and checked: its model, settings and estimate. */
+function resolveVariant(
+  variant: ImageVariantInput,
+  referenceCount: number,
+): VariantInsert {
+  const model = requestModel(variant.model);
+  const settings = requestSettings(model, variant.settings);
   if (settings.count > MAX_IMAGES_PER_REQUEST) {
     throw new ImageRequestRefusedError(
       `at most ${MAX_IMAGES_PER_REQUEST} images per request (got ${settings.count})`,
     );
   }
   try {
-    assertRequestFits(model, {
-      settings,
-      referenceCount: input.references.length,
-    });
+    assertRequestFits(model, { settings, referenceCount });
   } catch (err) {
     if (err instanceof ImageRequestMisfitError) {
       throw new ImageRequestRefusedError(err.message);
@@ -227,6 +241,78 @@ export async function createImageRequest(
       `unreachable: ${model.id} fits the request but has no estimate (${estimate.reasons.join("; ")})`,
     );
   }
+  return { model, settings, estimatedUsd: estimate.usd };
+}
+
+/**
+ * Every variant resolved, or the send refused: at least one, at most
+ * {@link MAX_COMPARISON_VARIANTS}, and no two naming the same model and
+ * quality (they would make the same thing twice).
+ */
+function resolveVariants(
+  variants: readonly ImageVariantInput[],
+  referenceCount: number,
+): readonly [VariantInsert, ...VariantInsert[]] {
+  if (variants.length > MAX_COMPARISON_VARIANTS) {
+    throw new ImageRequestRefusedError(
+      `at most ${MAX_COMPARISON_VARIANTS} variants per send (got ${variants.length})`,
+    );
+  }
+  const resolved = variants.map((v) => resolveVariant(v, referenceCount));
+  const seen = new Set<string>();
+  for (const v of resolved) {
+    const key = `${v.model.id} ${v.settings.quality ?? ""}`;
+    if (seen.has(key)) {
+      throw new ImageRequestRefusedError(
+        `${v.model.label}${v.settings.quality === null ? "" : ` at ${v.settings.quality} quality`} is asked for twice`,
+      );
+    }
+    seen.add(key);
+  }
+  const [first, ...rest] = resolved;
+  if (first === undefined) {
+    throw new ImageRequestRefusedError("a send names at least one variant");
+  }
+  return [first, ...rest];
+}
+
+/** One request — a tool call's: {@link createImageRequests} with one variant. */
+export async function createImageRequest(
+  input: NewImageRequest,
+): Promise<CreatedImageRequest> {
+  const { requests } = await createImageRequests({
+    prompt: input.prompt,
+    variants: [{ model: input.model, settings: input.settings }],
+    references: input.references,
+    caller: input.caller,
+  });
+  const [only] = requests;
+  if (only === undefined || requests.length !== 1) {
+    throw new Error(
+      `unreachable: one variant made ${requests.length} requests`,
+    );
+  }
+  return only;
+}
+
+/**
+ * Validates a send, checks the budget and inserts its requests with their
+ * pending images — the one path the endpoint and the tool share. Steps, in
+ * order: each variant's model (named or default), its settings over the
+ * model's defaults and their fit, no pair twice; the references (each must
+ * exist: a ready image, or an attachment); then in one transaction the
+ * budget reservation of every variant's estimate together (all fit, or none
+ * is made), the origin rule, the rows (several variants linked as one
+ * comparison) and each request's expiry job; then each request's reference
+ * links and — for the Studio — its run job (either failing fails the
+ * requests not yet started at once, charged nothing). Throws
+ * {@link ImageRequestRefusedError} / `ImageBudgetExceededError` for a send
+ * that cannot be made.
+ */
+export async function createImageRequests(
+  input: NewImageRequests,
+): Promise<CreatedImageRequests> {
+  const variants = resolveVariants(input.variants, input.references.length);
   await assertReferencesExist(input.references);
   if (input.caller.conversationId !== null) {
     await assertConversationExists(input.caller.conversationId);
@@ -235,63 +321,83 @@ export async function createImageRequest(
   const created = await db.transaction(async (tx) => {
     const inserted = await reserveAndInsert(tx, {
       prompt: input.prompt,
-      model,
-      settings,
+      variants,
       references: input.references,
       origin: input.caller.kind === "studio" ? "studio" : null,
       conversationId: input.caller.conversationId,
-      estimatedUsd: estimate.usd,
       budgetUsd: getConfig(imageGenConfig).monthlyBudgetUsd,
       now,
     });
-    // Enqueued with the request: whatever happens next, a request never
+    // Enqueued with the requests: whatever happens next, a request never
     // stays queued past its deadline.
-    await imageGenExpireJob.enqueue(
-      { requestId: inserted.requestId },
-      { tx, runAt: new Date(now.getTime() + REQUEST_DEADLINE_MS) },
-    );
+    for (const r of inserted.requests) {
+      await imageGenExpireJob.enqueue(
+        { requestId: r.requestId },
+        { tx, runAt: new Date(now.getTime() + REQUEST_DEADLINE_MS) },
+      );
+    }
     return inserted;
   });
   const attachmentRefs = input.references.flatMap((r) =>
     r.kind === "attachment" ? [r.id] : [],
   );
   // Both after the commit (the link API takes no transaction), before
-  // anything can run the request. Should either fail, the request fails at
-  // once, charged nothing, so its reservation is let go.
+  // anything can run a request. Should either fail, every request not yet
+  // started fails at once, charged nothing, so its reservation is let go.
+  const unstarted = created.requests.map((r) => r.requestId);
   const failUnstarted = (what: string, err: unknown) =>
     withCleanup(err, () =>
-      db.transaction((tx) =>
-        settleFailed(
-          tx,
-          created.requestId,
-          { kind: "internal", message: `${what}: ${messageOf(err)}` },
-          { queued: 0 },
-          { durationMs: null, now: new Date() },
-        ),
-      ),
+      db.transaction(async (tx) => {
+        for (const requestId of unstarted) {
+          await settleFailed(
+            tx,
+            requestId,
+            { kind: "internal", message: `${what}: ${messageOf(err)}` },
+            { queued: 0 },
+            { durationMs: null, now: new Date() },
+          );
+        }
+      }),
     );
-  if (attachmentRefs.length > 0) {
+  for (const r of created.requests) {
+    if (attachmentRefs.length === 0) break;
     try {
-      await imageRequestAttachments.add(created.requestId, attachmentRefs);
+      await imageRequestAttachments.add(r.requestId, attachmentRefs);
     } catch (err) {
       return failUnstarted("its references could not be linked", err);
     }
   }
-  // The Studio's request runs as a job; a tool call runs inline.
+  // The Studio's requests run as jobs; a tool call runs inline. Every run of
+  // a comparison is queued in one transaction: all of them run, or none does
+  // and all fail here — never a part already charged behind a refusal the
+  // user would resend.
   if (input.caller.kind === "studio") {
     try {
-      await imageGenRunJob.enqueue({ requestId: created.requestId });
+      await db.transaction(async (tx) => {
+        for (const r of created.requests) {
+          await imageGenRunJob.enqueue({ requestId: r.requestId }, { tx });
+        }
+      });
     } catch (err) {
       return failUnstarted("its run could not be queued", err);
     }
   }
   return {
-    requestId: created.requestId,
-    imageIds: created.imageIds,
-    model,
-    settings,
-    origin: created.origin,
-    estimatedUsd: estimate.usd,
+    comparisonId: created.comparisonId,
+    requests: created.requests.map((r, k) => {
+      const variant = variants[k];
+      if (variant === undefined) {
+        throw new Error("unreachable: a request for every variant");
+      }
+      return {
+        requestId: r.requestId,
+        imageIds: r.imageIds,
+        model: variant.model,
+        settings: variant.settings,
+        origin: created.origin,
+        estimatedUsd: variant.estimatedUsd,
+      };
+    }),
   };
 }
 

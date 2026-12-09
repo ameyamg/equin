@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   DropdownMenu,
@@ -34,9 +34,7 @@ import {
 } from "@plugins/infra/plugins/endpoints/web";
 import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
-import { ForAudience } from "@plugins/audience/plugins/developer-mark/web";
 import {
-  MAX_IMAGES_PER_REQUEST,
   MAX_IMAGE_REFERENCES,
   createImageRequestEndpoint,
   imageGenSpend,
@@ -46,19 +44,21 @@ import {
 import {
   SIZE_PRESETS,
   estimateCostUsd,
-  fitSettings,
-  modelQualities,
   requestMisfits,
+  type CostEstimate,
   type GenerationSettings,
-  type ImageModelId,
   type ImageModel,
+  type ImageModelId,
+  type SizePreset,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
   canvasPane,
   formatUsd,
-  qualityWord,
+  pairKey,
+  pairLabel,
   sizeWord,
   SmallPicture,
+  type ModelPair,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 import type { ModelAccess } from "../internal/model-access";
 import {
@@ -67,22 +67,36 @@ import {
   usePromptDraft,
   type DraftReference,
 } from "../internal/prompt-draft";
+import {
+  fitPairs,
+  maxCountOf,
+  pairSettings,
+  type SharedSettings,
+} from "../internal/selection";
+import { ModelMenu } from "./model-menu";
 import "./prompt-bar.css";
 
 const sizeIcon = symbol("crop-free");
-const qualityIcon = symbol("high-quality");
 const countIcon = symbol("filter-none");
-const modelIcon = symbol("neurology");
 const sendIcon = symbol("arrow-upward");
 const referenceIcon = symbol("add-photo-alternate");
 const removeIcon = symbol("close");
 
+/** One pair of the send, its model resolved and its settings fitted. */
+interface SendVariant {
+  pair: ModelPair;
+  model: ImageModel;
+  settings: GenerationSettings;
+  estimate: CostEstimate;
+}
+
 /**
  * The floating prompt bar (D5: generates directly, no agent turn): the
- * prompt (Enter sends, Shift+Enter a new line), pills for Size, Quality, ×n
- * and Model (the offered models, grouped by family; the test model a
- * developer's), the estimate, and the month's spend against the budget in
- * its tooltip. A request opens its canvas.
+ * prompt (Enter sends, Shift+Enter a new line), pills for Size and ×n, the
+ * model menu (one list grouped by billing account; a send is a set of
+ * (model, quality) pairs — several are a comparison, one request each, ×n
+ * images each), the estimate (by account, with the month's spend, for
+ * several pairs). A send opens its canvas.
  */
 export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   const {
@@ -98,42 +112,78 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   const fetchEndpoint = useFetchEndpoint();
   const openPane = useOpenPane();
   const [refused, setRefused] = useState<string | null>(null);
-  // One request at a time: a generation is paid, and Enter (unlike the send
+  // One send at a time: a generation is paid, and Enter (unlike the send
   // button, which pends) can fire again before the first answer lands.
   const sending = useRef(false);
   const [pending, setPending] = useState(false);
-  const model =
-    access.offered.find((m) => m.id === pick.modelId) ?? access.defaultModel;
-  if (model === null) return null;
-  const settings = fitSettings(model, pick.settings);
-  const estimate = estimateCostUsd(model, settings);
-  // What the model refuses about this request (references included: too
-  // many, or none taken after a model change). Settings are already fitted,
-  // so in practice only the reference count can misfit here.
-  const misfits = requestMisfits(model, {
-    settings,
-    referenceCount: references.length,
+  const pairs = fitPairs(pick.pairs, access.offered, access.defaultModel);
+  if (pairs.length === 0) return null;
+  const modelOf = (pair: ModelPair): ImageModel => {
+    const model = access.offered.find((m) => m.id === pair.modelId);
+    if (model === undefined)
+      throw new Error(
+        `unreachable: fitPairs kept ${pair.modelId}, not offered`,
+      );
+    return model;
+  };
+  const models = [
+    ...new Map(pairs.map((p) => [p.modelId, modelOf(p)])).values(),
+  ];
+  // One count for every pair: the most each picked model can make.
+  const shared: SharedSettings = {
+    size: pick.size,
+    count: Math.min(pick.count, maxCountOf(models)),
+    transparent: pick.transparent,
+  };
+  const variants = pairs.map((pair): SendVariant => {
+    const model = modelOf(pair);
+    const settings = pairSettings(model, pair, shared);
+    return {
+      pair,
+      model,
+      settings,
+      estimate: estimateCostUsd(model, settings),
+    };
   });
-  const setSettings = (patch: Partial<GenerationSettings>) =>
-    setPick({ ...pick, settings: { ...settings, ...patch } });
+  const count = shared.count;
+  // What a model refuses about this send (references: too many, or none
+  // taken after a model change) — once per model. Settings are fitted, so in
+  // practice only the reference count can misfit.
+  const misfits = models.flatMap((model) => {
+    const variant = variants.find((v) => v.model.id === model.id);
+    if (variant === undefined) return [];
+    return requestMisfits(model, {
+      settings: variant.settings,
+      referenceCount: references.length,
+    }).map((reason) =>
+      models.length > 1 ? `${model.label}: ${reason}` : reason,
+    );
+  });
+  const setShared = (patch: Partial<SharedSettings>) =>
+    setPick({ ...pick, ...shared, pairs, ...patch });
 
   // What the Generate button checks, so Enter cannot send what it would not.
-  const blocked = prompt.trim() === "" || !estimate.ok || misfits.length > 0;
+  const blocked =
+    prompt.trim() === "" ||
+    variants.some((v) => !v.estimate.ok) ||
+    misfits.length > 0;
   const submit = async () => {
     if (blocked) return;
     await oneAtATime(sending, setPending, send);
   };
   const send = async () => {
     setRefused(null);
-    // The prompt and its references are cleared only once the request is
+    // The prompt and its references are cleared only once the send is
     // taken: a refusal (over budget, a misfit) leaves them to be fixed, a
     // reload in between keeps them.
     const sent = await submitKept(promptHandle, (text) =>
       submitKept(referencesHandle, (refs) =>
         postRequest(fetchEndpoint, setRefused, {
           prompt: text.trim(),
-          model: model.id,
-          settings,
+          variants: variants.map((v) => ({
+            model: v.model.id,
+            settings: v.settings,
+          })),
           ...(refs.length === 0
             ? {}
             : { references: refs.map(toImageReference) }),
@@ -141,13 +191,13 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
       ),
     );
     if (!sent.ok) return;
+    // A comparison opens on its first variant, nothing picked yet.
     openPane
       .to(canvasPane, { requestId: sent.requestId }, { mode: "root" })
       .open(PLAIN_GESTURE);
   };
 
-  const qualities = modelQualities(model);
-  const maxCount = Math.min(model.maxCount, MAX_IMAGES_PER_REQUEST);
+  const multi = pairs.length > 1;
   return (
     <div className="studio-dock">
       <div className="studio-composer">
@@ -181,61 +231,45 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
         <Line className="studio-composer-controls">
           <ReferencePill
             room={
-              Math.min(model.maxReferences, MAX_IMAGE_REFERENCES) -
-              references.length
+              Math.min(
+                MAX_IMAGE_REFERENCES,
+                ...models.map((m) => m.maxReferences),
+              ) - references.length
             }
-            takesNone={model.maxReferences === 0}
+            takesNone={models.some((m) => m.maxReferences === 0)}
             onUploaded={addReference}
           />
           <Pill
             icon={sizeIcon}
             title="Size"
-            value={sizeWord(settings.size)}
-            current={settings.size}
-            onPick={(size) =>
-              setSettings({ size: size as GenerationSettings["size"] })
-            }
+            value={sizeWord(shared.size)}
+            current={shared.size}
+            onPick={(size) => setShared({ size: size as SizePreset })}
             options={SIZE_PRESETS.map((s) => ({
               id: s,
               label: sizeWord(s),
-              hint: `${model.sizes[s].width}×${model.sizes[s].height}`,
+              hint: sizeHint(models, s),
             }))}
           />
-          {qualities.length === 0 || settings.quality === null ? null : (
-            <Pill
-              icon={qualityIcon}
-              title="Quality"
-              value={qualityWord(settings.quality) ?? ""}
-              current={settings.quality}
-              onPick={(q) =>
-                setSettings({ quality: q as GenerationSettings["quality"] })
-              }
-              options={qualities.map((q) => ({
-                id: q,
-                label: qualityWord(q) ?? q,
-              }))}
-            />
-          )}
           <Pill
             icon={countIcon}
-            title="Images per request"
-            value={`×${settings.count}`}
-            current={String(settings.count)}
-            onPick={(n) => setSettings({ count: Number(n) })}
-            options={Array.from({ length: maxCount }, (_, i) => ({
+            title={multi ? "Images per model" : "Images"}
+            value={multi ? `×${count} each` : `×${count}`}
+            current={String(count)}
+            onPick={(n) => setShared({ count: Number(n) })}
+            options={Array.from({ length: maxCountOf(models) }, (_, i) => ({
               id: String(i + 1),
-              label: i === 0 ? "1 image" : `${i + 1} images`,
+              label: `${i + 1} image${i === 0 ? "" : "s"}${multi ? " each" : ""}`,
             }))}
           />
-          <ModelPill
+          <ModelMenu
             access={access}
-            model={model}
-            onPick={(m) =>
-              setPick({ modelId: m.id, settings: fitSettings(m, settings) })
-            }
+            pairs={pairs}
+            size={shared.size}
+            onChange={(next) => setPick({ ...pick, ...shared, pairs: next })}
           />
           <Fill />
-          <Cost estimate={estimate} />
+          <Cost variants={variants} access={access} count={count} />
           <IconButton
             icon={sendIcon}
             label="Generate"
@@ -260,27 +294,29 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
 }
 
 /**
- * Post a request: taken (its id), or refused (the reason shown, nothing
- * cleared). Outside the component: the React Compiler cannot compile a
- * try/catch holding value blocks.
+ * Post a send: taken (its first request's id), or refused (the reason shown,
+ * nothing cleared). Outside the component: the React Compiler cannot compile
+ * a try/catch holding value blocks.
  */
 async function postRequest(
   fetchEndpoint: FetchEndpoint,
   setRefused: (reason: string) => void,
   body: {
     prompt: string;
-    model: ImageModelId;
-    settings: GenerationSettings;
+    variants: { model: ImageModelId; settings: GenerationSettings }[];
     references?: ImageReference[];
   },
 ): Promise<{ ok: true; requestId: string } | { ok: false }> {
   try {
-    const { requestId } = await fetchEndpoint(
+    const { requests } = await fetchEndpoint(
       createImageRequestEndpoint,
       {},
       { body },
     );
-    return { ok: true, requestId };
+    const [first] = requests;
+    if (first === undefined)
+      throw new Error("the image endpoint answered a send with no request");
+    return { ok: true, requestId: first.requestId };
   } catch (err) {
     if (!(err instanceof EndpointError)) throw err;
     setRefused(getEndpointErrorMessage(err));
@@ -401,28 +437,121 @@ function ReferencePill({
   );
 }
 
-/** The estimate, and the month's spend against the budget in its tooltip. */
-function Cost({
-  estimate,
-}: {
-  estimate: ReturnType<typeof estimateCostUsd>;
-}): ReactNode {
+/** The month's spend against the budget, in words (`null` while it loads). */
+function useSpendWords(): string | null {
   const spend = useLive(imageGenSpend, {
     month: useClockParam(IMAGE_GEN_SPEND_MONTH),
   });
-  const tooltip = foldResource(spend, {
-    loading: () => "Estimated cost",
-    error: (error) =>
-      `Estimated cost — this month's spend could not be read: ${error.message}`,
+  return foldResource(spend, {
+    loading: () => null,
+    error: (error) => `This month's spend could not be read: ${error.message}`,
     ready: (s) =>
-      `Estimated cost — ${formatUsd(s.spentUsd)} of ${formatUsd(s.budgetUsd)} spent this month`,
+      `${formatUsd(s.spentUsd)} of ${formatUsd(s.budgetUsd)} spent this month`,
+  });
+}
+
+/**
+ * The estimate: one figure. One pair: the month's spend in its tooltip.
+ * Several: it opens a breakdown by the account that bills each pair, with
+ * the month's spend.
+ */
+/** A size preset's pixels when every picked model makes the same, else none. */
+function sizeHint(
+  models: readonly ImageModel[],
+  size: SizePreset,
+): string | undefined {
+  const all = new Set(
+    models.map((m) => `${m.sizes[size].width}×${m.sizes[size].height}`),
+  );
+  return all.size === 1 ? [...all][0] : undefined;
+}
+
+function Cost({
+  variants,
+  access,
+  count,
+}: {
+  variants: readonly SendVariant[];
+  access: ModelAccess;
+  count: number;
+}): ReactNode {
+  const spendWords = useSpendWords();
+  const failed = variants.flatMap((v) =>
+    v.estimate.ok ? [] : v.estimate.reasons,
+  );
+  const usdOf = (v: SendVariant) => (v.estimate.ok ? v.estimate.usd : 0);
+  const total = variants.reduce((sum, v) => sum + usdOf(v), 0);
+  const figure = failed.length > 0 ? "—" : formatUsd(total);
+  if (failed.length > 0) {
+    return (
+      <WithTooltip content={failed.join("; ")}>
+        <Text variant="caption" tone="faint" className="studio-cost font-mono">
+          {figure}
+        </Text>
+      </WithTooltip>
+    );
+  }
+  const groups = access.providers.flatMap((p) => {
+    const mine = variants.filter((v) => v.model.provider === p.entry.id);
+    return mine.length === 0 ? [] : [{ provider: p, variants: mine }];
   });
   return (
-    <WithTooltip content={estimate.ok ? tooltip : estimate.reasons.join("; ")}>
-      <Text variant="caption" tone="faint" className="studio-cost font-mono">
-        {estimate.ok ? formatUsd(estimate.usd) : "—"}
-      </Text>
-    </WithTooltip>
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="ghost"
+            aria-label={`Estimated cost ${figure}, by account`}
+            className="studio-cost studio-cost-multi font-mono"
+          />
+        }
+      >
+        {figure} ▾
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" padding="panel">
+        <div className="studio-costcard">
+          {groups.map(({ provider, variants: mine }) => (
+            <Fragment key={provider.entry.id}>
+              <Line className="studio-costcard-account">
+                <Fill>
+                  <Text variant="label" tone="strong">
+                    {provider.entry.label}
+                  </Text>
+                </Fill>
+                <Text variant="caption" className="font-mono">
+                  {formatUsd(mine.reduce((sum, v) => sum + usdOf(v), 0))}
+                </Text>
+              </Line>
+              {mine.map((v) => (
+                <Line key={pairKey(v.pair)} className="studio-costcard-line">
+                  <Fill>
+                    <Text variant="caption" tone="muted">
+                      {pairLabel(v.model.label, v.pair.quality)} × {count}
+                    </Text>
+                  </Fill>
+                  <Text variant="caption" tone="muted" className="font-mono">
+                    {formatUsd(usdOf(v))}
+                  </Text>
+                </Line>
+              ))}
+            </Fragment>
+          ))}
+          <Line className="studio-costcard-total">
+            <Fill>
+              <Text variant="caption">{variants.length * count} images</Text>
+            </Fill>
+            <Text variant="caption" className="font-mono">
+              {formatUsd(total)}
+            </Text>
+          </Line>
+          {spendWords === null ? null : (
+            <Text variant="caption" tone="faint">
+              {spendWords}
+            </Text>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -477,95 +606,6 @@ function Pill({
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-/** The model pill: the offered models grouped by family; the test model marked a developer's. */
-function ModelPill({
-  access,
-  model,
-  onPick,
-}: {
-  access: ModelAccess;
-  model: ImageModel;
-  onPick: (model: ImageModel) => void;
-}): ReactNode {
-  const testProviders = new Set(
-    access.providers
-      .filter((p) => p.access === "test")
-      .map((p) => p.entry.id as string),
-  );
-  const families = new Map<string, ImageModel[]>();
-  for (const m of access.offered) {
-    const list = families.get(m.family) ?? [];
-    list.push(m);
-    families.set(m.family, list);
-  }
-  // One model offered by two providers (Nano Banana 3 direct from Google and
-  // through another provider) reads the same: name the provider beside it.
-  const providerLabel = new Map(
-    access.providers.map((p) => [p.entry.id as string, p.entry.label]),
-  );
-  const labelCount = new Map<string, number>();
-  for (const m of access.offered)
-    labelCount.set(m.label, (labelCount.get(m.label) ?? 0) + 1);
-  const via = (m: ImageModel): string | null =>
-    (labelCount.get(m.label) ?? 0) > 1
-      ? (providerLabel.get(m.provider) ?? m.provider)
-      : null;
-  const current = via(model);
-  const currentLabel =
-    current === null ? model.label : `${model.label} · ${current}`;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            aria-label={`Image model: ${currentLabel}`}
-            className="text-muted-foreground"
-          />
-        }
-      >
-        <Icon icon={modelIcon} />
-        {currentLabel}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top">
-        <DropdownMenuRadioGroup
-          value={model.id}
-          onValueChange={(id) => {
-            const picked = access.offered.find((m) => m.id === id);
-            if (picked === undefined)
-              throw new Error(`Image model ${String(id)} is not offered`);
-            onPick(picked);
-          }}
-        >
-          {[...families].map(([family, models]) => (
-            <DropdownMenuGroup key={family}>
-              <DropdownMenuLabel>{family}</DropdownMenuLabel>
-              {models.map((m) => (
-                <DropdownMenuRadioItem key={m.id} value={m.id} closeOnClick>
-                  <Fill>
-                    {testProviders.has(m.provider) ? (
-                      <ForAudience audience="developer" mark="inline">
-                        {m.label}
-                      </ForAudience>
-                    ) : (
-                      m.label
-                    )}
-                  </Fill>
-                  {via(m) === null ? null : (
-                    <Text variant="caption" tone="faint">
-                      {via(m)}
-                    </Text>
-                  )}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuGroup>
-          ))}
-        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

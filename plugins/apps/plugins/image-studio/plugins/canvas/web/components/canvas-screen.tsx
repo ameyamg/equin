@@ -15,6 +15,7 @@ import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
   generatedImages,
   imageRequests,
+  type ImageComparisonId,
   type ImageRequestId,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import { GenerationSettingsSchema } from "@plugins/media/plugins/image-gen/plugins/providers/core";
@@ -26,6 +27,13 @@ import {
 import type { GeneratedImageRow, ImageRequestRow } from "../internal/types";
 import { StudioGallery } from "../internal/studio-gallery";
 import { formatDuration, qualityWord, sizeWord } from "../internal/format";
+import { selectionLabel } from "../internal/pairs";
+import { PairSwatch, usePairNames } from "./pair-tag";
+import {
+  billedWords,
+  useComparisonBilled,
+  useRequestBilled,
+} from "../internal/use-billed";
 import { StudioPicture } from "./studio-picture";
 import { ThreadSide } from "./thread-side";
 import { canvasPane } from "../panes";
@@ -79,10 +87,22 @@ export function CanvasScreen({
     <StudioGallery>
       <div className="studio-canvas">
         <div className="studio-canvas-main">
-          <Stage request={request} focusedId={focusedId} />
+          {request.comparisonId === null ? (
+            <Stage request={request} focusedId={focusedId} />
+          ) : (
+            <ComparisonStage
+              comparisonId={request.comparisonId}
+              prompt={request.prompt}
+              focusedId={focusedId}
+            />
+          )}
           <History request={studioRequest} />
         </div>
-        <ThreadSide request={studioRequest} focusedId={focusedId} />
+        <ThreadSide
+          request={studioRequest}
+          focusedId={focusedId}
+          compared={request.comparisonId !== null}
+        />
       </div>
     </StudioGallery>
   );
@@ -151,6 +171,176 @@ function Stage({
       );
     },
   });
+}
+
+/** A comparison's images, one lane per variant in the order sent. */
+interface Lane {
+  requestId: ImageRequestId;
+  images: GeneratedImageRow[];
+}
+
+function lanesOf(rows: readonly GeneratedImageRow[]): Lane[] {
+  const sorted = [...rows].sort(
+    (a, b) =>
+      (a.comparisonIndex ?? 0) - (b.comparisonIndex ?? 0) || a.index - b.index,
+  );
+  const lanes: Lane[] = [];
+  for (const row of sorted) {
+    const last = lanes.at(-1);
+    if (last !== undefined && last.requestId === row.requestId)
+      last.images.push(row);
+    else lanes.push({ requestId: row.requestId, images: [row] });
+  }
+  return lanes;
+}
+
+/**
+ * A comparison on the stage: one column per (model, quality) pair — its dot,
+ * name and cost, its account (and maker) under them, its images. Nothing is
+ * picked until the user clicks an image (`;image`): then the others dim, and
+ * the thread continues from that image alone, on its own model, quality and
+ * account (the route's request is the picked image's). A click on the picked
+ * image opens the viewer.
+ */
+function ComparisonStage({
+  comparisonId,
+  prompt,
+  focusedId,
+}: {
+  comparisonId: ImageComparisonId;
+  prompt: string;
+  focusedId: string | null;
+}): ReactNode {
+  const images = useLive(generatedImages, { where: { comparisonId } });
+  const setParams = canvasPane.useSetParams();
+  return foldResource(images, {
+    loading: () => <Loading variant="spinner" />,
+    error: (error) => (
+      <ResourceErrorInline
+        variant="block"
+        subject="the comparison's images"
+        error={error}
+        refetch={images.refetch}
+      />
+    ),
+    ready: (rows) => {
+      const lanes = lanesOf(rows);
+      const picked = rows.find((r) => r.id === focusedId) ?? null;
+      const perLane = Math.max(1, ...lanes.map((l) => l.images.length));
+      return (
+        <>
+          <div
+            className={cn(
+              "studio-cols",
+              picked !== null && "studio-cols-picked",
+            )}
+            style={stageCountVar.style(lanes.length * perLane)}
+          >
+            {lanes.map((lane) => (
+              <ComparisonColumn
+                key={lane.requestId}
+                lane={lane}
+                picked={picked}
+                onPick={(row) =>
+                  setParams({ requestId: row.requestId, image: row.id })
+                }
+              />
+            ))}
+          </div>
+          <ComparisonCaption
+            comparisonId={comparisonId}
+            prompt={prompt}
+            rows={rows}
+            lanes={lanes}
+          />
+        </>
+      );
+    },
+  });
+}
+
+function ComparisonColumn({
+  lane,
+  picked,
+  onPick,
+}: {
+  lane: Lane;
+  picked: GeneratedImageRow | null;
+  onPick: (row: GeneratedImageRow) => void;
+}): ReactNode {
+  const first = lane.images[0]!;
+  const names = usePairNames(first.model, first.settings.quality);
+  const cost = useRequestBilled(lane.requestId);
+  const current = picked !== null && picked.requestId === lane.requestId;
+  return (
+    <div
+      className={cn("studio-col", current && "studio-col-current")}
+      role="group"
+      aria-label={names.label}
+    >
+      <div className="studio-col-head">
+        <PairSwatch index={first.comparisonIndex ?? 0} />
+        <Text variant="label" tone="strong" className="whitespace-nowrap">
+          {names.label}
+        </Text>
+        <span className="studio-col-cost">{billedWords(cost) ?? ""}</span>
+      </div>
+      <Text variant="caption" tone="faint" className="studio-col-account">
+        {[names.account, names.maker === null ? null : `by ${names.maker}`]
+          .filter((x) => x !== null)
+          .join(" · ")}
+      </Text>
+      <div className="studio-col-tiles">
+        {lane.images.map((row) => (
+          <StageTile
+            key={row.id}
+            row={row}
+            focused={picked?.id === row.id}
+            onFocus={
+              picked?.id === row.id || row.state !== "ready"
+                ? undefined
+                : () => onPick(row)
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Under a comparison: its prompt, how many variants and what they cost. */
+function ComparisonCaption({
+  comparisonId,
+  prompt,
+  rows,
+  lanes,
+}: {
+  comparisonId: ImageComparisonId;
+  prompt: string;
+  rows: readonly GeneratedImageRow[];
+  lanes: readonly Lane[];
+}): ReactNode {
+  const pending = rows.some((r) => r.state === "pending");
+  const label = selectionLabel(
+    lanes.map((l) => ({
+      modelId: l.images[0]!.model,
+      quality: l.images[0]!.settings.quality,
+    })),
+    () => "",
+  );
+  const cost = useComparisonBilled(comparisonId);
+  return (
+    <div className="studio-caption">
+      <Text variant="body" tone="muted">
+        {prompt}
+      </Text>
+      <Text variant="caption" tone="faint" className="font-mono">
+        {pending
+          ? "generating…"
+          : [label, billedWords(cost)].filter((x) => x !== null).join(" · ")}
+      </Text>
+    </div>
+  );
 }
 
 function StageTile({

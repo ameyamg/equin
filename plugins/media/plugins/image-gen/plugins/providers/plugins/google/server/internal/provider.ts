@@ -151,7 +151,8 @@ export async function generateBatch(
 
 export const googleImageProvider: ImageProviderInput = {
   id: "google",
-  label: "Google (Gemini API)",
+  label: "Google · Gemini API",
+  maker: "Google",
   authProviderId: GEMINI_PROVIDER_ID,
   models: GOOGLE_IMAGE_MODELS.map((m) => m.spec),
   generate,

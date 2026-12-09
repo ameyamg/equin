@@ -5,7 +5,7 @@ import {
   GenerationSettingsSchema,
   ImageModelIdSchema,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
-import { igrIdKind, imgIdKind } from "./id-kinds";
+import { igcIdKind, igrIdKind, imgIdKind } from "./id-kinds";
 import { ImageReferencesSchema } from "./entity";
 
 /** The longest prompt a request takes (the tool's and the endpoint's bound). */
@@ -20,27 +20,53 @@ export const ImagePromptSchema = z
 /** The most images one request may make, whatever the model allows. */
 export const MAX_IMAGES_PER_REQUEST = 8;
 
+/** The most variants one send may compare — every (model, quality) pair a catalog offers is a handful. */
+export const MAX_COMPARISON_VARIANTS = 8;
+
 /**
- * Generate without an agent turn (the Studio's prompt bar, Remix — D5):
- * validates, checks the budget, inserts the request and its pending images,
- * answers their ids at once; the generation runs in a job and the images fill
- * in through `generatedImages`. Always `origin: "studio"`. `model` omitted:
- * the default (`imageGenConfig.preferredModels`). `settings` must fit the
- * model (`requestMisfits`, core of `providers`) — refused 400 otherwise, and
- * 402 past the monthly budget.
+ * One variant of a send: a model (omitted: the default,
+ * `imageGenConfig.preferredModels`) and the settings it runs with.
+ */
+export const ImageVariantSchema = z.object({
+  model: ImageModelIdSchema.optional(),
+  settings: GenerationSettingsSchema,
+});
+
+/**
+ * Generate without an agent turn (the Studio's prompt bar, Remix — D5): one
+ * prompt over one or more variants, each a request of its own. Validates
+ * every variant, reserves the whole send's estimate against the monthly
+ * budget at once (all of it fits, or none is made), inserts the requests and
+ * their pending images, answers their ids; the generations run in jobs and
+ * the images fill in through `generatedImages`. Always `origin: "studio"`.
+ * Several variants are one comparison (`comparisonId`, each request its
+ * `comparisonIndex` in the order sent); one variant is a plain request
+ * (`comparisonId: null`). Two variants naming the same model and quality are
+ * refused, as is a variant whose settings do not fit its model
+ * (`requestMisfits`, core of `providers`) — 400; 402 past the budget.
  */
 export const createImageRequestEndpoint = defineEndpoint({
   route: "POST /api/image-gen/requests",
   body: z.object({
     prompt: ImagePromptSchema,
-    model: ImageModelIdSchema.optional(),
-    settings: GenerationSettingsSchema,
+    variants: cappedList(ImageVariantSchema, {
+      max: MAX_COMPARISON_VARIANTS,
+    }).min(1),
     references: ImageReferencesSchema.optional(),
     conversationId: z.string().min(1).optional(),
   }),
   response: z.object({
-    requestId: igrIdKind.schema,
-    imageIds: cappedList(imgIdKind.schema, { max: MAX_IMAGES_PER_REQUEST }),
+    comparisonId: igcIdKind.schema.nullable(),
+    /** One per variant, in the order sent. */
+    requests: cappedList(
+      z.object({
+        requestId: igrIdKind.schema,
+        imageIds: cappedList(imgIdKind.schema, {
+          max: MAX_IMAGES_PER_REQUEST,
+        }),
+      }),
+      { max: MAX_COMPARISON_VARIANTS },
+    ),
   }),
 });
 

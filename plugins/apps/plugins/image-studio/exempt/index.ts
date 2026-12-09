@@ -25,4 +25,20 @@ export default [
     reason:
       "The canvas's empty thread: the first-message composer sits at the foot of the thread column, inset from its edges, until a thread exists and AgentThread takes the column.",
   },
+  {
+    rule: "surface-parts:no-spacing-in-feature-css",
+    paths: ["plugins/gallery/web/components/feed-view.css"],
+    kind: "local-part",
+    part: "ComparisonCard",
+    reason:
+      "The Feed's comparison: one card holding the send's prompt over its lanes (one per (model, quality) pair, side by side), inset from its hairline like the mockup's card — no part draws a card of lanes.",
+  },
+  {
+    rule: "surface-parts:no-spacing-in-feature-css",
+    paths: ["plugins/canvas/web/components/pair-tag.css"],
+    kind: "local-part",
+    part: "PairTag",
+    reason:
+      "A comparison picture's (model, quality) pill on its bottom-left corner: a glass capsule over the image, its dot and label inset from its rounded ends.",
+  },
 ] satisfies Exemptions;

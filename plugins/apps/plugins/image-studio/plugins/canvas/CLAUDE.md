@@ -3,6 +3,8 @@
 The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pieces.
 
 - **Stage**: the request's images, sized by `--studio-stage-n` (subtree) and `--studio-stage-ar` (self). A click on another image focuses it (`;image`), on the focused one opens the viewer.
+- **Comparison**: when the request has a `comparisonId` the stage is one column per pair (`ComparisonStage`: dot, label, cost, account and maker over the images), nothing picked. A click on an image sets `requestId` to its own request and `;image`, dimming the other columns; the thread side waits for that pick ("Pick a result to continue from"), so Iterate continues on the picked request's own model, quality and account.
+- **Pairs** (`internal/pairs.ts`): `selectionLabel`, `pairLabel`, `pairColour` (the pair's place in its comparison — the selection's order, the requests' `comparisonIndex` — as a `--categorical-N` dot, so no two pairs of a comparison share one) — shared with the gallery's menu, feed and grid.
 - **History**: the thread's requests (its conversation's), oldest first; an agent's request (D6) leads the strip. A step added later is the thread's new request and takes the stage.
 - **Thread side**: `AgentThread` once the thread exists, else a first-message composer whose send starts it (D5). Esc (a surface shortcut) and ← Gallery go back.
 - **StudioGallery**: wraps any Studio surface in the image viewer with Iterate (primary, `e`), Remix (`r`) and the Info panel (`ImageDetails`).
@@ -11,7 +13,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
 
 ## Plugin reference
 
-- Description: Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens, extended with Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed) and useRemix.
+- Description: Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens, extended with Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag).
 - Web:
   - Slots: `canvasPane.Actions`
   - Slot contributors:
@@ -46,39 +48,48 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
   - Exports (types):
+    - `Billed`
+    - `CatalogModel`
     - `GeneratedImageRow`
     - `ImageRequestRow`
+    - `ModelPair`
+    - `PairNames`
     - `StudioPictureProps`
   - Exports (values):
+    - `billedOf`
+    - `billedWords`
     - `canvasPane`
+    - `findCatalogModel`
     - `formatDuration`
     - `formatUsd`
+    - `labelIsShared`
+    - `madeBy`
+    - `ModelPairSchema`
+    - `pairColour`
+    - `pairKey`
+    - `pairLabel`
+    - `pairNames`
+    - `pairsOfModel`
+    - `PairSwatch`
+    - `PairTag`
     - `qualityWord`
+    - `selectionLabel`
     - `sizeWord`
     - `SmallPicture`
     - `StudioGallery`
     - `StudioPicture`
+    - `useComparisonBilled`
     - `useModelLabel`
+    - `usePairNames`
     - `useRemix`
+    - `useRequestBilled`
 - Cross-plugin:
-  - Uses tokens:
-    - `ui/tokens/color-palette --border`
-    - `ui/tokens/color-palette --card`
-    - `ui/tokens/color-palette --faint-foreground`
-    - `ui/tokens/color-palette --foreground`
-    - `ui/tokens/color-palette --input`
-    - `ui/tokens/color-palette --muted`
-    - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --primary`
-    - `ui/tokens/density --space-2xs`
-    - `ui/tokens/density --space-lg`
-    - `ui/tokens/density --space-md`
-    - `ui/tokens/density --space-sm`
-    - `ui/tokens/density --space-xl`
-    - `ui/tokens/density --space-xs`
+  - Uses tokens: 27 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/categorical` ×10
+    - `ui/tokens/color-palette` ×8
+    - `ui/tokens/density` ×6
+    - `ui/tokens/shape` ×2
     - `ui/tokens/font-family --font-mono`
-    - `ui/tokens/shape --radius`
-    - `ui/tokens/shape --spacing`
   - Imported by: `apps/image-studio/gallery`
 
 <!-- AUTOGENERATED:END -->

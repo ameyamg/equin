@@ -59,14 +59,19 @@ const QUICK = ["More variations", "Make it warmer", "Remove the text"];
  * The right side of the canvas: the request's Studio thread once it has one
  * (`AgentThread` — the agent's turns, its generate_image steps, a composer),
  * else an empty composer whose first send starts it (D5), carrying the focused
- * image.
+ * image. On a comparison a thread is started only from a picked result
+ * (`compared` with no `focusedId`: the composer waits for the pick); it then
+ * belongs to the picked image's own request — its model, quality and
+ * account — and shows whenever that request is on stage, picked or not.
  */
 export function ThreadSide({
   request,
   focusedId,
+  compared,
 }: {
   request: StudioRequest;
   focusedId: string | null;
+  compared: boolean;
 }): ReactNode {
   const thread = useStudioThreadOf(request);
   // A thread just started shows at once, before the request (or the task
@@ -100,6 +105,7 @@ export function ThreadSide({
       <FirstMessage
         request={request}
         focusedId={focusedId}
+        needsPick={compared && focusedId === null}
         onStarted={(conversationId) =>
           setStarted({ requestId: request.id, conversationId })
         }
@@ -160,10 +166,13 @@ async function oneAtATime<T>(
 function FirstMessage({
   request,
   focusedId,
+  needsPick,
   onStarted,
 }: {
   request: StudioRequest;
   focusedId: string | null;
+  /** A comparison with no result picked: nothing to continue from yet. */
+  needsPick: boolean;
   onStarted: (conversationId: string) => void;
 }): ReactNode {
   const draft = useKept(firstMessageDraft, "", { subject: request.id });
@@ -175,7 +184,8 @@ function FirstMessage({
     text: string,
   ): Promise<{ ok: true; conversationId: string } | { ok: false }> => {
     const trimmed = text.trim();
-    if (trimmed === "" || focus === undefined) return { ok: false };
+    if (trimmed === "" || focus === undefined || needsPick)
+      return { ok: false };
     setRefused(null);
     const result = await start({ request, focus, words: trimmed });
     if (result.kind === "refused") {
@@ -197,16 +207,18 @@ function FirstMessage({
   // The draft is cleared only once the thread is started: a refusal keeps it.
   const sendDraft = () => once(() => submitKept(draftHandle, startWith));
   const sendQuick = (q: string) => once(() => startWith(q));
-  const disabled = blocked !== null || focus === undefined || pending;
+  const disabled =
+    needsPick || blocked !== null || focus === undefined || pending;
   return (
     <Stack gap="sm" className="studio-first-message">
       <Stack gap="2xs">
         <Text variant="label" tone="strong">
-          Iterate on this image
+          {needsPick ? "Pick a result" : "Iterate on this image"}
         </Text>
         <Text variant="caption" tone="muted">
-          Say what to change. An agent keeps your model and settings and answers
-          with new images.
+          {needsPick
+            ? "Click the image to continue from. Its thread keeps that image's model, quality and account."
+            : "Say what to change. An agent keeps your model and settings and answers with new images."}
         </Text>
       </Stack>
       <Cluster gap="xs">
@@ -224,7 +236,10 @@ function FirstMessage({
       <Textarea
         keep={draft}
         rows={3}
-        placeholder="Ask for a change…"
+        disabled={needsPick}
+        placeholder={
+          needsPick ? "Pick a result to continue from" : "Ask for a change…"
+        }
         aria-label="Ask for a change"
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

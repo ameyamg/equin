@@ -11,6 +11,7 @@ export function catalogOf(
     providers: providers.map((p) => ({
       id: p.id,
       label: p.label,
+      maker: p.maker,
       authProviderId: p.authProviderId,
       models: [...p.models],
     })),

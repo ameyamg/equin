@@ -26,6 +26,7 @@ import {
   type ImageReference,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import { useModelLabel } from "../internal/use-model-label";
+import { usePairNames } from "./pair-tag";
 import {
   formatDuration,
   formatUsd,
@@ -64,6 +65,7 @@ function Details({ image }: { image: GeneratedImageRow }): ReactNode {
   // from); until it answers those rows are left out.
   const request = rowOrStale(requestRead);
   const model = useModelLabel(image.model);
+  const names = usePairNames(image.model, image.settings.quality);
   const format = useDateFormatter();
   const settings = image.settings;
   return (
@@ -94,7 +96,12 @@ function Details({ image }: { image: GeneratedImageRow }): ReactNode {
             {qualityWord(settings.quality)}
           </ViewerDetailsRow>
         )}
-        <ViewerDetailsRow label="Model">{model}</ViewerDetailsRow>
+        <ViewerDetailsRow label="Model">
+          {names.maker === null ? model : `${model} · by ${names.maker}`}
+        </ViewerDetailsRow>
+        {names.account === null ? null : (
+          <ViewerDetailsRow label="Billed to">{names.account}</ViewerDetailsRow>
+        )}
         {request?.durationMs == null ? null : (
           <ViewerDetailsRow label="Took">
             {formatDuration(request.durationMs)}

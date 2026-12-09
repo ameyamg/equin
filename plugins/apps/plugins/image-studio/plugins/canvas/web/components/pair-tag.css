@@ -1,0 +1,48 @@
+/* A (model, quality) pair's colour: its place in its comparison. */
+.studio-pair-swatch {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+.studio-pair-c1 { background: var(--categorical-1); }
+.studio-pair-c2 { background: var(--categorical-2); }
+.studio-pair-c3 { background: var(--categorical-3); }
+.studio-pair-c4 { background: var(--categorical-4); }
+.studio-pair-c5 { background: var(--categorical-5); }
+.studio-pair-c6 { background: var(--categorical-6); }
+.studio-pair-c7 { background: var(--categorical-7); }
+.studio-pair-c8 { background: var(--categorical-8); }
+.studio-pair-c9 { background: var(--categorical-9); }
+.studio-pair-c10 { background: var(--categorical-10); }
+
+/* A comparison picture's pair, on its bottom-left corner. */
+.studio-pair-tag {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 14px);
+  padding-block: 2px;
+  padding-inline: 6px 8px;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+:hover > .studio-pair-tag {
+  opacity: 0;
+}
+.studio-pair-tag-account {
+  opacity: 0.65;
+}

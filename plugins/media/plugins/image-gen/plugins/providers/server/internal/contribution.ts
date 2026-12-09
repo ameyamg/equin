@@ -141,8 +141,10 @@ export interface CollectRequest {
 interface ProviderCommon {
   /** [a-z][a-z0-9-]* — the prefix of every model id it lists. */
   id: string;
-  /** "Runware". */
+  /** The billing account's name, as people read it: "Runware", "Google · Gemini API". */
   label: string;
+  /** Who makes the models it sells when that is one maker ("Google"); `null` for a marketplace. */
+  maker: string | null;
   /** The `Auth.Provider` id of the account it calls with; `null` for none. */
   authProviderId: string | null;
   /** Its curated models; each one's id is derived as `<id>/<key>`. */
@@ -190,6 +192,7 @@ export type ImageProviderInput = ProviderCommon &
 export interface ImageProvider {
   id: ImageProviderId;
   label: string;
+  maker: string | null;
   authProviderId: string | null;
   models: readonly ImageModel[];
   generate(
@@ -207,9 +210,10 @@ export interface ImageProvider {
 
 /** Validates a contribution at registration, so a malformed one fails the boot that loads it. */
 export function registerProvider(input: ImageProviderInput): ImageProvider {
-  const { id, label, authProviderId } = ImageProviderEntrySchema.pick({
+  const { id, label, maker, authProviderId } = ImageProviderEntrySchema.pick({
     id: true,
     label: true,
+    maker: true,
     authProviderId: true,
   }).parse(input);
   const keys = new Set<string>();
@@ -228,6 +232,7 @@ export function registerProvider(input: ImageProviderInput): ImageProvider {
   return {
     id,
     label,
+    maker,
     authProviderId,
     models,
     generate: (request, signal) => input.generate(request, signal),

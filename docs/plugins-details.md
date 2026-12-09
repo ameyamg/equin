@@ -7560,8 +7560,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts:no-spacing-in-feature-css` — `plugins/gallery/web/components/prompt-bar.css` (local-part)
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/canvas-screen.css` (local-part)
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/thread-side.css` (local-part)
+          - `surface-parts:no-spacing-in-feature-css` — `plugins/gallery/web/components/feed-view.css` (local-part)
+          - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/pair-tag.css` (local-part)
       - Plugins:
-        - **`canvas`** — Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens, extended with Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed) and useRemix.
+        - **`canvas`** — Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens, extended with Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag).
           - Web:
             - Slots: `canvasPane.Actions`
             - Slot contributors:
@@ -7596,41 +7598,50 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
             - Exports (types):
+              - `Billed`
+              - `CatalogModel`
               - `GeneratedImageRow`
               - `ImageRequestRow`
+              - `ModelPair`
+              - `PairNames`
               - `StudioPictureProps`
             - Exports (values):
+              - `billedOf`
+              - `billedWords`
               - `canvasPane`
+              - `findCatalogModel`
               - `formatDuration`
               - `formatUsd`
+              - `labelIsShared`
+              - `madeBy`
+              - `ModelPairSchema`
+              - `pairColour`
+              - `pairKey`
+              - `pairLabel`
+              - `pairNames`
+              - `pairsOfModel`
+              - `PairSwatch`
+              - `PairTag`
               - `qualityWord`
+              - `selectionLabel`
               - `sizeWord`
               - `SmallPicture`
               - `StudioGallery`
               - `StudioPicture`
+              - `useComparisonBilled`
               - `useModelLabel`
+              - `usePairNames`
               - `useRemix`
+              - `useRequestBilled`
           - Cross-plugin:
-            - Uses tokens:
-              - `ui/tokens/color-palette --border`
-              - `ui/tokens/color-palette --card`
-              - `ui/tokens/color-palette --faint-foreground`
-              - `ui/tokens/color-palette --foreground`
-              - `ui/tokens/color-palette --input`
-              - `ui/tokens/color-palette --muted`
-              - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --primary`
-              - `ui/tokens/density --space-2xs`
-              - `ui/tokens/density --space-lg`
-              - `ui/tokens/density --space-md`
-              - `ui/tokens/density --space-sm`
-              - `ui/tokens/density --space-xl`
-              - `ui/tokens/density --space-xs`
+            - Uses tokens: 27 vars — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
+              - `ui/tokens/categorical` ×10
+              - `ui/tokens/color-palette` ×8
+              - `ui/tokens/density` ×6
+              - `ui/tokens/shape` ×2
               - `ui/tokens/font-family --font-mono`
-              - `ui/tokens/shape --radius`
-              - `ui/tokens/shape --spacing`
             - Imported by: `apps/image-studio/gallery`
-        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary), Remix and Use as reference on every tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, quality, count and model — grouped by family — remembered on the device; reference images uploaded or taken from a tile; the estimate and the month's spend against the budget in its tooltip) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts (the free test model offered to a developer only).
+        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary), Remix and Use as reference on every tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
           - Web:
             - Slots:
               - `galleryPane.Actions`
@@ -7649,10 +7660,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tile-actions` "iterate" → `IterateTileAction`
               - `tile-actions` "remix" → `RemixTileAction`
               - `tile-actions` "reference" → `UseAsReferenceTileAction`
-            - Uses: 86 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+            - Uses: 100 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `apps/image-studio/canvas` ×21
+              - `primitives/css/ui-kit` ×19
               - `primitives/data-view` ×19
-              - `primitives/css/ui-kit` ×14
-              - `apps/image-studio/canvas` ×10
               - `network/live/live-state` ×6
               - `infra/endpoints` ×4
               - `primitives/kept-state` ×4
@@ -7660,8 +7671,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live` ×3
               - `auth` ×2
               - `primitives/row-actions` ×2
-              - `audience/developer-mark.ForAudience`
-              - `audience.useAudience`
               - `config_v2.useConfigResult`
               - `infra/attachments/upload-dropzone.UploadDropzone`
               - `primitives/css/center.Center`
@@ -7685,11 +7694,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --background`
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --faint-foreground`
+              - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --input`
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --popover`
               - `ui/tokens/color-palette --primary`
+              - `ui/tokens/color-palette --primary-foreground`
+              - `ui/tokens/color-palette --warning`
               - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-lg`
               - `ui/tokens/density --space-sm`
@@ -18372,7 +18387,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Imported by:
       - `apps-core`
       - `apps-core/app-launcher`
-      - `apps/image-studio/gallery`
       - `apps/mail/sorting/check`
       - `audience/developer-mark`
       - `audience/view-option`
@@ -18407,7 +18421,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps-core/app-launcher`
           - `apps-core/phone-actions`
-          - `apps/image-studio/gallery`
           - `apps/mail/sorting/check`
           - `build`
           - `config_v2/auto-merge`
@@ -49755,9 +49768,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `splitFrames`
     - **`image-gen`** — Umbrella for image generation in equin: the provider contract every image model plugs into (providers), the image records with their live gallery, monthly budget and generate_image tool (images), and the providers themselves (providers/*).
       - Plugins:
-        - **`images`** — Image records, web half: registers the igr / img id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequest (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
+        - **`images`** — Image records, web half: registers the igr / img / igc id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img / igc id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequests (one request per (model, settings) variant, several linked as one comparison — igc — whose whole estimate is reserved at once; createImageRequest for one) (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
           - Web:
             - Contributes:
+              - `IdKinds.Kind` "igc"
               - `IdKinds.Kind` "igr"
               - `IdKinds.Kind` "img"
               - `ConfigV2.WebRegister` "image-gen"
@@ -49770,6 +49784,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/health-report.HealthReport`
           - Server:
             - Contributes:
+              - `ids.kind` "igc"
               - `ids.kind` "igr"
               - `ids.kind` "img"
               - `ConfigV2.Register` "image-gen"
@@ -49804,8 +49819,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugins/media/plugins/image-gen/plugins/images/server/internal/tables.ts`
             - Exports (types):
               - `CreatedImageRequest`
+              - `CreatedImageRequests`
+              - `ImageRequestCaller`
+              - `ImageVariantInput`
               - `MadeImage`
               - `NewImageRequest`
+              - `NewImageRequests`
               - `RunOutcome`
               - `SettingsInput`
             - Exports (values):
@@ -49814,6 +49833,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `assertConversationExists`
               - `awaitRequestSettled`
               - `createImageRequest`
+              - `createImageRequests`
               - `generatedImagesServed`
               - `ImageBudgetExceededError`
               - `imageGenSpendServed`
@@ -49875,6 +49895,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/entities.entityRef`
               - `network/live/query-resource.compositeKey`
             - Exports (types):
+              - `ImageComparisonId`
               - `ImageGenSpend`
               - `ImageId`
               - `ImageOrigin`
@@ -49896,6 +49917,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generatedImageFields`
               - `generatedImages`
               - `generatedImagesEntityRef`
+              - `igcIdKind`
               - `igrIdKind`
               - `IMAGE_GEN_SPEND_MONTH`
               - `IMAGE_ORIGINS`
@@ -49914,7 +49936,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `imageRequestFields`
               - `imageRequests`
               - `imageRequestsEntityRef`
+              - `ImageVariantSchema`
               - `imgIdKind`
+              - `MAX_COMPARISON_VARIANTS`
               - `MAX_IMAGE_PROMPT_CHARS`
               - `MAX_IMAGE_REFERENCES`
               - `MAX_IMAGES_PER_REQUEST`
@@ -77654,9 +77678,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `CategoricalTokenValues`
             - Exports (values): `categoricalGroup`
           - Cross-plugin:
-            - Tokens used by: 37 plugins — full list in [`plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md)
+            - Tokens used by: 38 plugins — full list in [`plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md)
               - `debug` ×10
-              - `apps` ×8
+              - `apps` ×9
               - `conversations` ×6
               - `plugin-meta` ×4
               - `primitives` ×4

@@ -4,7 +4,8 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
 
 - **Records.** A request (`igr-…`, `image_gen_requests`) holds `count` images (`img-…`, `image_gen_images`). Each image's bytes are a linked attachment. The request's prompt, model, settings, origin and conversation are copied onto every image row, so the gallery filters one table.
 - **States.** A request goes `queued` → `running` → `done` | `failed`, and an image goes `pending` → `ready` | `failed`. Every write is conditional on the state it moves from. An `image-gen.expire` job (enqueued with the request) fails a request still unsettled after `REQUEST_DEADLINE_MS` as `interrupted`.
-- **Generate only through** `createImageRequest` (checks, budget reservation, pending rows) and then `runImageRequest` (claim, provider call, attachments, settle). The tool runs the request inline. `POST /api/image-gen/requests` (the Studio) enqueues `image-gen.run`.
+- **Comparisons.** `createImageRequests` takes one prompt and up to `MAX_COMPARISON_VARIANTS` (model, settings) variants — no two of the same (model, quality) — and makes one request per variant. Several are linked as one comparison: the same `comparisonId` (`igc-…`) and their `comparisonIndex` (the order sent) on every request and image row; one variant has both `null`. The budget reserves the comparison's summed estimate in one transaction under the lock, so it is refused whole or taken whole. The Studio endpoint posts `variants`; each request runs on its own model and account.
+- **Generate only through** `createImageRequest(s)` (checks, budget reservation, pending rows) and then `runImageRequest` (claim, provider call, attachments, settle). The tool runs the request inline. `POST /api/image-gen/requests` (the Studio) enqueues `image-gen.run`.
 - **Handoff.** A provider still making the images with no way to be waited on (Runware past its 120 s window) hands the request off: its `ticket` is stored on the `running` row and an `image-gen.collect` job is enqueued after the provider's delay, in one transaction (`RunOutcome` `handed-off`). Each collect asks the provider once: a result settles the request as a run's would, another handoff stores the new ticket and enqueues the next collect, a collect cut short (its bound, a stopping server) asks again. The request's expiry bounds it all. Design: [`research/2026-12-09-global-image-gen-handoff.md`](../../../../../../research/2026-12-09-global-image-gen-handoff.md).
 - **Waiting for a settle.** Every settle (`settleBatch`, `settleFailed`) NOTIFYs `image_gen_request_settled` with the request id. `awaitRequestSettled(id, boundMs)` LISTENs on it (the `image-gen-settled` session) and re-reads the row on each wake — how the `generate_image` tool waits on a handed-off request and still answers its images (`settledOutcome`).
 - **Budget.** `imageGenConfig.monthlyBudgetUsd` ($20 by default) is a reservation under an advisory lock: an unsettled request counts its estimate. Read the month's spend live from `image-gen.spend` (`{ month: "YYYY-MM" }`, UTC).
@@ -17,9 +18,10 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
 
 ## Plugin reference
 
-- Description: Image records, web half: registers the igr / img id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequest (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
+- Description: Image records, web half: registers the igr / img / igc id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img / igc id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequests (one request per (model, settings) variant, several linked as one comparison — igc — whose whole estimate is reserved at once; createImageRequest for one) (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
 - Web:
   - Contributes:
+    - `IdKinds.Kind` "igc"
     - `IdKinds.Kind` "igr"
     - `IdKinds.Kind` "img"
     - `ConfigV2.WebRegister` "image-gen"
@@ -32,6 +34,7 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `shell/health-report.HealthReport`
 - Server:
   - Contributes:
+    - `ids.kind` "igc"
     - `ids.kind` "igr"
     - `ids.kind` "img"
     - `ConfigV2.Register` "image-gen"
@@ -66,8 +69,12 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `plugins/media/plugins/image-gen/plugins/images/server/internal/tables.ts`
   - Exports (types):
     - `CreatedImageRequest`
+    - `CreatedImageRequests`
+    - `ImageRequestCaller`
+    - `ImageVariantInput`
     - `MadeImage`
     - `NewImageRequest`
+    - `NewImageRequests`
     - `RunOutcome`
     - `SettingsInput`
   - Exports (values):
@@ -76,6 +83,7 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `assertConversationExists`
     - `awaitRequestSettled`
     - `createImageRequest`
+    - `createImageRequests`
     - `generatedImagesServed`
     - `ImageBudgetExceededError`
     - `imageGenSpendServed`
@@ -137,6 +145,7 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `infra/entities.entityRef`
     - `network/live/query-resource.compositeKey`
   - Exports (types):
+    - `ImageComparisonId`
     - `ImageGenSpend`
     - `ImageId`
     - `ImageOrigin`
@@ -158,6 +167,7 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `generatedImageFields`
     - `generatedImages`
     - `generatedImagesEntityRef`
+    - `igcIdKind`
     - `igrIdKind`
     - `IMAGE_GEN_SPEND_MONTH`
     - `IMAGE_ORIGINS`
@@ -176,7 +186,9 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `imageRequestFields`
     - `imageRequests`
     - `imageRequestsEntityRef`
+    - `ImageVariantSchema`
     - `imgIdKind`
+    - `MAX_COMPARISON_VARIANTS`
     - `MAX_IMAGE_PROMPT_CHARS`
     - `MAX_IMAGE_REFERENCES`
     - `MAX_IMAGES_PER_REQUEST`

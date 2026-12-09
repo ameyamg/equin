@@ -36,6 +36,7 @@ import {
   settleFailed,
   storeTicket,
   type RequestInsert,
+  type VariantInsert,
 } from "./store";
 import { IMAGE_REQUEST_SUBJECT_KIND } from "../../core";
 
@@ -68,23 +69,40 @@ const settings: GenerationSettings = {
 };
 const NOW = new Date("2026-12-08T10:00:00Z");
 
-function insert(over: Partial<RequestInsert> = {}): RequestInsert {
-  return {
+/** A one-variant insert: the variant's fields beside the send's. */
+type OneInsert = Omit<RequestInsert, "variants"> & VariantInsert;
+
+function insert(over: Partial<OneInsert> = {}): RequestInsert {
+  const {
+    model: m,
+    settings: s,
+    estimatedUsd,
+    ...rest
+  } = {
     prompt: "a fox",
     model,
     settings,
     references: [],
-    origin: "studio",
+    origin: "studio" as const,
     conversationId: null,
     estimatedUsd: 2,
     budgetUsd: 20,
     now: NOW,
     ...over,
   };
+  return { ...rest, variants: [{ model: m, settings: s, estimatedUsd }] };
 }
 
-const reserve = (over: Partial<RequestInsert> = {}) =>
-  t.db.transaction((tx) => reserveAndInsert(tx, insert(over)));
+/** Inserts one request (no comparison) and answers it with the origin. */
+const reserve = async (over: Partial<OneInsert> = {}) => {
+  const inserted = await t.db.transaction((tx) =>
+    reserveAndInsert(tx, insert(over)),
+  );
+  expect(inserted.comparisonId).toBeNull();
+  const [only] = inserted.requests;
+  if (only === undefined) throw new Error("unreachable: one variant inserted");
+  return { ...only, origin: inserted.origin };
+};
 
 let t: TestDb;
 
@@ -115,6 +133,61 @@ describe("reserveAndInsert", () => {
       expect(image.prompt).toBe("a fox");
       expect(image.model).toBe(model.id);
     }
+  });
+
+  test("several variants are one comparison: each its own request, indexed in order, copied onto its images", async () => {
+    const quality: GenerationSettings = { ...settings, size: "square" };
+    const inserted = await t.db.transaction((tx) =>
+      reserveAndInsert(tx, {
+        ...insert(),
+        variants: [
+          { model, settings, estimatedUsd: 2 },
+          { model, settings: quality, estimatedUsd: 3 },
+        ],
+      }),
+    );
+    expect(inserted.comparisonId).toMatch(/^igc-/);
+    expect(inserted.requests).toHaveLength(2);
+    for (const [k, r] of inserted.requests.entries()) {
+      const row = await requestById(t.db, r.requestId);
+      expect(row?.comparisonId).toBe(inserted.comparisonId);
+      expect(row?.comparisonIndex).toBe(k);
+      const images = await requestImages(t.db, r.requestId);
+      expect(images.map((i) => i.id)).toEqual(r.imageIds);
+      for (const i of images) {
+        expect(i.comparisonId).toBe(inserted.comparisonId);
+        expect(i.comparisonIndex).toBe(k);
+      }
+    }
+    const second = await requestImages(t.db, inserted.requests[1]!.requestId);
+    expect([second[0]!.width, second[0]!.height]).toEqual([64, 64]);
+    expect(await monthSpendUsd(t.db, "2026-12")).toBe(5);
+  });
+
+  test("a comparison reserves its whole estimate at once: one that does not fit makes none of its requests", async () => {
+    await reserve({ estimatedUsd: 15 });
+    const over = t.db.transaction((tx) =>
+      reserveAndInsert(tx, {
+        ...insert(),
+        variants: [
+          { model, settings, estimatedUsd: 3 },
+          { model, settings, estimatedUsd: 3 },
+        ],
+      }),
+    );
+    expect(over).rejects.toBeInstanceOf(ImageBudgetExceededError);
+    await over.catch((err: unknown) => {
+      if (!(err instanceof ImageBudgetExceededError)) throw err;
+      expect(err.estimateUsd).toBe(6);
+    });
+    expect(await monthSpendUsd(t.db, "2026-12")).toBe(15);
+  });
+
+  test("a plain request has no comparison", async () => {
+    const { requestId } = await reserve();
+    const row = await requestById(t.db, requestId);
+    expect(row?.comparisonId).toBeNull();
+    expect(row?.comparisonIndex).toBeNull();
   });
 
   test("refuses a request that would take the month past its budget, counting unsettled estimates", async () => {

@@ -34,56 +34,44 @@ function provider(
   return {
     id,
     label,
+    maker: null,
     authProviderId,
     models: [],
   } as unknown as ImageProviderEntry;
 }
 
 const ACCESS: ModelAccess = {
+  catalog: { providers: [] },
   providers: [
     {
       entry: provider("runware", "Runware", "runware"),
       access: "not-connected",
     },
     {
-      entry: provider("google", "Google (Gemini API)", "gemini"),
+      entry: provider("google", "Google · Gemini API", "gemini"),
       access: "not-connected",
     },
-    { entry: provider("fake", "Test pattern", null), access: "test" },
   ],
-  developer: false,
   offered: [],
   anyConnected: false,
   defaultModel: null,
 };
 
 /**
- * No real image model is connected: each account-backed provider of the
- * catalog is a Connect button (to its Accounts row); the free test model is
- * a developer's only.
+ * No image model is connected: each account-backed provider of the catalog
+ * is a Connect button (to its Accounts row). No test model is offered, to a
+ * developer either.
  */
 describe("ConnectScreen", () => {
-  it("links every account-backed provider, and hides the test model from a user", () => {
-    render(<ConnectScreen access={ACCESS} onUseTestModel={() => {}} />);
+  it("links every account-backed provider, and offers no test model", () => {
+    state.audience = "developer";
+    render(<ConnectScreen access={ACCESS} />);
     expect(
       screen.getByRole("button", { name: "Connect Runware" }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Connect Google (Gemini API)" }),
+      screen.getByRole("button", { name: "Connect Google · Gemini API" }),
     ).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Connect Test pattern" }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Use the test model" }),
-    ).toBeNull();
-  });
-
-  it("offers the test model to a developer", () => {
-    state.audience = "developer";
-    render(<ConnectScreen access={ACCESS} onUseTestModel={() => {}} />);
-    expect(
-      screen.getByRole("button", { name: "Use the test model" }),
-    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /test model/i })).toBeNull();
   });
 });

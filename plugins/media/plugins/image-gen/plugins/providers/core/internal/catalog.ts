@@ -9,8 +9,18 @@ import { ImageModelsSchema, ImageProviderIdSchema } from "./model";
  */
 export const ImageProviderEntrySchema = z.object({
   id: ImageProviderIdSchema,
-  /** "Runware". */
+  /**
+   * The account that bills its models, as people read it: "Runware",
+   * "Google · Gemini API". What every surface heads the provider's models
+   * with — no consumer spells an account's name itself.
+   */
   label: z.string().min(1),
+  /**
+   * Who makes the models it sells, when that is one maker ("Google" for the
+   * Gemini API); `null` for a marketplace selling several makers' (Runware).
+   * A model whose `family` is not its provider's maker is "by <family>".
+   */
+  maker: z.string().min(1).nullable(),
   /**
    * The auth account the provider calls with (`Auth.Provider` id), `null` for
    * one that needs none. Whether it is connected is auth's live state, read

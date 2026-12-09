@@ -19,3 +19,14 @@ export const imgIdKind = defineIdKind({
   label: "Generated image",
 });
 export type ImageId = IdOf<typeof imgIdKind>;
+
+/**
+ * One comparison: the requests one Studio send made, one per (model, quality)
+ * pair, from the same prompt and settings (`image_gen_requests.comparisonId`).
+ * No row of its own — the requests sharing it are the comparison.
+ */
+export const igcIdKind = defineIdKind({
+  prefix: "igc",
+  label: "Image comparison",
+});
+export type ImageComparisonId = IdOf<typeof igcIdKind>;

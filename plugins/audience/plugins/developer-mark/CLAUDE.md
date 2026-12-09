@@ -29,7 +29,6 @@
   - Imported by:
     - `apps-core/app-launcher`
     - `apps-core/phone-actions`
-    - `apps/image-studio/gallery`
     - `apps/mail/sorting/check`
     - `build`
     - `config_v2/auto-merge`

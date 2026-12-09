@@ -61,6 +61,7 @@ function provider(
   return registerProvider({
     id,
     label: id,
+    maker: null,
     authProviderId: null,
     models,
     generate: async (req) => answer(req.settings.count),
@@ -99,6 +100,7 @@ describe("registration", () => {
     const input = (id: string) => ({
       id,
       label: id,
+      maker: null,
       authProviderId: null,
       models: [spec],
       generate: async () => ok(1),
@@ -232,6 +234,7 @@ describe("handoff and collect", () => {
     return registerProvider({
       id: "a",
       label: "A",
+      maker: null,
       authProviderId: null,
       models: [spec],
       generate: async () => first,
@@ -293,6 +296,7 @@ describe("continueFrom", () => {
     return registerProvider({
       id: "a",
       label: "A",
+      maker: null,
       authProviderId: null,
       models: [spec],
       generate: async (req) => {
@@ -363,6 +367,7 @@ test("registration refuses an empty label", () => {
     registerProvider({
       id: "a",
       label: "",
+      maker: null,
       authProviderId: null,
       models: [spec],
       generate: async () => ok(1),
@@ -376,6 +381,7 @@ test("catalogOf lists data only", () => {
     "authProviderId",
     "id",
     "label",
+    "maker",
     "models",
   ]);
 });

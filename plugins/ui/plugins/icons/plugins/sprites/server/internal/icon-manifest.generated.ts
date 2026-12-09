@@ -199,7 +199,6 @@ export const ICON_MANIFEST: {
     "height",
     "help",
     "hide-image",
-    "high-quality",
     "history",
     "home",
     "horizontal-rule",

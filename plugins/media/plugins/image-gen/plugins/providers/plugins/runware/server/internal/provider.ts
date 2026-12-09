@@ -27,6 +27,7 @@ const deps: GenerateDeps = {
 export const runwareImageProvider: ImageProviderInput = {
   id: "runware",
   label: "Runware",
+  maker: null,
   authProviderId: RUNWARE_PROVIDER_ID,
   models: RUNWARE_MODELS.map((m) => m.spec),
   generate: (request, signal) => generateWithRunware(request, signal, deps),

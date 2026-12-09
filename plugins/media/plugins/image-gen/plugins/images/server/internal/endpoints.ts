@@ -12,7 +12,7 @@ import { _imageGenImages } from "./tables";
 import {
   ImageRequestRefusedError,
   assertConversationExists,
-  createImageRequest,
+  createImageRequests,
 } from "./service";
 import {
   ImageBudgetExceededError,
@@ -20,16 +20,18 @@ import {
   requestImages,
 } from "./store";
 
-/** The Studio's direct generation (D5): rows now, the images through the run job. */
+/** The Studio's direct generation (D5): rows now, the images through the run jobs. */
 export const handleCreateImageRequest = implement(
   createImageRequestEndpoint,
   async ({ body }) => {
     let created;
     try {
-      created = await createImageRequest({
+      created = await createImageRequests({
         prompt: body.prompt,
-        model: body.model ?? null,
-        settings: body.settings,
+        variants: body.variants.map((v) => ({
+          model: v.model ?? null,
+          settings: v.settings,
+        })),
         references: body.references ?? [],
         caller: { kind: "studio", conversationId: body.conversationId ?? null },
       });
@@ -42,7 +44,13 @@ export const handleCreateImageRequest = implement(
       }
       throw err;
     }
-    return { requestId: created.requestId, imageIds: created.imageIds };
+    return {
+      comparisonId: created.comparisonId,
+      requests: created.requests.map((r) => ({
+        requestId: r.requestId,
+        imageIds: r.imageIds,
+      })),
+    };
   },
 );
 

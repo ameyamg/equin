@@ -1,6 +1,6 @@
 {
-  "id": "7d42ee6b-135f-4a54-91a0-b40416769b8b",
-  "prevId": "f17c3085-d285-462e-b78f-9f4d7b827d59",
+  "id": "1f1f1a58-6a1f-472e-af62-014d9e9935b1",
+  "prevId": "7d42ee6b-135f-4a54-91a0-b40416769b8b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -18357,6 +18357,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "comparison_id": {
+          "name": "comparison_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comparison_index": {
+          "name": "comparison_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -18428,6 +18440,33 @@
           "columns": [
             {
               "expression": "request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "index",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "image_gen_images_by_comparison_idx": {
+          "name": "image_gen_images_by_comparison_idx",
+          "columns": [
+            {
+              "expression": "comparison_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "comparison_index",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -18554,6 +18593,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "comparison_id": {
+          "name": "comparison_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comparison_index": {
+          "name": "comparison_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -18601,6 +18652,27 @@
           "columns": [
             {
               "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "image_gen_requests_by_comparison_idx": {
+          "name": "image_gen_requests_by_comparison_idx",
+          "columns": [
+            {
+              "expression": "comparison_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "comparison_index",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

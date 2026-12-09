@@ -1,14 +1,14 @@
-// Image Studio end to end on this checkout's build, with the free test model:
+// Image Studio end to end on this checkout's build, with its connected Google
+// (Gemini API) account — real generations, a few cents each:
 //
-//  1. /images: the prompt bar picks "Test pattern", 3 images, and generates.
+//  1. /images: the prompt bar picks Nano Banana 3, 3 images, and generates.
 //  2. The new request's canvas opens with its 3 images on the stage.
 //  3. A click on another image focuses it (`;image=`); a click on the focused
 //     one opens the viewer, which carries Iterate, Remix and an Info panel
 //     naming the prompt.
 //  4. Esc closes the viewer, Esc again is ← Gallery; the gallery searched by
 //     the prompt shows the 3 images.
-//  5. A reload keeps the prompt bar's pick (Test pattern, ×3) — and, with no
-//     account connected, the test model chosen on the connect screen.
+//  5. A reload keeps the prompt bar's pick (Nano Banana 3, ×3).
 //  6. Use as reference on a tile adds it above the prompt; a reload keeps it;
 //     an uploaded file joins it; generating opens the new request's canvas
 //     and clears them.
@@ -29,7 +29,7 @@ export const e2e = {
   writes: true,
   run: {
     manual: ["stateful"],
-    why: "The free test model is offered to the developer audience only: it needs Developer mode on in the build's config.",
+    why: "Generates real images on the connected Google (Gemini API) account: it spends money and needs the key.",
   },
 } satisfies E2eScript;
 
@@ -40,19 +40,18 @@ await withBrowser(async (h) => {
   const { page } = await h.session();
   await page.goto(pageUrl("/images"), { waitUntil: "load" });
 
-  // A build with no image account shows the connect screen first.
-  const useTest = page.getByRole("button", { name: "Use the test model" });
   const prompt = page.getByRole("textbox", { name: "Describe a new image" });
-  await Promise.race([
-    prompt.waitFor({ timeout: 60_000 }),
-    useTest.waitFor({ timeout: 60_000 }),
-  ]);
-  if (await useTest.isVisible()) await useTest.click();
+  await prompt.waitFor({ timeout: 60_000 });
 
-  // 1. Test model, 3 images.
+  // 1. Nano Banana 3 alone, 3 images.
   await page.getByRole("button", { name: /^Image model:/ }).click();
-  await page.getByRole("menuitemradio", { name: /Test pattern/ }).click();
-  await page.getByRole("button", { name: "×1" }).click();
+  await page
+    .getByRole("menu", { name: "Image models" })
+    .locator(".studio-mm-group")
+    .filter({ hasText: "Google · Gemini API" })
+    .getByRole("menuitem", { name: /^Nano Banana 3/ })
+    .click();
+  await page.getByRole("button", { name: /^Images: ×/ }).click();
   await page.getByRole("menuitemradio", { name: "3 images" }).click();
   await prompt.fill(PROMPT);
   await prompt.press("Enter");
@@ -108,15 +107,13 @@ await withBrowser(async (h) => {
   await prompt.waitFor({ timeout: 60_000 });
   r.ok(
     "a reload keeps the model",
-    (
-      await page
-        .getByRole("button", { name: /^Image model:/ })
-        .getAttribute("aria-label")
-    )?.includes("Test pattern") ?? false,
+    (await page
+      .getByRole("button", { name: /^Image model:/ })
+      .getAttribute("aria-label")) === "Image model: Nano Banana 3",
   );
   r.ok(
     "a reload keeps the count",
-    await page.getByRole("button", { name: "×3" }).isVisible(),
+    await page.getByRole("button", { name: "Images: ×3" }).isVisible(),
   );
 
   // 6. References: one from a tile, one uploaded.

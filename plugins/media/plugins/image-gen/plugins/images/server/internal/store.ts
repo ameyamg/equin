@@ -5,9 +5,11 @@ import type {
   ImageModel,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
+  igcIdKind,
   igrIdKind,
   imgIdKind,
   spendMonthRange,
+  type ImageComparisonId,
   type ImageId,
   type ImageOrigin,
   type ImageReference,
@@ -116,40 +118,55 @@ export class ImageBudgetExceededError extends Error {
   }
 }
 
-export interface RequestInsert {
-  prompt: string;
+/** One request of an insert: its model, its settings and the estimate reserved for it. */
+export interface VariantInsert {
   model: ImageModel;
   settings: GenerationSettings;
+  estimatedUsd: number;
+}
+
+export interface RequestInsert {
+  prompt: string;
+  /**
+   * One request each, in order. Several are one comparison: a minted
+   * `comparisonId`, each request its index — the shape cannot say a
+   * comparison of one.
+   */
+  variants: readonly [VariantInsert, ...VariantInsert[]];
   references: readonly ImageReference[];
   /** `null`: the origin rule decides (a tool call — `studio` iff its conversation holds one). */
   origin: ImageOrigin | null;
   conversationId: string | null;
-  estimatedUsd: number;
   budgetUsd: number;
   now: Date;
 }
 
+/** One inserted request. */
+export interface InsertedRequest {
+  requestId: ImageRequestId;
+  imageIds: ImageId[];
+}
+
 /**
- * Inside `tx`: take the budget lock, refuse a request that would take the
- * month past `budgetUsd` ({@link ImageBudgetExceededError}), decide its origin,
- * and insert the request (`queued`) with its `count` pending images.
+ * Inside `tx`: take the budget lock, refuse a send whose variants' estimates
+ * together would take the month past `budgetUsd`
+ * ({@link ImageBudgetExceededError} — none of them is made), decide the
+ * origin, and insert each variant's request (`queued`) with its `count`
+ * pending images — several variants linked as one comparison.
  */
 export async function reserveAndInsert(
   tx: Exec,
   input: RequestInsert,
 ): Promise<{
-  requestId: ImageRequestId;
-  imageIds: ImageId[];
+  comparisonId: ImageComparisonId | null;
+  requests: InsertedRequest[];
   origin: ImageOrigin;
 }> {
   await tx.execute(sql`select pg_advisory_xact_lock(${BUDGET_LOCK_KEY})`);
   const spent = await monthSpendUsd(tx, input.now.toISOString().slice(0, 7));
-  if (spent + input.estimatedUsd > input.budgetUsd) {
-    throw new ImageBudgetExceededError(
-      spent,
-      input.budgetUsd,
-      input.estimatedUsd,
-    );
+  const estimatedUsd = input.variants.reduce((s, v) => s + v.estimatedUsd, 0);
+  if (spent + estimatedUsd > input.budgetUsd) {
+    throw new ImageBudgetExceededError(spent, input.budgetUsd, estimatedUsd);
   }
   const origin: ImageOrigin =
     input.origin ??
@@ -158,54 +175,64 @@ export async function reserveAndInsert(
       (await conversationIsAboutImageRequest(tx, input.conversationId)))
       ? "studio"
       : "agent");
-  const requestId = igrIdKind.mint();
-  const size = input.model.sizes[input.settings.size];
-  const imageIds = Array.from({ length: input.settings.count }, () =>
-    imgIdKind.mint(),
-  );
-  await tx.insert(_imageGenRequests).values({
-    id: requestId,
-    prompt: input.prompt,
-    model: input.model.id,
-    provider: input.model.provider,
-    settings: input.settings,
-    references: [...input.references],
-    origin,
-    conversationId: input.conversationId,
-    state: "queued",
-    error: null,
-    estimatedUsd: input.estimatedUsd,
-    costUsd: null,
-    durationMs: null,
-    ticket: null,
-    createdAt: input.now,
-    startedAt: null,
-    finishedAt: null,
-  });
-  await tx.insert(_imageGenImages).values(
-    imageIds.map((id, index) => ({
-      id,
-      requestId,
-      index,
-      state: "pending" as const,
-      attachmentId: null,
-      width: size.width,
-      height: size.height,
-      revisedPrompt: null,
-      seed: null,
-      providerState: null,
-      costUsd: null,
-      error: null,
+  const comparisonId = input.variants.length > 1 ? igcIdKind.mint() : null;
+  const requests: InsertedRequest[] = [];
+  for (const [k, variant] of input.variants.entries()) {
+    const comparisonIndex = comparisonId === null ? null : k;
+    const requestId = igrIdKind.mint();
+    const size = variant.model.sizes[variant.settings.size];
+    const imageIds = Array.from({ length: variant.settings.count }, () =>
+      imgIdKind.mint(),
+    );
+    await tx.insert(_imageGenRequests).values({
+      id: requestId,
       prompt: input.prompt,
-      model: input.model.id,
-      provider: input.model.provider,
-      settings: input.settings,
+      model: variant.model.id,
+      provider: variant.model.provider,
+      settings: variant.settings,
+      references: [...input.references],
       origin,
       conversationId: input.conversationId,
+      state: "queued",
+      error: null,
+      estimatedUsd: variant.estimatedUsd,
+      costUsd: null,
+      durationMs: null,
+      ticket: null,
+      comparisonId,
+      comparisonIndex,
       createdAt: input.now,
-    })),
-  );
-  return { requestId, imageIds, origin };
+      startedAt: null,
+      finishedAt: null,
+    });
+    await tx.insert(_imageGenImages).values(
+      imageIds.map((id, index) => ({
+        id,
+        requestId,
+        index,
+        state: "pending" as const,
+        attachmentId: null,
+        width: size.width,
+        height: size.height,
+        revisedPrompt: null,
+        seed: null,
+        providerState: null,
+        costUsd: null,
+        error: null,
+        prompt: input.prompt,
+        model: variant.model.id,
+        provider: variant.model.provider,
+        settings: variant.settings,
+        origin,
+        conversationId: input.conversationId,
+        comparisonId,
+        comparisonIndex,
+        createdAt: input.now,
+      })),
+    );
+    requests.push({ requestId, imageIds });
+  }
+  return { comparisonId, requests, origin };
 }
 
 /**

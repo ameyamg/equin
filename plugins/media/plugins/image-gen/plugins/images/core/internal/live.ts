@@ -20,6 +20,7 @@ import {
  *   `{ where: { origin: "studio" } }` / `{ where: { origin: "agent" } }`;
  * - one conversation's images: `{ where: { conversationId } }`;
  * - one request's (the canvas stage): `{ where: { requestId } }`;
+ * - one comparison's, every variant's images: `{ where: { comparisonId } }`;
  * - by id (the viewer's details): `{ ids }` / `{ id }`.
  *
  * A request's pending images are rows of the same collection (`state:
@@ -36,6 +37,7 @@ export const generatedImages = liveCollection("image-gen.images", {
     "origin",
     "conversationId",
     "requestId",
+    "comparisonId",
     "createdAt",
     "costUsd",
     "width",
@@ -45,6 +47,7 @@ export const generatedImages = liveCollection("image-gen.images", {
     pick: [
       "id",
       "index",
+      "comparisonIndex",
       "attachmentId",
       "revisedPrompt",
       "seed",
@@ -62,7 +65,8 @@ export const generatedImages = liveCollection("image-gen.images", {
 /**
  * The requests (batches), as a window, newest first — a conversation's
  * history strip (`{ where: { conversationId }, orderBy: [["createdAt",
- * "asc"]] }`), a batch header, a request by id (`{ id }`).
+ * "asc"]] }`), a batch header, a request by id (`{ id }`), a comparison's
+ * variants (`{ where: { comparisonId }, orderBy: [["comparisonIndex", "asc"]] }`).
  */
 export const imageRequests = liveCollection("image-gen.requests", {
   from: imageRequestsEntityRef,
@@ -73,6 +77,7 @@ export const imageRequests = liveCollection("image-gen.requests", {
     "provider",
     "origin",
     "conversationId",
+    "comparisonId",
     "createdAt",
     "costUsd",
     "durationMs",
@@ -80,6 +85,7 @@ export const imageRequests = liveCollection("image-gen.requests", {
   carry: {
     pick: [
       "id",
+      "comparisonIndex",
       "settings",
       "references",
       "error",
@@ -89,7 +95,7 @@ export const imageRequests = liveCollection("image-gen.requests", {
     ],
   },
   id: "id",
-  sortable: ["createdAt", "costUsd", "durationMs"],
+  sortable: ["createdAt", "costUsd", "durationMs", "comparisonIndex"],
   default: { orderBy: [["createdAt", "desc"]], limit: 100 },
   maxLimit: 500,
 });

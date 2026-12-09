@@ -19,7 +19,7 @@ import {
   GenerationSettingsSchema,
   ImageProviderIdSchema,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
-import { igrIdKind, imgIdKind } from "./id-kinds";
+import { igcIdKind, igrIdKind, imgIdKind } from "./id-kinds";
 
 /**
  * Who asked for a request — what the gallery's Mine / From agents sources
@@ -114,6 +114,10 @@ export type ImageRequestError = z.infer<typeof ImageRequestErrorSchema>;
  *   asks the provider about it with; `null` otherwise.
  * - `startedAt` / `finishedAt` / `durationMs` — the run's claim, its settle,
  *   and the provider's time on it (from the claim, for a handed-off one).
+ * - `comparisonId` / `comparisonIndex` — for a request that is one variant of
+ *   a comparison (one Studio send over several (model, quality) pairs): the
+ *   comparison, and this variant's place in it (0-based, the order the pairs
+ *   were sent in). Both `null` for a request made alone.
  */
 export const imageRequestFields = {
   id: idKindField(igrIdKind),
@@ -137,6 +141,8 @@ export const imageRequestFields = {
   ticket: nullable(
     jsonField({ label: "Provider ticket", schema: StoredProviderTicketSchema }),
   ),
+  comparisonId: nullable(idKindField(igcIdKind, { label: "Comparison" })),
+  comparisonIndex: nullable(intField({ label: "Variant" })),
   createdAt: dateField({ label: "Created" }),
   startedAt: nullable(dateField({ label: "Started" })),
   finishedAt: nullable(dateField({ label: "Finished" })),
@@ -149,7 +155,8 @@ export const imageRequestFields = {
  * (`prompt`, `model`, `provider`, `settings`, `origin`, `conversationId`,
  * `createdAt`) are copied onto each image — one table to serve, no join; the
  * request writes both in one statement whenever one of them changes
- * (`conversationId` on attach).
+ * (`conversationId` on attach). `comparisonId` / `comparisonIndex` are copied
+ * the same way, so a gallery draws a comparison's lanes from one read.
  *
  * - `width` / `height` — the preset's pixels: exactly what a ready image is
  *   (the provider contract), so a tile's aspect never changes.
@@ -183,6 +190,8 @@ export const generatedImageFields = {
   settings: jsonField({ label: "Settings", schema: GenerationSettingsSchema }),
   origin: enumTextField(IMAGE_ORIGINS, { label: "Origin" }),
   conversationId: nullable(textField({ label: "Conversation" })),
+  comparisonId: nullable(idKindField(igcIdKind, { label: "Comparison" })),
+  comparisonIndex: nullable(intField({ label: "Variant" })),
   createdAt: dateField({ label: "Created" }),
 } satisfies FieldsRecord;
 

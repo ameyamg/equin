@@ -97,3 +97,51 @@
   overflow: hidden;
   border-radius: 6px;
 }
+
+/* A comparison: one column per (model, quality) pair, its head over its
+   images. Once one image is picked the other columns dim. */
+.studio-cols {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+}
+.studio-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  transition: opacity 0.2s;
+}
+.studio-cols-picked .studio-col:not(.studio-col-current) {
+  opacity: 0.5;
+}
+.studio-col-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.studio-col-cost {
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint-foreground);
+}
+.studio-col-account {
+  margin-block-start: calc(var(--space-xs) * -1);
+}
+.studio-col-tiles {
+  display: flex;
+  gap: var(--space-xs);
+}
+.studio-cols .studio-stage-tile {
+  height: min(
+    calc(100cqh - 60px),
+    ((100cqw - var(--space-md) * (var(--studio-stage-n, 1) - 1)) / var(--studio-stage-n, 1)) / var(--studio-stage-ar, 1)
+  );
+  cursor: pointer;
+}

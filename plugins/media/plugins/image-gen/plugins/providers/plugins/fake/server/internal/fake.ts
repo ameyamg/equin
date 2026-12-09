@@ -213,6 +213,7 @@ async function collect(
 export const fakeImageProvider: ImageProviderInput = {
   id: FAKE_PROVIDER_ID,
   label: "Test patterns",
+  maker: null,
   authProviderId: null,
   models: [FAKE_MODEL],
   generate,

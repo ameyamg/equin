@@ -56,6 +56,14 @@ export interface ImageFeedOptions {
   renderHeader: (rows: readonly unknown[]) => ReactNode;
   /** The order of the tiles within a batch (the request's own image order). */
   compareInBatch?: (a: unknown, b: unknown) => number;
+  /**
+   * The lane a row is in within its batch, `null` for a batch of one lane: a
+   * batch whose rows have lanes (a comparison — one lane per variant) is drawn
+   * as one card, its lanes side by side, each its header over its tiles.
+   */
+  laneOf?: (row: unknown) => string | null;
+  /** Over each lane: the variant's name and facts. `rows` are the lane's, in order. */
+  renderLaneHeader?: (rows: readonly unknown[]) => ReactNode;
 }
 
 /**
@@ -178,25 +186,62 @@ function Batch({
       </>
     );
   }
+  const tile = (e: FeedBatch["entries"][number]) => (
+    <LiveRowScope key={e.key} rowKey={e.key}>
+      <div
+        data-row-key={e.key}
+        className={cn("studio-feed-tile", rowActionsAnchor)}
+        style={feedAspectVar.style(options.aspectOf(e.row))}
+      >
+        {options.renderTile(e.row)}
+        <TileActions row={e.row} zones={zones} />
+      </div>
+    </LiveRowScope>
+  );
+  const lanes = lanesOf(batch, options);
+  if (lanes !== null) {
+    return (
+      <section className="studio-feed-batch studio-feed-card">
+        {options.renderHeader(batch.entries.map((e) => e.row))}
+        <div className="studio-feed-lanes">
+          {lanes.map((lane) => (
+            <div key={lane.key} className="studio-feed-lane">
+              {options.renderLaneHeader?.(lane.entries.map((e) => e.row))}
+              <div className="studio-feed-row">{lane.entries.map(tile)}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="studio-feed-batch">
       {options.renderHeader(batch.entries.map((e) => e.row))}
-      <div className="studio-feed-row">
-        {batch.entries.map((e) => (
-          <LiveRowScope key={e.key} rowKey={e.key}>
-            <div
-              data-row-key={e.key}
-              className={cn("studio-feed-tile", rowActionsAnchor)}
-              style={feedAspectVar.style(options.aspectOf(e.row))}
-            >
-              {options.renderTile(e.row)}
-              <TileActions row={e.row} zones={zones} />
-            </div>
-          </LiveRowScope>
-        ))}
-      </div>
+      <div className="studio-feed-row">{batch.entries.map(tile)}</div>
     </section>
   );
+}
+
+/**
+ * A batch's lanes, in the batch's order (each lane's rows consecutive once
+ * `compareInBatch` sorted them), or `null` for a batch without lanes.
+ */
+function lanesOf(
+  batch: FeedBatch,
+  options: ImageFeedOptions,
+): { key: string; entries: FeedBatch["entries"] }[] | null {
+  const laneOf = options.laneOf;
+  const first = batch.entries[0];
+  if (laneOf === undefined || first === undefined || laneOf(first.row) === null)
+    return null;
+  const lanes: { key: string; entries: FeedBatch["entries"] }[] = [];
+  for (const e of batch.entries) {
+    const key = laneOf(e.row) ?? "";
+    const last = lanes.at(-1);
+    if (last !== undefined && last.key === key) last.entries.push(e);
+    else lanes.push({ key, entries: [e] });
+  }
+  return lanes;
 }
 
 /**

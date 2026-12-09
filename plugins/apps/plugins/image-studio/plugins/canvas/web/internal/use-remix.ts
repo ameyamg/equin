@@ -29,16 +29,20 @@ export function useRemix(): (row: GeneratedImageRow) => Promise<void> {
   const openPane = useOpenPane();
   return useCallback(
     async (row: GeneratedImageRow) => {
-      let requestId: ImageRequestId;
+      let requests: readonly { requestId: ImageRequestId }[];
       try {
-        ({ requestId } = await fetchEndpoint(
+        ({ requests } = await fetchEndpoint(
           createImageRequestEndpoint,
           {},
           {
             body: {
               prompt: row.prompt,
-              model: parseImageModelId(row.model),
-              settings: GenerationSettingsSchema.parse(row.settings),
+              variants: [
+                {
+                  model: parseImageModelId(row.model),
+                  settings: GenerationSettingsSchema.parse(row.settings),
+                },
+              ],
             },
           },
         ));
@@ -53,6 +57,12 @@ export function useRemix(): (row: GeneratedImageRow) => Promise<void> {
         });
         return;
       }
+      const [only] = requests;
+      if (only === undefined || requests.length !== 1)
+        throw new Error(
+          `Remix sent one variant and got ${requests.length} requests back`,
+        );
+      const requestId = only.requestId;
       toast({
         type: "image-studio.remixed",
         category: "confirmations",

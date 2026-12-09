@@ -10,8 +10,6 @@ import { resizeImageBytes } from "@plugins/infra/plugins/host-fs/plugins/image/m
 import {
   QUALITIES,
   SIZE_PRESETS,
-  modelQualities,
-  type ImageModel,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import { imageProviders } from "@plugins/media/plugins/image-gen/plugins/providers/server";
 import {
@@ -33,6 +31,7 @@ import {
   settledOutcome,
 } from "../../server";
 import { db } from "@plugins/database/server";
+import { modelListLines } from "./model-list";
 
 /** How long past a request's expiry the tool waits for it to settle (the expiry job's pickup). */
 const SETTLE_WAIT_GRACE_MS = 2 * 60_000;
@@ -101,41 +100,19 @@ const inputShape = {
     .describe("A transparent background (models that support it)."),
 };
 
-/** One model as the description lists it, with its price per image. */
-function modelLine(model: ImageModel, isDefault: boolean): string {
-  const { pricing } = model;
-  const price =
-    pricing.kind === "flat"
-      ? `$${pricing.usdPerImage.square.toFixed(3)}/image (square)`
-      : modelQualities(model)
-          .map(
-            (q) => `${q} $${(pricing.usdPerImage[q]?.square ?? 0).toFixed(3)}`,
-          )
-          .join(", ") + " per square image";
-  const caps = [
-    model.maxReferences > 0
-      ? `up to ${model.maxReferences} references`
-      : "no references",
-    model.transparency ? "transparency" : null,
-    `≤${Math.min(model.maxCount, MAX_TOOL_COUNT)} per call`,
-  ]
-    .filter((c) => c !== null)
-    .join(", ");
-  return `- \`${model.id}\`${isDefault ? " (default)" : ""} — ${model.label}: ${model.description} ${price}; ${caps}.`;
-}
-
-/** The catalog's models, the default marked, and the month's spend. */
+/** The catalog's models by billing account, the default marked, and the month's spend. */
 async function liveDescription(): Promise<string> {
-  const models = imageProviders().flatMap((p) => [...p.models]);
+  const providers = imageProviders();
+  const models = providers.flatMap((p) => [...p.models]);
   const config = getConfig(imageGenConfig);
   const preferred = resolvePreferredModel(config.preferredModels, models);
   const spent = await monthSpendUsd(db, spendMonthOf(new Date()));
-  const lines = models.map((m) =>
-    modelLine(m, preferred.ok && preferred.model.id === m.id),
-  );
   return [
-    "Models:",
-    ...(lines.length > 0 ? lines : ["- (none installed)"]),
+    ...modelListLines(
+      providers,
+      preferred.ok ? preferred.model.id : null,
+      MAX_TOOL_COUNT,
+    ),
     preferred.ok ? "" : `No default model: ${preferred.message}`,
     `Spent this month: $${spent.toFixed(2)} of a $${config.monthlyBudgetUsd.toFixed(2)} budget.`,
   ]

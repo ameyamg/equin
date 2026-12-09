@@ -16,6 +16,7 @@ import {
 import { defineStore } from "@plugins/primitives/plugins/dom/plugins/web-storage/web";
 import { attachmentMarkdown } from "@plugins/primitives/plugins/text-editor/plugins/paste-images/core";
 import {
+  MAX_COMPARISON_VARIANTS,
   MAX_IMAGE_REFERENCES,
   imgIdKind,
   type ImageReference,
@@ -26,6 +27,7 @@ import {
   GenerationSettingsSchema,
   type GenerationSettings,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
+import { ModelPairSchema } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 
 /**
  * The prompt being written: work the user made and the server does not have
@@ -83,16 +85,30 @@ export function toImageReference(r: DraftReference): ImageReference {
 }
 
 /**
- * The prompt bar's knobs — the model and the settings last chosen. A
- * preference of this device, not work: kept across reloads and tabs (every
- * tab reads the one entry), for a year without a change. A model that has
- * left the catalog since falls back to the preferred one where it is read.
+ * The prompt bar's knobs — the (model, quality) pairs and the settings last
+ * chosen. A preference of this device, not work: kept across reloads and
+ * tabs (every tab reads the one entry), for a year without a change. A pair
+ * whose model has left the catalog since is dropped where it is read
+ * (`fitPairs`); none left, the preferred model.
  */
 const PickSchema = z.object({
+  /** Empty: the default model (the preferred one among those offered). */
+  pairs: z.array(ModelPairSchema).max(MAX_COMPARISON_VARIANTS),
+  size: GenerationSettingsSchema.shape.size,
+  /** Images per pair. */
+  count: z.number().int().min(1),
+  transparent: z.boolean(),
+});
+export type PromptPick = z.infer<typeof PickSchema>;
+
+/** The stamp (`schemaStamp`) of {@link SingleModelPickSchema}, what entries written before comparisons carry. */
+const SINGLE_MODEL_PICK_STAMP = "p597paz70q";
+
+/** The pick as the bar kept it before comparisons: one model (or the default) and its settings. */
+const SingleModelPickSchema = z.object({
   modelId: z.string().nullable(),
   settings: GenerationSettingsSchema,
 });
-export type PromptPick = z.infer<typeof PickSchema>;
 
 const promptPick = defineStore({
   owner: "image-studio.prompt-pick",
@@ -102,12 +118,24 @@ const promptPick = defineStore({
   ttl: 365 * 24 * 60 * 60 * 1000,
   whenFull: "refuse",
   schema: PickSchema,
+  migrate: {
+    [SINGLE_MODEL_PICK_STAMP]: (old: unknown): PromptPick => {
+      const { modelId, settings } = SingleModelPickSchema.parse(old);
+      return {
+        pairs: modelId === null ? [] : [{ modelId, quality: settings.quality }],
+        size: settings.size,
+        count: settings.count,
+        transparent: settings.transparent,
+      };
+    },
+  },
 });
 
 const INITIAL_PICK: PromptPick = {
-  // `null`: the default model (the preferred one among those offered).
-  modelId: null,
-  settings: { size: "square", quality: null, count: 1, transparent: false },
+  pairs: [],
+  size: "square",
+  count: 1,
+  transparent: false,
 };
 
 const NO_REFERENCES: DraftReference[] = [];
@@ -203,29 +231,6 @@ export function usePromptReferences(): ReferencesContextValue {
       "usePromptReferences is used outside a PromptDraftProvider",
     );
   return value;
-}
-
-/**
- * A developer chose to go on with the free test model before any real model
- * is connected: a device preference, so a reload does not bring the connect
- * screen back.
- */
-const testModelChosen = defineStore({
-  owner: "image-studio.test-model-chosen",
-  label: "Image Studio test model chosen",
-  area: "local",
-  cap: "1 KB",
-  ttl: 365 * 24 * 60 * 60 * 1000,
-  whenFull: "refuse",
-  schema: z.boolean(),
-});
-
-export function useTestModelChosen(): readonly [
-  boolean,
-  (chosen: boolean) => void,
-] {
-  const [chosen, setChosen] = useDraft(testModelChosen, false);
-  return [chosen, setChosen] as const;
 }
 
 export type { GenerationSettings };

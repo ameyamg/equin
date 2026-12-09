@@ -13,10 +13,7 @@ import { generatedImages } from "@plugins/media/plugins/image-gen/plugins/images
 import { StudioGallery } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 import { GallerySources } from "../slots";
 import { useModelAccess } from "../internal/model-access";
-import {
-  PromptDraftProvider,
-  useTestModelChosen,
-} from "../internal/prompt-draft";
+import { PromptDraftProvider } from "../internal/prompt-draft";
 import { GALLERY_VIEW } from "./gallery-sources";
 import { ModeToggle } from "./mode-toggle";
 import { PromptBar } from "./prompt-bar";
@@ -30,12 +27,10 @@ export type GalleryPane = Parameters<typeof PaneChrome>[0]["pane"];
  * The gallery pane: every generated image as one live DataView (All / Mine /
  * From agents, each in its own Grid or Feed), the prompt bar floating over
  * its foot in the pane's overlay layer. Until an image model is connected,
- * the connect screen in its place (a developer may go on with the test
- * model).
+ * the connect screen in its place.
  */
 export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
   const read = useModelAccess();
-  const [testChosen, setTestChosen] = useTestModelChosen();
   const sourceCounts = useSourceCounts();
   if (
     read.status === "loading" ||
@@ -64,9 +59,7 @@ export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
     );
   }
   const access = read.data;
-  // The test model is a developer's: a user who stopped being one is shown
-  // the connect screen again.
-  const open = access.anyConnected || (testChosen && access.developer);
+  const open = access.anyConnected;
   return (
     <PromptDraftProvider>
       <StudioGallery>
@@ -92,10 +85,7 @@ export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
               actions={<ModeToggle />}
             />
           ) : (
-            <ConnectScreen
-              access={access}
-              onUseTestModel={() => setTestChosen(true)}
-            />
+            <ConnectScreen access={access} />
           )}
         </PaneChrome>
       </StudioGallery>

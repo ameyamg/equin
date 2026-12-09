@@ -55,3 +55,140 @@
   padding-block: var(--space-sm) 0;
   padding-inline: var(--space-lg);
 }
+
+/* The cost: one figure; for several pairs, a button opening the breakdown. */
+.studio-cost-multi {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.studio-costcard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 280px;
+}
+.studio-costcard-account {
+  margin-block-start: var(--space-xs);
+}
+.studio-costcard-account:first-child {
+  margin-block-start: 0;
+}
+.studio-costcard-line {
+  padding-inline-start: 10px;
+}
+.studio-costcard-total {
+  margin-block-start: var(--space-xs);
+  padding-block-start: 6px;
+  border-top: 1px solid var(--border);
+}
+
+/* The model menu: one list grouped by the account that bills. */
+.studio-mm-dots {
+  display: inline-flex;
+}
+.studio-mm-dots > * {
+  box-sizing: content-box;
+  width: 9px;
+  height: 9px;
+  margin-inline-start: -4px;
+  border: 2px solid var(--popover);
+}
+.studio-mm-dots > :first-child {
+  margin-inline-start: 0;
+}
+.studio-mm-group + .studio-mm-group {
+  margin-block-start: 6px;
+  padding-block-start: 6px;
+  border-top: 1px solid var(--border);
+}
+.studio-mm-row {
+  gap: 8px;
+}
+.studio-mm-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.studio-mm-by {
+  color: var(--faint-foreground, var(--muted-foreground));
+  font-size: 11.5px;
+}
+.studio-mm-default {
+  align-self: center;
+  padding-inline: 6px;
+  border: 1px solid color-mix(in oklab, var(--primary) 45%, transparent);
+  border-radius: 99px;
+  color: var(--primary);
+  font-size: 10px;
+  line-height: 15px;
+}
+.studio-mm-price {
+  flex: none;
+  color: var(--faint-foreground, var(--muted-foreground));
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.studio-cb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--input);
+  border-radius: 4px;
+  color: transparent;
+}
+.studio-mm-row:hover > .studio-cb {
+  border-color: var(--muted-foreground);
+}
+.studio-cb:hover {
+  border-color: var(--foreground) !important;
+}
+.studio-cb-on {
+  border-color: var(--primary) !important;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.studio-cb-on svg {
+  width: 13px;
+  height: 13px;
+}
+.studio-cb-soft {
+  border-color: color-mix(in oklab, var(--primary) 60%, transparent) !important;
+  background: color-mix(in oklab, var(--primary) 35%, transparent);
+  color: var(--foreground);
+}
+.studio-cb-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+.studio-mm-off {
+  gap: 8px;
+  margin: 2px 4px 4px;
+  border-radius: 8px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.studio-mm-off-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warning, #e8a33d);
+}
+.studio-mm-off-link {
+  color: var(--primary);
+  white-space: nowrap;
+}
+.studio-mm-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: 6px;
+  padding: 8px 8px 3px;
+  border-top: 1px solid var(--border);
+}
