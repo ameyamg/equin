@@ -79,9 +79,10 @@ interface ExpectedOption {
    * The `ariaLabel` its contributed control carries. Asserting on the CONTROL
    * rather than the row label is what makes the detail half a real check: a
    * host that painted the labels but dropped the controls would still pass a
-   * text-only assertion.
+   * text-only assertion. `null` for a draft-only option (no `useTaskBinding`),
+   * which the detail card does not render.
    */
-  control: string;
+  control: string | null;
   /**
    * The option's `label`. On the composer bar it titles this option's section
    * inside its pill's menu, and — for the option that leads a pill — it is that
@@ -100,8 +101,9 @@ interface ExpectedOption {
 
 /**
  * Auto-start and the thinking mode share the `run` pill, auto-start leading it,
- * so its label is the fused trigger's name. The preprompt has a pill of its own
- * and is unset on a fresh card.
+ * so its label is the fused trigger's name. The supervisor mode and the
+ * preprompt share the `brief` pill, the supervisor leading it; both are unset on
+ * a fresh card and lend no unset word, so that pill rests as its bare icon.
  */
 const OPTIONS: ExpectedOption[] = [
   {
@@ -111,9 +113,15 @@ const OPTIONS: ExpectedOption[] = [
     value: choiceLabel(DEFAULT_MODEL_CHOICE),
   },
   {
+    control: null,
+    label: "Supervisor",
+    pill: "Supervisor",
+    value: null,
+  },
+  {
     control: "Task preprompt",
     label: "Preprompt",
-    pill: "Preprompt",
+    pill: "Supervisor",
     value: null,
   },
   {
@@ -177,6 +185,7 @@ await withBrowser(async (h) => {
   // --- task detail Prompt card ---
   // Only the detail is mounted here, so one control each.
   for (const option of OPTIONS) {
+    if (option.control === null) continue;
     r.eq(
       `task detail renders "${option.control}"`,
       await page.getByLabel(option.control).count(),

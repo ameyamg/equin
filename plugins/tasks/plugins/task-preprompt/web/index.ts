@@ -26,15 +26,17 @@ export default {
         "A reusable set of instructions added to the agent's system prompt, such as a working style or a checklist to follow.",
       def: prepromptLaunchOption,
       component: PrepromptLaunchControl,
-      // Its own pill on the leading half of a composer bar: a preprompt shapes
-      // what the agent is told, which belongs beside the prose rather than with
-      // the run controls.
+      // On the leading half of a composer bar, fused with the supervisor mode
+      // into the one `brief` pill: a preprompt shapes what the agent is told,
+      // which belongs beside the prose rather than with the run controls. No
+      // `unsetLabel`: None is the ordinary case and takes no room on the bar.
       pill: {
         icon: symbol("article"),
         Value: PrepromptPillValue,
         MenuGroup: PrepromptPillMenu,
         // The rows are the preprompts library: a gear on the heading opens it.
         configure: prepromptsConfig,
+        cluster: "brief",
         side: "start",
       },
       useTaskBinding: useTaskPrepromptBinding,
