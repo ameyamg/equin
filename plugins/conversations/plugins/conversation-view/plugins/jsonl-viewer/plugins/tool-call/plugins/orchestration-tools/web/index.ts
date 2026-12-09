@@ -13,10 +13,20 @@ import {
   MessageAgentInputSchema,
   MessageAgentView,
 } from "./components/message-agent-view";
+import {
+  OpenDecisionInputSchema,
+  OpenDecisionView,
+  UpdateDecisionInputSchema,
+  UpdateDecisionView,
+} from "./components/decision-views";
+import {
+  CloseTaskInputSchema,
+  CloseTaskView,
+} from "./components/close-task-view";
 
 export default {
   description:
-    "Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a supervisor role's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row) and message_agent (the recipient's chip, the message's first line, then the message and how it was delivered). A refusal turns the card to its error tone and shows the tool's reason.",
+    "Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a supervisor role's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body) and update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text). A refusal turns the card to its error tone and shows the tool's reason.",
   contributions: [
     JsonlViewerTool.Renderer({
       match: /edit_task$/,
@@ -53,6 +63,24 @@ export default {
       icon: symbol("send"),
       input: MessageAgentInputSchema,
       component: MessageAgentView,
+    }),
+    JsonlViewerTool.Renderer({
+      match: /close_task$/,
+      icon: symbol("check-circle"),
+      input: CloseTaskInputSchema,
+      component: CloseTaskView,
+    }),
+    JsonlViewerTool.Renderer({
+      match: /open_decision$/,
+      icon: symbol("help"),
+      input: OpenDecisionInputSchema,
+      component: OpenDecisionView,
+    }),
+    JsonlViewerTool.Renderer({
+      match: /update_decision$/,
+      icon: symbol("edit"),
+      input: UpdateDecisionInputSchema,
+      component: UpdateDecisionView,
     }),
   ],
 } satisfies PluginDefinition;

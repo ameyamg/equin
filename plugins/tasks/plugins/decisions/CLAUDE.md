@@ -304,6 +304,7 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `isAnswerable`
     - `isDraftEmpty`
     - `NewMark`
+    - `statePresentation`
     - `SubmitBar`
     - `TaskDecisions`
     - `TaskDecisionsPanel`
@@ -419,7 +420,9 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `DecisionSnapshot`
     - `DecisionState`
     - `DecisionTab`
+    - `DecisionToolAnswer`
     - `OpenDecisionState`
+    - `ReadDecisionToolAnswer`
     - `SubmitAnswersBody`
     - `SubmitAnswersResponse`
   - Exports (values):
@@ -449,8 +452,10 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `DecisionSnapshotSchema`
     - `EXCHANGE_KINDS`
     - `EXCHANGES_PER_DECISION_MAX`
+    - `formatDecisionToolAnswer`
     - `markDecisionSeenEndpoint`
     - `OPEN_DECISION_STATES`
+    - `readDecisionToolAnswer`
     - `SubmitAnswersBodySchema`
     - `SubmitAnswersResponseSchema`
     - `submitDecisionAnswersEndpoint`
@@ -468,6 +473,7 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `ui/tokens/shape --spacing`
     - `ui/tokens/type-scale --font-weight-medium`
   - Imported by:
+    - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
     - `tasks/decisions/answer-echo`
     - `tasks/decisions/ask`
     - `tasks/decisions/inbox`

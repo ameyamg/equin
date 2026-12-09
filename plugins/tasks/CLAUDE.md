@@ -100,6 +100,7 @@
     - `tasks/tasks-core.TASK_AUTHOR_KINDS`
   - Exports (types):
     - `AddDependencyBody`
+    - `CloseTaskAnswer`
     - `CreateTaskBody`
     - `DepsMoveBody`
     - `InsertBetweenBody`
@@ -107,6 +108,7 @@
     - `LaunchTaskResponse`
     - `ManageAnswer`
     - `MoveTaskBody`
+    - `ReadCloseTaskAnswer`
     - `ReadManageAnswer`
     - `TaskChainCard`
     - `TaskChainRelate`
@@ -123,6 +125,7 @@
     - `CreateTaskBodySchema`
     - `createTaskChain`
     - `DepsMoveBodySchema`
+    - `formatCloseTaskAnswer`
     - `formatManageAnswer`
     - `getTask`
     - `InsertBetweenBodySchema`
@@ -134,6 +137,7 @@
     - `moveTask`
     - `MoveTaskBodySchema`
     - `moveTaskInDepsTree`
+    - `readCloseTaskAnswer`
     - `readManageAnswer`
     - `removeTaskDependency`
     - `repoInfo`

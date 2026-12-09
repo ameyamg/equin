@@ -54,3 +54,9 @@ export {
 } from "./manage-answer";
 export { checkAfterIds } from "./after-ids";
 export { taskFilingPromptsConfig } from "./filing-prompts";
+export {
+  formatCloseTaskAnswer,
+  readCloseTaskAnswer,
+  type CloseTaskAnswer,
+  type ReadCloseTaskAnswer,
+} from "./close-answer";

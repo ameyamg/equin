@@ -56,3 +56,11 @@ export {
   DecisionSnapshotSchema,
 } from "./internal/snapshot";
 export type { DecisionSnapshot } from "./internal/snapshot";
+export {
+  formatDecisionToolAnswer,
+  readDecisionToolAnswer,
+} from "./internal/tool-answer";
+export type {
+  DecisionToolAnswer,
+  ReadDecisionToolAnswer,
+} from "./internal/tool-answer";

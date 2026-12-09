@@ -14,6 +14,7 @@ import {
   DECISION_OPTIONS_MAX,
   DECISION_STATES,
   decisionIdKind,
+  formatDecisionToolAnswer,
   OPEN_DECISION_STATES,
 } from "../../core";
 import { readDecisionInFull } from "./full-read";
@@ -117,7 +118,11 @@ async function callerOf(
 }
 
 const refusalText = (r: DecisionRefusal) =>
-  `Not done (${r.reason}): ${r.message}`;
+  formatDecisionToolAnswer({
+    kind: "refused",
+    reason: r.reason,
+    message: r.message,
+  });
 
 export const openDecisionTool = Mcp.tool({
   name: "open_decision",
@@ -150,7 +155,13 @@ States: \`decision\` (pick an option or say what instead), \`action\` (something
     const out = await db.transaction((tx) => openDecision(tx, caller, input));
     if (!out.ok) return text(refusalText(out));
     await recordVersion(DECISION_HISTORY_SOURCE, out.id);
-    return text(`Opened ${out.label} (${out.id}).`);
+    return text(
+      formatDecisionToolAnswer({
+        kind: "opened",
+        label: out.label,
+        id: out.id,
+      }),
+    );
   },
 });
 
@@ -264,7 +275,13 @@ Any update counts as acting on the answers the user sent it.`,
         : null,
     ].filter((x) => x !== null);
     return text(
-      `Updated ${out.label} (${out.id}, ${out.state})${done.length > 0 ? `: ${done.join(", ")}` : ""}.`,
+      formatDecisionToolAnswer({
+        kind: "updated",
+        label: out.label,
+        id: out.id,
+        state: out.state,
+        done,
+      }),
     );
   },
 });

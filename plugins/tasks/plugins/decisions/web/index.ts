@@ -8,6 +8,7 @@ import { DecisionCardSlots } from "./slots";
 export { NewMark } from "./components/decision-state";
 export {
   decisionPresentation,
+  statePresentation,
   type DecisionPresentation,
 } from "./internal/presentation";
 export { useMarkDecisionSeen } from "./internal/use-mark-seen";

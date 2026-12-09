@@ -11,6 +11,7 @@ import {
   listConversationsForDisplay,
 } from "@plugins/tasks/plugins/tasks-core/server";
 import type { Conversation } from "@plugins/tasks/plugins/tasks-core/core";
+import type { CloseTaskAnswer } from "@plugins/tasks/core";
 
 /**
  * `close_task`: a supervisor closes a worker whose run is over, the way the
@@ -36,32 +37,44 @@ import type { Conversation } from "@plugins/tasks/plugins/tasks-core/core";
 export async function closeTask(
   taskIdInput: string,
   callerConversationId: string,
-): Promise<string> {
+): Promise<CloseTaskAnswer> {
+  const refused = (message: string): CloseTaskAnswer => ({
+    kind: "refused",
+    message,
+  });
   const taskId = taskIdInput.trim();
   const own = (await getConversation(callerConversationId))?.taskId ?? null;
-  if (own === null) return "Refused: your conversation has no task.";
+  if (own === null) return refused("your conversation has no task.");
   if (own === taskId)
-    return `Refused: ${taskId} is your own task — close yourself with \`exit_clean\`.`;
+    return refused(
+      `${taskId} is your own task — close yourself with \`exit_clean\`.`,
+    );
   const of = await taskOwnerAnswer(callerConversationId, taskId);
-  if (of.kind === "not-found") return `Refused: no task ${taskId}.`;
+  if (of.kind === "not-found") return refused(`no task ${taskId}.`);
   if (of.kind !== "owned")
-    return `Refused: ${taskId} is not yours (${of.owner}) — only a task of your own tree can be closed.`;
+    return refused(
+      `${taskId} is not yours (${of.owner}) — only a task of your own tree can be closed.`,
+    );
 
   // Newest first.
   const all = await listConversationsForDisplay([taskId]);
   const latest = all[0];
   if (latest === undefined || latest.status === "done")
-    return `Nothing to close: ${taskId}'s latest conversation is not open.`;
+    return { kind: "nothing-to-close", taskId };
   const others = all.slice(1).filter((c) => c.status !== "done");
   if (others.length > 0)
-    return `Refused — nothing changed: ${taskId} has other open conversations (${others.map((c) => c.id).join(", ")}) besides its latest (${latest.id}); the task settles only once none is active. Ask the user to close them.`;
+    return refused(
+      `${taskId} has other open conversations (${others.map((c) => c.id).join(", ")}) besides its latest (${latest.id}); the task settles only once none is active. Ask the user to close them.`,
+    );
 
   const why = await notClosable(latest);
-  if (why !== null) return `Refused — nothing changed. ${latest.id}: ${why}`;
+  if (why !== null) return refused(`${latest.id}: ${why}`);
   const refusals = await requestCleanExit(latest.id);
   if (refusals.length > 0)
-    return `Refused — nothing changed. Message the worker (\`message_agent\`) to settle this, or to exit itself:\n\n${refusals.join("\n\n")}`;
-  return `Closing ${latest.id} as \`exit_clean\` would: ${taskId} settles once the close runs; you hear its \`settled\` event.`;
+    return refused(
+      `message the worker (\`message_agent\`) to settle this, or to exit itself:\n\n${refusals.join("\n\n")}`,
+    );
+  return { kind: "closing", taskId, conversationId: latest.id };
 }
 
 /** Why the latest conversation cannot be closed for its worker, or null. */

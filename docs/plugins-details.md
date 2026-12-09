@@ -25943,7 +25943,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
                       - `primitives/css/text.Text`
-                - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a supervisor role's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row) and message_agent (the recipient's chip, the message's first line, then the message and how it was delivered). A refusal turns the card to its error tone and shows the tool's reason.
+                - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a supervisor role's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body) and update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text). A refusal turns the card to its error tone and shows the tool's reason.
                   - Web:
                     - Contributes:
                       - `renderer` "edit_task$" → `ParsedToolView`
@@ -25952,6 +25952,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `renderer` "__backlog$" → `ParsedToolView`
                       - `renderer` "list_agents$" → `ParsedToolView`
                       - `renderer` "message_agent$" → `ParsedToolView`
+                      - `renderer` "close_task$" → `ParsedToolView`
+                      - `renderer` "open_decision$" → `ParsedToolView`
+                      - `renderer` "update_decision$" → `ParsedToolView`
                     - Uses:
                       - `active-data/id-chip.IdChip`
                       - `conversations/conversation-view.useConversationOpener`
@@ -25970,6 +25973,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `primitives/link-gesture.activationProps`
                       - `primitives/markdown.Markdown`
                       - `primitives/pane.useOpenPane`
+                      - `tasks/decisions.statePresentation`
                       - `tasks/task-detail.taskDetailPane`
                       - `tasks/task-status.StatusIcon`
                   - Cross-plugin:
@@ -72471,6 +72475,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `tasks/tasks-core.TASK_AUTHOR_KINDS`
     - Exports (types):
       - `AddDependencyBody`
+      - `CloseTaskAnswer`
       - `CreateTaskBody`
       - `DepsMoveBody`
       - `InsertBetweenBody`
@@ -72478,6 +72483,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `LaunchTaskResponse`
       - `ManageAnswer`
       - `MoveTaskBody`
+      - `ReadCloseTaskAnswer`
       - `ReadManageAnswer`
       - `TaskChainCard`
       - `TaskChainRelate`
@@ -72494,6 +72500,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `CreateTaskBodySchema`
       - `createTaskChain`
       - `DepsMoveBodySchema`
+      - `formatCloseTaskAnswer`
       - `formatManageAnswer`
       - `getTask`
       - `InsertBetweenBodySchema`
@@ -72505,6 +72512,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `moveTask`
       - `MoveTaskBodySchema`
       - `moveTaskInDepsTree`
+      - `readCloseTaskAnswer`
       - `readManageAnswer`
       - `removeTaskDependency`
       - `repoInfo`
@@ -73030,6 +73038,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `isAnswerable`
           - `isDraftEmpty`
           - `NewMark`
+          - `statePresentation`
           - `SubmitBar`
           - `TaskDecisions`
           - `TaskDecisionsPanel`
@@ -73145,7 +73154,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DecisionSnapshot`
           - `DecisionState`
           - `DecisionTab`
+          - `DecisionToolAnswer`
           - `OpenDecisionState`
+          - `ReadDecisionToolAnswer`
           - `SubmitAnswersBody`
           - `SubmitAnswersResponse`
         - Exports (values):
@@ -73175,8 +73186,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DecisionSnapshotSchema`
           - `EXCHANGE_KINDS`
           - `EXCHANGES_PER_DECISION_MAX`
+          - `formatDecisionToolAnswer`
           - `markDecisionSeenEndpoint`
           - `OPEN_DECISION_STATES`
+          - `readDecisionToolAnswer`
           - `SubmitAnswersBodySchema`
           - `SubmitAnswersResponseSchema`
           - `submitDecisionAnswersEndpoint`
@@ -73194,6 +73207,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-medium`
         - Imported by:
+          - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
           - `tasks/decisions/answer-echo`
           - `tasks/decisions/ask`
           - `tasks/decisions/inbox`

@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a supervisor role's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row) and message_agent (the recipient's chip, the message's first line, then the message and how it was delivered). A refusal turns the card to its error tone and shows the tool's reason.
+- Description: Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a supervisor role's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body) and update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text). A refusal turns the card to its error tone and shows the tool's reason.
 - Web:
   - Contributes:
     - `renderer` "edit_task$" → `ParsedToolView`
@@ -13,6 +13,9 @@
     - `renderer` "__backlog$" → `ParsedToolView`
     - `renderer` "list_agents$" → `ParsedToolView`
     - `renderer` "message_agent$" → `ParsedToolView`
+    - `renderer` "close_task$" → `ParsedToolView`
+    - `renderer` "open_decision$" → `ParsedToolView`
+    - `renderer` "update_decision$" → `ParsedToolView`
   - Uses:
     - `active-data/id-chip.IdChip`
     - `conversations/conversation-view.useConversationOpener`
@@ -31,6 +34,7 @@
     - `primitives/link-gesture.activationProps`
     - `primitives/markdown.Markdown`
     - `primitives/pane.useOpenPane`
+    - `tasks/decisions.statePresentation`
     - `tasks/task-detail.taskDetailPane`
     - `tasks/task-status.StatusIcon`
 - Cross-plugin:

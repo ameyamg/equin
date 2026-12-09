@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
 import { granted } from "@plugins/tasks/plugins/orchestration/plugins/mandate/server";
 import { tasksManage } from "@plugins/tasks/plugins/tasks-core/core";
+import { formatCloseTaskAnswer } from "@plugins/tasks/core";
 import { closeTask } from "./close-task";
 
 export const closeTaskTool = Mcp.tool({
@@ -16,7 +17,9 @@ Only a task of your own tree; never your own task.`,
     task_id: z.string().min(1).describe("The task to close."),
   },
   async handler(input, { conversationId }) {
-    const text = await closeTask(input.task_id, conversationId);
+    const text = formatCloseTaskAnswer(
+      await closeTask(input.task_id, conversationId),
+    );
     return { content: [{ type: "text", text }] };
   },
 });
