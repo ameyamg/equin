@@ -137,6 +137,9 @@ beforeEach(() => {
   });
   // Every element is laid out 100 px tall and the scroller 10 000 px, so a
   // windowed gallery mounts every line.
+  // A screen as tall: a scroller taller than the screen shows only part of
+  // its box, and a window draws only that part (virtual-rows).
+  vi.stubGlobal("innerHeight", 10_000);
   const heightOf = (el: Element) =>
     el.hasAttribute("data-scroller") ? 10_000 : 100;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(

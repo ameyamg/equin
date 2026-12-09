@@ -226,14 +226,14 @@ function NotationInner({ score }: NotationProps) {
     (i: number) => plan?.systems[i]?.pitch ?? 1,
     [plan],
   );
-  const { measureRef, virtualizer, virtualItems, scrollMargin, totalSize } =
+  const { measureRef, virtualItems, scrollMargin, totalSize, scrollToIndex } =
     useVirtualRows<SystemPlan>({
       items: plan?.systems ?? EMPTY_SYSTEMS,
       estimateSize,
       getKey: (s) => String(s.index),
       overscan: 4,
     });
-  const virtualizerRef = useLatestRef(virtualizer);
+  const scrollToIndexRef = useLatestRef(scrollToIndex);
 
   // Set by the re-plan effect; NotationSystem calls it after (re)drawing so the
   // playhead re-locates immediately once a freshly mounted system registers.
@@ -280,7 +280,7 @@ function NotationInner({ score }: NotationProps) {
     if (sysIndex !== lastScrolledSystemRef.current) {
       lastScrolledSystemRef.current = sysIndex;
       if (isPlayingRef.current) {
-        virtualizerRef.current?.scrollToIndex(sysIndex, {
+        scrollToIndexRef.current(sysIndex, {
           align: "center",
           behavior: "smooth",
         });

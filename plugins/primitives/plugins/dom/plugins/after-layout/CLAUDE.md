@@ -170,6 +170,7 @@ and `dom/layout-host` (`useHostFlowAxis`).
     - `primitives/dom/layout-host`
     - `primitives/dom/page-styles`
     - `primitives/outline/scroll-spy`
+    - `primitives/virtual-rows`
     - `reorder/editor`
     - `reorder/node-types/divider`
     - `search/find-in-surface`

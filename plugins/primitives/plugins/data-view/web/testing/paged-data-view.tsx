@@ -510,6 +510,10 @@ class LaidOutPage {
     LayoutIntersectionObserver.page = this;
     LayoutIntersectionObserver.all.clear();
     vi.stubGlobal("IntersectionObserver", LayoutIntersectionObserver);
+    // A screen as tall as the scroller below: a scroller taller than the
+    // screen does not show all of its box, and a window draws only the part
+    // that shows (virtual-rows' visible span) — this page mounts every line.
+    vi.stubGlobal("innerHeight", 1_000_000);
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
         return page.rectOf(this);

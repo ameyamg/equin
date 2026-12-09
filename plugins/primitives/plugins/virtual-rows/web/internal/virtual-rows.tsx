@@ -25,7 +25,11 @@ import {
   type Virtualizer,
   type VirtualItem,
 } from "@tanstack/react-virtual";
-import { findScrollParent } from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import {
+  findScrollParent,
+  scrollChainBy,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { afterLayout } from "@plugins/primitives/plugins/dom/plugins/after-layout/web";
 import { generatesBox } from "@plugins/primitives/plugins/dom/plugins/box-presence/web";
 import { usePageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import {
@@ -34,6 +38,14 @@ import {
 } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { useRowFold } from "@plugins/primitives/plugins/virtual-rows/plugins/row-fold/web";
+import {
+  clippingAncestors,
+  deltaToShow,
+  readVisibleSpan,
+  scrollChain,
+  type SpanAlign,
+  type VisibleSpan,
+} from "./visible-span";
 
 /**
  * How far past the viewport a window draws, in px, on each side: the distance
@@ -160,6 +172,18 @@ export interface UseVirtualRowsResult {
    * to become the estimate. `null` otherwise (render no probe).
    */
   probe: ((el: Element | null) => void) | null;
+  /**
+   * Scroll the row at `index` into view — through the box that really
+   * scrolls it: the virtualizer's own command while the scroller bounds the
+   * window, else the scroller and the clipping ancestors around it
+   * (auto-scroll's `scrollChainBy`), since a scroll written to a scroller
+   * that grows with its content moves nothing. Use it, never
+   * `virtualizer.scrollToIndex`.
+   */
+  scrollToIndex: (
+    index: number,
+    options?: { align?: SpanAlign; behavior?: ScrollBehavior },
+  ) => void;
 }
 
 /**
@@ -182,9 +206,10 @@ function regionMargin(sizer: Element, scroller: Element): number | null {
 const NO_ITEMS: VirtualItem[] = [];
 
 /**
- * A window that drew rows across a scroller taller than the screen (see
- * `unboundedOverdraw`): its scroller grows with its content, so nothing is
- * windowed. Plain data — a report is a POST, read long after the elements
+ * A window whose scroller is taller than the screen and spans far more rows
+ * than a screen (see `unboundedOverdraw`): its scroller grows with its
+ * content. The window draws only the visible part (`visible-span`); this is
+ * the host's layout bug, reported for its owner. Plain data — a report is a POST, read long after the elements
  * are gone.
  */
 export interface UnboundedWindowFault {
@@ -198,7 +223,8 @@ export interface UnboundedWindowFault {
   region?: string;
   /** The scroller, described (`div.overflow-auto.part-reset…`). */
   scroller: string;
-  /** Rows drawn, out of the list's rows. */
+  /** Rows the scroller's own box spans (what it would draw unclipped), out
+   *  of the list's rows. */
   rows: number;
   items: number;
   /** The drawn rows' extent, the scroller's viewport and the screen, in px. */
@@ -221,7 +247,9 @@ export const unboundedWindowReportSink = defineReportSink<UnboundedWindowFault>(
 );
 
 /**
- * Whether a window's drawn rows show its scroller does not bound them: the
+ * Whether the rows a scroller's own client box spans (`drawn`: virtual-core's
+ * range for it, before the visible span clips it) show it does not bound
+ * them: the
  * scroller's viewport is taller than the screen (no box that scrolls can be
  * — a bounded one is clipped by the screen), AND the rows it drew span more
  * than a screen beyond what a screen-high viewport plus the overscan draws on
@@ -278,12 +306,58 @@ function regionNear(
 }
 
 /**
+ * The rows of `drawn` a window draws inside `span` (an unbounded scroller's
+ * visible part, see `visible-span`): those within `OVERSCAN_PX` of it, plus
+ * `drawPastEnd` rows past the last (a fold in flight), plus the pinned ones.
+ * `drawn` is virtual-core's range for the scroller's whole client box.
+ */
+function rowsInSpan(
+  drawn: readonly VirtualItem[],
+  span: VisibleSpan,
+  pinned: readonly number[],
+  drawPastEnd: number,
+): VirtualItem[] {
+  const top = span.top - OVERSCAN_PX;
+  const bottom = span.bottom + OVERSCAN_PX;
+  // An empty span (scrolled out of every clip) draws no row.
+  const empty = span.bottom <= span.top;
+  const out: VirtualItem[] = [];
+  let pastEnd = -1;
+  for (const item of drawn) {
+    if (!empty && item.end > top && item.start < bottom) {
+      out.push(item);
+      pastEnd = drawPastEnd;
+    } else if (pastEnd > 0) {
+      out.push(item);
+      pastEnd--;
+    } else if (pinned.includes(item.index)) {
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+/** Whether two spans draw the same rows of `drawn` (a scroll that moves
+ *  inside the overscan re-renders nothing). Every index, not the ends:
+ *  pinned rows on both sides would hide a change between them. */
+function sameRows(
+  a: readonly VirtualItem[],
+  b: readonly VirtualItem[],
+): boolean {
+  return (
+    a.length === b.length && a.every((item, i) => item.index === b[i]!.index)
+  );
+}
+
+/**
  * Headless windowing engine shared by `VirtualRows` and the data-table body.
  * Discovers the scroll container at runtime (`findScrollParent`) rather than
  * threading it in, so windowing works whether the consumer owns its scroll
  * (surface mode) or is embedded inside a larger scroller. When the region does
  * not start at the top of that scroller (a toolbar / tab strip sits above it),
- * `scrollMargin` offsets the windowing by the measured gap.
+ * `scrollMargin` offsets the windowing by the measured gap. When that scroller
+ * grows with its content instead of bounding it, the window draws the part of
+ * it that shows (`visible-span`), never the whole box.
  */
 export function useVirtualRows<T>({
   items,
@@ -341,6 +415,13 @@ export function useVirtualRows<T>({
   // listener below): set to re-render when it flips, read nowhere — the
   // render reads the virtualizer's own numbers.
   const [, setNearAtScroll] = useState(true);
+  // What the scroller shows when it does not bound the window (it grows with
+  // its content): the span of its content inside every box that clips it and
+  // the screen (`visible-span`). `null` while it bounds the window — its own
+  // client box shows, and virtual-core's range is the window. Measured with
+  // the scroller at mount, then after layout on a resize of the scroller (or,
+  // while unbounded, of a clip) and on a scroll of any of them.
+  const [span, setSpan] = useState<VisibleSpan | null>(null);
 
   // Indexes of the pinned (keepMounted) items. Empty (cheap early-out) whenever
   // nothing is pinned, which is the common, non-dragging case.
@@ -390,6 +471,9 @@ export function useVirtualRows<T>({
     const sizer = measureRef.current;
     if (!sizer || !styled) return;
     const parent = findScrollParent(sizer);
+    // In this same read: the first window drawn is already the visible
+    // part's — an unbounded scroller's every row is never drawn, even once.
+    setSpan(readVisibleSpan(parent, clippingAncestors(parent)));
     setScroller({
       el: parent,
       // What virtual-core's own rect observer reads (`clientWidth/Height`).
@@ -538,6 +622,42 @@ export function useVirtualRows<T>({
   // last revealed is remembered so each one is revealed exactly once — when
   // it becomes the reveal key, or when it first appears (a selection whose row
   // loads later).
+  const scrollToIndex = useCallback(
+    (
+      index: number,
+      options: { align?: SpanAlign; behavior?: ScrollBehavior } = {},
+    ) => {
+      if (scrollEl === null) return;
+      const align = options.align ?? "auto";
+      if (span === null) {
+        virtualizer.scrollToIndex(index, {
+          align,
+          behavior: options.behavior === "smooth" ? "smooth" : "auto",
+        });
+        return;
+      }
+      // The scroller grows with its content: its own scroll moves nothing.
+      // Read where the content shows now (an imperative call, not a frame's
+      // work) and scroll the boxes that move it.
+      const clips = clippingAncestors(scrollEl);
+      const now = readVisibleSpan(scrollEl, clips);
+      const item = virtualizer.measurementsCache[index];
+      if (now === null || item === undefined) {
+        virtualizer.scrollToIndex(index, {
+          align,
+          behavior: options.behavior === "smooth" ? "smooth" : "auto",
+        });
+        return;
+      }
+      scrollChainBy(
+        scrollChain(scrollEl, clips),
+        deltaToShow(now, item.start, item.end, align),
+        options.behavior,
+      );
+    },
+    [scrollEl, span, virtualizer],
+  );
+
   const revealedKey = useRef<string | null>(null);
   const revealIndex =
     revealKey == null
@@ -551,8 +671,8 @@ export function useVirtualRows<T>({
     if (scrollEl === null || revealIndex < 0) return;
     if (revealedKey.current === revealKey) return;
     revealedKey.current = revealKey;
-    virtualizer.scrollToIndex(revealIndex, { align: "auto" });
-  }, [scrollEl, revealKey, revealIndex, virtualizer]);
+    scrollToIndex(revealIndex, { align: "auto" });
+  }, [scrollEl, revealKey, revealIndex, scrollToIndex]);
 
   // While disabled the virtualizer measures nothing (total size 0); hold the
   // sizer at its estimated extent so the content never collapses — a collapse
@@ -606,25 +726,95 @@ export function useVirtualRows<T>({
   // A viewport that grows (or shrinks) without a scroll can bring a region
   // within reach too. Debounced to the next frame: virtual-core's own
   // observer has updated its `scrollRect` by then.
+  // The same resizes re-read what an unbounded scroller shows (`span`):
+  // while it is unbounded, those of every box that clips it too.
+  const unbounded = span !== null;
+  // A layout read: run after layout only (a resize observer's callback, an
+  // `afterLayout` read). Commits only when the rows drawn change — a scroll
+  // inside the overscan re-renders nothing.
+  const refreshSpan = () => {
+    if (scrollEl === null) return;
+    const next = readVisibleSpan(scrollEl, clippingAncestors(scrollEl));
+    setSpan((prev) => {
+      if (prev === null || next === null) return prev === next ? prev : next;
+      const drawn = virtualizer.getVirtualItems();
+      return sameRows(
+        rowsInSpan(drawn, prev, pinnedIndexes, drawPastEnd),
+        rowsInSpan(drawn, next, pinnedIndexes, drawPastEnd),
+      )
+        ? prev
+        : next;
+    });
+  };
+  const latestRefreshSpan = useLatestRef(refreshSpan);
   useResizeObserver(
-    () => scrollEl,
-    () => setNearAtScroll(latestNearNow.current()),
-    { deps: [scrollEl] },
+    () =>
+      scrollEl === null
+        ? null
+        : unbounded
+          ? [scrollEl, ...clippingAncestors(scrollEl)]
+          : scrollEl,
+    () => {
+      setNearAtScroll(latestNearNow.current());
+      latestRefreshSpan.current();
+    },
+    { deps: [scrollEl, unbounded] },
   );
+  // While unbounded, the content moves when a box around the scroller
+  // scrolls (the pane that really scrolls it) or the screen resizes: re-read
+  // after that frame's layout, never in the event (a read there forces the
+  // layout a commit since the last frame dirtied). One read per frame. No
+  // listener at all while the scroller bounds the window.
+  useEffect(() => {
+    if (scrollEl === null || !unbounded) return;
+    const targets: EventTarget[] = [
+      scrollEl,
+      ...clippingAncestors(scrollEl),
+      window,
+    ];
+    let pending: (() => void) | null = null;
+    const onMove = () => {
+      if (pending !== null) return;
+      pending = afterLayout(
+        () => {
+          pending = null;
+          latestRefreshSpan.current();
+        },
+        () => scrollEl,
+      );
+    };
+    for (const target of targets)
+      target.addEventListener("scroll", onMove, { passive: true });
+    window.addEventListener("resize", onMove, { passive: true });
+    return () => {
+      for (const target of targets)
+        target.removeEventListener("scroll", onMove);
+      window.removeEventListener("resize", onMove);
+      pending?.();
+    };
+  }, [scrollEl, unbounded, latestRefreshSpan]);
   const allItems = virtualizer.getVirtualItems();
-  const virtualItems = near
-    ? allItems
-    : pinnedIndexes.length === 0
-      ? NO_ITEMS
-      : allItems.filter((item) => pinnedIndexes.includes(item.index));
+  const virtualItems =
+    span !== null
+      ? rowsInSpan(allItems, span, pinnedIndexes, drawPastEnd)
+      : near
+        ? allItems
+        : pinnedIndexes.length === 0
+          ? NO_ITEMS
+          : allItems.filter((item) => pinnedIndexes.includes(item.index));
 
-  // A window draws about a screen of rows: what its scroller shows, plus the
-  // overscan. When the scroller grows with its content instead of bounding
-  // it, its viewport is the whole region and every row is drawn — silently
+  // A scroller that grows with its content instead of bounding it costs the
+  // window nothing any more (it draws the visible part, `span`), but it is
+  // still a layout bug its owner should fix: the list's scroll position,
+  // sticky headers and reveals ride on a box above it, and every row first
+  // drawn above the reader jolts it by its estimate's error (no scroller
+  // compensates). Before the visible span, it drew every row silently
   // (Places' phone sheet: a 34,140 px scroller, all 449 rows, ~15k elements,
-  // a 0.6–0.9 s load task). Checked after each commit from the virtualizer's
-  // own numbers (no layout read), reported once per window.
-  // Compensates for: the window takes its viewport from the scroller it finds by style, and cannot tell a box that bounds its content from one that grows with it (redesign: task-1796748612-onii6d).
+  // a 0.6–0.9 s load task; Debug → Traces: 200 of 200 rows, 7,973 nodes).
+  // Checked after each commit from the virtualizer's own numbers — what the
+  // scroller's whole client box would draw (no layout read) — reported once
+  // per window.
+  // No flaw: the window already draws only what shows; a style that lets a box grow with what it scrolls is the host's layout, which no window API can refuse.
   const reportedUnbounded = useRef(false);
   useEffect(() => {
     if (reportedUnbounded.current || scrollEl === null || drawPastEnd > 0)
@@ -635,7 +825,7 @@ export function useVirtualRows<T>({
       // commit), never shorter than the window, and blind to pinch-zoom and
       // the keyboard (`innerHeight` is the visual viewport on iOS).
       screenHeight: window.screen.height,
-      drawn: virtualItems,
+      drawn: allItems,
       pinned: pinnedIndexes,
     });
     if (overdraw === null) return;
@@ -650,11 +840,14 @@ export function useVirtualRows<T>({
       viewportHeight: overdraw.viewportHeight,
       screenHeight: overdraw.screenHeight,
       message:
-        `A windowed list drew ${overdraw.rows} of ${items.length} rows ` +
-        `(${Math.round(overdraw.extent)} px) because its scroller ` +
-        `<${scroller}> is ${Math.round(overdraw.viewportHeight)} px tall on a ` +
-        `${overdraw.screenHeight} px screen: the scroller grows with its ` +
-        `content instead of bounding it, so nothing is windowed. Bound it: ` +
+        `A windowed list's scroller <${scroller}> is ` +
+        `${Math.round(overdraw.viewportHeight)} px tall on a ` +
+        `${overdraw.screenHeight} px screen: it grows with its content ` +
+        `instead of bounding it, so its own box spans ${overdraw.rows} of ` +
+        `${items.length} rows (${Math.round(overdraw.extent)} px). The ` +
+        `window draws only the part on screen, but the list scrolls through ` +
+        `a box above it and jolts as rows above the reader are measured. ` +
+        `Bound it: ` +
         `every box between the scroller and a box of known height must pass ` +
         `the height down (a flex column with flex-1 min-h-0, or h-full), and ` +
         `a sideways scroller (overflow-x-auto, which computes overflow-y: ` +
@@ -681,6 +874,7 @@ export function useVirtualRows<T>({
       items.length > 0
         ? setProbe
         : null,
+    scrollToIndex,
   };
 }
 

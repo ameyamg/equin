@@ -62421,6 +62421,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/layout-host`
               - `primitives/dom/page-styles`
               - `primitives/outline/scroll-spy`
+              - `primitives/virtual-rows`
               - `reorder/editor`
               - `reorder/node-types/divider`
               - `search/find-in-surface`
@@ -62510,6 +62511,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `KeepScrollAcross`
               - `KeepScrollScope`
               - `restoreScrollOffset`
+              - `scrollChainBy`
               - `scrollChildIntoView`
               - `SCROLLER_ATTR`
               - `scrollerKeep`
@@ -68521,14 +68523,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/data-view/view-core`
           - `primitives/markdown`
           - `primitives/tabbed-view`
-    - **`virtual-rows`** — Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. A window whose scroller grows with its content (so it draws every row) is reported through unboundedWindowReportSink. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
+    - **`virtual-rows`** — Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. A window whose scroller grows with its content draws only the part of it that shows (its box clipped by every clipping ancestor and the screen, followed through their scrolls; useVirtualRows' scrollToIndex scrolls the box that really scrolls), and the layout bug is reported through unboundedWindowReportSink. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
       - Web:
         - Uses:
           - `primitives/css/coords.Placed`
           - `primitives/css/ui-kit.cn`
           - `primitives/css/ui-kit.railSpaceProps`
           - `primitives/css/viewport-overlay.describeElement`
+          - `primitives/dom/after-layout.afterLayout`
           - `primitives/dom/auto-scroll.findScrollParent`
+          - `primitives/dom/auto-scroll.scrollChainBy`
           - `primitives/dom/box-presence.generatesBox`
           - `primitives/dom/element-size.useResizeObserver`
           - `primitives/dom/element-size.useScrollerPlacement`

@@ -128,6 +128,9 @@ beforeEach(() => {
   });
   // Every element 100 px tall, the scroller 10 000 px: a windowed grid mounts
   // every lane.
+  // A screen as tall: a scroller taller than the screen shows only part of
+  // its box, and a window draws only that part (virtual-rows).
+  vi.stubGlobal("innerHeight", 10_000);
   const heightOf = (el: Element) =>
     el.hasAttribute("data-scroller") ? 10_000 : 100;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(

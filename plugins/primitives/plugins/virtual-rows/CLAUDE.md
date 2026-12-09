@@ -83,21 +83,52 @@
   indexes stay at the region's edge while it is away). Measured on the
   Sonata library (four gallery sections, 65 cards): 65 cards mounted → ~29.
 
-- **A window needs a scroller that bounds it, and reports one that does
-  not.** The viewport is the scroller's client box (`findScrollParent`). A
-  scroller that grows with its content (a fill chain broken by a block box,
-  or an `overflow-x-auto` wrapper, which computes `overflow-y: auto` too)
-  makes the viewport the whole region: every row is drawn. `unboundedOverdraw`
-  checks each commit from the virtualizer's numbers and `screen.height` (no
-  layout read; blind to pinch-zoom and the keyboard) — scroller taller than
-  the screen AND drawn rows spanning more than two screens plus overscan — and
-  emits once per window into `unboundedWindowReportSink`
-  (`reports/unbounded-window` files it, keyed by the list's pane and UI-context
-  origin; the list keeps working). Never `reportError`: an error event in
-  a click's dispatch toasts the user, and every window would share one crash
-  fingerprint. A guard; the redesign (window by the visible part of the
-  region) is task-1796748612-onii6d. jsdom's `screen.height` is 0: the check
-  is off in tests unless stubbed.
+- **A window draws what shows, whatever its scroller does.** The viewport is
+  the scroller's client box (`findScrollParent`) while that box is no taller
+  than every ancestor that clips it (`overflow-y` not `visible`, or
+  `contain: paint`) and the screen (`innerHeight`) — the common, BOUNDED case,
+  unchanged and free: no ancestor is read on a scroll, no listener added. A
+  scroller taller than that grows with its content (a fill chain broken by a
+  block box, or an `overflow-x-auto` wrapper, which computes `overflow-y:
+  auto` too); its box cannot all show, so the window draws the rows of the
+  part that does — its client box clipped by every clipping ancestor and the
+  screen — the layout viewport, never the visual one pinch-zoom and the
+  keyboard shrink (`web/internal/visible-span.ts`, `readVisibleSpan`), ± `OVERSCAN_PX`
+  — read at mount in the same layout read as the scroller (the first commit
+  is already bounded), then after layout (`afterLayout`, never in the event)
+  on a scroll of the scroller, a clipping ancestor or the window, a window
+  resize, and a resize of the scroller or a clip; a scroll that keeps the
+  same rows re-renders nothing. The clips are found once per scroller
+  (shared by its windows). Measured: Debug → Traces with the fill-pane gap
+  re-opened drew 200 of 200 rows; Places' phone sheet 449 of 449.
+  - **Scrolling goes to the box that really scrolls.** `scrollToIndex` (the
+    hook's result — never `virtualizer.scrollToIndex`, which writes to the
+    scroller alone) is virtual-core's own command while bounded, else
+    auto-scroll's `scrollChainBy`: the delta that puts the row at `align` in the visible
+    span, taken by the scroller, then each clipping ancestor outward, then
+    the document, each within its range — only boxes the user can scroll
+    (`overflow-y` auto / scroll), never a `hidden` one the user could not
+    scroll back. `revealKey` and Sonata's notation
+    use it.
+  - **What an unbounded scroller still costs**: its list scrolls through a
+    box above it, and a row first drawn above the reader jolts it by its
+    estimate's error (no scroller compensates). What moves the scroller
+    inside its clip with no scroll and no resize of the scroller or a clip
+    (a transform, a banner above it growing) is seen at the next scroll; the
+    overscan covers moves up to 320 px. The clips are read once per
+    scroller: an ancestor whose overflow changes later is not re-read.
+  - **It is still reported**, once per window, as the host's layout bug:
+    `unboundedOverdraw` checks each commit from the virtualizer's numbers and
+    `screen.height` (no layout read; blind to pinch-zoom and the keyboard) —
+    scroller taller than the screen AND the rows its whole box spans more
+    than two screens plus overscan — and emits into
+    `unboundedWindowReportSink` (`reports/unbounded-window` files it, keyed
+    by the list's pane and UI-context origin). Never `reportError`: an error
+    event in a click's dispatch toasts the user, and every window would share
+    one crash fingerprint. jsdom's `screen.height` is 0: the check is off in
+    tests unless stubbed; jsdom's `innerHeight` is 768, so a test stubbing a
+    taller scroller to draw every row stubs `innerHeight` as tall. Pinned by
+    `web/__tests__/unbounded-scroller.test.tsx`.
 
 - **`offscreenSkipClass` — the browser's windowing for what stays
   mounted.** `content-visibility: auto` (+ a 0.5rem `overflow-clip-margin`):
@@ -113,14 +144,16 @@
 
 ## Plugin reference
 
-- Description: Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. A window whose scroller grows with its content (so it draws every row) is reported through unboundedWindowReportSink. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
+- Description: Self-discovering windowed row renderer (@tanstack/react-virtual): renders only the rows intersecting the host's scroll viewport (+overscan) inside a full-height sizer, discovering the scroll container at runtime. Shared by data-view's list / gallery / icons views and data-table. A window whose scroller grows with its content draws only the part of it that shows (its box clipped by every clipping ancestor and the screen, followed through their scrolls; useVirtualRows' scrollToIndex scrolls the box that really scrolls), and the layout bug is reported through unboundedWindowReportSink. Plus offscreenSkipClass: content-visibility: auto for a mounted box sized from outside its content (a fixed-height line, an aspect-ratio cover), so the browser skips styling it while off screen.
 - Web:
   - Uses:
     - `primitives/css/coords.Placed`
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.railSpaceProps`
     - `primitives/css/viewport-overlay.describeElement`
+    - `primitives/dom/after-layout.afterLayout`
     - `primitives/dom/auto-scroll.findScrollParent`
+    - `primitives/dom/auto-scroll.scrollChainBy`
     - `primitives/dom/box-presence.generatesBox`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/element-size.useScrollerPlacement`

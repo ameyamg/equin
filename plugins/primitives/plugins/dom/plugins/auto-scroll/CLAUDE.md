@@ -436,6 +436,7 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
     - `KeepScrollAcross`
     - `KeepScrollScope`
     - `restoreScrollOffset`
+    - `scrollChainBy`
     - `scrollChildIntoView`
     - `SCROLLER_ATTR`
     - `scrollerKeep`
