@@ -7,6 +7,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSection,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   type MenuRowAction,
   WithTooltip,
@@ -98,6 +101,17 @@ export interface PickerPillItemProps {
   keepOpen?: boolean;
   onSelect: () => void;
   disabled?: boolean;
+  children: React.ReactNode;
+}
+
+export interface PickerPillSubProps {
+  /** Optional leading glyph for the row that opens it. */
+  icon?: React.ReactNode;
+  /** The opening row's label. */
+  label: React.ReactNode;
+  /** Dim trailing hint on the opening row (a count, …). */
+  note?: string;
+  /** The tucked-away rows: `PickerPill.Item` / `PickerPill.Check`. */
   children: React.ReactNode;
 }
 
@@ -254,6 +268,36 @@ function PickerPillItem({
 }
 
 /**
+ * A row of a group that opens its own rows in a submenu — for rows worth
+ * listing but not worth the main menu's room (choices that cannot be picked
+ * right now, rarely used ones).
+ */
+function PickerPillSub({ icon, label, note, children }: PickerPillSubProps) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger className="gap-lg">
+        <Stack
+          as="span"
+          direction="row"
+          align="center"
+          gap="xs"
+          className={fillClasses("x")}
+        >
+          {icon}
+          {label}
+        </Stack>
+        {note ? (
+          <Text variant="caption" tone="muted">
+            {note}
+          </Text>
+        ) : null}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>{children}</DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+/**
  * A checkbox row of a group: an independent on/off option rather than one of a
  * group's mutually exclusive picks. Toggling it leaves the menu open, so
  * several checks can be flipped in one visit.
@@ -329,3 +373,4 @@ PickerPill.Value = PickerPillValue;
 PickerPill.Group = PickerPillGroup;
 PickerPill.Item = PickerPillItem;
 PickerPill.Check = PickerPillCheck;
+PickerPill.Sub = PickerPillSub;

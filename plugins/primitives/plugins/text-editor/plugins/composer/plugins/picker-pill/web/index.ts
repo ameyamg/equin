@@ -8,6 +8,7 @@ export type {
   PickerPillGroupProps,
   PickerPillItemProps,
   PickerPillCheckProps,
+  PickerPillSubProps,
 } from "./components/picker-pill";
 
 export default {

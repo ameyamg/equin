@@ -5,6 +5,7 @@ import { Icon } from "@plugins/ui/plugins/icons/web";
 import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
 import {
   WORKSPACE_KINDS,
+  type WorkspaceChoice,
   type WorkspaceSpec,
 } from "@plugins/conversations/plugins/workspace/core";
 import type { LaunchControlProps } from "@plugins/tasks/plugins/launch-options/web";
@@ -20,6 +21,7 @@ import { workspaceCard } from "./workspace-card";
 /** The pill's resting glyph: the default workspace's. */
 export const worktreeIcon = WORKSPACE_KINDS.worktree.icon;
 const addIcon = symbol("add");
+const unavailableIcon = symbol("block");
 
 /** The pill's glyph for a chosen workspace: its kind's. */
 export function workspaceIconOf(spec: WorkspaceSpec): IconRef {
@@ -53,7 +55,8 @@ export function WorkspacePillValue({ value }: { value: WorkspaceSpec }) {
  * profile, each registered repository — one plain line each, its details in a
  * hover card, then Add a repository…, which turns the menu into its form (a
  * repository added there is selected). A profile a bare task cannot launch
- * (its input has no defaults) is listed, disabled.
+ * (its input has no defaults) is listed disabled, tucked in a "Needs input"
+ * submenu so the menu shows only what can be picked.
  */
 export function WorkspacePillMenu({
   value,
@@ -80,28 +83,45 @@ export function WorkspacePillMenu({
     );
   }
   const current = choiceFor(catalog.data, value);
+  const row = (choice: WorkspaceChoice) => (
+    <PickerPill.Item
+      key={choice.key}
+      icon={
+        <Icon
+          icon={choice.icon}
+          aria-hidden
+          className="size-3.5 text-muted-foreground"
+        />
+      }
+      selected={choice === current}
+      info={workspaceCard(choice)}
+      // The worktree is the default: picking it clears the choice.
+      onSelect={() => onChange(specToStore(choice))}
+      disabled={disabled || choice.unavailable !== undefined}
+    >
+      {choice.label}
+    </PickerPill.Item>
+  );
+  const available = catalog.data.filter((c) => c.unavailable === undefined);
+  const unavailable = catalog.data.filter((c) => c.unavailable !== undefined);
   return (
     <>
-      {catalog.data.map((choice) => (
-        <PickerPill.Item
-          key={choice.key}
+      {available.map(row)}
+      {unavailable.length > 0 && (
+        <PickerPill.Sub
           icon={
             <Icon
-              icon={choice.icon}
+              icon={unavailableIcon}
               aria-hidden
               className="size-3.5 text-muted-foreground"
             />
           }
-          selected={choice === current}
-          note={choice.unavailable ? "needs input" : undefined}
-          info={workspaceCard(choice)}
-          // The worktree is the default: picking it clears the choice.
-          onSelect={() => onChange(specToStore(choice))}
-          disabled={disabled || choice.unavailable !== undefined}
+          label="Needs input"
+          note={String(unavailable.length)}
         >
-          {choice.label}
-        </PickerPill.Item>
-      ))}
+          {unavailable.map(row)}
+        </PickerPill.Sub>
+      )}
       <PickerPill.Item
         keepOpen
         icon={

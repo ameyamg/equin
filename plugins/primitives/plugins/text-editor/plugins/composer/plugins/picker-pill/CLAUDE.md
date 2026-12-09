@@ -51,6 +51,9 @@ hand-rolled its own checkmarks.
     - `primitives/css/ui-kit.DropdownMenuItem`
     - `primitives/css/ui-kit.DropdownMenuSection`
     - `primitives/css/ui-kit.DropdownMenuSeparator`
+    - `primitives/css/ui-kit.DropdownMenuSub`
+    - `primitives/css/ui-kit.DropdownMenuSubContent`
+    - `primitives/css/ui-kit.DropdownMenuSubTrigger`
     - `primitives/css/ui-kit.DropdownMenuTrigger`
     - `primitives/css/ui-kit.MenuRowAction`
     - `primitives/css/ui-kit.WithTooltip`
@@ -62,6 +65,7 @@ hand-rolled its own checkmarks.
     - `PickerPillGroupProps`
     - `PickerPillItemProps`
     - `PickerPillProps`
+    - `PickerPillSubProps`
     - `PickerPillValueProps`
   - Exports (values):
     - `PickerPill`
