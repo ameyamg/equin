@@ -128,6 +128,15 @@ function factSchemaOf<
       order: short(60).optional(),
       tracking: short(60).optional(),
       /**
+       * What the order cost, when the mail says (a shop's confirmation
+       * does). Carried here so a confirmation of goods to ship is a
+       * delivery at step 1 with nothing lost: with the amount only on
+       * `receipt`, Haiku filed shops' order confirmations (WisdPi,
+       * Shopify, decant, O'Fresh) as receipts, so no parcel showed its
+       * Ordered step (thread 1a25682bb8ce29ae, 2026-12-09).
+       */
+      paid: MoneySchema.optional(),
+      /**
        * 1 Ordered, 2 Shipped, 3 Out for delivery, 4 Delivered — for a parcel
        * left at a pickup point (`pickup`), 3 At pickup point and 4 Picked up.
        */

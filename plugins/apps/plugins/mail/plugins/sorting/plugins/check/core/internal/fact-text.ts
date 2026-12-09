@@ -77,6 +77,7 @@ export function factText(
           DELIVERY_STEPS[fact.step - 1] ?? null,
           fact.carrier ?? null,
           fact.eta && `ETA ${t(fact.eta)}`,
+          fact.paid && `paid ${money(fact.paid)}`,
         ];
       case "receipt":
         return [`Receipt: ${money(fact.amount)}`, fact.text ?? null];

@@ -386,6 +386,7 @@ export function FactCard({
                     ? `Arrives ${dayText(new Date(fact.eta), now, fmt)}`
                     : steps[fact.step - 1],
                 fact.carrier ?? null,
+                fact.paid === undefined ? null : money(fact.paid),
               ]
                 .filter(Boolean)
                 .join(" · "),
