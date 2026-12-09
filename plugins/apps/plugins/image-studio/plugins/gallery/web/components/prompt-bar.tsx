@@ -527,14 +527,18 @@ function Cost({
   });
   // Several pairs: a button opening the breakdown by account (the mockup's
   // `.costbtn.multi`) — the `xs` control the cost is drawn in (26px), muted.
+  // No chevron: the ghost button's hover and pointer say it opens, and its
+  // name says what.
   return (
     <Popover>
       <PopoverTrigger
         render={
-          <CostButton aria-label={`Estimated cost ${figure}, by account`} />
+          <CostButton
+            aria-label={`Estimated cost ${figure}: show the breakdown by account`}
+          />
         }
       >
-        {figure} ▾
+        {figure}
       </PopoverTrigger>
       <PopoverContent side="top" align="end" padding="panel">
         <div className="studio-costcard">
