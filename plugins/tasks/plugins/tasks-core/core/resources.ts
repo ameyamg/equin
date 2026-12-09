@@ -300,7 +300,14 @@ export const attemptRows = liveCollection("attempts.v3", {
   // `workspace` is left off: the workspace crosses the wire on its own lookup
   // (`attemptWorkspaces`), which the values computed from it follow.
   carry: {
-    pick: ["id", "taskId", "worktreePath", "createdAt", "updatedAt"],
+    pick: [
+      "id",
+      "taskId",
+      "worktreePath",
+      "createdAt",
+      "updatedAt",
+      "filesPending",
+    ],
     fields: {
       status: parsedTextField(AttemptStatusSchema, { default: "pending" }),
       active: boolField(),
@@ -345,10 +352,26 @@ export const attemptRows = liveCollection("attempts.v3", {
 // `../server/internal/follow-targets-oracle.test.ts`).
 export const attemptWorkspaces = liveCollection("attempt-workspaces", {
   from: attemptsEntityRef,
-  carry: { pick: ["id", "workspace", "worktreePath", "createdAt"] },
+  carry: {
+    pick: ["id", "workspace", "worktreePath", "createdAt", "filesPending"],
+  },
   baseExposures: false,
   id: "id",
 });
+
+/**
+ * An attempt's checkout as its followers may read it: the path, or `null`
+ * while there is none to read — no path, or its files not written yet
+ * (`filesPending`). The one reading of "the checkout" over an
+ * `attemptWorkspaces` row, so no follower takes a path for a checkout before
+ * the spawn created it (that read answered "gone", for good).
+ */
+export function attemptCheckoutOf(row: {
+  readonly worktreePath: string;
+  readonly filesPending: boolean;
+}): string | null {
+  return row.filesPending || row.worktreePath === "" ? null : row.worktreePath;
+}
 
 // ── Follow targets ───────────────────────────────────────────────────────────
 //
@@ -460,6 +483,7 @@ export const conversationWorkspaces = liveCollection(
       fields: {
         worktreePath: attemptFields.worktreePath,
         workspace: attemptFields.workspace,
+        filesPending: attemptFields.filesPending,
       },
     },
     baseExposures: false,
@@ -470,11 +494,12 @@ export const conversationWorkspaces = liveCollection(
 /**
  * The workspace a followed `conversationWorkspaces` tuple names — its one
  * row — or `null`: no row (a conversation subscribed before its row is
- * written) or no checkout path yet. The one reading every follower of it
+ * written), no checkout path yet, or its files not written yet
+ * (`attemptCheckoutOf`). The one reading every follower of it
  * shares, so they cannot disagree on what "no worktree" is.
  */
 export function conversationWorkspaceOf<
-  R extends { readonly worktreePath: string },
+  R extends { readonly worktreePath: string; readonly filesPending: boolean },
 >(rows: readonly R[]): R | null {
   if (rows.length > 1) {
     throw new Error(
@@ -482,7 +507,7 @@ export function conversationWorkspaceOf<
     );
   }
   const row = rows[0];
-  return row === undefined || row.worktreePath === "" ? null : row;
+  return row === undefined || attemptCheckoutOf(row) === null ? null : row;
 }
 
 // A conversation's live Claude session id (the chain's tail before the chain

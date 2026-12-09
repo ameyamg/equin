@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useLive } from "@plugins/network/plugins/live/web";
+import { conversationWorkspaces } from "@plugins/tasks/plugins/tasks-core/core";
 import {
   combineResources,
   mapResource,
@@ -36,10 +37,27 @@ export interface EditedFilesRead {
 // conversation in the route yet) reads nothing and stays pending. The files are
 // measured from git on disk (`needsMachine`), so under a host without the
 // computer the read is `unavailable` — its own arm, never an empty list.
+//
+// Not read while the conversation's checkout files are still being written
+// (its spawn has not flipped `filesPending`): the set is not known yet, so the
+// read stays pending rather than subscribing a tuple that answers "worktree
+// unavailable" until the flip re-runs it. The gate reads the conversation's
+// `conversationWorkspaces` row — the very tuple the server's loader follows —
+// so no reader subscribes before the loader can see the files
+// (research/2026-12-09-global-attempt-files-ready.md). It sits here, in the one
+// hook every reader of the set goes through, so a surface cannot read early
+// and leave the answer cached for the others.
 export function useEditedFiles(
   conversationId: string | null,
 ): ResourceResult<Resolvable<EditedFilesRead>> | ResourceUnavailable {
-  const query = conversationId === null ? null : { id: conversationId };
+  const ws = useLive(conversationWorkspaces, { id: conversationId });
+  // A failed row read does not hold the set back: the set's own read follows
+  // the same row and surfaces the failure, never a loading that lasts forever.
+  const filesKnown =
+    ws.status === "error" ||
+    (ws.status === "ready" && (!ws.found || !ws.row.filesPending));
+  const query =
+    conversationId === null || !filesKnown ? null : { id: conversationId };
   const pages = useLive(editedFiles, query, { limit: EDITED_FILES_MAX });
   const meta = useLive(editedFiles.meta, query);
   return useMemo(

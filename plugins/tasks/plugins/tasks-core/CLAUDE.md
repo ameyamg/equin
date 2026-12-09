@@ -371,7 +371,9 @@ serves them.
   in `server/internal/follow-targets.ts` (`attemptWorkspaces` in
   `resources.ts`); the server barrel exports the SERVED handles a follow
   names (never the core descriptor). No surface reads them over the wire,
-  except `attemptWorkspaces`.
+  except `attemptWorkspaces` and `conversationWorkspaces` (`useEditedFiles`
+  waits on the very tuple the edited-files loader follows, so no reader
+  subscribes before the loader can see the checkout's files).
   - `attemptWorkspaces` (`attempt-workspaces`, lookup by attempt id:
     `{ id, workspace, worktreePath, createdAt }`) —
     `follow(attemptWorkspacesServed, ({ attemptId }) => ({ ids: [attemptId] }))`.
@@ -614,6 +616,7 @@ serves them.
     - `listPushesForAttempt`
     - `listRetainedConversations`
     - `listTasks`
+    - `markAttemptFilesReady`
     - `markConversationClosed`
     - `markConversationGone`
     - `moveConversationToAttempt`
@@ -765,6 +768,7 @@ serves them.
     - `TrackFilingGrant`
     - `TrailerCommit`
   - Exports (values):
+    - `attemptCheckoutOf`
     - `attemptConversationIds`
     - `attemptDeliveries`
     - `attemptDeliveriesEntityRef`

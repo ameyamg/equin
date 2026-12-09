@@ -224,6 +224,8 @@ export function PushAndExitButton(_: PromptEditorActionProps) {
     useAttemptWorkspaceKind(conversation?.attemptId ?? null),
   );
 
+  // Pending (the neutral provisional Close) until the spawn wrote the
+  // checkout's files — useEditedFiles waits for them itself.
   const filesResult = useEditedFiles(workspace === "git" ? convId : null);
   // Where this attempt stands relative to `main`, measured from git rather than
   // read off the push ledger — so the destructive Drop-vs-Push default can never

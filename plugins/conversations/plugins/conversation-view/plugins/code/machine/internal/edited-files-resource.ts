@@ -24,12 +24,14 @@ import { watchEditedFiles } from "../../server/internal/watch-edited-files";
 /** What the loaders and the watch read of the followed `conversationWorkspaces` row. */
 interface ConversationWorkspace {
   readonly worktreePath: string;
+  readonly filesPending: boolean;
   readonly workspace: WorkspaceSpec;
 }
 
 // The conversation's worktree, from its followed workspace row (`followed.ws`,
-// below). No row (a conversation subscribed before it is written), or no
-// path yet, is no worktree. A conversation with no git (a scratch workspace)
+// below). No row (a conversation subscribed before it is written), no path
+// yet, or its files not written yet (the spawn's flip re-runs this then), is
+// no worktree. A conversation with no git (a scratch workspace)
 // is a caller bug — a surface that reads edited files is gated on the git
 // capability — so it throws rather than reading as "no worktree" or "no
 // changes".

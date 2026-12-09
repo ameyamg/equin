@@ -225,7 +225,11 @@ describe("unresolvable worktree — one determinate unresolved state", () => {
     const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const goneWorktree = join(tmpdir(), `edited-files-reaped-${stamp}`); // never created
     const files = await loadEditedFilesFor([
-      { worktreePath: goneWorktree, workspace: { kind: "worktree" } },
+      {
+        worktreePath: goneWorktree,
+        filesPending: false,
+        workspace: { kind: "worktree" },
+      },
     ]);
     expect(files.resolved).toBe(false);
   });

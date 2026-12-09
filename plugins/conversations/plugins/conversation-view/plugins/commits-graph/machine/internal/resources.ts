@@ -9,6 +9,7 @@ import {
   attemptConversationIdsServed,
   attemptWorkspacesServed,
 } from "@plugins/tasks/plugins/tasks-core/server";
+import { attemptCheckoutOf } from "@plugins/tasks/plugins/tasks-core/core";
 import {
   assertCapability,
   type WorkspaceKind,
@@ -29,7 +30,8 @@ interface GraphFollowed {
 }
 interface GraphAttempt {
   readonly workspace: { readonly kind: WorkspaceKind };
-  readonly worktreePath: string | null;
+  readonly worktreePath: string;
+  readonly filesPending: boolean;
   readonly createdAt: Date;
 }
 
@@ -50,8 +52,10 @@ async function onWorktree<T>(
   const attempt = followed.attempt[0];
   if (!attempt) return gone;
   assertCapability(attempt.workspace.kind, "git", "commits-graph");
-  const wt = attempt.worktreePath;
-  if (!wt) return gone;
+  // No checkout before the spawn wrote its files (`attemptCheckoutOf`): the
+  // followed row's flip re-runs this then, so it is "not yet", not "gone".
+  const wt = attemptCheckoutOf(attempt);
+  if (wt === null) return gone;
   try {
     return await compute(wt, attempt);
   } catch (err) {
@@ -137,7 +141,10 @@ export const commitsGraphServed = serveValue(commitsGraph, {
   // attempt's `worktree_path` moved) drops the old one, and a conversation
   // joining or leaving the attempt restarts nothing.
   whileFollowing: {
-    over: (followed) => followed.attempt[0]?.worktreePath ?? null,
+    over: (followed) => {
+      const attempt = followed.attempt[0];
+      return attempt ? attemptCheckoutOf(attempt) : null;
+    },
     start:
       (_params, { over: wt }) =>
       () => {

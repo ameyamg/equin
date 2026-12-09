@@ -52,8 +52,9 @@ export const conversationWorkspacesServeOptions = {
   columns: {
     worktreePath: (j) => j.attempt.worktreePath,
     workspace: (j) => j.attempt.workspace,
+    filesPending: (j) => j.attempt.filesPending,
   } satisfies Record<
-    "worktreePath" | "workspace",
+    "worktreePath" | "workspace" | "filesPending",
     ColumnOverride<typeof _conversations, AttemptJoins>
   >,
 };

@@ -94,6 +94,13 @@ export const attemptFields = {
     schema: WorkspaceSpecSchema,
     default: DEFAULT_WORKSPACE,
   }),
+  // The workspace's files do not exist yet: `worktreePath` is written with the
+  // attempt, at launch, but the spawn creates the directory later
+  // (`markAttemptFilesReady`, at its `filesReady`). A reader of the checkout
+  // reads none while this is set — "not there yet", not "gone" — and the flip
+  // re-runs every follower (research/2026-12-09-global-attempt-files-ready.md).
+  // `false` for every attempt that predates the column.
+  filesPending: boolField(),
 } satisfies FieldsRecord;
 
 export const taskDependencyFields = {

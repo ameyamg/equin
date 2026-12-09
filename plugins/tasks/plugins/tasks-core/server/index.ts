@@ -222,7 +222,11 @@ export type {
   UpdateTaskPatch,
 } from "./internal/mutations/tasks";
 
-export { createAttempt, deleteAttempt } from "./internal/mutations/attempts";
+export {
+  createAttempt,
+  deleteAttempt,
+  markAttemptFilesReady,
+} from "./internal/mutations/attempts";
 export type { CreateAttemptInput } from "./internal/mutations/attempts";
 
 export {

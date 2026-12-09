@@ -19,7 +19,8 @@
  *   scope with no load (an exit);
  * - an attempt's task move or `updated_at` reaches nothing; its
  *   `worktree_path` reaches the attempt's row and, through the attempt join's
- *   reverse route, the conversations of that attempt.
+ *   reverse route, the conversations of that attempt — and so does its
+ *   `files_pending` flip (the spawn writing the checkout's files).
  *
  * Then: `conversationWorkspaces` decodes the joined `jsonb` workspace through
  * the field's schema (an undeclared key is stripped), and the C39 check on
@@ -153,6 +154,20 @@ const OWN_STEPS: Record<string, TreeStep[]> = {
         `UPDATE attempts SET worktree_path = '/tmp/${A3}-moved' WHERE id = '${A3}'`,
       ],
     },
+    // The spawn's `markAttemptFilesReady`: the checkout's files exist now.
+    // The flip is what re-runs a value that read no checkout before them.
+    {
+      label: "attempt.files-pending",
+      statements: [
+        `UPDATE attempts SET files_pending = true WHERE id = '${A3}'`,
+      ],
+    },
+    {
+      label: "attempt.files-ready",
+      statements: [
+        `UPDATE attempts SET files_pending = false WHERE id = '${A3}'`,
+      ],
+    },
     // C2 re-pointed A2 → A3: both scopes, and its own workspace row.
     {
       label: "conversation.move",
@@ -186,6 +201,9 @@ const COST: Record<string, Partial<Record<Tuple, TreeLoad[]>>> = {
   "delivery.summary": {},
   // The attempt's row, and its conversations through the join's reverse route.
   "attempt.worktree": { attemptWs: ids(A3), convWs: ids(C3) },
+  // Same reach: both follow targets carry `filesPending`.
+  "attempt.files-pending": { attemptWs: ids(A3), convWs: ids(C3) },
+  "attempt.files-ready": { attemptWs: ids(A3), convWs: ids(C3) },
   "conversation.move": {
     convIdsA2: ids(C2),
     convIdsA3: ids(C2),
@@ -337,6 +355,7 @@ describe("follow targets — each one's gate over the real feed", () => {
       id: string;
       attemptId: string;
       worktreePath: string;
+      filesPending: boolean;
       workspace: unknown;
     }[];
     expect([...rows].sort((a, b) => a.id.localeCompare(b.id))).toEqual([
@@ -344,12 +363,14 @@ describe("follow targets — each one's gate over the real feed", () => {
         id: C2,
         attemptId: A3,
         worktreePath: `/tmp/${A3}-moved`,
+        filesPending: false,
         workspace: { kind: "worktree" },
       },
       {
         id: C3,
         attemptId: A3,
         worktreePath: `/tmp/${A3}-moved`,
+        filesPending: false,
         workspace: { kind: "worktree" },
       },
     ]);

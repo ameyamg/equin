@@ -122,6 +122,7 @@ const attemptsEntity = defineEntity(attemptsEntityRef, {
       worktreePath: true,
       createdAt: false,
       workspace: true,
+      filesPending: false,
     },
   },
   columns: {
@@ -133,6 +134,10 @@ const attemptsEntity = defineEntity(attemptsEntityRef, {
     // Backfills every attempt that predates the column: they all ran in a
     // worktree.
     workspace: { default: { kind: "worktree" } },
+    // Every attempt that predates the column has its files (or had them, and
+    // was reaped — which stays "gone"). A new one is created `true`
+    // (`createAttempt`).
+    filesPending: { default: false },
   },
   // tasks_v derives task status via per-task correlated subqueries on
   // attempts.task_id (has_attempt / has_completed / has_active / has_blocking_dep).

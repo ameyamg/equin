@@ -1122,6 +1122,7 @@ export const hostReads: readonly {
   { key: "conversation-progress", needsMachine: false },
   { key: "conversation-spawn-failures", needsMachine: false },
   { key: "conversation-summaries", needsMachine: false },
+  { key: "conversation-workspaces", needsMachine: false },
   { key: "conversations-active.v2", needsMachine: false },
   { key: "conversations-gone.v2", needsMachine: false },
   { key: "conversations-system.v2", needsMachine: false },

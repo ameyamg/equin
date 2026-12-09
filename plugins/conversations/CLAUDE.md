@@ -113,8 +113,8 @@ is the pure `planConversationUpdate` (`plan-update.ts`).
     - `report-kind` "conversation-stuck-turn"
     - `report-kind` "held-turn-undelivered"
     - `resource.declare` "conversations.partial-message"
-  - Uses: 95 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `tasks/tasks-core` ×29
+  - Uses: 96 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `tasks/tasks-core` ×30
     - `conversations/turn-ledger` ×16
     - `conversations/transcript-watcher` ×7
     - `conversations/conversation-preprompt` ×3

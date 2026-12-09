@@ -247,16 +247,35 @@ describe("workspaceRootFrom", () => {
     expect(workspaceAttemptIds("att-1")).toEqual(["att-1"]);
     expect(
       await workspaceRootFrom("att-1", [
-        { worktreePath: repo, workspace: { kind: "worktree" } },
+        {
+          worktreePath: repo,
+          filesPending: false,
+          workspace: { kind: "worktree" },
+        },
       ]),
     ).toEqual({ path: repo, git: true });
     expect(
       await workspaceRootFrom("att-1", [
-        { worktreePath: base, workspace: { kind: "scratch" } },
+        {
+          worktreePath: base,
+          filesPending: false,
+          workspace: { kind: "scratch" },
+        },
       ]),
     ).toEqual({ path: base, git: false });
     // No row (not inserted yet, or deleted): no workspace.
     expect(await workspaceRootFrom("att-1", [])).toBeNull();
+    // Its files not written yet (the spawn's flip re-runs the value): no root,
+    // rather than a path read as gone.
+    expect(
+      await workspaceRootFrom("att-1", [
+        {
+          worktreePath: repo,
+          filesPending: true,
+          workspace: { kind: "worktree" },
+        },
+      ]),
+    ).toBeNull();
   });
 
   test("a sentinel or a path follows no attempt", async () => {

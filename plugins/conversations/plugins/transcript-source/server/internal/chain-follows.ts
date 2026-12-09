@@ -48,7 +48,10 @@ export function transcriptChainFollows<S extends { readonly id: string }>(
 export function followedTranscriptChain(followed: {
   readonly chainSessions: readonly { readonly claudeSessionId: string }[];
   readonly chainTail: readonly { readonly claudeSessionId: string | null }[];
-  readonly chainWorkspace: readonly { readonly worktreePath: string }[];
+  readonly chainWorkspace: readonly {
+    readonly worktreePath: string;
+    readonly filesPending: boolean;
+  }[];
 }): TranscriptChain {
   return transcriptChainOf(
     followed.chainSessions,

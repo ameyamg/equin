@@ -11,7 +11,10 @@ import {
   recordSpawnFailure,
   spawnFailures,
 } from "@plugins/conversations/plugins/spawn-failure/server";
-import { getConversation } from "@plugins/tasks/plugins/tasks-core/server";
+import {
+  getConversation,
+  markAttemptFilesReady,
+} from "@plugins/tasks/plugins/tasks-core/server";
 import {
   abandonLaunch,
   openLaunch,
@@ -150,6 +153,10 @@ export const spawnConversationJob = defineJob({
       // already started the agent finds it running.
       let filesReady = false;
       const startAgent = async (): Promise<void> => {
+        // The checkout path names files now: every value following the
+        // attempt's checkout (edited files, commits, the explorer) reads it
+        // from here on — until this, it read none, rather than a "gone" one.
+        await markAttemptFilesReady(attemptId);
         step = "runtime";
         if (!(await runtime.isRunning(conversationId))) {
           // Composed at the spawn, never at enqueue: a job retried after a

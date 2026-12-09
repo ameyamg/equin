@@ -1,6 +1,7 @@
 import { isAbsolute } from "node:path";
 import { HttpError } from "@plugins/infra/plugins/endpoints/server";
 import { getAttemptRow } from "@plugins/tasks/plugins/tasks-core/server";
+import { attemptCheckoutOf } from "@plugins/tasks/plugins/tasks-core/core";
 import {
   hasCapability,
   type WorkspaceKind,
@@ -17,9 +18,10 @@ export const SELF_WORKTREE = "self";
 /** A workspace's root on disk, and whether it is a git checkout. */
 export type WorkspaceRoot = { path: string; git: boolean };
 
-/** What an attempt row says of its workspace's root: its checkout path and kind. */
+/** What an attempt row says of its workspace's root: its checkout path, whether its files exist yet, and its kind. */
 export interface WorkspaceAttempt {
   worktreePath: string;
+  filesPending: boolean;
   workspace: { kind: WorkspaceKind };
 }
 
@@ -63,10 +65,11 @@ export async function workspaceRootFrom(
   }
   const attempt = attempts[0];
   if (attempt === undefined) return null;
-  return {
-    path: attempt.worktreePath,
-    git: hasCapability(attempt.workspace.kind, "git"),
-  };
+  // No root before the spawn wrote its files: the followed row's flip re-runs
+  // the value then, where a read of the path now would answer it gone.
+  const path = attemptCheckoutOf(attempt);
+  if (path === null) return null;
+  return { path, git: hasCapability(attempt.workspace.kind, "git") };
 }
 
 /**

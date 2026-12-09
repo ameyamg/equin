@@ -18,9 +18,13 @@ import {
 } from "../../server/internal/plugin-tree-cache";
 
 // The conversation's worktree, from its followed workspace row (`followed.ws`,
-// below) — null for a conversation with no row or no path yet.
+// below) — null for a conversation with no row, no path yet, or its files not
+// written yet (the spawn's flip re-runs this then).
 function worktreePathOf(
-  ws: readonly { readonly worktreePath: string }[],
+  ws: readonly {
+    readonly worktreePath: string;
+    readonly filesPending: boolean;
+  }[],
 ): string | null {
   return conversationWorkspaceOf(ws)?.worktreePath ?? null;
 }

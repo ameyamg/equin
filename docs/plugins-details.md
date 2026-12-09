@@ -22144,8 +22144,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `report-kind` "conversation-stuck-turn"
       - `report-kind` "held-turn-undelivered"
       - `resource.declare` "conversations.partial-message"
-    - Uses: 95 symbols — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
-      - `tasks/tasks-core` ×29
+    - Uses: 96 symbols — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
+      - `tasks/tasks-core` ×30
       - `conversations/turn-ledger` ×16
       - `conversations/transcript-watcher` ×7
       - `conversations/conversation-preprompt` ×3
@@ -40437,10 +40437,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 230 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 231 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×71
               - `primitives` ×36
-              - `conversations` ×26
+              - `conversations` ×27
               - `page` ×26
               - `debug` ×11
               - `tasks` ×9
@@ -76307,6 +76307,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `listPushesForAttempt`
           - `listRetainedConversations`
           - `listTasks`
+          - `markAttemptFilesReady`
           - `markConversationClosed`
           - `markConversationGone`
           - `moveConversationToAttempt`
@@ -76458,6 +76459,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrant`
           - `TrailerCommit`
         - Exports (values):
+          - `attemptCheckoutOf`
           - `attemptConversationIds`
           - `attemptDeliveries`
           - `attemptDeliveriesEntityRef`
