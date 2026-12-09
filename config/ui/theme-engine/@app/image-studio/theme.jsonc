@@ -1,0 +1,7 @@
+// @hash 81ba03048557
+{
+  // The Image Studio paints its own theme, `image-studio` (the mockup's
+  // near-black surfaces and amber accent), contributed by its shell
+  // (`plugins/apps/plugins/image-studio/plugins/shell/web/internal/theme.ts`).
+  "theme": "image-studio"
+}

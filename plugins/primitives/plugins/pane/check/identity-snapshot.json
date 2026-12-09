@@ -535,6 +535,18 @@
       "parent": null
     },
     {
+      "paneId": "image-studio-canvas",
+      "segment": "canvas/:requestId;image",
+      "appIndex": false,
+      "parent": null
+    },
+    {
+      "paneId": "image-studio-gallery",
+      "segment": "",
+      "appIndex": true,
+      "parent": null
+    },
+    {
       "paneId": "isle",
       "segment": "",
       "appIndex": true,

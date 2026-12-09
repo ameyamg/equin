@@ -3042,12 +3042,12 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.ValueCodec`
     - `DataViewSlots.Grouping`
     - `DataViewSlots.ColumnConfig`
-  - Slot contributors: 72 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 73 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `DataViewSlots.Cell` ×17
     - `DataViewSlots.CollectionItemAction` ×15
     - `DataViewSlots.Filter` ×9
+    - `DataViewSlots.View` ×7
     - `DataViewSlots.CellEditor` ×6
-    - `DataViewSlots.View` ×6
     - `DataViewSlots.CollectionRowActivation` ×5
     - `DataViewSlots.Grouping` ×4
     - `DataViewSlots.Setting` ×3
@@ -3056,8 +3056,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ← `primitives.data-view`
     - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
     - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-  - Contributes: 131 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.WebRegister` ×121
+  - Contributes: 132 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.WebRegister` ×122
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
@@ -3379,8 +3379,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useViewRowCounts`
     - `wearsTimeInk`
 - Server:
-  - Contributes: 123 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.Register` ×121
+  - Contributes: 124 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.Register` ×122
     - `ids.kind` ×2
   - Uses:
     - `config_v2.getAllDescriptors`
@@ -3613,9 +3613,9 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `ui/tokens/type-scale` ×6
     - `ui/tokens/shadow` ×5
     - `ui/tokens/shape` ×3
-  - Imported by: 139 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 140 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `fields` ×40
-    - `apps` ×34
+    - `apps` ×35
     - `debug` ×17
     - `primitives` ×11
     - `conversations` ×9

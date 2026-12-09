@@ -85,6 +85,7 @@ declared on the pane.**
   - Imported by:
     - `apps/chord/shell`
     - `apps/home/shell`
+    - `apps/image-studio/shell`
     - `apps/isle/shell`
     - `apps/places/shell`
     - `apps/prototypes/shell`

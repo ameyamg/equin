@@ -1,0 +1,43 @@
+/* Room under the last tiles, so the floating prompt bar never covers them. */
+.studio-dock-room {
+  height: 150px;
+}
+.studio-gallery-dock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* "What should we make?" and the connect screen. */
+.studio-empty-room {
+  min-height: 60vh;
+}
+.studio-empty {
+  max-width: 520px;
+  text-align: center;
+}
+
+/* An agent's mark on a tile's top-left corner. */
+.studio-agent-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+/* A Feed batch's header: the prompt, then its facts. */
+.studio-feed-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}

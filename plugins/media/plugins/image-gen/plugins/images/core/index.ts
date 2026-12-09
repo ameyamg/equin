@@ -3,6 +3,7 @@
 // the Studio writes through. Generation itself is `server/` (and the
 // `generate_image` tool, `machine/`).
 export { igrIdKind, imgIdKind } from "./internal/id-kinds";
+export { IMAGE_REQUEST_SUBJECT_KIND } from "./internal/subject";
 export type { ImageId, ImageRequestId } from "./internal/id-kinds";
 export {
   IMAGE_ORIGINS,
@@ -28,6 +29,7 @@ export type {
   ImageState,
 } from "./internal/entity";
 export {
+  IMAGE_GEN_SPEND_MONTH,
   ImageGenSpendSchema,
   SpendMonthSchema,
   generatedImageAttachmentLinks,

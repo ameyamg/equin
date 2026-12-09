@@ -312,10 +312,10 @@ is the pure `planConversationUpdate` (`plan-update.ts`).
     - `SYSTEM_CATEGORY_ID`
     - `withdrawConversationTurn`
 - Cross-plugin:
-  - Imported by: 96 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 98 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×63
     - `tasks` ×12
-    - `apps` ×6
+    - `apps` ×8
     - `infra` ×3
     - `review` ×3
     - `active-data` ×2

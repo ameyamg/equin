@@ -23,6 +23,7 @@ text input when no contribution matches.
   - Slots: `DynamicEnum.Options`
   - Slot contributors:
     - `DynamicEnum.Options` ← `apps-core.app-rail-framing`
+    - `DynamicEnum.Options` ← `apps.image-studio.thread`
     - `DynamicEnum.Options` ← `apps.mail.cache`
     - `DynamicEnum.Options` ← `conversations.conversation-category`
     - `DynamicEnum.Options` ← `conversations.conversation-view.launch-prompts`
@@ -69,6 +70,7 @@ text input when no contribution matches.
     - `useDynamicEnumSampleOptions`
 - Cross-plugin:
   - Imported by:
+    - `apps/image-studio/thread`
     - `apps/mail/cache`
     - `conversations/conversation-category`
     - `conversations/conversation-view/launch-prompts`

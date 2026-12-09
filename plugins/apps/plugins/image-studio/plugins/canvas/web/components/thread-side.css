@@ -1,0 +1,19 @@
+/* The canvas's right side: the request's thread, or its first message. */
+.studio-thread {
+  width: 420px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  background: var(--card);
+}
+@media (max-width: 980px) {
+  .studio-thread {
+    width: min(360px, 45%);
+  }
+}
+.studio-first-message {
+  margin-top: auto;
+  padding: var(--space-md);
+}

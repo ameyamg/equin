@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { liveCollection, liveValue } from "@plugins/network/plugins/live/core";
+import {
+  clockParam,
+  liveCollection,
+  liveValue,
+} from "@plugins/network/plugins/live/core";
 import { compositeKey } from "@plugins/network/plugins/live/plugins/query-resource/core";
 import { ATTACHMENT_LINKS_MAX } from "@plugins/infra/plugins/attachments/core";
 import {
@@ -143,13 +147,19 @@ export const ImageGenSpendSchema = z.object({
 export type ImageGenSpend = z.infer<typeof ImageGenSpendSchema>;
 
 /**
+ * The month a spend is read for, as a clock param: a UTC calendar month, the
+ * same the budget check counts. The reader fills it (`useClockParam`) and
+ * re-pins it at the turn of the UTC month.
+ */
+export const IMAGE_GEN_SPEND_MONTH = clockParam.month({ zone: "UTC" });
+
+/**
  * A month's image spend against the budget — the prompt bar's tooltip:
- * `useLive(imageGenSpend, { month: currentSpendMonth() })`. Months are UTC
- * calendar months, the same the budget check counts.
+ * `useLive(imageGenSpend, { month: useClockParam(IMAGE_GEN_SPEND_MONTH) })`.
  */
 export const imageGenSpend = liveValue("image-gen.spend", {
   schema: ImageGenSpendSchema,
-  params: { month: SpendMonthSchema },
+  params: { month: IMAGE_GEN_SPEND_MONTH },
 });
 
 /** The UTC calendar month `at` falls in, as `YYYY-MM`. */

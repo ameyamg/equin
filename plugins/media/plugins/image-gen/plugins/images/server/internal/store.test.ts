@@ -37,6 +37,7 @@ import {
   storeTicket,
   type RequestInsert,
 } from "./store";
+import { IMAGE_REQUEST_SUBJECT_KIND } from "../../core";
 
 const provider = ImageProviderIdSchema.parse("test");
 const model: ImageModel = {
@@ -141,6 +142,45 @@ describe("reserveAndInsert", () => {
     const none = await reserve({ origin: null, conversationId: null });
     expect(none.origin).toBe("agent");
   });
+});
+
+test("a tool call from a thread launched about an image request is studio", async () => {
+  // A task about an image request (an agent's — the thread cannot hold it,
+  // D6), its attempt and its conversation; and an ordinary task beside it.
+  await t.db.execute(
+    sql.raw(`
+      INSERT INTO tasks (id, cluster_id, title, title_auto, rank, mandate_ref, author_kind) VALUES
+        ('task-img-thread', 'task-img-thread', 'thread', false, 'a1', 'interactive', 'human'),
+        ('task-img-other', 'task-img-other', 'other', false, 'a2', 'interactive', 'human');
+      INSERT INTO attempts (id, task_id, worktree_path) VALUES
+        ('att-img-thread', 'task-img-thread', '/tmp/att-img-thread'),
+        ('att-img-other', 'task-img-other', '/tmp/att-img-other');
+      INSERT INTO conversations (id, attempt_id, title, status, model, launch_cause) VALUES
+        ('conv-img-thread', 'att-img-thread', 't', 'working', 'sonnet', 'direct'),
+        ('conv-img-other', 'att-img-other', 'o', 'working', 'sonnet', 'direct');
+      INSERT INTO tasks_ext_subject (parent_id, subject_kind, subject_id) VALUES
+        ('task-img-thread', '${IMAGE_REQUEST_SUBJECT_KIND}', 'igr-1'),
+        ('task-img-other', 'build-run', 'run-1');
+    `),
+  );
+  try {
+    const thread = await reserve({
+      origin: null,
+      conversationId: "conv-img-thread",
+    });
+    expect(thread.origin).toBe("studio");
+    const other = await reserve({
+      origin: null,
+      conversationId: "conv-img-other",
+    });
+    expect(other.origin).toBe("agent");
+  } finally {
+    await t.db.execute(
+      sql.raw(
+        "DELETE FROM image_gen_requests; DELETE FROM tasks WHERE id IN ('task-img-thread', 'task-img-other')",
+      ),
+    );
+  }
 });
 
 describe("claim and settle", () => {

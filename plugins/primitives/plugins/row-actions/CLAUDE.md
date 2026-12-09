@@ -274,6 +274,7 @@ each, moved, never drawn twice — and unfolds once the row has room again.
     - `ui/tokens/density --control-height-xs`
     - `ui/tokens/density --space-2xs`
   - Imported by:
+    - `apps/image-studio/gallery`
     - `apps/prototypes/canvas`
     - `conversations/conversation-view/jsonl-viewer`
     - `conversations/conversation-view/jsonl-viewer/row-actions`

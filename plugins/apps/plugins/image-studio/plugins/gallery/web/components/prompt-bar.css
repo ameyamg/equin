@@ -1,0 +1,53 @@
+/* The floating prompt bar, over the gallery's foot. */
+.studio-dock {
+  pointer-events: none;
+  padding-block: 40px var(--space-lg);
+  padding-inline: var(--space-lg);
+  background: linear-gradient(to top, var(--background) 40%, transparent);
+}
+.studio-composer {
+  pointer-events: auto;
+  max-width: 760px;
+  margin-inline: auto;
+  background: color-mix(in oklab, var(--popover) 84%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--input);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+}
+.studio-composer:focus-within {
+  border-color: color-mix(in oklab, var(--primary) 50%, var(--input));
+}
+.studio-composer-input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  max-height: 160px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  resize: none;
+  padding-block: 13px 4px;
+  padding-inline: var(--space-lg);
+}
+.studio-composer-input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.studio-composer-controls {
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-block: 4px 8px;
+  padding-inline: var(--space-sm);
+}
+.studio-composer-refusal {
+  display: block;
+  padding-block: 0 var(--space-sm);
+  padding-inline: var(--space-lg);
+}
+.studio-cost {
+  margin-inline-end: var(--space-sm);
+}
+.studio-go {
+  border-radius: 50%;
+}

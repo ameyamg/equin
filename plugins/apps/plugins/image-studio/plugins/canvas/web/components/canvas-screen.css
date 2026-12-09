@@ -1,0 +1,99 @@
+/* The canvas: the stage column, the thread beside it. */
+.studio-canvas {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.studio-canvas-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-block: var(--space-lg);
+  padding-inline: var(--space-xl);
+}
+
+/* The stage: the request's images side by side, as large as fit. */
+.studio-stage {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+}
+.studio-stage-tile {
+  flex: none;
+  height: min(
+    100cqh,
+    ((100cqw - var(--space-md) * (var(--studio-stage-n, 1) - 1)) / var(--studio-stage-n, 1)) / var(--studio-stage-ar, 1)
+  );
+  aspect-ratio: var(--studio-stage-ar, 1);
+  overflow: hidden;
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition:
+    opacity 0.2s,
+    outline-color 0.15s;
+}
+.studio-stage-multi .studio-stage-tile:not(.studio-stage-focused) {
+  opacity: 0.55;
+  cursor: pointer;
+}
+.studio-stage-multi .studio-stage-tile:not(.studio-stage-focused):hover {
+  opacity: 0.85;
+}
+.studio-stage-focused {
+  outline-color: var(--primary);
+}
+
+.studio-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: var(--space-sm);
+  align-self: center;
+  width: 100%;
+  max-width: 760px;
+  text-align: center;
+}
+
+/* The thread's steps, oldest first. */
+.studio-history {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  overflow-x: auto;
+}
+.studio-history-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex: none;
+}
+.studio-step {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+}
+.studio-step:hover {
+  border-color: var(--input);
+}
+.studio-step-current {
+  border-color: var(--primary);
+}
+.studio-step-image {
+  display: block;
+  height: 52px;
+  min-width: 40px;
+  overflow: hidden;
+  border-radius: 6px;
+}

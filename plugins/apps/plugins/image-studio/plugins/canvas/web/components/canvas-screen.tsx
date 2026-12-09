@@ -1,0 +1,368 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
+import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
+import { rowOrStale, useLive } from "@plugins/network/plugins/live/web";
+import {
+  ResourceErrorInline,
+  foldResource,
+} from "@plugins/network/plugins/live/plugins/live-state/web";
+import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { usePaneStore } from "@plugins/primitives/plugins/pane/web";
+import { symbol } from "@plugins/ui/plugins/icons/core";
+import { Icon } from "@plugins/ui/plugins/icons/web";
+import {
+  generatedImages,
+  imageRequests,
+  type ImageRequestId,
+} from "@plugins/media/plugins/image-gen/plugins/images/core";
+import { GenerationSettingsSchema } from "@plugins/media/plugins/image-gen/plugins/providers/core";
+import {
+  useStudioThreadOf,
+  useStudioThreadRoot,
+  type StudioRequest,
+} from "@plugins/apps/plugins/image-studio/plugins/thread/web";
+import type { GeneratedImageRow, ImageRequestRow } from "../internal/types";
+import { StudioGallery } from "../internal/studio-gallery";
+import { formatDuration, qualityWord, sizeWord } from "../internal/format";
+import { StudioPicture } from "./studio-picture";
+import { ThreadSide } from "./thread-side";
+import { canvasPane } from "../panes";
+import "./canvas-screen.css";
+
+const arrowIcon = symbol("arrow-forward");
+
+/** How many images share the stage: each tile sizes itself by it. */
+const stageCountVar = defineScriptVar({
+  name: "--studio-stage-n",
+  reach: "subtree",
+  why: "the stage's tiles size themselves by how many share the stage; written once on the stage, not on each tile",
+});
+/** A stage tile's own aspect ratio. */
+const stageAspectVar = defineScriptVar({
+  name: "--studio-stage-ar",
+  reach: "self",
+});
+
+/** A request as the thread hooks read it. */
+function studioRequestOf(row: ImageRequestRow): StudioRequest {
+  return {
+    id: row.id,
+    prompt: row.prompt,
+    model: row.model,
+    settings: GenerationSettingsSchema.parse(row.settings),
+    origin: row.origin,
+    conversationId: row.conversationId,
+  };
+}
+
+/**
+ * The canvas on one request: its images large on the stage (the focused one
+ * ringed; a click on another focuses it, on the focused one opens the
+ * viewer), the prompt and settings under them, the thread's requests as a
+ * strip of steps, and the thread itself on the right. Esc goes back to the
+ * gallery. A new request the thread makes takes the stage.
+ */
+export function CanvasScreen({
+  requestId,
+  focusedId,
+}: {
+  requestId: string;
+  focusedId: string | null;
+}): ReactNode {
+  const request = rowOrStale(useLive(imageRequests, { id: requestId }));
+  useEscapeToGallery();
+  if (request === undefined) return <Loading variant="spinner" />;
+  const studioRequest = studioRequestOf(request);
+  return (
+    <StudioGallery>
+      <div className="studio-canvas">
+        <div className="studio-canvas-main">
+          <Stage request={request} focusedId={focusedId} />
+          <History request={studioRequest} />
+        </div>
+        <ThreadSide request={studioRequest} focusedId={focusedId} />
+      </div>
+    </StudioGallery>
+  );
+}
+
+/** Esc on the canvas (outside a text field) is ← Gallery. */
+function useEscapeToGallery(): void {
+  const store = usePaneStore();
+  useSurfaceShortcuts([
+    {
+      id: "image-studio.canvas.back",
+      keys: "Escape",
+      label: "Back to the gallery",
+      group: "Image Studio",
+      handler: () => store.clearRoute(),
+    },
+  ]);
+}
+
+function Stage({
+  request,
+  focusedId,
+}: {
+  request: ImageRequestRow;
+  focusedId: string | null;
+}): ReactNode {
+  const images = useLive(generatedImages, {
+    where: { requestId: request.id },
+  });
+  const setParams = canvasPane.useSetParams();
+  return foldResource(images, {
+    loading: () => <Loading variant="spinner" />,
+    error: (error) => (
+      <ResourceErrorInline
+        variant="block"
+        subject="the images"
+        error={error}
+        refetch={images.refetch}
+      />
+    ),
+    ready: (rows) => {
+      const batch = [...rows].sort((a, b) => a.index - b.index);
+      const focus = batch.find((r) => r.id === focusedId) ?? batch[0];
+      const multi = batch.length > 1;
+      return (
+        <>
+          <div
+            className={cn("studio-stage", multi && "studio-stage-multi")}
+            style={stageCountVar.style(batch.length)}
+          >
+            {batch.map((row) => (
+              <StageTile
+                key={row.id}
+                row={row}
+                focused={multi && row.id === focus?.id}
+                onFocus={
+                  multi && row.id !== focus?.id
+                    ? () => setParams({ requestId: request.id, image: row.id })
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+          <Caption request={request} />
+        </>
+      );
+    },
+  });
+}
+
+function StageTile({
+  row,
+  focused,
+  onFocus,
+}: {
+  row: GeneratedImageRow;
+  focused: boolean;
+  onFocus: (() => void) | undefined;
+}): ReactNode {
+  const style = stageAspectVar.style(row.width / row.height);
+  const focusedClass = focused ? "studio-stage-focused" : undefined;
+  // Another image of the batch: a click focuses it (the thread's next turn
+  // starts from it); the focused one opens the viewer.
+  return onFocus === undefined ? (
+    <div className={cn("studio-stage-tile", focusedClass)} style={style}>
+      <StudioPicture row={row} />
+    </div>
+  ) : (
+    <button
+      type="button"
+      className={cn("studio-stage-tile", focusedClass)}
+      style={style}
+      onClick={onFocus}
+      aria-label="Focus this image"
+    >
+      <StudioPicture row={row} opens={false} />
+    </button>
+  );
+}
+
+function Caption({ request }: { request: ImageRequestRow }): ReactNode {
+  const settings = GenerationSettingsSchema.parse(request.settings);
+  const meta =
+    request.state === "queued" || request.state === "running"
+      ? "generating…"
+      : [
+          sizeWord(settings.size),
+          qualityWord(settings.quality),
+          request.durationMs === null
+            ? null
+            : formatDuration(request.durationMs),
+        ]
+          .filter((x) => x !== null)
+          .join(" · ");
+  return (
+    <div className="studio-caption">
+      <Text variant="body" tone="muted">
+        {request.prompt}
+      </Text>
+      <Text variant="caption" tone="faint" className="font-mono">
+        {meta}
+      </Text>
+    </div>
+  );
+}
+
+/**
+ * The thread's requests, oldest first, as steps (each its images, small); the
+ * one on stage ringed. Before the thread exists it is the one request, and no
+ * strip is drawn for a single step. When the thread makes a new request, it
+ * takes the stage.
+ */
+function History({ request }: { request: StudioRequest }): ReactNode {
+  const thread = useStudioThreadOf(request);
+  return foldResource(thread, {
+    loading: () => null,
+    error: (error) => (
+      <ResourceErrorInline
+        variant="inline"
+        subject="the thread"
+        error={error}
+        refetch={thread.refetch}
+      />
+    ),
+    ready: (conversationId) =>
+      conversationId === null ? null : (
+        <ThreadSteps request={request} conversationId={conversationId} />
+      ),
+  });
+}
+
+/**
+ * The steps of a thread that exists: its conversation's requests, led by
+ * the request the thread was started about when that one is not among them
+ * (an agent's request — D6 — is never written into its Studio thread).
+ * Read from the thread, never from the request on stage, so the root stays
+ * once a later step takes the stage.
+ */
+function ThreadSteps({
+  request,
+  conversationId,
+}: {
+  request: StudioRequest;
+  conversationId: string;
+}): ReactNode {
+  const steps = useLive(imageRequests, {
+    where: { conversationId },
+    orderBy: [["createdAt", "asc"]],
+  });
+  const root = useStudioThreadRoot(conversationId);
+  const rootId = foldResource(root, {
+    loading: () => null,
+    error: () => null,
+    ready: (id) => id,
+  });
+  // Only the step's tooltip: the root's own thumbnails read its images.
+  const rootPrompt = rowOrStale(useLive(imageRequests, { id: rootId }))?.prompt;
+  return foldResource(root, {
+    loading: () => null,
+    error: (error) => (
+      <ResourceErrorInline
+        variant="inline"
+        subject="the thread's first request"
+        error={error}
+        refetch={root.refetch}
+      />
+    ),
+    ready: () =>
+      foldResource(steps, {
+        loading: () => null,
+        error: (error) => (
+          <ResourceErrorInline
+            variant="inline"
+            subject="the thread's requests"
+            error={error}
+            refetch={steps.refetch}
+          />
+        ),
+        ready: (rows) => {
+          const all: readonly Step[] =
+            rootId === null || rows.some((r) => r.id === rootId)
+              ? rows
+              : [{ id: rootId, prompt: rootPrompt }, ...rows];
+          return <Steps steps={all} current={request.id} />;
+        },
+      }),
+  });
+}
+
+interface Step {
+  id: ImageRequestId;
+  /** `undefined` while the root request's own row loads. */
+  prompt: string | undefined;
+}
+
+function Steps({
+  steps,
+  current,
+}: {
+  steps: readonly Step[];
+  current: string;
+}): ReactNode {
+  const setParams = canvasPane.useSetParams();
+  // The newest step, as first seen: a step added after it is the thread's
+  // new request — put it on stage.
+  const last = steps.at(-1)?.id;
+  const seen = useRef(last);
+  useEffect(() => {
+    if (last !== undefined && seen.current !== last) {
+      seen.current = last;
+      setParams({ requestId: last, image: undefined });
+    }
+  }, [last, setParams]);
+  if (steps.length < 2) return null;
+  return (
+    <div className="studio-history" role="list" aria-label="History">
+      {steps.map((step, k) => (
+        <div key={step.id} className="studio-history-item" role="listitem">
+          {k > 0 ? (
+            <Icon icon={arrowIcon} className="text-faint-foreground" />
+          ) : null}
+          <button
+            type="button"
+            title={step.prompt}
+            className={cn(
+              "studio-step",
+              step.id === current && "studio-step-current",
+            )}
+            aria-current={step.id === current ? "step" : undefined}
+            onClick={() => setParams({ requestId: step.id, image: undefined })}
+          >
+            <StepImages requestId={step.id} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StepImages({ requestId }: { requestId: ImageRequestId }): ReactNode {
+  const images = useLive(generatedImages, { where: { requestId } });
+  return foldResource(images, {
+    loading: () => <span className="studio-step-image bg-muted" />,
+    error: (error) => (
+      <span className="studio-step-image bg-muted" title={error.message} />
+    ),
+    ready: (rows) => (
+      <>
+        {[...rows]
+          .sort((a, b) => a.index - b.index)
+          .map((r) => (
+            <span
+              key={r.id}
+              className="studio-step-image"
+              style={{ aspectRatio: `${r.width} / ${r.height}` }}
+            >
+              <StudioPicture row={r} opens={false} compact />
+            </span>
+          ))}
+      </>
+    ),
+  });
+}

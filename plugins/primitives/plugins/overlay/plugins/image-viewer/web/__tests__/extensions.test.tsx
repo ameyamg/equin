@@ -16,6 +16,7 @@ import {
   ViewerDetailsRow,
   ViewerDetailsSection,
   ViewerThumbnail,
+  useImageViewerTrigger,
   type ViewerExtensions,
 } from "../index";
 
@@ -85,6 +86,30 @@ function withExtensions(run = vi.fn()): ViewerExtensions {
 }
 
 describe("viewer extensions", () => {
+  it("hands the caller's own key back with the image (a thumbnail and a trigger alike)", () => {
+    const run = vi.fn();
+    function Trigger() {
+      const trigger = useImageViewerTrigger<HTMLImageElement>({
+        src: src("t"),
+        key: "row-t",
+        name: "t",
+      });
+      return <img src={src("t")} alt="t" {...trigger} />;
+    }
+    render(
+      <ImageGallery extensions={withExtensions(run)}>
+        <ViewerThumbnail image={{ src: src("a"), key: "row-a", name: "a" }} />
+        <Trigger />
+      </ImageGallery>,
+    );
+    open("a");
+    fireEvent.click(screen.getByRole("button", { name: "Iterate on a" }));
+    expect(run.mock.calls[0]?.[0]).toMatchObject({ image: { key: "row-a" } });
+    press("ArrowRight");
+    fireEvent.click(screen.getByRole("button", { name: "Iterate on t" }));
+    expect(run.mock.calls[1]?.[0]).toMatchObject({ image: { key: "row-t" } });
+  });
+
   it("draws the caller's actions for the image on screen and runs them with it", () => {
     const run = vi.fn();
     render(<Gallery names={["a", "b"]} extensions={withExtensions(run)} />);

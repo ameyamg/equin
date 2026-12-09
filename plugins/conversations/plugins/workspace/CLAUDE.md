@@ -129,11 +129,11 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `WorkspaceKindSchema`
     - `WorkspaceSpecSchema`
 - Cross-plugin:
-  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×10
     - `tasks` ×4
+    - `apps` ×3
     - `debug` ×3
-    - `apps` ×2
     - `code-explorer`
     - `hints/ask`
     - `primitives/prompt-editor`

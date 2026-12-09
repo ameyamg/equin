@@ -836,12 +836,12 @@ serves them.
     - `TrackFilingGrantSchema`
     - `TRAILER_LOG_FORMAT`
 - Cross-plugin:
-  - Imported by: 139 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 140 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×54
     - `tasks` ×47
     - `debug` ×6
     - `active-data` ×5
-    - `apps` ×4
+    - `apps` ×5
     - `infra` ×3
     - `page` ×3
     - `review` ×3

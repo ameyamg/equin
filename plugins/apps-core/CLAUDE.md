@@ -131,8 +131,8 @@ so ⌘/middle-click opens a desktop in a new browser tab.
     - `Apps.TabBar`
     - `Apps.TabBarActions`
     - `Apps.Overlay`
-  - Slot contributors: 29 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Apps.App` ×23
+  - Slot contributors: 30 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Apps.App` ×24
     - `Apps.Overlay` ×2
     - `Apps.RailFraming` ← `apps-core.app-rail-framing`
     - `Apps.Surface` ← `apps-core.surface`
@@ -197,8 +197,8 @@ so ⌘/middle-click opens a desktop in a new browser tab.
     - `APP_RAIL_WIDTH`
     - `documentTitle`
 - Cross-plugin:
-  - Imported by: 69 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×32
+  - Imported by: 70 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×33
     - `apps-core` ×18
     - `ui` ×6
     - `companions` ×4

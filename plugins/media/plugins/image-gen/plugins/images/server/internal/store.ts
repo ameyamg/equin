@@ -14,6 +14,12 @@ import {
   type ImageRequestError,
   type ImageRequestId,
 } from "../../core";
+import {
+  _attempts,
+  _conversations,
+} from "@plugins/tasks/plugins/tasks-core/server";
+import { tasksSubject } from "@plugins/tasks/plugins/task-subject/server";
+import { IMAGE_REQUEST_SUBJECT_KIND } from "../../core";
 import { _imageGenImages, _imageGenRequests } from "./tables";
 
 // The SQL of image records, each function over the executor it is handed —
@@ -70,6 +76,32 @@ export async function conversationHoldsStudioRequest(
   return rows.length > 0;
 }
 
+/**
+ * Whether `conversationId` runs a task launched about an image request
+ * (subject kind {@link IMAGE_REQUEST_SUBJECT_KIND}) — a thread iterating on
+ * images, so its tool calls are `studio` from its first one, even when the
+ * request it is about is an agent's (it cannot hold that one: D6).
+ */
+export async function conversationIsAboutImageRequest(
+  exec: Exec,
+  conversationId: string,
+): Promise<boolean> {
+  const s = tasksSubject.table;
+  const rows = await exec
+    .select({ id: _conversations.id })
+    .from(_conversations)
+    .innerJoin(_attempts, eq(_attempts.id, _conversations.attemptId))
+    .innerJoin(s, eq(s.taskId, _attempts.taskId))
+    .where(
+      and(
+        eq(_conversations.id, conversationId),
+        eq(s.subjectKind, IMAGE_REQUEST_SUBJECT_KIND),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 /** A request the monthly budget cannot take, in words. */
 export class ImageBudgetExceededError extends Error {
   constructor(
@@ -122,7 +154,8 @@ export async function reserveAndInsert(
   const origin: ImageOrigin =
     input.origin ??
     (input.conversationId !== null &&
-    (await conversationHoldsStudioRequest(tx, input.conversationId))
+    ((await conversationHoldsStudioRequest(tx, input.conversationId)) ||
+      (await conversationIsAboutImageRequest(tx, input.conversationId)))
       ? "studio"
       : "agent");
   const requestId = igrIdKind.mint();

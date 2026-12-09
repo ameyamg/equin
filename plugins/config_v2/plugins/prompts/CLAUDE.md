@@ -79,6 +79,7 @@ fillPrompt(descriptor, values, key, vars); // pure: tests (descriptor.defaults),
     - `promptList`
 - Cross-plugin:
   - Imported by:
+    - `apps/image-studio/thread`
     - `conversations/conversation-view/push-and-exit/capabilities`
     - `hints/ask`
     - `infra/mcp`

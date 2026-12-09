@@ -90,6 +90,8 @@ The image-provider contract. Design: [`research/2026-12-08-global-image-generati
     - `SIZE_PRESETS`
 - Cross-plugin:
   - Imported by:
+    - `apps/image-studio/canvas`
+    - `apps/image-studio/gallery`
     - `media/image-gen/images`
     - `media/image-gen/providers/fake`
     - `media/image-gen/providers/google`

@@ -118,10 +118,10 @@ Single source of truth for the models an agent can run, and for what the user as
     - `ui/tokens/categorical --categorical-5`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/shape --spacing`
-  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 38 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×16
     - `tasks` ×11
-    - `apps` ×4
+    - `apps` ×5
     - `debug` ×2
     - `hints/ask`
     - `infra/claude-cli`

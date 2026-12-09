@@ -330,6 +330,8 @@ waking a hibernated agent with nothing new to show. A refused resume is a toast.
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --spacing`
   - Imported by:
+    - `apps/image-studio/canvas`
+    - `apps/image-studio/thread`
     - `apps/places/ask`
     - `apps/places/places-map`
     - `apps/sonata/transcription`

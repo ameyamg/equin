@@ -7554,6 +7554,217 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields/int/config.intField`
               - `network/live.clientFields`
             - Exports (values): `appUsageFields`
+    - **`image-studio`** — Image Studio — a gallery of every generated image (yours and the agents'), a floating prompt bar that generates directly, the shared image viewer with Iterate / Remix and the image's details, and a canvas that iterates on a request with its own agent thread.
+      - Exemptions:
+        - Exempts itself from:
+          - `surface-parts:no-spacing-in-feature-css` — `plugins/gallery/web/components/prompt-bar.css` (local-part)
+          - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/canvas-screen.css` (local-part)
+          - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/thread-side.css` (local-part)
+      - Plugins:
+        - **`canvas`** — Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens, extended with Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed) and useRemix.
+          - Web:
+            - Slots: `canvasPane.Actions`
+            - Slot contributors:
+              - `canvasPane.Actions` ← `apps.image-studio.canvas`
+              - `canvasPane.Actions` ← `primitives.pane`
+            - Contributes:
+              - `Pane.Register` "image-studio-canvas"
+              - `canvasPane.Actions` "back-to-gallery" → `BackToGallery`
+            - Uses: 48 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
+              - `primitives/pane` ×6
+              - `primitives/overlay/image-viewer` ×5
+              - `apps/image-studio/thread` ×4
+              - `infra/endpoints` ×4
+              - `network/live` ×4
+              - `primitives/css/ui-kit` ×3
+              - `primitives/kept-state` ×3
+              - `conversations/agent-thread` ×2
+              - `network/live/live-state` ×2
+              - `conversations.useConversation`
+              - `fields/date/format.useDateFormatter`
+              - `primitives/css/center.Center`
+              - `primitives/css/cluster.Cluster`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/line.Line`
+              - `primitives/css/rigid.rigidClass`
+              - `primitives/css/script-var.defineScriptVar`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+              - `primitives/icon-button.IconButton`
+              - `primitives/loading.Loading`
+              - `primitives/shortcuts.useSurfaceShortcuts`
+              - `shell/notifications.useToast`
+              - `ui/icons.Icon`
+            - Exports (types):
+              - `GeneratedImageRow`
+              - `ImageRequestRow`
+              - `StudioPictureProps`
+            - Exports (values):
+              - `canvasPane`
+              - `formatDuration`
+              - `formatUsd`
+              - `qualityWord`
+              - `sizeWord`
+              - `StudioGallery`
+              - `StudioPicture`
+              - `useModelLabel`
+              - `useRemix`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --faint-foreground`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --input`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/density --space-2xs`
+              - `ui/tokens/density --space-lg`
+              - `ui/tokens/density --space-md`
+              - `ui/tokens/density --space-sm`
+              - `ui/tokens/density --space-xl`
+              - `ui/tokens/density --space-xs`
+              - `ui/tokens/font-family --font-mono`
+              - `ui/tokens/shape --radius`
+              - `ui/tokens/shape --spacing`
+            - Imported by: `apps/image-studio/gallery`
+        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary) and Remix on every tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, quality, count, model grouped by family, the estimate and the month's spend against the budget in its tooltip) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts (the free test model offered to a developer only).
+          - Web:
+            - Slots:
+              - `galleryPane.Actions`
+              - `sources`
+              - `tile-actions`
+            - Slot contributors:
+              - `galleryPane.Actions` ← `primitives.pane`
+              - `sources` ← `apps.image-studio.gallery`
+              - `tile-actions` ← `apps.image-studio.gallery`
+            - Contributes:
+              - `Pane.Register` "image-studio-gallery"
+              - `DataViewSlots.View` "Feed" → `ImageFeedView`
+              - `sources` "All" → `GallerySource`
+              - `sources` "Mine" → `GallerySource`
+              - `sources` "From agents" → `GallerySource`
+              - `tile-actions` "iterate" → `IterateTileAction`
+              - `tile-actions` "remix" → `RemixTileAction`
+            - Uses: 78 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `primitives/data-view` ×19
+              - `primitives/css/ui-kit` ×11
+              - `apps/image-studio/canvas` ×9
+              - `network/live/live-state` ×6
+              - `primitives/pane` ×4
+              - `infra/endpoints` ×3
+              - `network/live` ×3
+              - `primitives/kept-state` ×3
+              - `auth` ×2
+              - `primitives/row-actions` ×2
+              - `audience/developer-mark.ForAudience`
+              - `audience.useAudience`
+              - `config_v2.useConfigResult`
+              - `primitives/css/center.Center`
+              - `primitives/css/cluster.Cluster`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/line.Line`
+              - `primitives/css/pin.Pin`
+              - `primitives/css/script-var.defineScriptVar`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+              - `primitives/css/toggle-chip.SegmentedControl`
+              - `primitives/dom/scroll-reveal.focusElement`
+              - `primitives/icon-button.IconButton`
+              - `primitives/loading.Loading`
+              - `ui/icons.Icon`
+            - Exports (types): `ImageFeedOptions`
+            - Exports (values):
+              - `galleryPane`
+              - `IMAGE_FEED_TYPE`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --background`
+              - `ui/tokens/color-palette --input`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --popover`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/density --space-lg`
+              - `ui/tokens/density --space-sm`
+              - `ui/tokens/density --space-xs`
+              - `ui/tokens/font-family --font-mono`
+        - **`shell`** — The Image Studio's rail entry and frame: the sidebar-less app shell around the full-pane renderer (the gallery and the canvas are its panes), and the app's own theme from its mockup — near-black surfaces (near-white in light), Inter and one amber accent — which the image-studio app selects.
+          - Web:
+            - Contributes:
+              - `Apps.App` "Image Studio" → `ImageStudioLayout`
+              - `ThemeEngine.Theme` "Image Studio"
+            - Uses:
+              - `apps-core.Apps`
+              - `layouts/full-pane.FullPane`
+              - `primitives/app-shell.AppShellLayout`
+              - `ui/theme-engine.ThemeEngine`
+          - Core:
+            - Uses:
+              - `primitives/pane.defineApp`
+              - `ui/icons.symbol`
+            - Exports (values): `imageStudioApp`
+          - Cross-plugin:
+            - Imported by:
+              - `apps/image-studio/canvas`
+              - `apps/image-studio/gallery`
+        - **`thread`** — Image Studio threads, web half: the thread config in Settings → Config (its model picked from the live catalog, its instructions), useStudioThreadOf (a request's thread: its own conversation when the Studio holds it, else the thread launched about it, by task subject) and useStartStudioThread (files and launches the thread about a request — Image Studio category, image-studio.thread profile, the configured model — with the request, the focused image and the user's words as its first message, then attaches a Studio request to it). Image Studio threads, server half: the Image Studio task category (every Studio thread is one task under it in the Agent Manager) and the thread config (model, instructions).
+          - Web:
+            - Contributes:
+              - `ConfigV2.WebRegister` "image-studio"
+              - `DynamicEnum.Options` "Thread model"
+            - Uses:
+              - `config_v2.ConfigV2`
+              - `config_v2.useConfigResult`
+              - `conversations.useConversation`
+              - `conversations/agent-thread.useStartThread`
+              - `conversations/model-provider.useModelChoiceOptions`
+              - `fields/dynamic-enum/config.DynamicEnum`
+              - `infra/endpoints.useFetchEndpoint`
+              - `network/live.mapRow`
+              - `network/live.useLive`
+              - `network/live/live-state.foldResource`
+              - `network/live/live-state.mapResource`
+              - `network/live/live-state.ResourceResult`
+              - `tasks/task-subject.useSubjectTask`
+            - Exports (types):
+              - `StudioRequest`
+              - `ThreadBlocked`
+            - Exports (values):
+              - `useStartStudioThread`
+              - `useStudioThreadOf`
+              - `useStudioThreadRoot`
+          - Server:
+            - Contributes:
+              - `taskCategory` "image-studio"
+              - `ConfigV2.Register` "image-studio"
+            - Uses:
+              - `config_v2.ConfigV2`
+              - `tasks/task-category.TaskCategory`
+          - Machine:
+            - Uses: `media/image-gen/images.GENERATE_IMAGE_TOOL`
+          - Core:
+            - Uses:
+              - `config_v2.defineConfig`
+              - `config_v2/prompts.promptField`
+              - `fields/dynamic-enum/config.dynamicEnumField`
+              - `media/image-gen/images.igrIdKind`
+            - Exports (types):
+              - `StudioThreadInput`
+              - `ThreadFocus`
+              - `ThreadRequest`
+            - Exports (values):
+              - `describeSettings`
+              - `IMAGE_STUDIO_CATEGORY_ID`
+              - `IMAGE_STUDIO_THREAD_PROFILE`
+              - `imageStudioConfig`
+              - `STUDIO_THREAD_TEMPLATE`
+              - `STUDIO_THREAD_VARIABLES`
+              - `studioThreadFirstPrompt`
+              - `StudioThreadInputSchema`
+          - Cross-plugin:
+            - Imported by: `apps/image-studio/canvas`
     - **`isle`** — Isle — the island launcher: every installed app is a building on an illustrated archipelago you walk around; new apps get a generated building and are placed append-only, districts fill, then new islands appear.
       - Exemptions:
         - Exempts itself from:
@@ -17121,8 +17332,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Apps.TabBar`
       - `Apps.TabBarActions`
       - `Apps.Overlay`
-    - Slot contributors: 29 contributors — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
-      - `Apps.App` ×23
+    - Slot contributors: 30 contributors — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+      - `Apps.App` ×24
       - `Apps.Overlay` ×2
       - `Apps.RailFraming` ← `apps-core.app-rail-framing`
       - `Apps.Surface` ← `apps-core.surface`
@@ -17187,8 +17398,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `APP_RAIL_WIDTH`
       - `documentTitle`
   - Cross-plugin:
-    - Imported by: 69 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
-      - `apps` ×32
+    - Imported by: 70 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+      - `apps` ×33
       - `apps-core` ×18
       - `ui` ×6
       - `companions` ×4
@@ -18041,6 +18252,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Imported by:
       - `apps-core`
       - `apps-core/app-launcher`
+      - `apps/image-studio/gallery`
       - `apps/mail/sorting/check`
       - `audience/developer-mark`
       - `audience/view-option`
@@ -18075,6 +18287,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps-core/app-launcher`
           - `apps-core/phone-actions`
+          - `apps/image-studio/gallery`
           - `apps/mail/sorting/check`
           - `build`
           - `config_v2/auto-merge`
@@ -18342,9 +18555,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ui/tokens/type-scale --font-weight-medium`
       - `ui/tokens/type-scale --font-weight-normal`
       - `ui/tokens/type-scale --line-height-caption`
-    - Imported by: 27 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
+    - Imported by: 28 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
       - `auth` ×11
-      - `apps` ×5
+      - `apps` ×6
       - `integrations` ×5
       - `backup` ×2
       - `media` ×2
@@ -20897,8 +21110,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 118 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×118
+    - Slot contributors: 119 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×119
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -21171,8 +21384,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 174 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `apps` ×50
+    - Imported by: 176 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `apps` ×52
       - `debug` ×18
       - `conversations` ×15
       - `tasks` ×13
@@ -21541,6 +21754,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `promptList`
       - Cross-plugin:
         - Imported by:
+          - `apps/image-studio/thread`
           - `conversations/conversation-view/push-and-exit/capabilities`
           - `hints/ask`
           - `infra/mcp`
@@ -21901,10 +22115,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `SYSTEM_CATEGORY_ID`
       - `withdrawConversationTurn`
   - Cross-plugin:
-    - Imported by: 96 plugins — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
+    - Imported by: 98 plugins — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
       - `conversations` ×63
       - `tasks` ×12
-      - `apps` ×6
+      - `apps` ×8
       - `infra` ×3
       - `review` ×3
       - `active-data` ×2
@@ -22096,6 +22310,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --spacing`
         - Imported by:
+          - `apps/image-studio/canvas`
+          - `apps/image-studio/thread`
           - `apps/places/ask`
           - `apps/places/places-map`
           - `apps/sonata/transcription`
@@ -27642,10 +27858,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/categorical --categorical-5`
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/shape --spacing`
-        - Imported by: 37 plugins — full list in [`plugins/conversations/plugins/model-provider/REFERENCE.md`](../plugins/conversations/plugins/model-provider/REFERENCE.md)
+        - Imported by: 38 plugins — full list in [`plugins/conversations/plugins/model-provider/REFERENCE.md`](../plugins/conversations/plugins/model-provider/REFERENCE.md)
           - `conversations` ×16
           - `tasks` ×11
-          - `apps` ×4
+          - `apps` ×5
           - `debug` ×2
           - `hints/ask`
           - `infra/claude-cli`
@@ -28993,11 +29209,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WorkspaceKindSchema`
           - `WorkspaceSpecSchema`
       - Cross-plugin:
-        - Imported by: 22 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
+        - Imported by: 23 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
           - `conversations` ×10
           - `tasks` ×4
+          - `apps` ×3
           - `debug` ×3
-          - `apps` ×2
           - `code-explorer`
           - `hints/ask`
           - `primitives/prompt-editor`
@@ -35399,8 +35615,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 63 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
-              - `apps` ×24
+            - Imported by: 64 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+              - `apps` ×25
               - `debug` ×8
               - `conversations` ×7
               - `infra` ×6
@@ -35600,6 +35816,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Slots: `DynamicEnum.Options`
             - Slot contributors:
               - `DynamicEnum.Options` ← `apps-core.app-rail-framing`
+              - `DynamicEnum.Options` ← `apps.image-studio.thread`
               - `DynamicEnum.Options` ← `apps.mail.cache`
               - `DynamicEnum.Options` ← `conversations.conversation-category`
               - `DynamicEnum.Options` ← `conversations.conversation-view.launch-prompts`
@@ -35646,6 +35863,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useDynamicEnumSampleOptions`
           - Cross-plugin:
             - Imported by:
+              - `apps/image-studio/thread`
               - `apps/mail/cache`
               - `conversations/conversation-category`
               - `conversations/conversation-view/launch-prompts`
@@ -38449,9 +38667,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `UNDOCUMENTED_RUNTIME_FOLDERS`
           - `VERIFYING_FOLDERS`
       - Cross-plugin:
-        - Imported by: 108 plugins — full list in [`plugins/framework/plugins/plugin-id/REFERENCE.md`](../plugins/framework/plugins/plugin-id/REFERENCE.md)
+        - Imported by: 109 plugins — full list in [`plugins/framework/plugins/plugin-id/REFERENCE.md`](../plugins/framework/plugins/plugin-id/REFERENCE.md)
+          - `apps` ×21
           - `plugin-meta` ×21
-          - `apps` ×20
           - `tasks` ×14
           - `framework` ×11
           - `conversations` ×7
@@ -39852,8 +40070,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 229 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
-              - `apps` ×70
+            - Imported by: 230 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+              - `apps` ×71
               - `primitives` ×36
               - `conversations` ×26
               - `page` ×26
@@ -41573,8 +41791,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `attachmentsEntityRef`
           - `getAttachmentFile`
       - Cross-plugin:
-        - Imported by: 36 plugins — full list in [`plugins/infra/plugins/attachments/REFERENCE.md`](../plugins/infra/plugins/attachments/REFERENCE.md)
-          - `apps` ×12
+        - Imported by: 37 plugins — full list in [`plugins/infra/plugins/attachments/REFERENCE.md`](../plugins/infra/plugins/attachments/REFERENCE.md)
+          - `apps` ×13
           - `page` ×6
           - `tasks` ×5
           - `conversations` ×3
@@ -43172,8 +43390,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 312 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×101
+        - Imported by: 315 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×104
           - `conversations` ×37
           - `infra` ×24
           - `tasks` ×24
@@ -49047,6 +49265,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps/chord/shell`
           - `apps/home/shell`
+          - `apps/image-studio/shell`
           - `apps/isle/shell`
           - `apps/places/shell`
           - `apps/prototypes/shell`
@@ -49444,17 +49663,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "image-gen.spend"
               - `attachments.link` "image_gen_images"
               - `attachments.link` "image_gen_requests"
-            - Uses: 29 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+            - Uses: 31 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
               - `media/image-gen/providers` ×9
               - `infra/attachments` ×4
               - `config_v2` ×3
               - `database` ×3
+              - `tasks/tasks-core` ×3
               - `infra/endpoints` ×2
               - `infra/entities` ×2
               - `network/live` ×2
-              - `tasks/tasks-core` ×2
               - `ids.IdKinds`
               - `infra/jobs.defineJob`
+              - `tasks/task-subject.tasksSubject`
             - DB schema:
               - `plugins/media/plugins/image-gen/plugins/images/server/internal/schema-attachments.ts`
               - `plugins/media/plugins/image-gen/plugins/images/server/internal/tables.ts`
@@ -49513,13 +49733,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generateImageTool`
             - Register: `mcpTool('generate_image')`
           - Core:
-            - Uses: 25 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+            - Uses: 26 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
               - `ids` ×3
               - `media/image-gen/providers` ×3
+              - `network/live` ×3
               - `fields/text/config` ×2
               - `fields` ×2
               - `infra/attachments` ×2
-              - `network/live` ×2
               - `packages/list-bound` ×2
               - `config_v2.defineConfig`
               - `fields/date/config.dateField`
@@ -49553,8 +49773,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generatedImages`
               - `generatedImagesEntityRef`
               - `igrIdKind`
+              - `IMAGE_GEN_SPEND_MONTH`
               - `IMAGE_ORIGINS`
               - `IMAGE_REQUEST_STATES`
+              - `IMAGE_REQUEST_SUBJECT_KIND`
               - `IMAGE_STATES`
               - `imageGenConfig`
               - `imageGenSpend`
@@ -49578,6 +49800,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `spendMonthRange`
               - `SpendMonthSchema`
               - `StoredProviderStateSchema`
+          - Cross-plugin:
+            - Imported by:
+              - `apps/image-studio/canvas`
+              - `apps/image-studio/gallery`
+              - `apps/image-studio/thread`
           - Exemptions:
             - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
         - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed; or a handoff (a provider still making the images, with no way to be waited on: a flat-JSON ticket and a delay) that collectImages(request, signal) asks about again through the provider's collect — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
@@ -49656,6 +49883,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SIZE_PRESETS`
           - Cross-plugin:
             - Imported by:
+              - `apps/image-studio/canvas`
+              - `apps/image-studio/gallery`
               - `media/image-gen/images`
               - `media/image-gen/providers/fake`
               - `media/image-gen/providers/google`
@@ -50314,8 +50543,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 401 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×108
+        - Imported by: 404 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×111
           - `conversations` ×76
           - `tasks` ×37
           - `debug` ×36
@@ -50767,8 +50996,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 354 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×99
+            - Imported by: 357 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×102
               - `conversations` ×50
               - `debug` ×31
               - `tasks` ×30
@@ -51872,6 +52101,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`prompt-template`** — Prompt templates a person edits: `{{name}}` placeholders filled per use. templateVariables(template) lists the names a template uses, unknownTemplateVariables(template, declared) the ones a declared PromptVariable set does not offer, and renderPrompt(template, values) fills every placeholder — or refuses the whole template, naming the variables it has no value for, never rendering one blank.
       - Cross-plugin:
         - Imported by:
+          - `apps/image-studio/thread`
           - `config_v2/prompts`
           - `hints/ask`
           - `tasks/automations`
@@ -57835,8 +58065,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/sidebar-palette --sidebar-accent`
           - `ui/tokens/sidebar-palette --sidebar-foreground`
           - `ui/tokens/sidebar-palette --sidebar-icon`
-        - Imported by: 34 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
-          - `apps` ×24
+        - Imported by: 35 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+          - `apps` ×25
           - `tasks` ×4
           - `apps-core` ×2
           - `conversations` ×2
@@ -58394,8 +58624,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CenterProps`
             - Exports (values): `Center`
           - Cross-plugin:
-            - Imported by: 158 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
-              - `apps` ×52
+            - Imported by: 160 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
+              - `apps` ×54
               - `primitives` ×32
               - `page` ×18
               - `conversations` ×13
@@ -58455,8 +58685,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 75 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
-              - `apps` ×33
+            - Imported by: 77 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+              - `apps` ×35
               - `debug` ×12
               - `conversations` ×7
               - `primitives` ×7
@@ -58695,8 +58925,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 209 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
-              - `apps` ×62
+            - Imported by: 211 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+              - `apps` ×64
               - `primitives` ×36
               - `conversations` ×28
               - `debug` ×18
@@ -58905,8 +59135,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `LineProps`
             - Exports (values): `Line`
           - Cross-plugin:
-            - Imported by: 156 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
-              - `apps` ×51
+            - Imported by: 158 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
+              - `apps` ×53
               - `primitives` ×24
               - `conversations` ×20
               - `debug` ×10
@@ -59100,9 +59330,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `pinClasses`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --scrim`
-            - Imported by: 72 plugins — full list in [`plugins/primitives/plugins/css/plugins/pin/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/pin/REFERENCE.md)
+            - Imported by: 73 plugins — full list in [`plugins/primitives/plugins/css/plugins/pin/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/pin/REFERENCE.md)
               - `primitives` ×23
-              - `apps` ×18
+              - `apps` ×19
               - `page` ×10
               - `conversations` ×5
               - `tasks` ×4
@@ -59260,8 +59490,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 161 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
-              - `apps` ×43
+            - Imported by: 162 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+              - `apps` ×44
               - `conversations` ×29
               - `primitives` ×22
               - `debug` ×14
@@ -59352,9 +59582,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `defineScriptState`
         - **`script-var`** — Script-written CSS custom properties, declared with their reach: defineScriptVar({ name, reach: "self" }) is a var app.css declares non-inherited (its SCRIPT-VARS block: @property, syntax *, so var() fallbacks read as before — static, since registering one from script restyles the whole document) and a write restyles only its element; reach "subtree" keeps it inherited — descendants read it — with a written why. The handle sets, clears, reads and spreads it into a JSX style (style(value)); defineScriptVarFamily names a subtree family by prefix. The only spelling of a script write of a custom property (css-var-safety/no-raw-css-var-write); script-var:declarations keeps one literal declaration per name and the SCRIPT-VARS block in step with the self vars.
           - Cross-plugin:
-            - Imported by: 40 plugins — full list in [`plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md)
+            - Imported by: 42 plugins — full list in [`plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/script-var/REFERENCE.md)
               - `primitives` ×17
-              - `apps` ×14
+              - `apps` ×16
               - `ui` ×2
               - `apps-core`
               - `config_v2/auto-merge`
@@ -59529,8 +59759,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 504 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×128
+            - Imported by: 506 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×130
               - `conversations` ×79
               - `primitives` ×61
               - `debug` ×38
@@ -59897,8 +60127,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 479 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×128
+            - Imported by: 481 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×130
               - `conversations` ×85
               - `primitives` ×52
               - `debug` ×39
@@ -60032,8 +60262,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette` ×12
               - `ui/tokens/type-scale` ×7
               - `ui/tokens/shape` ×4
-            - Imported by: 59 plugins — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
-              - `apps` ×23
+            - Imported by: 60 plugins — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
+              - `apps` ×24
               - `primitives` ×8
               - `debug` ×5
               - `stats` ×5
@@ -60254,8 +60484,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 515 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×129
+            - Imported by: 517 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×131
               - `primitives` ×118
               - `conversations` ×54
               - `page` ×27
@@ -60570,12 +60800,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.ValueCodec`
           - `DataViewSlots.Grouping`
           - `DataViewSlots.ColumnConfig`
-        - Slot contributors: 72 contributors — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Slot contributors: 73 contributors — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `DataViewSlots.Cell` ×17
           - `DataViewSlots.CollectionItemAction` ×15
           - `DataViewSlots.Filter` ×9
+          - `DataViewSlots.View` ×7
           - `DataViewSlots.CellEditor` ×6
-          - `DataViewSlots.View` ×6
           - `DataViewSlots.CollectionRowActivation` ×5
           - `DataViewSlots.Grouping` ×4
           - `DataViewSlots.Setting` ×3
@@ -60584,8 +60814,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 131 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×121
+        - Contributes: 132 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×122
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -60907,8 +61137,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 123 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×121
+        - Contributes: 124 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×122
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -61141,9 +61371,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 139 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Imported by: 140 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `fields` ×40
-          - `apps` ×34
+          - `apps` ×35
           - `debug` ×17
           - `primitives` ×11
           - `conversations` ×9
@@ -62672,8 +62902,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `revealElement`
               - `useRevealOnActive`
           - Cross-plugin:
-            - Imported by: 64 plugins — full list in [`plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md)
-              - `apps` ×27
+            - Imported by: 65 plugins — full list in [`plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/scroll-reveal/REFERENCE.md)
+              - `apps` ×28
               - `primitives` ×17
               - `page` ×7
               - `conversations` ×4
@@ -63612,8 +63842,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `IconButton`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 157 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
-          - `apps` ×51
+        - Imported by: 159 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+          - `apps` ×53
           - `primitives` ×26
           - `conversations` ×20
           - `tasks` ×12
@@ -63734,8 +63964,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 146 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
-          - `apps` ×42
+        - Imported by: 148 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+          - `apps` ×44
           - `primitives` ×29
           - `conversations` ×13
           - `fields` ×11
@@ -63996,10 +64226,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 92 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+        - Imported by: 94 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
           - `conversations` ×21
           - `primitives` ×21
-          - `apps` ×18
+          - `apps` ×20
           - `tasks` ×8
           - `page` ×4
           - `apps-core` ×3
@@ -64085,8 +64315,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 255 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×80
+        - Imported by: 257 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×82
           - `conversations` ×26
           - `ui` ×25
           - `primitives` ×21
@@ -65148,9 +65378,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shadow` ×2
               - `ui/tokens/shape` ×2
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
+            - Imported by: 26 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
+              - `apps` ×7
               - `conversations` ×7
-              - `apps` ×6
               - `primitives` ×5
               - `page` ×3
               - `fields` ×2
@@ -65408,9 +65638,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`pane`** — Unified pane primitive: Pane.define and chrome components.
       - Web:
         - Slots: `Pane.Register`
-        - Slot contributors: 109 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `Pane.Register` ×109
-        - Contributes: 142 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Slot contributors: 111 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `Pane.Register` ×111
+        - Contributes: 144 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `FileBrowserHeader` "title" → `PaneTitleItem`
           - `FilePreviewHeader` "title" → `PaneTitleItem`
           - `SlotRender.ListMiddleware`
@@ -65436,6 +65666,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `buildDetailPane.Actions` "title" → `PaneTitleItem`
           - `buildPane.Actions` "title" → `PaneTitleItem`
           - `buildProfileDetailPane.Actions` "title" → `PaneTitleItem`
+          - `canvasPane.Actions` "title" → `PaneTitleItem`
           - `chord-trainer.actions` "title" → `PaneTitleItem`
           - `claudeCliCallDetailPane.Actions` "title" → `PaneTitleItem`
           - `claudeCliCallsPane.Actions` "title" → `PaneTitleItem`
@@ -65476,6 +65707,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `explorerPane.Actions` "title" → `PaneTitleItem`
           - `filePeekPane.Actions` "title" → `PaneTitleItem`
           - `filesHomePane.Actions` "title" → `PaneTitleItem`
+          - `galleryPane.Actions` "title" → `PaneTitleItem`
           - `graphCanvasPane.Actions` "title" → `PaneTitleItem`
           - `healthMonitorPane.Actions` "title" → `PaneTitleItem`
           - `heapSnapshotPane.Actions` "title" → `PaneTitleItem`
@@ -65735,8 +65967,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 229 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `apps` ×83
+        - Imported by: 232 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `apps` ×86
           - `conversations` ×33
           - `debug` ×30
           - `active-data` ×14
@@ -66365,6 +66597,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --control-height-xs`
           - `ui/tokens/density --space-2xs`
         - Imported by:
+          - `apps/image-studio/gallery`
           - `apps/prototypes/canvas`
           - `conversations/conversation-view/jsonl-viewer`
           - `conversations/conversation-view/jsonl-viewer/row-actions`
@@ -66745,8 +66978,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSurfaceShortcuts`
           - `useSurfaceSignal`
       - Cross-plugin:
-        - Imported by: 41 plugins — full list in [`plugins/primitives/plugins/shortcuts/REFERENCE.md`](../plugins/primitives/plugins/shortcuts/REFERENCE.md)
-          - `apps` ×18
+        - Imported by: 42 plugins — full list in [`plugins/primitives/plugins/shortcuts/REFERENCE.md`](../plugins/primitives/plugins/shortcuts/REFERENCE.md)
+          - `apps` ×19
           - `primitives` ×12
           - `tasks` ×4
           - `apps-core` ×2
@@ -68416,8 +68649,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 329 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×329
+    - Contributes: 333 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×333
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -68443,8 +68676,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 328 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×328
+    - Contributes: 332 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×332
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -70950,9 +71183,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 87 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+        - Imported by: 88 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
           - `conversations` ×19
-          - `apps` ×17
+          - `apps` ×18
           - `tasks` ×13
           - `debug` ×5
           - `config_v2` ×4
@@ -74230,8 +74463,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `task-categories.by-id:rows` (keyed, point)
           - `task-category.registry` (push, fixed, whole: one entry per registered task category — declared in code, a few dozen)
       - Cross-plugin:
-        - Imported by: 30 plugins — full list in [`plugins/tasks/plugins/task-category/REFERENCE.md`](../plugins/tasks/plugins/task-category/REFERENCE.md)
-          - `apps` ×7
+        - Imported by: 31 plugins — full list in [`plugins/tasks/plugins/task-category/REFERENCE.md`](../plugins/tasks/plugins/task-category/REFERENCE.md)
+          - `apps` ×8
           - `tasks` ×6
           - `conversations` ×3
           - `debug` ×2
@@ -75071,8 +75304,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `taskSubjectShape`
       - Cross-plugin:
         - Imported by:
+          - `apps/image-studio/thread`
           - `build`
           - `debug/read-set`
+          - `media/image-gen/images`
           - `primitives/launch/investigate`
           - `tasks`
           - `tasks/decisions/ask`
@@ -75124,6 +75359,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `taskShortTitleShape`
       - Cross-plugin:
         - Imported by:
+          - `apps/image-studio/canvas`
+          - `apps/image-studio/thread`
           - `apps/website/promo-film/seed`
           - `conversations/conversations-view/data-view`
           - `hints/ask`
@@ -75792,12 +76029,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrantSchema`
           - `TRAILER_LOG_FORMAT`
       - Cross-plugin:
-        - Imported by: 139 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Imported by: 140 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `conversations` ×54
           - `tasks` ×47
           - `debug` ×6
           - `active-data` ×5
-          - `apps` ×4
+          - `apps` ×5
           - `infra` ×3
           - `page` ×3
           - `review` ×3
@@ -76026,8 +76263,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 643 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×169
+        - Imported by: 646 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×172
           - `conversations` ×124
           - `primitives` ×61
           - `page` ×51
@@ -76813,9 +77050,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ThemeEngine.SubTheme`
           - `ThemeEngine.FixedTheme`
           - `ThemeEngine.ThemeSource`
-        - Slot contributors: 59 contributors — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+        - Slot contributors: 60 contributors — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
           - `ThemeEngine.TokenGroup` ×21
-          - `ThemeEngine.Theme` ×16
+          - `ThemeEngine.Theme` ×17
           - `ThemeEngine.SubTheme` ×9
           - `ThemeEngine.VariantGroup` ×6
           - `ThemeEngine.FixedTheme` ×5
@@ -76970,9 +77207,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tokenGroupMatchesSearch`
           - `transformValues`
       - Cross-plugin:
-        - Imported by: 81 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+        - Imported by: 82 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
           - `ui` ×53
-          - `apps` ×21
+          - `apps` ×22
           - `apps-core` ×2
           - `companions/panel`
           - `hints`
@@ -77377,8 +77614,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 590 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×133
+            - Tokens used by: 592 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×135
               - `conversations` ×92
               - `primitives` ×89
               - `debug` ×44
@@ -77417,8 +77654,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `runs`
               - `tag-tree/picker`
               - `wish`
-            - Imported by: 22 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×15
+            - Imported by: 23 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×16
               - `apps-core` ×2
               - `ui` ×2
               - `companions/panel`
@@ -77531,8 +77768,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 374 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×81
+            - Tokens used by: 376 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×83
               - `primitives` ×74
               - `conversations` ×50
               - `ui` ×30
@@ -77631,9 +77868,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `FontFamilyTokenValues`
             - Exports (values): `fontFamilyGroup`
           - Cross-plugin:
-            - Tokens used by: 168 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
+            - Tokens used by: 170 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
               - `conversations` ×39
-              - `apps` ×28
+              - `apps` ×30
               - `plugin-meta` ×23
               - `debug` ×20
               - `primitives` ×15
@@ -77659,6 +77896,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/shell`
               - `apps/desktop/shell`
               - `apps/file-explorer/shell`
+              - `apps/image-studio/shell`
               - `apps/isle/shell`
               - `apps/mail/shell`
               - `apps/pages/shell`
@@ -77997,9 +78235,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 437 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 438 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×94
-              - `apps` ×87
+              - `apps` ×88
               - `primitives` ×65
               - `page` ×36
               - `debug` ×27

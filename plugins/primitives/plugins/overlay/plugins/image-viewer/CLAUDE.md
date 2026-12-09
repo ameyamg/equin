@@ -270,9 +270,9 @@ handler, the `?` sheet and the button tooltips all read.
     - `ui/tokens/shadow` ×2
     - `ui/tokens/shape` ×2
     - `ui/tokens/font-family --font-mono`
-  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 26 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×7
     - `conversations` ×7
-    - `apps` ×6
     - `primitives` ×5
     - `page` ×3
     - `fields` ×2

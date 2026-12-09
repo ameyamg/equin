@@ -84,6 +84,7 @@ export const dataViews: DataViewEntry[] = [
   { id: "google-maps.usage", pluginId: "integrations.google-maps.usage" },
   { id: "history.versions", pluginId: "history.dialog" },
   { id: "home.apps", pluginId: "apps.home.app-cards" },
+  { id: "image-studio.gallery", pluginId: "apps.image-studio.gallery" },
   { id: "infra.background.catalog", pluginId: "infra.background.catalog" },
   { id: "infra.background.recent-runs", pluginId: "infra.background.catalog" },
   { id: "infra.deps.dependencies", pluginId: "infra.deps" },

@@ -1,0 +1,43 @@
+/* A picture being made: the muted tile, a sheen sweeping across it. */
+.studio-pending {
+  position: relative;
+  overflow: hidden;
+  background: var(--muted);
+}
+.studio-pending::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    color-mix(in oklab, var(--foreground) 10%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  animation: studio-sheen 1.6s linear infinite;
+}
+@keyframes studio-sheen {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+/* A picture just made comes into focus. */
+.studio-reveal {
+  animation: studio-reveal 0.8s ease;
+}
+@keyframes studio-reveal {
+  from {
+    filter: blur(12px);
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-pending::after,
+  .studio-reveal {
+    animation: none;
+  }
+}

@@ -1,0 +1,1 @@
+export { imageStudioApp } from "./app";

@@ -74,6 +74,8 @@ task was filed with a placeholder) and a ≤3-word short title for narrow rows
     - `taskShortTitleShape`
 - Cross-plugin:
   - Imported by:
+    - `apps/image-studio/canvas`
+    - `apps/image-studio/thread`
     - `apps/website/promo-film/seed`
     - `conversations/conversations-view/data-view`
     - `hints/ask`

@@ -958,9 +958,9 @@ out of the way: **what it opens takes its column**.
 - Load-bearing: yes
 - Web:
   - Slots: `Pane.Register`
-  - Slot contributors: 109 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Pane.Register` ×109
-  - Contributes: 142 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 111 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Pane.Register` ×111
+  - Contributes: 144 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `FileBrowserHeader` "title" → `PaneTitleItem`
     - `FilePreviewHeader` "title" → `PaneTitleItem`
     - `SlotRender.ListMiddleware`
@@ -986,6 +986,7 @@ out of the way: **what it opens takes its column**.
     - `buildDetailPane.Actions` "title" → `PaneTitleItem`
     - `buildPane.Actions` "title" → `PaneTitleItem`
     - `buildProfileDetailPane.Actions` "title" → `PaneTitleItem`
+    - `canvasPane.Actions` "title" → `PaneTitleItem`
     - `chord-trainer.actions` "title" → `PaneTitleItem`
     - `claudeCliCallDetailPane.Actions` "title" → `PaneTitleItem`
     - `claudeCliCallsPane.Actions` "title" → `PaneTitleItem`
@@ -1026,6 +1027,7 @@ out of the way: **what it opens takes its column**.
     - `explorerPane.Actions` "title" → `PaneTitleItem`
     - `filePeekPane.Actions` "title" → `PaneTitleItem`
     - `filesHomePane.Actions` "title" → `PaneTitleItem`
+    - `galleryPane.Actions` "title" → `PaneTitleItem`
     - `graphCanvasPane.Actions` "title" → `PaneTitleItem`
     - `healthMonitorPane.Actions` "title" → `PaneTitleItem`
     - `heapSnapshotPane.Actions` "title" → `PaneTitleItem`
@@ -1285,8 +1287,8 @@ out of the way: **what it opens takes its column**.
     - `ui/tokens/density --space-md`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
-  - Imported by: 229 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×83
+  - Imported by: 232 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×86
     - `conversations` ×33
     - `debug` ×30
     - `active-data` ×14

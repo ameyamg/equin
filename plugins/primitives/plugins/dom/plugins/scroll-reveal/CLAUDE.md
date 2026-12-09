@@ -48,8 +48,8 @@ Extend this primitive rather than hand-rolling `scrollIntoView` again.
     - `revealElement`
     - `useRevealOnActive`
 - Cross-plugin:
-  - Imported by: 64 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×27
+  - Imported by: 65 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×28
     - `primitives` ×17
     - `page` ×7
     - `conversations` ×4

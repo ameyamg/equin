@@ -33,6 +33,7 @@
   - Imported by:
     - `apps-core`
     - `apps-core/app-launcher`
+    - `apps/image-studio/gallery`
     - `apps/mail/sorting/check`
     - `audience/developer-mark`
     - `audience/view-option`

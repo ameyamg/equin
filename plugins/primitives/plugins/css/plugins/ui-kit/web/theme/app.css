@@ -3346,6 +3346,8 @@
 @property --sheet-offset { syntax: "*"; inherits: false; }
 @property --sheet-top { syntax: "*"; inherits: false; }
 @property --skeleton-width { syntax: "*"; inherits: false; }
+@property --studio-feed-ar { syntax: "*"; inherits: false; }
+@property --studio-stage-ar { syntax: "*"; inherits: false; }
 @property --vs-read { syntax: "*"; inherits: false; }
 /* SCRIPT-VARS:END */
 

@@ -1,4 +1,4 @@
-// @hash 267a9bd565f0
+// @hash 41b4d7660cb7
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,6 +7,7 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
+    "apps.image-studio.gallery:image-feed",
     "primitives.data-view.gallery:gallery",
     "primitives.data-view.icons:icons",
     "primitives.data-view.list:list",

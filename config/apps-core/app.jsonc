@@ -1,4 +1,4 @@
-// @hash 09704a69d1af
+// @hash 6ca4e3fb3f0f
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -26,7 +26,7 @@
   //   Harness — Agent Manager, Prototypes
   //   Office / Documents — Pages, Mail, Files
   //   Office / Everyday — Places, Events, Browser
-  //   Leisure — Sonata, Chord (music), Keyboard Party (games)
+  //   Leisure — Sonata, Chord (music), Image Studio (creative), Keyboard Party (games)
   //   System — Desktop, Isle (launchers), Settings, Debug
   // then the spacer, then Publishing (Plugins, Website, Deploy).
   // Documents comes before Everyday (against the tree's rank) to keep Pages
@@ -45,6 +45,7 @@
     "apps.browser.shell:browser",
     "apps.sonata.shell:sonata",
     "apps.chord.shell:chord",
+    "apps.image-studio.shell:image-studio",
     "apps.keyboard-party.shell:keyboard-party",
     "apps.desktop.shell:desktop",
     "apps.isle.shell:isle",

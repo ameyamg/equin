@@ -25,7 +25,8 @@ import { igrIdKind, imgIdKind } from "./id-kinds";
  * Who asked for a request — what the gallery's Mine / From agents sources
  * filter on:
  * - `studio`: the Studio's endpoint, or a tool call from a conversation that
- *   already holds a `studio` request (a Studio thread);
+ *   already holds a `studio` request, or whose task was launched about an
+ *   image request (`IMAGE_REQUEST_SUBJECT_KIND`) — a Studio thread;
  * - `agent`: every other tool call.
  */
 export const IMAGE_ORIGINS = ["studio", "agent"] as const;

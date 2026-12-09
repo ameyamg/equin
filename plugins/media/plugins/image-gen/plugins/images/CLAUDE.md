@@ -9,7 +9,7 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
 - **Waiting for a settle.** Every settle (`settleBatch`, `settleFailed`) NOTIFYs `image_gen_request_settled` with the request id. `awaitRequestSettled(id, boundMs)` LISTENs on it (the `image-gen-settled` session) and re-reads the row on each wake — how the `generate_image` tool waits on a handed-off request and still answers its images (`settledOutcome`).
 - **Budget.** `imageGenConfig.monthlyBudgetUsd` ($20 by default) is a reservation under an advisory lock: an unsettled request counts its estimate. Read the month's spend live from `image-gen.spend` (`{ month: "YYYY-MM" }`, UTC).
 - **Default model.** `imageGenConfig.preferredModels` is an ordered list of ids; the first one the catalog lists wins (`resolvePreferredModel`). The health report's "Image models" row flags a preferred id the catalog lacks.
-- **Origin.** A Studio request is `studio`. A tool call is `studio` when its conversation already holds a Studio request, and `agent` otherwise.
+- **Origin.** A Studio request is `studio`. A tool call is `studio` when its conversation already holds a Studio request, or its task was launched about an image request (subject kind `IMAGE_REQUEST_SUBJECT_KIND`, a Studio thread — also one about an agent's image, D6), and `agent` otherwise.
 - **Main's gallery.** The MCP tool runs on the machine runtime, against main's database, so a worktree agent's images land in main's gallery.
 
 
@@ -49,17 +49,18 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `resource.declare` "image-gen.spend"
     - `attachments.link` "image_gen_images"
     - `attachments.link` "image_gen_requests"
-  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 31 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `media/image-gen/providers` ×9
     - `infra/attachments` ×4
     - `config_v2` ×3
     - `database` ×3
+    - `tasks/tasks-core` ×3
     - `infra/endpoints` ×2
     - `infra/entities` ×2
     - `network/live` ×2
-    - `tasks/tasks-core` ×2
     - `ids.IdKinds`
     - `infra/jobs.defineJob`
+    - `tasks/task-subject.tasksSubject`
   - DB schema:
     - `plugins/media/plugins/image-gen/plugins/images/server/internal/schema-attachments.ts`
     - `plugins/media/plugins/image-gen/plugins/images/server/internal/tables.ts`
@@ -118,13 +119,13 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `generateImageTool`
   - Register: `mcpTool('generate_image')`
 - Core:
-  - Uses: 25 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `ids` ×3
     - `media/image-gen/providers` ×3
+    - `network/live` ×3
     - `fields/text/config` ×2
     - `fields` ×2
     - `infra/attachments` ×2
-    - `network/live` ×2
     - `packages/list-bound` ×2
     - `config_v2.defineConfig`
     - `fields/date/config.dateField`
@@ -158,8 +159,10 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `generatedImages`
     - `generatedImagesEntityRef`
     - `igrIdKind`
+    - `IMAGE_GEN_SPEND_MONTH`
     - `IMAGE_ORIGINS`
     - `IMAGE_REQUEST_STATES`
+    - `IMAGE_REQUEST_SUBJECT_KIND`
     - `IMAGE_STATES`
     - `imageGenConfig`
     - `imageGenSpend`
@@ -183,6 +186,11 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `spendMonthRange`
     - `SpendMonthSchema`
     - `StoredProviderStateSchema`
+- Cross-plugin:
+  - Imported by:
+    - `apps/image-studio/canvas`
+    - `apps/image-studio/gallery`
+    - `apps/image-studio/thread`
 - Exemptions:
   - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
 

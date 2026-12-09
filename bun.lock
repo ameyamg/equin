@@ -818,6 +818,26 @@
       "name": "@equin/plugin-apps-home-usage-fields",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/image-studio": {
+      "name": "@equin/plugin-apps-image-studio",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/image-studio/plugins/canvas": {
+      "name": "@equin/plugin-apps-image-studio-canvas",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/image-studio/plugins/gallery": {
+      "name": "@equin/plugin-apps-image-studio-gallery",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/image-studio/plugins/shell": {
+      "name": "@equin/plugin-apps-image-studio-shell",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/image-studio/plugins/thread": {
+      "name": "@equin/plugin-apps-image-studio-thread",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/isle": {
       "name": "@equin/plugin-apps-isle",
       "version": "0.0.1",
@@ -9348,6 +9368,16 @@
     "@equin/plugin-apps-home-tour": ["@equin/plugin-apps-home-tour@workspace:plugins/apps/plugins/home/plugins/tour"],
 
     "@equin/plugin-apps-home-usage-fields": ["@equin/plugin-apps-home-usage-fields@workspace:plugins/apps/plugins/home/plugins/usage-fields"],
+
+    "@equin/plugin-apps-image-studio": ["@equin/plugin-apps-image-studio@workspace:plugins/apps/plugins/image-studio"],
+
+    "@equin/plugin-apps-image-studio-canvas": ["@equin/plugin-apps-image-studio-canvas@workspace:plugins/apps/plugins/image-studio/plugins/canvas"],
+
+    "@equin/plugin-apps-image-studio-gallery": ["@equin/plugin-apps-image-studio-gallery@workspace:plugins/apps/plugins/image-studio/plugins/gallery"],
+
+    "@equin/plugin-apps-image-studio-shell": ["@equin/plugin-apps-image-studio-shell@workspace:plugins/apps/plugins/image-studio/plugins/shell"],
+
+    "@equin/plugin-apps-image-studio-thread": ["@equin/plugin-apps-image-studio-thread@workspace:plugins/apps/plugins/image-studio/plugins/thread"],
 
     "@equin/plugin-apps-isle": ["@equin/plugin-apps-isle@workspace:plugins/apps/plugins/isle"],
 

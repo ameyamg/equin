@@ -1,0 +1,30 @@
+/* The Feed: one column of batches, each a header over a justified row. */
+.studio-feed {
+  /* One centred column, at most 1000px wide. */
+  display: grid;
+  grid-template-columns: minmax(0, 1000px);
+  justify-content: center;
+  row-gap: 28px;
+}
+.studio-feed-batch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.studio-feed-row {
+  display: flex;
+  gap: 6px;
+}
+.studio-feed-tile {
+  position: relative;
+  flex: var(--studio-feed-ar, 1) 1 0;
+  min-width: 0;
+  aspect-ratio: var(--studio-feed-ar, 1);
+  max-height: 340px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--muted);
+}
+.studio-feed-empty {
+  min-height: 12rem;
+}

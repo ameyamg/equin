@@ -101,8 +101,8 @@ Consumers read only the generic aggregate:
     - `task-categories.by-id:rows` (keyed, point)
     - `task-category.registry` (push, fixed, whole: one entry per registered task category — declared in code, a few dozen)
 - Cross-plugin:
-  - Imported by: 30 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×7
+  - Imported by: 31 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×8
     - `tasks` ×6
     - `conversations` ×3
     - `debug` ×2

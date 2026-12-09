@@ -49,8 +49,10 @@
     - `taskSubjectShape`
 - Cross-plugin:
   - Imported by:
+    - `apps/image-studio/thread`
     - `build`
     - `debug/read-set`
+    - `media/image-gen/images`
     - `primitives/launch/investigate`
     - `tasks`
     - `tasks/decisions/ask`
