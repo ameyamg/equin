@@ -133,6 +133,7 @@ export function ToggleChip({
       type={isButton ? "button" : undefined}
       disabled={isButton ? disabled : undefined}
       aria-pressed={ariaPressed}
+      data-slot="toggle-chip"
       // eslint-disable-next-line control-size/no-adhoc-density -- ToggleChip IS the density-deriving primitive: control-xs/control-sm here is the height it maps from ambient density (chipSizeForDensity), applied to the composed Badge shell — not a per-instance consumer override.
       className={cn(
         // ToggleChip's identity over the shared chip shell: a control that
@@ -278,6 +279,7 @@ function UnderlineTab({
         role="radio"
         aria-checked={active}
         aria-label={ariaLabel}
+        data-slot="segmented-control-item"
         onClick={onSelect}
         className={cn(
           "relative inline-flex shrink-0 items-center whitespace-nowrap transition-colors",
@@ -318,6 +320,7 @@ export function SegmentedControl<T extends string>({
       <div
         role="radiogroup"
         aria-label={label}
+        data-slot="segmented-control"
         className={cn(
           "inline-flex max-w-full gap-2xs rounded-control border border-segment-track-border bg-segment-track-fill p-2xs",
           wrap ? "flex-wrap" : "flex-nowrap",
@@ -346,6 +349,7 @@ export function SegmentedControl<T extends string>({
       <div
         role="radiogroup"
         aria-label={label}
+        data-slot="segmented-control"
         className={cn(
           "flex shrink-0 flex-nowrap gap-2xs border-b border-border",
           className,
@@ -370,6 +374,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
+      data-slot="segmented-control"
       className={cn(
         "flex shrink-0",
         controlsGapClassFor(chipRung),
@@ -382,6 +387,7 @@ export function SegmentedControl<T extends string>({
           key={opt.id}
           role="radio"
           aria-checked={opt.id === value}
+          data-slot="segmented-control-item"
           active={opt.id === value}
           variant={variant}
           icon={opt.icon}
@@ -423,6 +429,7 @@ function TrackSegment({
         role="radio"
         aria-checked={active}
         aria-label={ariaLabel}
+        data-slot="segmented-control-item"
         onClick={onSelect}
         className={cn(
           "inline-flex shrink-0 items-center whitespace-nowrap transition-colors",

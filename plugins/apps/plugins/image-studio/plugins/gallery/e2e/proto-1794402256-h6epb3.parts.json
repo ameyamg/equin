@@ -4,6 +4,11 @@
     {
       "goto": "/images;view.image-studio.gallery=all",
       "note": "the mock's default source is All, in the Grid; opened by address so the device's last pick cannot decide"
+    },
+    {
+      "scene": "menu",
+      "click": ".studio-composer [aria-label^=\"Image model:\"]",
+      "note": "the mock's menu scene opens the model menu; the app opens it by its chip"
     }
   ],
   "parts": [
@@ -32,22 +37,13 @@
         "padding-right",
         "border-radius",
         "color",
-        "background-color"
-      ],
-      "label": "active box",
-      "note": "the app draws the chip's outline as an inset ring (box-shadow), not a border: the ring's colour is the mock's border colour"
-    },
-    {
-      "part": "dv.view-chip-active",
-      "label": "active label type",
-      "mock": ".src.on",
-      "app": "[data-part~=\"dv.view-chip-active\"] .role-pick",
-      "props": [
+        "background-color",
         "font-size",
         "font-weight",
         "font-family"
       ],
-      "note": "the chip's words are a picked span inside the badge box; the box's own type is the badge's; the mock's active chip is medium (500) and the inactive regular \u2014 one viewChipEmphasis serves both (follow-up)"
+      "label": "active box",
+      "note": "the app draws the chip's outline as an inset ring (box-shadow), not a border: the ring's colour is the mock's border colour; its type and ink are read off the chip's words (the badge's label span), not the badge box"
     },
     {
       "part": "dv.view-chip",
@@ -58,22 +54,13 @@
         "padding-right",
         "border-radius",
         "color",
-        "background-color"
-      ],
-      "note": "the app draws the chip's outline as an inset ring (box-shadow), not a border: the ring's colour is the mock's border colour",
-      "label": "inactive box"
-    },
-    {
-      "part": "dv.view-chip",
-      "label": "inactive label type",
-      "mock": ".src:not(.on):not(.add)",
-      "app": "[data-part~=\"dv.view-chip\"] .role-pick",
-      "props": [
+        "background-color",
         "font-size",
         "font-weight",
         "font-family"
       ],
-      "note": "the chip's words are a picked span inside the badge box; the box's own type is the badge's"
+      "note": "the app draws the chip's outline as an inset ring (box-shadow), not a border: the ring's colour is the mock's border colour; its type and ink are read off the chip's words (the badge's label span), not the badge box",
+      "label": "inactive box"
     },
     {
       "part": "dv.view-chip-count",
@@ -92,6 +79,150 @@
         "width",
         "height",
         "background-color"
+      ]
+    },
+    {
+      "slot": "segmented-control",
+      "label": "layout track",
+      "mock": ".modes",
+      "props": [
+        "width",
+        "height",
+        "padding",
+        "border",
+        "background-color"
+      ],
+      "note": "Grid / Feed: the toolbar's SegmentedControl (track variant)"
+    },
+    {
+      "slot": "segmented-control-item",
+      "label": "layout active segment",
+      "mock": ".modes button.on",
+      "app": "[data-slot=\"segmented-control-item\"][aria-checked=\"true\"]",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "color",
+        "background-color",
+        "box-shadow"
+      ]
+    },
+    {
+      "slot": "slider",
+      "label": "thumbnail slider",
+      "mock": ".zoom input",
+      "props": [
+        "width",
+        "height"
+      ],
+      "note": "the masonry view's Thumbnail size slider, inline in the wide toolbar"
+    },
+    {
+      "label": "composer",
+      "mock": ".composer",
+      "app": ".studio-composer",
+      "props": [
+        "width",
+        "padding",
+        "border",
+        "background-color",
+        "box-shadow"
+      ]
+    },
+    {
+      "label": "composer input",
+      "mock": ".composer textarea",
+      "app": ".studio-composer-input",
+      "props": [
+        "padding",
+        "font-size",
+        "font-weight",
+        "line-height",
+        "color"
+      ]
+    },
+    {
+      "label": "size pill",
+      "mock": ".ctrls > span > .pill",
+      "nth": 0,
+      "app": ".studio-composer [aria-label^=\"Size:\"]",
+      "appNth": 0,
+      "props": [
+        "height",
+        "padding-left",
+        "padding-right",
+        "border-radius",
+        "column-gap",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "label": "count pill",
+      "mock": ".ctrls > span > .pill",
+      "nth": 1,
+      "app": ".studio-composer [aria-label^=\"Images\"]",
+      "appNth": 0,
+      "props": [
+        "height",
+        "padding-left",
+        "padding-right",
+        "border-radius",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "label": "model chip",
+      "mock": ".ctrls > span > .pill",
+      "nth": 2,
+      "app": ".studio-composer [aria-label^=\"Image model:\"]",
+      "appNth": 0,
+      "props": [
+        "height",
+        "padding-left",
+        "padding-right",
+        "border-radius",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "slot": "dropdown-menu-content",
+      "label": "model menu",
+      "scene": "menu",
+      "mock": ".menu.mm",
+      "app": "[data-slot=\"dropdown-menu-content\"][aria-label=\"Image models\"]",
+      "props": [
+        "width",
+        "padding",
+        "border",
+        "background-color",
+        "box-shadow"
+      ]
+    },
+    {
+      "label": "model menu row",
+      "scene": "menu",
+      "mock": ".mm .mm-row",
+      "app": ".studio-mm-row",
+      "props": [
+        "height",
+        "padding",
+        "border-radius",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "label": "model menu price",
+      "scene": "menu",
+      "mock": ".mm .mm-row .pr",
+      "app": ".studio-mm-row .studio-mm-price",
+      "props": [
+        "type",
+        "color"
       ]
     }
   ]

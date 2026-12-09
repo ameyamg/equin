@@ -148,6 +148,7 @@ export function Badge({
         // model the truncation depends on. Placed BEFORE the passthrough so a
         // caller standing in for something else (an active-data chip declaring its
         // source token) overrides it rather than fighting it.
+        data-slot="badge"
         {...copiesAsOwnText}
         {...rest}
       >

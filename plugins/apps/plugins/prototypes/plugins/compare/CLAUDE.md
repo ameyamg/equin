@@ -83,7 +83,7 @@ the other:
 ```bash
 ./equin run plugins/apps/plugins/prototypes/plugins/compare/e2e/compare-diff.ts \
   --name proto-1786877040-3k6f [--width 1440] [--options theme=launch,palette=azure] \
-  [--out "$EQUIN_SCRATCH/mist"] [--fail-above 5]
+  [--scene menu] [--out "$EQUIN_SCRATCH/mist"] [--fail-above 5]
 ```
 
 It opens the prototype's canvas on the deploy this checkout built, adds the
@@ -107,6 +107,14 @@ the page's declarations by the same rule the server applies to a frame URL (an
 undeclared name or value refuses the run), picked through frame A's own options
 pill, and checked on the mock document's `<html data-*>` before the capture.
 Frame A's picks are the shared record; the harness reverts what the run wrote.
+
+`--scene <name>` opens the mock on one of the scenes its document declares
+(`<meta name="prototype-scene">`: a menu open, a popover, a step of a flow) —
+frame A's `;scene=` — and checks the mock's `location.hash` is that scene's
+fragment before the capture; an undeclared name refuses the run. The app gets
+to the same state through the mapping's `appSetup` steps for that scene
+(below), so an open menu or popover is measured and photographed open on both
+sides.
 
 The pixel diff is salient by construction — a surface one shade off passes
 it — so colour is reported separately, with the colours named: the dominant
@@ -143,13 +151,29 @@ The pixel and colour diff say where the frames differ; the part-metrics pass
 ```
 
 A **mapping file** kept with the app (`<app>/e2e/<proto>.parts.json`) maps
-mock CSS selectors onto parts — the mock stays unconstrained, the real
-component carries `data-part`. Each entry: `part` (the closed
-`DATA_VIEW_PARTS` from `data-view/core`, or the pane's `pane.header` /
-`pane.title` — anything else refuses the run), `mock` (selector), optional
-`app` (default `[data-part~="<part>"]`), `nth` / `appNth`, `when` (only
+mock CSS selectors onto app elements — the mock stays unconstrained, the app
+side is named by the hook the real element already carries. Each entry names
+it one way:
+
+- `part` — a DataView or pane part (`data-part`): the closed
+  `DATA_VIEW_PARTS` from `data-view/core`, or `pane.header` / `pane.title`;
+  anything else refuses the run.
+- `slot` — a shared primitive (`data-slot`, the shadcn convention the ui-kit
+  primitives set: `dropdown-menu-content`, `dropdown-menu-item`,
+  `popover-content`, `dialog-content`, `button`, …; and `segmented-control` /
+  `segmented-control-item`, `toggle-chip`, `badge`, `slider`). An open set the
+  primitives own: a primitive a mock needs measured stamps its `data-slot`
+  once, in the primitive.
+- `app` alone, with a `label` — any selector: the app's own class
+  (`.studio-composer`) or a role plus accessible name
+  (`[aria-label^="Size:"]`).
+
+Beside `part` / `slot`, `app` replaces their default selector (the active
+segment: `[data-slot="segmented-control-item"][aria-checked="true"]`). The
+rest: `mock` (selector), `nth` / `appNth`, `when` (only
 measured under these mock picks — `{ "layout": "list" }`; names and values
-must be declared options), `hover` with `hoverTarget` / `appHoverTarget`
+must be declared options), `scene` (only measured on that run's `--scene`; a
+declared scene), `hover` with `hoverTarget` / `appHoverTarget`
 (the closest ancestor to hover — a selector, or a part name on the app
 side), `props` (properties or the groups `box`, `padding`, `gap`, `type`,
 `border`, `paint`; default all), `label` (to tell two rows of one part apart)
@@ -161,31 +185,48 @@ placeholders) and reads `none` when none is left; `border-radius` is the
 effective one, clamped to min(width, height)/2, so any pill compares equal.
 
 An optional top-level `appSetup` (names and values in `when` must be declared
-options) runs the steps matching the effective picks IN THE APP, in order,
+options; a step's `scene` must be a declared scene) runs the steps matching
+the effective picks and scene IN THE APP, in order,
 after the settle and the picks check and before the measurement and the pixel
 capture (also under `--metrics-only`), so both see the same state. A step is
 one of:
 
-- `{ "when"?, "goto": "<in-app path>", "note"? }` — moves the framed app to
+- `{ "when"?, "scene"?, "goto": "<in-app path>", "note"? }` — moves the framed app to
   that path, its query (the embed flag) kept, and waits for it to load and go
   network-idle. **How to reach a view**: a DataView's active view is part of
   its pane's URL under the DataView's own id (`;view.<dataViewId>=<viewId>`,
   data-view's "Addressable views"), so `"goto": "/sonata;view.sonata.library=all"`
   opens the All table whatever this device picked last. A framed counterpart only — an inline exhibit has no URL.
-- `{ "when"?, "click": "<selector>", "note"? }` — clicks in the app document;
+- `{ "when"?, "scene"?, "click": "<selector>", "note"? }` — clicks in the app document;
   the selector must match exactly one element or the run fails.
 
 The app settles after each (load, two frames, 500ms) and one line
 `app setup: goto <path>` / `app setup: click <selector>` is printed per step.
 Example: `"appSetup": [{ "when": { "layout": "list" }, "goto":
-"/sonata;view.sonata.library=all" }]`.
+"/sonata;view.sonata.library=all" }]`. An open menu: the mock's `menu` scene
+and `{ "scene": "menu", "click": "[aria-label^=\"Image model:\"]" }` — its
+portalled content is in the app's document like any other element, measured
+by its `slot` (Image Studio's mapping).
 
 After the settle and the picks check, before the capture, each side is
 measured in its own document (the mock's iframe; the counterpart's iframe, or
 the frame screen for an inline exhibit): frame-relative box, padding, row /
-column gap, font size / weight / line height / first family / tracking /
+column gap, font size / weight / line height / family / tracking /
 case, top-left radius, border width / colour, colour, background, shadow,
 opacity — resting entries in one evaluate, then each hover entry alone.
+
+**Type and ink are the words'.** Font size, weight, line height, family,
+tracking, case and `color` are read off the element that draws the entry's
+words — the parent of its first drawn text node, a ligature icon (one 4+
+character token drawn within 1.5em, the mock's Material Symbols) skipped —
+not off the entry's box: a chip's label span, whatever the badge box says.
+An element drawing no words (an icon button) is read off itself and its
+family reads `(no words)`. `<out>-metrics.json` names, per type row, which
+element each side read (`wordsFrom`). **The family is the rendered one**:
+the platform font Chromium drew the words in (CDP
+`CSS.getPlatformFontsForNode`, the font with the most glyphs), so a stack
+whose first family never loaded reads as its fallback; families compare
+case-folded with a variable-font suffix dropped (`Inter Variable` = `Inter`).
 Colours go through relative colour syntax to sRGB and compare as the
 harness's `deltaE`, the worse of the two composites over black and white (so
 alpha counts). It prints part · prop · mock · app · Δ · ok and writes

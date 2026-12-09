@@ -62,7 +62,7 @@
         "border",
         "paint"
       ],
-      "note": "the mock centres 30px items in a 42px pill (padding 0 5px); the app pads 5px all round \u2014 same geometry"
+      "note": "the mock centres 30px items in a 42px pill (padding 0 5px); the app pads 5px all round — same geometry"
     },
     {
       "part": "dv.view-chip",
@@ -147,7 +147,7 @@
         "border",
         "paint"
       ],
-      "note": "the mock centres 30px items in a 42px pill (padding 0 5px); the app pads 5px all round \u2014 same geometry; x/width residual: the app's pill also holds Filter (a DataView control the mock omits) and Trash (added after the mock)"
+      "note": "the mock centres 30px items in a 42px pill (padding 0 5px); the app pads 5px all round — same geometry; x/width residual: the app's pill also holds Filter (a DataView control the mock omits) and Trash (added after the mock)"
     },
     {
       "part": "dv.search",
@@ -193,7 +193,7 @@
       "props": [
         "y"
       ],
-      "note": "the mock's .shead bleeds 4px left for its hover wash (margin-left -4, padding 4); the app's header pays the inset \u2014 visible pieces compared below; gallery only: the mock groups Recently edited, the user's saved view is ungrouped",
+      "note": "the mock's .shead bleeds 4px left for its hover wash (margin-left -4, padding 4); the app's header pays the inset — visible pieces compared below; gallery only: the mock groups Recently edited, the user's saved view is ungrouped",
       "when": {
         "layout": "gallery"
       }
@@ -307,20 +307,19 @@
         "font-family",
         "color"
       ],
-      "app": "[data-part~=\"dv.card-title\"] .contents > .truncate",
-      "note": "the words' run; width is the title (data)"
+      "note": "the words' run; width is the title (data); type and ink read off the part's words"
     },
     {
       "part": "dv.card-subtitle",
       "mock": ".card .info .d",
-      "app": "div:has(> span.contents > [data-part~=\"dv.card-subtitle\"])",
       "when": {
         "layout": "gallery"
       },
       "label": "dv.card-subtitle (box)",
       "props": [
         "box"
-      ]
+      ],
+      "note": "the subtitle's own box (its part)"
     },
     {
       "part": "dv.card-subtitle",
@@ -357,7 +356,7 @@
       "props": [
         "x"
       ],
-      "note": "x only: the mock's .tok stretches to its 18px line, the app's token centres in it \u2014 the words line up"
+      "note": "x only: the mock's .tok stretches to its 18px line, the app's token centres in it — the words line up"
     },
     {
       "part": "dv.card-token",
@@ -371,8 +370,8 @@
         "font-family",
         "color"
       ],
-      "app": "[data-part~=\"dv.card-token\"] > .contents > span",
-      "label": "dv.card-token (words)"
+      "label": "dv.card-token (words)",
+      "note": "type and ink read off the part's words"
     },
     {
       "part": "dv.card-token-icon",

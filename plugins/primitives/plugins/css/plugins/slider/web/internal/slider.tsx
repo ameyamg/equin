@@ -140,6 +140,7 @@ export function Slider({
 
   return (
     <span
+      data-slot="slider"
       className={cn("slider", className)}
       style={style}
       data-orientation={orientation}

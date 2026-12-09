@@ -4,7 +4,7 @@
 //
 // Usage:
 //   ./equin run plugins/apps/plugins/prototypes/plugins/compare/e2e/compare-diff.ts \
-//     --name <proto-id> [--width <px>] [--options <name>=<value>,…] [--out <prefix>] [--threshold 0.1] \
+//     --name <proto-id> [--width <px>] [--options <name>=<value>,…] [--scene <name>] [--out <prefix>] [--threshold 0.1] \
 //     [--delta-e 5] [--fail-above <pct>] [--wait <ms>] [--color-scheme dark|light] [--headed] \
 //     [--metrics <app>/e2e/<proto>.parts.json] [--metrics-tolerance px=0.5,de=3,weight=0,opacity=0.01] \
 //     [--metrics-only] [--fail-on-metrics]
@@ -56,6 +56,12 @@
 // painted flat). Named colours in the transcript, and `<out>-colors.png` with
 // the swatches, the two region mosaics and the profiles. `--delta-e` sets the
 // drift line (default 5; ~2 is just noticeable).
+//
+// --scene <name> opens the mock on one of the scenes its document declares
+// (`<meta name="prototype-scene">`: a menu open, a popover, a step of a flow) —
+// frame A's `;scene=`, checked on the mock's own location.hash before the
+// capture. The app reaches the same state through the mapping's `appSetup`
+// steps for that scene.
 //
 // --metrics <mapping> measures each mapped part in both documents (box,
 // padding, gaps, type, radius, border, colours, shadow, opacity) and prints
@@ -231,12 +237,38 @@ function readPicks(): OptionPicks {
 }
 
 const picks = readPicks();
+
+/** `--scene menu`: a scene the page declares, or a refusal naming the ones it does. */
+function readScene(): PrototypeMeta["scenes"][number] | null {
+  const raw = arg("scene");
+  if (raw === undefined) return null;
+  const scene = meta.scenes.find((s) => s.name === raw);
+  if (!scene) {
+    usage(
+      `--scene ${raw}: ${meta.title} declares ${
+        meta.scenes.length === 0
+          ? "no scenes"
+          : `the scenes ${meta.scenes.map((s) => s.name).join(", ")}`
+      }`,
+    );
+  }
+  return scene;
+}
+
+const scene = readScene();
 // Validated before the browser launches: an unknown part, an undeclared `when`
 // option or a mapping for another prototype refuses the run outright.
 const mapping =
   metricsPath === undefined
     ? undefined
-    : loadMapping(metricsPath, name, meta.options, picks);
+    : loadMapping(
+        metricsPath,
+        name,
+        meta.options,
+        picks,
+        meta.scenes,
+        scene?.name ?? null,
+      );
 const metricTargets = mapping?.targets;
 
 console.log(`prototype:    ${meta.title} (${name})`);
@@ -247,6 +279,9 @@ console.log(
       .map((o) => `${o.name}=${picks[o.name] ?? `${o.default} (default)`}`)
       .join(", ") || "none declared"
   }`,
+);
+console.log(
+  `scene:        ${scene ? `${scene.name} (${scene.fragment})` : "start"}`,
 );
 console.log(`color-scheme: ${colorScheme}`);
 
@@ -531,7 +566,7 @@ await withBrowser(async (h) => {
   });
 
   // A fresh session: the canvas opens as frame A alone, then gets the Real app.
-  await openCanvas(page, name);
+  await openCanvas(page, name, scene ? { scene: scene.name } : {});
   await addSource(page, REAL_APP_LABEL);
   // Adding a source swipes it over frame A — one box, A clipped over B, and
   // no options pill. Each screen is photographed on its own, side by side.
@@ -599,6 +634,21 @@ await withBrowser(async (h) => {
         off
           .map((p) => `${p.name}=${String(p.shown)}, wanted ${p.wanted}`)
           .join("; "),
+      );
+      await r.finish();
+    }
+  }
+
+  // The mock must be on the scene asked for — its document's own fragment.
+  if (scene) {
+    const mockFrame = await iframeIn(screen(page, "A"));
+    const hash = mockFrame
+      ? await mockFrame.evaluate(() => location.hash)
+      : null;
+    if (hash !== scene.fragment) {
+      r.fail(
+        `the mock is on scene ${scene.name}`,
+        `its location.hash is ${String(hash)}, wanted ${scene.fragment}`,
       );
       await r.finish();
     }

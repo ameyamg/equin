@@ -73,10 +73,17 @@ export function spreadableOption(meta: PrototypeMeta): ChoiceOption {
 
 /**
  * Open the canvas of `name`. It reopens as this browser last left it — a fresh
- * session's browser has left it nowhere, so that is frame A alone.
+ * session's browser has left it nowhere, so that is frame A alone. `scene`
+ * opens frame A on that declared scene (the pane URL's `;scene=`).
  */
-export async function openCanvas(page: Page, name: string): Promise<void> {
-  await boot(page, pathUrl(`/prototypes/proto/${name}`), {
+export async function openCanvas(
+  page: Page,
+  name: string,
+  opts: { scene?: string } = {},
+): Promise<void> {
+  const scene =
+    opts.scene === undefined ? "" : `;scene=${encodeURIComponent(opts.scene)}`;
+  await boot(page, pathUrl(`/prototypes/proto/${name}${scene}`), {
     marker: canvasFrameSelector({ letter: "A", status: "found" }),
     settleMs: 500,
     describe: describeCanvas,
