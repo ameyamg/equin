@@ -138,6 +138,7 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/home/plugins/usage-fields",
   "apps/plugins/image-studio/plugins/canvas",
   "apps/plugins/image-studio/plugins/gallery",
+  "apps/plugins/image-studio/plugins/image-chip",
   "apps/plugins/image-studio/plugins/isle-building",
   "apps/plugins/image-studio/plugins/thread",
   "apps/plugins/isle/plugins/buildings",

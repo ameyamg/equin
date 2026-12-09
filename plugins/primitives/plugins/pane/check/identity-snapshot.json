@@ -536,14 +536,20 @@
     },
     {
       "paneId": "image-studio-canvas",
-      "segment": "canvas/:requestId;image",
+      "segment": "canvas/:requestId;image;open",
       "appIndex": false,
       "parent": null
     },
     {
       "paneId": "image-studio-gallery",
-      "segment": "",
+      "segment": ";open",
       "appIndex": true,
+      "parent": null
+    },
+    {
+      "paneId": "image-studio-image-peek",
+      "segment": "image/:imageId",
+      "appIndex": false,
       "parent": null
     },
     {

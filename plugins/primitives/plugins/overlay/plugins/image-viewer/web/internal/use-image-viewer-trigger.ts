@@ -8,12 +8,10 @@ import {
   type RefCallback,
 } from "react";
 import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
-import type { ScopedStore } from "@plugins/primitives/plugins/scope/plugins/scoped-store/web";
 import {
   GalleryContext,
   joinGallery,
-  openInGallery,
-  type GalleryState,
+  type GalleryHandle,
 } from "./gallery-store";
 import type { ViewerImage } from "./types";
 
@@ -23,7 +21,7 @@ import type { ViewerImage } from "./types";
  * dialog around the opener sees the viewer's clicks and focus as its own
  * rather than as an outside press that dismisses it.
  */
-function useGallery(): ScopedStore<GalleryState> {
+function useGallery(): GalleryHandle {
   const gallery = useContext(GalleryContext);
   if (!gallery) {
     throw new Error(
@@ -69,7 +67,7 @@ export function useViewerMember<T extends Element>(
   } = image;
   useLayoutEffect(() => {
     if (!element) return;
-    return joinGallery(gallery, key, {
+    return joinGallery(gallery.store, key, {
       image: {
         kind,
         src,
@@ -97,7 +95,7 @@ export function useViewerMember<T extends Element>(
   ]);
 
   const open = useEventCallback(() => {
-    if (element) openInGallery(gallery, key);
+    if (element) gallery.open(key);
   });
 
   return { attach, open };

@@ -422,6 +422,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `active-data/song`
           - `active-data/task-link`
           - `apps/deploy/box-access/audit`
+          - `apps/image-studio/image-chip`
           - `apps/mail/thread-chip`
           - `conversations/conversation-view/jsonl-viewer/teammate-message`
           - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
@@ -7566,18 +7567,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts:no-spacing-in-feature-css` — `plugins/gallery/web/components/feed-view.css` (local-part)
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/pair-tag.css` (local-part)
       - Plugins:
-        - **`canvas`** — Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens, extended with Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag).
+        - **`canvas`** — Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag).
           - Web:
-            - Slots: `canvasPane.Actions`
+            - Slots:
+              - `canvasPane.Actions`
+              - `imagePeekPane.Actions`
             - Slot contributors:
               - `canvasPane.Actions` ← `apps.image-studio.canvas`
               - `canvasPane.Actions` ← `primitives.pane`
+              - `imagePeekPane.Actions` ← `primitives.pane`
             - Contributes:
               - `Pane.Register` "image-studio-canvas"
+              - `Pane.Register` "image-studio-image-peek"
               - `canvasPane.Actions` "back-to-gallery" → `BackToGallery`
-            - Uses: 50 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
-              - `primitives/pane` ×6
-              - `primitives/overlay/image-viewer` ×5
+            - Uses: 53 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
+              - `primitives/pane` ×8
+              - `primitives/overlay/image-viewer` ×6
               - `apps/image-studio/thread` ×4
               - `infra/endpoints` ×4
               - `network/live` ×4
@@ -7617,6 +7622,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `findCatalogModel`
               - `formatDuration`
               - `formatUsd`
+              - `imagePeekPane`
               - `labelIsShared`
               - `madeBy`
               - `ModelPairSchema`
@@ -7639,6 +7645,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useRemix`
               - `useRequestBilled`
               - `useTrashImage`
+              - `viewerParam`
           - Cross-plugin:
             - Uses tokens: 28 vars — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
               - `ui/tokens/categorical` ×10
@@ -7647,7 +7654,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape` ×2
               - `ui/tokens/font-family --font-mono`
               - `ui/tokens/type-scale --font-weight-label-strong`
-            - Imported by: `apps/image-studio/gallery`
+            - Imported by:
+              - `apps/image-studio/gallery`
+              - `apps/image-studio/image-chip`
         - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary), Remix, Use as reference and Move to trash (undoable from its toast) on every tile; a Trash tab (image-gen.trashed-images, most recently trashed first) with Restore and Delete permanently (confirmed) on each tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
           - Web:
             - Slots:
@@ -7674,8 +7683,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tile-actions` "trash" → `TrashTileAction`
               - `trash-tile-actions` "restore" → `RestoreTileAction`
               - `trash-tile-actions` "purge" → `PurgeTileAction`
-            - Uses: 106 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
-              - `apps/image-studio/canvas` ×22
+            - Uses: 107 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `apps/image-studio/canvas` ×23
               - `primitives/css/ui-kit` ×21
               - `primitives/data-view` ×19
               - `network/live/live-state` ×6
@@ -7730,6 +7739,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shadow --shadow-float`
               - `ui/tokens/shape --spacing`
               - `ui/tokens/type-scale --font-weight-label-strong`
+        - **`image-chip`** — Renders a bare `img-<id>` (a generated image) in a transcript as the generic id chip — the image's prompt — that opens the image peek beside the text (the picture and its details; Expand is its canvas in Image Studio), and presents the generated-image id kind to the id registry. The generated-image id chip's server half (idChipServer): resolves an `img-<id>` to its prompt for the id registry and for model-read text.
+          - Web:
+            - Contributes:
+              - `IdKinds.Presenter` "img"
+              - `InlineChip.Tag` "img" → `GenericIdChip`
+            - Uses:
+              - `active-data/id-chip.idChip`
+              - `active-data/id-chip.rowReferent`
+              - `apps/image-studio/canvas.imagePeekPane`
+              - `network/live.useLive`
+              - `primitives/pane.paneTarget`
+              - `primitives/pane.PaneTarget`
+          - Server:
+            - Contributes:
+              - `ids.referent` "img"
+              - `primitives.text-editor.inline-chip.referent` "(?<!\/)(?<![A-Za-z0-9_-])(?:img-(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{9,13}-[a-z0-9]{4,8}))(?!\/)(?!\.[0-9A-Za-z])\b"
+            - Uses:
+              - `active-data/id-chip.idChipServer`
+              - `database.db`
+              - `media/image-gen/images._imageGenImages`
+          - Core:
+            - Exports (values): `IMAGE_CHIP_SURFACES`
         - **`isle-building`** — Image Studio's building on Isle: a giant mahogany-and-brass bellows plate camera standing in profile on its darkroom — a pleated leather bellows between its two standards, a brass lens whose iris breathes, a focusing cloth stirring over its back, a flash pan that goes off; each flash starts a print on the drying line coming out of noise into a picture.
           - Web:
             - Contributes: `Isle.Building` "image-studio"
@@ -29655,8 +29686,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 225 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×65
+    - Imported by: 226 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×66
       - `tasks` ×26
       - `conversations` ×22
       - `infra` ×19
@@ -41766,9 +41797,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 60 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+    - Slot contributors: 61 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
       - `IdKinds.Kind` ×47
-      - `IdKinds.Presenter` ×13
+      - `IdKinds.Presenter` ×14
     - Exports (types):
       - `IdPresenter`
       - `IdReferentLook`
@@ -50025,6 +50056,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/image-studio/canvas`
               - `apps/image-studio/gallery`
+              - `apps/image-studio/image-chip`
               - `apps/image-studio/thread`
           - Exemptions:
             - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
@@ -50764,8 +50796,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 405 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×112
+        - Imported by: 406 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×113
           - `conversations` ×76
           - `tasks` ×37
           - `debug` ×36
@@ -65623,6 +65655,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/shortcuts.formatShortcutLabel`
               - `ui/icons.Icon`
             - Exports (types):
+              - `GalleryOpenControl`
               - `ImageFailure`
               - `ImageLoad`
               - `ImageLoadState`
@@ -65921,7 +65954,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots: `Pane.Register`
         - Slot contributors: 111 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `Pane.Register` ×111
-        - Contributes: 144 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Contributes: 145 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `FileBrowserHeader` "title" → `PaneTitleItem`
           - `FilePreviewHeader` "title" → `PaneTitleItem`
           - `SlotRender.ListMiddleware`
@@ -65994,6 +66027,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `heapSnapshotPane.Actions` "title" → `PaneTitleItem`
           - `homeRootPane.Actions` "title" → `PaneTitleItem`
           - `icons.actions` "title" → `PaneTitleItem`
+          - `imagePeekPane.Actions` "title" → `PaneTitleItem`
           - `isle.actions` "title" → `PaneTitleItem`
           - `liveStateEmitPane.Actions` "title" → `PaneTitleItem`
           - `liveStateHealthPane.Actions` "title" → `PaneTitleItem`
@@ -66248,8 +66282,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 232 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `apps` ×86
+        - Imported by: 233 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `apps` ×87
           - `conversations` ×33
           - `debug` ×30
           - `active-data` ×14
@@ -67933,6 +67967,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `InlineChip.Tag` ← `active-data.report`
               - `InlineChip.Tag` ← `active-data.song`
               - `InlineChip.Tag` ← `active-data.task-link`
+              - `InlineChip.Tag` ← `apps.image-studio.image-chip`
               - `InlineChip.Tag` ← `apps.mail.thread-chip`
               - `InlineChip.Tag` ← `hints.ask`
               - `InlineChip.Tag` ← `primitives.ui-context.element-picker`
@@ -68933,8 +68968,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 336 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×336
+    - Contributes: 337 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×337
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -68960,8 +68995,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 335 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×335
+    - Contributes: 336 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×336
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -76547,8 +76582,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 647 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×173
+        - Imported by: 648 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×174
           - `conversations` ×124
           - `primitives` ×61
           - `page` ×51

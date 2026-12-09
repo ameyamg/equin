@@ -12,6 +12,7 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { usePaneStore } from "@plugins/primitives/plugins/pane/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import type { GalleryOpenControl } from "@plugins/primitives/plugins/overlay/plugins/image-viewer/web";
 import {
   generatedImages,
   imageRequests,
@@ -75,16 +76,19 @@ function studioRequestOf(row: ImageRequestRow): StudioRequest {
 export function CanvasScreen({
   requestId,
   focusedId,
+  viewer,
 }: {
   requestId: string;
   focusedId: string | null;
+  /** The image open in the viewer, held in the route's `;open`. */
+  viewer: GalleryOpenControl;
 }): ReactNode {
   const request = rowOrStale(useLive(imageRequests, { id: requestId }));
   useEscapeToGallery();
   if (request === undefined) return <Loading variant="spinner" />;
   const studioRequest = studioRequestOf(request);
   return (
-    <StudioGallery>
+    <StudioGallery open={viewer}>
       <div className="studio-canvas">
         <div className="studio-canvas-main">
           {request.comparisonId === null ? (

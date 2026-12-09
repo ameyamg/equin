@@ -202,6 +202,7 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
   - Imported by:
     - `apps/image-studio/canvas`
     - `apps/image-studio/gallery`
+    - `apps/image-studio/image-chip`
     - `apps/image-studio/thread`
 - Exemptions:
   - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)

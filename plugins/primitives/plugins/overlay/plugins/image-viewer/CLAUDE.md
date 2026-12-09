@@ -14,7 +14,7 @@ With more than one image, the toolbar offers two more views
   `viewerArea` takes for `chrome: "bars-and-strip"`, so the two cannot disagree.
 - **Grid** (G) — every image as tiles; the zoom controls become a tile-size
   slider (+ / −, ⌘-scroll or pinch too). ← → ↑ ↓ move the selection, Enter or a
-  click opens it. The selection *is* the caller's `index`: there is no second
+  click opens it. The selection _is_ the caller's `index`: there is no second
   "current image".
 
 **Slideshow** (F, top bar) is the browser's full screen on the viewer itself,
@@ -30,15 +30,16 @@ slideshow start fresh on every open.
 
 ## Which piece to use
 
-| You have | Use |
-|---|---|
-| An image to show inline (a transcript image, an attachment chip) | `<ViewerThumbnail image={…}>` — `size="chip"` for the compact 64px form |
-| Your own `<img>` that must stay yours (a resizable page image block) | `useImageViewerTrigger(image)`, spread onto that `<img>`, inside an `<ImageGallery>` you render (it throws outside one) |
-| Images with no thumbnails of your own (images inside rendered HTML) | `<ImageViewer images index onIndexChange onClose originOf>`, controlled |
-| A region whose images belong together (a conversation transcript) | wrap it in `<ImageGallery>` |
-| Your own `<img>` that should fail the way a thumbnail does | `useImageLoad(src)` for its state, `<MissingImage>` while it is `failed` |
-| An image cropped to fill a box (a page cover) | the same, with `<MissingImage size="fill">` |
-| The outcome before you choose a layout (an image diff: added / deleted / side by side) | `useImageProbe(src)` — the same states, loaded off-DOM |
+| You have                                                                               | Use                                                                                                                     |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| An image to show inline (a transcript image, an attachment chip)                       | `<ViewerThumbnail image={…}>` — `size="chip"` for the compact 64px form                                                 |
+| Your own `<img>` that must stay yours (a resizable page image block)                   | `useImageViewerTrigger(image)`, spread onto that `<img>`, inside an `<ImageGallery>` you render (it throws outside one) |
+| Images with no thumbnails of your own (images inside rendered HTML)                    | `<ImageViewer images index onIndexChange onClose originOf>`, controlled                                                 |
+| A region whose images belong together (a conversation transcript)                      | wrap it in `<ImageGallery>`                                                                                             |
+| The open image in the URL (shareable, survives a reload)                               | `<ImageGallery open={{ openKey, onOpenKeyChange }}>` — controlled by each image's `key`                                 |
+| Your own `<img>` that should fail the way a thumbnail does                             | `useImageLoad(src)` for its state, `<MissingImage>` while it is `failed`                                                |
+| An image cropped to fill a box (a page cover)                                          | the same, with `<MissingImage size="fill">`                                                                             |
+| The outcome before you choose a layout (an image diff: added / deleted / side by side) | `useImageProbe(src)` — the same states, loaded off-DOM                                                                  |
 
 An image that does not load is never the browser's broken-image glyph. `ViewerThumbnail`
 renders `<MissingImage>` instead: a fixed box (the thumbnail's size, not the alt text's)
@@ -53,6 +54,18 @@ top-bar title and the download's file name; `sourceLabel` is the small chip befo
 it (`"Read"`, `"Pasted"`, `"Markdown"`, `"Attached"`). Pass `width` / `height` when
 you know them — otherwise they are measured on load.
 
+## Controlled: the open image held by the caller
+
+`<ImageGallery open={{ openKey, onOpenKeyChange }}>` (`GalleryOpenControl`)
+moves "which image is open" out of the gallery: every open, step and close is
+`onOpenKeyChange(key | null, "open" | "step" | "close")`, by the image's own
+`ViewerImage.key` (required on every image of a controlled gallery — a keyless
+one throws when opened). The caller usually writes it to a pane param — a
+history push on open and close, a replace on a step, so ← / → stay out of Back
+(Image Studio's `;open`). The viewer shows `openKey` once an image with that
+key has joined the gallery: after a reload, as soon as its thumbnail mounts;
+an image not on the page shows nothing.
+
 ## Extensions: a caller's actions and details panel
 
 A caller adds to ONE viewer instance (props, not a global slot — what an
@@ -61,8 +74,8 @@ image's actions do depends on the caller's own records):
 `ViewerExtensions` (`web/internal/extensions.ts`). Omitted: the plain viewer.
 
 - **`actions(ctx)`** → `ViewerImageAction[]` (`{ id, label, icon, emphasis?:
-  "primary", shortcut?, run(ctx) }`) for the image on screen (`ctx` = `{ image,
-  index, close }`; `image.key` is the caller's own id for it, if given). Data, drawn by the viewer in the top bar after the counter
+"primary", shortcut?, run(ctx) }`) for the image on screen (`ctx` = `{ image,
+index, close }`; `image.key` is the caller's own id for it, if given). Data, drawn by the viewer in the top bar after the counter
   and before open / copy / download: labelled buttons, icon buttons in the
   compact layout, the primary one in the accent fill; a `run` promise keeps
   its button pending. A `shortcut` is one printable key with no modifier,
@@ -235,6 +248,7 @@ handler, the `?` sheet and the button tooltips all read.
     - `primitives/shortcuts.formatShortcutLabel`
     - `ui/icons.Icon`
   - Exports (types):
+    - `GalleryOpenControl`
     - `ImageFailure`
     - `ImageLoad`
     - `ImageLoadState`

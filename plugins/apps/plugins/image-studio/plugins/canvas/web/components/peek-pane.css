@@ -1,0 +1,8 @@
+/* The peek's picture: the image whole at the column's width, never taller
+   than most of the pane, its corners the Studio tiles'. */
+.studio-peek-picture {
+  width: 100%;
+  max-height: 70vh;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}

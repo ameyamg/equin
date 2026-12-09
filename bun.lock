@@ -830,6 +830,10 @@
       "name": "@equin/plugin-apps-image-studio-gallery",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/image-studio/plugins/image-chip": {
+      "name": "@equin/plugin-apps-image-studio-image-chip",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/image-studio/plugins/isle-building": {
       "name": "@equin/plugin-apps-image-studio-isle-building",
       "version": "0.0.1",
@@ -9386,6 +9390,8 @@
     "@equin/plugin-apps-image-studio-canvas": ["@equin/plugin-apps-image-studio-canvas@workspace:plugins/apps/plugins/image-studio/plugins/canvas"],
 
     "@equin/plugin-apps-image-studio-gallery": ["@equin/plugin-apps-image-studio-gallery@workspace:plugins/apps/plugins/image-studio/plugins/gallery"],
+
+    "@equin/plugin-apps-image-studio-image-chip": ["@equin/plugin-apps-image-studio-image-chip@workspace:plugins/apps/plugins/image-studio/plugins/image-chip"],
 
     "@equin/plugin-apps-image-studio-isle-building": ["@equin/plugin-apps-image-studio-isle-building@workspace:plugins/apps/plugins/image-studio/plugins/isle-building"],
 

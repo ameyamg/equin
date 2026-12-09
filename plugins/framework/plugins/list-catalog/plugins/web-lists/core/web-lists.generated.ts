@@ -103,6 +103,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"apps.home.shell.home-root.actions","plugin":"apps.home.shell","key":"home-root.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.home.shell.section","plugin":"apps.home.shell","key":"section","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.image-studio.canvas.canvas.actions","plugin":"apps.image-studio.canvas","key":"canvas.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"apps.image-studio.canvas.image-peek.actions","plugin":"apps.image-studio.canvas","key":"image-peek.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.image-studio.gallery.gallery.actions","plugin":"apps.image-studio.gallery","key":"gallery.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.image-studio.gallery.sources","plugin":"apps.image-studio.gallery","key":"sources","meta":{"kind":"render","reorderable":true,"layoutNodes":false},"inMain":true},
   {"id":"apps.image-studio.gallery.tile-actions","plugin":"apps.image-studio.gallery","key":"tile-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},

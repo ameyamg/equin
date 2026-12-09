@@ -1,10 +1,13 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 import { Pane } from "@plugins/primitives/plugins/pane/web";
 import { canvasPane } from "./panes";
+import { imagePeekPane } from "./peek-pane";
 import { BackToGallery } from "./components/back-to-gallery";
 
 export { canvasPane } from "./panes";
+export { imagePeekPane } from "./peek-pane";
 export { StudioGallery } from "./internal/studio-gallery";
+export { viewerParam } from "./internal/viewer-param";
 export { useRemix } from "./internal/use-remix";
 export { useTrashImage } from "./internal/use-trash-image";
 export { useModelLabel } from "./internal/use-model-label";
@@ -47,10 +50,11 @@ export type { GeneratedImageRow, ImageRequestRow } from "./internal/types";
 
 export default {
   description:
-    "Image Studio's canvas and its image pieces: the canvas pane (/images/canvas/:requestId;image — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens, extended with Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag).",
+    "Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag).",
   contributions: [
     Pane.Register({ pane: canvasPane }),
+    Pane.Register({ pane: imagePeekPane }),
     canvasPane.Actions({ id: "back-to-gallery", component: BackToGallery }),
   ],
-  slots: { canvas: canvasPane },
+  slots: { canvas: canvasPane, imagePeek: imagePeekPane },
 } satisfies PluginDefinition;

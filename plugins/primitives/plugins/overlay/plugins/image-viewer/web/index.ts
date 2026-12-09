@@ -2,7 +2,10 @@ import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 
 export type { ViewerImage } from "./internal/types";
 export type { ThumbnailMark } from "./internal/thumbnail-mark";
-export { ImageGallery } from "./components/image-gallery";
+export {
+  ImageGallery,
+  type GalleryOpenControl,
+} from "./components/image-gallery";
 export {
   ThumbnailPlaceholder,
   ViewerThumbnail,

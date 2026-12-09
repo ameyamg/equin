@@ -16,7 +16,8 @@ export interface GalleryState {
   readonly order: readonly string[];
   /** The member on screen, by key — never by index, so images appearing or
    *  disappearing around it (a transcript streaming in) cannot change which
-   *  image is open. `null` = the viewer is closed. */
+   *  image is open. `null` = the viewer is closed. Unused by a controlled
+   *  gallery (`ImageGallery`'s `open`), whose caller holds what is open. */
   readonly openKey: string | null;
 }
 
@@ -26,14 +27,21 @@ export const GalleryStore = defineScopedStore<GalleryState>(() => ({
   openKey: null,
 }));
 
-/** The enclosing gallery's store, or `null` outside any `<ImageGallery>` —
- *  where a `ViewerThumbnail` becomes a gallery of one, and the trigger hook
- *  throws. A separate context from the store's own because the store's hooks
- *  throw outside their Provider, and "no gallery here" is an answer the
- *  thumbnail acts on. */
-export const GalleryContext = createContext<ScopedStore<GalleryState> | null>(
-  null,
-);
+/** A gallery as its members reach it: its store, and the one way to open
+ *  or close the viewer — by member key, whoever holds what is open (the
+ *  store, or the caller of a controlled gallery). */
+export interface GalleryHandle {
+  readonly store: ScopedStore<GalleryState>;
+  /** Show this member's image, or close the viewer (`null`). */
+  open(memberKey: string | null): void;
+}
+
+/** The enclosing gallery, or `null` outside any `<ImageGallery>` — where a
+ *  `ViewerThumbnail` becomes a gallery of one, and the trigger hook throws.
+ *  A separate context from the store's own because the store's hooks throw
+ *  outside their Provider, and "no gallery here" is an answer the thumbnail
+ *  acts on. */
+export const GalleryContext = createContext<GalleryHandle | null>(null);
 
 /** Does `a` come before `b` in the document? */
 function precedes(a: Element, b: Element): boolean {
@@ -82,11 +90,4 @@ export function joinGallery(
       members.delete(key);
       return { ...s, members, order: s.order.filter((k) => k !== key) };
     });
-}
-
-export function openInGallery(
-  store: ScopedStore<GalleryState>,
-  key: string,
-): void {
-  store.setState((s) => ({ ...s, openKey: key }));
 }

@@ -14,6 +14,7 @@ import {
   trashedImages,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import { StudioGallery } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
+import type { GalleryOpenControl } from "@plugins/primitives/plugins/overlay/plugins/image-viewer/web";
 import { GallerySources } from "../slots";
 import { useModelAccess } from "../internal/model-access";
 import { PromptDraftProvider } from "../internal/prompt-draft";
@@ -32,7 +33,14 @@ export type GalleryPane = Parameters<typeof PaneChrome>[0]["pane"];
  * its foot in the pane's overlay layer. Until an image model is connected,
  * the connect screen in its place.
  */
-export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
+export function GalleryScreen({
+  pane,
+  viewer,
+}: {
+  pane: GalleryPane;
+  /** The image open in the viewer, held in the pane's `;open`. */
+  viewer: GalleryOpenControl;
+}): ReactNode {
   const read = useModelAccess();
   const sourceCounts = useSourceCounts();
   if (
@@ -65,7 +73,7 @@ export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
   const open = access.anyConnected;
   return (
     <PromptDraftProvider>
-      <StudioGallery>
+      <StudioGallery open={viewer}>
         <PaneChrome
           pane={pane}
           layout="fill"

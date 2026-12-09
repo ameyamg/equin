@@ -200,6 +200,7 @@ might show one.
     - `InlineChip.Tag` ← `active-data.report`
     - `InlineChip.Tag` ← `active-data.song`
     - `InlineChip.Tag` ← `active-data.task-link`
+    - `InlineChip.Tag` ← `apps.image-studio.image-chip`
     - `InlineChip.Tag` ← `apps.mail.thread-chip`
     - `InlineChip.Tag` ← `hints.ask`
     - `InlineChip.Tag` ← `primitives.ui-context.element-picker`

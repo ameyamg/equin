@@ -148,9 +148,9 @@ is reported by the schema file that exports it, which is where its plugin's
   - Slots:
     - `IdKinds.Kind`
     - `IdKinds.Presenter`
-  - Slot contributors: 60 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 61 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `IdKinds.Kind` ×47
-    - `IdKinds.Presenter` ×13
+    - `IdKinds.Presenter` ×14
   - Exports (types):
     - `IdPresenter`
     - `IdReferentLook`
