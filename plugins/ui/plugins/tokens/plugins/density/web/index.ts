@@ -5,6 +5,7 @@ import { densityGroup } from "../core";
 export {
   controlHeightLgVar,
   controlHeightSmVar,
+  controlIconSmVar,
   treeIndentVar,
 } from "./internal/script-vars";
 

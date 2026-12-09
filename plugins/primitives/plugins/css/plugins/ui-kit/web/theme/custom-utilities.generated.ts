@@ -29,6 +29,7 @@ export const CUSTOM_UTILITY_REGISTRY = [
   { classes: ["float-sheen"], standalone: true, reason: "a token-driven background-image on the float surface; no bg-image class sits beside it." },
   { classes: ["shadow-cover", "shadow-cover-hover"], extend: "shadow" },
   { classes: ["py-toolbar"], extend: "py" },
+  { classes: ["text-toolbar-control"], standalone: true, reason: "a resting ink read only on the toolbar's icon triggers, beside no other text colour class at rest" },
   { classes: ["gap-toolbar"], extend: "gap" },
   { classes: ["p-pill"], extend: "p" },
   { classes: ["gap-pill"], extend: "gap" },

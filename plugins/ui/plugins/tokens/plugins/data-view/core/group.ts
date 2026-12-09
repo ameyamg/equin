@@ -407,6 +407,11 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   // (`gap-sm`); the room under the band (the fade tail's runway).
   toolbarPadY: { default: "var(--space-sm)", label: "Toolbar block padding" },
   toolbarGap: { default: "var(--space-sm)", label: "Toolbar gap" },
+  // Its top and bottom block padding apart, for a band whose room above
+  // differs from the room below (a header that already leaves its own
+  // space); unset = `toolbarPadY` each.
+  toolbarPadTop: { default: "initial", label: "Toolbar padding top" },
+  toolbarPadBottom: { default: "initial", label: "Toolbar padding bottom" },
   toolbarSpaceBelow: {
     default: "calc(var(--sticky-fade-tail) - var(--space-sm))",
     label: "Space below toolbar",
@@ -421,6 +426,15 @@ export const dataViewGroup = defineTokenGroup("data-view", {
     touchMin: "var(--control-height-sm)",
     label: "Toolbar control height",
   },
+  // The glyph of the toolbar's icon controls (Filter, Sort, View settings,
+  // the add-view +) — the toolbar re-states `--control-icon-sm` from it, as
+  // it does the height — and the controls' ink at rest (unset: the band's
+  // own text colour; they lift to the foreground on hover either way).
+  toolbarControlIcon: {
+    default: "var(--control-icon-sm)",
+    label: "Toolbar control icon size",
+  },
+  toolbarControlInk: { default: "currentColor", label: "Toolbar control ink" },
   // A pill's padding (`p-2xs`) and the gap between its items (`gap-2xs`).
   pillPadX: { default: "var(--space-2xs)", label: "Pill inline padding" },
   pillPadY: { default: "var(--space-2xs)", label: "Pill block padding" },

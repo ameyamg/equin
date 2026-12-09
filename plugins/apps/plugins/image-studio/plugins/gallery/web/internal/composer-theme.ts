@@ -23,10 +23,14 @@ export const studioComposerTheme = defineSubTheme({
     densityGroup.fragment(
       both({
         controlHeightSm: "1.75rem",
-        controlPadSm: "0.5rem",
+        // 8px from the pill's edge to its glyph: the button's 1px border
+        // (transparent) plus 7px.
+        controlPadSm: "0.4375rem",
         controlGapSm: "0.3125rem",
         controlHeightXs: "1.625rem",
         controlPadXs: "0.375rem",
+        // Generate (`.go`, the bar's one `md` control): a 19px arrow.
+        controlIconMd: "1.1875rem",
       }),
     ),
     shapeGroup.fragment(

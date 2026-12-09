@@ -69,6 +69,7 @@ value.
   - Exports (values):
     - `controlHeightLgVar`
     - `controlHeightSmVar`
+    - `controlIconSmVar`
     - `treeIndentVar`
 - Core:
   - Uses:

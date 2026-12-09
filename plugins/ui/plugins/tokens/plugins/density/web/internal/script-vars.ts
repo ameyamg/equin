@@ -12,6 +12,12 @@ export const controlHeightSmVar = defineScriptVar({
   why: "a density token: every sm control below the override (control-sm utilities, app.css) reads it inherited",
 });
 
+export const controlIconSmVar = defineScriptVar({
+  name: "--control-icon-sm",
+  reach: "subtree",
+  why: "a density token: every sm control's glyph below the override (size-control-icon-sm, app.css) reads it inherited",
+});
+
 export const controlHeightLgVar = defineScriptVar({
   name: "--control-height-lg",
   reach: "subtree",

@@ -7,6 +7,10 @@ import { ROUND_AT_REST } from "./round-form";
 import type { DataViewControlAction } from "../../slots";
 import type { ToolbarControl, ToolbarPanel } from "./use-toolbar-controls";
 
+/** A ghost trigger's ink at rest: the theme's `toolbarControlInk` (the
+ *  band's text colour by default); it lifts to the foreground on hover. */
+const TOOLBAR_CONTROL_INK = "text-toolbar-control";
+
 /**
  * ONE trigger for every toolbar control — there is no branch on which control it
  * is drawing. The toolbar used to hand-roll a `*BuilderTrigger` per control, each
@@ -71,7 +75,7 @@ function ActionTrigger({
       tooltip={action.label}
       variant="ghost"
       shape={form === "round" ? "pill" : "default"}
-      className={cn(form === "round" && ROUND_AT_REST)}
+      className={form === "round" ? ROUND_AT_REST : TOOLBAR_CONTROL_INK}
       onClick={action.run}
       {...dataPart("dv.control")}
     />
@@ -119,7 +123,9 @@ function PanelTrigger({
           tooltip={tooltip}
           variant={active ? "secondary" : "ghost"}
           shape={form === "round" ? "pill" : "default"}
-          className={cn(form === "round" && !active && ROUND_AT_REST)}
+          className={cn(
+            !active && (form === "round" ? ROUND_AT_REST : TOOLBAR_CONTROL_INK),
+          )}
           {...dataPart("dv.control")}
         />
       }

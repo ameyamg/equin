@@ -209,7 +209,16 @@ export function ModelMenu({
           >
             {formatUsd(total)}
           </Text>
-          <Button variant="link" onClick={() => setOpen(false)}>
+          {/* The mockup's `.mm-foot button`: a word in the accent, 2px 4px
+              around it — the inline button, not a 30px control — at the
+              control role's size and weight (an inline button otherwise
+              takes its parent's size, and medium weight). */}
+          <Button
+            variant="link"
+            aspect="inline"
+            className="text-control font-control"
+            onClick={() => setOpen(false)}
+          >
             Done
           </Button>
         </div>

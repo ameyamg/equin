@@ -7723,27 +7723,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `galleryPane`
               - `IMAGE_FEED_TYPE`
           - Cross-plugin:
-            - Uses tokens:
-              - `ui/tokens/color-palette --background`
-              - `ui/tokens/color-palette --border`
-              - `ui/tokens/color-palette --card`
-              - `ui/tokens/color-palette --faint-foreground`
-              - `ui/tokens/color-palette --foreground`
-              - `ui/tokens/color-palette --input`
-              - `ui/tokens/color-palette --muted`
-              - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --primary-foreground`
-              - `ui/tokens/color-palette --warning`
-              - `ui/tokens/density --space-2xs`
-              - `ui/tokens/density --space-lg`
-              - `ui/tokens/density --space-sm`
-              - `ui/tokens/density --space-xs`
+            - Uses tokens: 25 vars — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `ui/tokens/color-palette` ×11
+              - `ui/tokens/density` ×5
+              - `ui/tokens/type-scale` ×5
               - `ui/tokens/font-family --font-mono`
               - `ui/tokens/material --float-fill`
               - `ui/tokens/shadow --shadow-float`
               - `ui/tokens/shape --spacing`
-              - `ui/tokens/type-scale --font-weight-label-strong`
         - **`image-chip`** — Renders a bare `img-<id>` (a generated image) in a transcript as the generic id chip — the image's prompt — that opens the image peek beside the text (the picture and its details; Expand is its canvas in Image Studio), and presents the generated-image id kind to the id registry. The generated-image id chip's server half (idChipServer): resolves an `img-<id>` to its prompt for the id registry and for model-read text.
           - Web:
             - Contributes:
@@ -60789,8 +60776,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 416 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `ui/tokens/data-view` ×112
+            - Uses tokens: 419 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `ui/tokens/data-view` ×115
               - `ui/tokens/density` ×95
               - `ui/tokens/color-palette` ×69
               - `ui/tokens/type-scale` ×44
@@ -61139,7 +61126,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 190 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 191 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
@@ -61174,6 +61161,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/sortable-list` ×2
           - `primitives/virtual-rows/row-fold` ×2
           - `primitives/virtual-rows` ×2
+          - `ui/tokens/density` ×2
           - `fields/date/format.useDateFormatter`
           - `fields.Fields`
           - `ids.IdKinds`
@@ -61209,7 +61197,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications.useToast`
           - `shell/toast.isInToast`
           - `ui/icons.Icon`
-          - `ui/tokens/density.controlHeightSmVar`
         - Exports (types):
           - `CardFields`
           - `CardMetaProps`
@@ -61687,8 +61674,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `visibleSections`
           - `windowsSurface`
       - Cross-plugin:
-        - Uses tokens: 103 vars — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ui/tokens/data-view` ×53
+        - Uses tokens: 107 vars — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ui/tokens/data-view` ×57
           - `ui/tokens/density` ×15
           - `ui/tokens/color-palette` ×11
           - `ui/tokens/categorical` ×10
@@ -78119,6 +78106,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `controlHeightLgVar`
               - `controlHeightSmVar`
+              - `controlIconSmVar`
               - `treeIndentVar`
           - Core:
             - Uses:

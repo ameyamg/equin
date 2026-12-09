@@ -380,14 +380,14 @@
     {
       "label": "tile",
       "mock": ".tile:has(.badge)",
-      "app": "[data-part~=\"dv.masonry-tile\"] .bleed-stop:has(.studio-agent-badge)",
+      "app": "[data-part~=\"dv.masonry-tile\"] .group\\/row-actions:has(.studio-agent-badge)",
       "props": [
         "width",
         "border-radius",
         "background-color",
         "children"
       ],
-      "note": "an agent's picture (it wears the badge): the tile's own chrome — its corners, its fill under a loading picture, the badge on it; the picture itself is sample content"
+      "note": "an agent's picture (it wears the badge): the tile's own chrome — its corners, its fill under a loading picture (the app paints it on the tile's row-actions box), the badge on it; the picture itself is sample content. Its width and corners follow the Thumbnail size slider (a device preference), so they compare at the slider's default only"
     },
     {
       "label": "dock",
@@ -502,6 +502,24 @@
         "children"
       ],
       "note": "how many picked, the total, Done"
+    },
+    {
+      "label": "pane surface",
+      "mock": "body",
+      "app": "div.overflow-hidden.part-reset.bleed-stop.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane's own fill: the mock's page background"
+    },
+    {
+      "label": "pane content surface",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface (the same --background): the mock's page background"
     }
   ],
   "sampleContent": [
@@ -509,6 +527,12 @@
       "mock": ".tile img",
       "note": "the sample pictures (picsum seeds): the app shows the user's own",
       "app": "[data-part~=\"dv.masonry-tile\"] img"
+    }
+  ],
+  "appOnly": [
+    {
+      "app": "[data-part~=\"dv.control\"][aria-label=\"View settings\"]",
+      "note": "the shared DataView's View settings control (properties, group by, fold): every DataView draws it and the mock has no counterpart — the gallery needs it for Group by and the thumbnail size on narrow bars"
     }
   ]
 }

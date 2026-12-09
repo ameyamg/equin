@@ -3101,7 +3101,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 190 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 191 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×12
@@ -3136,6 +3136,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/sortable-list` ×2
     - `primitives/virtual-rows/row-fold` ×2
     - `primitives/virtual-rows` ×2
+    - `ui/tokens/density` ×2
     - `fields/date/format.useDateFormatter`
     - `fields.Fields`
     - `ids.IdKinds`
@@ -3171,7 +3172,6 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `shell/notifications.useToast`
     - `shell/toast.isInToast`
     - `ui/icons.Icon`
-    - `ui/tokens/density.controlHeightSmVar`
   - Exports (types):
     - `CardFields`
     - `CardMetaProps`
@@ -3649,8 +3649,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `visibleSections`
     - `windowsSurface`
 - Cross-plugin:
-  - Uses tokens: 103 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/data-view` ×53
+  - Uses tokens: 107 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/data-view` ×57
     - `ui/tokens/density` ×15
     - `ui/tokens/color-palette` ×11
     - `ui/tokens/categorical` ×10

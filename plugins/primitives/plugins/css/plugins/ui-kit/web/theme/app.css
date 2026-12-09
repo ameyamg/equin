@@ -788,7 +788,9 @@
  * @twmerge group sg-dv-size excludes: size h w */
 /* The toolbar row's block padding and gap, a pill's padding and item gap, the
  * divider before Create, the search lane (narrow: unset = today's `w-32`). */
-@utility py-toolbar { padding-block: var(--toolbar-pad-y); } /* twmerge: extend py */
+@utility py-toolbar { padding-block: var(--toolbar-pad-top, var(--toolbar-pad-y)) var(--toolbar-pad-bottom, var(--toolbar-pad-y)); } /* twmerge: extend py */
+/* A DataView toolbar icon control's ink at rest (`toolbarControlInk`). */
+@utility text-toolbar-control { color: var(--toolbar-control-ink); } /* twmerge: standalone -- a resting ink read only on the toolbar's icon triggers, beside no other text colour class at rest */
 @utility gap-toolbar { gap: var(--toolbar-gap); } /* twmerge: extend gap */
 @utility p-pill { padding: var(--pill-pad-y) var(--pill-pad-x); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } /* twmerge: extend p */
 @utility gap-pill { gap: var(--pill-gap); } /* twmerge: extend gap */

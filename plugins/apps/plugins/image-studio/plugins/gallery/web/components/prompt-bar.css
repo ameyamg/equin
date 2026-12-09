@@ -1,8 +1,10 @@
 /* The floating prompt bar, over the gallery's foot. */
 .studio-dock {
   pointer-events: none;
-  padding-block: 40px var(--space-lg);
-  padding-inline: var(--space-lg);
+  /* The mockup's `.dock`: 40px of fade over the bar, 18px under it, and its
+     sides on the pane edge (`documentPadX`, 20px in the Studio's theme). */
+  padding-block: 40px 18px;
+  padding-inline: var(--document-pad-x);
   background: linear-gradient(to top, var(--background) 40%, transparent);
 }
 .studio-composer {

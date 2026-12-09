@@ -149,6 +149,11 @@ const typeScale = typeScaleGroup.fragment(
  */
 const density = densityGroup.fragment(
   both({
+    // The pane edge (`.head`, `.bar`, the collection: 20px a side), and the
+    // header row: the mock's `.head` sets its 20px row 12px down, so the
+    // header is 44px tall, its row centred.
+    documentPadX: "1.25rem",
+    chromePaneH: "2.75rem",
     chromePaneRule: "0",
     chromePaneTitleRole: "body",
     chromePaneTitleEmphasis: "semibold",
@@ -225,6 +230,31 @@ const dataView = dataViewGroup.fragment(
     searchShortcutHint: "hide",
     searchWidth: "12.5rem",
     searchRadius: "0.5rem",
+    // `.search`: a 16px glyph, the text 34px in (10px side, glyph, 8px gap).
+    searchIconSize: "1rem",
+    searchTextStart: "2.125rem",
+    // `.bar`: 10px between its items, right under the header (the header's
+    // own row already sits 12px down) and 10px above the collection; its
+    // tools (`.tool`) 18px glyphs in the muted ink.
+    toolbarPadTop: "0px",
+    toolbarPadBottom: "0.625rem",
+    toolbarGap: "0.625rem",
+    toolbarSpaceBelow: "0.625rem",
+    toolbarControlIcon: "1.125rem",
+    toolbarControlInk: "var(--muted-foreground)",
+    // A day heading (`.grp-h`): on the pane edge, its label 13px medium in
+    // the text ink, its count 11px mono faint; 18px above a later day, 10px
+    // over its pictures (`galleryBodyPadY`, less the heading's shorter line).
+    groupHeaderPadX: "0px",
+    groupHeaderPadY: "0px",
+    groupLabelRole: "label",
+    groupLabelEmphasis: "medium",
+    groupLabelInk: "var(--foreground)",
+    groupCountRole: "2xs",
+    groupCountEmphasis: "normal",
+    groupCountFamily: "mono",
+    groupGap: "1rem",
+    galleryBodyPadY: "0.6875rem",
   }),
 );
 

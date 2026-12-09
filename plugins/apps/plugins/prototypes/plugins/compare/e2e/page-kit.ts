@@ -101,11 +101,20 @@ export function installPageKit(maxChildren: number): void {
     });
 
   // A `display: contents` wrapper has no box, so checkVisibility calls it
-  // hidden — but its children draw: they are judged themselves (their own
-  // check sees every ancestor's opacity and visibility).
-  const visible = (el: Element): boolean =>
-    getComputedStyle(el).display === "contents" ||
-    el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  // hidden — but its children draw. It is as visible as the nearest boxed
+  // ancestor (whose check sees every ancestor's opacity and visibility) and
+  // its own `visibility`: a contents element inside an `opacity: 0` caption
+  // draws nothing at rest.
+  const visible = (el: Element): boolean => {
+    if (getComputedStyle(el).display !== "contents")
+      return el.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+      });
+    if (getComputedStyle(el).visibility !== "visible") return false;
+    const parent = el.parentElement;
+    return parent === null || visible(parent);
+  };
 
   const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
   // The fill under an element: its nearest ancestor's that is not clear.
