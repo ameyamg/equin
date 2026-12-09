@@ -8039,9 +8039,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `worldOfSeed`
           - Cross-plugin:
             - Imported by: `apps/isle/world-view`
-        - **`renderer`** — Isle's canvas engine (IsleEngine): the archipelago drawn from the pure world — 512 px tiles in a ground and an object layer with the animated water between, baked centre-first within a frame's budget (another zoom's tile standing in), scenery, buildings painted once per time of day with alpha hit masks and a hover glow, people cut out by what stands in front, signposts, map labels, the time of day's tint and lights, signs of life by how much each app is used (chimney smoke, windows lit at dusk, a villager lingering at the door; none while that is not known); easter eggs (a werewolf prowling deep in a wood far from every house at night — howling at the moon, bolting from the hero; villagers turn back before its wood and flee screaming when they see it —, bats round the campfire at dusk; the campfire burning low in the small hours and flaring up at dawn by the real clock, sparks when it is clicked and fireworks when it is clicked five times running, and one thing a night, never two — the hero toasting a marshmallow when left standing by it, the villagers gathering round it to tell stories, or fireworks over it on New Year's Eve); the Undercroft — a secret side-view cavern inside the village well (click the well: the hero climbs in and falls down the shaft; the Wishing Pool's coins hold wishes, glowcaps brighten as the hero passes, the Mirror Lake is crossed on a stone arch, a sleeping axolotl Keeper wakes and talks, the crystals play the song painted on the wall to roll aside a round door onto the Root Hall, where every app hangs as a lantern from the island's roots round the island's heart — click one to open it; climb the rope or press Escape to come back up), the well's water glowing faintly at night to give it away; sound hooks (footsteps, hover, the Undercroft's chimes and whooshes); input (drag with inertia, wheel / pinch zoom at the cursor, click to open or walk with A*, double-click the ground to teleport there (the hero drawn up into a column of light and dropped out of another), arrows / WASD, drag a building to move it — a finger holds on it first). React only mounts it. The expensive bakes run in a pool of module workers (bake.worker.ts, bundled whole by web-artifacts' worker pass): ground tiles' per-pixel colour and water mask, island previews, each island's furniture (coast, boulders, trees), buildings' hit masks (read in idle time) — and island shapes and the home carve, built ahead by useIslandShapes for what a placement reads — with the very same code as the page, so the pixels are identical; where workers cannot run, everything bakes on the page.
+        - **`renderer`** — Isle's canvas engine (IsleEngine): the archipelago drawn from the pure world — 512 px tiles in a ground and an object layer with the animated water between, baked centre-first within a frame's budget (another zoom's tile standing in), scenery, buildings painted once per time of day with alpha hit masks and a hover glow, people cut out by what stands in front, signposts, map labels, the time of day's tint and lights, signs of life by how much each app is used (chimney smoke, windows lit at dusk, a villager lingering at the door; none while that is not known); easter eggs (a werewolf prowling deep in a wood far from every house at night — howling at the moon, bolting from the hero; villagers turn back before its wood and flee screaming when they see it —, bats round the campfire at dusk; the campfire burning low in the small hours and flaring up at dawn by the real clock, sparks when it is clicked and fireworks when it is clicked five times running, and one thing a night, never two — the hero toasting a marshmallow when left standing by it, the villagers gathering round it to tell stories, or fireworks over it on New Year's Eve); the Undercroft — a secret side-view cavern inside the village well (click the well: the hero climbs in and falls down the shaft; the Wishing Pool's coins hold wishes, glowcaps brighten as the hero passes, the Mirror Lake is crossed on a stone arch, a sleeping axolotl Keeper wakes and talks, the crystals play the song painted on the wall to roll aside a round door onto the Root Hall, where every app hangs as a lantern from the island's roots round the island's heart — click one to open it; climb the rope or press Escape to come back up), the well's water glowing faintly at night to give it away; sound hooks (footsteps, hover, the Undercroft's chimes and whooshes); input (drag with inertia, wheel / pinch zoom at the cursor, one-finger zoom (double-tap and drag — gestures' onOneFingerZoom, the map's gesture; a double tap teleports, and a finger's tap acts only once the double-tap window passed, so a pair never walks the hero or opens a building), click to open or walk with A*, double-click the ground to teleport there (the hero drawn up into a column of light and dropped out of another), arrows / WASD, drag a building to move it — a finger holds on it first). React only mounts it. The expensive bakes run in a pool of module workers (bake.worker.ts, bundled whole by web-artifacts' worker pass): ground tiles' per-pixel colour and water mask, island previews, each island's furniture (coast, boulders, trees), buildings' hit masks (read in idle time) — and island shapes and the home carve, built ahead by useIslandShapes for what a placement reads — with the very same code as the page, so the pixels are identical; where workers cannot run, everything bakes on the page.
           - Web:
-            - Uses: `primitives/dom/input-mode.isFingerPointer`
+            - Uses:
+              - `primitives/dom/gestures.onOneFingerZoom`
+              - `primitives/dom/input-mode.isFingerPointer`
             - Exports (types):
               - `ClickModifiers`
               - `EngineHooks`
@@ -49678,11 +49680,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GeoMap.Renderer` "Google Maps" → `LazyBoundary`
           - `ExternalHosts.Declare` "maps.googleapis.com, maps.gstatic.com, mapsresources-pa.googleapis.com, fonts.googleapis.com, fonts.gstatic.com"
           - `LiveMapSetup.MapIdPreview` → `MapIdPreview`
-        - Uses: 35 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
+        - Uses: 33 symbols — full list in [`plugins/map/plugins/google/REFERENCE.md`](../plugins/map/plugins/google/REFERENCE.md)
           - `integrations/google-maps` ×5
           - `map` ×5
           - `map/pin-layer` ×3
-          - `primitives/dom/gestures` ×3
           - `config_v2` ×2
           - `primitives/css/motion` ×2
           - `primitives/css/spacing` ×2
@@ -49692,6 +49693,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/center.Center`
           - `primitives/css/surface.Surface`
           - `primitives/css/text.Text`
+          - `primitives/dom/gestures.onOneFingerZoom`
           - `primitives/dom/input-mode.isFingerPointer`
           - `primitives/dom/render-mode.useBrowserValue`
           - `primitives/icon-button.IconButton`
@@ -62765,7 +62767,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/sortable-list`
           - Web:
             - Exports (values): `isChromeGesture`
-        - **`gestures`** — The touch gestures every app shares. Long-press is a contextmenu: one Core.Root installer turns a touch press held 450ms within an 8px slop into a `contextmenu` PointerEvent at the finger, so every onContextMenu handler opens its menu by touch with nothing to wire (Android's own long-press menu is deduplicated, a claimed press eats its release's click and holds off text selection until it lifts, text entry and pens keep the platform's long-press; claimPress(start) stands it down on a press a touch drag takes). A finger is input-mode's isFingerPointer: a touch, or a mouse while Touch mode forces touch, so a laptop long-presses, holds-to-drag and swipes with its mouse. Hold feedback: a ring at the finger fills toward the moment a hold takes and pulses with a haptic tick (navigator.vibrate; none on iOS) when a menu opens or a drag picks up; pickUpByTouch(start, node) — the drag sensor's pick-up: the tick, a brief pop of the item, and its long-press menu dispatched with the finger still down (isHeldPickUp(e) tells that contextmenu apart); moving past the slop closes every popup that opened for it (closeWhenHoldDrags(close), called by ui-kit's popup roots) and the drag goes on, letting go in place leaves the menu open. isFingerContextMenu(e): a contextmenu is a finger's long-press (ours, or Android's own), not a right-click. onFingerPress(el, onPress) — a custom gesture's finger presses (a touch, or a mouse acting as a finger), each to watch or own: an owned press's pointer events stop at el, its touch events are cancelled (no scroll, no click) and claimed from the long-press menu, and a mouse-finger's mouse events, click and dblclick are eaten, so no gesture hand-rolls either half. holdOwnerProps(owned) / isHoldOwned(target, draggable): an item whose hold is its own (a long-press that selects) marks itself, and the touch drag sensor stands down for a press on it — the innermost gesture wins. useSwipe(ref, { axis | edge, onMove, onSwipe, onCancel }) — a one-finger swipe by touch events (and by pointer events for a mouse acting as a finger) that holds the moves heading its way and locks onto its axis past the slop, letting a scroll across it go; `edge` makes it the edge swipe a stack goes Back with. Core: createSwipeTracker (pure swipe recognition: lock, commit past 30% or on a 0.4px/ms flick, reversed flick cancels), createPanZoom (tap / pan / two-finger pinch recognised from pointer events, lifted from the image viewer; the view math stays the caller's), and DRAG_ACTIVATION (mouse and pen 4px, touch 250ms hold) read by sortable-list's one drag-sensor set.
+        - **`gestures`** — The touch gestures every app shares. Long-press is a contextmenu: one Core.Root installer turns a touch press held 450ms within an 8px slop into a `contextmenu` PointerEvent at the finger, so every onContextMenu handler opens its menu by touch with nothing to wire (Android's own long-press menu is deduplicated, a claimed press eats its release's click and holds off text selection until it lifts, text entry and pens keep the platform's long-press; claimPress(start) stands it down on a press a touch drag takes). A finger is input-mode's isFingerPointer: a touch, or a mouse while Touch mode forces touch, so a laptop long-presses, holds-to-drag and swipes with its mouse. Hold feedback: a ring at the finger fills toward the moment a hold takes and pulses with a haptic tick (navigator.vibrate; none on iOS) when a menu opens or a drag picks up; pickUpByTouch(start, node) — the drag sensor's pick-up: the tick, a brief pop of the item, and its long-press menu dispatched with the finger still down (isHeldPickUp(e) tells that contextmenu apart); moving past the slop closes every popup that opened for it (closeWhenHoldDrags(close), called by ui-kit's popup roots) and the drag goes on, letting go in place leaves the menu open. isFingerContextMenu(e): a contextmenu is a finger's long-press (ours, or Android's own), not a right-click. onFingerPress(el, onPress) — a custom gesture's finger presses (a touch, or a mouse acting as a finger), each to watch or own: an owned press's pointer events stop at el, its touch events are cancelled (no scroll, no click) and claimed from the long-press menu, and a mouse-finger's mouse events, click and dblclick are eaten, so no gesture hand-rolls either half. holdOwnerProps(owned) / isHoldOwned(target, draggable): an item whose hold is its own (a long-press that selects) marks itself, and the touch drag sensor stands down for a press on it — the innermost gesture wins. onOneFingerZoom(el, target) — one-finger zoom as on the phone map apps (tap, then press again and drag: down zooms in, up out, around the first tap; a released drag coasts and slows to a stop; a second tap without a drag is the target's doubleTap), for any camera that says its zoom in levels and moves (begin / zoomTo / settle / doubleTap) — the Google map and Isle's canvas share it. useSwipe(ref, { axis | edge, onMove, onSwipe, onCancel }) — a one-finger swipe by touch events (and by pointer events for a mouse acting as a finger) that holds the moves heading its way and locks onto its axis past the slop, letting a scroll across it go; `edge` makes it the edge swipe a stack goes Back with. Core: createSwipeTracker (pure swipe recognition: lock, commit past 30% or on a 0.4px/ms flick, reversed flick cancels), createPanZoom (tap / pan / two-finger pinch recognised from pointer events, lifted from the image viewer; the view math stays the caller's), and DRAG_ACTIVATION (mouse and pen 4px, touch 250ms hold) read by sortable-list's one drag-sensor set.
           - Web:
             - Contributes: `Core.Root` → `LongPressMenuRoot`
             - Uses:
@@ -62777,8 +62779,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FingerPress`
               - `FingerPressHandlers`
               - `HoldOwnerProps`
+              - `OneFingerZoomTarget`
               - `OwnedFingerPress`
               - `UseSwipeOptions`
+              - `ZoomAnchor`
             - Exports (values):
               - `claimPress`
               - `closeWhenHoldDrags`
@@ -62787,12 +62791,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isHeldPickUp`
               - `isHoldOwned`
               - `onFingerPress`
+              - `onOneFingerZoom`
               - `pickUpByTouch`
               - `touchMayPan`
               - `useSwipe`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --primary`
             - Imported by:
+              - `apps/isle/renderer`
               - `layouts/full-pane`
               - `map/google`
               - `primitives/css/ui-kit`
@@ -62816,20 +62822,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SwipePoint`
               - `SwipeRelease`
               - `SwipeTracker`
+              - `Tap`
+              - `ZoomSample`
             - Exports (values):
+              - `COAST_LANDED`
+              - `coastLeft`
+              - `coastOffset`
               - `createPanZoom`
               - `createSwipeTracker`
               - `DRAG_ACTIVATION`
+              - `dragZoomLevels`
               - `driftedPastSlop`
+              - `isSecondTap`
               - `LONG_PRESS_MS`
               - `nativeMenuAction`
               - `PAN_THRESHOLD`
               - `PRESS_SLOP`
+              - `releaseVelocity`
+              - `SECOND_TAP_MS`
               - `SETTLE_PROJECTION_MS`
               - `settleIndex`
               - `SWIPE_COMMIT_FRACTION`
               - `SWIPE_COMMIT_VELOCITY`
               - `swipeAxisOf`
+              - `TAP_MS`
+              - `TAP_SLOP`
               - `touchActionAllows`
         - **`in-view`** — The one sanctioned home for new IntersectionObserver: createInViewWatcher(onChange, options) is the DOM layer, owning the WeakSet enrollment rule so a re-enrollment pass costs nothing, and useInView(target, onChange, {deps}) is the React layer — observes one element, hands the most recent entry of each batch to a stabilised callback, and rebuilds the observer only when deps change (the rebuild is what re-delivers against a still-intersecting element). <MountWhenNear fallback scrollRoot?> mounts a heavy section only once its box nears the visible part of its scroller, then keeps it (a dashboard pays for what is on screen, not for every section below the fold). useNear(boxRef, {rootMargin?, scrollRoot?}) is the non-latching read: whether the box is near the visible part of its scroller now, following it both ways (false in a hidden subtree) — for what a list row holds only while it can be seen, such as its live reads.
           - Web:

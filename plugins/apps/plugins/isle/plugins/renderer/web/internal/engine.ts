@@ -4,12 +4,15 @@
 // meanwhile), the animated water between them, the people (each cut out by
 // what stands in front of it), the hovered building's glow, the sky, the time
 // of day's tint and lights, the signposts and the map labels. Input: drag with
-// inertia, wheel and pinch zoom at the cursor, double-click to teleport, click to
+// inertia, wheel and pinch zoom at the cursor, one-finger zoom (double-tap and
+// drag, as on the map), double-click to teleport, click to
 // open or walk (A*), arrows / WASD to walk, drag a building to move it (a
 // finger holds on it first).
 // React only mounts it (`IsleCanvas`); everything here is imperative.
 
 import { isFingerPointer } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
+import { SECOND_TAP_MS } from "@plugins/primitives/plugins/dom/plugins/gestures/core";
+import { onOneFingerZoom } from "@plugins/primitives/plugins/dom/plugins/gestures/web";
 import {
   chimneySmoke,
   openDoor,
@@ -818,6 +821,7 @@ export class IsleEngine {
     this.lease?.release();
     this.art.stop();
     if (this.hold) window.clearTimeout(this.hold.timer);
+    this.cancelPendingTap();
     this.unbind();
     this.canvas.remove();
     this.tileCache.clear();
@@ -2056,13 +2060,88 @@ export class IsleEngine {
     this.listeners.push([t, type, f, o]);
   }
   private unbind(): void {
+    this.detachOneFingerZoom?.();
+    this.detachOneFingerZoom = null;
     for (const [t, type, f, o] of this.listeners)
       t.removeEventListener(type, f, o);
     this.listeners.length = 0;
   }
 
+  /** The one-finger zoom's detach, while input is bound. */
+  private detachOneFingerZoom: (() => void) | null = null;
+  /** The world point a one-finger zoom keeps still, and where it is on screen. */
+  private fingerZoom: {
+    sx: number;
+    sy: number;
+    wx: number;
+    wy: number;
+  } | null = null;
+
+  /** A client point in canvas px (what `offsetX` / `offsetY` say). */
+  private canvasPoint(clientX: number, clientY: number) {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: clientX - r.left, y: clientY - r.top };
+  }
+
   private bindInput(): void {
     const c = this.canvas;
+    // One finger zooms as on the map: tap, then press again and drag (the
+    // second press never reaches the canvas). A double tap without a drag
+    // teleports, as a double-click does.
+    this.detachOneFingerZoom = onOneFingerZoom(this.stage, {
+      begin: (a) => {
+        if (
+          !this.started ||
+          this.below ||
+          this.descent ||
+          this.moving ||
+          this.settling
+        )
+          return null;
+        // the pair's first tap never acts
+        this.cancelPendingTap();
+        this.cancelHold();
+        this.inertia = false;
+        this.follow = null;
+        this.zoomAnim = null;
+        this.kbCam = false;
+        const s = this.canvasPoint(a.clientX, a.clientY);
+        const w = this.toWorld(s.x, s.y);
+        this.fingerZoom = { sx: s.x, sy: s.y, wx: w.x, wy: w.y };
+        return {
+          zoom: Math.log2(this.cam.z),
+          min: Math.log2(this.zMin),
+          max: Math.log2(Z_MAX),
+        };
+      },
+      zoomTo: (zoom) => {
+        const f = this.fingerZoom;
+        if (!f) return;
+        const z = this.clampZ(2 ** zoom);
+        this.cam.z = z;
+        this.cam.x = f.wx - (f.sx - this.vw / 2) / z;
+        this.cam.y = f.wy - (f.sy - this.vh / 2) / z;
+      },
+      // the zoom is continuous: it rests where it is
+      settle: () => {
+        this.fingerZoom = null;
+      },
+      doubleTap: (a) => {
+        this.fingerZoom = null;
+        const s = this.canvasPoint(a.clientX, a.clientY);
+        if (this.moving || this.settling || this.descent) return;
+        // the ground teleports; what a tap acts on (a building, the hero,
+        // the campfire) gets the tap the pair held back
+        const p = this.toWorld(s.x, s.y);
+        if (
+          this.hitBuilding(p, performance.now() / 1000) ||
+          this.onHero(p) ||
+          this.campAt(p)
+        )
+          this.click(s.x, s.y, { elsewhere: false, keepOthers: false });
+        else this.teleportTo(s.x, s.y);
+      },
+    });
     this.on<WheelEvent>(
       c,
       "wheel",
@@ -2366,11 +2445,29 @@ export class IsleEngine {
       }
       return;
     }
-    if (e.type === "pointerup" && e.button === 0)
-      this.click(e.offsetX, e.offsetY, {
-        elsewhere: e.metaKey || e.ctrlKey,
-        keepOthers: e.altKey,
-      });
+    if (e.type !== "pointerup" || e.button !== 0) return;
+    const mods = { elsewhere: e.metaKey || e.ctrlKey, keepOthers: e.altKey };
+    if (!d.touch) {
+      this.click(e.offsetX, e.offsetY, mods);
+      return;
+    }
+    // A finger's tap may be the first of a one-finger zoom or a double tap:
+    // it acts once no second press came, so the pair never walks the hero
+    // or opens what is under it.
+    this.cancelPendingTap();
+    const { offsetX: sx, offsetY: sy } = e;
+    this.pendingTap = window.setTimeout(() => {
+      this.pendingTap = null;
+      this.click(sx, sy, mods);
+    }, SECOND_TAP_MS);
+  }
+
+  /** A finger's tap waiting out the double-tap window (`endPointer`). */
+  private pendingTap: number | null = null;
+  private cancelPendingTap(): void {
+    if (this.pendingTap === null) return;
+    window.clearTimeout(this.pendingTap);
+    this.pendingTap = null;
   }
 
   private click(sx: number, sy: number, mods: ClickModifiers): void {

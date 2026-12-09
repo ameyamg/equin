@@ -4,7 +4,7 @@ import {
   dragZoomLevels,
   isSecondTap,
   releaseVelocity,
-} from "./double-tap-zoom";
+} from "./one-finger-zoom";
 
 describe("isSecondTap", () => {
   const first = { at: 1000, x: 100, y: 100 };

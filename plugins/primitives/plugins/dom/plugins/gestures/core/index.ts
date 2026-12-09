@@ -31,3 +31,16 @@ export {
   type PanZoomHandlers,
   type PanZoomPointer,
 } from "./pan-zoom";
+export {
+  coastLeft,
+  coastOffset,
+  COAST_LANDED,
+  dragZoomLevels,
+  isSecondTap,
+  releaseVelocity,
+  SECOND_TAP_MS,
+  TAP_MS,
+  TAP_SLOP,
+  type Tap,
+  type ZoomSample,
+} from "./one-finger-zoom";
