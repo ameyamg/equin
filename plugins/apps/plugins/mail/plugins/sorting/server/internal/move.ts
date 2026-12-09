@@ -109,7 +109,7 @@ export function threadSortView(
 }
 
 /** The thread's summary and account, or the reader's refusal. */
-async function summaryOf(
+export async function summaryOf(
   threadId: string,
 ): Promise<{ accountId: string; summary: ThreadSummary }> {
   let read;

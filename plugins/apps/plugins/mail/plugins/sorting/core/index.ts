@@ -90,6 +90,7 @@ export {
   MailThreadSortSchema,
   MailSortUndoSchema,
   moveMailSort,
+  resortMailThread,
   senderOfKey,
   undoMailSortMove,
   type MailSortUndo,

@@ -131,3 +131,16 @@ export function senderOfKey(key: string | null): string | null {
   const at = key.indexOf(":");
   return at < 0 ? key : key.slice(at + 1);
 }
+
+/**
+ * "Sort again" (a thread's ⋯ menu): every received message of the thread
+ * (held new mail and a sort given with the mail left alone) asked of the
+ * model afresh — its sort dropped back to `sorting`, no rule, memo or move
+ * kept, and queued at once. The thread reads "sorting…" until the answer.
+ * Answers how many messages were queued.
+ */
+export const resortMailThread = defineEndpoint({
+  route: "POST /api/mail/sorting/resort",
+  body: z.object({ threadId: z.string().min(1) }),
+  response: z.object({ queued: z.number().int().nonnegative() }),
+});

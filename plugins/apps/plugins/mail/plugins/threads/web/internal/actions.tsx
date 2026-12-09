@@ -33,6 +33,7 @@ import {
   type MailThreadOp,
   type MailThreadRow,
 } from "@plugins/apps/plugins/mail/plugins/cache/core";
+import { resortMailThread } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import { useMailLabelSource } from "./label-source";
 import type { DoneAllTarget } from "./done-all";
 
@@ -48,12 +49,43 @@ const pinIcon = symbol("keep");
 const lockIcon = symbol("lock");
 const moreIcon = symbol("more-horiz");
 const doneAllIcon = symbol("done-all");
+const resortIcon = symbol("auto-awesome");
 
 /** The facts a triage op reads of a thread (any row of `mail.threads`). */
 export type MailActionRow = Pick<
   MailThreadRow,
-  "id" | "mailboxes" | "unread" | "locked" | "pinned"
+  "id" | "mailboxes" | "unread" | "locked" | "pinned" | "sortState"
 >;
+
+/**
+ * "Sort again": the thread's received mail asked of the model afresh (the
+ * row reads "sorting…" until the answer moves it). Says so in a toast; a
+ * refusal (sorting off, nothing to sort) says why.
+ */
+function useResortThread(): (threadId: string) => void {
+  const fetchEndpoint = useFetchEndpoint();
+  const toast = useToast();
+  return (threadId) => {
+    fetchEndpoint(resortMailThread, {}, { body: { threadId } }).then(
+      () =>
+        toast({
+          type: "mail-resort",
+          title: "Sorting again",
+          description: "",
+          category: "confirmations",
+          replaces: "mail-resort",
+        }),
+      (err: unknown) =>
+        toast({
+          type: "mail-resort-failed",
+          title: "Mail could not sort that again",
+          description: err instanceof Error ? err.message : String(err),
+          category: "other",
+          variant: "error",
+        }),
+    );
+  };
+}
 
 /** How each op reads in a toast, for `n` threads. */
 function sentence(op: MailThreadOp, n: number): string {
@@ -284,7 +316,8 @@ function primaryIcon(op: ReturnType<typeof primaryMailAction>) {
 /**
  * A thread's own actions, as the row's hover cluster and the reader's bar
  * draw them: Lock / Unlock (the Inbox), Label, ⋯ — Mark as read / unread (the
- * reader), Pin / Unpin (the Inbox), Delete (not in the trash) — and the
+ * reader), Pin / Unpin (the Inbox), Sort again (a sorted or failed thread),
+ * Delete (not in the trash) — and the
  * primary action — Done in the inbox, Restore in the trash, Not spam in
  * spam, Move to Inbox elsewhere: an icon on a row, a labelled button ending
  * the reader's bar (the prototype's). A locked thread's Done is off.
@@ -304,7 +337,11 @@ export function ThreadActions({
   onLeave?: () => void;
 }): ReactNode {
   const { run, mark } = useMailActions();
+  const resort = useResortThread();
   const primary = primaryMailAction(row.mailboxes);
+  // Sorted or given up on: one to ask again (null: nothing to sort, or
+  // sorting is off; sorting: already asked).
+  const canResort = row.sortState === "sorted" || row.sortState === "failed";
   // Lock and Pin are Inbox marks: only where Done is the thread's action.
   const inInbox = primary.op === "archive";
   const pinned = row.pinned === true;
@@ -352,6 +389,12 @@ export function ThreadActions({
             <DropdownMenuItem onClick={() => mark(row.id, "pinned", !pinned)}>
               <Icon icon={pinIcon} active={pinned} />
               {pinned ? "Unpin" : "Pin: keep out of its bundle"}
+            </DropdownMenuItem>
+          ) : null}
+          {canResort ? (
+            <DropdownMenuItem onClick={() => resort(row.id)}>
+              <Icon icon={resortIcon} />
+              Sort again
             </DropdownMenuItem>
           ) : null}
           {inMailTrash(row.mailboxes) ? null : (
