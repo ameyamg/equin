@@ -62,3 +62,11 @@ export {
   updateMailLabel,
   type MailLabelChange,
 } from "./internal/endpoints";
+export {
+  correspondentPrefix,
+  MAIL_CORRESPONDENTS_MAX,
+  mailCorrespondents,
+  MailCorrespondentsSchema,
+  type MailCorrespondent,
+  type MailCorrespondents,
+} from "./internal/correspondents";

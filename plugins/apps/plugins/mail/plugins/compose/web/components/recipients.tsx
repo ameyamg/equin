@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import {
   Button,
@@ -39,6 +39,22 @@ import {
   type RecipientPiece,
 } from "../../core";
 import type { DraftEditor } from "../internal/use-draft";
+import { mergeSuggestions, type Suggestion } from "../internal/suggestions";
+import { useLive } from "@plugins/network/plugins/live/web";
+import {
+  foldResource,
+  ResourceErrorInline,
+} from "@plugins/network/plugins/live/plugins/live-state/web";
+import { FloatingSurface } from "@plugins/primitives/plugins/overlay/plugins/floating-surface/web";
+import {
+  correspondentPrefix,
+  mailCorrespondents,
+  type MailCorrespondent,
+} from "@plugins/apps/plugins/mail/plugins/cache/core";
+import {
+  mailContacts,
+  type MailContact,
+} from "@plugins/apps/plugins/mail/plugins/avatars/core";
 
 const removeIcon = symbol("close");
 const warningIcon = symbol("warning");
@@ -167,11 +183,11 @@ function Chip({
           : tone.kind === "warning"
             ? "bg-warning/15 text-warning"
             : "bg-muted text-foreground",
-        piece.kind === "invalid" &&
-          "cursor-text ring-1 ring-destructive/45 ring-inset",
+        "cursor-text",
+        piece.kind === "invalid" && "ring-1 ring-destructive/45 ring-inset",
       )}
-      title={flagged ? tone.why : label}
-      onClick={piece.kind === "invalid" ? onEdit : undefined}
+      title={flagged ? tone.why : `${label} — click to edit`}
+      onClick={onEdit}
     >
       {flagged ? (
         <Center axis="both" className={cn("size-5", rigidClass())}>
@@ -244,12 +260,28 @@ function RecipientField({
   const [typed, setTyped] = useState("");
   const [wide, setWide] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const pieces = recipientPieces(editor.content[field]);
   // What is typed, read by `commit` from any handler (a blur, a send).
   const typedRef = useRef("");
+  const suggest = useSuggestions(typed, editor.content);
+  const listId = useId();
+  // The highlighted suggestion; Escape closes the list until the text changes.
+  const [highlight, setHighlight] = useState(0);
+  const [closed, setClosed] = useState(false);
+  const people = suggest.kind === "ready" && !closed ? suggest.people : [];
+  const active =
+    people.length === 0 ? -1 : Math.min(highlight, people.length - 1);
 
   const write = (next: readonly RecipientPiece[]) =>
     editor.update({ [field]: formatRecipientPieces(next) });
+
+  const setText = (text: string) => {
+    typedRef.current = text;
+    setTyped(text);
+    setHighlight(0);
+    setClosed(false);
+  };
 
   /** What is typed, as chips (an address already in a field is not added twice). */
   const commit = () => {
@@ -264,9 +296,21 @@ function RecipientField({
       known.add(a);
       return true;
     });
-    typedRef.current = "";
-    setTyped("");
+    setText("");
     write([...current, ...added]);
+  };
+
+  /** A suggestion, as a chip in place of what is typed. */
+  const pick = (person: Suggestion) => {
+    setText("");
+    write([
+      ...recipientPieces(editor.latest()[field]),
+      {
+        kind: "address",
+        participant: { name: person.name, address: person.address },
+      },
+    ]);
+    focusElement(input.current, { reveal: true });
   };
 
   // A send, a save or a switch commits what is typed first.
@@ -287,6 +331,7 @@ function RecipientField({
         </Line>
         <Fill>
           <Cluster
+            ref={setAnchor}
             gap="2xs"
             className="min-h-6 cursor-text"
             onClick={(e) => {
@@ -304,10 +349,17 @@ function RecipientField({
                   focusElement(input.current, { reveal: true });
                 }}
                 onEdit={() => {
-                  if (p.kind !== "invalid") return;
-                  write(pieces.filter((_, j) => j !== i));
-                  typedRef.current = p.text;
-                  setTyped(p.text);
+                  // What was being typed becomes chips first (appended, so
+                  // this chip keeps its place), then the chip is the text.
+                  commit();
+                  write(
+                    recipientPieces(editor.latest()[field]).filter(
+                      (_, j) => j !== i,
+                    ),
+                  );
+                  setText(
+                    p.kind === "invalid" ? p.text : formatRecipientPieces([p]),
+                  );
                   focusElement(input.current, { reveal: true });
                 }}
               />
@@ -335,6 +387,13 @@ function RecipientField({
               bare
               name={LABELS[field]}
               aria-label={LABELS[field]}
+              role="combobox"
+              aria-expanded={people.length > 0}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                active >= 0 ? `${listId}-${active}` : undefined
+              }
               autoFocus={autoFocus}
               autoComplete="off"
               spellCheck={false}
@@ -346,12 +405,29 @@ function RecipientField({
               value={typed}
               onChange={(e) => {
                 const v = e.currentTarget.value;
-                typedRef.current = v;
-                setTyped(v);
+                setText(v);
                 if (/[,;]\s*$/.test(v)) commit();
               }}
               onKeyDown={(e) => {
                 if (
+                  active >= 0 &&
+                  (e.key === "ArrowDown" || e.key === "ArrowUp")
+                ) {
+                  e.preventDefault();
+                  const step = e.key === "ArrowDown" ? 1 : -1;
+                  setHighlight((active + step + people.length) % people.length);
+                } else if (active >= 0 && e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setClosed(true);
+                } else if (
+                  active >= 0 &&
+                  (e.key === "Enter" || e.key === "Tab") &&
+                  !(e.metaKey || e.ctrlKey)
+                ) {
+                  e.preventDefault();
+                  pick(people[active]!);
+                } else if (
                   (e.key === "Enter" || e.key === "Tab") &&
                   !(e.metaKey || e.ctrlKey) &&
                   typed.trim() !== ""
@@ -366,21 +442,148 @@ function RecipientField({
                   e.preventDefault();
                   const last = pieces.at(-1)!;
                   write(pieces.slice(0, -1));
-                  const text =
+                  setText(
                     last.kind === "invalid"
                       ? last.text
-                      : formatRecipientPieces([last]);
-                  typedRef.current = text;
-                  setTyped(text);
+                      : formatRecipientPieces([last]),
+                  );
                 }
               }}
               onBlur={commit}
             />
           </Cluster>
+          <FloatingSurface
+            open={people.length > 0 || (suggest.kind === "failed" && !closed)}
+            anchor={anchor}
+            width="anchor"
+            maxHeight="md"
+          >
+            {suggest.kind === "failed" ? (
+              <ResourceErrorInline
+                error={suggest.error}
+                variant="inline"
+                subject="suggestions"
+              />
+            ) : (
+              <Stack
+                gap="none"
+                role="listbox"
+                id={listId}
+                aria-label={`${LABELS[field]} suggestions`}
+              >
+                {people.map((person, i) => (
+                  <SuggestionRow
+                    key={person.address}
+                    id={`${listId}-${i}`}
+                    person={person}
+                    active={i === active}
+                    onPick={() => pick(person)}
+                  />
+                ))}
+              </Stack>
+            )}
+          </FloatingSurface>
         </Fill>
         {trailing}
       </Stack>
     </ControlSizeProvider>
+  );
+}
+
+type Suggestions =
+  | { kind: "idle" }
+  | { kind: "ready"; people: readonly Suggestion[] }
+  | { kind: "failed"; error: Error };
+
+type Fold<T> =
+  | { kind: "idle" }
+  | { kind: "ready"; value: T }
+  | { kind: "failed"; error: Error };
+
+/**
+ * The people matching what is typed, from the cached mail
+ * (`mail.correspondents`) and the Google contacts (`mail.contacts`). `idle`
+ * while nothing is typed or either answer is still loading (the list stays
+ * closed: nothing to pick yet).
+ */
+function useSuggestions(typed: string, content: DraftContent): Suggestions {
+  const prefix = correspondentPrefix(typed);
+  const params = prefix === "" ? null : { prefix };
+  const mail = useLive(mailCorrespondents, params);
+  const contacts = useLive(mailContacts, params);
+  if (prefix === "") return { kind: "idle" };
+  const fromMail = foldResource(mail, {
+    loading: (): Fold<readonly MailCorrespondent[]> => ({ kind: "idle" }),
+    error: (error): Fold<readonly MailCorrespondent[]> => ({
+      kind: "failed",
+      error,
+    }),
+    ready: (v): Fold<readonly MailCorrespondent[]> => ({
+      kind: "ready",
+      value: v.kind === "people" ? v.people : [],
+    }),
+  });
+  const fromContacts = foldResource(contacts, {
+    loading: (): Fold<readonly MailContact[]> => ({ kind: "idle" }),
+    error: (error): Fold<readonly MailContact[]> => ({ kind: "failed", error }),
+    ready: (v): Fold<readonly MailContact[]> => ({
+      kind: "ready",
+      value: v.people,
+    }),
+  });
+  if (fromMail.kind === "failed") return fromMail;
+  if (fromContacts.kind === "failed") return fromContacts;
+  if (fromMail.kind === "idle" || fromContacts.kind === "idle")
+    return { kind: "idle" };
+  return {
+    kind: "ready",
+    people: mergeSuggestions(
+      fromMail.value,
+      fromContacts.value,
+      addressesOf(content),
+    ),
+  };
+}
+
+/** One suggestion: the person's picture, name and address. Picked on mouse-down, so the field never blurs (and commits the typed text) first. */
+function SuggestionRow({
+  id,
+  person,
+  active,
+  onPick,
+}: {
+  id: string;
+  person: Suggestion;
+  active: boolean;
+  onPick: () => void;
+}): ReactNode {
+  return (
+    <Line
+      id={id}
+      role="option"
+      aria-selected={active}
+      className={cn(
+        "gap-xs rounded-md px-xs py-2xs",
+        active ? "bg-accent text-accent-foreground" : "hover:bg-muted",
+      )}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        onPick();
+      }}
+    >
+      <ChipAvatar p={{ name: person.name, address: person.address }} />
+      {person.name !== null ? (
+        <Text
+          variant="label"
+          className={cn("font-semibold whitespace-nowrap", rigidClass())}
+        >
+          {person.name}
+        </Text>
+      ) : null}
+      <Text variant="label" tone="muted" className="truncate">
+        {person.address}
+      </Text>
+    </Line>
   );
 }
 

@@ -103,15 +103,29 @@ Mail has moved to another), the bytes built by `packages/mime`.
 - **Recipients are chips** (`RecipientFields`, reply box and compose window
   alike; the prototype's, proto-1795656296-rtsmk5): avatar, name, address
   and remove; typing makes a chip on Enter, Tab, `,` / `;` or leaving the
-  field (what is not an address stays a red chip; a click puts it back to
-  edit); Backspace takes the last back; past four, `+N more`; Cc / Bcc on
+  field; a click on any chip puts it back in the field to edit (what was
+  being typed becomes chips first; what is not an address stays a red
+  chip); Backspace takes the last back; past four, `+N more`; Cc / Bcc on
   demand. A chip says what is worth noticing: red for a Reply-To of another
   organisation than the sender's (`repliesGoElsewhere`, provider core),
   amber for an automated address (`isNoReplyAddress`), a group mark for the
   list. `RecipientNotes` under them, each with its one action: an address in
   red (Send refused), Reply all to a message you are not named on (Reply to
   the sender only), an automated address (Forward instead), Reply to list
-  (Reply to the sender only). No suggestions yet: no contacts source.
+  (Reply to the sender only).
+- **Suggestions while typing**: the field is a combobox over two sources,
+  merged by `mergeSuggestions` (`web/internal/suggestions.ts`): the cache's
+  `mail.correspondents` (the people the cached threads name) and the
+  avatars plugin's `mail.contacts` (the Google People directory) — the
+  people the account wrote to in its mail first, then the contacts (saved
+  ones first), then the rest of the mail's people; at most 8, each address
+  once, ones already in the draft left out. ↑ / ↓ move,
+  Enter or Tab picks the highlighted one (the first by default), Esc closes
+  the list until the text changes; a row picks on mouse-down so the field
+  never blurs (and commits the typed text) first. Built inline beside
+  path-bar's combobox — the second one; see that plugin's "Combobox" note.
+  The cache holds only the mail Mail has listed; the Google directory
+  covers the rest once the contacts sync has run with consent.
 - `ReplyBox`, the reading pane's foot (`ThreadReader`'s `footer`): Reply to
   the sender (Follow up on your own message), Reply all (when it reaches
   someone Reply does not: `answerKinds`), Forward, or Continue writing when
@@ -196,11 +210,11 @@ footer's Add signature puts it back.
   - Contributes:
     - `IdKinds.Kind` "mdraft"
     - `ConfigV2.WebRegister` "mail-compose"
-  - Uses: 43 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 45 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×6
     - `config_v2` ×3
+    - `network/live/live-state` ×3
     - `page/document-field` ×3
-    - `network/live/live-state` ×2
     - `primitives/css/fill` ×2
     - `primitives/css/spacing` ×2
     - `apps/mail/avatars.SenderAvatar`
@@ -223,6 +237,7 @@ footer's Add signature puts it back.
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/icon-button.IconButton`
     - `primitives/loading.Loading`
+    - `primitives/overlay/floating-surface.FloatingSurface`
     - `primitives/overlay/surface-overlay.SurfaceOverlay`
     - `primitives/scope/scoped-store.defineScopedStore`
     - `primitives/shortcuts.useSurfaceShortcuts`
@@ -369,26 +384,11 @@ footer's Add signature puts it back.
     - `ThreadSendSchema`
     - `undoSendMailDraft`
 - Cross-plugin:
-  - Uses tokens:
-    - `ui/tokens/color-palette --border`
-    - `ui/tokens/color-palette --destructive`
-    - `ui/tokens/color-palette --foreground`
-    - `ui/tokens/color-palette --input`
-    - `ui/tokens/color-palette --muted`
-    - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --primary`
-    - `ui/tokens/color-palette --primary-text`
-    - `ui/tokens/color-palette --warning`
-    - `ui/tokens/density --space-2xs`
-    - `ui/tokens/density --space-lg`
-    - `ui/tokens/density --space-md`
-    - `ui/tokens/density --space-smd`
-    - `ui/tokens/density --space-xs`
-    - `ui/tokens/density --space-xsm`
-    - `ui/tokens/shape --radius-control`
-    - `ui/tokens/shape --spacing`
-    - `ui/tokens/type-scale --font-weight-label-strong`
-    - `ui/tokens/type-scale --font-weight-semibold`
+  - Uses tokens: 22 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/color-palette` ×11
+    - `ui/tokens/density` ×6
+    - `ui/tokens/shape` ×3
+    - `ui/tokens/type-scale` ×2
   - Imported by:
     - `apps/mail/shell`
     - `apps/mail/threads`

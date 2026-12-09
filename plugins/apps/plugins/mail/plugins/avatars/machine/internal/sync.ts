@@ -11,10 +11,12 @@ import {
   PEOPLE_SERVICE,
   PeopleUnauthorizedError,
   readContactsIndex,
+  type ContactsIndex,
 } from "./people";
 import {
   mailAvatarsResolveJob,
   recordSync,
+  replaceContactsDirectory,
   replaceContactsIndex,
 } from "./resolve";
 
@@ -47,9 +49,7 @@ async function contactsToken(
 }
 
 /** The People index, asking for a fresh token once when the API refuses one. */
-async function readIndexOnce(
-  token: string,
-): Promise<Map<string, string> | NoToken> {
+async function readIndexOnce(token: string): Promise<ContactsIndex | NoToken> {
   try {
     return await readContactsIndex(token);
   } catch (err) {
@@ -66,10 +66,8 @@ async function readIndexOnce(
  * Accounts health row shows it with its console link) and returned as a
  * state, never thrown — retrying it would fail the same way.
  */
-async function readIndex(
-  token: string,
-): Promise<Map<string, string> | NoIndex> {
-  let index: Map<string, string> | NoToken;
+async function readIndex(token: string): Promise<ContactsIndex | NoIndex> {
+  let index: ContactsIndex | NoToken;
   try {
     index = await readIndexOnce(token);
   } catch (err) {
@@ -93,7 +91,8 @@ async function syncContacts(): Promise<void> {
   if (typeof index === "string") {
     await recordSync(index);
   } else {
-    await replaceContactsIndex(index);
+    await replaceContactsIndex(index.photos);
+    await replaceContactsDirectory(index.directory);
     await recordSync("synced");
     // People answered: clear a record of it off — after the index is
     // stored, so a central that cannot be told costs no sync.
@@ -105,7 +104,7 @@ async function syncContacts(): Promise<void> {
 export const mailAvatarsSyncContactsJob = defineJob({
   name: "mail.avatars.sync-contacts",
   description:
-    "Reads which of the user's Google contacts and other contacts have a photo, so Mail draws the people they know by their picture.",
+    "Reads the user's Google contacts and other contacts: which have a photo, so Mail draws the people they know by their picture, and every address with its name, so compose suggests them as recipients.",
   // A few People API pages, 30 s bound each.
   hold: "seconds",
   input: z.object({}),

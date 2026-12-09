@@ -61,6 +61,16 @@ the reader's message avatar (`mail/reader`'s `Avatar`) both draw
   bound to `auth.serviceEnabled` (`people.googleapis.com`): the row's Check
   again re-syncs, and a sync People answers clears the record
   (`reportServiceAnswered`).
+- **The People directory** (`mail_contacts`, the same sync's read, `names`
+  asked for too): every address of every contact (`saved`) and other
+  contact, photo or not, with the person's name (the primary one), a
+  contact's card before an other contact's. Replaced by each sync (batches
+  upserted, then the addresses no longer named deleted — no transaction).
+  Served as **`mail.contacts`** (`{ prefix }`, lowercased by the caller): at
+  most 8 whose address or a word of whose name starts with it, saved
+  contacts first, automated addresses left out. Compose's recipient
+  suggestions merge it with the cache's `mail.correspondents`. Empty until
+  a sync with consent ran (main: daily; a worktree central refuses).
 - **The drain** (`mail.avatars.resolve`, one pending run, serial, 4
   addresses a run): an address in the People index gets its photo (fetched
   at 96 px through Google's `=s<n>` suffix, only when its URL moved — the
@@ -90,7 +100,7 @@ the reader's message avatar (`mail/reader`'s `Avatar`) both draw
 
 ## Plugin reference
 
-- Description: Mail's sender pictures, web half: SenderAvatar — a sender's Google contact photo or their domain's BIMI brand logo in the caller's round box, the initials in its place while not known, when there is none or when it would not load (an address never asked for is asked for once, batched per tick); and the contacts scopes' requirement in Settings → Accounts (under Google), so the Accounts pane offers the grant. Mail's sender pictures, server half: the mail_avatars table (one row per sender address Mail has drawn: its picture's attachment and source — people or bimi — and when it was resolved, null while wanted), mail_avatar_domains (each sender domain's BIMI logo, resolved once), mail_avatar_contacts (the People index: every contact address with a photo of its own) and mail_avatar_sync (the contacts sync's last outcome), the mail_avatars_attachments link (each address to its picture, so the attachments' orphan sweep keeps it), and mail.avatars served lookup-only by address.
+- Description: Mail's sender pictures, web half: SenderAvatar — a sender's Google contact photo or their domain's BIMI brand logo in the caller's round box, the initials in its place while not known, when there is none or when it would not load (an address never asked for is asked for once, batched per tick); and the contacts scopes' requirement in Settings → Accounts (under Google), so the Accounts pane offers the grant. Mail's sender pictures, server half: the mail_avatars table (one row per sender address Mail has drawn: its picture's attachment and source — people or bimi — and when it was resolved, null while wanted), mail_avatar_domains (each sender domain's BIMI logo, resolved once), mail_avatar_contacts (the People index: every contact address with a photo of its own) and mail_contacts (the People directory: every contact address with its name, served as mail.contacts — the ones matching a typed prefix, compose's recipient suggestions), mail_avatar_sync (the contacts sync's last outcome), the mail_avatars_attachments link (each address to its picture, so the attachments' orphan sweep keeps it), and mail.avatars served lookup-only by address.
 - Web:
   - Contributes: `Auth.ScopeRequirement` "Contact photos as sender pictures in Mail"
   - Uses:
@@ -108,14 +118,17 @@ the reader's message avatar (`mail/reader`'s `Avatar`) both draw
     - `resource.declare` "mail.avatar-attachment-links"
     - `resource.declare` "mail.avatar-attachment-links:rows"
     - `resource.declare` "mail.avatars:rows"
+    - `resource.declare` "mail.contacts"
     - `attachments.link` "mail_avatars"
     - `trigger` "mail.avatars.sync-contacts"
     - `trigger` "mail.avatars.sync-contacts"
   - Uses:
+    - `database.db`
     - `database/sql-column.parsedText`
     - `infra/attachments.Attachments`
     - `infra/entities.defineEntity`
     - `network/live.serveCollection`
+    - `network/live.serveValue`
   - DB schema:
     - `plugins/apps/plugins/mail/plugins/avatars/server/internal/schema-attachments.ts`
     - `plugins/apps/plugins/mail/plugins/avatars/server/internal/tables.ts`
@@ -125,11 +138,13 @@ the reader's message avatar (`mail/reader`'s `Avatar`) both draw
     - `_mailAvatarDomains`
     - `_mailAvatars`
     - `_mailAvatarSync`
+    - `_mailContacts`
     - `mailAvatarAttachments`
   - Resources:
     - `mail.avatar-attachment-links` (keyed)
     - `mail.avatar-attachment-links:rows` (keyed, point)
     - `mail.avatars:rows` (keyed, point)
+    - `mail.contacts` (push, capped: MAIL_CONTACTS_MAX)
 - Machine:
   - Uses: `infra/endpoints.implementMachine`
   - Register:
@@ -150,11 +165,13 @@ the reader's message avatar (`mail/reader`'s `Avatar`) both draw
     - `infra/endpoints.defineEndpoint`
     - `infra/entities.entityRef`
     - `network/live.liveCollection`
+    - `network/live.liveValue`
     - `network/live/query-resource.compositeKey`
     - `packages/list-bound.cappedList`
   - Exports (types):
     - `MailAvatar`
     - `MailAvatarSource`
+    - `MailContact`
   - Exports (values):
     - `addressDomainOf`
     - `avatarColor`
@@ -162,6 +179,7 @@ the reader's message avatar (`mail/reader`'s `Avatar`) both draw
     - `initials`
     - `MAIL_AVATAR_SOURCES`
     - `MAIL_AVATARS_WANT_MAX`
+    - `MAIL_CONTACTS_MAX`
     - `mailAvatarAttachmentLinks`
     - `mailAvatarAttachmentLinksEntityRef`
     - `mailAvatarFields`
@@ -169,6 +187,8 @@ the reader's message avatar (`mail/reader`'s `Avatar`) both draw
     - `mailAvatars`
     - `MailAvatarSchema`
     - `mailAvatarsEntityRef`
+    - `mailContacts`
+    - `MailContactSchema`
     - `nameWords`
     - `wantMailAvatars`
 - Cross-plugin:

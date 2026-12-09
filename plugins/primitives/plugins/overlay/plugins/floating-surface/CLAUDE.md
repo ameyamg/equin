@@ -93,6 +93,7 @@ needs the surface element.
 - Cross-plugin:
   - Imported by:
     - `apps/desktop/shelf`
+    - `apps/mail/compose`
     - `apps/sonata/progress/scrubber`
     - `conversations/conversation-view/selection-actions`
     - `page/formatting/link`

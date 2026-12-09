@@ -1,4 +1,4 @@
-import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { nullable } from "@plugins/fields/core";
 import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
 import { defineEntity } from "@plugins/infra/plugins/entities/server";
@@ -49,6 +49,19 @@ export const _mailAvatarDomains = pgTable("mail_avatar_domains", {
 export const _mailAvatarContacts = pgTable("mail_avatar_contacts", {
   address: text("address").primaryKey(),
   photoUrl: text("photo_url").notNull(),
+});
+
+/**
+ * The People directory: every address of the user's contacts (`saved`) and
+ * other contacts (people they wrote to), photo or not, with the person's
+ * name — what compose suggests as recipients beside the cached mail.
+ * Replaced whole by each contacts sync; a contact's card wins over an other
+ * contact's for an address both name.
+ */
+export const _mailContacts = pgTable("mail_contacts", {
+  address: text("address").primaryKey(),
+  name: text("name"),
+  saved: boolean("saved").notNull(),
 });
 
 /** How the contacts sync last ended. */

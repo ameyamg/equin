@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { GoogleServiceDisabledError } from "@plugins/integrations/plugins/google-api/core";
 import {
   addContactPhotos,
+  addDirectoryPeople,
+  type DirectoryEntry,
   OTHER_CONTACTS_PARAMS,
   peoplePageUrl,
   personPhoto,
@@ -84,7 +86,9 @@ describe("peoplePageUrl", () => {
       "READ_SOURCE_TYPE_CONTACT",
       "READ_SOURCE_TYPE_PROFILE",
     ]);
-    expect(url.searchParams.get("readMask")).toBe("emailAddresses,photos");
+    expect(url.searchParams.get("readMask")).toBe(
+      "names,emailAddresses,photos",
+    );
     expect(url.searchParams.get("pageSize")).toBe("1000");
     expect(url.searchParams.get("pageToken")).toBe("tok");
   });
@@ -164,5 +168,40 @@ describe("readContactsIndex", () => {
     expect((err as Error).message).toBe(
       "People API people/me/connections answered 500 (INTERNAL): boom",
     );
+  });
+});
+
+describe("addDirectoryPeople", () => {
+  test("every address, photo or not, with the primary name; a saved contact's card wins", () => {
+    const dir = new Map<string, DirectoryEntry>();
+    addDirectoryPeople(
+      dir,
+      [
+        {
+          names: [
+            { displayName: "Ann" },
+            { displayName: "Ana Diaz", metadata: { primary: true } },
+          ],
+          emailAddresses: [{ value: "Ana@X.test" }, { value: "a2@x.test" }],
+        },
+        { emailAddresses: [{ value: "nameless@x.test" }, { value: "nope" }] },
+      ],
+      true,
+    );
+    addDirectoryPeople(
+      dir,
+      [
+        {
+          names: [{ displayName: "Other Ana" }],
+          emailAddresses: [{ value: "ana@x.test" }],
+        },
+      ],
+      false,
+    );
+    expect(Object.fromEntries(dir)).toEqual({
+      "ana@x.test": { name: "Ana Diaz", saved: true },
+      "a2@x.test": { name: "Ana Diaz", saved: true },
+      "nameless@x.test": { name: null, saved: true },
+    });
   });
 });

@@ -76,7 +76,9 @@ import {
   type MailThreadRow,
   type MailThreadsRefusal,
   type MailCoverage,
+  type MailCorrespondents,
 } from "../../core";
+import { correspondents as readCorrespondents } from "./correspondents";
 import type { MailFoldRule, MailLearnedBy, MailRowDeriver } from "./derivers";
 import {
   _mailAccounts,
@@ -1536,6 +1538,25 @@ export function createMailCache(deps: MailCacheDeps) {
       );
     }
     return { kind: "count", n: rows.length };
+  }
+
+  /**
+   * The people the held account's cached mail names, matching a typed
+   * prefix (`mail.correspondents`). Postgres alone, no connection check:
+   * `none` while the cache holds no account.
+   */
+  async function correspondents(prefix: string): Promise<MailCorrespondents> {
+    const held = await heldAccountRow(eligibleProviders());
+    if (held === null) return { kind: "none" };
+    return {
+      kind: "people",
+      people: await readCorrespondents(
+        db,
+        held.row.id,
+        held.row.address,
+        prefix,
+      ),
+    };
   }
 
   /** The window's slice of a candidate answer: after its `after` cut, up to its `until`, at most `limit`. */
@@ -5244,6 +5265,7 @@ export function createMailCache(deps: MailCacheDeps) {
     window,
     held,
     count,
+    correspondents,
     rows,
     touched,
     mailboxes,

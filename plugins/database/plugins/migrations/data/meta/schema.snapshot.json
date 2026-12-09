@@ -1,6 +1,6 @@
 {
-  "id": "284c5295-7297-453d-840e-c7f17cc26b5c",
-  "prevId": "fc05c570-8212-4c7e-909e-c94a4eee2de0",
+  "id": "f17c3085-d285-462e-b78f-9f4d7b827d59",
+  "prevId": "284c5295-7297-453d-840e-c7f17cc26b5c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5225,6 +5225,37 @@
           "with": {}
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mail_contacts": {
+      "name": "mail_contacts",
+      "schema": "",
+      "columns": {
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saved": {
+          "name": "saved",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

@@ -15,6 +15,7 @@ import {
   mailAccountStatus,
   mailAccountConfig,
   mailCoverage,
+  mailCorrespondents,
   mailCacheConfig,
   mailInboxView,
   mailMailboxes,
@@ -67,6 +68,9 @@ export function onMailThreadsChanged(
  */
 const coverageReaders = new Set<() => void>();
 
+/** Every subscribed `mail.correspondents` prefix's own notify: a thread change may name new people. */
+const correspondentReaders = new Set<() => void>();
+
 export const mailCache = createMailCache({
   db,
   providers,
@@ -81,6 +85,7 @@ export const mailCache = createMailCache({
     // sort check's pick and mail_sort_check_draws, report-1796214796-93tich).
     runInRootContext(() => {
       for (const l of threadListeners) l(ids);
+      for (const notify of correspondentReaders) notify();
     });
   },
   notifyMailboxes: () => mailMailboxesServed.notify(),
@@ -344,6 +349,23 @@ export const mailCoverageServed = serveValue(mailCoverage, {
     return () => coverageReaders.delete(notify);
   },
   loader: ({ where }) => mailCache.coverage(JSON.parse(where) as Filter),
+});
+
+/**
+ * The people the cached mail names, per typed prefix: compose's recipient
+ * suggestions. Postgres only (`mailCache.correspondents`); every thread
+ * change the cache announces re-reads the subscribed prefixes.
+ */
+export const mailCorrespondentsServed = serveValue(mailCorrespondents, {
+  source: "external",
+  changes: "notified",
+  reads: mailCacheReads,
+  throttleMs: 1000,
+  whileSubscribed: (_params, notify) => {
+    correspondentReaders.add(notify);
+    return () => correspondentReaders.delete(notify);
+  },
+  loader: ({ prefix }) => mailCache.correspondents(prefix),
 });
 
 /**

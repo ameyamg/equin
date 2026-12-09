@@ -28,6 +28,7 @@
 //   - apps/plugins/home/plugins/tour: watched boot slot Core.Root
 //   - apps/plugins/keyboard-party/plugins/party: dependency closure (imported by an eager plugin)
 //   - apps/plugins/mail/plugins/avatars: dependency closure (imported by an eager plugin)
+//   - apps/plugins/mail/plugins/cache: dependency closure (imported by an eager plugin)
 //   - apps/plugins/mail/plugins/compose: dependency closure (imported by an eager plugin)
 //   - apps/plugins/mail/plugins/health: watched boot slot Core.Root
 //   - apps/plugins/mail/plugins/provider: dependency closure (imported by an eager plugin)
@@ -143,7 +144,6 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/isle/plugins/renderer",
   "apps/plugins/isle/plugins/world-view",
   "apps/plugins/keyboard-party/plugins/isle-building",
-  "apps/plugins/mail/plugins/cache",
   "apps/plugins/mail/plugins/facts",
   "apps/plugins/mail/plugins/isle-building",
   "apps/plugins/mail/plugins/providers/plugins/gmail",

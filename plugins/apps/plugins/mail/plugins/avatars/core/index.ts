@@ -14,3 +14,9 @@ export {
 export type { MailAvatar, MailAvatarSource } from "./internal/avatars";
 export { CONTACTS_SCOPES } from "./internal/scopes";
 export { avatarColor, initials, nameWords } from "./internal/initials";
+export {
+  MAIL_CONTACTS_MAX,
+  mailContacts,
+  MailContactSchema,
+  type MailContact,
+} from "./internal/contacts";

@@ -1450,3 +1450,70 @@ describe("mail cache: fills and covered reads", () => {
     await settle(h);
   });
 });
+
+describe("mail cache: correspondents (compose's recipient suggestions)", () => {
+  const me = { name: "Me", address: "fake@example.com" };
+  const cora = { name: "Cora Lee", address: "cora@x.test" };
+  const news = { name: "Corner News", address: "news@corner.test" };
+  const noreply = { name: "Co Bot", address: "noreply@co.test" };
+  const at = (min: number) =>
+    new Date(Date.UTC(2026, 0, 1, 10, min)).toISOString();
+
+  test("matches an address or a name word, people written to first, the account and automated senders left out", async () => {
+    const h = harness({
+      threads: [
+        // Three newsletters from Corner News.
+        ...[1, 2, 3].map((i) => ({
+          id: `n${i}`,
+          messages: [
+            {
+              id: `nm${i}`,
+              date: at(i),
+              from: news,
+              to: [me],
+              subject: "news",
+            },
+          ],
+        })),
+        // One thread the account wrote to Cora in.
+        {
+          id: "c1",
+          messages: [
+            { id: "cm1", date: at(5), from: me, to: [cora], subject: "hi" },
+          ],
+        },
+        {
+          id: "b1",
+          messages: [
+            { id: "bm1", date: at(6), from: noreply, to: [me], subject: "bot" },
+          ],
+        },
+      ],
+    });
+    await h.cache.window(win({ where: undefined, limit: 50 }));
+    const got = await h.cache.correspondents("co");
+    expect(got).toEqual({
+      kind: "people",
+      people: [
+        { address: "cora@x.test", name: "Cora Lee", written: 1, threads: 1 },
+        {
+          address: "news@corner.test",
+          name: "Corner News",
+          written: 0,
+          threads: 3,
+        },
+      ],
+    });
+    // A LIKE wildcard is taken literally.
+    expect(await h.cache.correspondents("%")).toEqual({
+      kind: "people",
+      people: [],
+    });
+    await settle(h);
+  });
+
+  test("none before the cache holds an account", async () => {
+    const h = harness({ threads: [] });
+    expect(await h.cache.correspondents("a")).toEqual({ kind: "none" });
+  });
+});

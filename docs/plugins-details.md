@@ -8301,7 +8301,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `rail/no-rail-in-feature` — `plugins/threads/web/components/mail-toolbar.tsx` (debt)
       - Plugins:
-        - **`avatars`** — Mail's sender pictures, web half: SenderAvatar — a sender's Google contact photo or their domain's BIMI brand logo in the caller's round box, the initials in its place while not known, when there is none or when it would not load (an address never asked for is asked for once, batched per tick); and the contacts scopes' requirement in Settings → Accounts (under Google), so the Accounts pane offers the grant. Mail's sender pictures, server half: the mail_avatars table (one row per sender address Mail has drawn: its picture's attachment and source — people or bimi — and when it was resolved, null while wanted), mail_avatar_domains (each sender domain's BIMI logo, resolved once), mail_avatar_contacts (the People index: every contact address with a photo of its own) and mail_avatar_sync (the contacts sync's last outcome), the mail_avatars_attachments link (each address to its picture, so the attachments' orphan sweep keeps it), and mail.avatars served lookup-only by address.
+        - **`avatars`** — Mail's sender pictures, web half: SenderAvatar — a sender's Google contact photo or their domain's BIMI brand logo in the caller's round box, the initials in its place while not known, when there is none or when it would not load (an address never asked for is asked for once, batched per tick); and the contacts scopes' requirement in Settings → Accounts (under Google), so the Accounts pane offers the grant. Mail's sender pictures, server half: the mail_avatars table (one row per sender address Mail has drawn: its picture's attachment and source — people or bimi — and when it was resolved, null while wanted), mail_avatar_domains (each sender domain's BIMI logo, resolved once), mail_avatar_contacts (the People index: every contact address with a photo of its own) and mail_contacts (the People directory: every contact address with its name, served as mail.contacts — the ones matching a typed prefix, compose's recipient suggestions), mail_avatar_sync (the contacts sync's last outcome), the mail_avatars_attachments link (each address to its picture, so the attachments' orphan sweep keeps it), and mail.avatars served lookup-only by address.
           - Web:
             - Contributes: `Auth.ScopeRequirement` "Contact photos as sender pictures in Mail"
             - Uses:
@@ -8319,14 +8319,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "mail.avatar-attachment-links"
               - `resource.declare` "mail.avatar-attachment-links:rows"
               - `resource.declare` "mail.avatars:rows"
+              - `resource.declare` "mail.contacts"
               - `attachments.link` "mail_avatars"
               - `trigger` "mail.avatars.sync-contacts"
               - `trigger` "mail.avatars.sync-contacts"
             - Uses:
+              - `database.db`
               - `database/sql-column.parsedText`
               - `infra/attachments.Attachments`
               - `infra/entities.defineEntity`
               - `network/live.serveCollection`
+              - `network/live.serveValue`
             - DB schema:
               - `plugins/apps/plugins/mail/plugins/avatars/server/internal/schema-attachments.ts`
               - `plugins/apps/plugins/mail/plugins/avatars/server/internal/tables.ts`
@@ -8336,11 +8339,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `_mailAvatarDomains`
               - `_mailAvatars`
               - `_mailAvatarSync`
+              - `_mailContacts`
               - `mailAvatarAttachments`
             - Resources:
               - `mail.avatar-attachment-links` (keyed)
               - `mail.avatar-attachment-links:rows` (keyed, point)
               - `mail.avatars:rows` (keyed, point)
+              - `mail.contacts` (push, capped: MAIL_CONTACTS_MAX)
           - Machine:
             - Uses: `infra/endpoints.implementMachine`
             - Register:
@@ -8361,11 +8366,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/endpoints.defineEndpoint`
               - `infra/entities.entityRef`
               - `network/live.liveCollection`
+              - `network/live.liveValue`
               - `network/live/query-resource.compositeKey`
               - `packages/list-bound.cappedList`
             - Exports (types):
               - `MailAvatar`
               - `MailAvatarSource`
+              - `MailContact`
             - Exports (values):
               - `addressDomainOf`
               - `avatarColor`
@@ -8373,6 +8380,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `initials`
               - `MAIL_AVATAR_SOURCES`
               - `MAIL_AVATARS_WANT_MAX`
+              - `MAIL_CONTACTS_MAX`
               - `mailAvatarAttachmentLinks`
               - `mailAvatarAttachmentLinksEntityRef`
               - `mailAvatarFields`
@@ -8380,6 +8388,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mailAvatars`
               - `MailAvatarSchema`
               - `mailAvatarsEntityRef`
+              - `mailContacts`
+              - `MailContactSchema`
               - `nameWords`
               - `wantMailAvatars`
           - Cross-plugin:
@@ -8423,11 +8433,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mailHealthOf`
               - `MailProviderChoice`
           - Server:
-            - Contributes: 31 contributions — full list in [`plugins/apps/plugins/mail/plugins/cache/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/cache/REFERENCE.md)
+            - Contributes: 32 contributions — full list in [`plugins/apps/plugins/mail/plugins/cache/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/cache/REFERENCE.md)
+              - `resource.declare` ×8
               - `backup-data-exclusion` ×7
               - `change-feed-exclusion` ×7
               - `fork-data-exclusion` ×7
-              - `resource.declare` ×7
               - `ConfigV2.Register` ×2
               - `mail.enricher` "Attachments"
             - Uses: 21 symbols — full list in [`plugins/apps/plugins/mail/plugins/cache/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/cache/REFERENCE.md)
@@ -8482,6 +8492,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `defineJob('mail.apply-op')`
             - Resources:
               - `mail.account-status` (push, notified)
+              - `mail.correspondents` (push, notified, capped: MAIL_CORRESPONDENTS_MAX)
               - `mail.coverage` (push, notified)
               - `mail.mailboxes` (keyed)
               - `mail.mailboxes:rows` (keyed, point)
@@ -8514,6 +8525,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tag-tree/engine.TagNameSchema`
             - Exports (types):
               - `MailAccountStatus`
+              - `MailCorrespondent`
+              - `MailCorrespondents`
               - `MailCoverage`
               - `MailDerivedRow`
               - `MailFoldSummary`
@@ -8533,10 +8546,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `applyMailFoldOp`
               - `applyMailOp`
               - `applyMailThreadOp`
+              - `correspondentPrefix`
               - `createMailLabel`
               - `deleteMailLabel`
               - `inMailTrash`
               - `isMailRole`
+              - `MAIL_CORRESPONDENTS_MAX`
               - `MAIL_DERIVED_COLUMNS`
               - `MAIL_DERIVED_OPS`
               - `MAIL_ROW_ATTACHMENTS_MAX`
@@ -8548,6 +8563,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mailboxViewFilter`
               - `mailboxViewIds`
               - `mailCacheConfig`
+              - `mailCorrespondents`
+              - `MailCorrespondentsSchema`
               - `mailCoverage`
               - `MailCoverageSchema`
               - `mailInboxView`
@@ -8584,11 +8601,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `IdKinds.Kind` "mdraft"
               - `ConfigV2.WebRegister` "mail-compose"
-            - Uses: 43 symbols — full list in [`plugins/apps/plugins/mail/plugins/compose/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/compose/REFERENCE.md)
+            - Uses: 45 symbols — full list in [`plugins/apps/plugins/mail/plugins/compose/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/compose/REFERENCE.md)
               - `primitives/css/ui-kit` ×6
               - `config_v2` ×3
+              - `network/live/live-state` ×3
               - `page/document-field` ×3
-              - `network/live/live-state` ×2
               - `primitives/css/fill` ×2
               - `primitives/css/spacing` ×2
               - `apps/mail/avatars.SenderAvatar`
@@ -8611,6 +8628,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/icon-button.IconButton`
               - `primitives/loading.Loading`
+              - `primitives/overlay/floating-surface.FloatingSurface`
               - `primitives/overlay/surface-overlay.SurfaceOverlay`
               - `primitives/scope/scoped-store.defineScopedStore`
               - `primitives/shortcuts.useSurfaceShortcuts`
@@ -8757,26 +8775,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThreadSendSchema`
               - `undoSendMailDraft`
           - Cross-plugin:
-            - Uses tokens:
-              - `ui/tokens/color-palette --border`
-              - `ui/tokens/color-palette --destructive`
-              - `ui/tokens/color-palette --foreground`
-              - `ui/tokens/color-palette --input`
-              - `ui/tokens/color-palette --muted`
-              - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --primary`
-              - `ui/tokens/color-palette --primary-text`
-              - `ui/tokens/color-palette --warning`
-              - `ui/tokens/density --space-2xs`
-              - `ui/tokens/density --space-lg`
-              - `ui/tokens/density --space-md`
-              - `ui/tokens/density --space-smd`
-              - `ui/tokens/density --space-xs`
-              - `ui/tokens/density --space-xsm`
-              - `ui/tokens/shape --radius-control`
-              - `ui/tokens/shape --spacing`
-              - `ui/tokens/type-scale --font-weight-label-strong`
-              - `ui/tokens/type-scale --font-weight-semibold`
+            - Uses tokens: 22 vars — full list in [`plugins/apps/plugins/mail/plugins/compose/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/compose/REFERENCE.md)
+              - `ui/tokens/color-palette` ×11
+              - `ui/tokens/density` ×6
+              - `ui/tokens/shape` ×3
+              - `ui/tokens/type-scale` ×2
             - Imported by:
               - `apps/mail/shell`
               - `apps/mail/threads`
@@ -9093,6 +9096,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `apps/deploy/site-messages/mail-flow`
+              - `apps/mail/avatars`
               - `apps/mail/cache`
               - `apps/mail/compose`
               - `apps/mail/fixtures`
@@ -65269,6 +65273,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `apps/desktop/shelf`
+              - `apps/mail/compose`
               - `apps/sonata/progress/scrubber`
               - `conversations/conversation-view/selection-actions`
               - `page/formatting/link`

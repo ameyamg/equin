@@ -309,6 +309,7 @@ The cache and e2e tests run on it, never on Gmail.
 - Cross-plugin:
   - Imported by:
     - `apps/deploy/site-messages/mail-flow`
+    - `apps/mail/avatars`
     - `apps/mail/cache`
     - `apps/mail/compose`
     - `apps/mail/fixtures`

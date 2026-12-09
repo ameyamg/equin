@@ -21,12 +21,13 @@ import {
   _mailAvatarDomains,
   _mailAvatars,
   _mailAvatarSync,
+  _mailContacts,
   mailAvatarAttachments,
   type MailAvatarSyncOutcome,
 } from "../../server";
 import { bimiRecordName, isSafeBimiSvg, parseBimiRecords } from "./bimi";
 import { resolveTxt } from "./dns";
-import { photoUrlAtSize } from "./people";
+import { photoUrlAtSize, type DirectoryEntry } from "./people";
 
 /** Addresses resolved per run: each may take a photo fetch, a DNS read and a logo fetch (10 s bounds each), inside `seconds`' 2 minutes. */
 const RESOLVE_BATCH = 4;
@@ -82,6 +83,39 @@ export async function replaceContactsIndex(
         ),
         and(eq(_mailAvatars.source, "people"), notExists(contact(undefined))),
       ),
+    );
+}
+
+/**
+ * Replaces the People directory (every contact address, with its name):
+ * each batch upserted, then every address the read no longer names deleted
+ * (one array parameter). No transaction: a suggestion read between the
+ * statements sees a mix of the old and new directory — each row true of
+ * one of them — never an empty one.
+ */
+export async function replaceContactsDirectory(
+  directory: ReadonlyMap<string, DirectoryEntry>,
+): Promise<void> {
+  const rows = [...directory].map(([address, e]) => ({
+    address,
+    name: e.name,
+    saved: e.saved,
+  }));
+  for (let i = 0; i < rows.length; i += 1000)
+    await db
+      .insert(_mailContacts)
+      .values(rows.slice(i, i + 1000))
+      .onConflictDoUpdate({
+        target: _mailContacts.address,
+        set: {
+          name: sql`excluded.name`,
+          saved: sql`excluded.saved`,
+        },
+      });
+  await db
+    .delete(_mailContacts)
+    .where(
+      sql`${_mailContacts.address} <> all(${sql.param(rows.map((r) => r.address))}::text[])`,
     );
 }
 

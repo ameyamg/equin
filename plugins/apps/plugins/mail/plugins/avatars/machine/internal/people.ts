@@ -23,6 +23,14 @@ const PAGE_SIZE = 1000;
 const MAX_PAGES = 100;
 
 const PersonSchema = z.object({
+  names: z
+    .array(
+      z.object({
+        displayName: z.string().optional(),
+        metadata: z.object({ primary: z.boolean().optional() }).optional(),
+      }),
+    )
+    .optional(),
   emailAddresses: z
     .array(
       z.object({
@@ -70,6 +78,38 @@ export function personPhoto(person: Person): string | null {
   return (primary ?? own[0])?.url ?? null;
 }
 
+/** The person's name as Google displays it: the primary one first; null when they have none. */
+export function personName(person: Person): string | null {
+  const names = (person.names ?? []).filter(
+    (n) => n.displayName !== undefined && n.displayName.trim() !== "",
+  );
+  const primary = names.find((n) => n.metadata?.primary === true);
+  return (primary ?? names[0])?.displayName?.trim() ?? null;
+}
+
+/** One address of the user's People directory: the person's name, and whether they are a saved contact (else an other contact — someone the user wrote to). */
+export type DirectoryEntry = { name: string | null; saved: boolean };
+
+/**
+ * Adds every address of each person to `directory` (address key → entry),
+ * photo or not. An address already in it keeps its entry: the caller adds
+ * contacts before other contacts, so a saved contact's card wins.
+ */
+export function addDirectoryPeople(
+  directory: Map<string, DirectoryEntry>,
+  people: readonly Person[],
+  saved: boolean,
+): void {
+  for (const person of people) {
+    const name = personName(person);
+    for (const email of person.emailAddresses ?? []) {
+      if (email.value === undefined || !email.value.includes("@")) continue;
+      const key = mailAvatarKey(email.value);
+      if (!directory.has(key)) directory.set(key, { name, saved });
+    }
+  }
+}
+
 /**
  * Adds each person's addresses with their photo to `index` (address key →
  * URL). An address already in it keeps its photo: the caller adds contacts
@@ -105,7 +145,7 @@ export function photoUrlAtSize(url: string, px: number): string {
  * source too gives it. The API takes `sources` repeated, never comma-joined.
  */
 export const OTHER_CONTACTS_PARAMS: PeopleParams = {
-  readMask: "emailAddresses,photos",
+  readMask: "names,emailAddresses,photos",
   sources: ["READ_SOURCE_TYPE_CONTACT", "READ_SOURCE_TYPE_PROFILE"],
 };
 
@@ -131,6 +171,16 @@ export function peoplePageUrl(
 export type FetchPage = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
+ * What one People read gives: `photos` (address key → the photo URL, only
+ * people with a photo of their own) and `directory` (every address, with
+ * its person's name — compose's recipient suggestions).
+ */
+export type ContactsIndex = {
+  photos: Map<string, string>;
+  directory: Map<string, DirectoryEntry>;
+};
+
+/**
  * The whole People index: contacts first, then other contacts. The API
  * turned off in the OAuth client's project throws
  * `GoogleServiceDisabledError` — a setup, never retried.
@@ -138,24 +188,22 @@ export type FetchPage = (url: string, init: RequestInit) => Promise<Response>;
 export async function readContactsIndex(
   token: string,
   fetchPage: FetchPage = fetch,
-): Promise<Map<string, string>> {
+): Promise<ContactsIndex> {
   const index = new Map<string, string>();
-  addContactPhotos(
-    index,
-    await readAllPages(
+  const directory = new Map<string, DirectoryEntry>();
+  const contacts = await readAllPages(
       fetchPage,
       token,
       "people/me/connections",
-      { personFields: "emailAddresses,photos" },
+    { personFields: "names,emailAddresses,photos" },
       (body) => {
         const page = ConnectionsPageSchema.parse(body);
         return { people: page.connections ?? [], next: page.nextPageToken };
-      },
-    ),
+    },
   );
-  addContactPhotos(
-    index,
-    await readAllPages(
+  addContactPhotos(index, contacts);
+  addDirectoryPeople(directory, contacts, true);
+  const others = await readAllPages(
       fetchPage,
       token,
       "otherContacts",
@@ -163,10 +211,11 @@ export async function readContactsIndex(
       (body) => {
         const page = OtherContactsPageSchema.parse(body);
         return { people: page.otherContacts ?? [], next: page.nextPageToken };
-      },
-    ),
+    },
   );
-  return index;
+  addContactPhotos(index, others);
+  addDirectoryPeople(directory, others, false);
+  return { photos: index, directory };
 }
 
 async function readAllPages(

@@ -73,6 +73,15 @@ demo mailbox beside Gmail: promo-film did, 2026-11-27, and every
 - **`mailMailboxes`** (`mail.mailboxes`) — every mailbox, whole (`all`), with
   the provider's exact counts (`threadsTotal`, `threadsUnread`): the sidebar.
   Refused like `mail.threads` (`not-connected`, `offline-not-cached`).
+- **`mailCorrespondents`** (`mail.correspondents`, `{ prefix }` lowercased
+  by `correspondentPrefix`) — at most 8 people the cached summaries name
+  (participants and recipients) whose address or a word of whose name
+  starts with the prefix: the ones the account sent a message to first
+  (ranked by thread count alone, newsletters led), then by threads, then by
+  recency; the account itself and automated addresses left out. Postgres
+  only (one scan of the account's summaries: 8 ms over 2.6k on main,
+  2026-12-09), re-read on every thread change. Compose's recipient
+  suggestions.
 - **`mailboxViewFilter(id, mailboxes)`** / `mailboxViewIds` — a mailbox's
   view. Whether a parent label's view includes its sub-labels is decided once
   here (`PARENT_VIEW_INCLUDES_SUB_LABELS`, design D10, pending with the
@@ -650,11 +659,11 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `mailHealthOf`
     - `MailProviderChoice`
 - Server:
-  - Contributes: 31 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Contributes: 32 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `resource.declare` ×8
     - `backup-data-exclusion` ×7
     - `change-feed-exclusion` ×7
     - `fork-data-exclusion` ×7
-    - `resource.declare` ×7
     - `ConfigV2.Register` ×2
     - `mail.enricher` "Attachments"
   - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
@@ -709,6 +718,7 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `defineJob('mail.apply-op')`
   - Resources:
     - `mail.account-status` (push, notified)
+    - `mail.correspondents` (push, notified, capped: MAIL_CORRESPONDENTS_MAX)
     - `mail.coverage` (push, notified)
     - `mail.mailboxes` (keyed)
     - `mail.mailboxes:rows` (keyed, point)
@@ -741,6 +751,8 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `tag-tree/engine.TagNameSchema`
   - Exports (types):
     - `MailAccountStatus`
+    - `MailCorrespondent`
+    - `MailCorrespondents`
     - `MailCoverage`
     - `MailDerivedRow`
     - `MailFoldSummary`
@@ -760,10 +772,12 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `applyMailFoldOp`
     - `applyMailOp`
     - `applyMailThreadOp`
+    - `correspondentPrefix`
     - `createMailLabel`
     - `deleteMailLabel`
     - `inMailTrash`
     - `isMailRole`
+    - `MAIL_CORRESPONDENTS_MAX`
     - `MAIL_DERIVED_COLUMNS`
     - `MAIL_DERIVED_OPS`
     - `MAIL_ROW_ATTACHMENTS_MAX`
@@ -775,6 +789,8 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `mailboxViewFilter`
     - `mailboxViewIds`
     - `mailCacheConfig`
+    - `mailCorrespondents`
+    - `MailCorrespondentsSchema`
     - `mailCoverage`
     - `MailCoverageSchema`
     - `mailInboxView`
