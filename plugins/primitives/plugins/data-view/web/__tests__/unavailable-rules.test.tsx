@@ -162,6 +162,8 @@ function renderView(opts: {
     activeId: "favorites",
     setActiveView: () => {},
     drafts: null,
+    filterAsPresetFor: fakeViewGetter(() => false),
+    resetFilter: () => {},
     homeViewId: null,
     stateFor: fakeViewGetter(() => state),
     setSort: () => {},

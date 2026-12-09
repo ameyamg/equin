@@ -278,12 +278,14 @@ async function resolveGitDocument(
   return redactSecrets(descriptor, parsed.data as ConfigV2Values);
 }
 
-// Read only by the git-defaults preview. Its truth is the committed layer,
+// Read by the git-defaults preview and `useCommittedConfigResult` (a DataView
+// surface's preset views). Its truth is the committed layer,
 // which a build never touches on the desktop (it is the checkout's `config/`):
 // watched while subscribed, through the layer's own watch.
 export const configGitValuesServed = serveValue(configGitValues, {
   source: "external",
   changes: "notified",
+  visitorTuple: visitorReadsDocument,
   loader: forRegisteredPath(configGitValues, ({ path, scopeId }) =>
     resolveGitDocument(path, scopeId),
   ),

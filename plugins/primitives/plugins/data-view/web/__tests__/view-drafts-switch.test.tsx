@@ -50,6 +50,7 @@ vi.mock(
       },
       viewFor: () => undefined,
       savedViewFor: () => undefined,
+      presetViewFor: () => undefined,
       dirtyFor: fakeViewGetter(() => false),
       updateView: () => {},
       drafts: {

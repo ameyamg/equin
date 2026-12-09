@@ -137,6 +137,18 @@ view settings' Source field), and the `views` whitelist.
   whitelist excludes it (the whitelist gates addability, not authored rows), so
   the picker can render the value it is bound to.
 
+## What a view was declared as (`presetViewFor`)
+
+`useViewsConfig` also reads the descriptor's COMMITTED document
+(`useCommittedConfigResult` — the repo's config, no user layer) and exposes
+`committedViewFor(id)`: the committed row's `view` of that id when it binds
+the same source, `undefined` for a row the repo does not ship, the whole
+getter `null` while the document is not known. `useViewModel`'s
+`presetViewFor(id)` is a locked view's value, else that. It is what an edit
+is measured from and a reset goes back to — data-view's per-view empty words
+and Clear filter. Never the saved row: without drafts every edit lands on it,
+so it cannot say what a preset view (Inbox, Trash) was made as.
+
 ## Drafts: a per-tab working copy of each view
 
 `useViewModel(…, { drafts: true, canonical? })` makes a surface's views SAVED
@@ -269,10 +281,10 @@ contributions each surface passes in, and per-entry plugin id
 - Description: Type-agnostic named-view-instance engine: instance model + resolver, config-descriptor machinery, debounced write-back, and the editable view-switcher chrome. Type-agnostic named-view-instance engine (server): the per-id `views` config descriptor + a generic registration helper. Consumers register their own ids under their own plugin.
 - Web:
   - Contributes: `IdKinds.Kind` "view"
-  - Uses: 46 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 47 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×12
+    - `config_v2` ×4
     - `primitives/dom/web-storage` ×4
-    - `config_v2` ×3
     - `primitives/css/text` ×3
     - `network/live/live-state` ×2
     - `primitives/css/control-panel` ×2

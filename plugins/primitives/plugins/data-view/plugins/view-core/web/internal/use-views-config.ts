@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ConfigDescriptor } from "@plugins/config_v2/core";
-import { useConfigResult, useSetConfig } from "@plugins/config_v2/web";
+import {
+  useCommittedConfigResult,
+  useConfigResult,
+  useSetConfig,
+} from "@plugins/config_v2/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import {
   foldResource,
@@ -47,6 +51,14 @@ export interface ViewsConfigHandle {
    *  not-yet-materialized default it returns the seed `{ type }` so callers always
    *  have a `type` to merge over. `undefined` only when the id is unknown. */
   viewFor: (id: string) => VariantValue | undefined;
+  /**
+   * What a view was DECLARED as: the `view` value of the row of its id in the
+   * committed document (the repo's config, no user layer) — when that row
+   * binds the same source; `undefined` for a view the repo does not ship (one
+   * the user made, a copy). `null` while the committed document is not known
+   * yet. Returns stored objects.
+   */
+  committedViewFor: ((id: string) => VariantValue | undefined) | null;
   /** Write a new `view` value for one instance. `{ merge: true }` shallow-merges
    *  over the existing raw view (`{ ...prev, ...view }`), preserving any
    *  host-injected keys the caller didn't carry; default replaces wholesale. */
@@ -190,6 +202,27 @@ export function useViewsConfig<T extends ViewTypeMeta>(
     [configRes],
   );
   const setConfig = useSetConfig(descriptor);
+  // The committed document beside it: what each row was DECLARED as, which
+  // the user layer cannot say once an edit lands on the row.
+  const committedRes = useCommittedConfigResult(descriptor);
+  const committedDoc = foldResource(committedRes, {
+    loading: () => undefined,
+    error: (_error, stale) => stale,
+    ready: (data) => data,
+  });
+  // A committed document whose read failed with nothing held stays not known:
+  // the consumer renders its not-known state, never a guess.
+  const committedRows = useMemo(
+    () =>
+      committedDoc === undefined
+        ? null
+        : new Map(
+            normalizeRows(
+              (committedDoc.views as RawViewRow[] | undefined) ?? [],
+            ).map((r) => [r.id, r]),
+          ),
+    [committedDoc],
+  );
 
   // Raw (possibly terse) rows straight off the config doc. `id` is derived on
   // read so the authored file can stay terse (`{ name, view }`); order is the
@@ -316,6 +349,18 @@ export function useViewsConfig<T extends ViewTypeMeta>(
     (id: string): VariantValue | undefined => rowById(id)?.view,
     [rowById],
   );
+
+  const committedViewFor = useMemo(() => {
+    if (committedRows === null) return null;
+    return (id: string): VariantValue | undefined => {
+      const committed = committedRows.get(id);
+      if (committed === undefined) return undefined;
+      // A view moved to another source since is no longer the one declared.
+      return committed.source === rowById(id)?.source
+        ? committed.view
+        : undefined;
+    };
+  }, [committedRows, rowById]);
 
   const mergeView = useCallback(
     (id: string, patch: (view: VariantValue) => VariantValue) => {
@@ -549,6 +594,7 @@ export function useViewsConfig<T extends ViewTypeMeta>(
       failure,
       instances,
       viewFor,
+      committedViewFor,
       updateView,
       addView,
       setViewSource,
@@ -564,6 +610,7 @@ export function useViewsConfig<T extends ViewTypeMeta>(
       failure,
       instances,
       viewFor,
+      committedViewFor,
       updateView,
       addView,
       setViewSource,

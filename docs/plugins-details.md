@@ -21353,6 +21353,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ConfigV2`
       - `onConfigWriteRefused`
       - `setConfigPreview`
+      - `useCommittedConfigResult`
       - `useConfig`
       - `useConfigPreview`
       - `useConfigRegistrations`
@@ -62285,10 +62286,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`view-core`** — Type-agnostic named-view-instance engine: instance model + resolver, config-descriptor machinery, debounced write-back, and the editable view-switcher chrome. Type-agnostic named-view-instance engine (server): the per-id `views` config descriptor + a generic registration helper. Consumers register their own ids under their own plugin.
           - Web:
             - Contributes: `IdKinds.Kind` "view"
-            - Uses: 46 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
+            - Uses: 47 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
               - `primitives/css/ui-kit` ×12
+              - `config_v2` ×4
               - `primitives/dom/web-storage` ×4
-              - `config_v2` ×3
               - `primitives/css/text` ×3
               - `network/live/live-state` ×2
               - `primitives/css/control-panel` ×2

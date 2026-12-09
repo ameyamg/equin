@@ -114,6 +114,16 @@ export interface ViewModelCore<T extends ViewTypeMeta = ViewTypeMeta> {
   /** The saved row's `view` value, whatever its draft. Equal to `viewFor`
    *  without drafts. */
   savedViewFor: (id: string) => VariantValue | undefined;
+  /**
+   * The view as it was DECLARED — what an edit is measured from and a reset
+   * goes back to: a locked view's own value, else the repo's committed row
+   * of that id (`ViewsConfigHandle.committedViewFor`), else `undefined` — a
+   * view the user made, declared as nothing. Never the saved row: without
+   * drafts every edit lands there, so it cannot say what the view was made
+   * as. `null` while the committed document is not known yet. Returns
+   * stored objects.
+   */
+  presetViewFor: ((id: string) => VariantValue | undefined) | null;
   /** Whether the view has unsaved edits (a working copy differing from the
    *  saved row). Always `false` without drafts. */
   dirtyFor: ViewGetter<boolean>;
@@ -366,6 +376,12 @@ export function useViewModel<T extends ViewTypeMeta>(
       lockedById.get(id)?.view ?? cfgViewFor(id),
     [lockedById, cfgViewFor],
   );
+  const committedViewFor = cfg.committedViewFor;
+  const presetViewFor = useMemo(() => {
+    if (committedViewFor === null) return null;
+    return (id: string): VariantValue | undefined =>
+      lockedById.get(id)?.view ?? committedViewFor(id);
+  }, [lockedById, committedViewFor]);
   const assertNotLocked = useCallback(
     (id: string, what: string) => {
       if (lockedById.has(id)) {
@@ -762,6 +778,7 @@ export function useViewModel<T extends ViewTypeMeta>(
       setActiveView,
       viewFor,
       savedViewFor,
+      presetViewFor,
       dirtyFor,
       updateView,
       drafts,
@@ -775,6 +792,7 @@ export function useViewModel<T extends ViewTypeMeta>(
       setActiveView,
       viewFor,
       savedViewFor,
+      presetViewFor,
       dirtyFor,
       updateView,
       drafts,

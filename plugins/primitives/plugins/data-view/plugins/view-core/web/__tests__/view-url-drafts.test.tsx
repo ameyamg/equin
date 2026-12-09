@@ -13,6 +13,12 @@ import type { ViewSourceEntry, ViewTypeMeta } from "../../core";
 // view's working copy (`<id>~<draft>`), so the address reproduces the screen;
 // a value arriving from outside seeds the copy. Without drafts the URL holds
 // the id alone (`view-url.test.tsx`).
+// The committed layer ships no rows: every view is one the user made.
+const NO_COMMITTED_ROWS = vi.hoisted(() => ({
+  status: "ready" as const,
+  data: { views: [] },
+  refetch: async () => {},
+}));
 vi.mock("@plugins/config_v2/web", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useConfigResult: () => ({
@@ -26,6 +32,7 @@ vi.mock("@plugins/config_v2/web", async (importOriginal) => ({
     refetch: async () => {},
   }),
   useSetConfig: () => () => {},
+  useCommittedConfigResult: () => NO_COMMITTED_ROWS,
 }));
 
 const contributions = [

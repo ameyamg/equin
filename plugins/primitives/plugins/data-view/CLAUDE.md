@@ -70,14 +70,21 @@ result). No `readiness` = static, ready rows.
   `NarrowedEmptyState` instead ("Nothing matches “q”." + Clear search / Clear
   filter, part `dv.narrowed-empty`), so a filter hiding every row never reads
   as "No prototypes yet".
-- **Per view: `emptyState={({ viewId }) => …}`.** Where views are filters over
-  one collection ("Trash", "Failed"), each says its own empty words: the
-  function's node is drawn for that view while its filter is the saved row's
-  — the filter the words were written for (`ReadyViewModel.filterAsSavedFor`)
-  — even though that filter hides rows. A working copy's filter edited past
-  it, or a typed search, gets the narrowed state, as does `undefined`.
-  Without drafts an edit IS the saved row, so there the words follow every
-  edit: a surface whose views are presets wants `viewEdits: { mode: "draft" }`.
+- **A view's declared filter is no narrowing.** Where views are filters over
+  one collection ("Trash", "Inbox"), a preset view's own filter IS the view:
+  zero rows under it is the view's empty state, not "Nothing matches", and
+  Clear filter goes back to it (`ReadyViewModel.resetFilter`), never to no
+  filter. "Declared" is view-core's `presetViewFor` — a locked view's value,
+  else the repo's committed row of that id (the committed config layer, read
+  beside the document), else nothing (a view the user made). Never the saved
+  row: without drafts every edit lands there. `filterAsPresetFor` says whether
+  the filter in effect is the declared one (node ids aside; `null` while the
+  committed document is not known — the body then claims neither state).
+- **Per view: `emptyState={({ viewId }) => …}`.** Each view says its own
+  empty words: the function's node is drawn for that view while its filter is
+  the declared one — the filter the words were written for. A filter edited
+  past it (a rule added or removed, a working copy's or the saved row's), or
+  a typed search, gets the narrowed state, as does `undefined`.
 - There is **no boolean `loading` prop** (it cannot say a read failed).
 
 A needsMachine read's `unavailable` arm is handled by the shell (its `message`

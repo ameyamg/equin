@@ -50,7 +50,11 @@ boot is unreachable rather than merely rare.
 brand-new user sees, with no user override or runtime fork. Every `useSetConfig` write
 is refused while it is on — announced through `onConfigWriteRefused("preview", …)` (the preview plugin's action-bar mark toasts it; config_v2 cannot import the toast, whose chrome reads config). Kept in session storage (survives a reload, dies
 with the tab); `useConfigPreview()` reads it. Server-side `getConfig` reads are not
-affected. The switch is `config_v2/plugins/git-defaults-preview` (View options — "Preview default config",
+affected. `useCommittedConfigResult(descriptor, { skip? })` reads the same committed
+document BESIDE the resolved one, as a `ResourceResult` (not preloaded, so it
+starts `loading`): for a consumer whose user edits land on the rows it ships
+and that must still tell what a row was declared as — a DataView surface
+without drafts, for its preset views. The switch is `config_v2/plugins/git-defaults-preview` (View options — "Preview default config",
 developers only — and always while on, since the committed Developer mode is off).
 
 **Server:** `getConfig(myConfig)` reads the current value from the in-memory
@@ -472,9 +476,10 @@ document is registered under is in `composedWebPlugins()`
 (`visitorReadsDocument`, both values' `visitorTuple`): exactly the documents
 the site's boot snapshot carries. Derived rather than declared per
 descriptor: a page reading a document ships it to that page's visitor
-anyway, and a hand-kept list would drift from what the pages read. Every
-other per-document value (tiers, git-values, raw-file, the aggregates) is
-owner-only; `config-v2.scopes` stays whole (every registered path and its app
+anyway, and a hand-kept list would drift from what the pages read.
+`config-v2.git-values` (the committed document, the repo's own — a DataView
+reads it for its preset views) is narrowed the same way. Every other
+per-document value (tiers, raw-file, the aggregates) is owner-only; `config-v2.scopes` stays whole (every registered path and its app
 scopes, no values — what every `useConfig` read keys off).
 
 **`config-v2.scopes` (storePath→scopeIds) — still an event-fed in-memory map** in `resource.ts`, recomputed per changed descriptor by `refreshScopeMembers` (boot warm-up + `registry.ts`'s notify path). It reads nothing from disk per load — and so **does** go stale on a missed watcher event. Applying the fingerprint-memo treatment above is the intended fix; conflict-locations and modified-counts have had it, this one hasn't.
@@ -548,6 +553,7 @@ worker `ConfigV2.Register` is the coverage guard's config arm (run by
     - `ConfigV2`
     - `onConfigWriteRefused`
     - `setConfigPreview`
+    - `useCommittedConfigResult`
     - `useConfig`
     - `useConfigPreview`
     - `useConfigRegistrations`

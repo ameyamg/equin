@@ -12,6 +12,12 @@ import type { ViewSourceEntry, ViewTypeMeta } from "../../core";
 // Config is mocked as in `use-views-config.test.tsx`: a fixed settled read, so
 // the optimistic mirror is what each write lands in.
 let configDoc: { views: unknown[] } = { views: [] };
+// The committed layer ships no rows: every view is one the user made.
+const NO_COMMITTED_ROWS = vi.hoisted(() => ({
+  status: "ready" as const,
+  data: { views: [] },
+  refetch: async () => {},
+}));
 vi.mock("@plugins/config_v2/web", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useConfigResult: () => ({
@@ -20,6 +26,7 @@ vi.mock("@plugins/config_v2/web", async (importOriginal) => ({
     refetch: async () => {},
   }),
   useSetConfig: () => () => {},
+  useCommittedConfigResult: () => NO_COMMITTED_ROWS,
 }));
 
 const viewIcon = symbol("view-list");

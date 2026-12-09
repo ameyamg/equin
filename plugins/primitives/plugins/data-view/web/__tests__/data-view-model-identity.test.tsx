@@ -65,6 +65,7 @@ function useFakeCore() {
       setActiveView: () => {},
       viewFor,
       savedViewFor: viewFor,
+      presetViewFor: viewFor,
       dirtyFor: NOT_DIRTY,
       drafts: null,
       updateView,

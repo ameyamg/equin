@@ -48,11 +48,17 @@ export const configValues = liveValue("config-v2.values", {
 // `@app/<id>` scope's delta over it), with no user layer at all. Keyed like
 // `configValues`; a scope the repo does not commit reads the base. What the
 // web's git-defaults preview (`useConfigPreview`) reads instead of
-// `configValues`. Not preloaded: nothing reads it until a developer turns the
-// preview on, and the switch is the one moment every reader may show loading.
+// `configValues`, and `useCommittedConfigResult` reads beside it (a DataView
+// surface without drafts, for what its preset views were declared as). Not
+// preloaded: the preview switch is the one moment every reader may show
+// loading, and the other readers render their not-known window.
 export const configGitValues = liveValue("config-v2.git-values", {
   schema: configV2ValuesSchema,
   params: ["path", "scopeId?"],
+  // The committed layer is the repo's own config, and a page of the site
+  // reads it beside the document (a DataView's preset views): narrowed per
+  // tuple exactly like `config-v2.values`.
+  access: { visitor: CONFIG_VISITOR_REASON },
 });
 
 // A single structured validation failure. `path` is the zod issue path as an

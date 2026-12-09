@@ -1,7 +1,11 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 import { ConfigV2 } from "./internal/slots";
 
-export { useConfig, useConfigResult } from "./internal/use-config";
+export {
+  useConfig,
+  useConfigResult,
+  useCommittedConfigResult,
+} from "./internal/use-config";
 export { useSetConfig } from "./internal/use-set-config";
 export {
   useConfigPreview,

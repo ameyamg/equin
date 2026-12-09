@@ -17,6 +17,12 @@ import type {
 // config read/write is faked the way `view-drafts.test.tsx` fakes it.
 const setConfigSpy = vi.fn();
 let configDoc: { views: unknown[] } = { views: [] };
+// The committed layer ships no rows: every view is one the user made.
+const NO_COMMITTED_ROWS = vi.hoisted(() => ({
+  status: "ready" as const,
+  data: { views: [] },
+  refetch: async () => {},
+}));
 vi.mock("@plugins/config_v2/web", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useConfigResult: () => ({
@@ -25,6 +31,7 @@ vi.mock("@plugins/config_v2/web", async (importOriginal) => ({
     refetch: async () => {},
   }),
   useSetConfig: () => setConfigSpy,
+  useCommittedConfigResult: () => NO_COMMITTED_ROWS,
 }));
 
 const listIcon = symbol("view-list");

@@ -1919,33 +1919,43 @@ function DataViewBodyInner<TRow>(
         // empty, so the view is handed what hides the rows instead, with the
         // way to take it off.
         const trimmedQuery = activeState.query.trim();
+        // The filter the view was set up with is no narrowing: its zero rows
+        // are the view's own empty state, and Clear filter goes back to it,
+        // never past it (a preset view's own filter IS the view). `null`: not
+        // known yet — neither state is claimed. With no rule and one empty
+        // state for every view there is nothing to tell apart.
+        const asPreset =
+          filterController.ruleCount > 0 || typeof emptyState === "function"
+            ? viewModel.filterAsPresetFor(activeViewId)
+            : true;
         // Searching everywhere, the view's filter is not applied: clearing
         // it would change nothing.
-        const filterApplies =
+        const filterNarrows =
           filterController.ruleCount > 0 &&
+          asPreset === false &&
           !(trimmedQuery !== "" && searchScopeControl?.scope === "everywhere");
         // A per-view empty state (`emptyState` as a function) speaks for its
-        // view under the filter its words were written for — the saved row's.
-        // A filter edited past it (a working copy's rule), or a search, is a
-        // narrowing: the narrowed state, with the way to take it off.
+        // view under the filter its words were written for — the preset's.
+        // A filter edited past it, or a search, is a narrowing: the narrowed
+        // state, with the way to take it off.
         const ownEmptyState =
-          typeof emptyState === "function" &&
-          viewModel.filterAsSavedFor(activeViewId)
+          typeof emptyState === "function" && asPreset === true
             ? emptyState({ viewId: activeViewId })
             : undefined;
         const viewEmptyState =
           trimmedQuery === "" && ownEmptyState !== undefined ? (
             ownEmptyState
-          ) : trimmedQuery !== "" || filterApplies ? (
+          ) : trimmedQuery !== "" || filterNarrows ? (
             <NarrowedEmptyState
               query={trimmedQuery}
-              filtered={filterApplies}
+              filtered={filterNarrows}
               onClearSearch={() => onQueryChange("")}
-              onClearFilter={() => viewModel.setFilter(activeViewId, null)}
+              onClearFilter={() => viewModel.resetFilter(activeViewId)}
             />
-          ) : // In an app sidebar's icon rail an empty list draws no glyphs:
+          ) : // Not known yet whether the filter narrows: no claim either way.
+          // In an app sidebar's icon rail an empty list draws no glyphs:
           // what it says is no rail cell, so it is the peek's.
-          typeof emptyState === "function" ? undefined : (
+          asPreset === null || typeof emptyState === "function" ? undefined : (
             emptyState
           );
 

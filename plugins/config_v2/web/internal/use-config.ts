@@ -166,6 +166,26 @@ export function useConfigResult<F extends FieldsRecord>(
 }
 
 /**
+ * One descriptor's COMMITTED document (`configGitValues`: the repo's origin ⊕
+ * committed override, no user layer) — what the descriptor was declared as,
+ * whatever the user has written over it since. For a consumer whose user
+ * edits land on the same rows it ships (a DataView surface's preset views,
+ * edited in place), so it can still tell what a row was made as. A
+ * `ResourceResult` like `useConfigResult`: not preloaded, so it starts
+ * `loading`. `skip: true` subscribes to nothing and stays `loading`.
+ */
+export function useCommittedConfigResult<F extends FieldsRecord>(
+  descriptor: ConfigDescriptor<F>,
+  opts?: { skip?: boolean },
+): ResourceResult<ConfigValues<F>> {
+  const path = useStorePath(descriptor);
+  return useLive(
+    configGitValues,
+    opts?.skip === true ? null : { path },
+  ) as ResourceResult<ConfigValues<F>>;
+}
+
+/**
  * The ergonomic config read: the resolved document, with `descriptor.defaults`
  * standing in for the (normally unreachable — preloaded and kept) window
  * where the document is not known yet.

@@ -127,10 +127,16 @@ export interface ReadyViewModel {
   /** Whether THIS view has unsaved edits (always `false` without drafts —
    *  `DataViewProps.viewEdits`). */
   dirtyFor: ViewGetter<boolean>;
-  /** Whether THIS view's filter in effect is its saved row's (node ids
-   *  aside) — the filter its per-view `emptyState` words were written for.
-   *  Always `true` without drafts: there an edit IS the saved row. */
-  filterAsSavedFor: ViewGetter<boolean>;
+  /** Whether THIS view's filter in effect is the one it was set up with
+   *  (node ids aside; `ViewModelCore.presetViewFor`: the saved row under
+   *  drafts, else the repo's committed row for a view it ships) — the filter
+   *  its per-view `emptyState` words were written for, so not a narrowing.
+   *  `null` while that is not known yet. */
+  filterAsPresetFor: ViewGetter<boolean | null>;
+  /** Put THIS view's filter back to the one it was set up with (none for a
+   *  view set up without). Throws while that is not known
+   *  (`filterAsPresetFor` → `null`). */
+  resetFilter: (id: string) => void;
   /** The working-copy actions (save / discard / restore / save as new), or
    *  `null` when the surface does not draft its edits. */
   drafts: ViewDrafts | null;
@@ -218,6 +224,14 @@ function sameFilter(
       ).filter,
     );
   return canon(view) === canon(saved);
+}
+/** `presetViewFor`'s not-known-yet, as a getter input. */
+const PRESET_NOT_KNOWN = Symbol("preset-not-known");
+function deriveFilterAsPreset(
+  view: VariantValue | undefined,
+  preset: VariantValue | undefined | typeof PRESET_NOT_KNOWN,
+): boolean | null {
+  return preset === PRESET_NOT_KNOWN ? null : sameFilter(view, preset);
 }
 /**
  * Read the per-view Properties list off a row's raw variant value. Only an
@@ -556,12 +570,28 @@ export function useDataViewModel(
     ),
     deriveViewState,
   );
-  const filterAsSavedFor = useViewGetter(
+  const presetViewFor = core.presetViewFor;
+  const filterAsPresetFor = useViewGetter(
     useCallback(
-      (id: string) => [core.viewFor(id), core.savedViewFor(id)] as const,
-      [core],
+      (id: string) =>
+        [
+          core.viewFor(id),
+          presetViewFor === null ? PRESET_NOT_KNOWN : presetViewFor(id),
+        ] as const,
+      [core, presetViewFor],
     ),
-    sameFilter,
+    deriveFilterAsPreset,
+  );
+  const resetFilter = useCallback(
+    (id: string) => {
+      if (presetViewFor === null) {
+        throw new Error(
+          `DataView(${storageKey}): resetFilter("${id}") before the view's preset is known`,
+        );
+      }
+      setFilter(id, readFilter(presetViewFor(id)));
+    },
+    [presetViewFor, setFilter, storageKey],
   );
   const searchScopeFor = useViewGetter(
     useCallback(
@@ -683,7 +713,8 @@ export function useDataViewModel(
       setViewCollapsed: ephemeral.setViewCollapsed,
       actions,
       dirtyFor: core.dirtyFor,
-      filterAsSavedFor,
+      filterAsPresetFor,
+      resetFilter,
       drafts: core.drafts,
       homeViewId,
       renamingId,
@@ -695,7 +726,8 @@ export function useDataViewModel(
       homeViewId,
       renamingId,
       stateFor,
-      filterAsSavedFor,
+      filterAsPresetFor,
+      resetFilter,
       setSort,
       setSortRules,
       setProperties,
