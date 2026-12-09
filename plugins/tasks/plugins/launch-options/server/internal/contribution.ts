@@ -15,20 +15,6 @@ export interface TaskLaunchContext {
    * `launchedFrom`).
    */
   armedFrom: PluginId;
-  /**
-   * Who starts this task: the queue, once its dependencies clear — or the
-   * caller, inline, immediately after this apply returns. An option that ARMS
-   * a launch records its value either way, but must not enqueue when the
-   * caller is about to claim that arm itself, or two runners race for it.
-   *
-   * The race is real, not theoretical: the queued job runs in the same
-   * process's worker, and the claim is exactly-once — so if the job wins, the
-   * inline caller finds its arm already consumed and has no conversation to
-   * return, even though one was launched.
-   *
-   * Required, not defaulted, so every host has to say which it is.
-   */
-  start: "queued" | "now";
 }
 
 /**
@@ -47,7 +33,17 @@ export interface TaskLaunchServerEntry<V> {
    * problem. Omitted when the schema is the whole check.
    */
   validate?: (value: V) => void;
-  /** Writes one already-parsed drafted value onto a freshly created task. */
+  /**
+   * Writes one already-parsed drafted value onto a freshly created task — and
+   * nothing more: an apply never starts, wakes or enqueues anything (auto-start
+   * only records its marker). The HOST starts the task, once every option is
+   * written: the launch reads them all (preprompt, thinking mode, workspace…)
+   * off the task's rows, so a launch woken by one apply could run before a
+   * later apply wrote its row, and launch without it (conv-1796859517-gedz8l
+   * ran without its preprompt). Hosts: `POST /api/tasks/chain` wakes the
+   * auto-start launcher after its applies; `POST /api/tasks/launch` launches
+   * inline after them.
+   */
   apply: (ctx: TaskLaunchContext, value: V) => Promise<void>;
   /**
    * Copies this option from a spawning task onto a task it spawned (the
@@ -60,7 +56,7 @@ export interface TaskLaunchServerEntry<V> {
    * it would start an agent for every task an agent files.
    *
    * Takes no {@link TaskLaunchContext}: `armedFrom` exists to thread provenance
-   * into what an apply enqueues, and an inheritable option enqueues nothing.
+   * into what an apply arms, and an inheritable option arms nothing.
    */
   inherit?: (fromTaskId: string, toTaskId: string) => Promise<void>;
   /**

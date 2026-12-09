@@ -8,7 +8,7 @@ A sub-plugin rather than part of `auto-start` itself: applying the option means
 
 ## Plugin reference
 
-- Description: Auto-start model picker as a launch option: the same controlled select on the task detail's Prompt card (bound to the task's row) and on the task-draft popover (bound to the draft card). Applies a drafted auto-start model to a newly created task: arms the launch (enqueuing immediately when nothing blocks it), only records the model when the host starts the task inline itself, or clears the marker when the draft says Off.
+- Description: Auto-start model picker as a launch option: the same controlled select on the task detail's Prompt card (bound to the task's row) and on the task-draft popover (bound to the draft card). Applies a drafted auto-start model to a newly created task: records the auto-start marker (the model and where it was armed from), or clears it when the draft says Off. It never wakes the launcher: the host does, once every launch option is written.
 - Web:
   - Contributes:
     - `ConfigV2.WebRegister` "config"
@@ -37,7 +37,6 @@ A sub-plugin rather than part of `auto-start` itself: applying the option means
   - Uses:
     - `config_v2.ConfigV2`
     - `conversations/model-provider/catalog.getModelCatalog`
-    - `tasks.armTaskAutoStart`
     - `tasks/auto-start.setTaskAutoStart`
     - `tasks/launch-options.TaskLaunchServer`
 - Core:

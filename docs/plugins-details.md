@@ -72584,8 +72584,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `updateTask`
       - `UpdateTaskBodySchema`
   - Cross-plugin:
-    - Imported by: 26 plugins — full list in [`plugins/tasks/REFERENCE.md`](../plugins/tasks/REFERENCE.md)
-      - `tasks` ×16
+    - Imported by: 25 plugins — full list in [`plugins/tasks/REFERENCE.md`](../plugins/tasks/REFERENCE.md)
+      - `tasks` ×15
       - `conversations` ×7
       - `active-data/task`
       - `hints/ask`
@@ -72805,7 +72805,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Exemptions:
         - Exempts itself from: `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
       - Plugins:
-        - **`launch-option`** — Auto-start model picker as a launch option: the same controlled select on the task detail's Prompt card (bound to the task's row) and on the task-draft popover (bound to the draft card). Applies a drafted auto-start model to a newly created task: arms the launch (enqueuing immediately when nothing blocks it), only records the model when the host starts the task inline itself, or clears the marker when the draft says Off.
+        - **`launch-option`** — Auto-start model picker as a launch option: the same controlled select on the task detail's Prompt card (bound to the task's row) and on the task-draft popover (bound to the draft card). Applies a drafted auto-start model to a newly created task: records the auto-start marker (the model and where it was armed from), or clears it when the draft says Off. It never wakes the launcher: the host does, once every launch option is written.
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "config"
@@ -72834,7 +72834,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `config_v2.ConfigV2`
               - `conversations/model-provider/catalog.getModelCatalog`
-              - `tasks.armTaskAutoStart`
               - `tasks/auto-start.setTaskAutoStart`
               - `tasks/launch-options.TaskLaunchServer`
           - Core:

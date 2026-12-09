@@ -22,12 +22,10 @@ import { launchTask } from "../../core/endpoints";
 // (preprompt, thinking mode, model), instead of an implicit "Untitled" task
 // minted afterwards with none.
 //
-// Why the options are applied with `start: "now"`: auto-start's apply would
-// otherwise ARM the task, which enqueues `tasks.maybe-launch` — and that job,
-// running in this process's own worker, would race the claim below for the same
-// marker. The claim is exactly-once, so if the job won we would have launched a
-// conversation and have none to return. With `now`, the apply only records the
-// model on the marker, and the claim below is the only runner.
+// The options are applied first and the launch claimed after: an apply only
+// writes its value (TaskLaunchServerEntry.apply) — auto-start's records the
+// model on the marker, which the claim below consumes — so this is the only
+// runner, and the launch reads every option already written.
 //
 // Two transactions, deliberately: the task and its options commit before the
 // launch claims. A crash in between leaves a filed task still carrying its
@@ -93,10 +91,7 @@ export const handleLaunchTask = implementMachine(
   }
 
     for (const { entry, value } of resolved) {
-      await entry.apply(
-        { taskId, armedFrom: launchedFrom, start: "now" },
-        value,
-      );
+      await entry.apply({ taskId, armedFrom: launchedFrom }, value);
     }
 
     // `prepareConversation` reads the preprompt and thinking mode off the rows

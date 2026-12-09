@@ -151,8 +151,8 @@
     - `updateTask`
     - `UpdateTaskBodySchema`
 - Cross-plugin:
-  - Imported by: 26 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `tasks` ×16
+  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `tasks` ×15
     - `conversations` ×7
     - `active-data/task`
     - `hints/ask`

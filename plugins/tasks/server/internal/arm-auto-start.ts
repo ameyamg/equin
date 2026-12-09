@@ -59,5 +59,17 @@ export async function armTaskAutoStart(args: {
     );
   }
   await setTaskAutoStart(taskId, { model, prompt, armedFrom });
+  await wakeTaskAutoStart(taskId, armedFrom);
+}
+
+// Wake the launcher for a task whose launch options were just applied — the
+// host's half of a drafted auto-start (TaskLaunchServerEntry.apply records the
+// marker and never wakes). Called once EVERY option is on the task, so the
+// launch reads them all. Unconditional, like armTaskAutoStart's own wake-up: a
+// task without a marker costs the launcher one read.
+export async function wakeTaskAutoStart(
+  taskId: string,
+  armedFrom: PluginId,
+): Promise<void> {
   await taskAutoStartArmed.emit({ taskId, armedFrom });
 }

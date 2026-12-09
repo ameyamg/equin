@@ -21,6 +21,7 @@ import { resolveLaunchOptions } from "@plugins/tasks/plugins/launch-options/serv
 import { rewireDependencies } from "./rewire-dependencies";
 import { setTaskCategory } from "@plugins/tasks/plugins/task-category/server";
 import { setTaskSourceUrl } from "@plugins/tasks/plugins/task-source-url/server";
+import { wakeTaskAutoStart } from "./arm-auto-start";
 
 export const handleCreateChain = implement(
   createTaskChain,
@@ -154,22 +155,25 @@ export const handleCreateChain = implement(
           await addTaskDependency(newTask.id, taskIds[i - 1]!);
         }
 
-        // Applied last: the dependencies above are already written, so an option
-        // that gates on them (auto-start) sees the task's real blocking set.
-        // `queued`: nothing here starts the task — the queue does, once its
-        // dependencies clear.
+        // An apply only writes its value (TaskLaunchServerEntry.apply); nothing
+        // here starts the task.
         for (const { entry, value } of cardLaunchValues[i]!) {
           await entry.apply(
-            {
-              taskId: newTask.id,
-              armedFrom: asPluginId(body.filedFrom),
-              start: "queued",
-            },
+            { taskId: newTask.id, armedFrom: asPluginId(body.filedFrom) },
             value,
           );
         }
       }
     });
+
+    // Only now, with every card's options and dependencies written, wake the
+    // launcher: it launches what auto-start armed and nothing blocks, reading
+    // each option off the task's rows — so none can be read before it is
+    // written (conv-1796859517-gedz8l ran without its preprompt when
+    // auto-start's apply woke it mid-way).
+    for (const taskId of taskIds) {
+      await wakeTaskAutoStart(taskId, asPluginId(body.filedFrom));
+    }
 
     return { taskIds };
   },

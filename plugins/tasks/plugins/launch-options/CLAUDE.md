@@ -15,12 +15,16 @@ detail's Prompt card and the task-draft popover) with no host edit:
   declaration, so there is no `hosts:` knob to keep in sync.
 - `server/` — `TaskLaunchServer({ def, apply, inherit? })`: every way the option
   is written onto a task. `apply` writes one already-parsed drafted value onto
-  the just-created task; registering the web half without it is a runtime 400,
-  not a build error.
+  the just-created task — and only writes: it never starts, wakes or enqueues
+  anything. The host starts the task once EVERY option is written (the chain
+  endpoint wakes the auto-start launcher after its applies; the launch endpoint
+  launches after them), because the launch reads each option off the task's
+  rows. Registering the web half without it is a runtime 400, not a build
+  error.
 
 `inherit(from, to)` copies the option onto a task an agent spawns; **omitting it
 declares the option not inherited**, same self-describing absence as
-`useTaskBinding`. Auto-start omits it deliberately — its `apply` *arms* a launch,
+`useTaskBinding`. Auto-start omits it deliberately — its `apply` *arms* a launch (records the marker the host's wake-up launches),
 so inheriting would start an agent for every task an agent files. Consumers call
 `inheritLaunchOptions(from, to)`, never an option's own inherit.
 
