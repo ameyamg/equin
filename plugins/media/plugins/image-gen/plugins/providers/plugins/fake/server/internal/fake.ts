@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { hash53 } from "@plugins/packages/plugins/string-hash/core";
 import { mulberry32 } from "@plugins/packages/plugins/seeded-random/core";
 import type {
@@ -5,8 +6,10 @@ import type {
   Quality,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import type {
+  CollectRequest,
   ImageProviderInput,
   ProviderError,
+  ProviderHandoff,
   ProviderImage,
   ProviderRequest,
   ProviderResult,
@@ -51,6 +54,29 @@ export const FAKE_MODEL: ImageModelSpec = {
  */
 const FAIL_MARK = /\[fail:([a-z-]+)\]/;
 const FAIL_LAST_MARK = /\[fail-last:([a-z-]+)\]/;
+
+/**
+ * A prompt holding `[handoff:<n>]` (1–10) makes the fake hand the request off
+ * — as Runware does past its 120 s window — and answer on its `n`th collect,
+ * each asked for a second later. So the handoff and collect path runs end to
+ * end without a slow provider.
+ */
+const HANDOFF_MARK = /\[handoff:(\d+)\]/;
+const MAX_HANDOFF_CHECKS = 10;
+const HANDOFF_CHECK_MS = 1000;
+
+const FakeTicketSchema = z.object({
+  prompt: z.string(),
+  checksLeft: z.number().int().min(1).max(MAX_HANDOFF_CHECKS),
+});
+
+function handedOff(prompt: string, checksLeft: number): ProviderHandoff {
+  return {
+    ok: "handoff",
+    ticket: { prompt, checksLeft },
+    checkAfterMs: HANDOFF_CHECK_MS,
+  };
+}
 
 function failureOf(prompt: string, mark: RegExp): ProviderError | null {
   const kind = mark.exec(prompt)?.[1];
@@ -119,7 +145,8 @@ async function picture(
   };
 }
 
-async function generate(
+/** The request's pictures, or the failure its prompt asks for. */
+async function make(
   request: ProviderRequest,
   signal: AbortSignal,
 ): Promise<ProviderResult> {
@@ -139,6 +166,49 @@ async function generate(
   return { ok: true, slots, costUsd: 0 };
 }
 
+async function generate(
+  request: ProviderRequest,
+  signal: AbortSignal,
+): Promise<ProviderResult | ProviderHandoff> {
+  signal.throwIfAborted();
+  const mark = HANDOFF_MARK.exec(request.prompt)?.[1];
+  if (mark !== undefined) {
+    const checks = Number(mark);
+    if (!(checks >= 1 && checks <= MAX_HANDOFF_CHECKS)) {
+      return {
+        ok: false,
+        error: {
+          kind: "invalid-request",
+          message: `[handoff:${mark}] asks for 1–${MAX_HANDOFF_CHECKS} checks`,
+        },
+        costUsd: 0,
+      };
+    }
+    return handedOff(request.prompt, checks);
+  }
+  return make(request, signal);
+}
+
+/** One check of a handed-off request: another handoff until its last, then its pictures. */
+async function collect(
+  request: CollectRequest,
+  signal: AbortSignal,
+): Promise<ProviderResult | ProviderHandoff> {
+  signal.throwIfAborted();
+  const { prompt, checksLeft } = FakeTicketSchema.parse(request.ticket);
+  if (checksLeft > 1) return handedOff(prompt, checksLeft - 1);
+  return make(
+    {
+      model: request.model,
+      prompt,
+      settings: request.settings,
+      references: [],
+      continueFrom: null,
+    },
+    signal,
+  );
+}
+
 /** The fake provider, as contributed: free, needs no account. */
 export const fakeImageProvider: ImageProviderInput = {
   id: FAKE_PROVIDER_ID,
@@ -146,4 +216,5 @@ export const fakeImageProvider: ImageProviderInput = {
   authProviderId: null,
   models: [FAKE_MODEL],
   generate,
+  collect,
 };

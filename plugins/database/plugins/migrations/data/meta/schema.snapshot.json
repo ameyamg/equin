@@ -1,6 +1,6 @@
 {
-  "id": "fc05c570-8212-4c7e-909e-c94a4eee2de0",
-  "prevId": "5a0cbf29-f671-4779-b5d2-858ea67bd654",
+  "id": "284c5295-7297-453d-840e-c7f17cc26b5c",
+  "prevId": "fc05c570-8212-4c7e-909e-c94a4eee2de0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -18474,6 +18474,12 @@
         "duration_ms": {
           "name": "duration_ms",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ticket": {
+          "name": "ticket",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

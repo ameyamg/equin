@@ -206,6 +206,7 @@ export type ListenSessionName = Extract<
   | "replica-notify"
   | "mirror-log-notify"
   | "box-link-targets"
+  | "image-gen-settled"
 >;
 
 /** What a LISTEN session (`DatabaseDriverImpl.listen`) reports to its opener. */

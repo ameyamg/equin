@@ -25,11 +25,17 @@ import {
   type ImageReference,
 } from "../../core";
 import {
+  REQUEST_DEADLINE_MS,
+  awaitRequestSettled,
   createImageRequest,
   runImageRequest,
   monthSpendUsd,
+  settledOutcome,
 } from "../../server";
 import { db } from "@plugins/database/server";
+
+/** How long past a request's expiry the tool waits for it to settle (the expiry job's pickup). */
+const SETTLE_WAIT_GRACE_MS = 2 * 60_000;
 
 /** The tool's name — the one spelling. */
 export const GENERATE_IMAGE_TOOL = "generate_image";
@@ -207,7 +213,8 @@ function base64(bytes: Uint8Array): string {
 
 /**
  * `generate_image`: makes the request (the tool's origin rule, this
- * conversation), runs it inline — the images take 5–60 s, the gallery shows
+ * conversation), runs it inline — the images take 5–60 s (a provider's long
+ * run, handed off, is waited on until its collect settles it), the gallery shows
  * the pending rows meanwhile — and answers one image block per image (a
  * downscaled copy) and a JSON summary. Desktop-only: it reads the agent's
  * files and names the attachments' paths on disk.
@@ -233,10 +240,22 @@ export const generateImageTool = Mcp.tool({
       references,
       caller: { kind: "tool", conversationId: ctx.conversationId },
     });
-    const outcome = await runImageRequest(
+    const ran = await runImageRequest(
       created.requestId,
       new AbortController().signal,
     );
+    // A provider still making the images handed the request off: its collect
+    // job settles it, and the tool waits for that settle — bounded past the
+    // request's own expiry, which settles it before then.
+    const outcome =
+      ran.kind === "handed-off"
+        ? await settledOutcome(
+            await awaitRequestSettled(
+              created.requestId,
+              REQUEST_DEADLINE_MS + SETTLE_WAIT_GRACE_MS,
+            ),
+          )
+        : ran;
     if (outcome.kind === "not-claimed") {
       throw new Error(
         `image request ${created.requestId} was settled before it could run`,

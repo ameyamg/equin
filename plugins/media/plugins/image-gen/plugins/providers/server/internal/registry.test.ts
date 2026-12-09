@@ -8,11 +8,13 @@ import {
   createProviderRegistration,
   registerProvider,
   type ImageProvider,
+  type ProviderHandoff,
   type ProviderResult,
 } from "./contribution";
 import {
   ImageProviderContractError,
   UnknownImageModelError,
+  collectImages,
   generateImages,
   resolveImageModel,
 } from "./registry";
@@ -135,7 +137,7 @@ describe("generateImages", () => {
   });
   test("passes a success through", async () => {
     const r = await generateImages(req(), signal, [provider("a", ok)]);
-    expect(r.ok && r.slots.length).toBe(2);
+    expect(r.ok === true && r.slots.length).toBe(2);
   });
   test("passes a failure through as a value, with what it billed", async () => {
     const r = await generateImages(req(), signal, [
@@ -165,7 +167,7 @@ describe("generateImages", () => {
       ),
     });
     const r = await generateImages(req(), signal, [provider("a", partial)]);
-    if (!r.ok) throw new Error("expected a batch");
+    if (r.ok !== true) throw new Error("expected a batch");
     expect(r.slots.map((s) => s.ok)).toEqual([true, false]);
     expect(r.slots[1]).toEqual({
       ok: false,
@@ -216,6 +218,76 @@ describe("generateImages", () => {
   });
 });
 
+describe("handoff and collect", () => {
+  const handoff = (over: Partial<ProviderHandoff> = {}): ProviderHandoff => ({
+    ok: "handoff",
+    ticket: { task: "t1", checks: 0 },
+    checkAfterMs: 1000,
+    ...over,
+  });
+  function handingOff(
+    collected: (ticket: unknown) => ProviderResult | ProviderHandoff,
+    first: ProviderHandoff = handoff(),
+  ): ImageProvider {
+    return registerProvider({
+      id: "a",
+      label: "A",
+      authProviderId: null,
+      models: [spec],
+      generate: async () => first,
+      collect: async (req) => collected(req.ticket),
+    });
+  }
+  const genReq = {
+    model: parseImageModelId("a/acme:m@1"),
+    prompt: "p",
+    settings,
+    references: [],
+    continueFrom: null,
+  };
+  const collectReq = {
+    model: parseImageModelId("a/acme:m@1"),
+    settings,
+    ticket: { task: "t1", checks: 0 },
+  };
+  test("a handoff passes through", async () => {
+    expect(
+      await generateImages(genReq, signal, [handingOff(() => ok(2))]),
+    ).toEqual(handoff());
+  });
+  test("collect hands the ticket back and holds the result to the contract", async () => {
+    const seen: unknown[] = [];
+    const r = await collectImages(collectReq, signal, [
+      handingOff((t) => (seen.push(t), ok(2))),
+    ]);
+    expect(seen).toEqual([{ task: "t1", checks: 0 }]);
+    expect(r.ok === true && r.slots.length).toBe(2);
+    expect(
+      collectImages(collectReq, signal, [handingOff(() => ok(1))]),
+    ).rejects.toThrow("answered 1");
+  });
+  test("a ticket that is not flat JSON is a contract breach", async () => {
+    const nested = handoff({
+      ticket: { deep: { x: 1 } } as unknown as ProviderHandoff["ticket"],
+    });
+    expect(
+      generateImages(genReq, signal, [handingOff(() => ok(2), nested)]),
+    ).rejects.toThrow("not flat JSON");
+  });
+  test("a delay outside 0–60 s is a contract breach", async () => {
+    expect(
+      generateImages(genReq, signal, [
+        handingOff(() => ok(2), handoff({ checkAfterMs: 120_000 })),
+      ]),
+    ).rejects.toThrow("120000 ms");
+  });
+  test("collecting from a provider that never hands off is a contract breach", async () => {
+    expect(
+      collectImages(collectReq, signal, [provider("a", ok)]),
+    ).rejects.toThrow("never hands one off");
+  });
+});
+
 describe("continueFrom", () => {
   function recording(seen: unknown[]) {
     return registerProvider({
@@ -256,7 +328,7 @@ describe("continueFrom", () => {
       [recording(seen)],
     );
     expect(seen).toEqual(["s1"]);
-    const first = r.ok ? r.slots[0] : undefined;
+    const first = r.ok === true ? r.slots[0] : undefined;
     expect(first?.ok && first.image.providerState).toEqual({
       provider: ImageProviderIdSchema.parse("a"),
       state: "s2",
@@ -281,7 +353,7 @@ describe("continueFrom", () => {
     const r = await generateImages({ ...base, continueFrom: null }, signal, [
       provider("a", ok),
     ]);
-    const first = r.ok ? r.slots[0] : undefined;
+    const first = r.ok === true ? r.slots[0] : undefined;
     expect(first?.ok && first.image.providerState).toBeNull();
   });
 });

@@ -5,6 +5,8 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
 - **Records.** A request (`igr-…`, `image_gen_requests`) holds `count` images (`img-…`, `image_gen_images`). Each image's bytes are a linked attachment. The request's prompt, model, settings, origin and conversation are copied onto every image row, so the gallery filters one table.
 - **States.** A request goes `queued` → `running` → `done` | `failed`, and an image goes `pending` → `ready` | `failed`. Every write is conditional on the state it moves from. An `image-gen.expire` job (enqueued with the request) fails a request still unsettled after `REQUEST_DEADLINE_MS` as `interrupted`.
 - **Generate only through** `createImageRequest` (checks, budget reservation, pending rows) and then `runImageRequest` (claim, provider call, attachments, settle). The tool runs the request inline. `POST /api/image-gen/requests` (the Studio) enqueues `image-gen.run`.
+- **Handoff.** A provider still making the images with no way to be waited on (Runware past its 120 s window) hands the request off: its `ticket` is stored on the `running` row and an `image-gen.collect` job is enqueued after the provider's delay, in one transaction (`RunOutcome` `handed-off`). Each collect asks the provider once: a result settles the request as a run's would, another handoff stores the new ticket and enqueues the next collect, a collect cut short (its bound, a stopping server) asks again. The request's expiry bounds it all. Design: [`research/2026-12-09-global-image-gen-handoff.md`](../../../../../../research/2026-12-09-global-image-gen-handoff.md).
+- **Waiting for a settle.** Every settle (`settleBatch`, `settleFailed`) NOTIFYs `image_gen_request_settled` with the request id. `awaitRequestSettled(id, boundMs)` LISTENs on it (the `image-gen-settled` session) and re-reads the row on each wake — how the `generate_image` tool waits on a handed-off request and still answers its images (`settledOutcome`).
 - **Budget.** `imageGenConfig.monthlyBudgetUsd` ($20 by default) is a reservation under an advisory lock: an unsettled request counts its estimate. Read the month's spend live from `image-gen.spend` (`{ month: "YYYY-MM" }`, UTC).
 - **Default model.** `imageGenConfig.preferredModels` is an ordered list of ids; the first one the catalog lists wins (`resolvePreferredModel`). The health report's "Image models" row flags a preferred id the catalog lacks.
 - **Origin.** A Studio request is `studio`. A tool call is `studio` when its conversation already holds a Studio request, and `agent` otherwise.
@@ -15,7 +17,7 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
 
 ## Plugin reference
 
-- Description: Image records, web half: registers the igr / img id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequest (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
+- Description: Image records, web half: registers the igr / img id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequest (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
 - Web:
   - Contributes:
     - `IdKinds.Kind` "igr"
@@ -47,15 +49,15 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `resource.declare` "image-gen.spend"
     - `attachments.link` "image_gen_images"
     - `attachments.link` "image_gen_requests"
-  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `media/image-gen/providers` ×6
+  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `media/image-gen/providers` ×9
     - `infra/attachments` ×4
     - `config_v2` ×3
+    - `database` ×3
     - `infra/endpoints` ×2
     - `infra/entities` ×2
     - `network/live` ×2
     - `tasks/tasks-core` ×2
-    - `database.db`
     - `ids.IdKinds`
     - `infra/jobs.defineJob`
   - DB schema:
@@ -71,6 +73,7 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `_imageGenImages`
     - `_imageGenRequests`
     - `assertConversationExists`
+    - `awaitRequestSettled`
     - `createImageRequest`
     - `generatedImagesServed`
     - `ImageBudgetExceededError`
@@ -80,12 +83,15 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `monthSpendUsd`
     - `REQUEST_DEADLINE_MS`
     - `requestModel`
+    - `RequestNotSettledError`
     - `requestSettings`
     - `RUN_TIMEOUT_MS`
     - `runImageRequest`
+    - `settledOutcome`
   - Register:
     - `defineJob('image-gen.run')`
     - `defineJob('image-gen.expire')`
+    - `defineJob('image-gen.collect')`
   - Resources:
     - `image-gen.image-attachment-links` (keyed)
     - `image-gen.image-attachment-links:rows` (keyed, point)
@@ -112,13 +118,14 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `generateImageTool`
   - Register: `mcpTool('generate_image')`
 - Core:
-  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 25 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `ids` ×3
     - `media/image-gen/providers` ×3
     - `fields/text/config` ×2
     - `fields` ×2
     - `infra/attachments` ×2
     - `network/live` ×2
+    - `packages/list-bound` ×2
     - `config_v2.defineConfig`
     - `fields/date/config.dateField`
     - `fields/float/config.floatField`
@@ -128,7 +135,6 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
     - `infra/endpoints.defineEndpoint`
     - `infra/entities.entityRef`
     - `network/live/query-resource.compositeKey`
-    - `packages/list-bound.cappedList`
   - Exports (types):
     - `ImageGenSpend`
     - `ImageId`

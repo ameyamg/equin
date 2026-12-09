@@ -6,16 +6,25 @@ import {
   type ImageProviderId,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import type {
+  ProviderHandoff,
   ProviderRequest,
   ProviderResult,
 } from "@plugins/media/plugins/image-gen/plugins/providers/server";
 import { RUNWARE_MODELS } from "./models";
 import { buildInferenceTask } from "./request";
-import { mapRunwareError, parseInferenceResponse } from "./response";
+import {
+  checkAfterMs,
+  mapRunwareError,
+  parseInferenceResponse,
+} from "./response";
 import { generateWithRunware, type GenerateDeps } from "./generate";
+import { collectFromRunware, type CollectDeps } from "./collect";
+import { runwareKeyFrom } from "./key";
+import { AuthCentralOfflineError } from "@plugins/auth/server";
 
 const TASK = "39d7207a-87ef-4c93-8082-1431f9c1dc97";
 const PROVIDER = "runware" as ImageProviderId;
+const NOW = 1_800_000_000_000;
 
 function model(key: string): ImageModel {
   const entry = RUNWARE_MODELS.find((m) => m.spec.key === key);
@@ -183,7 +192,8 @@ describe("buildInferenceTask", () => {
 });
 
 /** The made images of a batch, failing the test on a whole-request failure. */
-function batch(result: ProviderResult) {
+function batch(result: ProviderResult | ProviderHandoff) {
+  if (result.ok === "handoff") throw new Error("handed off");
   if (!result.ok) throw new Error(JSON.stringify(result.error));
   return result;
 }
@@ -194,7 +204,7 @@ describe("parseInferenceResponse", () => {
       data: [row(webp(1024, 1024)), row(png(1024, 1024), { cost: 0.04 })],
     };
     const result = batch(
-      parseInferenceResponse(200, JSON.stringify(body), TASK, 2),
+      parseInferenceResponse(200, JSON.stringify(body), TASK, 2, NOW),
     );
     expect(
       result.slots.map(
@@ -214,7 +224,7 @@ describe("parseInferenceResponse", () => {
   test("the real size is reported, so the contract can refuse a snapped one", () => {
     const body = { data: [row(webp(1264, 848))] };
     const [slot] = batch(
-      parseInferenceResponse(200, JSON.stringify(body), TASK, 1),
+      parseInferenceResponse(200, JSON.stringify(body), TASK, 1, NOW),
     ).slots;
     expect(slot!.ok && [slot!.image.width, slot!.image.height]).toEqual([
       1264, 848,
@@ -225,7 +235,8 @@ describe("parseInferenceResponse", () => {
     const { cost: _cost, ...noCost } = row(webp(1024, 1024));
     const body = { data: [row(webp(1024, 1024)), noCost] };
     expect(
-      batch(parseInferenceResponse(200, JSON.stringify(body), TASK, 2)).costUsd,
+      batch(parseInferenceResponse(200, JSON.stringify(body), TASK, 2, NOW))
+        .costUsd,
     ).toBeNull();
   });
 
@@ -242,7 +253,7 @@ describe("parseInferenceResponse", () => {
       ],
     };
     const result = batch(
-      parseInferenceResponse(200, JSON.stringify(body), TASK, 3),
+      parseInferenceResponse(200, JSON.stringify(body), TASK, 3, NOW),
     );
     expect(result.slots.map((s) => s.ok)).toEqual([true, false, false]);
     expect(result.slots[1]).toEqual({
@@ -255,7 +266,7 @@ describe("parseInferenceResponse", () => {
   test("fewer images than asked, with no error, fails the missing slots", () => {
     const body = { data: [row(webp(1024, 1024))] };
     const result = batch(
-      parseInferenceResponse(200, JSON.stringify(body), TASK, 2),
+      parseInferenceResponse(200, JSON.stringify(body), TASK, 2, NOW),
     );
     expect(result.slots.map((s) => s.ok)).toEqual([true, false]);
     expect(!result.slots[1]!.ok && result.slots[1]!.error.kind).toBe(
@@ -263,31 +274,33 @@ describe("parseInferenceResponse", () => {
     );
   });
 
-  test("a task still processing past the sync window: the made images kept, the cost unknown", () => {
+  test("a task still processing past the sync window is handed off by its UUID, the rows answered dropped", () => {
     const body = {
       data: [
         row(webp(1024, 1024)),
         { taskType: "imageInference", taskUUID: TASK, status: "processing" },
       ],
     };
-    const result = batch(
-      parseInferenceResponse(200, JSON.stringify(body), TASK, 2),
-    );
-    expect(result.slots.map((s) => s.ok)).toEqual([true, false]);
-    expect(result.costUsd).toBeNull();
+    expect(
+      parseInferenceResponse(200, JSON.stringify(body), TASK, 2, NOW),
+    ).toEqual({
+      ok: "handoff",
+      ticket: { taskUUID: TASK, checks: 0, sinceMs: NOW },
+      checkAfterMs: 1000,
+    });
   });
 
-  test("only a processing row is a whole failure of unknown cost", () => {
+  test("a processing row of another task is not this one's", () => {
     const body = {
       data: [
-        { taskType: "imageInference", taskUUID: TASK, status: "processing" },
+        row(webp(1024, 1024)),
+        { taskType: "imageInference", taskUUID: "other", status: "processing" },
       ],
     };
-    const result = parseInferenceResponse(200, JSON.stringify(body), TASK, 1);
-    expect(result.ok === false && [result.error.kind, result.costUsd]).toEqual([
-      "provider-failed",
-      null,
-    ]);
+    expect(
+      batch(parseInferenceResponse(200, JSON.stringify(body), TASK, 1, NOW))
+        .slots[0]!.ok,
+    ).toBe(true);
   });
 
   test("bytes that are no image fail that slot alone", () => {
@@ -295,7 +308,7 @@ describe("parseInferenceResponse", () => {
       data: [row(webp(1024, 1024)), row(new Uint8Array([1, 2, 3, 4]))],
     };
     const result = batch(
-      parseInferenceResponse(200, JSON.stringify(body), TASK, 2),
+      parseInferenceResponse(200, JSON.stringify(body), TASK, 2, NOW),
     );
     expect(result.slots.map((s) => s.ok)).toEqual([true, false]);
   });
@@ -311,7 +324,9 @@ describe("parseInferenceResponse", () => {
         },
       ],
     };
-    expect(parseInferenceResponse(502, JSON.stringify(body), TASK, 2)).toEqual({
+    expect(
+      parseInferenceResponse(502, JSON.stringify(body), TASK, 2, NOW),
+    ).toEqual({
       ok: false,
       error: {
         kind: "provider-failed",
@@ -326,7 +341,9 @@ describe("parseInferenceResponse", () => {
     const body = {
       errors: [{ code: "invalidValue", message: "bad width", taskUUID: TASK }],
     };
-    expect(parseInferenceResponse(400, JSON.stringify(body), TASK, 1)).toEqual({
+    expect(
+      parseInferenceResponse(400, JSON.stringify(body), TASK, 1, NOW),
+    ).toEqual({
       ok: false,
       error: { kind: "invalid-request", message: "invalidValue: bad width" },
       costUsd: 0,
@@ -335,7 +352,13 @@ describe("parseInferenceResponse", () => {
 
   test("more images than asked is a whole failure, Runware's cost kept", () => {
     const body = { data: [row(webp(1024, 1024)), row(webp(1024, 1024))] };
-    const result = parseInferenceResponse(200, JSON.stringify(body), TASK, 1);
+    const result = parseInferenceResponse(
+      200,
+      JSON.stringify(body),
+      TASK,
+      1,
+      NOW,
+    );
     expect(result.ok === false && [result.error.kind, result.costUsd]).toEqual([
       "provider-failed",
       0.0672,
@@ -350,14 +373,16 @@ describe("parseInferenceResponse", () => {
       ],
     };
     const result = batch(
-      parseInferenceResponse(200, JSON.stringify(body), TASK, 1),
+      parseInferenceResponse(200, JSON.stringify(body), TASK, 1, NOW),
     );
     expect(result.slots).toHaveLength(1);
     expect(result.costUsd).toBeCloseTo(0.0336, 10);
   });
 
   test("a non-JSON body is a failure quoting it", () => {
-    expect(parseInferenceResponse(503, "<html>down</html>", TASK, 1)).toEqual({
+    expect(
+      parseInferenceResponse(503, "<html>down</html>", TASK, 1, NOW),
+    ).toEqual({
       ok: false,
       error: {
         kind: "provider-failed",
@@ -382,7 +407,9 @@ describe("parseInferenceResponse", () => {
         },
       ],
     };
-    expect(parseInferenceResponse(401, JSON.stringify(body), TASK, 1)).toEqual({
+    expect(
+      parseInferenceResponse(401, JSON.stringify(body), TASK, 1, NOW),
+    ).toEqual({
       ok: false,
       error: { kind: "key-refused" },
       costUsd: 0,
@@ -393,7 +420,9 @@ describe("parseInferenceResponse", () => {
     const body = {
       errors: [{ code: "insufficientCredits", message: "balance too low" }],
     };
-    expect(parseInferenceResponse(402, JSON.stringify(body), TASK, 1)).toEqual({
+    expect(
+      parseInferenceResponse(402, JSON.stringify(body), TASK, 1, NOW),
+    ).toEqual({
       ok: false,
       error: { kind: "out-of-credit" },
       costUsd: 0,
@@ -483,10 +512,11 @@ const hangingFetch: GenerateDeps["fetch"] = (_url, init) =>
 describe("generateWithRunware", () => {
   function deps(over: Partial<GenerateDeps>): GenerateDeps {
     return {
-      key: async () => "rw-key",
+      key: async () => ({ kind: "key" as const, key: "rw-key" }),
       fetch: async () => new Response("{}", { status: 200 }),
       budgetMs: 5_000,
       taskUUID: () => TASK,
+      now: () => NOW,
       ...over,
     };
   }
@@ -497,7 +527,7 @@ describe("generateWithRunware", () => {
       req(NANO),
       new AbortController().signal,
       deps({
-        key: async () => null,
+        key: async () => ({ kind: "none" as const }),
         fetch: async () => ((called = true), new Response("")),
       }),
     );
@@ -532,7 +562,7 @@ describe("generateWithRunware", () => {
     expect(JSON.parse(seen[0]!.init.body as string)[0].taskUUID).toBe(TASK);
   });
 
-  test("no answer within the budget is a provider failure not to retry (a resent task bills again), of unknown cost", async () => {
+  test("no answer within the budget hands the task off by its UUID (it may be running and billed; never sent again)", async () => {
     const result = await generateWithRunware(
       req(NANO),
       new AbortController().signal,
@@ -541,27 +571,66 @@ describe("generateWithRunware", () => {
         fetch: hangingFetch,
       }),
     );
-    expect(result.ok === false && result.error).toMatchObject({
-      kind: "provider-failed",
-      retryable: false,
+    expect(result).toEqual({
+      ok: "handoff",
+      ticket: { taskUUID: TASK, checks: 0, sinceMs: NOW },
+      checkAfterMs: 1000,
     });
-    expect(result.costUsd).toBeNull();
   });
 
-  test("the caller's abort rejects instead of answering", async () => {
+  test("the caller's abort before the POST rejects, and nothing is sent", async () => {
+    const controller = new AbortController();
+    controller.abort(new Error("closed"));
+    let called = false;
+    expect(
+      generateWithRunware(
+        req(NANO),
+        controller.signal,
+        deps({ fetch: async () => ((called = true), new Response("")) }),
+      ),
+    ).rejects.toThrow("closed");
+    expect(called).toBe(false);
+  });
+
+  test("the caller's abort once the POST started hands the task off: it may be running", async () => {
     const controller = new AbortController();
     const pending = generateWithRunware(
       req(NANO),
       controller.signal,
       deps({
-        fetch: hangingFetch,
+        fetch: (url, init) => {
+          const hanging = hangingFetch(url, init);
+          controller.abort(new Error("outer bound"));
+          return hanging;
+        },
       }),
     );
-    controller.abort(new Error("closed"));
-    expect(pending).rejects.toThrow("closed");
+    expect(await pending).toEqual({
+      ok: "handoff",
+      ticket: { taskUUID: TASK, checks: 0, sinceMs: NOW },
+      checkAfterMs: 1000,
+    });
   });
 
-  test("an unreachable host is a provider failure not to retry blindly, of unknown cost", async () => {
+  test("a key central cannot give now fails a new generation loudly, before any call", async () => {
+    let called = false;
+    expect(
+      generateWithRunware(
+        req(NANO),
+        new AbortController().signal,
+        deps({
+          key: async () => ({
+            kind: "unavailable" as const,
+            message: "central offline",
+          }),
+          fetch: async () => ((called = true), new Response("")),
+        }),
+      ),
+    ).rejects.toThrow("central offline");
+    expect(called).toBe(false);
+  });
+
+  test("a dropped connection hands the task off too: it may have reached Runware", async () => {
     const result = await generateWithRunware(
       req(NANO),
       new AbortController().signal,
@@ -571,14 +640,272 @@ describe("generateWithRunware", () => {
         },
       }),
     );
+    expect(result.ok).toBe("handoff");
+  });
+});
+
+describe("checkAfterMs", () => {
+  test("1 s, then ×1.5, at most 10 s (Runware's SDK cadence)", () => {
+    expect([0, 1, 2, 3, 6, 20].map(checkAfterMs)).toEqual([
+      1000, 1500, 2250, 3375, 10_000, 10_000,
+    ]);
+  });
+});
+
+describe("collectFromRunware", () => {
+  const ticket = { taskUUID: TASK, checks: 2, sinceMs: NOW };
+  function collect(
+    over: Partial<CollectDeps>,
+    settings: Partial<GenerationSettings> = {},
+  ) {
+    return collectFromRunware(
+      {
+        model: NANO,
+        settings: {
+          size: "square",
+          quality: null,
+          count: 1,
+          transparent: false,
+          ...settings,
+        },
+        ticket,
+      },
+      new AbortController().signal,
+      {
+        key: async () => ({ kind: "key" as const, key: "rw-key" }),
+        fetch: async () => new Response("{}"),
+        now: () => NOW + 60_000,
+        budgetMs: 5_000,
+        ...over,
+      },
+    );
+  }
+  const again: ProviderHandoff = {
+    ok: "handoff",
+    ticket: { taskUUID: TASK, checks: 3, sinceMs: NOW },
+    checkAfterMs: 3375,
+  };
+  const answering =
+    (body: unknown, status = 200): CollectDeps["fetch"] =>
+    async () =>
+      new Response(JSON.stringify(body), { status });
+
+  test("asks getResponse by the task's UUID, with the key", async () => {
+    const seen: RequestInit[] = [];
+    await collect({
+      fetch: async (_url, init) => {
+        seen.push(init);
+        return new Response(JSON.stringify({ data: [row(webp(1024, 1024))] }));
+      },
+    });
+    expect(JSON.parse(seen[0]!.body as string)).toEqual([
+      { taskType: "getResponse", taskUUID: TASK },
+    ]);
+    expect((seen[0]!.headers as Record<string, string>).Authorization).toBe(
+      "Bearer rw-key",
+    );
+  });
+
+  test("still processing: handed off again, the next check later", async () => {
+    expect(
+      await collect({
+        fetch: answering({
+          data: [
+            {
+              taskType: "imageInference",
+              taskUUID: TASK,
+              status: "processing",
+              progress: 40,
+            },
+          ],
+        }),
+      }),
+    ).toEqual(again);
+  });
+
+  test("done with base64 rows: the batch, Runware's cost", async () => {
+    const result = batch(
+      await collect(
+        {
+          fetch: answering({
+            data: [
+              row(webp(1024, 1024), { status: "success" }),
+              row(webp(1024, 1024), { status: "success" }),
+            ],
+          }),
+        },
+        { count: 2 },
+      ),
+    );
+    expect(result.slots.map((s) => s.ok)).toEqual([true, true]);
+    expect(result.costUsd).toBeCloseTo(0.0672, 10);
+  });
+
+  test("done with URL rows: each image downloaded", async () => {
+    const urls: string[] = [];
+    const result = batch(
+      await collect({
+        fetch: async (url) => {
+          if (url.startsWith("https://im.runware.ai/")) {
+            urls.push(url);
+            return new Response(Buffer.from(webp(1024, 1024)));
+          }
+          const { imageBase64Data: _b, ...noBytes } = row(webp(1024, 1024), {
+            status: "success",
+            imageURL: "https://im.runware.ai/image/a.webp",
+          });
+          return new Response(JSON.stringify({ data: [noBytes] }));
+        },
+      }),
+    );
+    expect(urls).toEqual(["https://im.runware.ai/image/a.webp"]);
+    expect(result.slots[0]!.ok && result.slots[0]!.image.width).toBe(1024);
+  });
+
+  test("a download Runware cannot serve now is asked again at the next check", async () => {
+    expect(
+      await collect({
+        fetch: async (url) => {
+          if (url.startsWith("https://im.runware.ai/"))
+            return new Response("", { status: 503 });
+          const { imageBase64Data: _b, ...noBytes } = row(webp(1024, 1024), {
+            imageURL: "https://im.runware.ai/image/a.webp",
+          });
+          return new Response(JSON.stringify({ data: [noBytes] }));
+        },
+      }),
+    ).toEqual(again);
+  });
+
+  test("a key central cannot give now is asked again: the task runs on", async () => {
+    expect(
+      await collect({
+        key: async () => ({
+          kind: "unavailable" as const,
+          message: "central offline",
+        }),
+      }),
+    ).toEqual(again);
+  });
+
+  test("an image Runware refuses to serve (404) fails the request, of unknown cost", async () => {
+    const result = await collect({
+      fetch: async (url) => {
+        if (url.startsWith("https://im.runware.ai/"))
+          return new Response("", { status: 404 });
+        const { imageBase64Data: _b, ...noBytes } = row(webp(1024, 1024), {
+          imageURL: "https://im.runware.ai/image/a.webp",
+        });
+        return new Response(JSON.stringify({ data: [noBytes] }));
+      },
+    });
     expect(result).toEqual({
       ok: false,
       error: {
         kind: "provider-failed",
-        message: `Could not reach Runware, or the connection dropped (task ${TASK}): fetch failed — if it dropped after the task was sent, asking again may pay twice`,
+        message: `Runware's image of task ${TASK} could not be downloaded: https://im.runware.ai/image/a.webp answered HTTP 404`,
         retryable: false,
       },
       costUsd: null,
     });
+  });
+
+  test("the task's own error: the failure, of unknown cost (it ran)", async () => {
+    const result = await collect({
+      fetch: answering({
+        errors: [
+          {
+            code: "timeoutProvider",
+            status: "error",
+            message: "The provider timed out.",
+            taskUUID: TASK,
+          },
+        ],
+      }),
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        kind: "provider-failed",
+        message: "timeoutProvider: The provider timed out.",
+        retryable: false,
+      },
+      costUsd: null,
+    });
+  });
+
+  test("Runware unreachable, slow, 429 or 5xx: asked again at the next check", async () => {
+    expect(
+      await collect({
+        fetch: async () => {
+          throw new TypeError("fetch failed");
+        },
+      }),
+    ).toEqual(again);
+    expect(await collect({ budgetMs: 20, fetch: hangingFetch })).toEqual(again);
+    expect(await collect({ fetch: answering({}, 429) })).toEqual(again);
+    expect(await collect({ fetch: answering({}, 502) })).toEqual(again);
+  });
+
+  test("taskNotFound in Runware's first 30 s is its lag (asked again); later, a failure of unknown cost", async () => {
+    const notFound = answering(
+      {
+        errors: [
+          {
+            code: "taskNotFound",
+            message: "Task not found.",
+            taskUUID: TASK,
+          },
+        ],
+      },
+      400,
+    );
+    expect(await collect({ fetch: notFound, now: () => NOW + 5_000 })).toEqual(
+      again,
+    );
+    const late = await collect({ fetch: notFound });
+    expect(late.ok === false && [late.error.kind, late.costUsd]).toEqual([
+      "provider-failed",
+      null,
+    ]);
+  });
+
+  test("a key refused mid-run is key-refused, of unknown cost", async () => {
+    expect(await collect({ fetch: answering({}, 401) })).toEqual({
+      ok: false,
+      error: { kind: "key-refused" },
+      costUsd: null,
+    });
+  });
+});
+
+describe("runwareKeyFrom", () => {
+  test("a stored key, no key, and central unreachable (thrown or answered) as values", async () => {
+    expect(
+      await runwareKeyFrom(
+        async () => ({ ok: true, accessToken: "rw" }) as never,
+      )(),
+    ).toEqual({ kind: "key", key: "rw" });
+    expect(
+      await runwareKeyFrom(
+        async () => ({ ok: false, needsConsent: true, message: "x" }) as never,
+      )(),
+    ).toEqual({ kind: "none" });
+    expect(
+      await runwareKeyFrom(async () => {
+        throw new AuthCentralOfflineError();
+      })(),
+    ).toEqual({
+      kind: "unavailable",
+      message: "Auth central runtime is unreachable",
+    });
+  });
+
+  test("any other throw is a bug and propagates", () => {
+    expect(
+      runwareKeyFrom(async () => {
+        throw new Error("boom");
+      })(),
+    ).rejects.toThrow("boom");
   });
 });

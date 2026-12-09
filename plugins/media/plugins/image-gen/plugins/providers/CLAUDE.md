@@ -4,8 +4,9 @@ The image-provider contract. Design: [`research/2026-12-08-global-image-generati
 
 - **A provider** contributes `ImageGen.Provider({ id, label, authProviderId, models, generate })` from its `server/`. Models are data (`ImageModelSpec`): sizes per preset, pricing, `maxCount`, `maxReferences`, `transparency`. Each model's global id is derived, `<provider id>/<key>`.
 - **The quality knob is the pricing's shape**: `flat` = no quality (`settings.quality` is `null`), `by-quality` = exactly the qualities priced. `modelQualities(model)` reads it.
-- **Consumers name no provider.** Server: `imageProviders()`, `resolveImageModel(id)`, and `generateImages(request, signal)` — the one generation path (fit checked before the paid call; a batch answers exactly `count` slots, each made image exactly the preset's `sizes` pixels, or the provider is a bug — so a model's `sizes` must be what it really makes). Two providers sharing an id are refused at registration (boot). Web: `useLive(imageModelCatalog)`, plus the pure `estimateCostUsd` (a result: `{ ok, usd } | { ok: false, reasons }`), `requestMisfits`, `defaultSettings` and `fitSettings` (settings carried across a model switch) from `core/`.
+- **Consumers name no provider.** Server: `imageProviders()`, `resolveImageModel(id)`, `generateImages(request, signal)` and `collectImages(request, signal)` — the one generation path (fit checked before the paid call; a batch answers exactly `count` slots, each made image exactly the preset's `sizes` pixels, or the provider is a bug — so a model's `sizes` must be what it really makes). Two providers sharing an id are refused at registration (boot). Web: `useLive(imageModelCatalog)`, plus the pure `estimateCostUsd` (a result: `{ ok, usd } | { ok: false, reasons }`), `requestMisfits`, `defaultSettings` and `fitSettings` (settings carried across a model switch) from `core/`.
 - **Every attempt's cost reaches the books.** `ProviderResult` is a batch (`ok: true`: one slot per image, each made or failed on its own — a safety block or a 429 partway through keeps the images already made) or a whole-request failure (`ok: false`: a `ProviderError`, no image). Both carry `costUsd`, what the provider billed for the whole call: `0` when nothing, `null` when it cannot say (the caller counts its estimate).
+- **A provider may hand a request off.** One with no way to be waited on (Runware past its 120 s sync window) answers `{ ok: "handoff", ticket, checkAfterMs }` and contributes `collect(request, signal)`; `collectImages` asks it again with the ticket, holding the answer to the same contract. A `generate` that can answer a handoff without a `collect` does not type-check. The ticket is flat JSON (it is stored on the request row), the delay 0–60 s (`MAX_CHECK_AFTER_MS`). Consumers test `result.ok === true` for a batch — `"handoff"` is truthy. Design: [`research/2026-12-09-global-image-gen-handoff.md`](../../../../../../research/2026-12-09-global-image-gen-handoff.md).
 - **Multi-turn state is stamped.** A generated image's `providerState` is `{ provider, state } | null`; pass it back as `continueFrom` and `generateImages` hands the state on only to the provider that made it (another provider's is dropped — the reference image carries continuity).
 - **Connection is not in the catalog.** An entry names its `authProviderId`; whether that account is connected is auth's own live state (`authState`), read beside it. No server code can observe a connect, so a served status would be stale. A refused key surfaces as the `key-refused` / `not-connected` `ProviderError` of a generation.
 
@@ -13,25 +14,31 @@ The image-provider contract. Design: [`research/2026-12-08-global-image-generati
 
 ## Plugin reference
 
-- Description: The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
+- Description: The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed; or a handoff (a provider still making the images, with no way to be waited on: a flat-JSON ticket and a delay) that collectImages(request, signal) asks about again through the provider's collect — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
 - Server:
   - Contributes: `resource.declare` "image-gen.models"
   - Uses: `network/live.serveValue`
   - Exports (types):
+    - `CollectRequest`
     - `GeneratedImage`
     - `GeneratedSlot`
+    - `GenerationHandoff`
     - `GenerationResult`
+    - `ImageCollectRequest`
     - `ImageGenerationRequest`
     - `ImageProvider`
     - `ImageProviderInput`
     - `ProviderError`
+    - `ProviderHandoff`
     - `ProviderImage`
     - `ProviderRequest`
     - `ProviderResult`
     - `ProviderSlot`
     - `ProviderState`
+    - `ProviderTicket`
     - `ReferenceImage`
   - Exports (values):
+    - `collectImages`
     - `generateImages`
     - `ImageGen`
     - `ImageProviderContractError`

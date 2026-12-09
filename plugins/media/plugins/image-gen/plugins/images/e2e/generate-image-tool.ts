@@ -1,8 +1,10 @@
 /**
  * `generate_image` end to end, from a real agent: a throwaway Haiku
  * conversation launched on this build is asked to call the tool with the fake
- * provider (`fake/test-pattern`, free), while this script holds the gallery's
- * live count of agent images on its own socket.
+ * provider (`fake/test-pattern`, free), its prompt marked `[handoff:2]` — the
+ * fake hands the request off, as Runware does past its 120 s window, so the
+ * tool waits for the `image-gen.collect` job to settle it — while this
+ * script holds the gallery's live count of agent images on its own socket.
  *
  *   1. The gallery's live count (`image-gen.images:count`, origin agent)
  *      moves by the images the call made, as an `update` frame — the record
@@ -129,7 +131,7 @@ try {
       model: MODEL,
       launchedFrom: "media.image-gen.images",
       prompt: [
-        `Call the generate_image tool exactly once, with prompt "e2e test pattern", model "fake/test-pattern", count ${COUNT} and size "landscape".`,
+        `Call the generate_image tool exactly once, with prompt "e2e test pattern [handoff:2]", model "fake/test-pattern", count ${COUNT} and size "landscape".`,
         "Then reply in one line: the image ids from its JSON result, and the main colours you see in the first image.",
         "Do nothing else.",
       ].join(" "),
@@ -280,8 +282,9 @@ try {
             origin: string;
             cost_usd: number | null;
             error: unknown;
+            ticket: unknown;
           }>(
-            `SELECT state, origin, cost_usd, error FROM image_gen_requests WHERE id = $1`,
+            `SELECT state, origin, cost_usd, error, ticket FROM image_gen_requests WHERE id = $1`,
             [made.requestId],
           )
         )[0] ?? null,
@@ -311,6 +314,13 @@ try {
     `a partial batch keeps its made image: request done, images ready + failed (got ${JSON.stringify(partial)})`,
     partial?.state === "done" &&
       JSON.stringify(partial.images) === JSON.stringify(["ready", "failed"]),
+  );
+  const handedOff = await studio("studio e2e [handoff:3]", 2);
+  r.ok(
+    `a handed-off request is collected to done, its ticket cleared (got ${JSON.stringify(handedOff)})`,
+    handedOff?.state === "done" &&
+      handedOff.ticket === null &&
+      JSON.stringify(handedOff.images) === JSON.stringify(["ready", "ready"]),
   );
 } finally {
   ws.close();

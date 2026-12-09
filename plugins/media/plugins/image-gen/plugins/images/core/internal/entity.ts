@@ -11,7 +11,10 @@ import {
 import { idKindField } from "@plugins/ids/core";
 import { entityRef } from "@plugins/infra/plugins/entities/core";
 import { attachmentLinkFields } from "@plugins/infra/plugins/attachments/core";
-import { cappedList } from "@plugins/packages/plugins/list-bound/core";
+import {
+  cappedList,
+  cappedRecord,
+} from "@plugins/packages/plugins/list-bound/core";
 import {
   GenerationSettingsSchema,
   ImageProviderIdSchema,
@@ -65,6 +68,15 @@ export const StoredProviderStateSchema = z.object({
 });
 
 /**
+ * A provider's ticket for a request it handed off (`ProviderTicket`): flat
+ * JSON, a handful of keys (Runware: its task UUID, the checks made, when).
+ */
+export const StoredProviderTicketSchema = cappedRecord(
+  z.union([z.string(), z.number(), z.boolean(), z.null()]),
+  { max: 16 },
+);
+
+/**
  * Why a request failed: the provider's own answer (`ProviderError`), or one of
  * ours — `interrupted` (its run never settled by its deadline: the process
  * running it died) and `internal` (a bug: a provider broke its contract, a
@@ -96,8 +108,11 @@ export type ImageRequestError = z.infer<typeof ImageRequestErrorSchema>;
  *   was later given (`attach`); `null` for a Studio request no thread holds yet.
  * - `estimatedUsd` — the estimate the budget check reserved; `costUsd` the
  *   provider's own figure once it answered (`null` when it reports none).
+ * - `ticket` — while `running` and handed off by its provider (still making
+ *   the images, with no way to wait on it): what the `image-gen.collect` job
+ *   asks the provider about it with; `null` otherwise.
  * - `startedAt` / `finishedAt` / `durationMs` — the run's claim, its settle,
- *   and the provider call's duration.
+ *   and the provider's time on it (from the claim, for a handed-off one).
  */
 export const imageRequestFields = {
   id: idKindField(igrIdKind),
@@ -118,6 +133,9 @@ export const imageRequestFields = {
   estimatedUsd: floatField({ label: "Estimated cost (USD)" }),
   costUsd: nullable(floatField({ label: "Cost (USD)" })),
   durationMs: nullable(intField({ label: "Duration (ms)" })),
+  ticket: nullable(
+    jsonField({ label: "Provider ticket", schema: StoredProviderTicketSchema }),
+  ),
   createdAt: dateField({ label: "Created" }),
   startedAt: nullable(dateField({ label: "Started" })),
   finishedAt: nullable(dateField({ label: "Finished" })),

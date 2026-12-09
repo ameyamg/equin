@@ -8,8 +8,11 @@ import {
   ImageGen,
   type ImageProvider,
   type ProviderError,
+  type ProviderHandoff,
   type ProviderImage,
+  type ProviderResult,
   type ProviderState,
+  type ProviderTicket,
   type ReferenceImage,
 } from "./contribution";
 
@@ -76,18 +79,29 @@ export type GenerationResult =
   | { ok: false; error: ProviderError; costUsd: number | null };
 
 /**
+ * The provider handed the request off: it is still running, and is asked
+ * about again with `ticket` ({@link collectImages}) after `checkAfterMs`.
+ */
+export type GenerationHandoff = ProviderHandoff;
+
+/** The longest wait a handoff may ask for before its next check. */
+export const MAX_CHECK_AFTER_MS = 60_000;
+
+/**
  * The one way to generate: resolves the model, refuses a request it cannot
  * take (`ImageRequestMisfitError`, before any call is paid for), calls its
  * provider once, and holds the provider to the contract — a batch answers
  * exactly `settings.count` slots, each made image of the preset's exact size
  * with its state stamped with its provider, and a billed cost that is a
- * finite non-negative number or `null`.
+ * finite non-negative number or `null`; a handoff (the request runs on, to be
+ * {@link collectImages collected}) carries a JSON ticket and a delay in
+ * `[0, MAX_CHECK_AFTER_MS]`.
  */
 export async function generateImages(
   request: ImageGenerationRequest,
   signal: AbortSignal,
   providers: readonly ImageProvider[] = imageProviders(),
-): Promise<GenerationResult> {
+): Promise<GenerationResult | GenerationHandoff> {
   const { provider, model } = resolveImageModel(request.model, providers);
   assertRequestFits(model, {
     settings: request.settings,
@@ -106,6 +120,78 @@ export async function generateImages(
     },
     signal,
   );
+  return checkAnswer(provider, model, request.settings, result);
+}
+
+/** A handed-off request, asked about again. */
+export interface ImageCollectRequest {
+  model: ImageModelId;
+  settings: GenerationSettings;
+  ticket: ProviderTicket;
+}
+
+/**
+ * Asks a handed-off request's provider about it once: its result (held to
+ * the same contract as {@link generateImages}'), or another handoff. A
+ * provider that cannot collect (it never hands off) broke the contract.
+ */
+export async function collectImages(
+  request: ImageCollectRequest,
+  signal: AbortSignal,
+  providers: readonly ImageProvider[] = imageProviders(),
+): Promise<GenerationResult | GenerationHandoff> {
+  const { provider, model } = resolveImageModel(request.model, providers);
+  if (provider.collect === null) {
+    throw new ImageProviderContractError(
+      provider.id,
+      `was asked to collect a handed-off request of ${model.id}, but never hands one off`,
+    );
+  }
+  const result = await provider.collect(
+    { model, settings: request.settings, ticket: request.ticket },
+    signal,
+  );
+  return checkAnswer(provider, model, request.settings, result);
+}
+
+/** A ticket is flat JSON: what survives the request row, unchanged. */
+function isFlatJson(ticket: unknown): ticket is ProviderTicket {
+  if (typeof ticket !== "object" || ticket === null || Array.isArray(ticket))
+    return false;
+  return Object.values(ticket).every(
+    (v) =>
+      v === null ||
+      typeof v === "string" ||
+      typeof v === "boolean" ||
+      (typeof v === "number" && Number.isFinite(v)),
+  );
+}
+
+function checkAnswer(
+  provider: ImageProvider,
+  model: ImageModel,
+  settings: GenerationSettings,
+  result: ProviderResult | ProviderHandoff,
+): GenerationResult | GenerationHandoff {
+  if (result.ok === "handoff") {
+    if (!isFlatJson(result.ticket)) {
+      throw new ImageProviderContractError(
+        provider.id,
+        `handed off ${model.id} with a ticket that is not flat JSON: ${JSON.stringify(result.ticket)}`,
+      );
+    }
+    if (!(
+      Number.isFinite(result.checkAfterMs) &&
+      result.checkAfterMs >= 0 &&
+      result.checkAfterMs <= MAX_CHECK_AFTER_MS
+    )) {
+      throw new ImageProviderContractError(
+        provider.id,
+        `handed off ${model.id} asking to check again after ${result.checkAfterMs} ms (0–${MAX_CHECK_AFTER_MS})`,
+      );
+    }
+    return result;
+  }
   if (
     result.costUsd !== null &&
     !(Number.isFinite(result.costUsd) && result.costUsd >= 0)
@@ -116,20 +202,20 @@ export async function generateImages(
     );
   }
   if (!result.ok) return result;
-  if (result.slots.length !== request.settings.count) {
+  if (result.slots.length !== settings.count) {
     throw new ImageProviderContractError(
       provider.id,
-      `asked for ${request.settings.count} images of ${model.id}, answered ${result.slots.length}`,
+      `asked for ${settings.count} images of ${model.id}, answered ${result.slots.length}`,
     );
   }
-  const want = model.sizes[request.settings.size];
+  const want = model.sizes[settings.size];
   for (const slot of result.slots) {
     if (!slot.ok) continue;
     const { image } = slot;
     if (image.width !== want.width || image.height !== want.height) {
       throw new ImageProviderContractError(
         provider.id,
-        `asked for ${request.settings.size} (${want.width}×${want.height}) of ${model.id}, answered ${image.width}×${image.height}`,
+        `asked for ${settings.size} (${want.width}×${want.height}) of ${model.id}, answered ${image.width}×${image.height}`,
       );
     }
   }

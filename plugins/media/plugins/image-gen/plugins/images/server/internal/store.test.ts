@@ -29,10 +29,12 @@ import {
   ImageBudgetExceededError,
   monthSpendUsd,
   recordLateCost,
+  requestById,
   requestImages,
   reserveAndInsert,
   settleBatch,
   settleFailed,
+  storeTicket,
   type RequestInsert,
 } from "./store";
 
@@ -342,6 +344,52 @@ describe("claim and settle", () => {
     );
     expect(fromRunning).toBe(false);
     expect((await requestImages(t.db, requestId))[0]?.state).toBe("pending");
+  });
+});
+
+describe("handoff ticket", () => {
+  const ticket = { taskUUID: "t-1", checks: 0, sinceMs: 1 };
+  test("stored only on a running request, and cleared by its settle", async () => {
+    const { requestId, imageIds } = await reserve();
+    expect(await storeTicket(t.db, requestId, ticket)).toBe(false);
+    await claimRequest(t.db, requestId, NOW);
+    expect(await storeTicket(t.db, requestId, ticket)).toBe(true);
+    expect((await requestById(t.db, requestId))?.ticket).toEqual(ticket);
+    await t.db.transaction((tx) =>
+      settleBatch(tx, requestId, {
+        ready: [],
+        failed: imageIds.map((id) => ({
+          id,
+          error: { kind: "interrupted" as const },
+        })),
+        costUsd: null,
+        durationMs: 1,
+        now: NOW,
+      }),
+    );
+    const settled = await requestById(t.db, requestId);
+    expect([settled?.state, settled?.ticket]).toEqual(["failed", null]);
+    expect(await storeTicket(t.db, requestId, ticket)).toBe(false);
+  });
+
+  test("the deadline's failure clears a ticket too", async () => {
+    const { requestId } = await reserve();
+    await claimRequest(t.db, requestId, NOW);
+    await storeTicket(t.db, requestId, ticket);
+    await t.db.transaction((tx) =>
+      settleFailed(
+        tx,
+        requestId,
+        { kind: "interrupted" },
+        { queued: 0, running: null },
+        { durationMs: null, now: NOW },
+      ),
+    );
+    expect((await requestById(t.db, requestId))?.ticket).toBeNull();
+  });
+
+  test("requestById answers null for an unknown request", async () => {
+    expect(await requestById(t.db, "igr-1796000000-aaaaaa")).toBeNull();
   });
 });
 

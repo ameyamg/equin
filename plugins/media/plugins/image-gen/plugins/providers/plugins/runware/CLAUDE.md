@@ -20,21 +20,39 @@ client, which moves to `integrations/` the day a second consumer appears.
 - **Response** (`response.ts`): a batch of exactly `count` slots — each image
   row made (size and format read from its bytes; Runware's rows carry no
   size), then one failed slot per image not answered, with Runware's error
-  (its errors are per task, not per image) or "still running past the 120 s
-  window". No image row at all is a whole-request failure. 401 →
-  `key-refused`, 402 → `out-of-credit`, `rejectedContent` →
-  `content-rejected`, request errors → `invalid-request`, the rest
-  `provider-failed` with Runware's `retryable` — 403 too (a known key without
-  permission: re-pasting it fixes nothing). A task still running past the
-  120 s window, or past our deadline, is `retryable: false`: it is billed on
-  Runware's side, and asking again bills again.
+  (its errors are per task, not per image). No image row at all is a
+  whole-request failure. 401 → `key-refused`, 402 → `out-of-credit`,
+  `rejectedContent` → `content-rejected`, request errors → `invalid-request`,
+  the rest `provider-failed` with Runware's `retryable` — 403 too (a known key
+  without permission: re-pasting it fixes nothing).
+- **Handoff** (design: [`research/2026-12-09-global-image-gen-handoff.md`](../../../../../../../../research/2026-12-09-global-image-gen-handoff.md)).
+  Runware holds a sync request at most 120 s; a task still running then is
+  answered `processing` and runs on — billed — as an async task. That answer,
+  or any end of the call once the POST started (our own deadline, a dropped
+  connection, the caller's abort: its outer bound, a stopping server) hands
+  the request off (`{ ok: "handoff", ticket: { taskUUID, checks, sinceMs } }`), never a
+  resend: a resent sync task runs and bills again. Images of the task already
+  answered are dropped — `getResponse` answers the complete set.
+- **Collect** (`collect.ts`): one `getResponse` by the task's UUID (free; it
+  runs nothing), bounded by `COLLECT_BUDGET_MS`. Done → the batch (rows
+  carry base64 or only a URL — the docs show only URLs; a URL is downloaded,
+  https only); `processing`, no answer, a dropped connection, 429, 5xx or an
+  image download Runware cannot serve now, or a key central cannot give now
+  → handed off again; an image URL Runware refuses (another 4xx) →
+  `provider-failed`; the task's own error → its failure; `taskNotFound` → asked again in Runware's first 30 s
+  (its lag), then a failure (the task never reached Runware, or ran as a sync
+  task whose answer was lost — Runware keeps no async record of those). The
+  next check comes after `checkAfterMs(checks)`: 1 s, ×1.5, at most 10 s —
+  Runware's own SDK cadence. Runware has no change signal a desktop can
+  receive (webhooks only), so the timed check is the one way to learn a task
+  finished; the request's 15 min expiry bounds the checks
+  (`image-gen/images`).
 - **Cost** is Runware's own: the sum of the image rows' `cost` (`null` if a
-  row lacks one or a task is still running); `0` for a request refused before
-  it ran (400 request errors, 401, 402, 403, 429); `null` for a failure after
-  it may have run (an error carries no cost).
+  row lacks one); `0` for a request refused before it ran (400 request
+  errors, 401, 402, 403, 429); `null` for a failure after it may have run (an
+  error carries no cost) — every collect failure among them.
 - **Call** (`generate.ts`): one POST, bounded by `GENERATE_BUDGET_MS` of awake
-  time (Runware's sync window is 120 s), never retried — a resent sync task
-  bills again.
+  time (Runware's sync window is 120 s), never retried.
 - **Prices** are estimates for the prompt bar; the books are Runware's `cost`.
   GPT Image is token-billed, so its per-quality price is derived (see the
   table's comment).
@@ -43,10 +61,11 @@ client, which moves to `integrations/` the day a second consumer appears.
 
 ## Plugin reference
 
-- Description: Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at 1:1 1024×1024, 3:2 1248×832 and 2:3 832×1248, generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never retried. Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable; a task past Runware's 120 s window or our deadline is not retryable, since asking again bills again); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
+- Description: Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at 1:1 1024×1024, 3:2 1248×832 and 2:3 832×1248, generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never resent: a task still running past Runware's 120 s window (or our deadline, or a dropped connection) is handed off by its UUID and collected with getResponse (1 s, ×1.5, at most 10 s between checks — Runware has no change signal a desktop can receive). Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
 - Server:
   - Contributes: `image-gen.provider` "runware"
   - Uses:
+    - `auth.AuthCentralOfflineError`
     - `auth.getTokenFromCentral`
     - `media/image-gen/providers.ImageGen`
 

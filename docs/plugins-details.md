@@ -49412,7 +49412,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `splitFrames`
     - **`image-gen`** — Umbrella for image generation in equin: the provider contract every image model plugs into (providers), the image records with their live gallery, monthly budget and generate_image tool (images), and the providers themselves (providers/*).
       - Plugins:
-        - **`images`** — Image records, web half: registers the igr / img id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequest (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
+        - **`images`** — Image records, web half: registers the igr / img id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequest (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
           - Web:
             - Contributes:
               - `IdKinds.Kind` "igr"
@@ -49444,15 +49444,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "image-gen.spend"
               - `attachments.link` "image_gen_images"
               - `attachments.link` "image_gen_requests"
-            - Uses: 24 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
-              - `media/image-gen/providers` ×6
+            - Uses: 29 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+              - `media/image-gen/providers` ×9
               - `infra/attachments` ×4
               - `config_v2` ×3
+              - `database` ×3
               - `infra/endpoints` ×2
               - `infra/entities` ×2
               - `network/live` ×2
               - `tasks/tasks-core` ×2
-              - `database.db`
               - `ids.IdKinds`
               - `infra/jobs.defineJob`
             - DB schema:
@@ -49468,6 +49468,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `_imageGenImages`
               - `_imageGenRequests`
               - `assertConversationExists`
+              - `awaitRequestSettled`
               - `createImageRequest`
               - `generatedImagesServed`
               - `ImageBudgetExceededError`
@@ -49477,12 +49478,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `monthSpendUsd`
               - `REQUEST_DEADLINE_MS`
               - `requestModel`
+              - `RequestNotSettledError`
               - `requestSettings`
               - `RUN_TIMEOUT_MS`
               - `runImageRequest`
+              - `settledOutcome`
             - Register:
               - `defineJob('image-gen.run')`
               - `defineJob('image-gen.expire')`
+              - `defineJob('image-gen.collect')`
             - Resources:
               - `image-gen.image-attachment-links` (keyed)
               - `image-gen.image-attachment-links:rows` (keyed, point)
@@ -49509,13 +49513,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generateImageTool`
             - Register: `mcpTool('generate_image')`
           - Core:
-            - Uses: 24 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+            - Uses: 25 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
               - `ids` ×3
               - `media/image-gen/providers` ×3
               - `fields/text/config` ×2
               - `fields` ×2
               - `infra/attachments` ×2
               - `network/live` ×2
+              - `packages/list-bound` ×2
               - `config_v2.defineConfig`
               - `fields/date/config.dateField`
               - `fields/float/config.floatField`
@@ -49525,7 +49530,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/endpoints.defineEndpoint`
               - `infra/entities.entityRef`
               - `network/live/query-resource.compositeKey`
-              - `packages/list-bound.cappedList`
             - Exports (types):
               - `ImageGenSpend`
               - `ImageId`
@@ -49576,25 +49580,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `StoredProviderStateSchema`
           - Exemptions:
             - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
-        - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
+        - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed; or a handoff (a provider still making the images, with no way to be waited on: a flat-JSON ticket and a delay) that collectImages(request, signal) asks about again through the provider's collect — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
           - Server:
             - Contributes: `resource.declare` "image-gen.models"
             - Uses: `network/live.serveValue`
             - Exports (types):
+              - `CollectRequest`
               - `GeneratedImage`
               - `GeneratedSlot`
+              - `GenerationHandoff`
               - `GenerationResult`
+              - `ImageCollectRequest`
               - `ImageGenerationRequest`
               - `ImageProvider`
               - `ImageProviderInput`
               - `ProviderError`
+              - `ProviderHandoff`
               - `ProviderImage`
               - `ProviderRequest`
               - `ProviderResult`
               - `ProviderSlot`
               - `ProviderState`
+              - `ProviderTicket`
               - `ReferenceImage`
             - Exports (values):
+              - `collectImages`
               - `generateImages`
               - `ImageGen`
               - `ImageProviderContractError`
@@ -49651,7 +49661,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `media/image-gen/providers/google`
               - `media/image-gen/providers/runware`
           - Plugins:
-            - **`fake`** — The fake image provider (id fake, model fake/test-pattern): free, deterministic test patterns made on this host — diagonal bands seeded by the prompt, sized as the preset asks, transparent when asked — so the generate_image tool and Image Studio run end to end without a provider account. A prompt holding [fail:<kind>] fails the whole request with that provider error; [fail-last:<kind>] fails only the batch's last image (a partial batch).
+            - **`fake`** — The fake image provider (id fake, model fake/test-pattern): free, deterministic test patterns made on this host — diagonal bands seeded by the prompt, sized as the preset asks, transparent when asked — so the generate_image tool and Image Studio run end to end without a provider account. A prompt holding [fail:<kind>] fails the whole request with that provider error; [fail-last:<kind>] fails only the batch's last image (a partial batch); [handoff:<n>] hands the request off and answers on its n-th collect, a second apart (the handoff path, as Runware's past its 120 s window).
               - Server:
                 - Contributes: `image-gen.provider` "fake"
                 - Uses: `media/image-gen/providers.ImageGen`
@@ -49666,10 +49676,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses:
                   - `auth.getTokenFromCentral`
                   - `media/image-gen/providers.ImageGen`
-            - **`runware`** — Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at 1:1 1024×1024, 3:2 1248×832 and 2:3 832×1248, generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never retried. Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable; a task past Runware's 120 s window or our deadline is not retryable, since asking again bills again); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
+            - **`runware`** — Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at 1:1 1024×1024, 3:2 1248×832 and 2:3 832×1248, generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never resent: a task still running past Runware's 120 s window (or our deadline, or a dropped connection) is handed off by its UUID and collected with getResponse (1 s, ×1.5, at most 10 s between checks — Runware has no change signal a desktop can receive). Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
               - Server:
                 - Contributes: `image-gen.provider` "runware"
                 - Uses:
+                  - `auth.AuthCentralOfflineError`
                   - `auth.getTokenFromCentral`
                   - `media/image-gen/providers.ImageGen`
     - **`media-session`** — The browser's media session for music played through Web Audio: useMediaSession({ title, artist, artwork, playing, position, actions }) lists the caller's music in Chrome's media controls and the OS's Now Playing / media keys — a detached, looping, near-silent <audio> keeps the session open (Chrome lists only pages a media element plays in) while navigator.mediaSession carries the metadata, play state, scrubber position and action handlers. One session per page: the claim that most recently started playing owns it, the previous taking it back when it goes.

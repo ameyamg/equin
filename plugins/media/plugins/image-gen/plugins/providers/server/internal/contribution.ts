@@ -109,8 +109,36 @@ export type ProviderResult =
     }
   | { ok: false; error: ProviderError; costUsd: number | null };
 
-/** What a provider plugin contributes. */
-export interface ImageProviderInput {
+/**
+ * A provider's ticket for a request it handed off: what it needs to ask about
+ * the request again (Runware: its task UUID). Flat JSON, because the caller
+ * stores it on the request row and hands it back after a restart.
+ */
+export type ProviderTicket = Readonly<
+  Record<string, string | number | boolean | null>
+>;
+
+/**
+ * The provider is still making the images and cannot be waited on: the
+ * caller asks again with `ticket` (`collect`) after `checkAfterMs`. Only a
+ * provider with no change signal answers this (Runware past its 120 s sync
+ * window) — what it billed is known once the request is collected.
+ */
+export interface ProviderHandoff {
+  ok: "handoff";
+  ticket: ProviderTicket;
+  /** How long to wait before the next `collect`, in ms (≥ 0). */
+  checkAfterMs: number;
+}
+
+/** What a `collect` is handed: the ticket and what the request asked for. */
+export interface CollectRequest {
+  model: ImageModel;
+  settings: GenerationSettings;
+  ticket: ProviderTicket;
+}
+
+interface ProviderCommon {
   /** [a-z][a-z0-9-]* — the prefix of every model id it lists. */
   id: string;
   /** "Runware". */
@@ -119,16 +147,44 @@ export interface ImageProviderInput {
   authProviderId: string | null;
   /** Its curated models; each one's id is derived as `<id>/<key>`. */
   models: readonly ImageModelSpec[];
-  /**
-   * Makes one request's images: one bounded call to the provider (its own
-   * deadline — a third-party API), no retry. Throws only for a bug; every
-   * failure the provider answers is a {@link ProviderError}.
-   */
-  generate(
-    request: ProviderRequest,
-    signal: AbortSignal,
-  ): Promise<ProviderResult>;
 }
+
+/**
+ * What a provider plugin contributes: a provider that always answers within
+ * its call, or one that may hand a request off — and then must say how to
+ * collect it. A `generate` that may answer a {@link ProviderHandoff} without
+ * a `collect` does not type-check.
+ */
+export type ImageProviderInput = ProviderCommon &
+  (
+    | {
+        /**
+         * Makes one request's images: one bounded call to the provider (its
+         * own deadline — a third-party API), no retry. Throws only for a bug;
+         * every failure the provider answers is a {@link ProviderError}.
+         */
+        generate(
+          request: ProviderRequest,
+          signal: AbortSignal,
+        ): Promise<ProviderResult>;
+        collect?: never;
+      }
+    | {
+        /** As above, or a handoff: the request runs on, to be collected. */
+        generate(
+          request: ProviderRequest,
+          signal: AbortSignal,
+        ): Promise<ProviderResult | ProviderHandoff>;
+        /**
+         * Asks once about a handed-off request: its result, or another
+         * handoff (still running). One bounded call, no retry.
+         */
+        collect(
+          request: CollectRequest,
+          signal: AbortSignal,
+        ): Promise<ProviderResult | ProviderHandoff>;
+      }
+  );
 
 /** A provider as registered: its id branded and each model's id derived. */
 export interface ImageProvider {
@@ -139,7 +195,14 @@ export interface ImageProvider {
   generate(
     request: ProviderRequest,
     signal: AbortSignal,
-  ): Promise<ProviderResult>;
+  ): Promise<ProviderResult | ProviderHandoff>;
+  /** `null` for a provider that never hands a request off. */
+  collect:
+    | ((
+        request: CollectRequest,
+        signal: AbortSignal,
+      ) => Promise<ProviderResult | ProviderHandoff>)
+    | null;
 }
 
 /** Validates a contribution at registration, so a malformed one fails the boot that loads it. */
@@ -161,12 +224,17 @@ export function registerProvider(input: ImageProviderInput): ImageProvider {
   if (models.length === 0) {
     throw new Error(`image provider "${id}" lists no models`);
   }
+  const { collect } = input;
   return {
     id,
     label,
     authProviderId,
     models,
     generate: (request, signal) => input.generate(request, signal),
+    collect:
+      collect === undefined
+        ? null
+        : (request, signal) => collect(request, signal),
   };
 }
 

@@ -102,6 +102,8 @@ auth/runware(core) ◄── image-gen/providers/runware ──► image-gen/pro
 >
 > **Landed as (part 1c, task-1796768901-ar2juo)** — a direct Google provider, brought into scope by the user so Nano Banana bills their Google Cloud credits (Google AI Pro's $10/month Developer Program credit applies to any paid Gemini API key, image models included): `auth/plugins/gemini` (an `apikey` account, `cannot-write` for worktrees) and `media/image-gen/providers/google` (`google/gemini-nano-banana-3`, `google/gemini-3-pro-image`) on the Gemini API's Interactions endpoint. One call per image (count = parallel calls), multi-turn through Google's stored interaction ids, cost from each interaction's token usage. See that plugin's CLAUDE.md.
 
+> **Landed as (Runware handoff, task-1796772525-l0xeix)** — a Runware task past its 120 s sync window (or our deadline, or a dropped connection) is no longer billed and lost: the provider contract gained a handoff (`{ ok: "handoff", ticket, checkAfterMs }` + the provider's `collect`, `collectImages`), the request row a `ticket`, and an `image-gen.collect` job asks Runware's `getResponse` until the task answers, bounded by the request's 15 min expiry. The `generate_image` tool waits for the settle over a LISTEN (`awaitRequestSettled`) and still answers its images. Design: [`2026-12-09-global-image-gen-handoff.md`](2026-12-09-global-image-gen-handoff.md).
+
 **`core/`** is browser-safe, so the web's model picker and cost estimate use it too:
 
 ```ts

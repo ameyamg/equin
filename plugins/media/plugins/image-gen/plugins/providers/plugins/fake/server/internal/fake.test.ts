@@ -35,8 +35,8 @@ function request(prompt: string, over: Partial<GenerationSettings> = {}) {
 
 /** The made images of a batch, failing the test on a failed slot. */
 function made(r: Awaited<ReturnType<typeof generate>>) {
-  if (!r.ok)
-    throw new Error(`expected a batch, got ${JSON.stringify(r.error)}`);
+  if (r.ok !== true)
+    throw new Error(`expected a batch, got ${JSON.stringify(r)}`);
   return r.slots.map((s) => {
     if (!s.ok)
       throw new Error(`expected an image, got ${JSON.stringify(s.error)}`);
@@ -55,7 +55,7 @@ test("makes count PNGs of the preset's exact size, as the contract requires", as
       size: { width: 768, height: 512 },
     });
   }
-  expect(r.costUsd).toBe(0);
+  expect(r.ok === true && r.costUsd).toBe(0);
 });
 
 test("is deterministic, and differs per prompt and per index", async () => {
@@ -80,7 +80,7 @@ test("[fail-last:<kind>] fails only the batch's last image: a partial batch", as
   const r = await generate(
     request("x [fail-last:content-rejected]", { count: 3 }),
   );
-  if (!r.ok) throw new Error("expected a batch");
+  if (r.ok !== true) throw new Error("expected a batch");
   expect(r.slots.map((s) => s.ok)).toEqual([true, true, false]);
   expect(r.slots[2]).toEqual({
     ok: false,
@@ -89,4 +89,36 @@ test("[fail-last:<kind>] fails only the batch's last image: a partial batch", as
       message: "the fake provider was asked to fail (content-rejected)",
     },
   });
+});
+
+test("[handoff:<n>] hands off, then answers its pictures on its n-th collect", async () => {
+  const { collect } = fakeImageProvider;
+  if (collect === undefined) throw new Error("the fake collects");
+  const prompt = "a fox [handoff:2]";
+  const first = await generate(request(prompt));
+  expect(first).toEqual({
+    ok: "handoff",
+    ticket: { prompt, checksLeft: 2 },
+    checkAfterMs: 1000,
+  });
+  if (first.ok !== "handoff") throw new Error("unreachable");
+  const second = await collect(
+    { model, settings, ticket: first.ticket },
+    signal,
+  );
+  expect(second).toEqual({
+    ok: "handoff",
+    ticket: { prompt, checksLeft: 1 },
+    checkAfterMs: 1000,
+  });
+  if (second.ok !== "handoff") throw new Error("unreachable");
+  const done = await collect(
+    { model, settings, ticket: second.ticket },
+    signal,
+  );
+  const images = made(done);
+  expect(images.map((i) => [i.width, i.height])).toEqual([
+    [768, 512],
+    [768, 512],
+  ]);
 });

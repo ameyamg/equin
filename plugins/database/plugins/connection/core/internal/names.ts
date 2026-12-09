@@ -67,6 +67,12 @@ export const DB_POOL_NAMES = [
    */
   "box-link-targets",
   /**
+   * An image generation's LISTEN for its request to settle
+   * (`media/image-gen/images`' `awaitRequestSettled`), held only while the
+   * `generate_image` tool waits on a request its provider handed off.
+   */
+  "image-gen-settled",
+  /**
    * The session holding this process's schema-generation lock, on which a
    * deferred contract waits out older code (`database#machine`).
    */

@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@plugins/database/server";
-import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
+import {
+  awakeTimeoutSignal,
+  wallNow,
+} from "@plugins/packages/plugins/deadline/core";
 import { getConfig } from "@plugins/config_v2/server";
 import {
   createAttachment,
@@ -26,10 +29,13 @@ import {
   type SizePreset,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
+  collectImages,
   generateImages,
   imageProviders,
   resolveImageModel,
   UnknownImageModelError,
+  type GenerationHandoff,
+  type GenerationResult,
   type ProviderState,
   type ReferenceImage,
 } from "@plugins/media/plugins/image-gen/plugins/providers/server";
@@ -48,10 +54,12 @@ import {
   claimRequest,
   imagesByIds,
   recordLateCost,
+  requestById,
   requestImages,
   reserveAndInsert,
   settleBatch,
   settleFailed,
+  storeTicket,
   type FailedImage,
   type ImageRow,
   type ReadyImage,
@@ -65,17 +73,30 @@ import { ReferenceGoneError, runFailure, type RunStage } from "./run-failure";
 
 /**
  * The provider call's outer bound: a generation takes 5–60 s, and a provider
- * bounds each of its own calls (Google: 180 s); past 200 s nothing is coming.
- * A bound around a third-party API, not a fix.
+ * bounds each of its own calls (Google and Runware: 180 s); past 200 s
+ * nothing is coming. Runware hands off a task whose call this bound ends once
+ * its POST started (it may be running and billed), so nothing paid is lost. A bound around a
+ * third-party API, not a fix.
  */
 export const RUN_TIMEOUT_MS = 200_000;
 
 /**
+ * The outer bound of one `collect` of a handed-off request (a provider
+ * bounds its own: Runware 30 s). A collect cut short is asked again.
+ */
+export const COLLECT_TIMEOUT_MS = 60_000;
+
+/** When a collect cut short (its bound, a stopping server) asks again. */
+const RECHECK_AFTER_CUT_MS = 5_000;
+
+/**
  * When an unsettled request is failed as `interrupted`: the run job's queue
- * wait (seconds-class slots) plus its provider bound, with room. Only a run
- * whose process died is still unsettled by then — its expiry job (enqueued
- * with the request, in its transaction) settles it, so a pending tile never
- * stays pending forever.
+ * wait (seconds-class slots) plus its provider bound, plus the slowest
+ * handed-off generation (Runware documents FLUX 3 runs up to ~6 min), with
+ * room. Only a run whose process died, or a provider task that never
+ * finished, is still unsettled by then — its expiry job (enqueued with the
+ * request, in its transaction) settles it, so a pending tile never stays
+ * pending forever.
  */
 export const REQUEST_DEADLINE_MS = 15 * 60_000;
 
@@ -343,6 +364,11 @@ export type RunOutcome =
       failures: FailedImage[];
     }
   | { kind: "failed"; request: RequestRow; error: ImageRequestError }
+  /**
+   * The provider is still making the images and handed the request off: the
+   * `image-gen.collect` job settles it later (`awaitRequestSettled` waits).
+   */
+  | { kind: "handed-off"; request: RequestRow }
   /** Not queued when the run began: another run took it, or its deadline failed it. */
   | { kind: "not-claimed" };
 
@@ -394,31 +420,46 @@ export async function runImageRequest(
   try {
     return await runClaimed(claimed, signal, timeout, startedMs, progress);
   } catch (err) {
-    if (err instanceof ImagesNotAttachedError) throw err;
-    const failure = runFailure({
-      err,
+    return failRun(claimed, err, {
       stage: progress.stage,
       signal,
       timeout,
       timeoutMs: RUN_TIMEOUT_MS,
+      durationMs: Math.round(performance.now() - startedMs),
     });
-    const moved = await db.transaction((tx) =>
-      settleFailed(
-        tx,
-        claimed.id,
-        failure.error,
-        { running: failure.costUsd },
-        {
-          durationMs: Math.round(performance.now() - startedMs),
-          now: new Date(),
-        },
-      ),
-    );
-    if (!moved) await recordLateCostIfKnown(claimed.id, failure.costUsd);
-    if (failure.bug) throw err;
-    if (!moved) return { kind: "not-claimed" };
-    return { kind: "failed", request: claimed, error: failure.error };
   }
+}
+
+/**
+ * Settles a run (or collect) that threw ({@link runFailure}): answered as a
+ * failed request, or — a bug — rethrown after the settle, so it is reported.
+ */
+async function failRun(
+  request: RequestRow,
+  err: unknown,
+  at: {
+    stage: RunStage;
+    signal: AbortSignal;
+    timeout: AbortSignal;
+    timeoutMs: number;
+    durationMs: number;
+  },
+): Promise<RunOutcome> {
+  if (err instanceof ImagesNotAttachedError) throw err;
+  const failure = runFailure({ err, ...at });
+  const moved = await db.transaction((tx) =>
+    settleFailed(
+      tx,
+      request.id,
+      failure.error,
+      { running: failure.costUsd },
+      { durationMs: at.durationMs, now: new Date() },
+    ),
+  );
+  if (!moved) await recordLateCostIfKnown(request.id, failure.costUsd);
+  if (failure.bug) throw err;
+  if (!moved) return { kind: "not-claimed" };
+  return { kind: "failed", request, error: failure.error };
 }
 
 async function runClaimed(
@@ -430,7 +471,7 @@ async function runClaimed(
 ): Promise<RunOutcome> {
   const { references, continueFrom } = await readReferences(request.references);
   progress.stage = { at: "provider" };
-  const result = await generateImages(
+  const answer = await generateImages(
     {
       model: parseImageModelId(request.model),
       prompt: request.prompt,
@@ -440,7 +481,55 @@ async function runClaimed(
     },
     AbortSignal.any([signal, timeout]),
   );
-  const durationMs = Math.round(performance.now() - startedMs);
+  if (answer.ok === "handoff") return handOff(request, answer);
+  return settleProviderResult(
+    request,
+    answer,
+    Math.round(performance.now() - startedMs),
+    progress,
+  );
+}
+
+/**
+ * Records a running request's handoff (its ticket) and enqueues its collect
+ * after the provider's delay, in one transaction. Not running any more (its
+ * deadline failed it meanwhile): nothing to collect — answered as it was
+ * settled.
+ */
+async function handOff(
+  request: RequestRow,
+  handoff: GenerationHandoff,
+): Promise<RunOutcome> {
+  const stored = await db.transaction(async (tx) => {
+    if (!(await storeTicket(tx, request.id, handoff.ticket))) return false;
+    await imageGenCollectJob.enqueue(
+      { requestId: igrIdKind.parse(request.id) },
+      { tx, runAt: new Date(Date.now() + handoff.checkAfterMs) },
+    );
+    return true;
+  });
+  if (!stored) {
+    const now = await requestById(db, request.id);
+    if (now?.state === "done" || now?.state === "failed") {
+      return settledOutcome(now);
+    }
+    return { kind: "not-claimed" };
+  }
+  return { kind: "handed-off", request };
+}
+
+/**
+ * Settles a running request with its provider's answer: a whole-request
+ * failure (what it billed still recorded), or its batch — each made image
+ * stored as an attachment linked to its row, the rows settled, the images
+ * added to the request's conversation.
+ */
+async function settleProviderResult(
+  request: RequestRow,
+  result: GenerationResult,
+  durationMs: number,
+  progress: { stage: RunStage },
+): Promise<RunOutcome> {
   if (!result.ok) {
     // The whole request failed, no image made: what the provider billed for
     // it (0, or unknown — the estimate) is still recorded.
@@ -626,6 +715,151 @@ export const imageGenRunJob = defineJob({
   maxAttempts: 1,
   run: async ({ input, ctx }) => {
     await runImageRequest(input.requestId, ctx.signal);
+  },
+});
+
+/**
+ * Asks a handed-off request's provider about it once (`collectImages`): its
+ * result settles it as a run's would; another handoff stores the new ticket
+ * and enqueues the next collect. A collect cut short (its bound, the server
+ * stopping) is asked again with the same ticket — the provider's task runs
+ * on, and the request's deadline bounds it all. Not running, or not handed
+ * off: nothing to do.
+ */
+export async function collectImageRequest(
+  requestId: string,
+  signal: AbortSignal,
+): Promise<RunOutcome> {
+  const request = await requestById(db, requestId);
+  if (request?.state !== "running" || request.ticket === null) {
+    return { kind: "not-claimed" };
+  }
+  const ticket = request.ticket;
+  const timeout = awakeTimeoutSignal(COLLECT_TIMEOUT_MS);
+  const progress: { stage: RunStage } = { stage: { at: "provider" } };
+  // From the claim (another process, maybe before a sleep) to now: how long
+  // the person waited for it, on the wall clock.
+  const durationMs = () =>
+    wallNow("human-time") - (request.startedAt ?? request.createdAt).getTime();
+  try {
+    const answer = await collectImages(
+      {
+        model: parseImageModelId(request.model),
+        settings: request.settings,
+        ticket,
+      },
+      AbortSignal.any([signal, timeout]),
+    );
+    if (answer.ok === "handoff") return await handOff(request, answer);
+    return await settleProviderResult(request, answer, durationMs(), progress);
+  } catch (err) {
+    if (
+      progress.stage.at === "provider" &&
+      (signal.aborted || timeout.aborted)
+    ) {
+      return handOff(request, {
+        ok: "handoff",
+        ticket,
+        checkAfterMs: RECHECK_AFTER_CUT_MS,
+      });
+    }
+    return failRun(request, err, {
+      stage: progress.stage,
+      signal,
+      timeout,
+      timeoutMs: COLLECT_TIMEOUT_MS,
+      durationMs: durationMs(),
+    });
+  }
+}
+
+/**
+ * A settled request as a run answers it: `done` with its made images (bytes
+ * read back from their attachments) and its failed ones, or `failed` with its
+ * error. For a caller that waited on a handed-off request
+ * (`awaitRequestSettled`): the collect that settled it added the images to
+ * its conversation, and they are added again here (idempotent), so a collect
+ * that failed to add them fails this caller as a run would
+ * (`ImagesNotAttachedError`) instead of answering images the conversation
+ * does not hold.
+ */
+export async function settledOutcome(
+  request: RequestRow,
+): Promise<Extract<RunOutcome, { kind: "done" | "failed" }>> {
+  if (request.state === "failed") {
+    const error = request.error;
+    if (error === null) {
+      throw new Error(`request ${request.id} failed with no error recorded`);
+    }
+    return { kind: "failed", request, error };
+  }
+  if (request.state !== "done") {
+    throw new Error(`request ${request.id} is ${request.state}, not settled`);
+  }
+  const images: MadeImage[] = [];
+  const failures: FailedImage[] = [];
+  for (const row of await requestImages(db, request.id)) {
+    if (row.state === "failed") {
+      if (row.error === null) {
+        throw new Error(`image ${row.id} failed with no error recorded`);
+      }
+      failures.push({ id: row.id, error: row.error });
+      continue;
+    }
+    if (row.state !== "ready" || row.attachmentId === null) {
+      throw new Error(
+        `image ${row.id} of done request ${request.id} is ${row.state}`,
+      );
+    }
+    const att = await getAttachment(row.attachmentId);
+    if (att === null) {
+      throw new Error(
+        `image ${row.id}'s attachment ${row.attachmentId} vanished`,
+      );
+    }
+    images.push({
+      id: row.id,
+      attachmentId: row.attachmentId,
+      bytes: await readAttachmentBytes(row.attachmentId),
+      mime: att.mime,
+      width: row.width,
+      height: row.height,
+      revisedPrompt: row.revisedPrompt,
+    });
+  }
+  const outcome = { kind: "done" as const, request, images, failures };
+  if (request.conversationId !== null) {
+    try {
+      await conversationAttachments.add(
+        request.conversationId,
+        images.map((m) => m.attachmentId),
+      );
+    } catch (err) {
+      throw new ImagesNotAttachedError(outcome, err);
+    }
+  }
+  return outcome;
+}
+
+/**
+ * Collects a request its provider handed off — enqueued by the handoff, in
+ * its transaction, after the provider's delay; each collect that finds it
+ * still running enqueues the next. The provider has no change signal a
+ * desktop can receive (Runware: webhooks only), so a timed re-check is the
+ * one way to learn it finished; the request's expiry bounds the checks.
+ * Idempotent (a settle is conditional on `running`), so a retry is safe.
+ */
+export const imageGenCollectJob = defineJob({
+  name: "image-gen.collect",
+  description:
+    "Checks whether an image generation that outlasted its provider's answer window has finished, and stores its images once it has.",
+  hold: "seconds",
+  input: RequestJobInput,
+  event: z.never(),
+  dedup: { key: (input) => input.requestId },
+  maxAttempts: 3,
+  run: async ({ input, ctx }) => {
+    await collectImageRequest(input.requestId, ctx.signal);
   },
 });
 

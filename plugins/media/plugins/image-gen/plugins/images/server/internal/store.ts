@@ -144,6 +144,7 @@ export async function reserveAndInsert(
     estimatedUsd: input.estimatedUsd,
     costUsd: null,
     durationMs: null,
+    ticket: null,
     createdAt: input.now,
     startedAt: null,
     finishedAt: null,
@@ -172,6 +173,51 @@ export async function reserveAndInsert(
     })),
   );
   return { requestId, imageIds, origin };
+}
+
+/**
+ * The channel a request's settle NOTIFYs, its payload the request id (`igr-…`):
+ * how a caller waiting on a request (`awaitRequestSettled`) hears it settle
+ * — delivered when the settling transaction commits, never before.
+ */
+export const IMAGE_REQUEST_SETTLED_CHANNEL = "image_gen_request_settled";
+
+async function notifySettled(tx: Exec, requestId: string): Promise<void> {
+  await tx.execute(
+    sql`select pg_notify(${IMAGE_REQUEST_SETTLED_CHANNEL}, ${requestId})`,
+  );
+}
+
+/** One request, or `null` when there is none. */
+export async function requestById(
+  exec: Exec,
+  requestId: string,
+): Promise<RequestRow | null> {
+  const r = _imageGenRequests;
+  const [row] = await exec
+    .select()
+    .from(r)
+    .where(eq(r.id, igrIdKind.key(requestId)));
+  return row ?? null;
+}
+
+/**
+ * Records that a running request's provider handed it off (`ticket`: what to
+ * ask it with). `false` when the request is not running any more (its
+ * deadline failed it meanwhile) — nothing to collect then.
+ */
+export async function storeTicket(
+  exec: Exec,
+  requestId: string,
+  ticket: NonNullable<RequestRow["ticket"]>,
+): Promise<boolean> {
+  const r = _imageGenRequests;
+  const rows = await exec
+    .update(r)
+    .set({ ticket })
+    .where(and(eq(r.id, igrIdKind.key(requestId)), eq(r.state, "running")))
+    .returning({ id: r.id });
+  return rows.length > 0;
 }
 
 /**
@@ -308,10 +354,12 @@ export async function settleBatch(
       error: madeAny ? null : (first?.error ?? null),
       costUsd: batch.costUsd,
       durationMs: batch.durationMs,
+      ticket: null,
       finishedAt: batch.now,
     })
     .where(eq(r.id, key))
     .returning();
+  await notifySettled(tx, requestId);
   return row ?? null;
 }
 
@@ -357,6 +405,7 @@ export async function settleFailed(
       error,
       costUsd,
       durationMs: opts.durationMs,
+      ticket: null,
       finishedAt: opts.now,
     })
     .where(eq(r.id, key));
@@ -364,6 +413,7 @@ export async function settleFailed(
     .update(i)
     .set({ state: "failed", error })
     .where(eq(i.requestId, key));
+  await notifySettled(tx, requestId);
   return true;
 }
 
