@@ -14,7 +14,7 @@
 // added and no layout is read. Data plays no part.
 //
 // A difference is reported at its ORIGIN: the topmost element that disagrees
-// (its parent agrees), with how many elements below inherit it. Four kinds
+// (its parent agrees), with how many elements below inherit it. Five kinds
 // are known and listed apart:
 //  - the step-out distance under a box that pads or resets without being a
 //    region (a padding utility, `rail-follow`, `rail-bleed`, `part-reset`, a
@@ -23,7 +23,9 @@
 //  - a `Part.Full`'s own box: the rail changes on the Full, the parts on its
 //    children;
 //  - the end side under a Full: it hands unmigrated followers one floor;
-//  - a part's bar: it paid, so the parts owe 0; the rail says nothing there.
+//  - a part's bar: it paid, so the parts owe 0; the rail says nothing there;
+//  - a follower's children: the follower paid, so they owe 0 on the parts
+//    (the rail's first trap, closed since plan task 3's second part).
 // Anything else is a region that publishes in one system and not the other:
 // a failure.
 //
@@ -226,7 +228,15 @@ async function probe(page: Page): Promise<Report> {
           // says nothing there and still reads the pane's floor.
           (key.startsWith("--part-owed") &&
             classes.includes("part-bar") &&
-            topDiff[0] === "0px");
+            topDiff[0] === "0px") ||
+          // A follower paid for what is inside it: its children owe 0 on the
+          // parts, and the rail still hands them its region's number (the
+          // rail's first trap, closed by plan task 3's second part).
+          (key.startsWith("--part-owed") &&
+            topDiff[0] === "0px" &&
+            parent !== null &&
+            (parent.classList.contains("part-at-text") ||
+              parent.classList.contains("rail-follow")));
         const id = `${key}|${describe(top)}|${topDiff[0]}|${topDiff[1]}`;
         const o = origins.get(id) ?? {
           key,

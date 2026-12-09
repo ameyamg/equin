@@ -53,7 +53,7 @@ export default function buildRule({
           "exist on purpose: space belongs to the container, never to a child pushing its neighbours " +
           "away. Between stacked blocks → the parent's <Stack gap> (nest a Stack for a tighter or looser " +
           "group); between inline pieces → <Inline gap> / a `gap-<step>` on the row; a push → an empty " +
-          "<Fill> (or `ml-auto`); an indent → padding (<Inset> / `p*-<step>`); a bleed → `rail-bleed`; an " +
+          "<Fill> (or `ml-auto`); an indent → padding (<Inset> / `p*-<step>`); a bleed → a surface's bar or `Part.Full` (in a primitive: `part-at-edge-pad`); an " +
           "icon on a wrapping text's first line → <FirstLine>; prose rhythm → `my-flow-*` (all from " +
           "@plugins/primitives/plugins/css/plugins/spacing/web and app.css). `*-auto` and `*-px` are the " +
           "only Tailwind word values these families have.",

@@ -163,7 +163,8 @@ export const REGION_CHILDREN: RegionChild[] = [
   },
   {
     // The escape, exercised as a member rather than described in a doc.
-    // `rail-bleed` cancels the region's inset with negative inline margins and
+    // `part-at-edge-pad` (the edge protocol's `edge` placement, which every
+    // rail region publishes for) cancels the region's inset with negative inline margins and
     // re-applies it as its own padding, in ONE class — so the box reaches the
     // region's edge (that full-width hover fill is what makes a row read as a
     // row) while the CONTENT comes back to the same rail everything else is on.
@@ -174,7 +175,7 @@ export const REGION_CHILDREN: RegionChild[] = [
     // measure the bled box edge and read the escape as a violation.
     id: "bled-row",
     node: (
-      <div data-geo="bled-row" className="rail-bleed">
+      <div data-geo="bled-row" className="part-at-edge-pad">
         <Text variant="body">A row that bleeds and comes back</Text>
       </div>
     ),

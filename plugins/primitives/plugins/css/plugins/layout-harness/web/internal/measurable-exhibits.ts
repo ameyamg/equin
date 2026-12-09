@@ -48,7 +48,7 @@ function regionInvariants(): GeometryInvariant[] {
   return [
     // The contract itself: every child's content starts on the published rail.
     { kind: "railAlignment" },
-    // The rail's other half. `rail-bleed` reaches back out to the region's edge,
+    // The rail's other half. The `bled-row` member reaches back out to the region's edge,
     // and `noClip` is what says "back out to the EDGE" rather than past it — a
     // bleed that cancels more than the region applied overhangs, which is the
     // classic way a divider ends up 4px wider than its panel.
@@ -57,9 +57,9 @@ function regionInvariants(): GeometryInvariant[] {
     // number from below the region, leaving the children where the region put
     // them: only the claimed value moved, so an oracle that merely checked the
     // children agree with EACH OTHER would stay green. `railAlignment` must go
-    // red. (The `bled-row` member re-reads the pair by design and un-bleeds
-    // itself — it then lands off the claimed rail too, so it fails for the same
-    // reason as its siblings rather than a different one.)
+    // red. (The `bled-row` member reads the edge protocol, which the
+    // mutation leaves alone: it stays where the region put it and is off the
+    // claimed rail like its siblings.)
     {
       kind: "falsification",
       mutate: { kind: "railOverride", value: "0px" },

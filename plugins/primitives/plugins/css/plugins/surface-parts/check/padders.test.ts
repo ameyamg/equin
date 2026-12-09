@@ -28,6 +28,47 @@ describe("paddersWithoutReset", () => {
     ).toEqual(["px-md"]);
   });
 
+  test("a box that pads back what it stepped out by answers with inherit", () => {
+    const KEEP =
+      "--part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit;";
+    expect(
+      paddersWithoutReset(
+        `@utility at-edge { ${KEEP} margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end)); padding-inline: var(--part-out-edge-start) var(--part-out-edge-end); }`,
+      ),
+    ).toEqual([]);
+    // The same box saying nothing: on a box that also wears a reset it would
+    // read the reset.
+    expect(
+      paddersWithoutReset(
+        `@utility silent { margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end)); padding-inline: var(--part-out-edge-start) var(--part-out-edge-end); }`,
+      ),
+    ).toEqual(["silent"]);
+    // Pads the distance without stepping out: a padder like any other.
+    expect(
+      paddersWithoutReset(
+        `@utility pad-only { ${KEEP} padding-inline: var(--part-out-edge-start) var(--part-out-edge-end); }`,
+      ),
+    ).toEqual(["pad-only"]);
+    // Steps out by one number and pads back another (the rail's).
+    expect(
+      paddersWithoutReset(
+        `@utility mixed { ${KEEP} margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end)); padding-inline: var(--rail-start) var(--rail-end); }`,
+      ),
+    ).toEqual(["mixed"]);
+    // A second padding declaration could override the pad.
+    expect(
+      paddersWithoutReset(
+        `@utility twice { ${KEEP} margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end)); padding-inline: var(--part-out-edge-start) var(--part-out-edge-end); padding-left: 1rem; }`,
+      ),
+    ).toEqual(["twice"]);
+    // A second margin declaration could undo the step out and keep the pad.
+    expect(
+      paddersWithoutReset(
+        `@utility unstepped { ${KEEP} margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end)); padding-inline: var(--part-out-edge-start) var(--part-out-edge-end); margin-left: 0; }`,
+      ),
+    ).toEqual(["unstepped"]);
+  });
+
   test("a one-sided padder answers for its own side only", () => {
     expect(
       paddersWithoutReset(

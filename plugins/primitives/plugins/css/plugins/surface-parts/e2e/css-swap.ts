@@ -21,6 +21,14 @@
 //   ./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/css-swap.ts \
 //     --states "$EQUIN_SCRATCH/states.json" --css-from http://equin.localhost:<port> \
 //     [--css-from-path /agents/tasks] [--match .part-at-edge] [--out report.json] [--shots <dir>] [--settle 400]
+//     [--alias <new-class>=<old-class>]
+//
+// `--alias` (repeatable) is for a class this build RENAMED in the DOM: the
+// base's sheets do not know the new name, so every box wearing it would read
+// as moved. With `--alias part-at-edge-pad=rail-bleed`, every selector of the
+// base's sheets that names `.rail-bleed` also matches `.part-at-edge-pad`: the
+// swap then compares the new class's declarations against what the base gave
+// the old class on the same element.
 //
 // A state is `surface-shots.ts`'s: `path`, `expand`, `open`, and `force` (one
 // live read put into its loading or failed state before the measure).
@@ -81,6 +89,30 @@ const matches = process.argv
   .flatMap((a, i, all) => (a === "--match" ? [all[i + 1] ?? ""] : []))
   .filter((m) => m !== "");
 if (matches.length === 0) matches.push(".part-at-edge");
+const aliases = process.argv
+  .flatMap((a, i, all) => (a === "--alias" ? [all[i + 1] ?? ""] : []))
+  .map((pair) => {
+    const [to, from] = pair.split("=");
+    if (!to || !from || !/^[\w-]+$/.test(to) || !/^[\w-]+$/.test(from))
+      throw new Error(
+        `css-swap: --alias takes <new-class>=<old-class>, got "${pair}"`,
+      );
+    return { to, from };
+  });
+/** The base's sheet with every `.old` selector also matching `.new`. */
+function aliased(css: string): string {
+  let out = css;
+  for (const { to, from } of aliases) {
+    const found = out.split(new RegExp(`\\.${from}(?![\\w-])`)).length - 1;
+    out = out.replace(
+      new RegExp(`\\.${from}(?![\\w-])`, "g"),
+      `:is(.${from},.${to})`,
+    );
+    if (found > 0)
+      console.log(`alias: .${to} = .${from} in ${found} selector(s)`);
+  }
+  return out;
+}
 const states = z
   .array(stateSchema)
   .parse(JSON.parse(readFileSync(statesFile, "utf8")));
@@ -259,6 +291,15 @@ await withBrowser(async (h) => {
     }
     return { app, plugins };
   }, matches);
+  const aliasedApp = aliased(sheets.app);
+  if (
+    aliases.length > 0 &&
+    aliasedApp === sheets.app &&
+    sheets.plugins.every(([, text]) => aliased(text) === text)
+  )
+    throw new Error("css-swap: no --alias class is named in the base's sheets");
+  sheets.app = aliasedApp;
+  sheets.plugins = sheets.plugins.map(([m, text]) => [m, aliased(text)]);
   console.log(
     `base sheets: app ${sheets.app.length} bytes, ${sheets.plugins.map(([m, t]) => `${m} ${t.length} bytes`).join(", ")}`,
   );

@@ -386,9 +386,19 @@ async function probe(page: Page): Promise<Report> {
           flags: followerFlags(el, rail),
         });
       }
-      if (cl.contains("rail-bleed") || cl.contains("rail-band")) {
+      // `part-at-edge-pad` reads the protocol already (plan task 4): it is
+      // kept here so that a site where the rail's number was another one (a
+      // site that moved when its reader switched) is still listed.
+      if (
+        cl.contains("rail-bleed") ||
+        cl.contains("rail-band") ||
+        cl.contains("part-at-edge-pad")
+      ) {
         const isBand = cl.contains("rail-band");
         const rail = pair(el, "--rr-rail");
+        // What the box reads on itself. `part-at-edge-pad` says `inherit`
+        // (its parent's distance); the legacy `rail-bleed` given the same
+        // declarations would too.
         const proto = pair(parent, "--part-out-edge");
         const owed = pair(parent, "--part-owed");
         const paid = pair(parent, "--rr-paid");
@@ -420,7 +430,9 @@ async function probe(page: Page): Promise<Report> {
               ? "overlay strip"
               : isBand
                 ? "Band / sheet strip"
-                : "strip (rail-bleed)",
+                : cl.contains("part-at-edge-pad")
+                  ? "strip (part-at-edge-pad)"
+                  : "strip (rail-bleed)",
           rail,
           proto,
           cause,
@@ -601,7 +613,7 @@ async function probe(page: Page): Promise<Report> {
     const ROWS =
       '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [class~="px-row"], [class~="p-row"]';
     const STRIPS =
-      ".rail-band, .rail-bleed, [role=separator], .my-menu-separator";
+      ".rail-band, .rail-bleed, .part-at-edge-pad, [role=separator], .my-menu-separator";
     for (const outer of hostEls) {
       // The box that pads: the host itself, or the overlay panel in it.
       const el =

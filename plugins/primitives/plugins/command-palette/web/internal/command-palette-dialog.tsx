@@ -169,7 +169,7 @@ function CommandPaletteBody({
               span the whole panel while their contents land back on the panel's
               rail. Both are direct children of the panel, which is what makes a
               bleed free (see the caveat in `dialog.tsx`). */}
-      <div className="border-b rail-bleed py-sm">
+      <div className="border-b part-at-edge-pad py-sm">
         <SearchInput
           appearance="menu"
           autoFocus
@@ -189,7 +189,7 @@ function CommandPaletteBody({
       <ScrollArea className="max-h-80">
         {/* Block rhythm only: the list opens NO region of its own, so its
                 group labels and rows inherit the panel's rail by doing nothing.
-                The rows do not `rail-bleed`: their active fill is a rounded pill
+                The rows do not step out: their active fill is a rounded pill
                 that reads as inset by design, and this list lives inside a
                 `ScrollArea` whose viewport is `overflow: scroll` on BOTH axes —
                 a bleeding child there buys 16px of sideways scroll rather than a
@@ -249,7 +249,7 @@ function CommandPaletteBody({
       <Text
         as="div"
         variant="caption"
-        className="border-t rail-bleed py-xs text-muted-foreground"
+        className="border-t part-at-edge-pad py-xs text-muted-foreground"
       >
         <Stack direction="row" gap="md">
           <span>

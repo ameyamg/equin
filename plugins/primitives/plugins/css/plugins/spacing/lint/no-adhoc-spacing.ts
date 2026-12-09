@@ -68,7 +68,7 @@ export default function buildRule({
           "space belongs to the CONTAINER, never to a child pushing its neighbours away. Between stacked blocks → the parent's " +
           "<Stack gap> (nest a Stack for a tighter or looser group); between inline pieces (separator, arrow, icon → text) → " +
           "<Inline gap> / a `gap-<step>` on the row (a Button already gaps its icon); a push → an empty <Fill>; an indent → " +
-          "padding (`pl-<step>`); a bleed → `rail-bleed` under a `rail-<step>` region; an icon seated on a wrapping text's first " +
+          "padding (`pl-<step>`); a bleed → no class in feature code: the surface's own bar or a `Part.Full` (surface-parts); in a primitive, `part-at-edge-pad`; an icon seated on a wrapping text's first " +
           "line → <FirstLine>; prose rhythm → the `my-flow-*` roles." +
           " To make ONE instance or region look different (a hero prompt, a featured card), wrap it in a sub-theme that sets the token (`defineSubTheme` + `ThemeEngine.SubTheme` + `<Theme name={subThemeScope(…)}>`, see plugins/ui/plugins/theme-engine/CLAUDE.md).",
       },

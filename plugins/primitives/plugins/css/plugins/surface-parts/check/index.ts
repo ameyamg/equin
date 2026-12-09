@@ -48,7 +48,7 @@ const paddersReset: Check = {
     return {
       ok: false,
       message: `these @utility blocks pad a side of the inline axis without resetting or publishing the surface parts' step-out distances of that side: ${missing.join(", ")}`,
-      hint: `For each side padded (start: left / inline-start; end: right / inline-end), add "--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px;" in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there). A padder that does not reset lets a Full below it overhang it. A rail region class publishes instead: "--part-out-edge-<side>: var(--rail-<side>)".`,
+      hint: `For each side padded (start: left / inline-start; end: right / inline-end), add "--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px;" in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there). A padder that does not reset lets a Full below it overhang it. A rail region class publishes instead: "--part-out-edge-<side>: var(--rail-<side>)". A box that steps out by var(--part-out-edge-<side>) and pads back exactly that says inherit for both.`,
     };
   },
 };

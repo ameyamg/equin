@@ -249,7 +249,7 @@ The mapping — geometry global, colours only theme tokens:
 | checked / selected | label `strong-foreground` + semibold; the mark `text-primary` |
 | section label | `text-caption font-semibold text-menu-label-foreground` (palette `menuLabelForeground`, default faint), sentence case |
 | shortcut / trailing value | `text-caption text-faint-foreground`, plain text — no badge |
-| separator | `bg-border` hairline, `rail-bleed` |
+| separator | `bg-border` hairline, `part-at-edge-pad` (the `edge` placement: it spans the panel) |
 | destructive | `text-destructive` (icon too); highlighted `destructive` at 10% |
 | disabled | `opacity-50`, no pointer events |
 
@@ -523,7 +523,9 @@ centring/offset change must keep the popup hugging the visible panel.
   no `padded` escape to switch it off, the same way `ControlPanelPopover` has no
   `width` escape — an escape absent from the type cannot be reached for. A child
   that must reach the panel edge (a header/footer band's rule) says so itself
-  with **`rail-bleed`**, which cancels and re-applies the rail as one act, so it
+  with **`part-at-edge-pad`** in a primitive (the edge protocol's `edge`
+  placement; the feature dialogs that predate it write `rail-bleed`, debt),
+  which steps out and pads back as one act, so it
   spans the panel while its content stays on the panel's rail. Two ways to get
   this wrong:
   - **Bleed only a direct child of the panel.** The panel's `overflow-x-hidden`

@@ -252,8 +252,9 @@ function DialogContent({
             off: the panel owns the region's edge, so it owns the rail (see the
             rail contract in app.css). A flush caller does not turn the region
             off — the child that must reach the panel edge (a header band's
-            rule, a footer's) says so itself with `rail-bleed`, which cancels
-            and re-applies the rail as one indivisible act, so its content stays
+            rule, a footer's) says so itself with `part-at-edge-pad` in a
+            primitive (`rail-bleed` in the feature dialogs that predate it),
+            which steps out and pads back as one indivisible act, so its content stays
             on the same rail as everything else. Absent-from-the-type rather
             than defaulted-in-it is the same move `ControlPanelPopover` makes
             with `width`: an escape that has no spelling cannot be reached for
@@ -265,7 +266,7 @@ function DialogContent({
             axes) the same class buys sideways scroll instead of a wider box. And
             never put it in this component's own `className`, however much it
             looks like the replacement for the old `padded={false}`:
-            `rail-bleed` is `extend px`, so it would REMOVE the `rail-lg` below
+            either class is `extend px`, so it would REMOVE the `rail-lg` below
             it, leaving the panel un-inset (the intended half) and also bleeding
             against a rail that is now zero. */}
           <OverlayPanel

@@ -143,7 +143,8 @@ primitives off the rail one family at a time):
 | the `text` placement, `part-at-text` (below): DataView's bands, a table's rows, `Loading`'s skeletons, the sidebar's menus | owed |
 | DataTable: its box steps out by out-edge and hands `out-edge + owed` to its rows; an outline pill's and a soft box's margin; a nested section's guides; the closing rule under the last row | out-edge, owed, `--part-end` |
 | a box pinned beside a sideways-scrolling table (`scroll.css`) | out-edge |
-| still on the rail: bleeds and rules (`rail-bleed`, `rail-band`: task 4), the control panel's classes (task 5), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant | |
+| the `edge` placement with its pad, `part-at-edge-pad` (below): a menu's separator, the strips of the command palette and of a listbox | out-edge |
+| still on the rail: `Separator bleed` and the `rail-bleed` class four feature files still write (plan task 4's held part), bands (`rail-band`: its padding is the text rail, tasks 6 and 7), the control panel's classes (task 5), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant | |
 
 **The placements.** A primitive or a declared local part that must stand on an
 edge writes a placement class; feature code never does (lint
@@ -157,6 +158,16 @@ edge writes a placement class; feature code never does (lint
   for it this way, so the slot takes bare content (DataView's toolbar band and
   `notice`).
 - `part-at-edge` (`parts.css`): what `Part.Full` wears.
+- `part-at-edge-pad` (an `@utility` in ui-kit's `app.css`, in the `px` merge
+  group): steps out to the region's edge and pads back exactly what it
+  stepped out by, as one class: a rule or a strip's hairline spans the region,
+  its content stays on `text`. What `rail-bleed` did by the rail. It says
+  `inherit` for the distances: its content edge is the region's, so a field
+  or a second bleed inside it reads the same numbers, and a reset worn by
+  the same box (a `Scroll` that bleeds) is not what it reads. Where nothing was
+  applied it does nothing: a `fill` body, a `Full`, an owing region (the
+  sidebar), under a padder that is no region, inside a `part-at-text` box.
+  Never pair it with a width utility.
 
 Where the protocol and the rail disagree on purpose:
 
@@ -204,7 +215,7 @@ The two distances are the surface's skin: a panel is `space-xs` + `padRowX`
 **The parts sit on the rail; feature code does not.** A `flow` or `page`
 region publishes the rail's variables as a paid region, and a `fill` body or a
 `Full` publishes none (the pane-edge floor), so the primitives that still read
-the rail (bleeds, `Placeholder`, the control panel, overlay hosts) stand where
+the rail (bands, `Separator bleed`, `Placeholder`, the control panel, overlay hosts) stand where
 they did before the parts. That is the primitives' business: feature code states a
 surface and never a `rail-*` class.
 

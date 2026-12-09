@@ -8,7 +8,14 @@
 //   - it PUBLISHES: `--part-out-fill-<side>: 0px;
 //     --part-out-edge-<side>: var(--rail-<side>)` (a rail region class: its
 //     box is a region, and its distance is the rail it declares). No other
-//     value passes, so a publication cannot name a number of its own.
+//     value passes, so a publication cannot name a number of its own;
+//   - it PADS BACK what it stepped out by (the `edge` placement with its pad,
+//     `part-at-edge-pad`): its padding on that side is exactly
+//     `var(--part-out-edge-<side>)` and its margin exactly the negative of it,
+//     so its content edge is where the region's was and the distances hold
+//     for what is inside: it declares both `inherit` (never a number: an
+//     element cannot redeclare what it reads, and `inherit` is what keeps a
+//     reset worn by the same box from being the value it reads).
 
 type Side = "start" | "end";
 const SIDES: readonly Side[] = ["start", "end"];
@@ -122,11 +129,50 @@ function declares(block: Block, name: string, values: string[]): boolean {
   });
 }
 
-/** Whether a block resets or publishes the step-out distances of a side. */
+/** The start and end parts of a block's `<prop>-inline` declaration. */
+function inlinePair(block: Block, prop: string): [string, string] | null {
+  for (const decl of block.declarations.split(";")) {
+    const i = decl.indexOf(":");
+    if (i < 0 || decl.slice(0, i).trim() !== `${prop}-inline`) continue;
+    const v = parts(decl.slice(i + 1).replace(/\s+/g, " "));
+    if (v[0] === undefined) return null;
+    return [v[0], v[1] ?? v[0]];
+  }
+  return null;
+}
+
+/** Whether a block steps out to the region's edge on a side and pads back
+ *  exactly that distance: its content edge did not move. */
+function padsBackStepOut(block: Block, side: Side): boolean {
+  const i = side === "start" ? 0 : 1;
+  const out = `var(--part-out-edge-${side})`;
+  return (
+    declares(block, `--part-out-fill-${side}`, ["inherit"]) &&
+    declares(block, `--part-out-edge-${side}`, ["inherit"]) &&
+    inlinePair(block, "padding")?.[i] === out &&
+    inlinePair(block, "margin")?.[i] === `calc(-1 * ${out})` &&
+    // Each is said once: no other declaration could override the pad or the
+    // step out on that side.
+    ["padding", "margin"].every(
+      (prop) =>
+        block.declarations
+          .split(";")
+          .filter((d) => new RegExp(`^\\s*${prop}\\b[^:]*:`).test(d)).length ===
+        1,
+    )
+  );
+}
+
+/** Whether a block resets or publishes the step-out distances of a side, or
+ *  leaves its content edge where the region's was. */
 function answersFor(block: Block, side: Side): boolean {
   return (
-    declares(block, `--part-out-fill-${side}`, ["0px"]) &&
-    declares(block, `--part-out-edge-${side}`, ["0px", `var(--rail-${side})`])
+    (declares(block, `--part-out-fill-${side}`, ["0px"]) &&
+      declares(block, `--part-out-edge-${side}`, [
+        "0px",
+        `var(--rail-${side})`,
+      ])) ||
+    padsBackStepOut(block, side)
   );
 }
 

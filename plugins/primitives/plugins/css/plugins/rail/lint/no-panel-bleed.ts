@@ -69,8 +69,9 @@ function isPanelSurface(name: string): boolean {
   return PANEL_SURFACES.has(name) || PANEL_CONTENT.test(name);
 }
 
-/** The one token that cancels a rail. */
-const BLEED_TOKEN = "rail-bleed";
+/** The tokens that step a box out of its region: the rail's escape and the
+ *  edge protocol's `edge` placement that replaces it. */
+const BLEED_TOKENS = new Set(["rail-bleed", "part-at-edge-pad"]);
 
 /**
  * Every whitespace-separated chunk of every string literal and template chunk
@@ -130,12 +131,12 @@ export default function buildRule({ CLASS_ATTRS }: LintToolkit) {
       type: "problem",
       docs: {
         description:
-          "Disallow `rail-bleed` on a floating panel surface. A panel IS the rail region, so bleeding it strips its own padding role and leaves every descendant reading a zero rail.",
+          "Disallow `rail-bleed` / `part-at-edge-pad` on a floating panel surface. A panel IS the rail region, so bleeding it strips its own padding role and leaves every descendant reading a zero rail.",
       },
       schema: [],
       messages: {
         panelBleed:
-          "`rail-bleed` on `{{surface}}` cancels the panel's OWN rail. A panel is the region: its `padding` role is a `rail-<step>`, and `rail-bleed` shares that tailwind-merge group — so this strips the panel's inset AND leaves it with negative margins and `width: calc(100% + 0px)` against a rail that is now zero. Every descendant that follows or bleeds the rail then reads `0px` too. Bleed a BAND inside the panel instead — the header strip, the hairline, the row whose fill must reach the panel edge — and leave the panel its region.",
+          "`{{token}}` on `{{surface}}` cancels the panel's OWN inset. A panel is the region: its `padding` role is a `rail-<step>`, and `{{token}}` shares that tailwind-merge group — so this strips the panel's inset AND leaves the panel stepping out of whatever region it is drawn in. Every descendant that follows or steps out then reads no region of the panel's. Bleed a BAND inside the panel instead — the header strip, the hairline, the row whose fill must reach the panel edge — and leave the panel its region.",
       },
     },
     defaultOptions: [],
@@ -156,11 +157,12 @@ export default function buildRule({ CLASS_ATTRS }: LintToolkit) {
             }
             const tokens: string[] = [];
             classTokens(attr.value, tokens);
-            if (tokens.includes(BLEED_TOKEN)) {
+            const token = tokens.find((t) => BLEED_TOKENS.has(t));
+            if (token !== undefined) {
               context.report({
                 node: attr,
                 messageId: "panelBleed",
-                data: { surface },
+                data: { surface, token },
               });
             }
           }

@@ -61,7 +61,7 @@ existed. Each member covers a distinct way a region gets it wrong:
 | `bare-text` | prose with no chrome of its own for a per-child rule to inset |
 | `contents-wrapped` | how a CONTRIBUTED panel arrives — `renderIsolated` wraps every contribution in a `display: contents` span, transparent to layout and opaque to selectors, so a region insetting via `> * + *` matches nothing |
 | `follower` | the **other topology** — a `part-at-text` band that insets ITSELF (data-view's shape). The only member that applies anything, so the only one that can catch a double-pay: put it under a region that also pads and 24px becomes 48px unless what the region says is owed (`--part-owed-*`, published beside `--rail-owed-*`) is honoured |
-| `bled-row` | the escape: `rail-bleed` cancels the inset and re-applies it as one class, and the content must come back to the same rail |
+| `bled-row` | the escape: `part-at-edge-pad` (the edge protocol's `edge` placement, which every rail region publishes for) steps out to the region's edge and pads back as one class, and the content must come back to the same rail |
 
 `railAlignment` itself is topology-blind — it measures content against
 `railOrigin + railStart`, which both the inherit-by-doing-nothing and the

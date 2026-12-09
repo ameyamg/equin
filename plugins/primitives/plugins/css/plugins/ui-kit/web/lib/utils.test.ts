@@ -249,6 +249,15 @@ it("rail-bleed and a rail class stay mutually exclusive in both orders", () => {
   expect<string>(cn("rail-bleed", "rail-lg")).toBe("rail-lg");
 });
 
+it("the edge placement and an inline padding stay mutually exclusive in both orders", () => {
+  // part-at-edge-pad is `extend px` for rail-bleed's reason: a neighbouring
+  // px-* must not override the pad while the margins still step out.
+  expect<string>(cn("part-at-edge-pad", "px-md")).toBe("px-md");
+  expect<string>(cn("px-md", "part-at-edge-pad")).toBe("part-at-edge-pad");
+  expect<string>(cn("rail-lg", "part-at-edge-pad")).toBe("part-at-edge-pad");
+  expect<string>(cn("rail-bleed", "part-at-edge-pad")).toBe("part-at-edge-pad");
+});
+
 it("a panel's own backdrop-blur replaces the overlay's themed backdrop, not the reverse", () => {
   // The floating action bar's glass lost its blur when `backdrop-popover`
   // (default `none`) sat beside its `backdrop-blur-[18px]` and won the cascade.

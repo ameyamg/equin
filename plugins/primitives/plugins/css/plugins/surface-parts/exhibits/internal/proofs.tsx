@@ -493,7 +493,7 @@ function virtualRows(id: string, scrolled: boolean): Exhibit {
 //
 // Region exhibits: the harness supplies the children (its kit: a bare input,
 // button and text, a `display: contents` wrapper, a `part-at-text` follower
-// band and a `rail-bleed` row) and asserts every one's content on the rail
+// band and a `part-at-edge-pad` row) and asserts every one's content on the rail
 // the region published. So each new region is, in the old contract's terms, a
 // paid region: an unmigrated child does what it does in a document pane today.
 const regions: Exhibit[] = [
@@ -547,11 +547,11 @@ function OldChildren({ id }: { id: string }) {
       <Probe id={`${id}-loose`} />
       <div className="part-at-text">
         <Probe id={`${id}-follower`} />
-        <div className="rail-bleed" data-geo={`${id}-bleed-in-follower`}>
+        <div className="part-at-edge-pad" data-geo={`${id}-bleed-in-follower`}>
           <Probe id={`${id}-bleed-in-follower-text`} />
         </div>
       </div>
-      <div className="rail-bleed" data-geo={`${id}-bleed`}>
+      <div className="part-at-edge-pad" data-geo={`${id}-bleed`}>
         bleeds by nothing
       </div>
     </>
@@ -562,7 +562,8 @@ function oldChildrenInvariants(id: string, text: number) {
   return [
     at(`${id}-loose`, 0),
     at(`${id}-follower`, text),
-    // As in a pane today: no rail is published, so a bleed cancels nothing.
+    // Nothing was applied here (the edge is 0 out), so a box on `edge`
+    // steps out by nothing; inside a follower too (a padder, not a region).
     at(`${id}-bleed-in-follower`, text),
     at(`${id}-bleed-in-follower-text`, text),
     at(`${id}-bleed`, 0),

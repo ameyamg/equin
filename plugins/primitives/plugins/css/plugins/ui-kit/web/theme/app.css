@@ -3164,6 +3164,38 @@
     --part-owed-end: 0px;
   }
 }
+/* `part-at-edge-pad` is the `edge` PLACEMENT of the edge protocol, with its
+ * pad: the box steps out to its region's edge (`--part-out-edge-*`) and pads
+ * back exactly what it stepped out by, as one class, so its rule or fill spans
+ * the region while its content stays on `text`. What `rail-bleed` did by the
+ * rail (css/rail, "the escape"), read from the protocol alone: a menu's
+ * separator, a strip with a hairline across a dialog or a listbox.
+ * Where nothing was applied it does nothing: in a `fill` body, a `Full`, an
+ * owing region (the sidebar), under a padder that is no region, and inside a
+ * follower (`part-at-text` is a padder: its content edge is not the region's).
+ * The rail cancelled its own number in the last three (its second trap; "no
+ * answer" for the owing region).
+ * It says `inherit` for the step-out distances, and that is its answer to the
+ * `padders-reset` check: its content edge is where the region's content edge
+ * was, so what is inside it is exactly as far from the edge and the fill as
+ * before (a field inside the strip can cancel the same distance; a second
+ * bleed inside lands on the same edge). Said out loud rather than left
+ * unsaid, because the box reads on ITSELF the distance it steps out by: on a
+ * box that also wears a reset (`part-reset`: a `Scroll` that bleeds, the
+ * notifications' chip strip) the reset would be what it reads, and it would
+ * step out by nothing. `inherit` at a class's specificity wins over that
+ * zero-specificity reset.
+ * Same `extend px` membership and the same known gap as `rail-bleed`: a later
+ * `px-*` replaces it whole; never pair it with a width utility.
+ * Private to primitives and declared local parts (the lint refuses `part-at-*`
+ * in feature code). */
+@utility part-at-edge-pad {
+  /* twmerge: extend px */
+  --part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit;
+  margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end));
+  width: calc(100% + var(--part-out-edge-start) + var(--part-out-edge-end));
+  padding-inline: var(--part-out-edge-start) var(--part-out-edge-end);
+}
 /* `part-owed-floor` publishes what a box placed here still OWES, in the surface
  * parts' terms, where no part region and no rail class says it: the rail's own
  * formula for a follower (`rail-follow`: owed → rail → the pane's edge → the

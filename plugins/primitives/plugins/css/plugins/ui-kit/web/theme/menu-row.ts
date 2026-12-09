@@ -75,7 +75,9 @@ export const MENU_VALUE = "text-caption text-faint-foreground";
 export const MENU_ROW_TRAIL = "ml-auto flex shrink-0 items-center gap-xs";
 
 /**
- * The hairline between runs of rows. `rail-bleed` spans it through the panel's
- * own rail, whatever padding role the panel is on.
+ * The hairline between runs of rows. `part-at-edge-pad` (the edge protocol's
+ * `edge` placement) spans it to the panel's edge, whatever padding role the
+ * panel is on.
  */
-export const MENU_SEPARATOR = "rail-bleed my-menu-separator h-px bg-border";
+export const MENU_SEPARATOR =
+  "part-at-edge-pad my-menu-separator h-px bg-border";

@@ -70,7 +70,7 @@ container-owned spelling:
 | space around an inline separator, arrow, badge, icon → text (`mx-1.5`, `ml-1`) | `<Inline gap>` / a `gap-<step>` on the row. A `Button` already gaps its icon (`gap-control-*`) — the `mr-2` on its icon was doubling it |
 | a push to the far end (`ml-auto`) | an empty `<Fill>` (css/fill) |
 | an indent (`ml-2` on a collapsible body) | padding — `pl-<step>` / `<Inset l>` (in a primitive or a local part) |
-| a bleed (`-mx-2`) | in feature code, `<Part.Full>` in a surface's body (css/surface-parts); in a primitive, `rail-bleed` under a region that opened with `rail-<step>` (css/rail) |
+| a bleed (`-mx-2`) | in feature code, `<Part.Full>` in a surface's body (css/surface-parts); in a primitive, `part-at-edge-pad` (the edge protocol's `edge` placement, css/surface-parts) |
 | an optical nudge seating a mark on a text's first line (`mt-0.5`) | `<FirstLine>` |
 | a UA margin reset (`m-0` on `<p>`/`<pre>`) | nothing — Tailwind's preflight already zeroes them |
 | prose rhythm (rendered markdown) | the `my-flow-*` roles in app.css (below) |

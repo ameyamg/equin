@@ -215,7 +215,7 @@ function SelectContent({
             `height: 100%` onto the popup and `max-height: 100%` onto the list, so
             any intervening auto-height box would break that percentage chain,
             and the arrows are `position: absolute` against the panel's own
-            `relative`. It carries `rail-bleed` instead of the `header` prop's
+            `relative`. It carries `part-at-edge-pad` instead of the `header` prop's
             fixed negative margins, so its rule spans the panel at whatever
             padding role the panel is actually on. */}
           <SelectPrimitive.Popup
@@ -240,7 +240,7 @@ function SelectContent({
               >
                 <SelectScrollUpButton />
                 {!sheet && header != null && (
-                  <div className="sticky top-0 z-raised border-b bg-popover rail-bleed py-xs">
+                  <div className="sticky top-0 z-raised border-b bg-popover part-at-edge-pad py-xs">
                     {header}
                   </div>
                 )}

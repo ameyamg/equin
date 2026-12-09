@@ -32,7 +32,7 @@ const EPSILON = 0.5;
  * rail — it is an ordinary child that moved, which is precisely what the
  * alignment check below reports.
  */
-const BLEED_SELECTOR = '[class~="rail-bleed"]';
+const BLEED_SELECTOR = '[class~="rail-bleed"], [class~="part-at-edge-pad"]';
 
 /**
  * Resolve a rail custom property to PIXELS as `host` sees it, **by laying it
@@ -252,8 +252,8 @@ function checkAlignment(
       `from its padding-box edge):\n` +
       offenders.map((o) => `  • ${o}`).join("\n") +
       `\nA child either INHERITS the rail — apply no inline padding of its own and it ` +
-      `lands there by doing nothing — or ESCAPES it with \`rail-bleed\`, which cancels ` +
-      `and re-applies the rail as one act, so its box reaches the region's edge while ` +
+      `lands there by doing nothing — or ESCAPES it with \`part-at-edge-pad\` (legacy: \`rail-bleed\`), which steps out ` +
+      `and pads back as one act, so its box reaches the region's edge while ` +
       `its content comes back to the same x. Applying an inset on top of the region's ` +
       `is the double-inset this contract exists to make visible.`,
   );
@@ -298,8 +298,9 @@ function checkBleeds(
     `[rail ${label}] ${offenders.length} bleed${offenders.length === 1 ? "" : "s"} ` +
       `reach past the box that actually padded them:\n` +
       offenders.map((o) => `  • ${o}`).join("\n") +
-      `\n\`rail-bleed\` cancels the nearest PUBLISHED rail, but the box between it and ` +
-      `this region pads without publishing — an \`Inset\` or a plain \`px-*\` — so the ` +
+      `\nA bleed steps out by the distance its region published, but the box between it and ` +
+      `this region pads without saying so — for \`rail-bleed\` an \`Inset\` or a plain \`px-*\`; for ` +
+      `\`part-at-edge-pad\` (which those reset) padding in raw CSS or a style object — so the ` +
       `bleed is sized for a rail that box never applied and overshoots by the ` +
       `difference. Fix it upstream: that padder should OPEN A REGION (\`rail-x-<step>\`, ` +
       `which pads and publishes in one declaration) instead of padding silently. Never ` +

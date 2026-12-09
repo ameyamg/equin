@@ -533,3 +533,51 @@ Left as it was:
 - The parity exhibit's rail meter is now the rail's chain written inline (no class reads it any more).
 - `css-swap.ts` takes `force` (a read put in its loading or failed state before the measure).
 - `rail-readers.ts` finds a follower by either class name.
+
+## 2026-12-09: task 4 built, first part (task-1796751709-9mcl38)
+
+### Answer in short
+
+A menu's separator and the strips of the command palette and of a listbox no longer read the rail. No pixel moved; rail tokens in source went from 137 to 128. One part is held for the user (D26): `Separator bleed` and the `rail-bleed` class itself, because moving them shortens one rule in Mail's sidebar by 8px.
+
+### What reads what now
+
+| Reader | Before | Now |
+|---|---|---|
+| The `edge` placement with its pad, `part-at-edge-pad` (new `@utility`, `px` merge group): a menu's separator (`MENU_SEPARATOR`), a listbox's sticky header strip (`select.tsx`), the command palette's two strips | `rail-bleed`: `--rail-start` / `-end` | `--part-out-edge-*` alone |
+| The proofs exhibit's and the layout harness's bled rows | `rail-bleed` | `part-at-edge-pad` |
+| `Separator bleed` (3 call sites: the action menu, the tag picker twice) and four feature files (version history, quick find, the notifications panel twice) | `rail-bleed` | unchanged, held |
+| `rail-band`, `rail-band-region` (an overlay's header and footer, `Band`) | the TEXT rail | unchanged: they go with tasks 6 and 7 |
+
+`part-at-edge-pad` steps out by the distance, widens by it and pads it back, as one class. It says `inherit` for the four distances rather than resetting them: its content edge is where the region's was, so a field or a second bleed inside it reads the same numbers. `inherit` is also what keeps a reset worn by the same box (`part-reset` on a `Scroll` that bleeds) from being the value the box reads. `rail-bleed` differs in two ways: it resets out-edge to 0 for what is inside, and it reads the rail, which in an owing region or under a padder that is no region is a number nobody applied on its box.
+
+The `padders-reset` check has a third answer for it: a box that steps out by `var(--part-out-edge-<side>)` and pads back exactly that, with one margin and one padding declaration, and says `inherit`.
+
+### Proof
+
+- `css-swap.ts` against main's stylesheet, same page: 145 resting and forced states, 129 same, 0 moved, 16 not opened; 136 popup states (menus, selects, the palette): 0 moved, about half not opened (guessed selectors, click timeouts). `--alias part-at-edge-pad=rail-bleed` (new) makes the base's sheet answer for the renamed class; without it every renamed element reads as moved.
+- `rail-readers.ts`, 404 states with popups: 102 bleeds, 7 differ, all the Mail rule (held). Followers, edge fades, scroll pins, table bleeds and control-panel rows: 0 differ.
+- The 145-state swap was re-run on the final build, rebased over main: 129 same, 0 moved.
+- `edge-parity.ts`, 129 states: 0 unexpected origins. Its first run failed everywhere on `--part-owed-*` 0 under a follower, which task 3's second part made true on purpose; the script now lists that as a known kind.
+- `keyboard-scroll.ts`, 81 paths: 44 pass, 31 have no scroll room, 6 fail on Ctrl+A or the conversation's scroll (`/agents`, `/agents/supervisors`, a conversation, Debug's recovery and events test, `/mail`). The two not on the known list (`/agents/supervisors`, `/mail`) fail the same way on main.
+- An independent agent by eye on the screenshot pairs: no layout change. An independent review of the diff: no moving or behaviour finding (one loophole in the check's new answer, fixed).
+- No behaviour change (focus, keys, scroll, Ctrl+A).
+
+### Held: the one moving site
+
+The rule above "New label" in Mail's sidebar tag tree (`Separator bleed`). The sidebar is an owing region (rail 8px, nothing applied), so `rail-bleed` steps out by 8px that nobody paid: the rule's box runs 0 to 206, its left 8px clipped. On the protocol it runs 8 to 198, the extent of the rows and of Compose: its right end is 8px shorter. ba-1796832886-ysmexu. Better in my reading; D26 is the user's.
+
+After the go: `separator.tsx` writes `part-at-edge-pad`, and `rail-bleed` takes its declarations (an alias for the four debt files, as `rail-follow` is for `part-at-text`).
+
+### Not covered
+
+- The states the swap could not open (above). No listbox with a header strip was captured by the swap; `rail-readers.ts` measured the bleeds it met.
+- One window size, one colour scheme, Chromium. No phone sheet.
+
+### What task 5 must know
+
+- `part-at-edge-pad` does not reset out-edge. Inside the palette's strip `menu-field` will read the dialog's 16px on the protocol, as it reads the rail's 16px today: task 2's predicted 8px move for task 5 is now 0. Re-measure it.
+- `rail-bleed` still resets out-edge to 0 inside itself until the held part lands.
+- A box that reads a distance on itself and may also wear `part-reset` must say `inherit`, or it reads the reset.
+- `css-swap.ts --alias new=old` for a renamed class. `rail-readers.ts` finds a bleed by either class name.
+- The lints `rail/no-panel-bleed` and `rail/no-adhoc-band` and the rail guard know both names.

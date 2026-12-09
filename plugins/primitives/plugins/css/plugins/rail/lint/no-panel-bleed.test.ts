@@ -50,6 +50,10 @@ ruleTester.run("no-panel-bleed", rule, {
   invalid: [
     // The muscle-memory replacement for the deleted `padded={false}`.
     {
+      code: `const el = <DialogContent className="part-at-edge-pad" />;`,
+      errors: [{ messageId: "panelBleed" }],
+    },
+    {
       code: `const el = <DialogContent className="rail-bleed" />;`,
       errors: [{ messageId: "panelBleed" }],
     },
