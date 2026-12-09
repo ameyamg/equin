@@ -249,6 +249,7 @@ undoes the title text only — an ordinary autosaved input, never on this stack.
 - Cross-plugin:
   - Imported by:
     - `apps-core/tab-surface`
+    - `apps/image-studio/canvas`
     - `apps/pages/page-tree`
     - `infra/trash`
     - `page/bookmark`

@@ -1,3 +1,4 @@
+import { isNotNull, isNull } from "drizzle-orm";
 import {
   serveCollection,
   serveValue,
@@ -12,6 +13,7 @@ import {
   imageGenSpend,
   imageRequestAttachmentLinks,
   imageRequests,
+  trashedImages,
 } from "../../core";
 import { _imageGenImages, _imageGenRequests } from "./tables";
 import {
@@ -20,9 +22,16 @@ import {
 } from "./schema-attachments";
 import { monthSpendUsd } from "./store";
 
-/** `image-gen.images` over `image_gen_images`: every row field a column. */
+/** `image-gen.images` over `image_gen_images`: every row field a column, the trashed ones out. */
 export const generatedImagesServed = serveCollection(generatedImages, {
   from: _imageGenImages,
+  where: isNull(_imageGenImages.deletedAt),
+});
+
+/** `image-gen.trashed-images`: the same table, only the trashed rows. */
+export const trashedImagesServed = serveCollection(trashedImages, {
+  from: _imageGenImages,
+  where: isNotNull(_imageGenImages.deletedAt),
 });
 
 /** `image-gen.requests` over `image_gen_requests`. */
@@ -58,6 +67,7 @@ export const imageGenSpendServed = serveValue(imageGenSpend, {
 
 export const imageGenResourceContributions = [
   ...generatedImagesServed.declare,
+  ...trashedImagesServed.declare,
   ...imageRequestsServed.declare,
   ...imageGenSpendServed.declare,
   ...imageLinksServed.declare,

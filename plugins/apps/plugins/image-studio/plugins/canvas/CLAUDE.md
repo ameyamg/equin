@@ -22,7 +22,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
   - Contributes:
     - `Pane.Register` "image-studio-canvas"
     - `canvasPane.Actions` "back-to-gallery" → `BackToGallery`
-  - Uses: 48 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 50 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×6
     - `primitives/overlay/image-viewer` ×5
     - `apps/image-studio/thread` ×4
@@ -34,6 +34,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `network/live/live-state` ×2
     - `conversations.useConversation`
     - `fields/date/format.useDateFormatter`
+    - `infra/trash.useUndoableTrash`
     - `primitives/css/center.Center`
     - `primitives/css/cluster.Cluster`
     - `primitives/css/fill.Fill`
@@ -45,6 +46,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `primitives/icon-button.IconButton`
     - `primitives/loading.Loading`
     - `primitives/shortcuts.useSurfaceShortcuts`
+    - `primitives/undo-redo.useUndoRedo`
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
   - Exports (types):
@@ -83,6 +85,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `usePairNames`
     - `useRemix`
     - `useRequestBilled`
+    - `useTrashImage`
 - Cross-plugin:
   - Uses tokens: 28 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/categorical` ×10

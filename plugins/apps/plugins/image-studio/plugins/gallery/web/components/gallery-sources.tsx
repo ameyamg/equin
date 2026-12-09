@@ -10,8 +10,10 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import type { LiveRowsCollection } from "@plugins/network/plugins/live/core";
 import {
   generatedImages,
+  trashedImages,
   type ImageComparisonId,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import {
@@ -27,7 +29,11 @@ import {
   useRequestBilled,
   type GeneratedImageRow,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
-import { ImageTileActions, type GalleryHostProps } from "../slots";
+import {
+  ImageTileActions,
+  TrashTileActions,
+  type GalleryHostProps,
+} from "../slots";
 import type { ImageFeedOptions } from "./feed-view";
 import { SuggestionsEmptyState } from "./suggestions";
 
@@ -259,3 +265,34 @@ export const AgentsSource = source(
   SCOPES.agents,
   "No image from an agent yet. An agent makes one with its image tool, and it lands here.",
 );
+
+/** One image in the trash: a gallery row, plus when it was trashed and its ledger entry. */
+export type TrashedImageRow =
+  typeof trashedImages extends LiveRowsCollection<infer R> ? R : never;
+
+/** The trash, most recently trashed first: the same tiles, Restore and Delete permanently on each. */
+const trashSource = liveDataSource(trashedImages, {
+  surface: GALLERY_VIEW,
+  searchable: ["prompt"],
+  unscoped: {
+    reason:
+      "image records declare no custom-column scope: a gallery is pictures, its columns are the image's own",
+  },
+});
+
+const trashOverrides = fieldOverrides(trashedImages, {
+  prompt: { primary: true },
+});
+
+export function TrashSource({ render }: DataViewSourceProps<GalleryHostProps>) {
+  return render<TrashedImageRow>({
+    source: trashSource,
+    overrides: trashOverrides,
+    itemActions: TrashTileActions,
+    viewOptions: { masonry },
+    emptyState:
+      "The trash is empty. An image moved to the trash waits here for 30 days before it is deleted for good.",
+    promotedSettings: ["data-view.masonry-zoom"],
+    footnote: <div className="studio-dock-room" aria-hidden />,
+  });
+}

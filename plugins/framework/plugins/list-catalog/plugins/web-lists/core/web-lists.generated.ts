@@ -106,6 +106,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"apps.image-studio.gallery.gallery.actions","plugin":"apps.image-studio.gallery","key":"gallery.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.image-studio.gallery.sources","plugin":"apps.image-studio.gallery","key":"sources","meta":{"kind":"render","reorderable":true,"layoutNodes":false},"inMain":true},
   {"id":"apps.image-studio.gallery.tile-actions","plugin":"apps.image-studio.gallery","key":"tile-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"apps.image-studio.gallery.trash-tile-actions","plugin":"apps.image-studio.gallery","key":"trash-tile-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.isle.buildings.building","plugin":"apps.isle.buildings","key":"building","meta":{"kind":"slot","reorderable":false,"layoutNodes":false},"inMain":true},
   {"id":"apps.isle.world-view.isle.actions","plugin":"apps.isle.world-view","key":"isle.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.mail.deliveries.item-actions","plugin":"apps.mail.deliveries","key":"item-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},

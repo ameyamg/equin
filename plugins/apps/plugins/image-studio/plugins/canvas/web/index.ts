@@ -6,6 +6,7 @@ import { BackToGallery } from "./components/back-to-gallery";
 export { canvasPane } from "./panes";
 export { StudioGallery } from "./internal/studio-gallery";
 export { useRemix } from "./internal/use-remix";
+export { useTrashImage } from "./internal/use-trash-image";
 export { useModelLabel } from "./internal/use-model-label";
 export {
   formatDuration,

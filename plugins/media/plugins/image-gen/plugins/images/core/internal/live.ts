@@ -14,7 +14,8 @@ import {
 } from "./entity";
 
 /**
- * Every generated image, as a window — the gallery. Newest first. The reads:
+ * Every generated image not in the trash, as a window — the gallery. Newest
+ * first. The reads:
  *
  * - All: `useLive(generatedImages)`; Mine / From agents:
  *   `{ where: { origin: "studio" } }` / `{ where: { origin: "agent" } }`;
@@ -58,6 +59,49 @@ export const generatedImages = liveCollection("image-gen.images", {
   id: "id",
   sortable: ["createdAt", "costUsd"],
   default: { orderBy: [["createdAt", "desc"]], limit: 200 },
+  maxLimit: 1000,
+  count: true,
+});
+
+/**
+ * The images in the trash, most recently trashed first — the gallery's Trash
+ * tab. The same rows as `generatedImages` (it serves only the untrashed ones),
+ * plus when each was trashed and its ledger entry (Restore / Delete
+ * permanently address it).
+ */
+export const trashedImages = liveCollection("image-gen.trashed-images", {
+  from: generatedImagesEntityRef,
+  pick: [
+    "state",
+    "prompt",
+    "model",
+    "provider",
+    "origin",
+    "conversationId",
+    "requestId",
+    "comparisonId",
+    "createdAt",
+    "costUsd",
+    "width",
+    "height",
+    "deletedAt",
+  ],
+  carry: {
+    pick: [
+      "id",
+      "index",
+      "comparisonIndex",
+      "attachmentId",
+      "revisedPrompt",
+      "seed",
+      "settings",
+      "error",
+      "trashEntryId",
+    ],
+  },
+  id: "id",
+  sortable: ["deletedAt", "createdAt"],
+  default: { orderBy: [["deletedAt", "desc"]], limit: 200 },
   maxLimit: 1000,
   count: true,
 });

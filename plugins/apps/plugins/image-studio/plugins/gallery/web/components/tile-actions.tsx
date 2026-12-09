@@ -6,6 +6,7 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 import {
   canvasPane,
   useRemix,
+  useTrashImage,
   type GeneratedImageRow,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 import { MAX_IMAGE_REFERENCES } from "@plugins/media/plugins/image-gen/plugins/images/core";
@@ -14,6 +15,7 @@ import { usePromptReferences } from "../internal/prompt-draft";
 const iterateIcon = symbol("forum");
 const remixIcon = symbol("shuffle");
 const referenceIcon = symbol("add-photo-alternate");
+const trashIcon = symbol("delete");
 
 /** Iterate: the image's canvas, focused on it, with its thread beside it. */
 export function IterateTileAction({
@@ -67,6 +69,22 @@ export function UseAsReferenceTileAction({
       }
       disabled={!ready || added || full}
       onClick={() => addReference({ kind: "image", id: row.id })}
+    />
+  );
+}
+
+/** Move to trash: undoable from its toast; a pending image has to finish first. */
+export function TrashTileAction({
+  row,
+}: ItemActionProps<GeneratedImageRow>): ReactNode {
+  const trash = useTrashImage();
+  const pending = row.state === "pending";
+  return (
+    <IconButton
+      icon={trashIcon}
+      label={pending ? "Still being made" : "Move to trash"}
+      disabled={pending}
+      onClick={() => trash(row)}
     />
   );
 }

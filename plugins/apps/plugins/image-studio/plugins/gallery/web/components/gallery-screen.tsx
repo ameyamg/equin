@@ -9,7 +9,10 @@ import {
   ResourceErrorInline,
   foldResource,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { generatedImages } from "@plugins/media/plugins/image-gen/plugins/images/core";
+import {
+  generatedImages,
+  trashedImages,
+} from "@plugins/media/plugins/image-gen/plugins/images/core";
 import { StudioGallery } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 import { GallerySources } from "../slots";
 import { useModelAccess } from "../internal/model-access";
@@ -93,15 +96,22 @@ export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
   );
 }
 
-/** How many images each source holds: one server grouping of `origin`. */
+/** How many images each source holds: one server grouping of `origin`, and the trash's count. */
 function useSourceCounts(): (sourceId: string) => number | undefined {
   const byOrigin = useLive(generatedImages, { groupBy: "origin" });
+  const trashed = useLive(trashedImages, { count: true });
   const counts = foldResource(byOrigin, {
     loading: () => null,
     error: () => null,
     ready: (groups) => new Map(groups.map((g) => [g.value, g.count])),
   });
+  const trashCount = foldResource(trashed, {
+    loading: () => undefined,
+    error: () => undefined,
+    ready: (n) => n,
+  });
   return (sourceId) => {
+    if (sourceId === "trash") return trashCount;
     if (counts === null) return undefined;
     if (sourceId === "mine") return counts.get("studio") ?? 0;
     if (sourceId === "agents") return counts.get("agent") ?? 0;

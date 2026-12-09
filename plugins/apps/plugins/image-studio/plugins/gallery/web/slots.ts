@@ -3,6 +3,7 @@ import {
   defineItemActions,
 } from "@plugins/primitives/plugins/data-view/web";
 import type { GeneratedImageRow } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
+import type { TrashedImageRow } from "./components/gallery-sources";
 
 /**
  * What the gallery hands its sources: nothing — each source reads its own
@@ -16,5 +17,8 @@ export type GalleryHostProps = Record<string, never>;
  */
 export const GallerySources = defineDataViewSources<GalleryHostProps>();
 
-/** Per-image actions on every gallery tile: Iterate (the primary) and Remix. */
+/** Per-image actions on every gallery tile: Iterate (the primary), Remix, Use as reference, Move to trash. */
 export const ImageTileActions = defineItemActions<GeneratedImageRow>();
+
+/** Per-image actions on a Trash tile: Restore (the primary) and Delete permanently. */
+export const TrashTileActions = defineItemActions<TrashedImageRow>();

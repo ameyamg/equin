@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TrashOutcomeSchema } from "@plugins/infra/plugins/trash/core";
 import { defineEndpoint } from "@plugins/infra/plugins/endpoints/core";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import {
@@ -82,11 +83,13 @@ export const attachImageRequestEndpoint = defineEndpoint({
 });
 
 /**
- * Delete one image: its row and its attachment link go, so the orphan sweep
- * reclaims the bytes unless something else (a conversation) still links them.
- * Refused 409 while its request is still running.
+ * Move one image to the trash (`infra/trash`): it leaves the gallery, and is
+ * restored with `restoreTrash` or deleted for good with `purgeTrash` (or by the
+ * 30-day sweep) — only then do its row and attachment link go. Answers the
+ * ledger handle; `trashed: false` when the image is unknown or already
+ * trashed. Refused 409 while its request is still running.
  */
-export const deleteGeneratedImageEndpoint = defineEndpoint({
+export const trashGeneratedImageEndpoint = defineEndpoint({
   route: "DELETE /api/image-gen/images/:id",
-  response: z.object({}),
+  response: TrashOutcomeSchema,
 });

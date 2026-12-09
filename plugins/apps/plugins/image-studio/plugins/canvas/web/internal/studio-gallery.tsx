@@ -15,11 +15,13 @@ import {
 } from "@plugins/primitives/plugins/overlay/plugins/image-viewer/web";
 import type { GeneratedImageRow } from "./types";
 import { useRemix } from "./use-remix";
+import { useTrashImage } from "./use-trash-image";
 import { canvasPane } from "../panes";
 import { ImageDetails } from "../components/image-details";
 
 const iterateIcon = symbol("forum");
 const remixIcon = symbol("shuffle");
+const trashIcon = symbol("delete");
 
 /**
  * The images on screen, by id: what a viewer action reads its record from
@@ -57,13 +59,15 @@ export function useRegisterImage(row: GeneratedImageRow): void {
  * The Studio's image viewer around `children`: every Studio picture inside is
  * one ← / → set, and the viewer carries the image-generation extensions —
  * Iterate (primary: the image's canvas, focused on it), Remix (the same
- * prompt, model and settings as a new request) and the Info panel (prompt,
+ * prompt, model and settings as a new request), Move to trash (undoable)
+ * and the Info panel (prompt,
  * conversation, settings, lineage).
  */
 export function StudioGallery({ children }: { children: ReactNode }) {
   const [registry] = useState(() => new ImageRegistry());
   const openPane = useOpenPane();
   const remix = useRemix();
+  const trash = useTrashImage();
   const extensions = useMemo(
     (): ViewerExtensions => ({
       actions: ({ image }) => {
@@ -95,6 +99,20 @@ export function StudioGallery({ children }: { children: ReactNode }) {
             shortcut: "r",
             run: () => remix(row),
           },
+          // A pending image cannot be trashed yet (the server refuses it).
+          ...(row.state === "pending"
+            ? []
+            : [
+                {
+                  id: "trash",
+                  label: "Move to trash",
+                  icon: trashIcon,
+                  run: async ({ close }: { close: () => void }) => {
+                    close();
+                    await trash(row);
+                  },
+                },
+              ]),
         ];
       },
       details: {
@@ -103,7 +121,7 @@ export function StudioGallery({ children }: { children: ReactNode }) {
           image.key === undefined ? null : <ImageDetails imageId={image.key} />,
       },
     }),
-    [registry, openPane, remix],
+    [registry, openPane, remix, trash],
   );
   return (
     <RegistryContext.Provider value={registry}>

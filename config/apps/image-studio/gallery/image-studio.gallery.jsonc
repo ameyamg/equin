@@ -1,6 +1,6 @@
 // @hash 6ec84829688d
-// Image Studio's gallery. Three views, one per source — every image, the ones
-// made in the Studio, the ones an agent made with its image tool — each
+// Image Studio's gallery. Four views, one per source — every image, the ones
+// made in the Studio, the ones an agent made with its image tool, the trash — each
 // newest first and grouped by day. Each view keeps its own layout: Grid (the
 // masonry view, zoomable) or Feed (the image-feed view, request by request);
 // the toolbar's Grid / Feed toggle switches the view on screen.
@@ -37,6 +37,16 @@
         "type": "masonry",
         "sort": [{ "fieldId": "createdAt", "direction": "desc" }],
         "groupBy": { "fieldId": "createdAt", "groupingId": "day" }
+      }
+    },
+    {
+      "id": "trash",
+      "name": "Trash",
+      "icon": "delete",
+      "source": "trash",
+      "view": {
+        "type": "masonry",
+        "sort": [{ "fieldId": "deletedAt", "direction": "desc" }]
       }
     }
   ]

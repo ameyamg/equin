@@ -166,6 +166,11 @@ export const imageRequestFields = {
  * - `costUsd` — its share of what its request billed: the made images share
  *   it, a failed one has none — unless none was made, then the failed share it.
  * - `error` — its request's, once failed.
+ * - `deletedAt` / `trashEntryId` — set together when the user moves it to the
+ *   trash (`infra/trash`, source `IMAGE_TRASH_SOURCE`): a trashed image leaves
+ *   `image-gen.images` and lists in `image-gen.trashed-images` until it is
+ *   restored, or purged (its row deleted) after 30 days or on Delete
+ *   permanently.
  */
 export const generatedImageFields = {
   id: idKindField(imgIdKind),
@@ -193,7 +198,12 @@ export const generatedImageFields = {
   comparisonId: nullable(idKindField(igcIdKind, { label: "Comparison" })),
   comparisonIndex: nullable(intField({ label: "Variant" })),
   createdAt: dateField({ label: "Created" }),
+  deletedAt: nullable(dateField({ label: "Trashed" })),
+  trashEntryId: nullable(textField({ label: "Trash entry" })),
 } satisfies FieldsRecord;
+
+/** The `infra/trash` source a trashed image's ledger entry names. */
+export const IMAGE_TRASH_SOURCE = "image-gen-images";
 
 export const imageRequestsEntityRef = entityRef(
   "image_gen_requests",

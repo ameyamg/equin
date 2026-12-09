@@ -16,6 +16,7 @@ export {
   ImageReferenceSchema,
   ImageReferencesSchema,
   ImageRequestErrorSchema,
+  IMAGE_TRASH_SOURCE,
   MAX_IMAGE_REFERENCES,
   StoredProviderStateSchema,
   generatedImageAttachmentLinksEntityRef,
@@ -38,6 +39,7 @@ export {
   SpendMonthSchema,
   generatedImageAttachmentLinks,
   generatedImages,
+  trashedImages,
   imageGenSpend,
   imageRequestAttachmentLinks,
   imageRequests,
@@ -58,7 +60,7 @@ export {
   MAX_IMAGE_PROMPT_CHARS,
   attachImageRequestEndpoint,
   createImageRequestEndpoint,
-  deleteGeneratedImageEndpoint,
+  trashGeneratedImageEndpoint,
 } from "./internal/endpoints";
 export {
   describeRequestError,

@@ -7575,7 +7575,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `Pane.Register` "image-studio-canvas"
               - `canvasPane.Actions` "back-to-gallery" → `BackToGallery`
-            - Uses: 48 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
+            - Uses: 50 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
               - `primitives/pane` ×6
               - `primitives/overlay/image-viewer` ×5
               - `apps/image-studio/thread` ×4
@@ -7587,6 +7587,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live/live-state` ×2
               - `conversations.useConversation`
               - `fields/date/format.useDateFormatter`
+              - `infra/trash.useUndoableTrash`
               - `primitives/css/center.Center`
               - `primitives/css/cluster.Cluster`
               - `primitives/css/fill.Fill`
@@ -7598,6 +7599,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/icon-button.IconButton`
               - `primitives/loading.Loading`
               - `primitives/shortcuts.useSurfaceShortcuts`
+              - `primitives/undo-redo.useUndoRedo`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
             - Exports (types):
@@ -7636,6 +7638,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `usePairNames`
               - `useRemix`
               - `useRequestBilled`
+              - `useTrashImage`
           - Cross-plugin:
             - Uses tokens: 28 vars — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
               - `ui/tokens/categorical` ×10
@@ -7645,16 +7648,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/font-family --font-mono`
               - `ui/tokens/type-scale --font-weight-label-strong`
             - Imported by: `apps/image-studio/gallery`
-        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary), Remix and Use as reference on every tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
+        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary), Remix, Use as reference and Move to trash (undoable from its toast) on every tile; a Trash tab (image-gen.trashed-images, most recently trashed first) with Restore and Delete permanently (confirmed) on each tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
           - Web:
             - Slots:
               - `galleryPane.Actions`
               - `sources`
               - `tile-actions`
+              - `trash-tile-actions`
             - Slot contributors:
               - `galleryPane.Actions` ← `primitives.pane`
               - `sources` ← `apps.image-studio.gallery`
               - `tile-actions` ← `apps.image-studio.gallery`
+              - `trash-tile-actions` ← `apps.image-studio.gallery`
             - Contributes:
               - `ThemeEngine.SubTheme` "Image Studio prompt bar"
               - `Pane.Register` "image-studio-gallery"
@@ -7662,11 +7667,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `sources` "All" → `GallerySource`
               - `sources` "Mine" → `GallerySource`
               - `sources` "From agents" → `GallerySource`
+              - `sources` "Trash" → `TrashSource`
               - `tile-actions` "iterate" → `IterateTileAction`
               - `tile-actions` "remix" → `RemixTileAction`
               - `tile-actions` "reference" → `UseAsReferenceTileAction`
-            - Uses: 104 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
-              - `apps/image-studio/canvas` ×21
+              - `tile-actions` "trash" → `TrashTileAction`
+              - `trash-tile-actions` "restore" → `RestoreTileAction`
+              - `trash-tile-actions` "purge" → `PurgeTileAction`
+            - Uses: 106 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `apps/image-studio/canvas` ×22
               - `primitives/css/ui-kit` ×21
               - `primitives/data-view` ×19
               - `network/live/live-state` ×6
@@ -7692,6 +7701,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/web-storage.defineStore`
               - `primitives/icon-button.IconButton`
               - `primitives/loading.Loading`
+              - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
               - `ui/icons.Icon`
               - `ui/theme-engine.ThemeEngine`
             - Exports (types): `ImageFeedOptions`
@@ -48155,8 +48165,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrashOutcomeSchema`
       - Cross-plugin:
         - Imported by:
+          - `apps/image-studio/canvas`
+          - `apps/image-studio/gallery`
           - `apps/pages/page-tree`
           - `apps/pages/trash`
+          - `media/image-gen/images`
           - `page/editor`
     - **`warmup`** — Declared heavy boot warm-up category, on every host: defineWarmup registers a deferred, throttled, scope-gated warm-up; the plugin's onSettled drains them once the serving host has settled (never in exec) under a concurrency gate + the host's admission (the WarmupHost host service: which scopes run here, and the slot each takes) + macrotask yield, recording each warm-up's run in memory (warmupRunOf / onWarmupRun); listRegisteredWarmups lists the declared set with the plugin that declared each.
       - Server:
@@ -49832,7 +49845,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `splitFrames`
     - **`image-gen`** — Umbrella for image generation in equin: the provider contract every image model plugs into (providers), the image records with their live gallery, monthly budget and generate_image tool (images), and the providers themselves (providers/*).
       - Plugins:
-        - **`images`** — Image records, web half: registers the igr / img / igc id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img / igc id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequests (one request per (model, settings) variant, several linked as one comparison — igc — whose whole estimate is reserved at once; createImageRequest for one) (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, delete.
+        - **`images`** — Image records, web half: registers the igr / img / igc id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img / igc id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequests (one request per (model, settings) variant, several linked as one comparison — igc — whose whole estimate is reserved at once; createImageRequest for one) (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, and trash (DELETE moves an image to infra/trash — source image-gen-images — its trashed rows served as image-gen.trashed-images; restore clears the flags, purge deletes the row).
           - Web:
             - Contributes:
               - `IdKinds.Kind` "igc"
@@ -49847,26 +49860,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `shell/health-report.HealthReport`
           - Server:
-            - Contributes:
-              - `ids.kind` "igc"
-              - `ids.kind` "igr"
-              - `ids.kind` "img"
+            - Contributes: 22 contributions — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+              - `resource.declare` ×16
+              - `ids.kind` ×3
+              - `attachments.link` ×2
               - `ConfigV2.Register` "image-gen"
-              - `resource.declare` "image-gen.image-attachment-links"
-              - `resource.declare` "image-gen.image-attachment-links:rows"
-              - `resource.declare` "image-gen.images"
-              - `resource.declare` "image-gen.images:count"
-              - `resource.declare` "image-gen.images:groups"
-              - `resource.declare` "image-gen.images:rows"
-              - `resource.declare` "image-gen.request-attachment-links"
-              - `resource.declare` "image-gen.request-attachment-links:rows"
-              - `resource.declare` "image-gen.requests"
-              - `resource.declare` "image-gen.requests:groups"
-              - `resource.declare` "image-gen.requests:rows"
-              - `resource.declare` "image-gen.spend"
-              - `attachments.link` "image_gen_images"
-              - `attachments.link` "image_gen_requests"
-            - Uses: 31 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+            - Uses: 33 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
               - `media/image-gen/providers` ×9
               - `infra/attachments` ×4
               - `config_v2` ×3
@@ -49874,6 +49873,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/tasks-core` ×3
               - `infra/endpoints` ×2
               - `infra/entities` ×2
+              - `infra/trash` ×2
               - `network/live` ×2
               - `ids.IdKinds`
               - `infra/jobs.defineJob`
@@ -49911,10 +49911,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `RUN_TIMEOUT_MS`
               - `runImageRequest`
               - `settledOutcome`
+              - `trashedImagesServed`
             - Register:
               - `defineJob('image-gen.run')`
               - `defineJob('image-gen.expire')`
               - `defineJob('image-gen.collect')`
+              - `defineTrashSource('image-gen-images')`
             - Resources:
               - `image-gen.image-attachment-links` (keyed)
               - `image-gen.image-attachment-links:rows` (keyed, point)
@@ -49928,6 +49930,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `image-gen.requests:groups` (push)
               - `image-gen.requests:rows` (keyed, point)
               - `image-gen.spend` (push, notified)
+              - `image-gen.trashed-images` (keyed, window)
+              - `image-gen.trashed-images:count` (push)
+              - `image-gen.trashed-images:groups` (push)
+              - `image-gen.trashed-images:rows` (keyed, point)
             - Routes:
               - `POST /api/image-gen/requests`
               - `POST /api/image-gen/requests/:id/attach`
@@ -49941,7 +49947,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generateImageTool`
             - Register: `mcpTool('generate_image')`
           - Core:
-            - Uses: 26 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+            - Uses: 27 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
               - `ids` ×3
               - `media/image-gen/providers` ×3
               - `network/live` ×3
@@ -49957,6 +49963,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields/string-list/config.stringListField`
               - `infra/endpoints.defineEndpoint`
               - `infra/entities.entityRef`
+              - `infra/trash.TrashOutcomeSchema`
               - `network/live/query-resource.compositeKey`
             - Exports (types):
               - `ImageComparisonId`
@@ -49974,7 +49981,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `createImageRequestEndpoint`
               - `DEFAULT_MONTHLY_BUDGET_USD`
               - `DEFAULT_PREFERRED_MODELS`
-              - `deleteGeneratedImageEndpoint`
               - `describeRequestError`
               - `generatedImageAttachmentLinks`
               - `generatedImageAttachmentLinksEntityRef`
@@ -49988,6 +49994,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `IMAGE_REQUEST_STATES`
               - `IMAGE_REQUEST_SUBJECT_KIND`
               - `IMAGE_STATES`
+              - `IMAGE_TRASH_SOURCE`
               - `imageGenConfig`
               - `imageGenSpend`
               - `ImageGenSpendSchema`
@@ -50012,6 +50019,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `spendMonthRange`
               - `SpendMonthSchema`
               - `StoredProviderStateSchema`
+              - `trashedImages`
+              - `trashGeneratedImageEndpoint`
           - Cross-plugin:
             - Imported by:
               - `apps/image-studio/canvas`
@@ -65767,6 +65776,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `apps/deploy/box-os`
                   - `apps/deploy/deploy-history/rollback`
+                  - `apps/image-studio/gallery`
                   - `apps/mail/threads`
                   - `apps/places/places-map`
                   - `apps/prototypes/canvas`
@@ -68499,6 +68509,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps-core/tab-surface`
+          - `apps/image-studio/canvas`
           - `apps/pages/page-tree`
           - `infra/trash`
           - `page/bookmark`
@@ -68922,8 +68933,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 335 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×335
+    - Contributes: 336 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×336
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -68949,8 +68960,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 334 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×334
+    - Contributes: 335 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×335
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:

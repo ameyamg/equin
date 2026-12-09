@@ -1,4 +1,5 @@
-import { index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { check, index } from "drizzle-orm/pg-core";
 import {
   defineEntity,
   defaultNow,
@@ -55,6 +56,11 @@ const generatedImages = defineEntity(generatedImagesEntityRef, {
       t.comparisonId,
       t.comparisonIndex,
       t.index,
+    ),
+    // A trashed image always names its ledger entry, and only a trashed one.
+    check(
+      "image_gen_images_trash_ck",
+      sql`(${t.deletedAt} IS NULL) = (${t.trashEntryId} IS NULL)`,
     ),
   ],
 });
