@@ -12,6 +12,19 @@ export type CompactionContextResponse = z.infer<
   typeof CompactionContextResponseSchema
 >;
 
+export const CompactionContextRequestSchema = z.object({
+  /**
+   * Which agent of the conversation was compacted: the sub-agent's `agent_id`
+   * off the hook payload, or `null` for the conversation's own session. A
+   * sub-agent inherits the conversation's id from its parent, so the id alone
+   * does not say whose context — and whose transcript — this is.
+   */
+  agentId: z.string().min(1).nullable(),
+});
+export type CompactionContextRequest = z.infer<
+  typeof CompactionContextRequestSchema
+>;
+
 /**
  * The conversation's context was just compacted: every CompactionContext
  * contribution restores its part, and the joined text is returned for the hook
@@ -19,6 +32,7 @@ export type CompactionContextResponse = z.infer<
  */
 export const compactionContext = defineEndpoint({
   route: "POST /api/conversations/:id/compaction-context",
+  body: CompactionContextRequestSchema,
   response: CompactionContextResponseSchema,
   agentWrite: "agent-channel",
   internal: {

@@ -7,6 +7,7 @@ import {
 } from "@plugins/conversations/plugins/compaction-context/server";
 import {
   onSessionTranscriptWritten,
+  onSubagentTranscriptWritten,
   readChainLines,
 } from "@plugins/conversations/plugins/transcript-watcher/server";
 import { recordReport } from "@plugins/reports/plugins/engine/server";
@@ -16,7 +17,10 @@ import { judgeDelivery } from "./verdict";
 
 /**
  * Every compaction context handed out and not yet judged, by conversation, with
- * the session id whose transcript will show what the agent got. Loaded from
+ * the session id whose transcript will show what the agent got — the session's
+ * own, or for a sub-agent's compaction (`send.agentId`) that sub-agent's
+ * transcript under it: a sub-agent's hook carries its parent's conversation id,
+ * and the parent's transcript says nothing about what the sub-agent got. Loaded from
  * compaction_context_sends at boot (a send survives a restart), added to by the
  * endpoint's in-process signal, emptied as each is judged.
  */
@@ -40,7 +44,12 @@ async function track(send: CompactionContextSend): Promise<void> {
   pending.set(send.conversationId, { send, sessionId: row.claudeSessionId });
 }
 
-async function judge(conversationId: string, file: string): Promise<void> {
+/** Judge the pending send of `conversationId` against `file`, the transcript of `agentId` (null: the session's own). */
+async function judge(
+  conversationId: string,
+  agentId: string | null,
+  file: string,
+): Promise<void> {
   if (judging.has(conversationId)) {
     rejudge.add(conversationId);
     return;
@@ -50,7 +59,8 @@ async function judge(conversationId: string, file: string): Promise<void> {
     do {
       rejudge.delete(conversationId);
       const entry = pending.get(conversationId);
-      if (entry === undefined) return;
+      // Replaced meanwhile by another agent's compaction: `file` is not its transcript.
+      if (entry === undefined || entry.send.agentId !== agentId) return;
       const verdict = judgeDelivery(await readChainLines([file]), entry.send);
       if (verdict.kind === "pending") continue;
       pending.delete(conversationId);
@@ -69,29 +79,39 @@ async function onCut(
     receivedChars: number;
   },
 ): Promise<void> {
-  const text = fallbackTurnText(send.context);
-  const out = await submitTurn(send.conversationId, {
-    kind: "event",
-    text,
-    typedText: text,
-  });
+  // A turn reaches the conversation's own session only: a sub-agent cannot be
+  // sent one, and its parent never lost the context.
+  let turn: CompactionContextCutPayload["turn"] = "subagent";
+  if (send.agentId === null) {
+    const text = fallbackTurnText(send.context);
+    const out = await submitTurn(send.conversationId, {
+      kind: "event",
+      text,
+      typedText: text,
+    });
+    turn = out.kind;
+  }
   const data: CompactionContextCutPayload = {
     conversationId: send.conversationId,
+    agentId: send.agentId,
     sentChars: send.context.length,
     received: verdict.received,
     receivedChars: verdict.receivedChars,
-    turn: out.kind,
+    turn,
   };
   await recordReport({
     kind: "compaction-context-cut",
     source: "server-compaction-context",
     data,
     message:
-      `${send.conversationId}: the compaction context (${send.context.length} chars) ` +
+      `${send.conversationId}${send.agentId === null ? "" : ` (sub-agent ${send.agentId})`}: ` +
+      `the compaction context (${send.context.length} chars) ` +
       `was cut by the Claude CLI (${verdict.received}); ` +
-      (out.kind === "submitted"
+      (turn === "submitted"
         ? "sent in full as a turn"
-        : `the turn carrying it was not delivered (${out.kind})`),
+        : turn === "subagent"
+          ? "a sub-agent cannot be sent it as a turn"
+          : `the turn carrying it was not delivered (${turn})`),
   });
 }
 
@@ -103,9 +123,20 @@ export async function startDeliveryCheck(): Promise<void> {
     }),
     onSessionTranscriptWritten((written) => {
       if (pending.size === 0) return;
-      for (const [conversationId, { sessionId }] of pending) {
+      for (const [conversationId, { send, sessionId }] of pending) {
+        if (send.agentId !== null) continue;
         const file = sessionId === null ? undefined : written.get(sessionId);
-        if (file !== undefined) void judge(conversationId, file);
+        if (file !== undefined) void judge(conversationId, null, file);
+      }
+    }),
+    onSubagentTranscriptWritten((written) => {
+      if (pending.size === 0) return;
+      for (const [conversationId, { send, sessionId }] of pending) {
+        if (send.agentId === null) continue;
+        const write = written.get(send.agentId);
+        if (write !== undefined && write.sessionId === sessionId) {
+          void judge(conversationId, send.agentId, write.file);
+        }
       }
     }),
   ];

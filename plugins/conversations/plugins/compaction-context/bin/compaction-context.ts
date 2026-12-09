@@ -22,6 +22,7 @@ import {
 import {
   backendBaseUrl,
   fetchCompactionContext,
+  hookAgentId,
   hookOutput,
 } from "../shared/client";
 
@@ -48,14 +49,17 @@ if (!conversationId || !parentUrl) {
   );
 }
 
-// The hook's stdin (session id, source) is not needed: the matcher already
-// limits the hook to compactions, and the conversation id names the agent.
-for await (const _ of process.stdin) void _;
+// The conversation id names the conversation, not the agent: a sub-agent
+// inherits it from its parent. Which agent was compacted is on the hook's
+// stdin (`agent_id`, on a sub-agent's hook only).
+let stdin = "";
+for await (const chunk of process.stdin) stdin += String(chunk);
 
 try {
   const context = await fetchCompactionContext({
     baseUrl: backendBaseUrl(parentUrl),
     conversationId,
+    agentId: hookAgentId(stdin),
   });
   const out = hookOutput(context);
   if (out) process.stdout.write(`${out}\n`);

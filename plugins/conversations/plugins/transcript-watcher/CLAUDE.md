@@ -177,6 +177,7 @@ memo degrades to a full chain re-read on every push.
   - Exports (types):
     - `PathsSnapshot`
     - `SeedBack`
+    - `SubagentTranscriptWrite`
     - `TranscriptAppends`
     - `TranscriptSnapshot`
     - `WatchSpec`
@@ -185,6 +186,7 @@ memo degrades to a full chain re-read on every push.
     - `conversationChainTag`
     - `findTranscriptPath`
     - `onSessionTranscriptWritten`
+    - `onSubagentTranscriptWritten`
     - `onTranscriptWritten`
     - `readChainLines`
     - `readJsonlEvents`

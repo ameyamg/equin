@@ -3,9 +3,11 @@ import type { FileChangeEvent } from "@plugins/infra/plugins/file-watcher/server
 import {
   notifySessionTranscriptWrites,
   onSessionTranscriptWritten,
+  onSubagentTranscriptWritten,
   onTranscriptWritten,
   writtenOwnerSessions,
   writtenSessions,
+  writtenSubagentTranscripts,
 } from "./session-writes";
 
 const PROJECTS = "/home/u/.claude/projects";
@@ -113,5 +115,56 @@ describe("writtenOwnerSessions", () => {
     );
     off();
     expect(heard).toEqual([[A]]);
+  });
+});
+
+describe("writtenSubagentTranscripts", () => {
+  test("names each sub-agent transcript by agent id, with its session and file", () => {
+    const written = writtenSubagentTranscripts(
+      [
+        ev("update", `${PROJECTS}/-wt-a/${A}.jsonl`),
+        ev("create", `${PROJECTS}/-wt-b/${B}/subagents/agent-a1.jsonl`),
+        ev(
+          "update",
+          `${PROJECTS}/-wt-b/${B}/subagents/workflows/wf_x/agent-a2.jsonl`,
+        ),
+        ev("delete", `${PROJECTS}/-wt-b/${B}/subagents/agent-a3.jsonl`),
+        ev("create", `${PROJECTS}/-wt-b/${B}/subagents/agent-a4.meta.json`),
+        ev("create", `/elsewhere/-wt-b/${B}/subagents/agent-a5.jsonl`),
+      ],
+      PROJECTS,
+    );
+    expect(written).toEqual(
+      new Map([
+        [
+          "a1",
+          {
+            sessionId: B,
+            file: `${PROJECTS}/-wt-b/${B}/subagents/agent-a1.jsonl`,
+          },
+        ],
+        [
+          "a2",
+          {
+            sessionId: B,
+            file: `${PROJECTS}/-wt-b/${B}/subagents/workflows/wf_x/agent-a2.jsonl`,
+          },
+        ],
+      ]),
+    );
+  });
+
+  test("onSubagentTranscriptWritten hears sub-agent writes only", () => {
+    const heard: string[][] = [];
+    const off = onSubagentTranscriptWritten((w) => heard.push([...w.keys()]));
+    notifySessionTranscriptWrites(
+      [
+        ev("update", `${PROJECTS}/-wt-a/${A}.jsonl`),
+        ev("update", `${PROJECTS}/-wt-a/${A}/subagents/agent-x.jsonl`),
+      ],
+      PROJECTS,
+    );
+    off();
+    expect(heard).toEqual([["x"]]);
   });
 });

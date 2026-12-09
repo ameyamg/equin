@@ -48,6 +48,10 @@ export { onSessionTranscriptWritten } from "./internal/session-writes";
 // session id — how an accumulator over a conversation's whole tree (its usage
 // totals) hears about a sub-agent's append.
 export { onTranscriptWritten } from "./internal/session-writes";
+// Every sub-agent transcript written on the host, by agent id — how a waiter on
+// one sub-agent's own transcript (compaction-context/delivery-check) hears it.
+export { onSubagentTranscriptWritten } from "./internal/session-writes";
+export type { SubagentTranscriptWrite } from "./internal/session-writes";
 // A conversation's transcript files: from the chain read from Postgres (a
 // caller outside any live value), or from a chain the caller already holds
 // (a value's followed rows — `transcriptChainFollows`), filesystem only.

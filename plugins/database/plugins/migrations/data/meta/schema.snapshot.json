@@ -1,6 +1,6 @@
 {
-  "id": "ddeea9a0-fba0-4089-87cf-06375f919584",
-  "prevId": "72c0ddcc-5f9f-47c6-8ce3-0b76a2d2cd35",
+  "id": "a4448463-3469-43cd-aea8-3da7541f3e59",
+  "prevId": "ddeea9a0-fba0-4089-87cf-06375f919584",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10909,6 +10909,12 @@
           "type": "text",
           "primaryKey": true,
           "notNull": true
+        },
+        "agent_id": {
+          "name": "agent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "context": {
           "name": "context",

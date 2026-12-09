@@ -5,6 +5,8 @@ import { _compactionContextSends } from "./tables";
 /** A compaction context handed to a hook, not yet checked against the transcript. */
 export interface CompactionContextSend {
   conversationId: string;
+  /** The compacted sub-agent, or `null` for the conversation's own session. */
+  agentId: string | null;
   context: string;
   sentAt: Date;
 }
@@ -28,7 +30,11 @@ export async function recordSend(send: CompactionContextSend): Promise<void> {
     .values(send)
     .onConflictDoUpdate({
       target: _compactionContextSends.conversationId,
-      set: { context: send.context, sentAt: send.sentAt },
+      set: {
+        agentId: send.agentId,
+        context: send.context,
+        sentAt: send.sentAt,
+      },
     });
   for (const listener of listeners) listener(send);
 }

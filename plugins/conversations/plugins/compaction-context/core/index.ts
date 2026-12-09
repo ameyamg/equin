@@ -1,8 +1,12 @@
 export {
   compactionContext,
+  CompactionContextRequestSchema,
   CompactionContextResponseSchema,
 } from "./endpoints";
-export type { CompactionContextResponse } from "./endpoints";
+export type {
+  CompactionContextRequest,
+  CompactionContextResponse,
+} from "./endpoints";
 export {
   COMPACTION_HOOK_MATCHER,
   COMPACTION_HOOK_TIMEOUT_S,

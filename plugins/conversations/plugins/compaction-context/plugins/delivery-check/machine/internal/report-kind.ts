@@ -4,12 +4,20 @@ import { HOOK_OUTPUT_CAP } from "@plugins/conversations/plugins/compaction-conte
 
 export const CompactionContextCutPayloadSchema = z.object({
   conversationId: z.string(),
+  /**
+   * The compacted sub-agent, or null for the conversation's own session.
+   * Optional: occurrences recorded before sub-agents were told apart lack it.
+   */
+  agentId: z.string().nullable().optional(),
   /** The length of the context the hook printed. */
   sentChars: z.number(),
   received: z.enum(["preview", "altered", "none"]),
   receivedChars: z.number(),
-  /** What became of the turn carrying the whole context. */
-  turn: z.enum(["submitted", "not-found", "stopped"]),
+  /**
+   * What became of the turn carrying the whole context — `subagent`: none was
+   * sent, a sub-agent cannot be given a turn.
+   */
+  turn: z.enum(["submitted", "not-found", "stopped", "subagent"]),
 });
 export type CompactionContextCutPayload = z.infer<
   typeof CompactionContextCutPayloadSchema
@@ -43,14 +51,19 @@ export const compactionContextCutKind = ReportKind({
     return {
       title: `[compaction] Compaction context cut by the Claude CLI (${d.sentChars} chars)`,
       description: [
-        `After conversation \`${d.conversationId}\` was compacted, the ` +
+        `After conversation \`${d.conversationId}\`` +
+          (d.agentId ? ` (its sub-agent \`${d.agentId}\`)` : "") +
+          ` was compacted, the ` +
           `compaction-context hook printed ${d.sentChars} characters, and the ` +
           `agent's transcript shows it got ${RECEIVED[d.received]} ` +
           `(${d.receivedChars} characters).`,
         "",
         d.turn === "submitted"
           ? "The whole context was sent to the agent as a turn, so it has it now."
-          : `The turn carrying the whole context was NOT delivered (${d.turn}): ` +
+          : d.turn === "subagent"
+            ? "The sub-agent was not sent it (a sub-agent cannot be given a turn): " +
+              "it is working without it. Its parent did not lose it."
+            : `The turn carrying the whole context was NOT delivered (${d.turn}): ` +
             "the agent is working without it, while page instructions still " +
             "count as received.",
         "",

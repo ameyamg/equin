@@ -4,6 +4,7 @@ import {
   CompactionContextRefusedError,
   compactionContextPath,
   fetchCompactionContext,
+  hookAgentId,
   hookOutput,
 } from "./client";
 
@@ -12,7 +13,9 @@ afterEach(() => {
   for (const s of servers.splice(0)) s.stop();
 });
 
-function serve(handler: (req: Request) => Response): string {
+function serve(
+  handler: (req: Request) => Response | Promise<Response>,
+): string {
   const server = Bun.serve({ port: 0, fetch: handler });
   servers.push(server);
   return `http://localhost:${server.port}`;
@@ -30,14 +33,21 @@ describe("compactionContextPath", () => {
 describe("fetchCompactionContext", () => {
   test("returns the context the backend answers", async () => {
     let seen = "";
-    const baseUrl = serve((req) => {
+    let body: unknown;
+    const baseUrl = serve(async (req) => {
       seen = `${req.method} ${new URL(req.url).pathname}`;
+      body = await req.json();
       return Response.json({ context: "restored" });
     });
     expect(
-      await fetchCompactionContext({ baseUrl, conversationId: "conv-1" }),
+      await fetchCompactionContext({
+        baseUrl,
+        conversationId: "conv-1",
+        agentId: "a1",
+      }),
     ).toBe("restored");
     expect(seen).toBe(`POST ${compactionContextPath("conv-1")}`);
+    expect(body).toEqual({ agentId: "a1" });
   });
 
   test("retries a 5xx, then succeeds", async () => {
@@ -50,6 +60,7 @@ describe("fetchCompactionContext", () => {
     const context = await fetchCompactionContext({
       baseUrl,
       conversationId: "c",
+      agentId: null,
       sleep: () => Promise.resolve(),
     });
     expect(context).toBe("late");
@@ -63,7 +74,7 @@ describe("fetchCompactionContext", () => {
       return new Response("no", { status: 404 });
     });
     expect(
-      fetchCompactionContext({ baseUrl, conversationId: "c" }),
+      fetchCompactionContext({ baseUrl, conversationId: "c", agentId: null }),
     ).rejects.toBeInstanceOf(CompactionContextRefusedError);
     expect(calls).toBe(1);
   });
@@ -74,6 +85,7 @@ describe("fetchCompactionContext", () => {
       fetchCompactionContext({
         baseUrl: "http://127.0.0.1:1",
         conversationId: "c",
+        agentId: null,
         sleep: (ms) => {
           t += ms;
           return Promise.resolve();
@@ -96,5 +108,31 @@ describe("hookOutput", () => {
         additionalContext: "x",
       },
     });
+  });
+});
+
+describe("hookAgentId", () => {
+  test("a sub-agent's hook names its agent", () => {
+    expect(
+      hookAgentId(
+        JSON.stringify({
+          session_id: "parent",
+          source: "compact",
+          agent_id: "a9",
+        }),
+      ),
+    ).toBe("a9");
+  });
+
+  test("the conversation's own session has no agent", () => {
+    expect(
+      hookAgentId(JSON.stringify({ session_id: "s", source: "compact" })),
+    ).toBe(null);
+  });
+
+  test("a payload that is not a JSON object throws", () => {
+    expect(() => hookAgentId("")).toThrow();
+    expect(() => hookAgentId("null")).toThrow();
+    expect(() => hookAgentId(JSON.stringify({ agent_id: 3 }))).toThrow();
   });
 });

@@ -19,6 +19,27 @@ export function backendBaseUrl(parentUrl: string): string {
   return asNamespaceOrigin(parentUrl);
 }
 
+/**
+ * Which agent the hook runs for, off its stdin payload: the sub-agent's
+ * `agent_id` (present ONLY on a sub-agent's hook — its `session_id` and
+ * `transcript_path` are the parent's), or `null` for the conversation's own
+ * session. Throws on a payload that is not a JSON object: the hook's input is
+ * the CLI's documented contract, and guessing "main session" would judge the
+ * wrong transcript.
+ */
+export function hookAgentId(stdin: string): string | null {
+  const payload: unknown = JSON.parse(stdin);
+  if (typeof payload !== "object" || payload === null) {
+    throw new Error(`hook input is not a JSON object: ${stdin.slice(0, 200)}`);
+  }
+  const agentId = (payload as { agent_id?: unknown }).agent_id;
+  if (agentId === undefined) return null;
+  if (typeof agentId !== "string" || agentId.length === 0) {
+    throw new Error(`hook input has an invalid agent_id: ${String(agentId)}`);
+  }
+  return agentId;
+}
+
 /** The backend answered, but not with the context: a bug, not a restart. */
 export class CompactionContextRefusedError extends Error {}
 
@@ -36,11 +57,14 @@ const BACKOFF_MAX_MS = 5_000;
 export async function fetchCompactionContext({
   baseUrl,
   conversationId,
+  agentId,
   sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
   now = () => Date.now(),
 }: {
   baseUrl: string;
   conversationId: string;
+  /** The compacted sub-agent, or `null` for the conversation's own session. */
+  agentId: string | null;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
 }): Promise<string> {
@@ -50,7 +74,11 @@ export async function fetchCompactionContext({
   for (;;) {
     let retryable: Error;
     try {
-      const res = await fetch(url, { method: "POST" });
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ agentId }),
+      });
       const text = await res.text();
       if (res.ok) {
         const body = JSON.parse(text) as { context?: unknown };

@@ -23099,6 +23099,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `framework/tooling/guards/agent-policy.HookCommand`
           - `infra/endpoints.defineEndpoint`
         - Exports (types):
+          - `CompactionContextRequest`
           - `CompactionContextResponse`
           - `CompactionHookEntry`
         - Exports (values):
@@ -23107,6 +23108,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `COMPACTION_HOOK_TIMEOUT_S`
           - `compactionContext`
           - `compactionContextHook`
+          - `CompactionContextRequestSchema`
           - `CompactionContextResponseSchema`
           - `fitToBudget`
           - `HOOK_OUTPUT_CAP`
@@ -29200,6 +29202,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (types):
           - `PathsSnapshot`
           - `SeedBack`
+          - `SubagentTranscriptWrite`
           - `TranscriptAppends`
           - `TranscriptSnapshot`
           - `WatchSpec`
@@ -29208,6 +29211,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversationChainTag`
           - `findTranscriptPath`
           - `onSessionTranscriptWritten`
+          - `onSubagentTranscriptWritten`
           - `onTranscriptWritten`
           - `readChainLines`
           - `readJsonlEvents`

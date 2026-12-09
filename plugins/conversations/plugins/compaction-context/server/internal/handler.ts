@@ -20,7 +20,7 @@ import { recordSend } from "./sends";
  */
 export const handleCompactionContext = implement(
   compactionContext,
-  async ({ params }) => {
+  async ({ params, body }) => {
     const sources = CompactionContext.getContributions();
     const parts: string[] = [];
     const length = () =>
@@ -50,6 +50,7 @@ export const handleCompactionContext = implement(
     if (context.length > 0) {
       await recordSend({
         conversationId: params.id,
+        agentId: body.agentId,
         context,
         sentAt: new Date(),
       });

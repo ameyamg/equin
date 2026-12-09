@@ -11,11 +11,17 @@ any release.
   must hold that text, character for character (`judgeDelivery`). Anything
   else is a cut, the CLI's `<persisted-output>` preview included. No SessionStart
   context before the agent's next answer is a cut too. It fails closed.
-- **When it reads.** On a write to the conversation's session transcript
-  (transcript-watcher's `onSessionTranscriptWritten`), only while a send is
-  pending. No timer. Sends pending at boot are reloaded from the table.
+- **Whose transcript.** The conversation's own session's, or — when a
+  sub-agent was compacted (`agentId` on the send) — that sub-agent's
+  `subagents/…/agent-<id>.jsonl` under it. Reading the parent's for a
+  sub-agent's compaction found no SessionStart context before the parent's next
+  answer, and filed a false cut every time (report-1796735509-6vdu8s).
+- **When it reads.** On a write to that transcript (transcript-watcher's
+  `onSessionTranscriptWritten` / `onSubagentTranscriptWritten`), only while a
+  send is pending. No timer. Sends pending at boot are reloaded from the table.
 - **On a cut.** It sends the whole context to the agent as an `event` turn
-  (`submitTurn`, like the mandate change notice) and files
+  (`submitTurn`, like the mandate change notice) — not for a sub-agent, which
+  cannot be given a turn (`turn: "subagent"`) — and files
   `compaction-context-cut` (source `server-compaction-context`), saying whether
   the turn went through. Then the row is deleted.
 
@@ -24,6 +30,8 @@ any release.
 - Each judgement reads the whole session file. That happens only while a send
   is pending, which ends at the next SessionStart context or answer, usually
   within seconds.
+- One send per conversation: a second agent's compaction before the first is
+  judged replaces it, and the first goes unjudged.
 - A send whose conversation never writes again stays pending (one row) until a
   later compaction replaces it.
 
