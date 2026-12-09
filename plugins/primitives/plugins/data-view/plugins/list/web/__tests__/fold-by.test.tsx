@@ -336,8 +336,12 @@ describe("data-view list: fold by a field", () => {
   // A Done all on a bundle holding a pinned thread (or one member marked
   // done): the fold row stays, so the section sees no row leave — the members
   // it lost fold away inside it, still drawn (inert) while they go.
+  // The rows' order as a live read answers them (by id), which places an
+  // open fold row's anchor.
+  const BY_ID = (x: Row, y: Row) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+
   it("open, it keeps its place when its first row leaves; closed, it takes its read place", () => {
-    const { rerender } = renderList();
+    const { rerender } = renderList({ readOrder: BY_ID });
     press("code");
     // a (its first row) leaves: the read places `code` at c, after b.
     const rows = ROWS.filter((r) => r.id !== "a");
@@ -350,6 +354,30 @@ describe("data-view list: fold by a field", () => {
     rerender({ rows });
     expect(codeOpen()).toBe("false");
     expect(before("b", "[code]")).toBe(true);
+  });
+
+  it("open, a row of its value arriving above it does not move it", () => {
+    const { rerender } = renderList({ readOrder: BY_ID });
+    press("code");
+    // A new row of `code` sorts first, before b and before the anchor (a).
+    const rows = [{ id: "0", bundle: "code", needsYou: false }, ...ROWS];
+    rerender({ rows });
+    expect(drawn().slice(0, 1)).toEqual(["[code]"]);
+    expect(drawn().indexOf("0")).toBeGreaterThan(0);
+    // A row of no value sorting before the anchor stays above it.
+    rerender({ rows: [{ id: "0", bundle: null, needsYou: false }, ...ROWS] });
+    expect(drawn()[0]).toBe("0");
+    expect(drawn()[1]).toBe("[code]");
+  });
+
+  it("open, it leaves once none of its rows is loaded", () => {
+    const { rerender } = renderList({ readOrder: BY_ID });
+    press("code");
+    rerender({ rows: ROWS.filter((r) => r.bundle !== "code") });
+    // Drawn only while it folds out (held inert, `useRowFold`).
+    expect(
+      document.querySelector('[data-fold-row="code"]')?.closest("[inert]"),
+    ).not.toBeNull();
   });
 
   it("a member leaving an open fold row folds away inside it", () => {

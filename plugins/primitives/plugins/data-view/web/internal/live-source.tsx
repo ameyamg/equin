@@ -1,3 +1,4 @@
+import { readOrderComparator } from "./read-order";
 import {
   useCallback,
   useEffect,
@@ -132,6 +133,9 @@ export interface FlatSourceView<TRow> extends SourceViewBase<TRow> {
   sectionOrder: "bucket" | "appearance";
   /** A headed fold in effect: how an open fold row reads its value's rows. */
   foldMembers: DataViewFoldMembersSource | null;
+  /** The read's row order (`DataViewRenderProps.readOrder`); null while it
+   *  reads nothing. */
+  readOrder: ((a: TRow, b: TRow) => number) | null;
 }
 
 /**
@@ -639,6 +643,7 @@ export function useLiveSource<TRow>(args: {
             paging: NOT_PAGING as DataViewPaging<TRow>,
             sectionOrder: "bucket",
             foldMembers: null,
+            readOrder: null,
           },
     [loweringError],
   );
@@ -672,6 +677,17 @@ export function useLiveSource<TRow>(args: {
           },
     [loweredMembers, surfaceCollection, orderBy, columns],
   );
+  const idColumn = source?.collection.id as string | undefined;
+  const readOrder = useMemo(
+    () =>
+      orderBy === undefined || idColumn === undefined
+        ? null
+        : (readOrderComparator(orderBy, idColumn) as (
+            a: TRow,
+            b: TRow,
+          ) => number),
+    [orderBy, idColumn],
+  );
   const flatView = useMemo(
     (): FlatSourceView<TRow> => ({
       kind: "flat",
@@ -685,9 +701,11 @@ export function useLiveSource<TRow>(args: {
       paging: paging as DataViewPaging<TRow>,
       sectionOrder,
       foldMembers,
+      readOrder,
     }),
     [
       foldMembers,
+      readOrder,
       rows,
       ancestors,
       ancestorsPending,

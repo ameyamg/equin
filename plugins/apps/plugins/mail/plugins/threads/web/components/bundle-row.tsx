@@ -61,8 +61,8 @@ export function bundleHeadOf(group: BundleGroup): {
   head: MailThreadRow;
   summary: MailFoldSummary;
 } {
-  const head = threadsOf(group)[0];
-  if (head === undefined || head.foldSummary === null) {
+  const head = group.head as MailThreadRow;
+  if (head.foldSummary === null) {
     throw new Error(
       `mail threads: bundle row "${group.valueKey}" has no head row with a fold summary (the Inbox read folds by fold / foldHead)`,
     );

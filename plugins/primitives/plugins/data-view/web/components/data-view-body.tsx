@@ -2003,6 +2003,12 @@ function DataViewBodyInner<TRow>(
           origin.foldMembers !== null
             ? { foldMembers: origin.foldMembers }
             : {}),
+          ...(origin?.kind === "flat" && origin.readOrder !== null
+            ? {
+                readOrder:
+                  origin.readOrder as DataViewRenderProps<unknown>["readOrder"],
+              }
+            : {}),
           now,
           groupOrder,
           // In memory without paging the rows are the whole set; a paged read

@@ -27,6 +27,7 @@ import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/we
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import { IDENTITY_GROUPING } from "./identity-grouping";
 import { useFlatRows } from "./use-flat-rows";
+import { makeSortComparator } from "./sort-rows";
 import { foldSections, makeFoldKeep } from "./fold-sections";
 import {
   foldByValue,
@@ -770,6 +771,17 @@ export function useDataViewSections<TRow>(
      * required while the fold in effect names a `head`.
      */
     foldHeadSummary?: (row: TRow) => { count: number; more: boolean };
+    /**
+     * The open fold row's anchor (a fold by a field): a copy of the row it
+     * stood at when it opened. Laid out among the rows by the view's order
+     * (its sort, its manual rank, else `readOrder`), it is where that value's
+     * fold row stays while it is open — its own rows leaving or arriving
+     * never move it. No order to place it by (in memory, unsorted): not
+     * placed, the fold row stands at its first row.
+     */
+    foldAnchor?: TRow;
+    /** `DataViewRenderProps.readOrder` — the order a live read answers in. */
+    readOrder?: (a: TRow, b: TRow) => number;
   },
 ): DataViewSection<TRow>[] {
   const manualRank = opts.manualRank;
@@ -788,6 +800,26 @@ export function useDataViewSections<TRow>(
   );
   const rowKey = opts.rowKey;
   const aggregate = opts.aggregate;
+  // The open fold row's anchor, laid out among the rows — only while a fold
+  // by a field is in effect (a search suspends it).
+  const foldAnchor = state.fold?.by === undefined ? undefined : opts.foldAnchor;
+  const readOrder = opts.readOrder;
+  const placed = useMemo(() => {
+    if (foldAnchor === undefined) return { rows: flat, anchor: undefined };
+    const compare: ((a: TRow, b: TRow) => number) | null = manualRank
+      ? (a, b) => {
+          const ra = manualRank(a);
+          const rb = manualRank(b);
+          return ra == null || rb == null ? 0 : Rank.compare(ra, rb);
+        }
+      : (makeSortComparator(flatState.sort, fields) ?? readOrder ?? null);
+    if (compare === null) return { rows: flat, anchor: undefined };
+    // Before the first row it does not sort after (its own row, if loaded).
+    const at = flat.findIndex((row) => compare(foldAnchor, row) <= 0);
+    const rows = [...flat];
+    rows.splice(at === -1 ? rows.length : at, 0, foldAnchor);
+    return { rows, anchor: foldAnchor };
+  }, [flat, foldAnchor, manualRank, flatState.sort, fields, readOrder]);
   const attach = opts.attach;
   const {
     now,
@@ -834,13 +866,13 @@ export function useDataViewSections<TRow>(
       byField === undefined
         ? null
         : planFoldBuckets(
-            flat,
+            placed.rows,
             byField,
             fields,
             foldGroupingOf(groupingSetFor(byField.type ?? "text")),
             { now, format },
           ),
-    [byField, flat, fields, groupingSetFor, now, format],
+    [byField, placed.rows, fields, groupingSetFor, now, format],
   );
   // The fold values whose fold row sits in the read's released pages above.
   const above = useReleasedFolds(
@@ -854,15 +886,16 @@ export function useDataViewSections<TRow>(
     const keyOf = rowKey ?? ((_row: TRow, i: number) => String(i));
     // Attached rows leave the partition; each keeps its index in the flat
     // rows, so an index-based key names the same row either way.
+    const rows = placed.rows;
     let resolved: ResolvedAttach<TRow> | null = null;
-    let partitionRows: readonly TRow[] = flat;
+    let partitionRows: readonly TRow[] = rows;
     let partitionKey = keyOf;
     let flatKey: (row: TRow) => string = (row) => keyOf(row, 0);
     if (attach) {
-      resolved = resolveAttach(flat, attach);
+      resolved = resolveAttach(rows, attach);
       if (resolved.childrenOf.size > 0) {
         const index = new Map<TRow, number>();
-        flat.forEach((row, i) => index.set(row, i));
+        rows.forEach((row, i) => index.set(row, i));
         partitionRows = resolved.roots;
         partitionKey = (row) => keyOf(row, index.get(row)!);
         flatKey = (row) => keyOf(row, index.get(row)!);
@@ -915,6 +948,7 @@ export function useDataViewSections<TRow>(
           canGrow: rowsComplete !== true,
           above,
           ...(headSummary !== undefined ? { headSummary } : {}),
+          ...(placed.anchor !== undefined ? { anchor: placed.anchor } : {}),
         });
       }
     } else if (fold) {
@@ -933,7 +967,7 @@ export function useDataViewSections<TRow>(
     // count, and a parent's header counts what its children's headers say.
     return rollUpNestedCounts(sections);
   }, [
-    flat,
+    placed,
     fields,
     groupBy,
     rowKey,

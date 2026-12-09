@@ -1416,6 +1416,13 @@ export interface DataViewFoldGroup<TRow = unknown> {
   /** Every loaded row of the value, in the view's order (aggregates and
    *  attached rows included). */
   rows: readonly TRow[];
+  /**
+   * The row the fold row stands on: its first loaded row (a headed fold's
+   * head) — or, an open fold row whose value has no loaded row for a moment
+   * (its head marked done, the next one on its way), the copy of the row it
+   * opened on (its anchor). What a surface reads the value's summary from.
+   */
+  head: TRow;
 }
 
 /**
@@ -1892,6 +1899,13 @@ export interface DataViewRenderProps<TRow> {
    * then opens onto the rows it gathered.
    */
   foldMembers?: DataViewFoldMembersSource;
+  /**
+   * The order a live source's read answers its rows in (its query's
+   * `orderBy`, then the id), as a comparison: what places a row the read
+   * does not hold — an open fold row's anchor — where the read would. Absent
+   * in memory (the view's own sort orders the rows there).
+   */
+  readOrder?: (a: TRow, b: TRow) => number;
   /** Present → the view enables checkbox multi-select (the nested table and
    *  the list). */
   selection?: ViewSelection;

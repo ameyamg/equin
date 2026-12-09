@@ -125,6 +125,12 @@ function rowsOf<TRow>(entry: DataViewRowEntry<TRow>): TRow[] {
  * its own read or heads nested sections. A fold row's own `count` is the
  * rows it holds (what opening it shows); `more` says the read can grow
  * (`canGrow`), so the value may have rows not loaded yet.
+ *
+ * An anchored value (`anchor`, the open fold row) is placed at its anchor
+ * row — a copy of the row it stood at when it opened, laid out among the
+ * rows like any — not at its first loaded row: its loaded rows join it
+ * wherever they sort. The anchor row is no member (it stands for no row),
+ * and while the value has no loaded row the fold row stands on it alone.
  */
 export function foldByValue<TRow>(
   sections: DataViewSection<TRow>[],
@@ -145,14 +151,29 @@ export function foldByValue<TRow>(
      * that row, which is not drawn — never re-placed at the next loaded one.
      */
     above?: ReadonlySet<string>;
+    /**
+     * The open fold row's anchor (`FoldAnchor`): its row is among the
+     * sections' entries, and it is where its value's fold row goes.
+     */
+    anchor?: TRow;
   },
 ): DataViewSection<TRow>[] {
   const above = opts.above;
+  const anchor = opts.anchor;
   interface Group {
     bucket: FoldBucket;
+    /** Where the fold row goes; -1 while an anchored value's anchor is not
+     *  walked yet. */
     section: number;
     slot: number;
     entries: DataViewRowEntry<TRow>[];
+  }
+  const anchorKey =
+    anchor === undefined ? null : (opts.bucketOf(anchor)?.key ?? null);
+  if (anchor !== undefined && anchorKey === null) {
+    throw new Error(
+      "data-view fold-by: the anchor row holds no value of the fold's field",
+    );
   }
   const groups = new Map<string, Group>();
   let dropped = false;
@@ -160,6 +181,20 @@ export function foldByValue<TRow>(
     const flags = opts.keep(section.entries);
     const out: DataViewRowEntry<TRow>[] = [];
     section.entries.forEach((entry, i) => {
+      if (anchor !== undefined && entry.row === anchor) {
+        const group = groups.get(anchorKey!);
+        const at = { section: s, slot: out.length };
+        if (group) Object.assign(group, at);
+        else {
+          groups.set(anchorKey!, {
+            bucket: opts.bucketOf(anchor)!,
+            ...at,
+            entries: [],
+          });
+        }
+        out.push(entry); // placeholder, rewritten below
+        return;
+      }
       const bucket = flags[i] ? null : opts.bucketOf(entry.row);
       if (!bucket) {
         out.push(entry);
@@ -176,6 +211,16 @@ export function foldByValue<TRow>(
         group.entries.push(entry);
         return;
       }
+      // An anchored value's place is its anchor's, walked later.
+      if (bucket.key === anchorKey) {
+        groups.set(bucket.key, {
+          bucket,
+          section: -1,
+          slot: -1,
+          entries: [entry],
+        });
+        return;
+      }
       groups.set(bucket.key, {
         bucket,
         section: s,
@@ -188,11 +233,26 @@ export function foldByValue<TRow>(
   });
   // Nothing folded here and nothing stood for above: the sections as given.
   if (groups.size === 0 && !dropped) return sections;
+  // An anchored value of a gathered fold with no loaded row left has no
+  // rows at all: its fold row leaves. (A headed value's rows are its own
+  // read's — the list stops anchoring it once that read is empty.)
+  const gone = new Set<DataViewRowEntry<TRow>>();
   for (const { bucket, section, slot, entries } of groups.values()) {
+    if (section === -1) {
+      throw new Error(
+        `data-view fold-by: the anchor of "${bucket.key}" is in no section`,
+      );
+    }
+    if (entries.length === 0 && opts.headSummary === undefined) {
+      gone.add(outs[section]![slot]!);
+      continue;
+    }
     const rows = entries.flatMap(rowsOf);
-    const head = opts.headSummary?.(entries[0]!.row);
+    // An anchored value with no loaded row stands on its anchor.
+    const row = entries[0]?.row ?? anchor!;
+    const head = opts.headSummary?.(row);
     outs[section]![slot] = {
-      row: entries[0]!.row,
+      row,
       key: foldGroupKey(opts.fieldId, bucket.key),
       children: entries,
       foldGroup: {
@@ -203,6 +263,7 @@ export function foldByValue<TRow>(
         count: head?.count ?? rows.length,
         more: head?.more ?? opts.canGrow,
         rows,
+        head: row,
       },
     };
   }
@@ -213,7 +274,8 @@ export function foldByValue<TRow>(
   );
   const result: DataViewSection<TRow>[] = [];
   sections.forEach((section, s) => {
-    const out = outs[s]!;
+    const out =
+      gone.size === 0 ? outs[s]! : outs[s]!.filter((e) => !gone.has(e));
     const left = section.entries.length - out.length;
     if (left === 0) {
       // Its fold rows (if any) replaced their first member in place.

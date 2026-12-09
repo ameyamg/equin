@@ -36,6 +36,7 @@ function bundle(members: MailThreadRow[]): DataViewRowEntry<unknown> {
       count: members.length,
       more: true,
       rows: members,
+      head: members[0],
     },
   };
 }

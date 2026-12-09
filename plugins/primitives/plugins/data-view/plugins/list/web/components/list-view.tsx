@@ -152,12 +152,6 @@ import { OPEN_ROW_PIN } from "./open-row-top";
 import { useFoldDismiss } from "./use-fold-dismiss";
 import { foldLiftClass, foldLiftStyle } from "./fold-lift";
 import { FoldMembersReader, type FoldMembersRead } from "./fold-row";
-import {
-  foldHoldOf,
-  holdFoldPlace,
-  sameFoldHold,
-  type FoldHold,
-} from "./fold-hold";
 
 /** An entry's place in its section's card (`frame: "section"`). */
 interface SectionPiece {
@@ -491,6 +485,31 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
   const attach = props.attach as DataViewAttachConfig<unknown> | undefined;
   // Fold rows' surface config, type-erased like the rest.
   const foldBy = props.foldBy as DataViewFoldByConfig<unknown> | undefined;
+  // The open fold row's anchor (`FoldAnchor`): a copy of the row it stood at
+  // when it opened, laid out among the rows so its fold row stays there while
+  // open — its own rows leaving (a member marked done) or arriving never move
+  // it; closed, it takes its read place. Set and dropped below, while
+  // rendering, from the fold row drawn open.
+  const [foldAnchor, setFoldAnchor] = useState<FoldAnchor | null>(null);
+  // A headed fold: the open value's own read (mounted below), which says
+  // whether the value still has rows while the list's read has none of it
+  // (its head drawn done at once, the next head still on its way).
+  const foldMembersSource = props.foldMembers ?? null;
+  const [membersRead, setMembersRead] = useState<FoldMembersRead | null>(null);
+  // An anchor stands while its value has rows: a headed value's are its own
+  // read's (once that read is empty — every member done — the fold row
+  // leaves); a gathered value's are the loaded ones (`foldByValue`).
+  const anchorInEffect =
+    foldAnchor !== null &&
+    !(
+      foldMembersSource !== null &&
+      membersRead !== null &&
+      membersRead.value === foldAnchor.value &&
+      membersRead.read.status === "ready" &&
+      membersRead.read.data.length === 0
+    )
+      ? foldAnchor
+      : null;
   const computedSections = useDataViewSections(
     props.rows,
     props.fields,
@@ -516,12 +535,14 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       ...(foldBy?.headSummary !== undefined
         ? { foldHeadSummary: foldBy.headSummary }
         : {}),
+      ...(anchorInEffect !== null ? { foldAnchor: anchorInEffect.row } : {}),
+      ...(props.readOrder !== undefined ? { readOrder: props.readOrder } : {}),
     },
   );
   // A cross-section drop whose write is in flight is drawn in its
   // destination section (`heldReseats`), so it never snaps back.
   const heldReseats = props.heldReseats;
-  const placedSections = useMemo(
+  const sections = useMemo(
     () =>
       heldReseats && heldReseats.length > 0
         ? applySectionMoves(computedSections, heldReseats)
@@ -667,56 +688,26 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       )
     );
   };
-  // An open fold row keeps its place until it is closed (`FoldHold`): its
-  // value's first row leaving (the newest member marked done) would move it
-  // down to the next member's place while the user works through it. Where
-  // it was drawn last is state, derived while rendering (React's "adjusting
-  // state while rendering"), so the frame the row would move never paints.
-  const openFoldEntry = openFoldEntryKey(placedSections, foldOpen);
-  const [foldHold, setFoldHold] = useState<FoldHold | null>(null);
-  // A headed fold: the open row stands for its value's own read (mounted
-  // here, below, for the open value), not for the head row the list's read
-  // holds. While that read still has members the row stays drawn — the head
-  // marked done is drawn gone at once and the next head comes with the
-  // server's answer, a moment the list's read has no row of the value.
-  const foldMembersSource = props.foldMembers ?? null;
-  const [membersRead, setMembersRead] = useState<FoldMembersRead | null>(null);
-  const heldValue = foldHold?.entry.foldGroup?.valueKey ?? null;
-  const heldEmpty =
-    membersRead !== null &&
-    membersRead.value === heldValue &&
-    membersRead.read.status === "ready" &&
-    membersRead.read.data.length === 0;
-  const standIn =
-    foldHold !== null &&
-    foldMembersSource !== null &&
-    openFoldEntry === null &&
-    !heldEmpty &&
-    foldOpen(foldHold.entry) &&
-    !isEntryDrawn(placedSections, foldHold.entry.key);
-  const activeHold =
-    foldHold !== null && (foldHold.entry.key === openFoldEntry || standIn)
-      ? foldHold
-      : null;
-  const sections = useMemo(
-    () =>
-      activeHold === null
-        ? placedSections
-        : holdFoldPlace(placedSections, activeHold, { standIn }),
-    [placedSections, activeHold, standIn],
-  );
-  const nextHold =
-    openFoldEntry !== null
-      ? foldHoldOf(sections, openFoldEntry)
-      : standIn
-        ? foldHoldOf(sections, foldHold.entry.key)
-        : null;
+  // The fold row drawn open, and its anchor for the next render: kept while
+  // the same value is open, taken from its row when one opens, dropped once
+  // none is (React's "adjusting state while rendering": the frame a row
+  // would move in never paints).
+  const openFoldEntry = openFoldEntryOf(sections, foldOpen);
+  const openGroup = openFoldEntry?.foldGroup ?? null;
+  const nextAnchor: FoldAnchor | null =
+    openFoldEntry === null || openGroup === null
+      ? null
+      : foldAnchor !== null && foldAnchor.key === openFoldEntry.key
+        ? foldAnchor
+        : {
+            key: openFoldEntry.key,
+            value: openGroup.valueKey,
+            row: anchorRowOf(openFoldEntry.row),
+          };
+  if (nextAnchor !== foldAnchor) setFoldAnchor(nextAnchor);
   // The open value whose own read the list holds (a headed fold only).
   const readValue =
-    foldMembersSource === null
-      ? null
-      : (nextHold?.entry.foldGroup?.valueKey ?? null);
-  if (!sameFoldHold(foldHold, nextHold)) setFoldHold(nextHold);
+    foldMembersSource === null ? null : (openGroup?.valueKey ?? null);
   // Close fold rows: the opened one if among them, and each under the
   // selection's reveal, so one open because it holds the selected row folds
   // too and stays folded for that selection.
@@ -2506,22 +2497,32 @@ function CardFrame({
   );
 }
 
-/** Whether an entry keyed `key` is drawn in `sections`. */
-function isEntryDrawn(
-  sections: readonly DataViewSection<unknown>[],
-  key: string,
-): boolean {
-  return sections.some((s) => s.entries.some((e) => e.key === key));
+/** The open fold row's anchor: which fold row (its entry key), its value, and
+ *  the copy of its row it is laid out by. */
+interface FoldAnchor {
+  key: string;
+  value: string;
+  row: unknown;
 }
 
-/** The entry key of the fold row drawn open in `sections`, or null. */
-function openFoldEntryKey(
+/** A copy of a row to lay out as an anchor: the same fields, its own
+ *  identity, so the fold step tells it from the row itself (still loaded
+ *  while its member is). */
+function anchorRowOf(row: unknown): unknown {
+  if (typeof row !== "object" || row === null || Array.isArray(row)) {
+    throw new Error("data-view list: a fold row's row is not a record");
+  }
+  return { ...row };
+}
+
+/** The fold row drawn open in `sections`, or null. */
+function openFoldEntryOf(
   sections: readonly DataViewSection<unknown>[],
   foldOpen: (entry: DataViewRowEntry<unknown>) => boolean,
-): string | null {
+): DataViewRowEntry<unknown> | null {
   for (const section of sections) {
     for (const entry of section.entries) {
-      if (entry.foldGroup && foldOpen(entry)) return entry.key;
+      if (entry.foldGroup && foldOpen(entry)) return entry;
     }
   }
   return null;

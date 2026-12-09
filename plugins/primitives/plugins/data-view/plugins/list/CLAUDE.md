@@ -235,22 +235,23 @@ until its fold-away runs (`FoldMotion.onClosed`), the card and the list
 under it following its height. Read as `useRowFold` reads a departure
 (`detectDeparture`, only while the list's `query` holds; a member now drawn
 as a row of the list is not leaving). A fold row whose members ALL leave
-leaves the section and folds out there. **An open fold row keeps its
-place** (`fold-hold.ts`, `holdFoldPlace`): a fold row sits at its value's
-first row in the read, so marking that row done (Mail: the bundle's newest
-mail) would move it down to the next member's place, under the pointer. While
-open it stays in the section it was drawn in, after the nearest entry still
-drawn that was before it (none: the section's head) — derived while
-rendering, so the moved frame never paints — and takes its read place again
-once closed. **A headed fold's open row stands for its value's own read**
-(`useFoldMembersRead`, held by the list for the one open value —
-`FoldMembersReader` — and handed to the row), not for the head row the
-list's read holds: Mail draws a Done at once (its row overlay takes the head
-out of the read) and the next head arrives with the server's answer, so for
-that moment the list's read has no row of the value. While the value's read
-still has members, the row is drawn from its last entry in its held place
-(`holdFoldPlace`'s `standIn`), open, its members from that read; once the
-read is empty (every member done) it leaves and folds out. `foldBy.renderActions(group)` is its
+leaves the section and folds out there. **An open fold row is anchored**
+(`FoldAnchor`, list-view): a fold row sits at its value's first row in the
+read, so marking that row done (Mail: the bundle's newest mail) would move it
+down to the next member's place, under the pointer. When a fold row opens,
+the list keeps a copy of the row it stands at (its anchor) and hands it to
+`useDataViewSections` (`foldAnchor`): laid out among the rows by the view's
+order (its sort, its manual rank, else the live read's `readOrder`), it is
+where the value's fold row goes while open — its rows leaving or arriving
+(above it too) never move it, and it is the same fold row throughout, so a
+member leaving folds away inside it. Set and dropped while rendering (the
+moved frame never paints); closed, the row takes its read place. With no
+order to lay it out by (in memory, unsorted) nothing is anchored. It leaves
+once its value has no rows: a gathered fold's loaded rows (`foldByValue`), a
+headed fold's own read (`useFoldMembersRead`, held by the list for the open
+value — `FoldMembersReader` — and handed to the row), since Mail draws a Done
+at once and the next head comes with the server's answer, a moment the
+list's read holds no row of the value: the anchor stands for it then. `foldBy.renderActions(group)` is its
 hover cluster (`Row`'s `actions`; a press on one never toggles the row). A
 fold row is no row to select, step to (j / k), rank or drop on. **An open
 fold row stays pinned** while its members scroll under it — at the same

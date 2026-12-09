@@ -1136,9 +1136,12 @@ fold line.
   (sections, then entries) becomes its fold row, inside that entry's section;
   every later one — any section — joins it. Under a date-desc read that is the
   value's newest row; rows loaded later join it, never a second one. An
-  OPEN fold row keeps the place it was drawn at until it closes (the list's
-  `holdFoldPlace`, list CLAUDE.md "Fold rows"): its first row leaving does
-  not move it down to the next member's.
+  OPEN fold row is placed at its anchor (`useDataViewSections`'
+  `foldAnchor`): a copy of the row it stood at when it opened, laid out by
+  the view's order (sort, manual rank, else the live read's
+  `DataViewRenderProps.readOrder` — its `orderBy`, then the id), so its rows
+  leaving or arriving never move it until it closes (list CLAUDE.md, "Fold
+  rows").
 - **The value** is bucketed by the field type's one-bucket-per-value grouping
   (`foldGroupingOf`, else the identity one): its key, label and identity
   (icon / tint / swatch) — the same words a group header uses.
@@ -1176,9 +1179,9 @@ fold line.
   value`, the view's order: `FlatSourceView.foldMembers` →
   `DataViewRenderProps.foldMembers` → `useFoldMembersRead`, held by the
   view for the one open value; a "Show more" row while it can grow). Open,
-  the row stands for that read, not for the head row: a moment where the
+  it stands on its anchor while that read has members — a moment where the
   list's read has no row of the value (its head drawn done at once, the next
-  head still on its way) keeps it drawn while the read has members (list
+  head still on its way) — and leaves once the read is empty (list
   CLAUDE.md, "Fold rows"). Mail's Inbox bundles.
 - **Only a view declaring `foldsBy`** (the list) gets it: elsewhere the host
   drops the rule (its `keep` alone would fold the rest behind a line) and

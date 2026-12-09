@@ -3,8 +3,9 @@
  * row the list's read holds (Mail's Inbox bundles). Marking the head done is
  * drawn at once — the head leaves the list's read — while the next head
  * comes with the server's answer: for that moment the list's read has no row
- * of the value. The open row stays drawn, in its place, as long as the
- * value's own read still has members; it leaves once that read is empty.
+ * of the value. The open row stays drawn at its anchor — and the same row,
+ * so the member marked done folds away inside it — as long as the value's
+ * own read still has members; it leaves once that read is empty.
  *
  * The value's read is a live read (`useFoldMembersRead`); here its reader is
  * replaced by one reporting the read the test sets.
@@ -122,6 +123,8 @@ function renderList(rows: Row[]): (rows: Row[]) => void {
       }),
     },
     foldMembers: MEMBERS_SOURCE,
+    // The read's order (by id), as a live source gives it.
+    readOrder: (x: Row, y: Row) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0),
   });
   const tree = (rs: Row[]) => (
     <PluginProvider plugins={PLUGINS}>
@@ -172,6 +175,16 @@ describe("data-view list: a headed fold's open row", () => {
     expect(codeLeaving()).toBe(false);
     expect(codeRow()!.getAttribute("aria-expanded")).toBe("true");
     expect(before("[code]", "b")).toBe(true);
+    // The row it stands for is the same one: a, done, folds away inside it
+    // while c and e stay.
+    const memberFold = (key: string) =>
+      document
+        .querySelector(`[data-row-key="${key}"]`)!
+        .closest("[data-state]")!
+        .getAttribute("data-state");
+    expect(memberFold("a")).toBe("closed");
+    expect(memberFold("c")).toBe("open");
+    expect(memberFold("e")).toBe("open");
 
     // The server's answer: c is the head now, after b in the read.
     rerender([b, c, d]);
