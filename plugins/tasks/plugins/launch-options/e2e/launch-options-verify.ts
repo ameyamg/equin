@@ -197,12 +197,15 @@ await withBrowser(async (h) => {
   await page
     .getByRole("button", { name: "+ Prerequisite" })
     .click({ timeout: 15_000 });
-  // Wait on Submit, NOT on the editor placeholder: the editor is Lexical, whose
-  // placeholder is an overlay element and not a `placeholder` attribute — so
-  // `getByPlaceholder` never matches and would look like the popover never
-  // opened.
-  const submit = page.getByRole("button", { name: "Submit", exact: true });
-  await submit.waitFor({ state: "visible", timeout: 15_000 });
+  // Wait on the popover's Launch button, NOT on the editor placeholder: the
+  // editor is Lexical, whose placeholder is an overlay element and not a
+  // `placeholder` attribute — so `getByPlaceholder` never matches and would
+  // look like the popover never opened. Scoped to the dialog: the task detail
+  // behind it has a Launch button of its own. Not `exact`: the button's name
+  // carries its shortcut ("Launch ⌘↵").
+  const popover = page.getByRole("dialog");
+  const launch = popover.getByRole("button", { name: /^Launch\b/ }).first();
+  await launch.waitFor({ state: "visible", timeout: 15_000 });
   await page.waitForTimeout(800);
   await snap(page, out, "draft-popover");
 
@@ -210,7 +213,7 @@ await withBrowser(async (h) => {
   // there has to be gone before the bar is driven — see `clearToasts`.
   await clearToasts(page);
   for (const pill of expectedPills(OPTIONS)) {
-    await checkPill(page, pill);
+    await checkPill(page, popover, pill);
   }
 });
 
@@ -218,11 +221,16 @@ await withBrowser(async (h) => {
  * One pill on the draft card's composer bar: that it is there, that it reads
  * back every value it holds, and that its menu offers each of its options.
  */
-async function checkPill(page: Page, pill: ExpectedPill): Promise<void> {
+async function checkPill(
+  page: Page,
+  popover: Locator,
+  pill: ExpectedPill,
+): Promise<void> {
   const carries = pill.members.map((member) => member.label).join(" + ");
-  // Exact, because the detail card's controls behind the popover are named for
-  // the same options ("Auto-start model" contains "Auto-start").
-  const trigger = page.getByRole("button", { name: pill.name, exact: true });
+  // Inside the popover, because the page behind it has a composer bar of its
+  // own; exact, because the detail card's controls are named for the same
+  // options ("Auto-start model" contains "Auto-start").
+  const trigger = popover.getByRole("button", { name: pill.name, exact: true });
   r.eq(`draft bar carries the ${carries} pill`, await trigger.count(), 1);
   if ((await trigger.count()) !== 1) return;
 
