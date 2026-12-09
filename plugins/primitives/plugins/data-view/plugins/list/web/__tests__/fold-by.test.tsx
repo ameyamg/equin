@@ -339,11 +339,7 @@ describe("data-view list: fold by a field", () => {
   it("open, it keeps its place when its first row leaves; closed, it takes its read place", () => {
     const { rerender } = renderList();
     press("code");
-    // a (its first row) is marked done: drawn at once, so for a moment the
-    // headed read holds no row of `code` at all (its next head arrives with
-    // the server's answer)…
-    rerender({ rows: ROWS.filter((r) => r.bundle !== "code") });
-    // …then the read places `code` at c, after b.
+    // a (its first row) leaves: the read places `code` at c, after b.
     const rows = ROWS.filter((r) => r.id !== "a");
     rerender({ rows });
     const before = (x: string, y: string) =>

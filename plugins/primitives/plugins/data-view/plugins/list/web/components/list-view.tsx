@@ -151,6 +151,7 @@ import { FoldRow, memberKeys } from "./fold-row";
 import { OPEN_ROW_PIN } from "./open-row-top";
 import { useFoldDismiss } from "./use-fold-dismiss";
 import { foldLiftClass, foldLiftStyle } from "./fold-lift";
+import { FoldMembersReader, type FoldMembersRead } from "./fold-row";
 import {
   foldHoldOf,
   holdFoldPlace,
@@ -673,25 +674,48 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
   // state while rendering"), so the frame the row would move never paints.
   const openFoldEntry = openFoldEntryKey(placedSections, foldOpen);
   const [foldHold, setFoldHold] = useState<FoldHold | null>(null);
+  // A headed fold: the open row stands for its value's own read (mounted
+  // here, below, for the open value), not for the head row the list's read
+  // holds. While that read still has members the row stays drawn — the head
+  // marked done is drawn gone at once and the next head comes with the
+  // server's answer, a moment the list's read has no row of the value.
+  const foldMembersSource = props.foldMembers ?? null;
+  const [membersRead, setMembersRead] = useState<FoldMembersRead | null>(null);
+  const heldValue = foldHold?.entry.foldGroup?.valueKey ?? null;
+  const heldEmpty =
+    membersRead !== null &&
+    membersRead.value === heldValue &&
+    membersRead.read.status === "ready" &&
+    membersRead.read.data.length === 0;
+  const standIn =
+    foldHold !== null &&
+    foldMembersSource !== null &&
+    openFoldEntry === null &&
+    !heldEmpty &&
+    foldOpen(foldHold.entry) &&
+    !isEntryDrawn(placedSections, foldHold.entry.key);
   const activeHold =
-    foldHold !== null && foldHold.entryKey === openFoldEntry ? foldHold : null;
+    foldHold !== null && (foldHold.entry.key === openFoldEntry || standIn)
+      ? foldHold
+      : null;
   const sections = useMemo(
     () =>
       activeHold === null
         ? placedSections
-        : holdFoldPlace(placedSections, activeHold),
-    [placedSections, activeHold],
+        : holdFoldPlace(placedSections, activeHold, { standIn }),
+    [placedSections, activeHold, standIn],
   );
-  // Kept while its fold row is not drawn at all: a Done is drawn at once
-  // (the row overlay takes the head out of the read) and the value's next
-  // head arrives with the server's answer, so for that gap the group has no
-  // row. Dropped only once its row is drawn closed (or another is open).
   const nextHold =
     openFoldEntry !== null
       ? foldHoldOf(sections, openFoldEntry)
-      : foldHold !== null && !isEntryDrawn(placedSections, foldHold.entryKey)
-        ? foldHold
+      : standIn
+        ? foldHoldOf(sections, foldHold.entry.key)
         : null;
+  // The open value whose own read the list holds (a headed fold only).
+  const readValue =
+    foldMembersSource === null
+      ? null
+      : (nextHold?.entry.foldGroup?.valueKey ?? null);
   if (!sameFoldHold(foldHold, nextHold)) setFoldHold(nextHold);
   // Close fold rows: the opened one if among them, and each under the
   // selection's reveal, so one open because it holds the selected row folds
@@ -1155,7 +1179,11 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
           query={foldQuery}
           listedElsewhere={listedRows}
           renderMember={(member) => renderEntry(member, group, true)}
-          membersSource={props.foldMembers ?? null}
+          membersRead={
+            open && membersRead?.value === foldGroup.valueKey
+              ? membersRead.read
+              : null
+          }
           rowKey={rowKeyOf}
         />
       );
@@ -1441,6 +1469,13 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
           body
         )}
         {reseatNew ? <NewGroupSlot label={reseatNew.label} /> : null}
+        {foldMembersSource !== null && readValue !== null ? (
+          <FoldMembersReader
+            source={foldMembersSource}
+            value={readValue}
+            onRead={setMembersRead}
+          />
+        ) : null}
       </div>
     </FieldPresentationProvider>
   );

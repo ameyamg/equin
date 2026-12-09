@@ -1174,9 +1174,12 @@ fold line.
   (`DataViewFoldByConfig.headSummary`, required — missing, the sections
   throw), and opened, it reads the value's rows on its own (`where ∧ by =
   value`, the view's order: `FlatSourceView.foldMembers` →
-  `DataViewRenderProps.foldMembers` → `useFoldMembersRead`, mounted inside
-  the open group's fold; a "Show more" row while it can grow). Mail's Inbox
-  bundles.
+  `DataViewRenderProps.foldMembers` → `useFoldMembersRead`, held by the
+  view for the one open value; a "Show more" row while it can grow). Open,
+  the row stands for that read, not for the head row: a moment where the
+  list's read has no row of the value (its head drawn done at once, the next
+  head still on its way) keeps it drawn while the read has members (list
+  CLAUDE.md, "Fold rows"). Mail's Inbox bundles.
 - **Only a view declaring `foldsBy`** (the list) gets it: elsewhere the host
   drops the rule (its `keep` alone would fold the rest behind a line) and
   withholds `DataViewProps.foldBy`.

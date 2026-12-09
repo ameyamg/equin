@@ -1,0 +1,193 @@
+/**
+ * A headed fold's OPEN row stands for its value's own read, not for the head
+ * row the list's read holds (Mail's Inbox bundles). Marking the head done is
+ * drawn at once — the head leaves the list's read — while the next head
+ * comes with the server's answer: for that moment the list's read has no row
+ * of the value. The open row stays drawn, in its place, as long as the
+ * value's own read still has members; it leaves once that read is empty.
+ *
+ * The value's read is a live read (`useFoldMembersRead`); here its reader is
+ * replaced by one reporting the read the test sets.
+ */
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import type { LiveListResult } from "@plugins/network/plugins/live/web";
+import {
+  PluginProvider,
+  type LoadedPlugin,
+} from "@plugins/framework/plugins/web-sdk/core";
+import type {
+  DataViewFoldMembersSource,
+  ViewState,
+} from "@plugins/primitives/plugins/data-view/core";
+import type {
+  DataViewRenderProps,
+  FieldDef,
+} from "@plugins/primitives/plugins/data-view/web";
+
+type Row = { id: string; bundle: string | null; head: boolean | null };
+
+// The value's read as the test sets it: the rows of `code`, newest first.
+let membersOfCode: Row[] = [];
+let membersRead: LiveListResult<unknown> = readOf([]);
+
+function readOf(rows: Row[]): LiveListResult<unknown> {
+  return {
+    status: "ready",
+    data: rows,
+    canGrow: false,
+    growing: false,
+    loadMore: () => {},
+    refetch: async () => {},
+  } as unknown as LiveListResult<unknown>;
+}
+
+vi.mock("../components/fold-row", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../components/fold-row")>();
+  return {
+    ...actual,
+    FoldMembersReader: ({
+      value,
+      onRead,
+    }: {
+      value: string;
+      onRead: (read: { value: string; read: LiveListResult<unknown> }) => void;
+    }) => {
+      const read = membersRead;
+      useEffect(() => onRead({ value, read }), [onRead, value, read]);
+      return null;
+    },
+  };
+});
+
+const { ListView } = await import("../components/list-view");
+
+const plugin = {
+  id: "data-view-list-fold-by-headed-test",
+  description: "list headed fold fixture",
+  contributions: [],
+} as unknown as LoadedPlugin;
+const PLUGINS = [plugin];
+
+const FIELDS: FieldDef<Row>[] = [
+  { id: "id", label: "Id", type: "text", value: (r) => r.id, primary: true },
+  { id: "bundle", label: "Bundle", type: "text", value: (r) => r.bundle },
+  { id: "head", label: "Head", type: "bool", value: (r) => r.head },
+];
+
+const a: Row = { id: "a", bundle: "code", head: true };
+const b: Row = { id: "b", bundle: null, head: null };
+const c: Row = { id: "c", bundle: "code", head: false };
+const e: Row = { id: "e", bundle: "code", head: false };
+const d: Row = { id: "d", bundle: "news", head: true };
+
+const STATE: ViewState = {
+  sort: [],
+  query: "",
+  filter: null,
+  fold: { by: "bundle", head: "head" },
+};
+
+// Never read: the reader above stands in for the live read.
+const MEMBERS_SOURCE = {} as DataViewFoldMembersSource;
+
+function renderList(rows: Row[]): (rows: Row[]) => void {
+  const props = (rs: Row[]): DataViewRenderProps<Row> => ({
+    revealSelection: true,
+    placement: {},
+    rows: rs,
+    fields: FIELDS,
+    rowKey: (r) => r.id,
+    state: STATE,
+    setSort: () => {},
+    setSortDirection: () => {},
+    updateViewOptions: () => {},
+    hideField: () => {},
+    sortHeader: { active: [], sortable: new Set<string>() },
+    setFilter: () => {},
+    keep: "headed-test",
+    setExpanded: () => {},
+    now: 0,
+    groupOrder: "asc",
+    rowsComplete: true,
+    sectioning: { kind: "bucket" },
+    options: undefined,
+    foldBy: {
+      headSummary: (row: Row) => ({
+        count: row.bundle === "code" ? membersOfCode.length : 1,
+        more: false,
+      }),
+    },
+    foldMembers: MEMBERS_SOURCE,
+  });
+  const tree = (rs: Row[]) => (
+    <PluginProvider plugins={PLUGINS}>
+      <ListView {...(props(rs) as unknown as DataViewRenderProps<unknown>)} />
+    </PluginProvider>
+  );
+  const { rerender } = render(tree(rows));
+  return (rs) => rerender(tree(rs));
+}
+
+const drawn = (): string[] =>
+  [...document.querySelectorAll("[data-row-key], [data-fold-row]")].map((el) =>
+    el.hasAttribute("data-fold-row")
+      ? `[${el.getAttribute("data-fold-row")}]`
+      : el.getAttribute("data-row-key")!,
+  );
+const codeRow = () => document.querySelector('[data-fold-row="code"]');
+/** Whether the `code` row is drawn as leaving (held inert while it folds
+ *  out, `useRowFold`). */
+const codeLeaving = () => codeRow()!.closest("[inert]") !== null;
+const before = (x: string, y: string) =>
+  drawn().indexOf(x) !== -1 && drawn().indexOf(x) < drawn().indexOf(y);
+
+/** Set the value's read of `code` (a new answer). */
+function readCode(rows: Row[]): void {
+  membersOfCode = rows;
+  membersRead = readOf(rows);
+}
+
+afterEach(() => {
+  cleanup();
+  readCode([]);
+});
+
+describe("data-view list: a headed fold's open row", () => {
+  it("stays drawn, in its place, while its head is gone from the list's read", () => {
+    readCode([a, c, e]);
+    const rerender = renderList([a, b, d]);
+    fireEvent.click(codeRow()!);
+    expect(codeRow()!.getAttribute("aria-expanded")).toBe("true");
+    expect(before("[code]", "b")).toBe(true);
+
+    // a marked done: drawn at once — the list's read has no row of `code`,
+    // the value's own read still has c and e.
+    readCode([c, e]);
+    rerender([b, d]);
+    expect(codeRow()).not.toBeNull();
+    expect(codeLeaving()).toBe(false);
+    expect(codeRow()!.getAttribute("aria-expanded")).toBe("true");
+    expect(before("[code]", "b")).toBe(true);
+
+    // The server's answer: c is the head now, after b in the read.
+    rerender([b, c, d]);
+    expect(codeLeaving()).toBe(false);
+    expect(codeRow()!.getAttribute("aria-expanded")).toBe("true");
+    expect(before("[code]", "b")).toBe(true);
+  });
+
+  it("leaves once its value's own read is empty", () => {
+    readCode([a]);
+    const rerender = renderList([a, b, d]);
+    fireEvent.click(codeRow()!);
+    // Its last member marked done: nothing of `code` is left anywhere.
+    readCode([]);
+    rerender([b, d]);
+    // It leaves: drawn only while it folds out.
+    expect(codeLeaving()).toBe(true);
+  });
+});

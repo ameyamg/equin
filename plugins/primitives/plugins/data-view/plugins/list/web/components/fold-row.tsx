@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import type { LiveListResult } from "@plugins/network/plugins/live/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
@@ -77,7 +77,7 @@ export function FoldRow({
   query,
   listedElsewhere,
   renderMember,
-  membersSource,
+  membersRead: read,
   rowKey,
 }: {
   entry: DataViewRowEntry<unknown>;
@@ -100,11 +100,13 @@ export function FoldRow({
   listedElsewhere: ReadonlySet<string>;
   renderMember: (member: DataViewRowEntry<unknown>) => ReactNode;
   /**
-   * A headed fold (`FoldByHeadRule`): open, the value's rows are read on their
-   * own (`useFoldMembersRead`), paged in the group — the row stands for more
-   * than the list loaded. Null: it opens onto the rows it gathered.
+   * A headed fold (`FoldByHeadRule`), open: the value's own read
+   * (`useFoldMembersRead`, held by the list — the open row stands for it, so
+   * it outlives a moment the list's read has no row of the value), paged in
+   * the group. Null: closed, or not headed — it opens onto the rows it
+   * gathered.
    */
-  membersSource: DataViewFoldMembersSource | null;
+  membersRead: LiveListResult<unknown> | null;
   rowKey: (row: unknown, index: number) => string;
 }): ReactNode {
   if (foldBy?.renderRow !== undefined && foldBy.renderSummary !== undefined) {
@@ -115,16 +117,17 @@ export function FoldRow({
   const openAsView = foldBy?.openAsView;
   const actions = foldBy?.renderActions?.(group) ?? null;
   const gathered = entry.children ?? EMPTY_MEMBERS;
-  // Headed: the value's own read, reported here by its reader — mounted in
-  // the open group's fold, so it reads while the group is open (a window
-  // read has no skip).
-  const [read, setRead] = useState<LiveListResult<unknown> | null>(null);
   // Open and headed: the value's own read once it answered (the head alone
   // until then).
-  const readMembers =
-    membersSource !== null && read?.status === "ready"
-      ? read.data.map((row, i) => ({ row, key: rowKey(row, i) }))
-      : null;
+  // Memoized on the read: `useFoldMembers` reads a new member list as a
+  // change of members.
+  const readMembers = useMemo(
+    () =>
+      read?.status === "ready"
+        ? read.data.map((row, i) => ({ row, key: rowKey(row, i) }))
+        : null,
+    [read, rowKey],
+  );
   // Closed, the row stands where its gathered rows are (its head).
   const members = (open ? readMembers : null) ?? gathered;
   const folding = useFoldMembers(members, { open, query, listedElsewhere });
@@ -198,13 +201,6 @@ export function FoldRow({
               </div>
             </FoldMotion>
           ))}
-          {membersSource !== null ? (
-            <FoldMembersReader
-              source={membersSource}
-              value={group.valueKey}
-              onRead={setRead}
-            />
-          ) : null}
           {read?.status === "error" ? (
             <div className="border-t border-border/60">
               <Inset l="lg">
@@ -335,18 +331,28 @@ function DefaultFoldBody({
 
 const EMPTY_MEMBERS: readonly DataViewRowEntry<unknown>[] = [];
 
-/** An open headed fold row's read of its value's rows (renders nothing), reported up. */
-function FoldMembersReader({
+/** An open headed fold row's value read, as the list holds it. */
+export interface FoldMembersRead {
+  value: string;
+  read: LiveListResult<unknown>;
+}
+
+/**
+ * The open headed fold row's read of its value's rows (renders nothing),
+ * reported up to the list, which holds it: the open row stands for this
+ * read, not for the head row the list's own read holds.
+ */
+export function FoldMembersReader({
   source,
   value,
   onRead,
 }: {
   source: DataViewFoldMembersSource;
   value: string;
-  onRead: (read: LiveListResult<unknown>) => void;
+  onRead: (read: FoldMembersRead) => void;
 }): ReactNode {
   const read = useFoldMembersRead<unknown>(source, value);
-  useEffect(() => onRead(read), [onRead, read]);
+  useEffect(() => onRead({ value, read }), [onRead, value, read]);
   return null;
 }
 
