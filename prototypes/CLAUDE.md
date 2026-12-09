@@ -48,6 +48,9 @@ never create a `.git` inside a prototype folder.
 - **Design from a blank page.** Don't open other prototypes' folders or
   `plugins/` for inspiration. Prototypes exist to explore new ideas; starting
   from an existing answer defeats that.
+- **Free CSS, never the app's components or theme.** A mock built from what
+  the components already draw can look no better than the app does today. The
+  mock leads the design; the app rises to it, not the other way round.
 - **Flat folder.** The server serves `<id>/<file>` only, so no subdirectories.
   Reference files relatively.
 - **It must render opened off disk (`file://`).** So JSX goes inline in
@@ -75,6 +78,9 @@ never create a `.git` inside a prototype folder.
   - A difference in **shared chrome** (DataView toolbar, chips, menus, controls)
     is a token to set — or to add to its group — never a waiver: "it's the
     shared component" is not a reason to differ.
+  - **The app moves, never the mock.** Close a difference with a theme token
+    or a variant of the shared primitive, not by changing the mock to fit what
+    a component draws — unless the user decides the mock is wrong.
   - Verify with `compare-diff.ts --metrics <app>/e2e/<proto>.parts.json` (the
     compare plugin's "Part metrics"): the pixel diff is drowned when the
     mock's content differs from the app's, so weight, colour, width and a
