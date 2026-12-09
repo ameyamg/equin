@@ -8818,29 +8818,35 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/unsubscribe`
           - Exemptions:
             - Exempts itself from: `no-db-backed-notify` — `server/internal/served.ts` (sanctioned)
-        - **`deliveries`** — Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Check the sender; Delivered, faded); any parcel opened offers Clear. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; it opens in place onto its pickup place and code, its action, Track on the carrier's site with the tracking number, its note and its timeline — every line opening its mail in the reader, the steps to come as hollow dots. A delivery mail from a suspicious sender (the model finds its address is not the claimed shop's or carrier's own) joins the parcel it names a number of like any mail, giving it no link, to-do or pickup point; a parcel only such mails make is its own section, Check the sender (a warning glyph). An open parcel says, per sender Mail could not confirm, why, with Sender is genuine (the sender trusted, with Undo), and the mail's reader card says it too. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
+        - **`deliveries`** — Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Check the sender; Delivered, faded). Hide (a row action, on hover, any parcel, delivered or not) takes a parcel off Deliveries for good, with Undo. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; opened, the row itself grows: under the item, each sender Mail could not confirm with Sender is genuine, where to pick it up (with Directions), its pickup code and its tracking number (each copying itself on a click, Track linking to the carrier's site) and its note; under the due date the one thing it waits on (choose a slot, pay, confirm receipt); under the row its mails, each the row an open bundle shows with the step it told in a column after the sender, opening in the reader. A delivery mail from a suspicious sender (the model finds its address is not the claimed shop's or carrier's own) joins the parcel it names a number of like any mail, giving it no link, to-do or pickup point; a parcel only such mails make is its own section, Check the sender (a warning glyph); the mail's reader card says why too. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
           - Web:
+            - Slots: `item-actions`
+            - Slot contributors: `item-actions` ← `apps.mail.deliveries`
             - Contributes:
               - `MailSources` "Deliveries" → `DeliveriesSource`
               - `MailFactCard.Extra` → `CardTimeline`
-            - Uses: 31 symbols — full list in [`plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md)
+              - `item-actions` "hide" → `HideParcelAction`
+            - Uses: 35 symbols — full list in [`plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md)
+              - `primitives/data-view` ×4
               - `apps/mail/threads` ×3
-              - `primitives/data-view` ×3
-              - `apps/mail/facts` ×2
               - `network/live/live-state` ×2
-              - `primitives/css/rigid` ×2
               - `primitives/css/spacing` ×2
               - `primitives/css/ui-kit` ×2
+              - `primitives/hover-reveal` ×2
+              - `primitives/link-gesture/new-tab` ×2
+              - `apps/mail/facts.MailFactCard`
               - `apps/mail/sorting.SortedMailCoverage`
               - `fields/date/format.useDateFormatter`
               - `infra/endpoints.useFetchEndpoint`
               - `network/live.useLive`
+              - `primitives/copy-to-clipboard.useCopyToClipboard`
               - `primitives/css/center.Center`
-              - `primitives/css/cluster.Cluster`
               - `primitives/css/fill.Fill`
               - `primitives/css/line.Line`
+              - `primitives/css/rigid.rigidClass`
+              - `primitives/css/row.RowIsland`
               - `primitives/css/text.Text`
-              - `primitives/link-gesture/new-tab.NewTabButton`
+              - `primitives/icon-button.IconButton`
               - `primitives/link-gesture.activationProps`
               - `primitives/loading.Loading`
               - `primitives/relative-time.useNow`
@@ -8854,13 +8860,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --destructive`
               - `ui/tokens/color-palette --faint-foreground`
               - `ui/tokens/color-palette --foreground`
-              - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary-text`
               - `ui/tokens/color-palette --success`
               - `ui/tokens/color-palette --warning`
               - `ui/tokens/density --space-2xl`
               - `ui/tokens/density --space-2xs`
+              - `ui/tokens/density --space-lg`
               - `ui/tokens/density --space-md`
               - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-smd`
@@ -58682,8 +58688,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CopyButton`
           - `useCopyToClipboard`
       - Cross-plugin:
-        - Imported by: 43 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
-          - `apps` ×13
+        - Imported by: 44 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
+          - `apps` ×14
           - `conversations` ×6
           - `primitives` ×6
           - `page` ×4
@@ -58903,8 +58909,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 78 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
-              - `apps` ×36
+            - Imported by: 77 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+              - `apps` ×35
               - `debug` ×12
               - `conversations` ×7
               - `primitives` ×7
@@ -59768,8 +59774,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×4
               - `ui/tokens/sidebar-metrics` ×4
               - `ui/tokens/shape` ×2
-            - Imported by: 81 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
-              - `apps` ×17
+            - Imported by: 82 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
+              - `apps` ×18
               - `ui` ×15
               - `page` ×11
               - `primitives` ×10
@@ -64059,8 +64065,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hoverRevealTargetWithGroupFocus`
           - `useHoverReveal`
       - Cross-plugin:
-        - Imported by: 44 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
-          - `apps` ×13
+        - Imported by: 45 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
+          - `apps` ×14
           - `page` ×9
           - `primitives` ×9
           - `ui` ×4
@@ -64089,8 +64095,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `IconButton`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 160 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
-          - `apps` ×54
+        - Imported by: 161 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+          - `apps` ×55
           - `primitives` ×26
           - `conversations` ×20
           - `tasks` ×12
@@ -68899,8 +68905,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 334 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×334
+    - Contributes: 335 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×335
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -68926,8 +68932,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 333 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×333
+    - Contributes: 334 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×334
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:

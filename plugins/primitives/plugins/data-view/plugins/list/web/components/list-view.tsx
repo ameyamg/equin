@@ -2169,14 +2169,23 @@ function listRowNode(
   // takes a slot of its own ahead of the glyph (or the disclosure).
   const overGlyph =
     config.selectable && config.renderLeading != null && !disclosure;
+  // `Row` moves only its `lead` by `leadAlign` (its `icon` is drawn in the
+  // row's control and stays centred), so a glyph that must sit at the top
+  // of a taller row goes in the lead.
+  const glyphInLead = !disclosure && !overGlyph && config.leadAlign === "start";
   const leadNode = !config.selectable ? (
-    disclosureNode
+    glyphInLead ? (
+      glyph
+    ) : (
+      disclosureNode
+    )
   ) : overGlyph ? (
     <SelectLead rowKey={key} glyph={glyph} />
   ) : (
     <>
       <SelectLead rowKey={key} glyph={null} />
       {disclosureNode}
+      {glyphInLead ? glyph : null}
     </>
   );
   const plainRow = (
@@ -2206,7 +2215,7 @@ function listRowNode(
       // control, never inside it.
       bodyControls={config.bodyControls ? true : undefined}
       aria-expanded={config.detailOnActivate ? open : undefined}
-      icon={disclosure || overGlyph ? undefined : glyph}
+      icon={disclosure || overGlyph || glyphInLead ? undefined : glyph}
       lead={leadNode}
       leadAlign={config.leadAlign}
       actions={
@@ -2230,7 +2239,7 @@ function listRowNode(
       actionsAlwaysVisible={config.actionsAtRest ? true : undefined}
     >
       {config.renderRow ? (
-        config.renderRow(row)
+        config.renderRow(row, { open })
       ) : config.lines === 2 ? (
         // STACKED — the title over its subtitle lines (`subtitleLines`: a
         // text run per line, a chip group on its own), the trailing fields one

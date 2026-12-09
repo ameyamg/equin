@@ -3,6 +3,7 @@ import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
+import { RowIsland } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -15,6 +16,8 @@ import {
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import { deliveryStepsOf } from "@plugins/apps/plugins/mail/plugins/facts/core";
 import { parcelLine, type ParcelLead } from "../internal/parcel-line";
+import { ParcelFacts, ParcelTodoButton } from "./parcel-facts";
+import { ParcelSuspiciousSenders } from "./suspicious";
 import { PARCEL_COLOR, TONE_BG, type ParcelTone } from "./parcel-timeline";
 
 const lateIcon = symbol("schedule");
@@ -78,12 +81,8 @@ function Lead({ lead, now }: { lead: ParcelLead; now: Date }): ReactNode {
   }
 }
 
-/**
- * The width of a row's lead (its date tile or glyph). The detail under a
- * row steps past it with the row's own lead gap (`gap-sm`, the Row's at
- * md), so it starts at the item's column whatever the lead is.
- */
-export const PARCEL_LEAD_WIDTH = "w-8.5";
+/** The width of a row's lead (its date tile or glyph). */
+const PARCEL_LEAD_WIDTH = "w-8.5";
 
 /** The row's lead (the prototype's `pLead`): a date tile, or a glyph for late, delivered, suspicious or undated. */
 export function ParcelLeadTile({
@@ -114,14 +113,19 @@ export function ParcelLeadTile({
  * One parcel (the prototype's `.pc`): its item over "shop · carrier · N
  * mails"; the four-step bar (the current step pulsing) over where it is; on
  * the right what is next and by when; a chevron, turned while the row is
- * open (the whole row opens its detail).
+ * open (the whole row opens its detail). Open, the row itself grows: under
+ * its item what the user needs to know (`ParcelFacts`: where, the pickup
+ * code, the tracking number), under its due date the one thing it waits on
+ * them for (`ParcelTodoButton`) — the detail below holds only its mails.
  */
 export function ParcelRow({
   parcel,
   now,
+  open,
 }: {
   parcel: MailParcelRow;
   now: Date;
+  open: boolean;
 }): ReactNode {
   const fmt = useDateFormatter();
   const state = parcelState(parcel, now);
@@ -154,6 +158,18 @@ export function ParcelRow({
       </Text>
     </Stack>
   );
+  const facts = open ? (
+    <Stack gap="sm">
+      {/* Its Sender is genuine is a control of its own in the row's body. */}
+      <RowIsland>
+        <ParcelSuspiciousSenders parcel={parcel} />
+      </RowIsland>
+      <ParcelFacts parcel={parcel} />
+    </Stack>
+  ) : null;
+  const todo = open ? (
+    <ParcelTodoButton parcel={parcel} todo={state.todo} />
+  ) : null;
   return (
     // Narrow (the prototype's `@container (max-width: 620px)`, less the
     // lead): the bar leaves the line for a second line of its own.
@@ -202,6 +218,15 @@ export function ParcelRow({
         </Center>
       </Line>
       {progress("hidden @max-[35rem]:flex")}
+      {open ? (
+        // Under the item's column and the due date's, the chevron's track
+        // left empty, so both line up with the row above.
+        <Stack direction="row" gap="md" align="start" className="pt-xs pb-2xs">
+          <Fill>{facts}</Fill>
+          {todo}
+          <span className={cn("w-5", rigidClass())} />
+        </Stack>
+      ) : null}
     </Stack>
   );
 }

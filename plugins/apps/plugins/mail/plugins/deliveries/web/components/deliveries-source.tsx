@@ -21,8 +21,9 @@ import {
 import { SortedMailCoverage } from "@plugins/apps/plugins/mail/plugins/sorting/web";
 import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
 import { useDeliveriesNow } from "../internal/use-today";
-import { ParcelLeadTile, ParcelRow } from "./parcel-row";
-import { ParcelDetail } from "./parcel-detail";
+import { ParcelLeadTile, ParcelRow, parcelTone } from "./parcel-row";
+import { ParcelMails } from "./parcel-mails";
+import { DeliveriesItemActions } from "../slots";
 
 const NO_ROWS: readonly MailParcelRow[] = [];
 const truckIcon = symbol("local-shipping");
@@ -80,8 +81,8 @@ const OVERRIDES = fieldOverrides(mailParcels, {
  * Deliveries as a source of the Mail surface: `mail.parcels` read whole (a
  * few a week), one row per parcel, grouped by what it needs (Needs you,
  * Today, On the way, Running late, Check the sender, Delivered) and sorted
- * by when it is due.
- * A row opens in place onto its detail and timeline.
+ * by when it is due. A row opens in place: it grows to show its pickup and
+ * tracking, and its mails are listed under it. Hide is a row action (hover).
  */
 export function DeliveriesSource({
   hostProps,
@@ -99,14 +100,20 @@ export function DeliveriesSource({
   const viewOptions = useMemo(
     () => ({
       list: {
-        renderRow: (p: MailParcelRow) => <ParcelRow parcel={p} now={now} />,
+        renderRow: (p: MailParcelRow, { open }: { open: boolean }) => (
+          <ParcelRow parcel={p} now={now} open={open} />
+        ),
+        // An open row's copyable values and links are islands of their own.
+        bodyControls: true,
+        // An open row grows below its first lines: its tile stays by its item.
+        leadAlign: "start" as const,
         renderLeading: (p: MailParcelRow) => (
           <ParcelLeadTile parcel={p} now={now} />
         ),
         detail: (p: MailParcelRow) => (
-          <ParcelDetail
+          <ParcelMails
             parcel={p}
-            now={now}
+            tone={parcelTone(p, now)}
             host={{ mailboxes, openThreadId, threadLink }}
           />
         ),
@@ -127,6 +134,7 @@ export function DeliveriesSource({
     overrides: OVERRIDES,
     extraFields,
     viewOptions,
+    itemActions: DeliveriesItemActions,
     emptyState: <NoParcelsSortedYet />,
     footnote: <SortedMailCoverage found="its parcels" />,
   });

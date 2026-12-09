@@ -16,16 +16,16 @@ const NO_FIELDS: readonly never[] = [];
  * mails, `mail/deliveries`): the same row an open bundle shows, opening in
  * the reader beside the list, marked while it is the one open there.
  *
- * `fact` is what the row says in place of the thread's own fact.
+ * `column` is what each of those rows says after its sender (`ThreadRow`'s).
  */
 export function ThreadLine({
   thread,
   host,
-  fact,
+  column,
 }: {
   thread: MailThreadRow;
   host: Pick<MailHostProps, "mailboxes" | "openThreadId" | "threadLink">;
-  fact?: ReactNode;
+  column?: ReactNode;
 }): ReactNode {
   const { mailboxes } = host;
   // The thread list's own hover cluster, as a list draws it (no resting slot).
@@ -60,7 +60,7 @@ export function ThreadLine({
       <ThreadRow
         thread={thread}
         ctx={ctx}
-        {...(fact === undefined ? {} : { fact })}
+        {...(column === undefined ? {} : { column })}
       />
     </Row>
   );

@@ -58,9 +58,12 @@ export interface ListStep {
 export interface ListViewOptions<TRow> {
   /**
    * Full row-body override (escape hatch). Owns its own content; still wrapped
-   * in the selectable/clickable <Row>.
+   * in the selectable/clickable <Row>. `open` says whether the row's `detail`
+   * is open (as `foldBy.renderRow`'s does), so a row may grow in place while
+   * it is (a parcel in Mail's Deliveries shows its pickup and tracking under
+   * its title, its mails in the detail below).
    */
-  renderRow?: (row: TRow) => ReactNode;
+  renderRow?: (row: TRow, state: { open: boolean }) => ReactNode;
   /**
    * The row body holds controls of its own (a file chip, a link), each
    * wrapped in the row primitive's `RowIsland`: an activating row then draws

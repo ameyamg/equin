@@ -104,15 +104,18 @@ export function ThreadAvatar({
 export function ThreadRow({
   thread,
   ctx,
-  fact: factOverride,
+  column,
 }: {
   thread: MailThreadRow;
   ctx: ThreadRowContext;
   /**
-   * What the row says in place of the thread's own fact (a parcel's mail
-   * says the step it told: `mail/deliveries`); its labels and files stay.
+   * What every row of a short list of threads says in a column of its own,
+   * right after the sender, so it reads down the rows (a parcel's mails: the
+   * step each told, `mail/deliveries`). It says what the snippet and the
+   * thread's own fact would: the row then draws the subject alone, no fact;
+   * its labels and files stay.
    */
-  fact?: ReactNode;
+  column?: ReactNode;
 }): ReactNode {
   const fmt = useDateFormatter();
   const people =
@@ -161,7 +164,7 @@ export function ThreadRow({
       >
         {thread.subject === "" ? "(no subject)" : thread.subject}
       </Text>
-      {thread.snippet !== "" ? (
+      {thread.snippet !== "" && column === undefined ? (
         <Fill>
           <Text variant="label" tone="faint">
             {"\u00a0— "}
@@ -187,9 +190,7 @@ export function ThreadRow({
   // Its sort and fact in plain grey before the labels ("sorting…", a code
   // that still works, an amount due, a date, a parcel's steps…): `mail/facts`.
   const fact =
-    factOverride !== undefined ? (
-      factOverride
-    ) : thread.sortState === "sorting" ||
+    column !== undefined ? null : thread.sortState === "sorting" ||
     thread.sortState === "failed" ||
     thread.fact !== null ? (
       <ThreadFactMarks fact={thread.fact} sortState={thread.sortState} />
@@ -242,6 +243,7 @@ export function ThreadRow({
   return (
     <MailRowGrid
       who={whoLine}
+      {...(column === undefined ? {} : { column })}
       subject={subject}
       marks={marks}
       time={
@@ -262,10 +264,12 @@ export function ThreadRow({
  * list (who in 164px, the subject, the marks, the time in 76px); below 640px
  * (the reader open beside it) the same cells restack — who and the time, the
  * subject under them, the marks under that. A container query moves the
- * cells; each is in the DOM once.
+ * cells; each is in the DOM once. A `column` (`ThreadRow`'s) is a 136px track
+ * after who; stacked, it is a line of its own under the subject.
  */
 export function MailRowGrid({
   who,
+  column,
   subject,
   marks,
   marksWideOnly = false,
@@ -273,6 +277,7 @@ export function MailRowGrid({
   ...rest
 }: {
   who: ReactNode;
+  column?: ReactNode;
   subject: ReactNode;
   marks: ReactNode;
   /** The marks are drawn on one line only: stacked, their cell is left out. */
@@ -282,12 +287,25 @@ export function MailRowGrid({
 }): ReactNode {
   return (
     <Stack gap="none" className="@container/thread w-full" {...rest}>
-      {/* eslint-disable-next-line layout/no-adhoc-layout -- the prototype's reflowing row grid: the same cells on one line or stacked by the list's width (a container query), which no flow primitive places */}
-      <div className="grid grid-cols-[10.25rem_minmax(0,1fr)_auto_4.75rem] items-center gap-x-md @max-[640px]/thread:grid-cols-[minmax(0,1fr)_auto] @max-[640px]/thread:gap-y-px">
+      <div
+        // eslint-disable-next-line layout/no-adhoc-layout -- the prototype's reflowing row grid: the same cells on one line or stacked by the list's width (a container query), which no flow primitive places
+        className={cn(
+          "grid items-center gap-x-md @max-[640px]/thread:grid-cols-[minmax(0,1fr)_auto] @max-[640px]/thread:gap-y-px",
+          column === undefined
+            ? "grid-cols-[10.25rem_minmax(0,1fr)_auto_4.75rem]"
+            : "grid-cols-[10.25rem_8.5rem_minmax(0,1fr)_auto_4.75rem]",
+        )}
+      >
         {/* eslint-disable-next-line layout/no-adhoc-layout -- a cell of the reflowing row grid above */}
         <Line className="gap-xs @max-[640px]/thread:col-start-1 @max-[640px]/thread:row-start-1">
           {who}
         </Line>
+        {column === undefined ? null : (
+          // eslint-disable-next-line layout/no-adhoc-layout -- a cell of the reflowing row grid above
+          <div className="min-w-0 @max-[640px]/thread:col-span-2 @max-[640px]/thread:row-start-3 @max-[640px]/thread:pt-xs">
+            {column}
+          </div>
+        )}
         {/* eslint-disable-next-line layout/no-adhoc-layout -- a cell of the reflowing row grid above */}
         <div className="min-w-0 @max-[640px]/thread:col-span-2 @max-[640px]/thread:row-start-2">
           {subject}
@@ -295,7 +313,10 @@ export function MailRowGrid({
         <div
           // eslint-disable-next-line layout/no-adhoc-layout -- a cell of the reflowing row grid above
           className={cn(
-            "@max-[640px]/thread:col-span-2 @max-[640px]/thread:row-start-3 @max-[640px]/thread:empty:hidden @max-[640px]/thread:pt-xs",
+            "@max-[640px]/thread:col-span-2 @max-[640px]/thread:empty:hidden @max-[640px]/thread:pt-xs",
+            column === undefined
+              ? "@max-[640px]/thread:row-start-3"
+              : "@max-[640px]/thread:row-start-4",
             marksWideOnly && "@max-[640px]/thread:hidden",
           )}
         >
