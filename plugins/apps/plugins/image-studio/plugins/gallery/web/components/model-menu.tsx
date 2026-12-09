@@ -66,10 +66,9 @@ export function chipLabel(
 /**
  * The model menu: one list grouped under the accounts that bill (each
  * group's heading the provider's catalog label; an account not connected is
- * a "Connect in Accounts" row). A row is a model — "by <maker>" when its
- * account does not make it, the default marked, its price — and a box: a
- * click on the row picks that model alone and closes the menu, the box (or
- * Space) adds it to the comparison or takes it out. A model with qualities
+ * a "Connect in Accounts" row). A row is a model — the default marked,
+ * its price — and a box: a click on the row picks that model alone and
+ * closes the menu, the box (or Space) adds it to the comparison or takes it out. A model with qualities
  * opens them on hover, each with its price and its own box, so a send is a
  * set of (model, quality) pairs; its ticked qualities are kept while it is
  * not picked (its default ticked from the start). The footer is always
@@ -172,7 +171,6 @@ export function ModelMenu({
                   <ModelRow
                     key={model.id}
                     model={model}
-                    provider={provider}
                     access={access}
                     state={state}
                     size={size}
@@ -182,7 +180,6 @@ export function ModelMenu({
                   <QualityModelRow
                     key={model.id}
                     model={model}
-                    provider={provider}
                     access={access}
                     state={state}
                     size={size}
@@ -244,7 +241,6 @@ const LAST = "Keep at least one";
 
 interface RowProps {
   model: ImageModel;
-  provider: ProviderAccess;
   access: ModelAccess;
   state: MenuState;
   size: SizePreset;
@@ -269,18 +265,14 @@ function spaceToggles(toggle: () => void) {
   };
 }
 
-/** A model's name, its maker when its account does not make it, and the default mark. */
+/** A model's name and the default mark. */
 function ModelName({
   model,
-  provider,
   access,
-}: Omit<RowProps, "state" | "size" | "apply">): ReactNode {
+}: Pick<RowProps, "model" | "access">): ReactNode {
   return (
     <Fill className="studio-mm-name">
       <span className="truncate">{model.label}</span>
-      {model.family === provider.entry.maker ? null : (
-        <span className="studio-mm-by">by {model.family}</span>
-      )}
       {access.defaultModel?.id === model.id ? (
         <span className="studio-mm-default">default</span>
       ) : null}
@@ -289,14 +281,7 @@ function ModelName({
 }
 
 /** A model with no quality knob: one pair. */
-function ModelRow({
-  model,
-  provider,
-  access,
-  state,
-  size,
-  apply,
-}: RowProps): ReactNode {
+function ModelRow({ model, access, state, size, apply }: RowProps): ReactNode {
   const picked = state.pairs.some((p) => p.modelId === model.id);
   const usd = pairUsd(model, { modelId: model.id, quality: null }, size);
   const toggle = () =>
@@ -316,7 +301,7 @@ function ModelRow({
         on={picked}
         title={picked ? "Remove from the comparison" : "Add to the comparison"}
       />
-      <ModelName model={model} provider={provider} access={access} />
+      <ModelName model={model} access={access} />
       <Price usd={usd} />
     </DropdownMenuItem>
   );
@@ -325,7 +310,6 @@ function ModelRow({
 /** A model with qualities: its ticked ones on the row, each quality on hover. */
 function QualityModelRow({
   model,
-  provider,
   access,
   state,
   size,
@@ -357,7 +341,7 @@ function QualityModelRow({
             picked ? "Remove from the comparison" : "Add to the comparison"
           }
         />
-        <ModelName model={model} provider={provider} access={access} />
+        <ModelName model={model} access={access} />
         <Price
           usd={usd}
           title={ticked.map((q) => qualityWord(q)).join(" + ")}
