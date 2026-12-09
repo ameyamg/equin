@@ -7720,6 +7720,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shadow --shadow-float`
               - `ui/tokens/shape --spacing`
               - `ui/tokens/type-scale --font-weight-label-strong`
+        - **`isle-building`** — Image Studio's building on Isle: a giant mahogany-and-brass bellows plate camera standing in profile on its darkroom — a pleated leather bellows between its two standards, a brass lens whose iris breathes, a focusing cloth stirring over its back, a flash pan that goes off; each flash starts a print on the drying line coming out of noise into a picture.
+          - Web:
+            - Contributes: `Isle.Building` "image-studio"
+            - Uses: `apps/isle/buildings.Isle`
+          - Core:
+            - Uses: 27 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/isle-building/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/isle-building/REFERENCE.md)
+              - `apps/isle/buildings` ×27
+            - Exports (values): `plateCamera`
         - **`shell`** — The Image Studio's rail entry and frame: the sidebar-less app shell around the full-pane renderer (the gallery and the canvas are its panes), and the app's own theme from its mockup — near-black surfaces (near-white in light), Inter and one amber accent — which the image-studio app selects.
           - Web:
             - Contributes:
@@ -7750,6 +7758,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/image-studio/canvas`
               - `apps/image-studio/gallery`
+              - `apps/image-studio/isle-building`
         - **`thread`** — Image Studio threads, web half: the thread config in Settings → Config (its model picked from the live catalog, its instructions), useStudioThreadOf (a request's thread: its own conversation when the Studio holds it, else the thread launched about it, by task subject) and useStartStudioThread (files and launches the thread about a request — Image Studio category, image-studio.thread profile, the configured model — with the request, the focused image and the user's words as its first message, then attaches a Studio request to it). Image Studio threads, server half: the Image Studio task category (every Studio thread is one task under it in the Agent Manager) and the thread config (model, instructions).
           - Web:
             - Contributes:
@@ -7825,6 +7834,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Isle.Building` ← `apps.events.isle-building`
               - `Isle.Building` ← `apps.file-explorer.isle-building`
               - `Isle.Building` ← `apps.home.isle-building`
+              - `Isle.Building` ← `apps.image-studio.isle-building`
               - `Isle.Building` ← `apps.keyboard-party.isle-building`
               - `Isle.Building` ← `apps.mail.isle-building`
               - `Isle.Building` ← `apps.pages.isle-building`
@@ -7934,8 +7944,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `waterButt`
               - `windowRect`
           - Cross-plugin:
-            - Imported by: 22 plugins — full list in [`plugins/apps/plugins/isle/plugins/buildings/REFERENCE.md`](../plugins/apps/plugins/isle/plugins/buildings/REFERENCE.md)
-              - `apps` ×22
+            - Imported by: 23 plugins — full list in [`plugins/apps/plugins/isle/plugins/buildings/REFERENCE.md`](../plugins/apps/plugins/isle/plugins/buildings/REFERENCE.md)
+              - `apps` ×23
           - Test helpers:
             - Core: `@plugins/apps/plugins/isle/plugins/buildings/core/testing`
               - `boxWithin` — Whether `inner` lies inside `outer`, give or take `tolerance` px on each side.

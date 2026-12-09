@@ -165,6 +165,7 @@ every stroke by √2 (it cannot know the join), which the declared pads allow fo
     - `Isle.Building` ← `apps.events.isle-building`
     - `Isle.Building` ← `apps.file-explorer.isle-building`
     - `Isle.Building` ← `apps.home.isle-building`
+    - `Isle.Building` ← `apps.image-studio.isle-building`
     - `Isle.Building` ← `apps.keyboard-party.isle-building`
     - `Isle.Building` ← `apps.mail.isle-building`
     - `Isle.Building` ← `apps.pages.isle-building`
@@ -274,8 +275,8 @@ every stroke by √2 (it cannot know the join), which the declared pads allow fo
     - `waterButt`
     - `windowRect`
 - Cross-plugin:
-  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×22
+  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×23
 - Test helpers:
   - Core: `@plugins/apps/plugins/isle/plugins/buildings/core/testing`
     - `boxWithin` — Whether `inner` lies inside `outer`, give or take `tolerance` px on each side.
