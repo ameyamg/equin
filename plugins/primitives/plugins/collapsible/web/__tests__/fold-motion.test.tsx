@@ -79,6 +79,17 @@ function Harness({ defaultOpen }: { defaultOpen: boolean }) {
 const region = () =>
   document.querySelector<HTMLElement>('[data-slot="collapsible-content"]');
 
+/** An observer entry as the browser hands it: its boxes' size (the observer
+ *  hands a handler only an element whose size changed). */
+function sized(target: Element, height: number): ResizeObserverEntry {
+  const box = [{ inlineSize: 0, blockSize: height }];
+  return {
+    target,
+    borderBoxSize: box,
+    contentBoxSize: box,
+  } as unknown as ResizeObserverEntry;
+}
+
 describe("CollapsibleContent fold motion", () => {
   it("does not animate content that starts open", () => {
     render(<Harness defaultOpen />);
@@ -240,10 +251,7 @@ describe("CollapsibleContent fold motion", () => {
     expect(observer.targets.map((t) => t.textContent)).toEqual(["body"]);
     // The observer's initial delivery: the height the content starts at.
     act(() =>
-      observer.cb(
-        [{ target: observer.targets[0]! } as ResizeObserverEntry],
-        {} as ResizeObserver,
-      ),
+      observer.cb([sized(observer.targets[0]!, natural)], {} as ResizeObserver),
     );
     nextFrame();
     expect(animations).toHaveLength(1);
@@ -253,10 +261,7 @@ describe("CollapsibleContent fold motion", () => {
     box.style.maxHeight = "40px"; // the in-flight frame
     natural = 2000;
     act(() =>
-      observer.cb(
-        [{ target: observer.targets[0]! } as ResizeObserverEntry],
-        {} as ResizeObserver,
-      ),
+      observer.cb([sized(observer.targets[0]!, natural)], {} as ResizeObserver),
     );
     nextFrame();
     expect(animations).toHaveLength(2);
@@ -343,7 +348,7 @@ describe("CollapsibleContent fold motion", () => {
     // is not the content's 128px, and that is no reason to restart.
     act(() =>
       observer.cb(
-        observer.targets.map((target) => ({ target }) as ResizeObserverEntry),
+        observer.targets.map((target) => sized(target, content)),
         {} as ResizeObserver,
       ),
     );
@@ -354,10 +359,7 @@ describe("CollapsibleContent fold motion", () => {
     // measure of its own to answer).
     content = 400;
     act(() =>
-      observer.cb(
-        [{ target: observer.targets[0]! } as ResizeObserverEntry],
-        {} as ResizeObserver,
-      ),
+      observer.cb([sized(observer.targets[0]!, content)], {} as ResizeObserver),
     );
     nextFrame();
     nextFrame();

@@ -452,6 +452,21 @@ function sameProjection(a: unknown, b: unknown): boolean {
  * into the next frame's after-layout phase (its debounce). The observer
  * is created on first use and disconnected on unmount; `onResize` is
  * stabilised, so it always sees the latest closure.
+ *
+ * A watch can never re-trigger the pass that started it:
+ *
+ * - an element observed while `onResize` runs gets no first-measure call —
+ *   the handler is reading layout right now, so what it observes is measured
+ *   by that same read, never queued for another pass of the phase it runs in;
+ * - a delivery is handed on only when the element's size differs from the
+ *   last one this set was delivered for it — remembered across a release, so
+ *   re-observing an unchanged element (the browser reports every new
+ *   observation once) calls nothing.
+ *
+ * Before both, a handler re-watching its elements on every call looped:
+ * each watch queued a first measure in the same after-layout drain, which
+ * called the handler again — 50 passes every frame on the agent manager's
+ * sidebar (the collapsible's content follow, report-1796387248-81y2tz).
  */
 export function useResizeObserverSet(
   onResize: (targets: readonly Element[]) => void,
@@ -463,7 +478,18 @@ export function useResizeObserverSet(
     /** The elements the running batch measures, for a loop error to name. */
     measuring: readonly Element[];
     batch: ReturnType<typeof nextFrameRead> | null;
-  }>({ observer: null, pending: new Set(), measuring: [], batch: null });
+    /** True while `onResize` runs: what it observes takes no first measure. */
+    running: boolean;
+    /** The size each element was last delivered at (see {@link sizeKey}). */
+    delivered: WeakMap<Element, string>;
+  }>({
+    observer: null,
+    pending: new Set(),
+    measuring: [],
+    batch: null,
+    running: false,
+    delivered: new WeakMap(),
+  });
 
   useLayoutEffect(() => {
     const state = ref.current;
@@ -478,12 +504,23 @@ export function useResizeObserverSet(
   return useCallback(
     (el: Element) => {
       const state = ref.current;
+      const run = (targets: readonly Element[]): void => {
+        // Nested (the handler measuring an element it just observed, through
+        // a commit it flushed): still the same pass.
+        const outer = state.running;
+        state.running = true;
+        try {
+          handler(targets);
+        } finally {
+          state.running = outer;
+        }
+      };
       state.batch ??= nextFrameRead(
         () => {
           const connected = [...state.pending].filter((t) => t.isConnected);
           state.pending.clear();
           state.measuring = connected;
-          if (connected.length > 0) handler(connected);
+          if (connected.length > 0) run(connected);
         },
         () => [...state.measuring, ...state.pending],
       );
@@ -492,19 +529,29 @@ export function useResizeObserverSet(
         for (const target of targets) state.pending.add(target);
         batch.schedule();
       };
-      state.observer ??= new ResizeObserver((entries) =>
-        resized(entries.map((entry) => entry.target)),
-      );
+      state.observer ??= new ResizeObserver((entries) => {
+        const moved: Element[] = [];
+        for (const entry of entries) {
+          const key = sizeKey(entry);
+          if (state.delivered.get(entry.target) === key) continue;
+          state.delivered.set(entry.target, key);
+          moved.push(entry.target);
+        }
+        if (moved.length > 0) resized(moved);
+      });
       const observer = state.observer;
       const release = observeInPhase(observer, el, () => resized([el]));
       // First measure after layout (no forced recalc in the ref callback),
-      // before paint (no first-paint flash).
-      const cancelFirst = afterLayout(
-        () => {
-          if (el.isConnected) handler([el]);
-        },
-        () => el,
-      );
+      // before paint (no first-paint flash) — unless the handler observed it
+      // itself, in the read it is making now.
+      const cancelFirst = state.running
+        ? () => {}
+        : afterLayout(
+            () => {
+              if (el.isConnected) run([el]);
+            },
+            () => el,
+          );
       return () => {
         cancelFirst();
         release();
@@ -513,4 +560,17 @@ export function useResizeObserverSet(
     },
     [handler],
   );
+}
+
+/** An entry's size as one comparable value: its border and content boxes
+ *  (a padding change moves the content box alone). */
+function sizeKey(entry: ResizeObserverEntry): string {
+  const border = entry.borderBoxSize?.[0];
+  const content = entry.contentBoxSize?.[0];
+  return [
+    border?.inlineSize,
+    border?.blockSize,
+    content?.inlineSize,
+    content?.blockSize,
+  ].join(",");
 }

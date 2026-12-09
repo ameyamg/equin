@@ -52,8 +52,17 @@ idiom, hand-rolled inconsistently across the repo before this primitive.
   and unmounts): `observe` is stable, returns the element's release (use it as a
   React 19 ref-callback cleanup), measures the new element after layout, then
   hands `onResize` every element whose size changed, batched into the next
-  frame's after-layout phase (the same debounce). The list
-  view's aligned trailing slots are the consumer.
+  frame's after-layout phase (the same debounce). A watch can never
+  re-trigger the pass that started it: an element observed while `onResize`
+  runs gets no first-measure call (the handler is reading layout now), and a
+  delivery reaches `onResize` only when the element's size differs from the
+  last one the set was delivered for it — remembered across a release, so
+  re-observing an unchanged element (the browser reports every new
+  observation once) calls nothing. Before, a handler re-watching its content
+  on every call (the collapsible's unfold follow) queued a first measure into
+  its own after-layout drain each time: 50 passes every frame
+  (report-1796387248-81y2tz). Consumers: the list view's aligned trailing
+  slots, the collapsible's unfold follow, flow-motion.
 
 - `useScrollerPlacement(regionRef, scroller, onMove, content)` → `void`
   Where a region sits in its scroller's content: `onMove` runs after layout
