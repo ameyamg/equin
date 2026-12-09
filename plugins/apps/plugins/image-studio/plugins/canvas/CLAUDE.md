@@ -13,7 +13,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
 
 ## Plugin reference
 
-- Description: Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag), and a model's mark at a glance (ModelMark: its catalog emoji and short word, 🍌 3).
+- Description: Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; a header button copies its id; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag), and a model's mark at a glance (ModelMark: its catalog emoji and short word, 🍌 3).
 - Web:
   - Slots:
     - `canvasPane.Actions`
@@ -21,12 +21,14 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
   - Slot contributors:
     - `canvasPane.Actions` ← `apps.image-studio.canvas`
     - `canvasPane.Actions` ← `primitives.pane`
+    - `imagePeekPane.Actions` ← `apps.image-studio.canvas`
     - `imagePeekPane.Actions` ← `primitives.pane`
   - Contributes:
     - `Pane.Register` "image-studio-canvas"
     - `Pane.Register` "image-studio-image-peek"
     - `canvasPane.Actions` "back-to-gallery" → `BackToGallery`
-  - Uses: 53 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `imagePeekPane.Actions` "copy-id" → `CopyImageIdAction`
+  - Uses: 54 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×8
     - `primitives/overlay/image-viewer` ×6
     - `apps/image-studio/thread` ×4
@@ -39,6 +41,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `conversations.useConversation`
     - `fields/date/format.useDateFormatter`
     - `infra/trash.useUndoableTrash`
+    - `primitives/copy-to-clipboard.CopyButton`
     - `primitives/css/center.Center`
     - `primitives/css/cluster.Cluster`
     - `primitives/css/fill.Fill`

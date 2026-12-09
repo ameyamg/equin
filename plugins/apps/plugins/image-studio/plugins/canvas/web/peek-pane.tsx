@@ -19,6 +19,7 @@ import {
   generatedImages,
   imgIdKind,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
+import { CopyButton } from "@plugins/primitives/plugins/copy-to-clipboard/web";
 import { synthesiseTitleFallback } from "@plugins/tasks/plugins/task-title/core";
 import { imageStudioApp } from "@plugins/apps/plugins/image-studio/plugins/shell/core";
 import { StudioGallery } from "./internal/studio-gallery";
@@ -78,6 +79,13 @@ function useImagePeekExpand({
       { mode: "root" },
     ),
   };
+}
+
+/** The header's copy action: the image's `img-…` id, what an agent or a
+ *  message names it by. The id is the pane's own param, so it is there at once. */
+export function CopyImageIdAction(): ReactNode {
+  const { imageId } = imagePeekPane.useParams();
+  return <CopyButton text={imageId} tooltip={`Copy id ${imageId}`} />;
 }
 
 function ImagePeek(): ReactNode {

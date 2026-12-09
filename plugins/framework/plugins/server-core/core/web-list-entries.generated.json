@@ -246,6 +246,7 @@
   {"list":"apps.home.shell.section","plugin":"apps.home.app-cards","fact":{"component":{"$code":true},"id":"apps","label":"Apps"}},
   {"list":"apps.image-studio.canvas.canvas.actions","plugin":"apps.image-studio.canvas","fact":{"component":{"$code":true},"id":"back-to-gallery"}},
   {"list":"apps.image-studio.canvas.canvas.actions","plugin":"primitives.pane","fact":{"cell":"yield","component":{"$code":true},"id":"title"}},
+  {"list":"apps.image-studio.canvas.image-peek.actions","plugin":"apps.image-studio.canvas","fact":{"component":{"$code":true},"id":"copy-id"}},
   {"list":"apps.image-studio.canvas.image-peek.actions","plugin":"primitives.pane","fact":{"cell":"yield","component":{"$code":true},"id":"title"}},
   {"list":"apps.image-studio.gallery.gallery.actions","plugin":"primitives.pane","fact":{"cell":"yield","component":{"$code":true},"id":"title"}},
   {"list":"apps.image-studio.gallery.sources","plugin":"apps.image-studio.gallery","fact":{"component":{"$code":true},"icon":{"kind":"symbol","name":"imagesmode"},"id":"all","title":"All","views":["masonry","image-feed"]}},
