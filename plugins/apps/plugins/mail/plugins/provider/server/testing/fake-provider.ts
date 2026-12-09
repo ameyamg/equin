@@ -52,6 +52,12 @@ export type FakeAttachment = {
   mimeType: string;
   bytes: Uint8Array;
   contentId?: string;
+  /**
+   * A file the summary's hint misses (Gmail: a calendar invite under
+   * `multipart/alternative`, not `multipart/mixed`): the content lists it,
+   * `hasAttachments` does not count it.
+   */
+  missedByHint?: true;
 };
 
 export type FakeMessageInput = {
@@ -300,7 +306,9 @@ export function createFakeMailProvider(opts: FakeMailProviderOptions = {}) {
   /** Whether the message carries a file the reader lists. */
   const hasFiles = (m: FakeMessage) =>
     m.attachments.some(
-      (a) => opts.inlineCountsAsAttachment === true || !isInline(a),
+      (a) =>
+        a.missedByHint !== true &&
+        (opts.inlineCountsAsAttachment === true || !isInline(a)),
     );
   /** What the `hasAttachment` query matches. */
   const queryHasFiles = (m: FakeMessage) =>

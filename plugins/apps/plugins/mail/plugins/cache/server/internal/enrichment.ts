@@ -119,6 +119,11 @@ export type MailAttachmentsData = z.infer<typeof AttachmentsDataSchema>;
 
 export const ATTACHMENTS_ENRICHER_ID = "attachments";
 
+/** Whether the thread has a file the reader lists (an attachment not inline). */
+export function hasFiles(content: ThreadContent): boolean {
+  return content.messages.some((m) => m.attachments.some((a) => !a.inline));
+}
+
 /**
  * The files a thread's row names: exactly the reader's list (an attachment
  * that is not inline). Wanted only for a thread whose summary says it has

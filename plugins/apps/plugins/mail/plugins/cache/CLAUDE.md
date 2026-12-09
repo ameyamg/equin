@@ -435,6 +435,11 @@ message processed once by an AI model").
 - **The built-in enricher, `attachments`**: wanted by a thread whose
   summary says it has attachments (Gmail: a header hint, `multipart/mixed`);
   derives the non-inline files and settles `hasAttachment`.
+- **A body in hand corrects the hint** (`enrich`): every enricher is asked
+  with `hasAttachments` true when the content holds a file, so a file the
+  hint misses (a calendar invite under `multipart/alternative`, thread
+  1a25a97b8d28d47b, 2026-12-09) is enriched once the body is read — an open,
+  a prefetch. A thread never read in full keeps the hint's answer.
 - **A view that requires a settled column wants every row it shows**
   (`settlesColumns`, `enricherWants`): in "With attachments" a row Gmail
   matched without a paperclip hint is the likely inline-image newsletter (a

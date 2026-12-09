@@ -337,6 +337,31 @@ describe("mail cache: thread enrichment", () => {
     ).toHaveLength(1);
   });
 
+  test("a file the summary's hint missed is enriched once the body is read", async () => {
+    const invite = {
+      filename: "invite.ics",
+      mimeType: "text/calendar",
+      bytes: new Uint8Array([1]),
+      missedByHint: true as const,
+    };
+    const threads = mailbox();
+    threads[2]!.messages[0] = {
+      ...threads[2]!.messages[0]!,
+      attachments: [invite],
+    };
+    const h = harness({ threads });
+    const before = byId(await h.cache.window(win(inbox)));
+    // The hint says no file: the list never reads t3 for it.
+    expect(before.get("t3")!.hasAttachment).toBe(false);
+    expect(before.get("t3")!.enriched).toBe(true);
+
+    // Opened: its body names the invite, so it is enriched after all.
+    await h.cache.thread("t3");
+    const t3 = byId(await h.cache.window(win(inbox))).get("t3")!;
+    expect(t3.hasAttachment).toBe(true);
+    expect(t3.attachments.map((a) => a.filename)).toEqual(["invite.ics"]);
+  });
+
   test("opening a thread enriches it with the body it fetched; a later run fetches nothing for it", async () => {
     const h = harness();
     await h.cache.thread("t1");

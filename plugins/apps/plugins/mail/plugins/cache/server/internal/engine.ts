@@ -94,6 +94,7 @@ import {
 } from "./tables";
 import {
   enricherWants,
+  hasFiles,
   requiredSettles,
   type MailEnricher,
 } from "./enrichment";
@@ -2127,8 +2128,16 @@ export function createMailCache(deps: MailCacheDeps) {
     if (candidates.length === 0) return;
     const derived =
       (await derivedOf(accountId, [summary])).get(summary.id) ?? NOT_DERIVED;
+    // With the content in hand, whether the thread has files is known, not
+    // guessed: the summary's hint (Gmail: `multipart/mixed`) misses a file
+    // outside `mixed` — a calendar invite sent as `multipart/alternative`
+    // (thread 1a25a97b8d28d47b, 2026-12-09: its invite.ics never read, no
+    // paperclip). A hint with no file still asks, so its row is corrected.
+    const known: ThreadSummary = summary.hasAttachments
+      ? summary
+      : { ...summary, hasAttachments: hasFiles(content) };
     const all = candidates.filter((e) =>
-      enricherWants(e, summary, derived, required),
+      enricherWants(e, known, derived, required),
     );
     if (all.length === 0) return;
     const ids = messageIdsOf(summary);
