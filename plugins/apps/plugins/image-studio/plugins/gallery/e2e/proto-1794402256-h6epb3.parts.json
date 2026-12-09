@@ -16,9 +16,10 @@
       "part": "pane.header",
       "mock": ".head",
       "props": [
-        "border"
+        "border",
+        "children"
       ],
-      "note": "the mock's header draws no rule under it"
+      "note": "the mock's header draws no rule under it; its children are the app's icon and title"
     },
     {
       "part": "pane.title",
@@ -40,7 +41,8 @@
         "background-color",
         "font-size",
         "font-weight",
-        "font-family"
+        "font-family",
+        "children"
       ],
       "label": "active box",
       "note": "the app draws the chip's outline as an inset ring (box-shadow), not a border: the ring's colour is the mock's border colour; its type and ink are read off the chip's words (the badge's label span), not the badge box"
@@ -57,7 +59,8 @@
         "background-color",
         "font-size",
         "font-weight",
-        "font-family"
+        "font-family",
+        "children"
       ],
       "note": "the app draws the chip's outline as an inset ring (box-shadow), not a border: the ring's colour is the mock's border colour; its type and ink are read off the chip's words (the badge's label span), not the badge box",
       "label": "inactive box"
@@ -81,7 +84,8 @@
         "border-radius",
         "border-width",
         "border-color",
-        "color"
+        "color",
+        "children"
       ],
       "note": "the add-view + : a dashed ring of the chips' hairline around a muted glyph (the dash style is not a measured prop: see the side-by-side). The app shows it only while the views lane is hovered (the user's call), so its opacity is not compared"
     },
@@ -103,7 +107,8 @@
         "height",
         "padding",
         "border",
-        "background-color"
+        "background-color",
+        "children"
       ],
       "note": "Grid / Feed: the toolbar's SegmentedControl (track variant)"
     },
@@ -118,7 +123,8 @@
         "border-radius",
         "color",
         "background-color",
-        "box-shadow"
+        "box-shadow",
+        "children"
       ]
     },
     {
@@ -148,6 +154,7 @@
       "mock": ".composer textarea",
       "app": ".studio-composer-input",
       "props": [
+        "height",
         "padding",
         "font-size",
         "font-weight",
@@ -164,7 +171,8 @@
         "height",
         "border-radius",
         "background-color",
-        "color"
+        "color",
+        "children"
       ],
       "note": "the glyph inside (14px) is drawn by a font on the mock and an svg in the app: compare in the side-by-side"
     },
@@ -181,7 +189,8 @@
         "border-radius",
         "column-gap",
         "type",
-        "color"
+        "color",
+        "children"
       ]
     },
     {
@@ -196,7 +205,8 @@
         "padding-right",
         "border-radius",
         "type",
-        "color"
+        "color",
+        "children"
       ]
     },
     {
@@ -211,7 +221,8 @@
         "padding-right",
         "border-radius",
         "type",
-        "color"
+        "color",
+        "children"
       ]
     },
     {
@@ -224,7 +235,8 @@
         "padding-right",
         "border-radius",
         "type",
-        "color"
+        "color",
+        "children"
       ],
       "note": "with one model the mock's .costbtn is a plain faint figure and the app's a caption Text: height and padding compare only with several models"
     },
@@ -236,7 +248,8 @@
         "width",
         "height",
         "border-radius",
-        "background-color"
+        "background-color",
+        "children"
       ]
     },
     {
@@ -277,7 +290,8 @@
         "padding",
         "border-radius",
         "type",
-        "color"
+        "color",
+        "children"
       ],
       "note": "the row's words are the label role (13px; the mock's 12.5px is within tolerance, the source chips share the role at the mock's 13px)"
     },
@@ -291,6 +305,210 @@
         "color"
       ],
       "note": "the mock's `font:` shorthand resets the price's line-height to normal; the app's inherits the row's (inside a centred row, so not visible). Its mono family reads Menlo on the mock and JetBrains Mono in the app: the same stack, the first family each computed style names"
+    },
+    {
+      "label": "toolbar",
+      "mock": ".bar",
+      "app": "[data-part~=\"dv.toolbar\"]",
+      "props": [
+        "padding",
+        "children"
+      ],
+      "note": "the bar's drawn children in order: the view chips, the search box, the tools, the thumbnail slider and its icons, the Grid/Feed track"
+    },
+    {
+      "label": "search box",
+      "mock": ".search",
+      "app": "div:has(> [data-part~=\"dv.search\"])",
+      "props": [
+        "width",
+        "height",
+        "children"
+      ],
+      "note": "the mock's label holds the glyph and the input; the app draws the glyph over its input"
+    },
+    {
+      "label": "filter tool",
+      "mock": ".bar > .tool",
+      "nth": 0,
+      "app": "[data-part~=\"dv.control\"][aria-label=\"Filter\"]",
+      "appNth": 0,
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "color",
+        "children"
+      ]
+    },
+    {
+      "label": "sort tool",
+      "mock": ".bar > .tool",
+      "nth": 1,
+      "app": "[data-part~=\"dv.control\"][aria-label^=\"Sort\"]",
+      "appNth": 0,
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "color",
+        "children"
+      ]
+    },
+    {
+      "label": "thumbnail zoom",
+      "mock": ".zoom",
+      "app": "div:has(> [data-slot=\"slider\"])",
+      "props": [
+        "column-gap",
+        "color",
+        "children"
+      ],
+      "note": "the slider between its small and large glyphs"
+    },
+    {
+      "part": "dv.group-header",
+      "mock": ".grp-h",
+      "props": [
+        "height",
+        "type",
+        "color",
+        "children"
+      ],
+      "note": "the day heading and its count"
+    },
+    {
+      "label": "tile",
+      "mock": ".tile:has(.badge)",
+      "app": "[data-part~=\"dv.masonry-tile\"] .bleed-stop:has(.studio-agent-badge)",
+      "props": [
+        "width",
+        "border-radius",
+        "background-color",
+        "children"
+      ],
+      "note": "an agent's picture (it wears the badge): the tile's own chrome — its corners, its fill under a loading picture, the badge on it; the picture itself is sample content"
+    },
+    {
+      "label": "dock",
+      "mock": ".dock",
+      "app": ".studio-dock",
+      "props": [
+        "padding",
+        "background-color"
+      ],
+      "note": "the fade under the composer (a gradient: its stops are not a measured prop, see the side-by-side)"
+    },
+    {
+      "label": "attach pill",
+      "mock": ".ctrls > button.pill",
+      "app": ".studio-composer [aria-label=\"Add a reference image\"]",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "color",
+        "children"
+      ]
+    },
+    {
+      "label": "model row, not picked",
+      "scene": "menu",
+      "mock": ".mm .mm-row:not(:has(.cb.on)):not(:has(> .ms))",
+      "app": ".studio-mm-row:not(:has(.studio-cb-on)):not([data-slot=\"dropdown-menu-sub-trigger\"])",
+      "props": [
+        "height",
+        "padding",
+        "type",
+        "color",
+        "children"
+      ]
+    },
+    {
+      "label": "model row with qualities",
+      "scene": "menu",
+      "mock": ".mm .mm-row:has(> .ms)",
+      "app": "[data-slot=\"dropdown-menu-sub-trigger\"]",
+      "props": [
+        "height",
+        "padding",
+        "children"
+      ],
+      "note": "the row that opens a model's qualities: its chevron"
+    },
+    {
+      "label": "checkbox, ticked",
+      "scene": "menu",
+      "mock": ".mm-row .cb.on",
+      "app": ".studio-cb-on",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "border",
+        "background-color",
+        "children"
+      ],
+      "note": "the tick's ink is its child's colour"
+    },
+    {
+      "label": "checkbox",
+      "scene": "menu",
+      "mock": ".mm-row .cb:not(.on)",
+      "app": ".studio-cb:not(.studio-cb-on)",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "border",
+        "background-color",
+        "children"
+      ]
+    },
+    {
+      "label": "default mark",
+      "scene": "menu",
+      "mock": ".mm-row .def",
+      "app": ".studio-mm-default",
+      "props": [
+        "height",
+        "padding",
+        "border",
+        "border-radius",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "label": "model group rule",
+      "scene": "menu",
+      "mock": ".mm-g + .mm-g",
+      "app": ".studio-mm-group + .studio-mm-group",
+      "props": [
+        "padding",
+        "border"
+      ],
+      "note": "the hairline between two accounts' groups"
+    },
+    {
+      "label": "model menu foot",
+      "scene": "menu",
+      "mock": ".mm .mm-foot",
+      "app": ".studio-mm-foot",
+      "props": [
+        "height",
+        "padding",
+        "border",
+        "children"
+      ],
+      "note": "how many picked, the total, Done"
+    }
+  ],
+  "sampleContent": [
+    {
+      "mock": ".tile img",
+      "note": "the sample pictures (picsum seeds): the app shows the user's own",
+      "app": "[data-part~=\"dv.masonry-tile\"] img"
     }
   ]
 }

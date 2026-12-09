@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { appSelectorOf, familyKey, normalizeBoxShadow } from "./part-metrics";
+import { appSelectorOf, normalizeBoxShadow } from "./part-metrics";
+import { familyKey } from "./values";
 
 const REAL =
   "rgba(0, 0, 0, 0.42) 0px 16px 44px 0px, rgba(255, 255, 255, 0.12) 0px 1px 0px 0px inset";

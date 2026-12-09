@@ -84,9 +84,16 @@ never create a `.git` inside a prototype folder.
   - Verify with `compare-diff.ts --metrics <app>/e2e/<proto>.parts.json` (the
     compare plugin's "Part metrics"): the pixel diff is drowned when the
     mock's content differs from the app's, so weight, colour, width and a
-    missing divider only show as measured values. A part the mapping does not
-    cover is a part you did not check — also check open states (popovers,
-    menus) by hand, which no capture reaches.
+    missing divider only show as measured values. Run it with
+    `--fail-on-metrics`, once per scene the app implements (`--scene menu`
+    opens a popover or menu on both sides through the mapping's `appSetup`),
+    and keep going until it passes: it fails on any value off **and** on any
+    visible element kind, mock or app, the mapping does not read (its
+    "coverage" block lists them) — only the sample content the mapping names
+    in `sampleContent` is left out, and what the app draws that the mock
+    does not is declared in `appOnly` with a note (printed as a difference). Each mapped part also compares its drawn
+    children (offsets, gaps, icon size, glyph and style). Hover states it only
+    lists: check those by hover entries.
 - Avoid instructions written in the UI. A well-designed UI is intuitive and
   explains itself, so the page carries no plain-text "how to use this" copy.
   If more info is really needed, put it in a tooltip or surface it only when

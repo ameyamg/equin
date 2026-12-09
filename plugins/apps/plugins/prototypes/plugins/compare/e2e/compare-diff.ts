@@ -129,13 +129,15 @@ import {
 } from "@plugins/apps/plugins/prototypes/plugins/compare/core";
 import {
   compareMetrics,
+  coverageText,
   loadMapping,
+  measureCoverage,
   runAppSetup,
   measureSide,
   metricsTableText,
-  parseTolerance,
   type MetricsScope,
 } from "./part-metrics";
+import { parseTolerance } from "./values";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 
 export const e2e = {
@@ -470,7 +472,10 @@ async function runSetup(
 /**
  * The part-metrics pass: both documents measured per mapping entry, the table
  * printed, `<out>-metrics.json` written. A selector matching nothing on either
- * side fails the run — a mapping row that measures nothing would pass forever.
+ * side fails the run — a mapping row that measures nothing would pass forever
+ * — but the other parts are still measured and printed: a part the app does
+ * not draw (a slider it put behind an icon) is one difference among others,
+ * not a reason to hide them.
  */
 async function runMetrics(
   page: Page,
@@ -496,7 +501,6 @@ async function runMetrics(
         )
         .join("; "),
     );
-    await r.finish();
   }
   const rows = compareMetrics(
     metricTargets,
@@ -505,6 +509,7 @@ async function runMetrics(
     metricsTolerance,
   );
   const off = rows.filter((row) => !row.ok);
+  const unread = rows.filter((row) => row.unread);
   const tol = Object.entries(metricsTolerance)
     .map(([k, v]) => `${k}=${v}`)
     .join(",");
@@ -512,7 +517,13 @@ async function runMetrics(
     `part metrics (${metricTargets.length} parts, ${rows.length} values, tolerance ${tol}):`,
   );
   console.log(metricsTableText(rows));
-  console.log(`metrics:      ${off.length} of ${rows.length} values off`);
+  console.log(
+    `metrics:      ${off.length} of ${rows.length} values off${
+      unread.length > 0
+        ? `, ${unread.length} not readable on one side (the ? rows)`
+        : ""
+    }`,
+  );
   const path = `${out}-metrics.json`;
   writeFileSync(
     path,
@@ -523,6 +534,7 @@ async function runMetrics(
         picks,
         tolerance: metricsTolerance,
         off: off.length,
+        unread: unread.length,
         rows,
       },
       null,
@@ -542,6 +554,108 @@ async function runMetrics(
   } else if (off.length > 0) {
     r.note(
       `${off.length} part metrics off — pass --fail-on-metrics to make it a verdict`,
+    );
+  }
+  if (unread.length > 0) {
+    // Not counted off and not counted ok: what neither side's DOM says (an
+    // unnamed svg's glyph) is named in the verdict, never passed silently.
+    r.note(
+      `${unread.length} values not readable, so not judged: ${unread
+        .slice(0, 12)
+        .map((row) => `${row.key} ${row.prop}`)
+        .join("; ")}${unread.length > 12 ? " …" : ""}`,
+    );
+  }
+}
+
+/**
+ * What the run did NOT measure, said every run: every visible mock element
+ * kind no mapping entry read (all of them without --metrics), the sample
+ * content the mapping left out and why, what no selector can reach, the hover
+ * states not measured hovered, and the scenes this run did not open. Under
+ * --fail-on-metrics an unmeasured kind is a FAIL: "N of N values match" over
+ * a list the implementer chose is not a verdict on the mock.
+ */
+async function runCoverage(
+  page: Page,
+  r: ReturnType<typeof report>,
+): Promise<void> {
+  const mockFrame = await iframeIn(screen(page, "A"));
+  if (!mockFrame) throw new Error("frame A (the mock) has no live iframe");
+  const sample = mapping?.sampleContent ?? [];
+  const appOnly = mapping?.appOnly ?? [];
+  const mock = await measureCoverage(
+    { frame: mockFrame, root: null },
+    "mock",
+    sample.map((s) => s.mock),
+  );
+  const app = await measureCoverage(
+    await appMetricsScope(page),
+    "app",
+    sample.flatMap((s) => (s.app === undefined ? [] : [s.app])),
+    appOnly.map((a) => a.app),
+  );
+  console.log(
+    coverageText(mock, "mock", new Map(sample.map((s) => [s.mock, s.note]))),
+  );
+  console.log(
+    coverageText(
+      app,
+      "app",
+      new Map([
+        ...sample.flatMap((s): [string, string][] =>
+          s.app === undefined ? [] : [[s.app, s.note]],
+        ),
+        ...appOnly.map((a): [string, string] => [a.app, a.note]),
+      ]),
+    ),
+  );
+  const otherScenes = meta.scenes.filter((s) => s.name !== scene?.name);
+  if (otherScenes.length > 0) {
+    console.log(
+      `  scenes not run (each is its own --scene run): ${
+        scene ? "start (no --scene), " : ""
+      }${otherScenes.map((s) => s.name).join(", ")}`,
+    );
+  }
+  const path = `${out}-coverage.json`;
+  writeFileSync(
+    path,
+    JSON.stringify(
+      { proto: name, picks, scene: scene?.name ?? null, mock, app },
+      null,
+      2,
+    ) + "\n",
+  );
+  console.log(`wrote ${path}`);
+  const mockLeft = mock.total - mock.mapped;
+  const appLeft = app.total - app.mapped;
+  if (!mapping) {
+    r.note(
+      `chrome not measured: no --metrics mapping (0 of ${mock.total} mock element kinds) — the pixel and colour diff cannot judge chrome when the content differs`,
+    );
+  } else if (failOnMetrics) {
+    r.ok(
+      "every visible mock element kind is measured",
+      mockLeft === 0,
+      `${mockLeft} of ${mock.total} not mapped — listed under "not measured" above`,
+    );
+    r.ok(
+      "every visible app element kind is read by an entry",
+      appLeft === 0,
+      `${appLeft} of ${app.total} drawn by the app and read by no entry — listed above`,
+    );
+    const declared = app.appOnly.filter((a) => a.count > 0);
+    if (declared.length > 0) {
+      r.note(
+        `${declared.length} declared app-only difference(s) the mock does not draw: ${declared
+          .map((a) => a.selector)
+          .join(", ")}`,
+      );
+    }
+  } else if (mockLeft > 0 || appLeft > 0) {
+    r.note(
+      `not measured: ${mockLeft} of ${mock.total} mock element kinds, ${appLeft} of ${app.total} app element kinds — the metrics judge only what is mapped`,
     );
   }
 }
@@ -664,6 +778,7 @@ await withBrowser(async (h) => {
 
   await runSetup(page, r);
   await runMetrics(page, r, size);
+  await runCoverage(page, r);
   if (metricsOnly) {
     for (const err of captured.pageErrors) r.note(`page error: ${err}`);
     return await r.finish();

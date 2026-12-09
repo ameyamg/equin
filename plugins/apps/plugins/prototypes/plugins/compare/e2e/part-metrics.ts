@@ -26,18 +26,36 @@
 // `CSS.getPlatformFontsForNode`), compared without a variable-font suffix.
 // Colours are compared as ΔE (the harness's `deltaE`), composited over black
 // and over white so an alpha difference counts too.
+//
+// Each part's drawn children are compared too (./children.ts): where each
+// text run, icon, painted box sits in the part, the gap from the one before,
+// its offset from the part's centre line, a run's own type and ink, an icon's
+// size, glyph, style, fill and weight.
+//
+// And the run says what it did not measure: every element kind the mock
+// draws visibly is listed, measured or not (`measureCoverage`), so "N of M
+// values match" is always printed beside "N of M kinds measured".
 
 import { readFileSync } from "node:fs";
 import type { CDPSession, Frame, Page } from "playwright";
 import { z } from "zod";
+import { usage } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
+import { waitForNetworkIdle } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
+import { compareChildren, type ChildReading } from "./children";
 import {
-  deltaE,
-  usage,
-} from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
+  coverageInPage,
+  installPageKit,
+  MAX_CHILDREN_IN_PAGE,
+  type CoverageInPage,
+  type PageKit,
+} from "./page-kit";
 import {
-  waitForNetworkIdle,
-  type Rgba,
-} from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
+  compareValue,
+  type MetricRow,
+  type RawColor,
+  type Tolerance,
+  type ValueKind,
+} from "./values";
 import { DATA_VIEW_PARTS } from "@plugins/primitives/plugins/data-view/core";
 import type {
   OptionPicks,
@@ -101,9 +119,6 @@ export function normalizeBoxShadow(css: string): string {
 
 // --- properties ------------------------------------------------------------
 
-/** How a property's two values are compared. */
-type PropKind = "px" | "weight" | "opacity" | "color" | "text" | "lineHeight";
-
 const PROP_KIND = {
   x: "px",
   y: "px",
@@ -118,17 +133,21 @@ const PROP_KIND = {
   "font-size": "px",
   "font-weight": "weight",
   "line-height": "lineHeight",
-  "font-family": "text",
+  "font-family": "family",
   "letter-spacing": "px",
   "text-transform": "text",
   "border-radius": "px",
-  "border-width": "px",
+  "border-top-width": "px",
+  "border-right-width": "px",
+  "border-bottom-width": "px",
+  "border-left-width": "px",
+  "border-style": "text",
   "border-color": "color",
   color: "color",
   "background-color": "color",
   "box-shadow": "text",
   opacity: "opacity",
-} as const satisfies Record<string, PropKind>;
+} as const satisfies Record<string, ValueKind>;
 
 export type MetricProp = keyof typeof PROP_KIND;
 const PROPS = Object.keys(PROP_KIND) as MetricProp[];
@@ -146,14 +165,32 @@ const PROP_GROUPS = {
     "letter-spacing",
     "text-transform",
   ],
-  border: ["border-radius", "border-width", "border-color"],
+  border: [
+    "border-radius",
+    "border-top-width",
+    "border-right-width",
+    "border-bottom-width",
+    "border-left-width",
+    "border-style",
+    "border-color",
+  ],
+  /** Each side's width: a rule under a header is a bottom border. */
+  "border-width": [
+    "border-top-width",
+    "border-right-width",
+    "border-bottom-width",
+    "border-left-width",
+  ],
   paint: ["color", "background-color", "box-shadow", "opacity"],
 } as const satisfies Record<string, readonly MetricProp[]>;
 
 type PropGroup = keyof typeof PROP_GROUPS;
-const PROP_WORDS = [...PROPS, ...(Object.keys(PROP_GROUPS) as PropGroup[])] as [
-  string,
-  ...string[],
+/** Not a property: the part's drawn children, compared one by one (./children.ts). */
+const CHILDREN = "children";
+const PROP_WORDS: [string, ...string[]] = [
+  CHILDREN,
+  ...PROPS,
+  ...(Object.keys(PROP_GROUPS) as PropGroup[]),
 ];
 
 function expandProps(words: readonly string[] | undefined): MetricProp[] {
@@ -165,55 +202,6 @@ function expandProps(words: readonly string[] | undefined): MetricProp[] {
     } else out.add(w as MetricProp);
   }
   return PROPS.filter((p) => out.has(p));
-}
-
-// --- tolerance -------------------------------------------------------------
-
-export interface Tolerance {
-  /** Lengths: box, padding, gaps, font size, line height, tracking, radius, border width. */
-  px: number;
-  /** Colours: ΔE, worst of the two composites (over black, over white). */
-  de: number;
-  /** Font weight, in weight units (0 = exact). */
-  weight: number;
-  /** Opacity, 0–1. */
-  opacity: number;
-}
-
-export const DEFAULT_TOLERANCE: Tolerance = {
-  px: 0.5,
-  de: 3,
-  weight: 0,
-  opacity: 0.01,
-};
-
-/** `px=0.5,de=3,weight=0` → a full tolerance (unnamed keys keep their default). */
-export function parseTolerance(raw: string | undefined): Tolerance {
-  const tol = { ...DEFAULT_TOLERANCE };
-  if (raw === undefined) return tol;
-  for (const pair of raw.split(",")) {
-    const [key, value, ...rest] = pair.split("=").map((s) => s.trim());
-    const num = Number(value);
-    if (
-      !key ||
-      value === undefined ||
-      value === "" ||
-      rest.length > 0 ||
-      !Number.isFinite(num) ||
-      num < 0
-    ) {
-      usage(
-        `--metrics-tolerance expects <key>=<non-negative number>,… — got "${pair}"`,
-      );
-    }
-    if (!(key in tol)) {
-      usage(
-        `--metrics-tolerance: unknown key "${key}" (keys: ${Object.keys(tol).join(", ")})`,
-      );
-    }
-    tol[key as keyof Tolerance] = num;
-  }
-  return tol;
 }
 
 // --- the mapping file ------------------------------------------------------
@@ -313,11 +301,51 @@ const SetupStepSchema = z.union([
     .strict(),
 ]);
 
+const SampleContentSchema = z
+  .object({
+    /** CSS selector in the mock's document: the sample content itself (a sample picture), never its chrome. */
+    mock: z.string().min(1),
+    /** The same content in the app's document (the user's own pictures), left out of the app's coverage. */
+    app: z.string().min(1).optional(),
+    /** Only under these mock picks. */
+    when: SetupWhen,
+    /** Only on this scene (`--scene`). */
+    scene: z.string().min(1).optional(),
+    /** Why this is sample content: printed beside the count it takes out, on every run. */
+    note: z.string().min(1),
+  })
+  .strict();
+
+const AppOnlySchema = z
+  .object({
+    /** CSS selector in the app's document: a thing the app draws and the mock does not (its subtree with it). */
+    app: z.string().min(1),
+    /** Only under these mock picks. */
+    when: SetupWhen,
+    /** Only on this scene (`--scene`). */
+    scene: z.string().min(1).optional(),
+    /** Why the mock does not draw it: printed as a difference on every run. */
+    note: z.string().min(1),
+  })
+  .strict();
+
 const MappingSchema = z
   .object({
     proto: z.string(),
     /** Clicks made in the app before measuring and capturing, keyed by picks. */
     appSetup: z.array(SetupStepSchema).optional(),
+    /**
+     * The mock's sample content, left out of coverage: the matched elements
+     * only, never their descendants (a badge drawn on a sample picture is
+     * chrome, and still counts).
+     */
+    sampleContent: z.array(SampleContentSchema).optional(),
+    /**
+     * What the app draws and the mock does not — a difference, declared so
+     * the app's coverage can be complete; printed on every run, never passed
+     * silently.
+     */
+    appOnly: z.array(AppOnlySchema).optional(),
     parts: z.array(EntrySchema).min(1),
   })
   .strict();
@@ -331,6 +359,10 @@ export type AppSetupStep =
 export interface LoadedMapping {
   targets: MetricTarget[];
   appSetup: AppSetupStep[];
+  /** The sample-content selectors that apply to this run, with their notes. */
+  sampleContent: { mock: string; app?: string; note: string }[];
+  /** The app-only selectors that apply to this run, with their notes. */
+  appOnly: { app: string; note: string }[];
 }
 
 /** Every `when` name / value must be a declared option (and value). */
@@ -360,6 +392,8 @@ export interface MetricTarget {
   /** How the entry names the app side, for the table: `dv.search`, `slot:slider`, or its label. */
   part: string;
   props: MetricProp[];
+  /** Compare the part's drawn children (`children` in its props, or no props given). */
+  children: boolean;
   mock: SideTarget;
   app: SideTarget;
   hover: boolean;
@@ -488,6 +522,7 @@ export function loadMapping(
       key,
       part: entryName(e),
       props: expandProps(e.props),
+      children: e.props === undefined || e.props.includes(CHILDREN),
       hover: e.hover === true,
       mock: {
         selector: e.mock,
@@ -506,37 +541,81 @@ export function loadMapping(
       },
     });
   });
+  const sampleContent: { mock: string; app?: string; note: string }[] = [];
+  (mapping.sampleContent ?? []).forEach((c, i) => {
+    problems.push(...whenProblems(`sampleContent.${i}`, c.when, options));
+    problems.push(...sceneProblems(`sampleContent.${i}`, c.scene));
+    if (matches(c.when, c.scene)) {
+      sampleContent.push({ mock: c.mock, app: c.app, note: c.note });
+    }
+  });
+  const appOnly: { app: string; note: string }[] = [];
+  (mapping.appOnly ?? []).forEach((c, i) => {
+    problems.push(...whenProblems(`appOnly.${i}`, c.when, options));
+    problems.push(...sceneProblems(`appOnly.${i}`, c.scene));
+    if (matches(c.when, c.scene)) appOnly.push({ app: c.app, note: c.note });
+  });
   if (problems.length > 0) {
     usage(`--metrics ${path}:\n  ${problems.join("\n  ")}`);
   }
-  return { targets, appSetup };
+  return { targets, appSetup, sampleContent, appOnly };
 }
 
 // --- measuring ------------------------------------------------------------
 
-/** A colour as the page resolved it: sRGB 0–255 + alpha 0–1, and the computed text. */
-interface RawColor {
-  css: string;
-  rgba: [number, number, number, number] | null;
-}
-
 /** What the page reports for one element — every property, the run picks. */
 type RawValues = Record<string, number | string | RawColor>;
 
+/** One side's reading of one entry: its own values and, when asked, its drawn children. */
+export interface Measured {
+  values: RawValues;
+  children: ChildReading | null;
+}
+
+/** Which of what an element draws an entry's props compare. */
+type Reads = { type: boolean; paint: boolean; size: boolean };
+
+const PAINT_PROPS: ReadonlySet<MetricProp> = new Set<MetricProp>([
+  "background-color",
+  "box-shadow",
+  ...PROP_GROUPS["border-width"],
+]);
+
+function readsOf(props: readonly MetricProp[]): Reads {
+  return {
+    type: props.some(
+      (p) => p === "color" || PROP_GROUPS.type.some((t) => t === p),
+    ),
+    paint: props.some((p) => PAINT_PROPS.has(p)),
+    size: props.includes("width") || props.includes("height"),
+  };
+}
+
 type RawResult =
-  | { kind: "ok"; values: RawValues }
+  | ({ kind: "ok" } & Measured)
   | { kind: "missing"; count: number; reason: string };
 
 /**
- * Runs IN the frame (serialized — self-contained, no imports). `root` scopes
- * the queries and is the origin of the box; null = the frame's document and
- * viewport (an iframe).
+ * Runs IN the frame (serialized — self-contained, the kit installed first).
+ * `root` scopes the queries and is the origin of the box; null = the frame's
+ * document and viewport (an iframe). `coverAttr` is stamped on every
+ * element the pass compares what it draws of — the entry's (when its props
+ * read each thing it draws), its words' (when they read type or ink), its
+ * drawn children's — for the coverage pass to count.
  */
 function measureInPage(arg: {
   root: string | null;
-  items: { selector: string; nth: number; mark: string }[];
+  items: {
+    selector: string;
+    nth: number;
+    mark: string;
+    children: boolean;
+    reads: Reads;
+  }[];
   wordsAttr: string;
+  coverAttr: string | null;
 }): RawResult[] {
+  const kit = (window as unknown as { __pmKit: PageKit }).__pmKit;
   const rootEl = arg.root === null ? null : document.querySelector(arg.root);
   if (arg.root !== null && !rootEl) {
     return arg.items.map(() => ({
@@ -547,83 +626,13 @@ function measureInPage(arg: {
   }
   const scope: ParentNode = rootEl ?? document;
   const origin = rootEl ? rootEl.getBoundingClientRect() : { left: 0, top: 0 };
-  const probe = document.createElement("span");
-  probe.style.display = "none";
-  document.body.appendChild(probe);
-
   const num = (s: string): number => (s === "normal" ? 0 : parseFloat(s));
   const round = (n: number): number => Math.round(n * 100) / 100;
-  // Any computed colour (oklab, color-mix results, rgb) through relative
-  // colour syntax into `color(srgb r g b / a)` floats — no canvas round-trip,
-  // which loses precision at low alpha.
-  const color = (css: string): RawColor => {
-    probe.style.color = "";
-    probe.style.color = `color(from ${css} srgb r g b / alpha)`;
-    const out = getComputedStyle(probe).color;
-    let m =
-      /^color\(srgb ([\d.e+-]+) ([\d.e+-]+) ([\d.e+-]+)(?: \/ ([\d.e+-]+))?\)$/.exec(
-        out,
-      );
-    if (m) {
-      return {
-        css,
-        rgba: [
-          Number(m[1]) * 255,
-          Number(m[2]) * 255,
-          Number(m[3]) * 255,
-          m[4] === undefined ? 1 : Number(m[4]),
-        ],
-      };
-    }
-    m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(
-      css,
-    );
-    if (m) {
-      return {
-        css,
-        rgba: [
-          Number(m[1]),
-          Number(m[2]),
-          Number(m[3]),
-          m[4] === undefined ? 1 : Number(m[4]),
-        ],
-      };
-    }
-    return { css, rgba: null };
-  };
-  // The element drawing the entry's words: the parent of its first drawn text
-  // node that is not an icon. A ligature icon font draws a word as one glyph
-  // ("add_photo_alternate" 18px wide): a single 4+ character token no wider
-  // than 1.5em is a glyph, not words. null = the element draws no words (an
-  // icon-only button), and its type is read off the element itself.
-  const wordsOf = (el: Element): Element | null => {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      const text = (n.textContent ?? "").trim();
-      const parent = n.parentElement;
-      if (text === "" || !parent) continue;
-      const range = document.createRange();
-      range.selectNodeContents(n);
-      const box = range.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) continue;
-      const em = parseFloat(getComputedStyle(parent).fontSize);
-      if (text.length >= 4 && !/\s/.test(text) && box.width <= 1.5 * em) {
-        continue;
-      }
-      return parent;
-    }
-    return null;
-  };
-  const describe = (el: Element): string =>
-    `${el.tagName.toLowerCase()}${[...el.classList]
-      .slice(0, 2)
-      .map((c) => `.${c}`)
-      .join("")}`;
   for (const old of document.querySelectorAll(`[${arg.wordsAttr}]`)) {
     old.removeAttribute(arg.wordsAttr);
   }
 
-  const results = arg.items.map((item): RawResult => {
+  return arg.items.map((item): RawResult => {
     let all: NodeListOf<Element>;
     try {
       all = scope.querySelectorAll(item.selector);
@@ -647,7 +656,7 @@ function measureInPage(arg: {
     }
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    const words = wordsOf(el);
+    const words = kit.wordsOf(el);
     // Type and ink are the words' — a chip's label span, not its box.
     const ts = words === null ? cs : getComputedStyle(words);
     // Several entries can share one words element (a header and its title):
@@ -659,6 +668,33 @@ function measureInPage(arg: {
         had === null ? item.mark : `${had} ${item.mark}`,
       );
     }
+    if (arg.coverAttr !== null) {
+      // Covered only by what the entry's props compare: a box whose fill and
+      // border no prop reads, or a label whose type and ink none does, was
+      // not checked however often its element was found.
+      const read = (d: string): boolean =>
+        d === "box"
+          ? item.reads.paint
+          : d === "text"
+            ? item.reads.type
+            : d === "icon"
+              ? item.reads.type || item.reads.size
+              : item.reads.size;
+      if (kit.drawsOf(el).every(read)) el.setAttribute(arg.coverAttr, "");
+      if (item.reads.type) words?.setAttribute(arg.coverAttr, "");
+    }
+    const widest = (
+      [
+        [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor],
+        [cs.borderRightWidth, cs.borderRightStyle, cs.borderRightColor],
+        [cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor],
+        [cs.borderLeftWidth, cs.borderLeftStyle, cs.borderLeftColor],
+      ] as const
+    ).reduce<{ width: number; style: string; color: string } | null>(
+      (best, [w, style, c]) =>
+        num(w) > (best?.width ?? 0) ? { width: num(w), style, color: c } : best,
+      null,
+    );
     const rawRadius = cs.borderTopLeftRadius.endsWith("%")
       ? (parseFloat(cs.borderTopLeftRadius) / 100) * r.width
       : parseFloat(cs.borderTopLeftRadius);
@@ -686,19 +722,29 @@ function measureInPage(arg: {
         "letter-spacing": round(num(ts.letterSpacing)),
         "text-transform": ts.textTransform,
         "border-radius": round(radius),
-        "border-width": num(cs.borderTopWidth),
-        "border-color": color(cs.borderTopColor),
-        color: color(ts.color),
-        "background-color": color(cs.backgroundColor),
+        "border-top-width": num(cs.borderTopWidth),
+        "border-right-width": num(cs.borderRightWidth),
+        "border-bottom-width": num(cs.borderBottomWidth),
+        "border-left-width": num(cs.borderLeftWidth),
+        // Style and colour are the widest side's (a rule's, under a header).
+        "border-style": widest === null ? "none" : widest.style,
+        "border-color": kit.color(
+          widest === null ? cs.borderTopColor : widest.color,
+        ),
+        color: kit.color(ts.color),
+        "background-color": kit.color(cs.backgroundColor),
         "box-shadow": cs.boxShadow,
         opacity: Number(cs.opacity),
         "words-from":
-          words === null ? "no words" : words === el ? "self" : describe(words),
+          words === null
+            ? "no words"
+            : words === el
+              ? "self"
+              : kit.describe(words),
       },
+      children: item.children ? kit.readChildren(el, arg.coverAttr) : null,
     };
   });
-  probe.remove();
-  return results;
 }
 
 /** Runs IN the frame: tag the element (or its closest `hoverTarget`) to hover. */
@@ -727,6 +773,10 @@ function markHoverInPage(arg: {
 const HOVER_ATTR = "data-part-metrics-hover";
 /** Stamped by measureInPage on the element drawing an entry's words, for CDP to find. */
 const WORDS_ATTR = "data-part-metrics-words";
+/** Stamped on each side by the resting pass on everything it compared, for the coverage pass. */
+const COVER_ATTR = "data-part-metrics-covered";
+/** The same, by a hover entry: the kind's hover state was measured. */
+const HOVER_COVER_ATTR = "data-part-metrics-hover-covered";
 
 type CdpNode = {
   nodeId: number;
@@ -922,8 +972,9 @@ export async function measureSide(
   scope: MetricsScope,
   side: "mock" | "app",
   targets: readonly MetricTarget[],
-): Promise<{ values: Map<string, RawValues>; missing: Missing[] }> {
-  const values = new Map<string, RawValues>();
+): Promise<{ values: Map<string, Measured>; missing: Missing[] }> {
+  await scope.frame.evaluate(installPageKit, MAX_CHILDREN_IN_PAGE);
+  const values = new Map<string, Measured>();
   const missing: Missing[] = [];
   /** A token naming the target (its key may hold spaces). */
   const markOf = (t: MetricTarget): string => `${side}-${targets.indexOf(t)}`;
@@ -957,9 +1008,12 @@ export async function measureSide(
         throw new Error(`${t.key}: no rendered family read for its words`);
       }
       values.set(t.key, {
-        ...res.values,
-        "font-family": family,
-        "box-shadow": normalizeBoxShadow(String(res.values["box-shadow"])),
+        values: {
+          ...res.values,
+          "font-family": family,
+          "box-shadow": normalizeBoxShadow(String(res.values["box-shadow"])),
+        },
+        children: res.children,
       });
     } else {
       missing.push({
@@ -979,8 +1033,11 @@ export async function measureSide(
       selector: t[side].selector,
       nth: t[side].nth,
       mark: markOf(t),
+      children: t.children,
+      reads: readsOf(t.props),
     })),
     wordsAttr: WORDS_ATTR,
+    coverAttr: COVER_ATTR,
   });
   await takeAll(resting, restingRes);
 
@@ -1008,8 +1065,18 @@ export async function measureSide(
     await page.waitForTimeout(HOVER_SETTLE_MS);
     const hovered = await scope.frame.evaluate(measureInPage, {
       root: scope.root,
-      items: [{ selector: s.selector, nth: s.nth, mark: markOf(t) }],
+      items: [
+        {
+          selector: s.selector,
+          nth: s.nth,
+          mark: markOf(t),
+          children: t.children,
+          reads: readsOf(t.props),
+        },
+      ],
       wordsAttr: WORDS_ATTR,
+      // Measured hovered: covers the kind's hover state, not its resting look.
+      coverAttr: HOVER_COVER_ATTR,
     });
     await takeAll([t], hovered);
     await page.mouse.move(0, 0);
@@ -1024,136 +1091,34 @@ export async function measureSide(
 
 // --- comparing ------------------------------------------------------------
 
-export interface MetricRow {
-  part: string;
-  key: string;
-  prop: MetricProp;
-  mock: string;
-  app: string;
-  /** Signed app − mock for numbers, ΔE for colours, `≠` for text. */
-  delta: string;
-  ok: boolean;
-  /** For a type or ink property: the element each side read it off (`self`, `span.truncate`, `no words`). */
-  wordsFrom?: { mock: string; app: string };
-}
-
 /** The properties read off the element drawing the words, not the entry's box. */
 const WORDS_PROPS: ReadonlySet<MetricProp> = new Set<MetricProp>([
   ...PROP_GROUPS.type,
   "color",
 ]);
 
-const fmtNum = (n: number): string =>
-  Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, "");
-
-function rgba(c: RawColor, key: string, side: string): Rgba {
-  if (!c.rgba) {
-    throw new Error(
-      `${key}: the ${side}'s colour "${c.css}" could not be resolved to sRGB`,
-    );
-  }
-  const [r, g, b, a] = c.rgba;
-  return { r, g, b, a };
-}
-
-function fmtColor(c: Rgba): string {
-  const hex = `#${[c.r, c.g, c.b]
-    .map((v) =>
-      Math.round(Math.min(255, Math.max(0, v)))
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
-  return c.a >= 0.999 ? hex : `${hex}/${fmtNum(Math.round(c.a * 100) / 100)}`;
-}
-
-/** ΔE of the two colours composited over black and over white — the worse. */
-function colorDelta(a: Rgba, b: Rgba): number {
-  const over = (c: Rgba, bg: number): Rgba => ({
-    r: c.r * c.a + bg * (1 - c.a),
-    g: c.g * c.a + bg * (1 - c.a),
-    b: c.b * c.a + bg * (1 - c.a),
-    a: 1,
-  });
-  return Math.max(
-    deltaE(over(a, 0), over(b, 0)),
-    deltaE(over(a, 255), over(b, 255)),
-  );
-}
-
 /**
- * One family, however its font file or @font-face names it: case-folded, the
- * variable-font suffix dropped — "Inter Variable", "Inter VF" and "Inter" are
- * one family drawn from different files.
+ * Every (target, prop) row, then each target's drawn-children rows. A border
+ * colour or style under no border on either side is not compared.
  */
-export function familyKey(family: string): string {
-  return family
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+(variable|vf|var)$/, "");
-}
-
-function compareProp(
-  prop: MetricProp,
-  m: number | string | RawColor,
-  a: number | string | RawColor,
-  tol: Tolerance,
-  key: string,
-): Pick<MetricRow, "mock" | "app" | "delta" | "ok"> {
-  const kind: PropKind = PROP_KIND[prop];
-  if (kind === "color") {
-    const cm = rgba(m as RawColor, key, "mock");
-    const ca = rgba(a as RawColor, key, "app");
-    const d = colorDelta(cm, ca);
-    return {
-      mock: fmtColor(cm),
-      app: fmtColor(ca),
-      delta: `ΔE ${d.toFixed(1)}`,
-      ok: d <= tol.de,
-    };
-  }
-  if (typeof m === "number" && typeof a === "number") {
-    const d = a - m;
-    const limit =
-      kind === "weight"
-        ? tol.weight
-        : kind === "opacity"
-          ? tol.opacity
-          : tol.px;
-    return {
-      mock: fmtNum(m),
-      app: fmtNum(a),
-      delta:
-        d === 0
-          ? "0"
-          : `${d > 0 ? "+" : ""}${fmtNum(Math.round(d * 100) / 100)}`,
-      ok: Math.abs(d) <= limit + 1e-9,
-    };
-  }
-  const sm = String(m);
-  const sa = String(a);
-  const same =
-    prop === "font-family" ? familyKey(sm) === familyKey(sa) : sm === sa;
-  return { mock: sm, app: sa, delta: same ? "" : "≠", ok: same };
-}
-
-/** Every (target, prop) row; a border colour under no border on either side is not compared. */
 export function compareMetrics(
   targets: readonly MetricTarget[],
-  mock: Map<string, RawValues>,
-  app: Map<string, RawValues>,
+  mock: Map<string, Measured>,
+  app: Map<string, Measured>,
   tol: Tolerance,
 ): MetricRow[] {
   const rows: MetricRow[] = [];
   for (const t of targets) {
-    const m = mock.get(t.key);
-    const a = app.get(t.key);
-    if (!m || !a) continue;
+    const mm = mock.get(t.key);
+    const am = app.get(t.key);
+    if (!mm || !am) continue;
+    const m = mm.values;
+    const a = am.values;
     for (const prop of t.props) {
       if (
-        prop === "border-color" &&
-        m["border-width"] === 0 &&
-        a["border-width"] === 0
+        (prop === "border-color" || prop === "border-style") &&
+        m["border-style"] === "none" &&
+        a["border-style"] === "none"
       ) {
         continue;
       }
@@ -1166,7 +1131,7 @@ export function compareMetrics(
         part: t.part,
         key: t.key,
         prop,
-        ...compareProp(prop, mv, av, tol, t.key),
+        ...compareValue(PROP_KIND[prop], mv, av, tol, t.key),
         ...(WORDS_PROPS.has(prop)
           ? {
               wordsFrom: {
@@ -1177,8 +1142,126 @@ export function compareMetrics(
           : {}),
       });
     }
+    if (mm.children && am.children) {
+      rows.push(
+        ...compareChildren(t.part, t.key, mm.children, am.children, tol),
+      );
+    }
   }
   return rows;
+}
+
+// --- coverage --------------------------------------------------------------
+
+/** What the run measured of the mock, and what it did not. */
+export interface Coverage extends CoverageInPage {
+  mapped: number;
+  total: number;
+}
+
+/**
+ * One side's coverage, read after its measuring pass (whose stamps it counts)
+ * — or with no mapping at all, when nothing is covered. Clears the stamps.
+ */
+export async function measureCoverage(
+  scope: MetricsScope,
+  side: "mock" | "app",
+  sampleContent: readonly string[],
+  appOnly: readonly string[] = [],
+): Promise<Coverage> {
+  await scope.frame.evaluate(installPageKit, MAX_CHILDREN_IN_PAGE);
+  const res = await scope.frame.evaluate(coverageInPage, {
+    root: scope.root,
+    coverAttr: COVER_ATTR,
+    hoverCoverAttr: HOVER_COVER_ATTR,
+    sampleContent: [...sampleContent],
+    appOnly: [...appOnly],
+    hoverRules: side === "mock",
+  });
+  await scope.frame.evaluate(
+    (attrs) => {
+      for (const attr of attrs) {
+        for (const el of document.querySelectorAll(`[${attr}]`)) {
+          el.removeAttribute(attr);
+        }
+      }
+    },
+    [COVER_ATTR, HOVER_COVER_ATTR],
+  );
+  return {
+    ...res,
+    mapped: res.kinds.filter((k) => k.covered).length,
+    total: res.kinds.length,
+  };
+}
+
+/**
+ * The coverage block of the transcript: N of M kinds, every unmapped one
+ * (where it sits, how many, what it draws, a sample of its words), the sample
+ * content left out and why, what no selector can reach, and the hover states
+ * measured or not.
+ */
+export function coverageText(
+  c: Coverage,
+  side: "mock" | "app",
+  notes: ReadonlyMap<string, string>,
+): string {
+  const out: string[] = [];
+  const instances = c.kinds.reduce((n, k) => n + k.count, 0);
+  out.push(
+    `coverage ${side === "mock" ? "(mock)" : "(app) "}: ${c.mapped} of ${c.total} visible ${side} element kinds measured (${instances} elements)`,
+  );
+  const unmapped = c.kinds.filter((k) => !k.covered);
+  if (unmapped.length > 0) {
+    out.push(
+      side === "mock"
+        ? `  not measured (${unmapped.length}) — map each, or the run does not judge it:`
+        : `  drawn by the app, read by no entry (${unmapped.length}) — each is its mock counterpart's to map, or a thing the mock does not draw:`,
+    );
+    const w = Math.min(64, Math.max(...unmapped.map((k) => k.display.length)));
+    for (const k of unmapped) {
+      const name =
+        k.display.length > w ? `…${k.display.slice(-(w - 1))}` : k.display;
+      out.push(
+        `    ${name.padEnd(w)}  ×${String(k.count).padEnd(3)} ${k.draws.join("+").padEnd(9)} ${
+          k.sample ? `"${k.sample}"` : ""
+        }`.trimEnd(),
+      );
+    }
+  }
+  for (const s of c.sampleContent) {
+    out.push(
+      `  sample content, not measured: ${s.selector} ×${s.count} — ${notes.get(s.selector) ?? ""}`,
+    );
+  }
+  for (const s of c.appOnly) {
+    out.push(
+      `  DIFFERENCE, drawn by the app only (declared appOnly): ${s.selector} ×${s.count} — ${notes.get(s.selector) ?? ""}`,
+    );
+  }
+  if (c.pseudo.length > 0) {
+    out.push(
+      `  not readable (::before / ::after draw them; no selector reaches one): ${c.pseudo
+        .map((p) => `${p.display} ×${p.count}`)
+        .join(", ")}`,
+    );
+  }
+  if (c.hover.length > 0) {
+    const notHovered = c.hover.filter((h) => !h.covered);
+    out.push(
+      `  hover states: ${c.hover.length - notHovered.length} of ${c.hover.length} kinds a :hover rule restyles measured hovered${
+        notHovered.length > 0
+          ? `; not: ${notHovered.map((h) => h.display).join(", ")}`
+          : ""
+      }`,
+    );
+  }
+  if (c.unreadableSheets.length > 0) {
+    out.push(
+      `  stylesheets not readable (cross-origin), their :hover rules unknown: ${c.unreadableSheets.join(", ")}`,
+    );
+  }
+  return out.join("\n");
 }
 
 const clip = (s: string, n: number): string =>
@@ -1187,7 +1270,7 @@ const clip = (s: string, n: number): string =>
 /** The transcript table: part · prop · mock · app · Δ · ok, a part's name once per block. */
 export function metricsTableText(rows: readonly MetricRow[]): string {
   const cols = {
-    part: Math.max(4, ...rows.map((r) => r.key.length)),
+    part: Math.min(52, Math.max(4, ...rows.map((r) => r.key.length))),
     prop: Math.max(4, ...rows.map((r) => r.prop.length)),
     mock: Math.min(28, Math.max(4, ...rows.map((r) => r.mock.length))),
     app: Math.min(28, Math.max(3, ...rows.map((r) => r.app.length))),
@@ -1202,7 +1285,7 @@ export function metricsTableText(rows: readonly MetricRow[]): string {
     ok: string,
   ): string =>
     [
-      part.padEnd(cols.part),
+      clip(part, cols.part).padEnd(cols.part),
       prop.padEnd(cols.prop),
       clip(mock, cols.mock).padEnd(cols.mock),
       clip(app, cols.app).padEnd(cols.app),
@@ -1221,7 +1304,7 @@ export function metricsTableText(rows: readonly MetricRow[]): string {
         r.mock,
         r.app,
         r.delta,
-        r.ok ? "ok" : "✗",
+        r.unread ? "?" : r.ok ? "ok" : "✗",
       ),
     );
     last = r.key;

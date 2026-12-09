@@ -1,0 +1,671 @@
+// The readers that run INSIDE a measured document (the mock's iframe, the
+// app's): installed once per document as `window.__pmKit` by `installPageKit`
+// (a serialized function — self-contained, no imports, no closures over this
+// module), then called by the measuring and coverage passes. One copy of each
+// rule — what counts as drawn, visible, an icon, a painted box — so a part's
+// children and the mock's coverage can never disagree about what is there.
+
+import type { ChildItem, ChildReading, IconReading } from "./children";
+import type { RawColor } from "./values";
+
+/** What the kit offers the passes that call it. */
+export interface PageKit {
+  color(css: string): RawColor;
+  visible(el: Element): boolean;
+  /** It paints a box a person can see; given the element, a fill equal to the one under it does not count. */
+  paintsBox(cs: CSSStyleDeclaration, el?: Element): boolean;
+  /** The element drawing an element's words (its first non-icon text run's parent); null = none. */
+  wordsOf(el: Element): Element | null;
+  /** An element's drawn children; each one's element stamped with `coverAttr` when given. */
+  readChildren(el: Element, coverAttr: string | null): ChildReading;
+  /** What an element draws by itself (its own text runs, an icon, a painted box, …); empty = a wrapper. */
+  drawsOf(el: Element): string[];
+  /** An element's structural kind: its ancestry as `tag.class` steps (the key), and its last three (for a reader). */
+  kindOf(el: Element): { key: string; display: string };
+  describe(el: Element): string;
+}
+
+export const MAX_CHILDREN_IN_PAGE = 24;
+
+/** Runs IN the frame: define `window.__pmKit` (once per document). */
+export function installPageKit(maxChildren: number): void {
+  const w = window as unknown as { __pmKit?: PageKit };
+  if (w.__pmKit) return;
+
+  const round = (n: number): number => Math.round(n * 100) / 100;
+
+  // Any computed colour (oklab, color-mix results, rgb) through relative
+  // colour syntax into `color(srgb r g b / a)` floats — no canvas round-trip,
+  // which loses precision at low alpha.
+  const color = (css: string): RawColor => {
+    const probe = document.createElement("span");
+    probe.style.display = "none";
+    document.documentElement.appendChild(probe);
+    probe.style.color = `color(from ${css} srgb r g b / alpha)`;
+    const out = getComputedStyle(probe).color;
+    probe.remove();
+    let m =
+      /^color\(srgb ([\d.e+-]+) ([\d.e+-]+) ([\d.e+-]+)(?: \/ ([\d.e+-]+))?\)$/.exec(
+        out,
+      );
+    if (m) {
+      return {
+        css,
+        rgba: [
+          Number(m[1]) * 255,
+          Number(m[2]) * 255,
+          Number(m[3]) * 255,
+          m[4] === undefined ? 1 : Number(m[4]),
+        ],
+      };
+    }
+    m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(
+      css,
+    );
+    if (m) {
+      return {
+        css,
+        rgba: [
+          Number(m[1]),
+          Number(m[2]),
+          Number(m[3]),
+          m[4] === undefined ? 1 : Number(m[4]),
+        ],
+      };
+    }
+    return { css, rgba: null };
+  };
+  const clear = (css: string): boolean => color(css).rgba?.[3] === 0;
+
+  const splitTop = (css: string): string[] => {
+    const out: string[] = [];
+    let depth = 0;
+    let cur = "";
+    for (const ch of css) {
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      if (ch === "," && depth === 0) {
+        out.push(cur);
+        cur = "";
+      } else cur += ch;
+    }
+    out.push(cur);
+    return out.map((l) => l.trim()).filter((l) => l !== "");
+  };
+  const shadowVisible = (css: string): boolean =>
+    css !== "none" &&
+    splitTop(css).some((layer) => {
+      const fn = /[a-z-]+\([^()]*\)/i.exec(layer);
+      if (/\btransparent\b/.test(layer)) return false;
+      return fn ? !clear(fn[0]) : true;
+    });
+
+  // A `display: contents` wrapper has no box, so checkVisibility calls it
+  // hidden — but its children draw: they are judged themselves (their own
+  // check sees every ancestor's opacity and visibility).
+  const visible = (el: Element): boolean =>
+    getComputedStyle(el).display === "contents" ||
+    el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+  const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
+  // The fill under an element: its nearest ancestor's that is not clear.
+  const backdropOf = (el: Element): RawColor | null => {
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      const bg = getComputedStyle(e).backgroundColor;
+      if (!clear(bg)) return color(bg);
+    }
+    return null;
+  };
+  // An opaque fill the same as the fill under it draws nothing a person can
+  // see (an app's nested full-pane surfaces): not a painted box.
+  const visibleFill = (bg: string, el: Element | undefined): boolean => {
+    if (clear(bg)) return false;
+    if (el === undefined) return true;
+    const own = color(bg).rgba;
+    const under = backdropOf(el)?.rgba;
+    if (!own || !under || own[3] < 1 || under[3] < 1) return true;
+    return own.some((v, i) => Math.abs(v - (under[i] ?? 0)) > 0.5);
+  };
+  const paintsBox = (cs: CSSStyleDeclaration, el?: Element): boolean =>
+    visibleFill(cs.backgroundColor, el) ||
+    cs.backgroundImage !== "none" ||
+    SIDES.some(
+      (s) =>
+        parseFloat(cs.getPropertyValue(`border-${s.toLowerCase()}-width`)) >
+          0 &&
+        cs.getPropertyValue(`border-${s.toLowerCase()}-style`) !== "none" &&
+        !clear(cs.getPropertyValue(`border-${s.toLowerCase()}-color`)),
+    ) ||
+    shadowVisible(cs.boxShadow);
+
+  const ICON_FONT = /material|icon|symbol/i;
+  /** A text run that is one glyph of an icon font: a ligature name drawn as one shape. */
+  const isGlyph = (text: string, parent: Element, box: DOMRect): boolean => {
+    if (/\s/.test(text) || text.length < 3) return false;
+    const cs = getComputedStyle(parent);
+    const em = parseFloat(cs.fontSize);
+    return (
+      (text.length >= 4 && box.width <= 1.5 * em) ||
+      (ICON_FONT.test(cs.fontFamily) && box.width <= 1.5 * em)
+    );
+  };
+  const textBox = (n: Text): DOMRect => {
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    return range.getBoundingClientRect();
+  };
+
+  const wordsOf = (el: Element): Element | null => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent ?? "").trim();
+      const parent = n.parentElement;
+      if (text === "" || !parent || !visible(parent)) continue;
+      const box = textBox(n as Text);
+      if (box.width === 0 || box.height === 0) continue;
+      if (isGlyph(text, parent, box)) continue;
+      return parent;
+    }
+    return null;
+  };
+
+  const describe = (el: Element): string =>
+    `${el.tagName.toLowerCase()}${[...el.classList]
+      .slice(0, 2)
+      .map((c) => `.${c}`)
+      .join("")}`;
+
+  const glyphIcon = (text: string, parent: Element): IconReading => {
+    const cs = getComputedStyle(parent);
+    const first = (cs.fontFamily.split(",")[0] ?? "")
+      .trim()
+      .replace(/^["']|["']$/g, "")
+      .toLowerCase();
+    let style = "(unknown)";
+    const sym = /^material symbols(?: (outlined|rounded|sharp))?/.exec(first);
+    const ico = /^material icons(?: (outlined|round|sharp|two tone))?/.exec(
+      first,
+    );
+    if (sym) {
+      style = `material ${sym[1] === "rounded" ? "rounded" : sym[1] === "sharp" ? "sharp" : "default"}`;
+    } else if (ico) {
+      style = `material ${ico[1] === "round" ? "rounded" : ico[1] === "sharp" ? "sharp" : "default"}`;
+    }
+    const fvs = cs.fontVariationSettings;
+    const fill = /"FILL"\s+([\d.]+)/.exec(fvs);
+    const wght = /"wght"\s+([\d.]+)/.exec(fvs);
+    return {
+      glyph: text.replace(/_/g, "-"),
+      style,
+      fill:
+        style === "(unknown)"
+          ? "(unknown)"
+          : // Classic Material Icons has no FILL axis: every family but Outlined draws filled.
+            ico
+            ? ico[1] === "outlined"
+              ? "outline"
+              : "filled"
+            : fill && Number(fill[1]) >= 0.5
+              ? "filled"
+              : "outline",
+      weight: wght ? Number(wght[1]) : Number(cs.fontWeight),
+      size: round(parseFloat(cs.fontSize)),
+    };
+  };
+
+  // An <Icon>: `<svg data-icon="<name>">` holding `<use href="#ms-<shape>-<fill>-<weight>-<name>">`
+  // (a Material style), `#lucide-…` / `#lucide-active-…`, or a family glyph.
+  const svgIcon = (svg: Element): IconReading => {
+    const r = svg.getBoundingClientRect();
+    const href =
+      svg.querySelector("use")?.getAttribute("href") ??
+      svg.querySelector("use")?.getAttribute("xlink:href") ??
+      "";
+    const ms =
+      /^#msr?-(?:rs\d+-)?(default|rounded|sharp)-(outline|filled)-(\d+)-/.exec(
+        href,
+      );
+    const lucide = /^#lucide(-active)?-/.exec(href);
+    const fam = /^#fam(act)?-([a-z0-9]+)-/.exec(href);
+    return {
+      glyph: svg.getAttribute("data-icon") ?? "(svg)",
+      style: ms
+        ? `material ${ms[1]}`
+        : lucide
+          ? "lucide"
+          : fam
+            ? `family ${fam[2]}`
+            : "(unknown)",
+      // A line family's active form is its filled drawing.
+      fill: ms
+        ? (ms[2] ?? "(unknown)")
+        : lucide
+          ? lucide[1]
+            ? "filled"
+            : "outline"
+          : fam
+            ? fam[1]
+              ? "filled"
+              : "outline"
+            : "(unknown)",
+      weight: ms ? Number(ms[3]) : 0,
+      size: round(Math.max(r.width, r.height)),
+    };
+  };
+
+  const IMAGE_TAGS = new Set(["img", "picture", "video", "canvas", "iframe"]);
+  const CONTROL_TAGS = new Set([
+    "input",
+    "textarea",
+    "select",
+    "progress",
+    "meter",
+  ]);
+
+  const readChildren = (
+    el: Element,
+    coverAttr: string | null,
+  ): ChildReading => {
+    const o = el.getBoundingClientRect();
+    const items: ChildItem[] = [];
+    let total = 0;
+    const at = (r: DOMRect) => ({
+      x: round(r.left - o.left),
+      y: round(r.top - o.top),
+      w: round(r.width),
+      h: round(r.height),
+    });
+    // The ink a child is drawn in: its colour's alpha times every opacity
+    // between it and the part (a mock dims its count with `opacity: .7`,
+    // an app with a 70% colour — the same ink).
+    const ink = (css: string, from: Element): RawColor => {
+      const c = color(css);
+      let alpha = 1;
+      for (let e: Element | null = from; e && e !== el; e = e.parentElement) {
+        alpha *= Number(getComputedStyle(e).opacity);
+      }
+      if (!c.rgba || alpha === 1) return c;
+      const [r, g, b, a] = c.rgba;
+      return {
+        css: `${css} × opacity ${round(alpha)}`,
+        rgba: [r, g, b, a * alpha],
+      };
+    };
+    const push = (item: ChildItem, cover: Element): void => {
+      total++;
+      if (items.length >= maxChildren) return;
+      items.push(item);
+      if (coverAttr !== null) cover.setAttribute(coverAttr, "");
+    };
+    const icon = (svg: Element): void => {
+      const r = svg.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+      const reading = svgIcon(svg);
+      push(
+        {
+          kind: "icon",
+          label: reading.glyph,
+          ...at(r),
+          color: ink(getComputedStyle(svg).color, svg),
+          icon: reading,
+        },
+        svg,
+      );
+    };
+    const clipWords = (t: string): string =>
+      t.length > 14 ? `${t.slice(0, 13)}…` : t;
+    /** The text run being read: the next text node beside it joins it. */
+    let run: { item: ChildItem; node: Node; words: string } | null = null;
+    const walk = (node: Node): void => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          const text = (child.textContent ?? "").trim();
+          const parent = child.parentElement;
+          if (text === "" || !parent || !visible(parent)) continue;
+          const box = textBox(child as Text);
+          if (box.width === 0 || box.height === 0) continue;
+          const cs = getComputedStyle(parent);
+          // Drawn in a transparent ink (an unticked box's hidden check): not drawn.
+          if (ink(cs.color, parent).rgba?.[3] === 0) continue;
+          if (isGlyph(text, parent, box)) {
+            const reading = glyphIcon(text, parent);
+            push(
+              {
+                kind: "icon",
+                label: reading.glyph,
+                ...at(box),
+                color: ink(cs.color, parent),
+                icon: reading,
+              },
+              parent,
+            );
+          } else if (run && run.node === child.previousSibling) {
+            // `{n} model` renders as two text nodes: one run of words.
+            const r = at(box);
+            const it = run.item;
+            const right = Math.max(it.x + it.w, r.x + r.w);
+            const bottom = Math.max(it.y + it.h, r.y + r.h);
+            it.x = Math.min(it.x, r.x);
+            it.y = Math.min(it.y, r.y);
+            it.w = round(right - it.x);
+            it.h = round(bottom - it.y);
+            run.words = `${run.words} ${text}`;
+            it.label = clipWords(run.words);
+            run.node = child;
+          } else {
+            const item: ChildItem = {
+              kind: "text",
+              label: clipWords(text),
+              ...at(box),
+              fontSize: parseFloat(cs.fontSize),
+              fontWeight: Number(cs.fontWeight),
+              color: ink(cs.color, parent),
+            };
+            push(item, parent);
+            run = { item, node: child, words: text };
+          }
+          continue;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) continue;
+        const e = child as Element;
+        if (!visible(e)) continue;
+        const tag = e.tagName.toLowerCase();
+        if (tag === "svg") {
+          icon(e);
+          continue;
+        }
+        if (e instanceof SVGElement) continue;
+        const r = e.getBoundingClientRect();
+        if (IMAGE_TAGS.has(tag)) {
+          if (r.width > 0 && r.height > 0) {
+            push({ kind: "image", label: tag, ...at(r) }, e);
+          }
+          continue;
+        }
+        if (CONTROL_TAGS.has(tag)) {
+          if (r.width > 0 && r.height > 0) {
+            const type = e.getAttribute("type");
+            push(
+              {
+                kind: "control",
+                label: type ? `${tag}[${type}]` : tag,
+                ...at(r),
+              },
+              e,
+            );
+          }
+          continue;
+        }
+        const cs = getComputedStyle(e);
+        if (r.width > 0 && r.height > 0 && paintsBox(cs, e)) {
+          push(
+            {
+              kind: "box",
+              label: describe(e),
+              ...at(r),
+              background: ink(cs.backgroundColor, e),
+            },
+            e,
+          );
+          continue;
+        }
+        walk(e);
+      }
+    };
+    if (el.tagName.toLowerCase() === "svg") icon(el);
+    else walk(el);
+    return { w: round(o.width), h: round(o.height), items, total };
+  };
+
+  const drawsOf = (el: Element): string[] => {
+    const tag = el.tagName.toLowerCase();
+    const r = el.getBoundingClientRect();
+    const sized = r.width > 0 && r.height > 0;
+    // The same zero-size rule as readChildren: what it cannot read draws nothing.
+    if (tag === "svg") return sized ? ["icon"] : [];
+    if (el instanceof SVGElement) return [];
+    if (IMAGE_TAGS.has(tag)) return sized ? ["image"] : [];
+    if (CONTROL_TAGS.has(tag)) return sized ? ["control"] : [];
+    const out: string[] = [];
+    if (sized && paintsBox(getComputedStyle(el), el)) {
+      out.push("box");
+    }
+    // Words or a glyph in a transparent ink (an unticked box's hidden check) draw nothing.
+    const inked = !clear(getComputedStyle(el).color);
+    for (const n of el.childNodes) {
+      if (!inked || n.nodeType !== Node.TEXT_NODE) continue;
+      const text = (n.textContent ?? "").trim();
+      if (text === "") continue;
+      const box = textBox(n as Text);
+      if (box.width === 0 || box.height === 0) continue;
+      const k = isGlyph(text, el, box) ? "icon" : "text";
+      if (!out.includes(k)) out.push(k);
+    }
+    return out;
+  };
+
+  const step = (el: Element): string =>
+    `${el.tagName.toLowerCase()}${[...el.classList].map((c) => `.${c}`).join("")}`;
+  // For a reader: the tag, two classes, and the hook an app element carries
+  // (its part, slot or accessible name) — what a mapping entry would name.
+  const shortStep = (el: Element): string => {
+    const hook =
+      el.getAttribute("data-part") ??
+      el.getAttribute("data-slot") ??
+      el.getAttribute("aria-label");
+    return `${describe(el)}${hook === null ? "" : `[${hook.slice(0, 24)}]`}`;
+  };
+  const kindOf = (el: Element): { key: string; display: string } => {
+    const steps: Element[] = [];
+    for (
+      let e: Element | null = el;
+      e && e !== document.body && e !== document.documentElement;
+      e = e.parentElement
+    ) {
+      steps.unshift(e);
+    }
+    return {
+      key: steps.map(step).join(" > "),
+      display: steps.slice(-3).map(shortStep).join(" > "),
+    };
+  };
+
+  w.__pmKit = {
+    color,
+    visible,
+    paintsBox,
+    wordsOf,
+    readChildren,
+    drawsOf,
+    kindOf,
+    describe,
+  };
+}
+
+// --- coverage --------------------------------------------------------------
+
+/** One kind of visible element a side draws: every instance shares its ancestry. */
+export interface CoverageKind {
+  key: string;
+  display: string;
+  /** How many visible instances. */
+  count: number;
+  /** What it draws: text, icon, box, control, image. */
+  draws: string[];
+  /** Some instance was measured (as an entry, its words, or a drawn child of one). */
+  covered: boolean;
+  /** A sample of what it shows, for a reader. */
+  sample: string;
+}
+
+export interface CoverageInPage {
+  kinds: CoverageKind[];
+  /** The mapping's sample-content selectors, and how many visible elements each took out. */
+  sampleContent: { selector: string; count: number }[];
+  /** The mapping's app-only selectors (things the mock does not draw), and how many visible elements each took out with their subtrees. */
+  appOnly: { selector: string; count: number }[];
+  /** ::before / ::after drawing something: no selector reaches them, so nothing measures them. */
+  pseudo: { display: string; count: number }[];
+  /** Kinds a `:hover` rule restyles, and whether a hover entry measured one hovered. */
+  hover: { key: string; display: string; covered: boolean }[];
+  /** Stylesheets whose rules could not be read (cross-origin): their :hover rules are unknown. */
+  unreadableSheets: string[];
+}
+
+/**
+ * Runs IN a side's frame (after installPageKit and the measuring passes):
+ * every visible element that draws something by itself, grouped into kinds by
+ * ancestry — covered when an instance carries `coverAttr` (stamped by the
+ * measuring pass on each entry's element, its words element and its drawn
+ * children). Elements a `sampleContent` selector matches are left out —
+ * those elements only, never their descendants, so a badge on a sample
+ * picture still counts. An `appOnly` selector leaves out its whole subtree.
+ */
+export function coverageInPage(arg: {
+  /** The counterpart drawn inline in the page (an exhibit): its frame screen; null = the whole document. */
+  root: string | null;
+  coverAttr: string;
+  hoverCoverAttr: string;
+  sampleContent: string[];
+  /** Whole subtrees left out: what the app draws and the mock does not (declared, a difference). */
+  appOnly: string[];
+  /** Read the document's :hover rules (the mock's: its CSS is the design). */
+  hoverRules: boolean;
+}): CoverageInPage {
+  const kit = (window as unknown as { __pmKit: PageKit }).__pmKit;
+  const scope =
+    arg.root === null ? document.body : document.querySelector(arg.root);
+  if (!scope) throw new Error(`coverage: root ${arg.root} not found`);
+  const excluded = new Set<Element>();
+  const sampleContent = arg.sampleContent.map((selector) => {
+    let count = 0;
+    for (const el of scope.querySelectorAll(selector)) {
+      if (!kit.visible(el)) continue;
+      excluded.add(el);
+      count++;
+    }
+    return { selector, count };
+  });
+  const appOnly = arg.appOnly.map((selector) => {
+    let count = 0;
+    for (const el of scope.querySelectorAll(selector)) {
+      if (!kit.visible(el)) continue;
+      excluded.add(el);
+      for (const d of el.querySelectorAll("*")) excluded.add(d);
+      count++;
+    }
+    return { selector, count };
+  });
+  const kinds = new Map<string, CoverageKind>();
+  const pseudo = new Map<string, { display: string; count: number }>();
+  const SKIP = new Set([
+    "script",
+    "style",
+    "link",
+    "meta",
+    "template",
+    "noscript",
+  ]);
+  for (const el of scope.querySelectorAll("*")) {
+    const tag = el.tagName.toLowerCase();
+    if (SKIP.has(tag)) continue;
+    // Inside an svg: the svg is the icon.
+    if (el instanceof SVGElement && tag !== "svg") continue;
+    if (!kit.visible(el)) continue;
+    if (excluded.has(el)) continue;
+    for (const ps of ["::before", "::after"] as const) {
+      const pcs = getComputedStyle(el, ps);
+      const content = pcs.content;
+      if (content === "none" || content === "normal") continue;
+      if (pcs.display === "none") continue;
+      if (content === '""' && !kit.paintsBox(pcs)) continue;
+      const k = kit.kindOf(el);
+      const p = pseudo.get(k.key + ps) ?? { display: k.display + ps, count: 0 };
+      p.count++;
+      pseudo.set(k.key + ps, p);
+    }
+    const draws = kit.drawsOf(el);
+    if (draws.length === 0) continue;
+    const k = kit.kindOf(el);
+    let kind = kinds.get(k.key);
+    if (!kind) {
+      const text = (el.textContent ?? "").trim().replace(/\s+/g, " ");
+      kind = {
+        key: k.key,
+        display: k.display,
+        count: 0,
+        draws: [],
+        covered: false,
+        sample: text.length > 24 ? `${text.slice(0, 23)}…` : text,
+      };
+      kinds.set(k.key, kind);
+    }
+    kind.count++;
+    for (const d of draws) if (!kind.draws.includes(d)) kind.draws.push(d);
+    if (el.hasAttribute(arg.coverAttr)) kind.covered = true;
+  }
+
+  const hover = new Map<
+    string,
+    { key: string; display: string; covered: boolean }
+  >();
+  const unreadableSheets: string[] = [];
+  const visit = (rules: CSSRuleList): void => {
+    for (const rule of rules) {
+      if (
+        rule instanceof CSSStyleRule &&
+        rule.selectorText.includes(":hover")
+      ) {
+        for (const sel of rule.selectorText.split(",")) {
+          if (!sel.includes(":hover")) continue;
+          const base = sel.replace(/:hover/g, "").trim();
+          let els: NodeListOf<Element>;
+          try {
+            els = document.querySelectorAll(base);
+          } catch (err) {
+            // `:not(:hover)` and the like leave no selector to match: not a hover state.
+            if (err instanceof DOMException && err.name === "SyntaxError")
+              continue;
+            throw err;
+          }
+          for (const el of els) {
+            if (excluded.has(el) || !kit.visible(el)) continue;
+            const k = kit.kindOf(el);
+            const h = hover.get(k.key) ?? {
+              key: k.key,
+              display: k.display,
+              covered: false,
+            };
+            if (el.hasAttribute(arg.hoverCoverAttr)) h.covered = true;
+            hover.set(k.key, h);
+          }
+        }
+      }
+      if ("cssRules" in rule && rule.cssRules instanceof CSSRuleList) {
+        visit(rule.cssRules);
+      }
+    }
+  };
+  for (const sheet of arg.hoverRules ? document.styleSheets : []) {
+    let rules: CSSRuleList;
+    try {
+      rules = sheet.cssRules;
+    } catch (err) {
+      // A cross-origin sheet (a web font's CSS) refuses its rules: named, not guessed.
+      if (!(err instanceof DOMException && err.name === "SecurityError")) {
+        throw err;
+      }
+      unreadableSheets.push(sheet.href ?? "(inline)");
+      continue;
+    }
+    visit(rules);
+  }
+  return {
+    kinds: [...kinds.values()],
+    sampleContent,
+    appOnly,
+    pseudo: [...pseudo.values()],
+    hover: [...hover.values()],
+    unreadableSheets,
+  };
+}

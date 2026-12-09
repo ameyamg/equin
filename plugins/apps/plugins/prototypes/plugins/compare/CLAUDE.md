@@ -176,7 +176,8 @@ must be declared options), `scene` (only measured on that run's `--scene`; a
 declared scene), `hover` with `hoverTarget` / `appHoverTarget`
 (the closest ancestor to hover — a selector, or a part name on the app
 side), `props` (properties or the groups `box`, `padding`, `gap`, `type`,
-`border`, `paint`; default all), `label` (to tell two rows of one part apart)
+`border` (the four widths, style, colour, radius), `border-width`, `paint`,
+and `children` (below); default all), `label` (to tell two rows of one part apart)
 and `note`. The file is zod-validated before the browser launches.
 
 Measurement artefacts are normalised on both sides: `box-shadow` drops
@@ -231,8 +232,123 @@ Colours go through relative colour syntax to sRGB and compare as the
 harness's `deltaE`, the worse of the two composites over black and white (so
 alpha counts). It prints part · prop · mock · app · Δ · ok and writes
 `<out>-metrics.json`. A selector that matches nothing (or fewer than `nth`)
-on either side fails the run. `--metrics-only` skips the pixel and colour
+on either side fails the run; the other entries are still measured and
+printed, so one missing part does not hide the rest. `--metrics-only` skips the pixel and colour
 diff; `--fail-on-metrics` turns any value outside tolerance into a FAIL.
+
+#### What the run did not measure: coverage
+
+A table of matching values says nothing about the parts nobody mapped — the
+Image Studio mapping once read "28 of 33 values match" over 9 parts of a mock
+drawing ~260 CSS rules, and the mismatches the user then found were in the
+parts it never named. So every run (with or without `--metrics`) says what it
+did NOT measure, in a **coverage** block and `<out>-coverage.json`:
+
+- **N of M visible element kinds measured, on each side.** Every element of the mock
+  that draws something by itself — its own words, an icon (an svg, or a
+  ligature glyph of an icon font), an image, a form control, or a painted box
+  (fill, border, shadow) — visible (`checkVisibility` with opacity and
+  visibility, a non-zero box; a word in a transparent ink draws nothing; an
+  element scrolled below the fold still counts, so it is mapped too), grouped
+  into **kinds** by ancestry (`div.bar > button.tool > span.ms`, its
+  instances counted together). A kind is measured when some instance was compared
+  at rest by the metrics pass: as an entry's element (when the entry's `props`
+  read each thing it draws — paint or border for a box, type or colour for
+  words, width or height for an icon, image or control), the element its words
+  were read off (when `props` read type or colour), or one of its drawn
+  children (below). A kind only a hover entry read is still unmeasured at
+  rest. Pure wrappers draw nothing and
+  are never listed: what they decide (spacing) shows in their children's
+  places. Each unmeasured kind is printed with its count, what it draws and a
+  sample of its words. The app side is read the same way (`coverage
+  (app)`): an app kind no entry reads is something the app draws that the
+  comparison never looked at — a divider, an extra icon, a chip the mock does
+  not have — and it is listed by the hook it carries (`data-part`,
+  `data-slot`, `aria-label`).
+- **Sample content** the mapping leaves out on each side, with its note (`sampleContent`,
+  below) and how many elements it took out.
+- **Not readable**: `::before` / `::after` that draw (no selector reaches a
+  pseudo-element), and cross-origin stylesheets whose `:hover` rules are
+  unknown.
+- **Hover states**: the kinds a mock `:hover` rule restyles, and which a hover
+  entry measured hovered. Listed, not gated (a hover entry per rule is a lot of
+  mapping for transient looks; the list is how a reader knows they were not
+  checked).
+- **Scenes not run**: coverage is per run — per `--scene` and `--options`
+  pick. Each declared scene the app implements is its own run.
+
+**Under `--fail-on-metrics` an unmeasured mock kind or an unread app kind is
+a FAIL**; without it the run
+notes "N of M not measured". The verdict gates on coverage because a verdict
+over a list the implementer chose is no verdict: the mapping, not the mock,
+would decide what "matches" means. Hover states and other scenes are listed but
+not gated — they need their own entries or runs, and the list says so.
+
+`sampleContent` (top level of the mapping: `mock`, optional `app`, `when` /
+`scene`, a required `note`) names the sample content — the mock's `.tile img`
+(the picsum pictures) and the app's own pictures in their place — and only it: the matched elements leave coverage, **never their
+descendants**, so a badge drawn on a sample picture, the tile's corners and
+its fill stay chrome to measure. There is no other way to drop a kind from
+coverage: a mock element the app does not draw is a difference (map it; its
+app side matching nothing fails the run), and a mock that no longer says what
+the app should be is updated. What the app draws and the mock does not is
+declared in `appOnly` (`app` selector, optional `when` / `scene`, a required
+`note`): its whole subtree leaves the app's coverage and is printed on every
+run as a `DIFFERENCE, drawn by the app only` line and a verdict note — the
+mapping says it out loud, the run never passes it silently.
+
+Values neither side's DOM can say (an unnamed svg's glyph) print `?`, are
+counted neither off nor ok, and are named in a verdict note.
+
+#### Drawn children: offsets, gaps, icons
+
+A part's own box can match while its count sits 1.5px low and 3px from its
+label, or its icon is the wrong size or shape. So each entry (unless its
+`props` leave out `children`) also reads its **drawn children**
+(`e2e/children.ts`, read in the page by `e2e/page-kit.ts`): a walk of its
+subtree in document order that stops at each thing that draws — a text run
+(adjacent text nodes joined: `{n} model`), an icon, an image, a form control,
+or a painted box (one child, not walked into: what it holds is its own part —
+map it). The two lists are paired by kind, and among those by what they show
+(the glyph, the words), as a longest common subsequence — so an icon one side
+draws alone is one `only in app` row, not a shift that misreads every child
+after it. Rows (`<key> › <n> <child>`):
+
+- `children` — the kinds in order on each side; off when they differ.
+- `only in mock` / `only in app` — a child one side draws and the other does
+  not (the brain icon on a chip, a ▾, a missing label).
+- place: the first flowing child's leading inset `x` (and `y` when the
+  children are not on one line); each later one's `gap-x` / `gap-y` from the
+  flowing child before it — skipped when that child is drawn on one side
+  only, whose own row already says so — (a gap wider than the part is tall is a spacer's —
+  a flex-grown name pushing a price to the end — and is compared as the
+  child's `inset-right` instead); `dy`, its centre's offset from the part's
+  centre line, when both sides lay their children on one line. A child laid
+  over another (a badge on a picture, a glyph over an input) is an overlay:
+  compared by its insets from the edges it sits nearer to.
+- a text run's `font-size`, `font-weight` and `color`; a painted box's
+  `width`, `height` and `background-color`; a control's `height`.
+- an icon's `icon-size` (an icon font's em; an svg's larger side),
+  `icon-glyph` (its Material name, kebab-case), `icon-style` (`material
+  rounded` / `default` / `sharp`, `lucide`, `family <id>`), `icon-fill`
+  (outline / filled), `icon-weight` (Material's wght) and `color`. The mock's
+  glyph is read off its icon font (the family's name says the shape,
+  `font-variation-settings` the fill and weight); the app's `<Icon>` off its
+  `data-icon` and the sprite id it `<use>`s (`#ms-<shape>-<fill>-<weight>-…`).
+  An unnamed svg's glyph and style cannot be read: those rows print `?`, are
+  never counted off, and the summary says how many.
+
+Every ink is the colour's alpha times the opacity of each element between it
+and the part, so a count the mock dims with `opacity: .7` and one the app
+draws in a 70% colour compare equal. Borders are read per side
+(`border-top-width` … `border-left-width`, the group `border-width`), so a
+rule under a header is a `border-bottom-width 0 → 1` row; `border-style`
+(`dashed` vs `solid`) and `border-color` are the widest side's, compared only
+when either side has a border. A fill equal to the opaque backdrop behind it
+paints nothing and is not a painted box; `display: contents` elements are
+walked through.
+More than 24 drawn children: the first 24 are read and a `?` row says so —
+the part is a container; map its pieces.
 
 Both captures come out of the same Chromium at the same size, which is what
 makes a pixel diff honest here — the pixel arithmetic itself is the harness's
