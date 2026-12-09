@@ -347,7 +347,12 @@ function useFoldMotion(
    * changes size, and how to stop watching. Watched only while the unfold
    * runs, so a settled fold costs no observation.
    */
-  const following = useRef<{ retarget: () => void; release: () => void }>(null);
+  const following = useRef<{
+    /** The tween it follows now (a restart hands over its own). */
+    anim: Animation | null;
+    retarget: () => void;
+    release: () => void;
+  }>(null);
   const watch = useResizeObserverSet(() => following.current?.retarget());
   const [present, setPresent] = useState(open);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -391,6 +396,15 @@ function useFoldMotion(
       el.style.maxHeight = "";
       el.style.opacity = "";
       const to = motion.opening ? el.getBoundingClientRect().height : 0;
+      // An unfold follows its content: content that sizes itself after the
+      // mount (a fitted iframe reporting its document's height, an image
+      // loading) changes the far end mid-tween, so the tween retargets from
+      // the frame it is at instead of settling at a stale height and jumping.
+      // Its height is read here with `to`, while layout is clean.
+      const follow =
+        motion.opening && !reduced
+          ? (following.current ?? followContent())
+          : null;
       const timing = foldTiming({
         opening: motion.opening,
         distance: to - from.height,
@@ -414,11 +428,7 @@ function useFoldMotion(
       );
       anim.startTime = startTime;
       running.current = { anim, el };
-      // An unfold follows its content: content that sizes itself after the
-      // mount (a fitted iframe reporting its document's height, an image
-      // loading) changes the far end mid-tween, so the tween retargets from
-      // the frame it is at instead of settling at a stale height and jumping.
-      if (motion.opening && !reduced) followContent(anim, to);
+      if (follow) follow.anim = anim;
       anim.onfinish = () => {
         // In layout at its far end: a fold-away's room is the scroller's
         // own from here (or given back, `startFold`).
@@ -441,30 +451,44 @@ function useFoldMotion(
 
     /**
      * Watches the content's own boxes (never capped by the tween) and, once
-     * the content's natural height moves off the tween's far end, restarts
-     * the unfold from the in-flight frame towards the new one. In the
-     * watcher's frame callback, before paint: releasing the cap to measure
-     * is never drawn.
+     * the content's height moves, restarts the unfold from the in-flight
+     * frame towards the new far end. In the watcher's frame callback, before
+     * paint: releasing the cap to measure is never drawn.
+     *
+     * Watched ONCE per unfold — a restart hands over its tween, so it queues
+     * no read of its own. A restart is decided by the content's height (the
+     * span of its boxes) CHANGING from its last read, never by comparing it
+     * with the far end: that is the box's height, which a parent may set apart
+     * from the content (a flex item its column shrinks: the sidebar's "More"
+     * fold, 82px over 128px of items). The two never agreed there, and each
+     * restart re-watched the content, whose first measure restarted it again:
+     * 50 after-layout passes every frame (report-1796387248-81y2tz).
      */
-    const followContent = (anim: Animation, to: number) => {
-      const releases = [...el.children].map((child) => watch(child));
-      following.current = {
+    const followContent = () => {
+      const boxes = contentBoxes(el);
+      let extent = contentSpan(boxes);
+      const follow = {
+        anim: null as Animation | null,
         retarget: () => {
-          if (running.current?.anim !== anim) return;
-          // The content's height under the cap (the box clips, so it scrolls).
-          if (Math.abs(el.scrollHeight - to) < 1) return;
+          if (running.current?.anim !== follow.anim || !follow.anim) return;
+          const now = contentSpan(boxes);
+          if (Math.abs(now - extent) < 1) return;
+          extent = now;
           const at = {
             height: el.getBoundingClientRect().height,
             opacity: Number(getComputedStyle(el).opacity),
           };
-          unfollow();
-          anim.onfinish = null;
-          anim.cancel();
+          follow.anim.onfinish = null;
+          follow.anim.cancel();
           running.current = null;
           start(false, performance.now(), at);
         },
-        release: () => releases.forEach((release) => release()),
+        release: () => {},
       };
+      following.current = follow;
+      const releases = boxes.map((box) => watch(box));
+      follow.release = () => releases.forEach((release) => release());
+      return follow;
     };
     const unfollow = () => {
       following.current?.release();
@@ -500,6 +524,34 @@ function useFoldMotion(
   }, [motion, onOpenedRef, onClosedRef, watch]);
 
   return { ref, present };
+}
+
+/**
+ * The boxes a fold's content is laid out in: the box's children, seen through
+ * `display: contents` wrappers (a slot's item box), which generate no box —
+ * a ResizeObserver on one never reports, so watching it would follow nothing.
+ */
+function contentBoxes(box: Element): Element[] {
+  const boxes: Element[] = [];
+  for (const child of box.children) {
+    if (getComputedStyle(child).display === "contents")
+      boxes.push(...contentBoxes(child));
+    else boxes.push(child);
+  }
+  return boxes;
+}
+
+/** The height the boxes span, first top to last bottom: the content's own,
+ *  whatever the box around it is capped or stretched to. */
+function contentSpan(boxes: readonly Element[]): number {
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const box of boxes) {
+    const r = box.getBoundingClientRect();
+    top = Math.min(top, r.top);
+    bottom = Math.max(bottom, r.bottom);
+  }
+  return bottom > top ? bottom - top : 0;
 }
 
 /**

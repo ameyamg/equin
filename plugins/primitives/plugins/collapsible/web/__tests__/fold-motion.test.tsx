@@ -49,7 +49,8 @@ beforeEach(() => {
   // The box's settled size, measured with the tween's cap released.
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function (this: HTMLElement) {
-      return { height: this.style.maxHeight === "" ? 120 : 0 } as DOMRect;
+      const height = this.style.maxHeight === "" ? 120 : 0;
+      return { height, top: 0, bottom: height } as DOMRect;
     },
   );
 });
@@ -214,13 +215,9 @@ describe("CollapsibleContent fold motion", () => {
     let natural = 120;
     vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
       function (this: HTMLElement) {
-        return {
-          height: this.style.maxHeight === "" ? natural : 40,
-        } as DOMRect;
+        const height = this.style.maxHeight === "" ? natural : 40;
+        return { height, top: 0, bottom: height } as DOMRect;
       },
-    );
-    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
-      () => natural,
     );
     function Toggle() {
       const [open, setOpen] = useState(false);
@@ -241,6 +238,15 @@ describe("CollapsibleContent fold motion", () => {
     // The content's own box is watched, not the capped wrapper.
     const observer = observers.at(-1)!;
     expect(observer.targets.map((t) => t.textContent)).toEqual(["body"]);
+    // The observer's initial delivery: the height the content starts at.
+    act(() =>
+      observer.cb(
+        [{ target: observer.targets[0]! } as ResizeObserverEntry],
+        {} as ResizeObserver,
+      ),
+    );
+    nextFrame();
+    expect(animations).toHaveLength(1);
 
     // The content grows: the tween restarts from the frame it is at.
     const box = screen.getByTestId("fold");
@@ -263,6 +269,100 @@ describe("CollapsibleContent fold motion", () => {
     // Settled: the content is no longer watched.
     act(() => animations[1]!.onfinish!());
     expect(observer.targets).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it("does not restart an unfold whose box its parent sizes apart from its content", () => {
+    // report-1796387248-81y2tz: the sidebar's "More" fold, a flex item its
+    // column shrinks to 82px over 128px of items. The far end (the box) never
+    // matched the content's height, so every restart re-watched the content
+    // and its first measure restarted it again: 50 after-layout passes, every
+    // frame. A restart is now decided by the content's height CHANGING.
+    const observers: { cb: ResizeObserverCallback; targets: Element[] }[] = [];
+    let observed = 0;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        targets: Element[] = [];
+        constructor(cb: ResizeObserverCallback) {
+          observers.push({ cb, targets: this.targets });
+        }
+        observe(t: Element) {
+          observed++;
+          this.targets.push(t);
+        }
+        unobserve(t: Element) {
+          this.targets.splice(this.targets.indexOf(t), 1);
+        }
+        disconnect() {
+          this.targets.length = 0;
+        }
+      },
+    );
+    // The box: 82px released, 40px under the tween's cap. Each item: the
+    // content's height (never capped).
+    let content = 128;
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+      function (this: HTMLElement) {
+        const height =
+          this.dataset.testid === "fold"
+            ? this.style.maxHeight === ""
+              ? 82
+              : 40
+            : content;
+        return { height, top: 0, bottom: height } as DOMRect;
+      },
+    );
+    function Toggle() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <FoldMotion open={open} data-testid="fold">
+            {/* Slot item boxes: watched through, never as themselves. */}
+            <div style={{ display: "contents" }}>
+              <div>a</div>
+            </div>
+            <div style={{ display: "contents" }}>
+              <div>b</div>
+            </div>
+          </FoldMotion>
+        </>
+      );
+    }
+    render(<Toggle />);
+    fireEvent.click(screen.getByText("Open"));
+    nextFrame();
+    nextFrame(); // the watcher's first measures
+    nextFrame();
+    expect(animations).toHaveLength(1);
+    const observer = observers.at(-1)!;
+    expect(observer.targets.map((t) => t.textContent)).toEqual(["a", "b"]);
+    expect(observed).toBe(2);
+    // The observer's initial delivery, for each box: the box's 82px far end
+    // is not the content's 128px, and that is no reason to restart.
+    act(() =>
+      observer.cb(
+        observer.targets.map((target) => ({ target }) as ResizeObserverEntry),
+        {} as ResizeObserver,
+      ),
+    );
+    nextFrame();
+    expect(animations).toHaveLength(1);
+
+    // The content really grows: one restart, and no new watch (so no first
+    // measure of its own to answer).
+    content = 400;
+    act(() =>
+      observer.cb(
+        [{ target: observer.targets[0]! } as ResizeObserverEntry],
+        {} as ResizeObserver,
+      ),
+    );
+    nextFrame();
+    nextFrame();
+    expect(animations).toHaveLength(2);
+    expect(observed).toBe(2);
     vi.unstubAllGlobals();
   });
 });

@@ -119,10 +119,17 @@ An unfold follows its content. Content that sizes itself after the mount — a
 fitted `InlineFrame` (its height arrives by message from inside the frame), an
 image loading — would otherwise leave the tween settling at the stale size
 measured on its first frame, then jump. While an unfold runs, a
-`ResizeObserver` on the content's own boxes (never capped by the tween)
-restarts it from the in-flight frame towards the new natural height. Once
-settled, the cap is gone and later growth is plain layout. The Mail reader's
-messages unfold this way.
+`ResizeObserver` on the content's own boxes (never capped by the tween; seen
+through `display: contents` wrappers such as a slot's item boxes, which have no
+box to observe) restarts it from the in-flight frame towards the new natural
+height. Once settled, the cap is gone and later growth is plain layout. The
+Mail reader's messages unfold this way.
+
+A restart is decided by the content's height (the span of its boxes, first
+read with the far end) CHANGING from its last read — never by comparing it with the far end, the
+box's height, which a parent may set apart from the content (a flex item its
+column shrinks), so the two need never agree. The content is watched once per
+unfold, not per restart, so a restart queues no read of its own.
 
 An unfold survives a slow mount. Mounting a long list can hold the main thread
 for hundreds of milliseconds, and the browser dates an animation from a frame
