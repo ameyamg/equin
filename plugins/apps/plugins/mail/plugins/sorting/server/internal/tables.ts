@@ -273,3 +273,23 @@ export const _mailUpcomingHides = pgTable(
   },
   (t) => [primaryKey({ columns: [t.accountId, t.messageId] })],
 );
+
+/**
+ * The senders the user said are genuine (Deliveries' Sender is genuine): a
+ * delivery mail the model marked an impostor (its address not the own domain
+ * of the shop or carrier it claims — a carrier's notification domain the
+ * model does not know reads the same) is tracked as a parcel when its
+ * sender's key (`senderKeyOf`, the sort's `sender_key`) is here. User data
+ * like the sorts; a handful.
+ */
+export const _mailTrustedSenders = pgTable(
+  "mail_trusted_senders",
+  {
+    accountId: text("account_id").notNull(),
+    senderKey: text("sender_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.senderKey] })],
+);

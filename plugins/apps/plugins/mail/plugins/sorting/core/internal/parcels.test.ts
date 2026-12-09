@@ -23,8 +23,11 @@ function mail(
     threadId: `t-${id}`,
     sentAt: new Date(2026, 11, day, 9, 0),
     from: "Shop",
+    address: "ship@shop.example",
+    subject: `Your order ${id}`,
     fact: { kind: "delivery", item: `Item ${id}`, ...fact },
     links,
+    suspicious: fact.impostor === true,
   };
 }
 
@@ -100,9 +103,37 @@ describe("groupParcels", () => {
     const parcels = groupParcels(mails);
     expect(parcels).toHaveLength(1);
     expect(parcels[0]!.detail.events).toHaveLength(1);
-    expect(untrackedDeliveries(mails).map((m) => m.messageId)).toEqual([
-      "fake",
+    expect(untrackedDeliveries(mails)).toEqual([
+      {
+        messageId: "fake",
+        threadId: "t-fake",
+        from: "Shop",
+        address: "ship@shop.example",
+        subject: "Your order fake",
+        item: "Item fake",
+        claims: null,
+        at: new Date(2026, 11, 3, 9, 0).toISOString(),
+      },
     ]);
+  });
+
+  test("an impostor's mail whose sender the user trusts joins its parcel", () => {
+    const mails = [
+      mail("shipped", 2, { step: 2, tracking: "CE031756214DE" }),
+      {
+        ...mail("delivered", 3, {
+          step: 4,
+          tracking: "CE031756214DE",
+          carrier: "Colissimo",
+          impostor: true,
+        }),
+        suspicious: false,
+      },
+    ];
+    const parcels = groupParcels(mails);
+    expect(parcels).toHaveLength(1);
+    expect(parcels[0]!.detail.step).toBe(4);
+    expect(untrackedDeliveries(mails)).toEqual([]);
   });
 
   test("a pickup point makes it a relay parcel, its code from whichever mail gave it", () => {

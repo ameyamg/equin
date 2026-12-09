@@ -1,6 +1,6 @@
 {
-  "id": "ffd7fb72-65f2-44cf-b639-a110ba04eadf",
-  "prevId": "1f1f1a58-6a1f-472e-af62-014d9e9935b1",
+  "id": "096c27c0-e4b7-438c-a65b-725763fa2247",
+  "prevId": "ffd7fb72-65f2-44cf-b639-a110ba04eadf",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7591,6 +7591,46 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mail_trusted_senders": {
+      "name": "mail_trusted_senders",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sender_key": {
+          "name": "sender_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "mail_trusted_senders_account_id_sender_key_pk": {
+          "name": "mail_trusted_senders_account_id_sender_key_pk",
+          "columns": [
+            "account_id",
+            "sender_key"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

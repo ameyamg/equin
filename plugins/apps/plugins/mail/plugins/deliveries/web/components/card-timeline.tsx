@@ -11,12 +11,14 @@ import { timelineOf } from "../internal/parcel-line";
 import { useDeliveriesNow } from "../internal/use-today";
 import { ParcelTimeline } from "./parcel-timeline";
 import { parcelTone } from "./parcel-row";
+import { UntrackedCardNote, useUntrackedDeliveries } from "./untracked";
 
 /**
  * Under a delivery mail's card in the reader (the prototype's `.ptl`): the
  * whole timeline of the parcel the mail belongs to — this mail reads "This
  * mail", the others open in the reader — and All deliveries →. Nothing for
- * a parcel of one mail, or before the parcels are read.
+ * a parcel of one mail, or before the parcels are read. A suspicious mail
+ * (not tracked) says why instead, with Sender is genuine.
  */
 export function CardTimeline({
   messageId,
@@ -26,6 +28,9 @@ export function CardTimeline({
   const read = useLive(mailParcels);
   const now = useDeliveriesNow();
   const fmt = useDateFormatter();
+  const untracked = useUntrackedDeliveries().find(
+    (m) => m.messageId === messageId,
+  );
   // Before the parcels are read (or if they cannot be), the card stands alone.
   const parcel = foldResource(read, {
     loading: () => undefined,
@@ -33,6 +38,7 @@ export function CardTimeline({
     ready: (rows) =>
       rows.find((p) => p.detail.events.some((e) => e.messageId === messageId)),
   });
+  if (untracked !== undefined) return <UntrackedCardNote mail={untracked} />;
   if (parcel === undefined || parcel.detail.events.length < 2) return null;
   return (
     <Stack gap="xs" className="border-t border-border pt-smd">

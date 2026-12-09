@@ -27,8 +27,18 @@ naming its order or tracking number.
   says, the carrier, tracking, ETA and pickup code from the newest; the step
   is the furthest reached; relay (a pickup point) when any mail names one.
 - A mail the model marked `impostor` (it claims a shop or carrier its
-  sender's domain is not) is never a parcel: it is listed in
-  `mail.deliveries-untracked`, the footnote with Open it.
+  sender's domain is not) is **suspicious** and never a parcel: it is listed
+  in `mail.deliveries-untracked`, drawn by `components/untracked.tsx` — the
+  footnote lists every one (subject, sender, who it claims to be) with Open
+  and **Sender is genuine**, and its reader card says why, with the same
+  button. The model judges by the domain alone, so a carrier's real
+  notification domain it does not know reads as an impostor (Colissimo's
+  `notif-colissimo-laposte.info`, 2026-12-09).
+- **Sender is genuine** (`POST /api/mail/sorting/senders/trust`, by message
+  id) writes the mail's sender key (`from:<address>` / `list:<id>`, the
+  sort's) to `mail_trusted_senders` (user data): every delivery mail of that
+  sender, past and to come, is tracked — no re-sort, no model call. Its
+  toast offers Undo (`…/senders/trust/undo` deletes that key).
 
 ## Sections (`parcelState`, by the browser's day)
 
@@ -86,15 +96,16 @@ width, beside the row's lead gap.
 
 ## Plugin reference
 
-- Description: Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Delivered, faded); any parcel opened offers Clear. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; it opens in place onto its pickup place and code, its action, Track on the carrier's site with the tracking number, its note and its timeline — every line opening its mail in the reader, the steps to come as hollow dots. A delivery mail from a suspicious sender is never tracked: a footnote says so, with Open it. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
+- Description: Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Delivered, faded); any parcel opened offers Clear. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; it opens in place onto its pickup place and code, its action, Track on the carrier's site with the tracking number, its note and its timeline — every line opening its mail in the reader, the steps to come as hollow dots. A delivery mail from a suspicious sender (the model finds its address is not the claimed shop's or carrier's own) is not tracked: the footnote lists each one — subject, sender, who it claims to be — with Open and Sender is genuine (the sender trusted, its delivery mails tracked, with Undo), and its reader card says why, with the same button. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
 - Web:
   - Contributes:
     - `MailSources` "Deliveries" → `DeliveriesSource`
     - `MailFactCard.Extra` → `CardTimeline`
-  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 27 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×3
     - `apps/mail/facts` ×2
     - `primitives/css/rigid` ×2
+    - `primitives/css/spacing` ×2
     - `primitives/css/ui-kit` ×2
     - `apps/mail/sorting.SortedMailCoverage`
     - `apps/mail/threads.MailSources`
@@ -106,7 +117,6 @@ width, beside the row's lead gap.
     - `primitives/css/cluster.Cluster`
     - `primitives/css/fill.Fill`
     - `primitives/css/line.Line`
-    - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/link-gesture/new-tab.NewTabButton`
     - `primitives/link-gesture.activationProps`

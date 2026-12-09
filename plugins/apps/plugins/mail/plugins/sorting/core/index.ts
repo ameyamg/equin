@@ -122,6 +122,10 @@ export {
 export {
   clearMailParcel,
   undoClearMailParcel,
+  trustMailSender,
+  undoTrustMailSender,
+  MailSenderTrustUndoSchema,
+  type MailSenderTrustUndo,
   ParcelClearUndoSchema,
   type ParcelClearUndo,
   groupParcels,

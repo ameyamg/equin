@@ -22,17 +22,22 @@ import {
   type MailFact,
   type MailFactLink,
   type MailParcelRow,
+  type MailSenderTrustUndo,
   type ParcelClearUndo,
   type ParcelMail,
   type UntrackedDelivery,
 } from "../../core";
-import { _mailMessageSorts, _mailParcelClears } from "./tables";
+import {
+  _mailMessageSorts,
+  _mailParcelClears,
+  _mailTrustedSenders,
+} from "./tables";
 
 // Deliveries' data (`mail.parcels`, `mail.deliveries-untracked`): local data
 // only — the sorts whose fact is a delivery, each with what the cached thread
 // knows of its message, merged into parcels (`groupParcels`, pure). Read
 // whole (a few parcels a week) and re-read on every change the Mail cache
-// announces and on a Clear.
+// announces, on a Clear and on a Sender is genuine.
 
 const BIN = new Set<string>([roleMailboxId("spam"), roleMailboxId("trash")]);
 
@@ -44,7 +49,10 @@ export type ParcelSource = {
   links: readonly MailFactLink[];
   /** When the sort was written: the mail's date when its thread left the cache. */
   sortedAt: Date;
+  /** The sort's sender key (`list:` / `from:`); null: it had none. */
+  senderKey: string | null;
   thread: {
+    subject: string;
     messages: readonly {
       id: string;
       date: string;
@@ -57,9 +65,13 @@ export type ParcelSource = {
 /**
  * The delivery mails Deliveries reads from `sources`: a message in Spam or
  * Trash, or gone from its cached thread, is left out; one whose thread left
- * the cache keeps its sort's time and no sender. Pure.
+ * the cache keeps its sort's time and no sender. A mail the model marked an
+ * impostor is suspicious unless its sender key is in `trusted`. Pure.
  */
-export function parcelMails(sources: readonly ParcelSource[]): ParcelMail[] {
+export function parcelMails(
+  sources: readonly ParcelSource[],
+  trusted: ReadonlySet<string>,
+): ParcelMail[] {
   const out: ParcelMail[] = [];
   for (const s of sources) {
     const message =
@@ -74,8 +86,13 @@ export function parcelMails(sources: readonly ParcelSource[]): ParcelMail[] {
         message?.from == null
           ? null
           : (message.from.name ?? message.from.address),
+      address: message?.from?.address ?? null,
+      subject: s.thread?.subject ?? null,
       fact: s.fact,
       links: s.links,
+      suspicious:
+        s.fact.impostor === true &&
+        !(s.senderKey !== null && trusted.has(s.senderKey)),
     });
   }
   return out;
@@ -116,6 +133,7 @@ async function loadParcelMails(): Promise<Map<string, ParcelMail[]>> {
       threadId: s.threadId,
       fact: s.fact,
       links: s.links,
+      senderKey: s.senderKey,
       createdAt: s.createdAt,
     })
     .from(s)
@@ -156,18 +174,25 @@ async function loadParcelMails(): Promise<Map<string, ParcelMail[]>> {
       fact: r.fact,
       links: r.links ?? [],
       sortedAt: r.createdAt,
+      senderKey: r.senderKey,
       thread: threads.get(`${r.accountId}/${r.threadId}`) ?? null,
     };
     const list = byAccount.get(r.accountId);
     if (list === undefined) byAccount.set(r.accountId, [source]);
     else list.push(source);
   }
-  return new Map(
-    [...byAccount].map(([accountId, sources]) => [
-      accountId,
-      parcelMails(sources),
-    ]),
-  );
+  const out = new Map<string, ParcelMail[]>();
+  for (const [accountId, sources] of byAccount)
+    out.set(accountId, parcelMails(sources, await trustedSenders(accountId)));
+  return out;
+}
+
+async function trustedSenders(accountId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ key: _mailTrustedSenders.senderKey })
+    .from(_mailTrustedSenders)
+    .where(eq(_mailTrustedSenders.accountId, accountId));
+  return new Set(rows.map((r) => r.key));
 }
 
 async function clearedKeys(accountId: string): Promise<Set<string>> {
@@ -188,8 +213,14 @@ async function loadParcels(): Promise<MailParcelRow[]> {
   return out;
 }
 
-/** Listeners of a Clear: the served parcels re-read. */
+/** Listeners of a Clear or a Sender is genuine: the served parcels re-read. */
 const clearListeners = new Set<() => void>();
+
+/** A write of the user's (a Clear, a trust and their undos): both reads re-read. */
+function userChanged(): void {
+  for (const listener of clearListeners) listener();
+  mailUntrackedDeliveriesServed.notify();
+}
 
 export const mailParcelsServed = serveCollection(mailParcels, {
   source: "external",
@@ -204,9 +235,10 @@ export const mailParcelsServed = serveCollection(mailParcels, {
         _mailThreads,
         _mailAccounts,
         _mailParcelClears,
+        _mailTrustedSenders,
       ],
       reason:
-        "a fact is written only by stage 2, which notifies the threads it sorted (mailCache.derivedChanged); the cache announces every thread it writes (onMailThreadsChanged); a Clear notifies its own listeners",
+        "a fact is written only by stage 2, which notifies the threads it sorted (mailCache.derivedChanged); the cache announces every thread it writes (onMailThreadsChanged); a Clear and a Sender is genuine notify their own listeners",
     },
   },
   all: () => loadParcels(),
@@ -233,11 +265,17 @@ export const mailUntrackedDeliveriesServed = serveValue(
     changes: "notified",
     reads: {
       tables: [],
-      reason: "the delivery sorts and the Mail cache's threads, read whole",
+      reason:
+        "the delivery sorts, the Mail cache's threads and the trusted senders, read whole",
       notified: {
-        relations: [_mailMessageSorts, _mailThreads, _mailAccounts],
+        relations: [
+          _mailMessageSorts,
+          _mailThreads,
+          _mailAccounts,
+          _mailTrustedSenders,
+        ],
         reason:
-          "a fact is written only by stage 2, which notifies its threads; the cache announces every thread it writes",
+          "a fact is written only by stage 2, which notifies its threads; the cache announces every thread it writes; a Sender is genuine notifies it (userChanged)",
       },
     },
     loader: async (): Promise<{ mails: UntrackedDelivery[] }> => {
@@ -264,7 +302,7 @@ export async function clearParcel(parcelId: string): Promise<ParcelClearUndo> {
       .insert(_mailParcelClears)
       .values(keys.map((key) => ({ accountId, key })))
       .onConflictDoNothing();
-    for (const listener of clearListeners) listener();
+    userChanged();
     // A parcel shown had none of its keys cleared: undoing deletes them all.
     return { accountId, keys };
   }
@@ -281,5 +319,53 @@ export async function undoClearParcel(undo: ParcelClearUndo): Promise<void> {
         inArray(_mailParcelClears.key, [...undo.keys]),
       ),
     );
-  for (const listener of clearListeners) listener();
+  userChanged();
+}
+
+/**
+ * Sender is genuine: the sender of the suspicious delivery mail `messageId`
+ * is trusted, so its delivery mails are tracked. Throws when no delivery
+ * mail has that id, when its sort has no sender key, or when its sender is
+ * already trusted (the mail was not suspicious).
+ */
+export async function trustSender(
+  messageId: string,
+): Promise<MailSenderTrustUndo> {
+  const s = _mailMessageSorts;
+  const [sort] = await db
+    .select({ accountId: s.accountId, senderKey: s.senderKey })
+    .from(s)
+    .where(and(eq(s.messageId, messageId), eq(s.kind, "delivery")));
+  if (sort === undefined)
+    throw new Error(`[mail deliveries] no delivery mail ${messageId}`);
+  if (sort.senderKey === null)
+    throw new Error(
+      `[mail deliveries] delivery mail ${messageId} has no sender to trust`,
+    );
+  const inserted = await db
+    .insert(_mailTrustedSenders)
+    .values({ accountId: sort.accountId, senderKey: sort.senderKey })
+    .onConflictDoNothing()
+    .returning({ senderKey: _mailTrustedSenders.senderKey });
+  if (inserted.length === 0)
+    throw new Error(
+      `[mail deliveries] ${sort.senderKey} is already a trusted sender`,
+    );
+  userChanged();
+  return { accountId: sort.accountId, senderKey: sort.senderKey };
+}
+
+/** Undoes a Sender is genuine: the sender is trusted no more. */
+export async function undoTrustSender(
+  undo: MailSenderTrustUndo,
+): Promise<void> {
+  await db
+    .delete(_mailTrustedSenders)
+    .where(
+      and(
+        eq(_mailTrustedSenders.accountId, undo.accountId),
+        eq(_mailTrustedSenders.senderKey, undo.senderKey),
+      ),
+    );
+  userChanged();
 }

@@ -7,16 +7,12 @@ import {
 import { useLive } from "@plugins/network/plugins/live/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
-import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
-import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
   mailParcels,
-  mailUntrackedDeliveries,
   parcelDue,
   parcelState,
   type MailParcelRow,
@@ -27,9 +23,9 @@ import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/w
 import { useDeliveriesNow } from "../internal/use-today";
 import { ParcelLeadTile, ParcelRow } from "./parcel-row";
 import { ParcelDetail } from "./parcel-detail";
+import { UntrackedNote } from "./untracked";
 
 const NO_ROWS: readonly MailParcelRow[] = [];
-const warnIcon = symbol("warning");
 const truckIcon = symbol("local-shipping");
 
 /** The sections, in the order Deliveries shows them (the prototype's `PSEC`). */
@@ -134,41 +130,6 @@ export function DeliveriesSource({
       </Stack>
     ),
   });
-}
-
-/**
- * The delivery mails Deliveries does not track (the prototype's `.pfoot`):
- * a mail claiming a shop or carrier its sender is not. Never a parcel; only
- * this line, with the mail to open.
- */
-function UntrackedNote({
-  threadLink,
-}: {
-  threadLink: MailHostProps["threadLink"];
-}): ReactNode {
-  const read = useLive(mailUntrackedDeliveries);
-  // Nothing to say until it is known there is one.
-  const mails = foldResource(read, {
-    loading: () => [],
-    error: () => [],
-    ready: (d) => d.mails,
-  });
-  const first = mails[0];
-  if (first === undefined) return null;
-  const n = mails.length;
-  return (
-    <Line className="gap-sm py-md">
-      <Icon icon={warnIcon} className="size-3.5 text-destructive" />
-      <Text variant="caption" tone="faint">
-        {n === 1
-          ? "Not tracked: a delivery mail from a suspicious sender."
-          : `Not tracked: ${n} delivery mails from suspicious senders.`}
-      </Text>
-      <Button variant="link" {...activationProps(threadLink(first.threadId))}>
-        Open it
-      </Button>
-    </Line>
-  );
 }
 
 /**

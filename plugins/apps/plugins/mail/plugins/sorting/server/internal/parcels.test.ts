@@ -4,6 +4,7 @@ import { parcelMails, shownParcels, type ParcelSource } from "./parcels";
 
 const NOW = new Date("2026-12-09T10:00:00.000Z");
 const DAY = 86_400_000;
+const NONE: ReadonlySet<string> = new Set();
 
 function source(
   messageId: string,
@@ -19,10 +20,12 @@ function source(
     fact: { kind: "delivery", item: "Keyboard", step: 2, ...fact },
     links: [],
     sortedAt: date,
+    senderKey: "from:ship@amazon.example",
     thread:
       mailboxes === null
         ? null
         : {
+            subject: "Your order",
             messages: [
               {
                 id: messageId,
@@ -39,31 +42,53 @@ describe("parcelMails", () => {
   test("leaves out Spam and Trash and a message gone from its cached thread", () => {
     const gone: ParcelSource = {
       ...source("gone", {}),
-      thread: { messages: [] },
+      thread: { subject: "Gone", messages: [] },
     };
-    const mails = parcelMails([
-      source("ok", {}),
-      source("spam", {}, { mailboxes: ["role:spam"] }),
-      gone,
-    ]);
+    const mails = parcelMails(
+      [
+        source("ok", {}),
+        source("spam", {}, { mailboxes: ["role:spam"] }),
+        gone,
+      ],
+      NONE,
+    );
     expect(mails.map((m) => m.messageId)).toEqual(["ok"]);
     expect(mails[0]!.from).toBe("Amazon");
   });
 
   test("an evicted thread keeps the sort's time and no sender", () => {
-    const [m] = parcelMails([source("evicted", {}, { mailboxes: null })]);
+    const [m] = parcelMails([source("evicted", {}, { mailboxes: null })], NONE);
     expect(m!.from).toBeNull();
     expect(m!.sentAt.getTime()).toBe(NOW.getTime() - DAY);
+    expect(m!.subject).toBeNull();
+  });
+
+  test("an impostor's mail is suspicious until the user trusts its sender key", () => {
+    const fake = source("fake", { impostor: true });
+    const [untrusted] = parcelMails([fake], NONE);
+    expect(untrusted!.suspicious).toBe(true);
+    expect(untrusted!.subject).toBe("Your order");
+    expect(untrusted!.address).toBe("ship@amazon.example");
+    const [trusted] = parcelMails(
+      [fake],
+      new Set(["from:ship@amazon.example"]),
+    );
+    expect(trusted!.suspicious).toBe(false);
+    const [other] = parcelMails([source("ok", {})], NONE);
+    expect(other!.suspicious).toBe(false);
   });
 });
 
 describe("shownParcels", () => {
   test("a cleared parcel is never shown, by any of its keys", () => {
     const parcels = groupParcels(
-      parcelMails([
-        source("a", { tracking: "TBA318842210000" }),
-        source("b", { tracking: "TBA318842210000", step: 4 }),
-      ]),
+      parcelMails(
+        [
+          source("a", { tracking: "TBA318842210000" }),
+          source("b", { tracking: "TBA318842210000", step: 4 }),
+        ],
+        NONE,
+      ),
     );
     expect(shownParcels(parcels, new Set(), NOW)).toHaveLength(1);
     expect(shownParcels(parcels, new Set(["m:a"]), NOW)).toHaveLength(0);
@@ -74,10 +99,10 @@ describe("shownParcels", () => {
 
   test("a delivered parcel leaves after 30 days, one in progress after 90", () => {
     const delivered = groupParcels(
-      parcelMails([source("d", { step: 4 }, { daysAgo: 31 })]),
+      parcelMails([source("d", { step: 4 }, { daysAgo: 31 })], NONE),
     );
     const moving = groupParcels(
-      parcelMails([source("m", { step: 2 }, { daysAgo: 31 })]),
+      parcelMails([source("m", { step: 2 }, { daysAgo: 31 })], NONE),
     );
     expect(shownParcels(delivered, new Set(), NOW)).toHaveLength(0);
     expect(shownParcels(moving, new Set(), NOW)).toHaveLength(1);

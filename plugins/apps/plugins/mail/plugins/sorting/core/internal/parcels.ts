@@ -29,7 +29,16 @@ export type ParcelMail = {
   sentAt: Date;
   /** Who sent it (a name, else the address); null: not known (the thread left the cache). */
   from: string | null;
+  /** The sender's address; null: not known (the thread left the cache). */
+  address: string | null;
+  /** Its thread's subject; null: not known (the thread left the cache). */
+  subject: string | null;
   fact: MailDeliveryFact;
+  /**
+   * Not tracked: the model marked it an impostor (`fact.impostor`) and the
+   * user has not said its sender is genuine (`mail_trusted_senders`).
+   */
+  suspicious: boolean;
   /** The card's links the model picked from this message. */
   links: readonly MailFactLink[];
 };
@@ -239,11 +248,11 @@ const byDate = (a: ParcelMail, b: ParcelMail) =>
  * (directly or through another mail — an order confirmation names the order,
  * the shipping notice the order and the tracking number, the carrier the
  * tracking number) are one parcel; a mail naming neither is a parcel of its
- * own. Never by subject or sender. An impostor's mail (`fact.impostor`) is
+ * own. Never by subject or sender. A suspicious mail (`suspicious`) is
  * left out: it is listed by {@link untrackedDeliveries}. Newest first. Pure.
  */
 export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
-  const tracked = mails.filter((m) => m.fact.impostor !== true);
+  const tracked = mails.filter((m) => !m.suspicious);
   // Union-find over the mails, joined through the keys they share.
   const parent = tracked.map((_, i) => i);
   const root = (i: number): number => {
@@ -277,35 +286,56 @@ export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
     );
 }
 
-/** A delivery mail never tracked: its sender is not who it claims to be. */
+/**
+ * A delivery mail not tracked: the model found its sender's address is not
+ * the own domain of the shop or carrier it claims, and the user has not said
+ * the sender is genuine.
+ */
 export const UntrackedDeliverySchema = z.object({
   messageId: z.string(),
   threadId: z.string(),
+  /** Who sent it (a name, else the address); null: not known. */
   from: z.string().nullable(),
+  /** The sender's address; null: not known. */
+  address: z.string().nullable(),
+  /** Its thread's subject; null: not known. */
+  subject: z.string().nullable(),
+  /** The parcel it names (the fact's item). */
+  item: z.string(),
+  /** Who it claims to be: the carrier, else the shop; null: it names neither. */
+  claims: z.string().nullable(),
+  /** When it came. */
+  at: InstantText,
 });
 export type UntrackedDelivery = z.infer<typeof UntrackedDeliverySchema>;
 
 export const UNTRACKED_DELIVERIES_MAX = 20;
 
-/** The impostors' delivery mails, newest first (at most {@link UNTRACKED_DELIVERIES_MAX}). Pure. */
+/** The suspicious delivery mails, newest first (at most {@link UNTRACKED_DELIVERIES_MAX}). Pure. */
 export function untrackedDeliveries(
   mails: readonly ParcelMail[],
 ): UntrackedDelivery[] {
   return mails
-    .filter((m) => m.fact.impostor === true)
+    .filter((m) => m.suspicious)
     .sort((a, b) => byDate(b, a))
     .slice(0, UNTRACKED_DELIVERIES_MAX)
     .map((m) => ({
       messageId: m.messageId,
       threadId: m.threadId,
       from: m.from,
+      address: m.address,
+      subject: m.subject,
+      item: m.fact.item,
+      claims: m.fact.carrier ?? m.fact.shop ?? null,
+      at: m.sentAt.toISOString(),
     }));
 }
 
 /**
- * `mail.deliveries-untracked`: the delivery mails from a sender that is not
- * who it claims to be (`fact.impostor`) — never a parcel; Deliveries only
- * says, under its list, that one was not tracked.
+ * `mail.deliveries-untracked`: the suspicious delivery mails (the model says
+ * the sender is not who it claims, and the user has not said otherwise) —
+ * never a parcel; Deliveries lists them under its list, each with Open and
+ * Sender is genuine.
  */
 export const mailUntrackedDeliveries = liveValue("mail.deliveries-untracked", {
   schema: z.object({
@@ -333,6 +363,33 @@ export const clearMailParcel = defineEndpoint({
 export const undoClearMailParcel = defineEndpoint({
   route: "POST /api/mail/sorting/parcels/clear/undo",
   body: ParcelClearUndoSchema,
+});
+
+/**
+ * What a Sender is genuine wrote: the sender key now trusted, for its
+ * account — its undo deletes exactly that.
+ */
+export const MailSenderTrustUndoSchema = z.object({
+  accountId: z.string().min(1),
+  senderKey: z.string().min(1),
+});
+export type MailSenderTrustUndo = z.infer<typeof MailSenderTrustUndoSchema>;
+
+/**
+ * Sender is genuine: the sender of a suspicious delivery mail is trusted
+ * (`mail_trusted_senders`), so every delivery mail it sent — past and to
+ * come — is tracked as a parcel. Answered with its undo.
+ */
+export const trustMailSender = defineEndpoint({
+  route: "POST /api/mail/sorting/senders/trust",
+  body: z.object({ messageId: z.string().min(1) }),
+  response: z.object({ undo: MailSenderTrustUndoSchema }),
+});
+
+/** Undoes a Sender is genuine: the sender is trusted no more. */
+export const undoTrustMailSender = defineEndpoint({
+  route: "POST /api/mail/sorting/senders/trust/undo",
+  body: MailSenderTrustUndoSchema,
 });
 
 // ── what a parcel asks now: decided against the clock, in the browser ──
