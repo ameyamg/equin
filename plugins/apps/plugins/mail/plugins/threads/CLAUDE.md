@@ -69,8 +69,9 @@ below (the reader alone, ← back to the list), the stack on a phone.
   loaded or not — through `runFold` (`POST /api/mail/threads/apply-fold`),
   one toast with Undo. Mark all as read acts on the same threads.
 - **Bundle views** (`MAIL_BUNDLE_VIEWS`, `bundle-<id>`): one locked view per
-  built-in bundle but Direct — the Inbox's rule and the bundle (locked), a
-  residual window over the Inbox's coverage (cache) — listed in the
+  built-in bundle but Direct — every thread of the bundle, Done included,
+  never spam or trash (the bin rule and the bundle, locked; the user's call,
+  2026-12-09), answered by the cache from sorting's candidates — listed in the
   sidebar's **Bundles** section (Other included, to review what fits none).
   A label's "Show as a bundle" is in its ⋯ menu (sidebar, bundle row);
   Settings → Config → mail-bundles holds them all.

@@ -266,10 +266,12 @@ export function bundleOfView(viewId: string): MailBundleId | null {
 
 /**
  * One built-in bundle's view (the sidebar's Bundles; a bundle row's "Open as
- * a view"): the Inbox's mail in that bundle — the Inbox's own filter and the
- * bundle, so it is the Inbox's coverage read locally (cache: a residual
- * window), never a second listing of the mailbox. Direct folds nothing, so
- * it has none. Other is listed too: what no bundle fits, to review.
+ * a view"): ALL the mail in that bundle, Done included (the user's call,
+ * 2026-12-09), never spam or trash. The provider part is the bin rule alone,
+ * so the cache answers it from sorting's candidates (the threads with a
+ * message sorted into the bundle), never a listing of the mailbox — as
+ * Pending. Direct folds nothing, so it has none. Other is listed too: what no
+ * bundle fits, to review.
  */
 function bundleView(b: (typeof MAIL_BUNDLES)[number]): MailBuiltInView {
   return builtIn(
@@ -277,7 +279,7 @@ function bundleView(b: (typeof MAIL_BUNDLES)[number]): MailBuiltInView {
     b.label,
     b.icon,
     group(`${b.id}-root`, [
-      rule(`${b.id}-in`, "contains-any-of", MAIL_INBOX_MAILBOXES),
+      notBin(`${b.id}-not-bin`),
       {
         kind: "rule",
         id: `${b.id}-bundle`,
