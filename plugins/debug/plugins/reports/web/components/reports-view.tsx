@@ -21,7 +21,7 @@ import {
   liveDataSource,
 } from "@plugins/primitives/plugins/data-view/web";
 import type {
-  DataViewSourceProps,
+  DataViewLiveSourceProps,
   FieldDef,
 } from "@plugins/primitives/plugins/data-view/web";
 import { ReportsSources, type ReportsHostProps } from "../slots";
@@ -38,8 +38,10 @@ const REPORTS_VIEW = defineDataView("debug.reports");
 // holding that row through the reports producer — no tick, no refetch. The
 // kind / source filter options are the facets: read live as a grouping of the
 // whole table (not the loaded rows), value-sorted, so a new kind appears in its
-// alphabetical place.
-const reportsSource = liveDataSource(reportsList, {
+// alphabetical place. The pane's ONE source: its views (Worklist, Regressed,
+// Fix pending, Fixed, Website visitors, All, Feed) are filters over it, in
+// `config/debug/reports/debug.reports.jsonc`.
+export const reportsSource = liveDataSource(reportsList, {
   surface: REPORTS_VIEW,
   searchable: REPORTS_SEARCHABLE,
   facets: ["kind", "source"],
@@ -51,73 +53,42 @@ export function ReportsView(hostProps: ReportsHostProps) {
       storageKey={REPORTS_VIEW}
       sources={ReportsSources}
       hostProps={hostProps}
-      defaultView="table"
+      defaultView="worklist"
+      viewCounts
     />
   );
 }
 
-type ReportsScope = ReturnType<typeof reportsSource.scoped>;
-
-// One source per slice of the same reports, by where they stand against their
-// fix. Each is the live source scoped server-side, so its counts, groups and
-// search are the slice's own.
-const SCOPES = {
-  // What a supervisor works from: no fix named yet, or one that did not hold.
-  worklist: reportsSource.scoped({
-    where: { fixState: { in: ["open", "regressed"] }, noise: false },
-  }),
-  regressed: reportsSource.scoped({ where: { fixState: "regressed" } }),
-  pending: reportsSource.scoped({ where: { fixState: "pending" } }),
-  fixed: reportsSource.scoped({ where: { fixState: "fixed" } }),
-  // Errors a deployed website's anonymous visitors hit, pulled from the
-  // site's box (apps/deploy/site-reports/import) — untrusted content, kept
-  // apart so they are never mistaken for the app's own.
-  websiteVisitors: reportsSource.scoped({
-    where: { source: "website-visitor" },
-  }),
-} satisfies Record<string, ReportsScope>;
-
-const EMPTY = {
+/** Each preset view's own empty words; a view the user made gets the generic narrowed state. */
+const EMPTY: Record<string, string> = {
   worklist: "Nothing to fix: every report is fixed, on its way, or noise.",
   regressed: "No regressions: every fix that went live has held.",
   pending: "No fix on its way.",
   fixed: "No report fixed yet. A push names its fix with --fixes-report.",
-  websiteVisitors:
+  "website-visitors":
     "No errors from website visitors. They are pulled hourly from each deployed site.",
   all: "No reports recorded yet.",
-} as const;
+  feed: "No reports recorded yet.",
+};
 
-function sourceComponent(
-  scope: ReportsScope | typeof reportsSource,
-  emptyState: string,
-) {
-  return function ReportsSource({
-    hostProps,
-    render,
-  }: DataViewSourceProps<ReportsHostProps>) {
-    return render<Report>({
-      source: scope,
-      overrides,
-      extraFields,
-      selectedRowId: hostProps.selectedId,
-      rowActivation: (r) => hostProps.linkTo(r.id),
-      emptyState: <>{emptyState}</>,
-    });
-  };
+/** Every report; the active view's filter narrows it server-side, so its counts, groups and search are the view's own. */
+export function ReportsSource({
+  source,
+  hostProps,
+  render,
+}: DataViewLiveSourceProps<ReportsHostProps, typeof reportsSource>) {
+  return render<Report>({
+    source,
+    overrides,
+    extraFields,
+    selectedRowId: hostProps.selectedId,
+    rowActivation: (r) => hostProps.linkTo(r.id),
+    emptyState: ({ viewId }) => {
+      const text = EMPTY[viewId];
+      return text === undefined ? undefined : <>{text}</>;
+    },
+  });
 }
-
-export const WorklistSource = sourceComponent(SCOPES.worklist, EMPTY.worklist);
-export const RegressedSource = sourceComponent(
-  SCOPES.regressed,
-  EMPTY.regressed,
-);
-export const PendingSource = sourceComponent(SCOPES.pending, EMPTY.pending);
-export const FixedSource = sourceComponent(SCOPES.fixed, EMPTY.fixed);
-export const WebsiteVisitorsSource = sourceComponent(
-  SCOPES.websiteVisitors,
-  EMPTY.websiteVisitors,
-);
-export const AllReportsSource = sourceComponent(reportsSource, EMPTY.all);
 
 // How the derived fields present here. `kind` and `source` declare no
 // `options` — their option lists are the source's facets. `message` and

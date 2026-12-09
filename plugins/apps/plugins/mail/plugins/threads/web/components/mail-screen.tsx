@@ -5,7 +5,7 @@ import {
   DataViewSwitcher,
   fieldOverrides,
   liveDataSource,
-  type DataViewSourceProps,
+  type DataViewLiveSourceProps,
 } from "@plugins/primitives/plugins/data-view/web";
 import { useConfigResult } from "@plugins/config_v2/web";
 import { mailSortingConfig } from "@plugins/apps/plugins/mail/plugins/sorting/core";
@@ -72,7 +72,7 @@ import {
  * the whole mailbox). A search runs over all mail but spam and trash
  * (`searchEverywhere`) unless the user narrows it to the active view.
  */
-const threadsSource = liveDataSource(mailThreads, {
+export const threadsSource = liveDataSource(mailThreads, {
   surface: THREADS_VIEW,
   unscoped: {
     reason:
@@ -207,8 +207,9 @@ export function MailScreen(): ReactNode {
  */
 export function ThreadsSource({
   hostProps,
+  source,
   render,
-}: DataViewSourceProps<MailHostProps>): ReactNode {
+}: DataViewLiveSourceProps<MailHostProps, typeof threadsSource>): ReactNode {
   const {
     mailboxes,
     labelOptions,
@@ -334,7 +335,7 @@ export function ThreadsSource({
   );
 
   return render<MailThreadRow>({
-    source: threadsSource,
+    source,
     // The list's end speaks only while the user waits on older mail
     // (checking, paused on Gmail) or must act (a failure).
     footnote: (tail: DataViewTail) => <ThreadsTail tail={tail} />,

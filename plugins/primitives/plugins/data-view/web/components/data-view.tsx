@@ -102,8 +102,8 @@ function DataViewWithTypes<TRow>(props: {
 }): ReactNode {
   const { contributions } = props;
   // The single-source path is ONE implicit source entry (`id`/`title`
-  // undefined): every config row (all source-less) resolves through it, and the
-  // add menu stays the flat single-group fast path.
+  // undefined): every config row (all source-less) resolves through it, and a
+  // new view lands on it (no Source field: one source).
   const { views, viewOptions } = props.props;
   const onOrphanType = useOrphanViewTypeGuard(contributions);
   const entries = useMemo<ViewSourceEntry<DataViewContribution>[]>(
@@ -254,12 +254,13 @@ export function DataViewShellFrame(props: {
   /** Present → this host shows one named instance and paints no switcher. */
   pinnedView?: string;
   /**
-   * How many rows a SOURCE holds (`DataViewSwitcherProps.sourceCounts`): each
-   * view chip of the plain switcher draws its source's count while the view
-   * adds no filter of its own (a narrowed view's rows are not its source's).
-   * Absent ⇒ no counts.
+   * How many rows each VIEW holds, read by the host (`DataViewSwitcherProps.
+   * viewCounts`: one live count per view, its filter included): every
+   * switcher form draws it on the view's chip, drafted or not; `undefined`
+   * draws no number (not known yet). Absent ⇒ the plain switcher draws no
+   * counts and a drafted one counts its rows in memory.
    */
-  sourceCounts?: (sourceId: string) => number | undefined;
+  countFor?: (viewId: string) => number | undefined;
   /** Which sub-items an instance's rows have (a hierarchy, or rows that
    *  attach): its view settings offer Sub-items. Absent ⇒ none have any. */
   subItems?: (
@@ -310,7 +311,7 @@ export function DataViewShellFrame(props: {
     switcherForm = "strip",
     viewShortcuts,
     pinnedView,
-    sourceCounts,
+    countFor,
     subItems,
     unavailable,
     children,
@@ -504,16 +505,6 @@ export function DataViewShellFrame(props: {
 
   // The switcher needs only model inputs, so the shell builds both of its forms
   // once per surface and the toolbar places one of them as an opaque node.
-  // A view's count is its source's, while the view narrows nothing itself.
-  const countFor =
-    sourceCounts === undefined
-      ? undefined
-      : (viewId: string): number | undefined => {
-          const row = instances.find((r) => r.instance.id === viewId);
-          if (row?.instance.source === undefined) return undefined;
-          if (viewModel.stateFor(viewId).filter != null) return undefined;
-          return sourceCounts(row.instance.source);
-        };
   const switcherInputs = {
     instances,
     activeId: activeViewId,
@@ -534,7 +525,7 @@ export function DataViewShellFrame(props: {
   // outside it, so that one stays the plain chip).
   const chip =
     viewModel.drafts !== null && !hosted ? (
-      <DataViewViewChip />
+      <DataViewViewChip {...(countFor === undefined ? {} : { countFor })} />
     ) : (
       <CollapsedViewSwitcher
         {...switcherInputs}
@@ -566,6 +557,7 @@ export function DataViewShellFrame(props: {
                 viewModel.drafts !== null ? (
                   <DataViewViewStrip
                     hostSettings={switcherInputs.hostSettings}
+                    {...(countFor === undefined ? {} : { countFor })}
                   />
                 ) : (
                   <EditableViewSwitcher {...switcherInputs} />

@@ -1,18 +1,123 @@
 // @hash 6ec84829688d
-// One view bar over the same reports, sliced by where each stands against its
-// fix (`reports/core/fix-state.ts`): the Worklist first — open ∪ regressed,
-// noise excluded, what a supervisor works from — then Regressed, Fix pending,
-// Fixed, the errors deployed websites' visitors hit (Website visitors: pulled
-// from each site's box, untrusted), and every report (All, and its Feed). Every view binds to a source
-// (`debug/reports/web/slots.ts`); newest occurrence first throughout.
+// One live source (every report, `reports.list`) and a view bar of filters
+// over it, by where each report stands against its fix
+// (`reports/core/fix-state.ts`): the Worklist first — open ∪ regressed, noise
+// excluded, what a supervisor works from — then Regressed, Fix pending, Fixed,
+// the errors deployed websites' visitors hit (Website visitors: pulled from
+// each site's box, untrusted), and every report (All, and its Feed). Each chip
+// counts its view live; newest occurrence first throughout.
 {
   "views": [
-    { "id": "worklist", "name": "Worklist", "icon": "pending-actions", "source": "worklist", "view": { "type": "table", "sort": { "fieldId": "lastSeenAt", "direction": "desc" } } },
-    { "id": "regressed", "name": "Regressed", "icon": "replay", "source": "regressed", "view": { "type": "table", "sort": { "fieldId": "lastSeenAt", "direction": "desc" } } },
-    { "id": "pending", "name": "Fix pending", "icon": "schedule", "source": "pending", "view": { "type": "table", "sort": { "fieldId": "lastSeenAt", "direction": "desc" } } },
-    { "id": "fixed", "name": "Fixed", "icon": "check-circle", "source": "fixed", "view": { "type": "table", "sort": { "fieldId": "lastSeenAt", "direction": "desc" } } },
-    { "id": "website-visitors", "name": "Website visitors", "icon": "public", "source": "website-visitors", "view": { "type": "table", "sort": { "fieldId": "lastSeenAt", "direction": "desc" } } },
-    { "id": "all",  "name": "All", "icon": "table-rows", "source": "all", "view": { "type": "table", "sort": { "fieldId": "lastSeenAt", "direction": "desc" } } },
-    { "id": "feed", "name": "Feed", "icon": "forum", "source": "all", "view": { "type": "list",  "sort": { "fieldId": "lastSeenAt", "direction": "desc" } } }
+    {
+      "id": "worklist",
+      "name": "Worklist",
+      "icon": "pending-actions",
+      "source": "reports.list",
+      "view": {
+        "type": "table",
+        "sort": { "fieldId": "lastSeenAt", "direction": "desc" },
+        "filter": {
+          "kind": "group",
+          "id": "f-worklist",
+          "conjunction": "and",
+          "children": [
+            { "kind": "rule", "id": "r-worklist-fix", "fieldId": "fixState", "operatorId": "is-any-of", "value": ["open", "regressed"] },
+            { "kind": "rule", "id": "r-worklist-noise", "fieldId": "noise", "operatorId": "is", "value": false }
+          ]
+        }
+      }
+    },
+    {
+      "id": "regressed",
+      "name": "Regressed",
+      "icon": "replay",
+      "source": "reports.list",
+      "view": {
+        "type": "table",
+        "sort": { "fieldId": "lastSeenAt", "direction": "desc" },
+        "filter": {
+          "kind": "group",
+          "id": "f-regressed",
+          "conjunction": "and",
+          "children": [
+            { "kind": "rule", "id": "r-regressed-fix", "fieldId": "fixState", "operatorId": "is", "value": "regressed" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pending",
+      "name": "Fix pending",
+      "icon": "schedule",
+      "source": "reports.list",
+      "view": {
+        "type": "table",
+        "sort": { "fieldId": "lastSeenAt", "direction": "desc" },
+        "filter": {
+          "kind": "group",
+          "id": "f-pending",
+          "conjunction": "and",
+          "children": [
+            { "kind": "rule", "id": "r-pending-fix", "fieldId": "fixState", "operatorId": "is", "value": "pending" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fixed",
+      "name": "Fixed",
+      "icon": "check-circle",
+      "source": "reports.list",
+      "view": {
+        "type": "table",
+        "sort": { "fieldId": "lastSeenAt", "direction": "desc" },
+        "filter": {
+          "kind": "group",
+          "id": "f-fixed",
+          "conjunction": "and",
+          "children": [
+            { "kind": "rule", "id": "r-fixed-fix", "fieldId": "fixState", "operatorId": "is", "value": "fixed" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "website-visitors",
+      "name": "Website visitors",
+      "icon": "public",
+      "source": "reports.list",
+      "view": {
+        "type": "table",
+        "sort": { "fieldId": "lastSeenAt", "direction": "desc" },
+        "filter": {
+          "kind": "group",
+          "id": "f-website-visitors",
+          "conjunction": "and",
+          "children": [
+            { "kind": "rule", "id": "r-website-visitors-source", "fieldId": "source", "operatorId": "is", "value": "website-visitor" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "all",
+      "name": "All",
+      "icon": "table-rows",
+      "source": "reports.list",
+      "view": {
+        "type": "table",
+        "sort": { "fieldId": "lastSeenAt", "direction": "desc" }
+      }
+    },
+    {
+      "id": "feed",
+      "name": "Feed",
+      "icon": "forum",
+      "source": "reports.list",
+      "view": {
+        "type": "list",
+        "sort": { "fieldId": "lastSeenAt", "direction": "desc" }
+      }
+    }
   ]
 }

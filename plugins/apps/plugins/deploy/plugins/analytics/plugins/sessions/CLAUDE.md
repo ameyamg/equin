@@ -210,8 +210,8 @@ Mockup: `proto-1794566734-a58es0`.
     - `Pane.Register` "deploy-session-replay"
     - `SiteTabs.View` "Sessions" → `SessionsSection`
     - `sources` "Visits" → `VisitsSource`
-  - Uses: 63 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×8
+  - Uses: 64 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×9
     - `primitives/css/ui-kit` ×6
     - `primitives/pane` ×6
     - `primitives/css/coords` ×4

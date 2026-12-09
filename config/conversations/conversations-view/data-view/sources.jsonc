@@ -1,4 +1,4 @@
-// @hash 0424fd04ea24
+// @hash bc8bae376da2
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -12,6 +12,6 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   "items": [
     "conversations.conversations-view.data-view.queue:queue",
-    "conversations.conversations-view.data-view.history:history"
+    "conversations.conversations-view.data-view.history:conversations.history.v2"
   ]
 }

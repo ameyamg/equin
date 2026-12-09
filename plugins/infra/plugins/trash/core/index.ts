@@ -10,3 +10,5 @@ export { trashEntries } from "./resources";
 export type { TrashEntryRow } from "./resources";
 
 export { trashEntryFields, trashEntriesEntityRef } from "./entity";
+
+export { trashedField } from "./trashed-field";

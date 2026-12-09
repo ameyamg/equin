@@ -89,7 +89,7 @@ function model() {
       icon: LIST_ICON,
       pickedIcon: null,
       type: "list",
-      source: "items",
+      source: items.key,
     },
     viewType: LIST_VIEW,
   });
@@ -114,7 +114,8 @@ function model() {
     sectionFor: fakeViewGetter(() => SECTION),
     setViewCollapsed: noop,
     actions: {
-      availableSources: [],
+      sources: [],
+      setViewSource: () => {},
       addView: noop,
       renameView: noop,
       setViewIcon: noop,
@@ -150,7 +151,7 @@ const plugin = {
   description: "provided views fixture",
   contributions: [
     Sources({
-      id: "items",
+      source,
       title: "Items",
       icon: symbol("list"),
       component: ItemsSource as never,

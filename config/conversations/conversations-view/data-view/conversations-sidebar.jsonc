@@ -51,7 +51,7 @@
       "id": "view-92bbab5a-1225-4b01-b081-3ead3383954b",
       "name": "Models",
       "icon": "neurology",
-      "source": "history",
+      "source": "conversations.history.v2",
       "view": {
         "type": "list",
         "groupBy": "model",
@@ -75,7 +75,7 @@
       "id": "history",
       "name": "History",
       "icon": "history",
-      "source": "history",
+      "source": "conversations.history.v2",
       "view": { "type": "list", "sort": [{ "fieldId": "createdAt", "direction": "desc" }] }
     }
   ],

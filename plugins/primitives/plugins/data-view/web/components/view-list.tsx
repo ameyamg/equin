@@ -204,10 +204,14 @@ function meta(r: { instance: { id: string; locked?: boolean } }): {
  */
 export function DataViewViewChip(props: {
   appearance?: "chip" | "title";
+  /** The surface's own count per view (`DataViewSwitcher viewCounts`), in
+   *  place of the in-memory `useViewRowCounts`. */
+  countFor?: (viewId: string) => number | undefined;
 }): ReactNode {
   const { appearance = "chip" } = props;
   const { viewModel, activeViewId } = useDataViewControls();
-  const countFor = useViewRowCounts();
+  const rowCounts = useViewRowCounts();
+  const countFor = props.countFor ?? rowCounts;
   return (
     <CollapsedViewSwitcher
       instances={viewModel.instances}
@@ -233,9 +237,13 @@ export function DataViewViewChip(props: {
  */
 export function DataViewViewStrip(props: {
   hostSettings?: HostViewSettings<DataViewContribution>;
+  /** The surface's own count per view (`DataViewSwitcher viewCounts`), in
+   *  place of the in-memory `useViewRowCounts`. */
+  countFor?: (viewId: string) => number | undefined;
 }): ReactNode {
   const { viewModel, activeViewId } = useDataViewControls();
-  const countFor = useViewRowCounts();
+  const rowCounts = useViewRowCounts();
+  const countFor = props.countFor ?? rowCounts;
   return (
     <EditableViewSwitcher
       instances={viewModel.instances}

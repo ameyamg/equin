@@ -4,7 +4,7 @@ import {
   liveDataSource,
 } from "@plugins/primitives/plugins/data-view/web";
 import type {
-  DataViewSourceProps,
+  DataViewLiveSourceProps,
   ItemActionProps,
 } from "@plugins/primitives/plugins/data-view/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
@@ -61,7 +61,7 @@ export function CloseConvAction({
  * flip of any conversation, a task rename and an attempt's move all reach the
  * rows a segment holds.
  */
-const historySource = liveDataSource(conversationHistory, {
+export const historySource = liveDataSource(conversationHistory, {
   searchable: CONVERSATION_SEARCHABLE,
   surface: SIDEBAR_VIEW,
 });
@@ -74,8 +74,12 @@ const historySource = liveDataSource(conversationHistory, {
  */
 export function HistorySource({
   hostProps,
+  source,
   render,
-}: DataViewSourceProps<ConversationSidebarProps>): ReactElement {
+}: DataViewLiveSourceProps<
+  ConversationSidebarProps,
+  typeof historySource
+>): ReactElement {
   const { activeId, linkTo, onCloseConversation } = hostProps;
 
   return (
@@ -83,7 +87,7 @@ export function HistorySource({
       {render<ConversationListLiveRow>({
         // The schema is derived from the collection (the conversations
         // entity's fields, the owners' columns, every exposed field).
-        source: historySource,
+        source,
         selectedRowId: activeId ?? undefined,
         rowActivation: (c) => linkTo(c.id),
         viewOptions: {

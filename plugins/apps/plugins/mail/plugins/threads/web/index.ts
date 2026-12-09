@@ -5,9 +5,8 @@ import { MailSources, ThreadItemActions } from "./slots";
 import { MailSidebar } from "./components/mail-sidebar";
 import { MailViewsScope } from "./components/mail-views-scope";
 import { MailShell } from "@plugins/apps/plugins/mail/plugins/shell/web";
-import { ThreadsSource } from "./components/mail-screen";
+import { ThreadsSource, threadsSource } from "./components/mail-screen";
 import { symbol } from "@plugins/ui/plugins/icons/core";
-import { MAIL_THREADS_SOURCE } from "../core";
 import { RowTriage } from "./components/thread-triage";
 
 export { mailThreadPane } from "./panes";
@@ -32,7 +31,7 @@ export default {
       // rest says how it reads there with `rail:` (the prototype's 800px).
     }),
     MailSources({
-      id: MAIL_THREADS_SOURCE,
+      source: threadsSource,
       title: "Mail",
       icon: symbol("mail"),
       views: ["list", "table"],

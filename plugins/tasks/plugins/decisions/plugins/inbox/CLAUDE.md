@@ -4,20 +4,21 @@ The Decisions inbox in the agent manager — where the user sees every decision
 an agent opened (`tasks/decisions`). Design:
 [`research/2026-11-24-agent-decisions.md`](../../../../../../research/2026-11-24-agent-decisions.md) §6, phases 2–3.
 
-- **Sidebar**: a `Shell.Sidebar` entry, its `trail` the Inbox tab's count
-  (Needs you + FYI) — one `useLive(decisionsList, { groupBy: "tab" })`. The
-  only attention signal (no bell).
-- **`decisionsPane`** (`/agents/decisions`): a `DataViewSwitcher` over
-  `DecisionsSources` — **Inbox**, Answered, Closed — each the `decisions.list`
-  window scoped by its derived tabs (`SOURCE_TABS`, `decisions-view.tsx`).
+- **Sidebar**: a `Shell.Sidebar` entry, its `trail` the Inbox's count
+  (Needs you + FYI, `INBOX_TABS`) — one `useLive(decisionsList, { groupBy:
+  "tab" })`. The only attention signal (no bell).
+- **`decisionsPane`** (`/agents/decisions`): a `DataViewSwitcher` with ONE
+  source over the `decisions.list` window; its views — **Inbox**, Answered,
+  Closed — are filters over the derived `tab` (Inbox: `tab` is any of needs,
+  fyi — the same set as `INBOX_TABS`, `decisions-view.tsx`).
   Inbox is everything waiting on the user, Needs you and FYI in one list
   (an FYI still asks for a Got it), sorted by `tab` so Needs you leads each
   agent's group; each row's state dot tells them apart. Its views are authored in
   `config/tasks/decisions/inbox/tasks.decisions.jsonc` (list, grouped by the
   agent — its task, `taskId`, labelled by the task's title through the
   field's live options (`internal/task-options.ts`), so two agents sharing a
-  title are two groups — newest first). Each tab chip counts its tabs (the
-  switcher's `sourceCounts`, one grouping of `tab`). A group header whose
+  title are two groups — newest first). Each view chip counts its view live (the
+  switcher's `viewCounts`); each preset view keeps its own empty words. A group header whose
   rows are one agent's has, on hover, Open conversation — the agent's
   conversation (`decisions.agent`) beside the list. A row leads with its
   state dot (an `other` decision's dot names its own state label) and says
@@ -42,7 +43,7 @@ an agent opened (`tasks/decisions`). Design:
 
 ## Plugin reference
 
-- Description: The Decisions inbox in the agent manager: the Decisions sidebar entry with the count of decisions waiting on the user (Needs you and FYI, a grouping of the derived tab), the decisions pane — one view bar over the Inbox / Answered / Closed tabs (DecisionsSources, each the decisions.list window scoped by its derived tabs — Inbox holds Needs you and FYI together, Needs you first in each agent's group — each tab chip counting its own), grouped by the agent waiting on it (its task, labelled by the task's title), each row the state dot, question, new mark, label and the drafted answer, with the SubmitBar at its foot — and the decision detail beside it (the agent, then DecisionCard answered in place, 1–9 picking an option; opening it marks it seen). A `dec-…` id in a transcript is a chip opening that pane. The decision id chip's server half (idChipServer): resolves a `dec-…` to its label and question for the id registry and for model-read text.
+- Description: The Decisions inbox in the agent manager: the Decisions sidebar entry with the count of decisions waiting on the user (Needs you and FYI, a grouping of the derived tab), the decisions pane — one source (the decisions.list window) and a view bar of filters over its derived tab: Inbox / Answered / Closed (Inbox holds Needs you and FYI together, Needs you first in each agent's group — each view chip counting its own, live), grouped by the agent waiting on it (its task, labelled by the task's title), each row the state dot, question, new mark, label and the drafted answer, with the SubmitBar at its foot — and the decision detail beside it (the agent, then DecisionCard answered in place, 1–9 picking an option; opening it marks it seen). A `dec-…` id in a transcript is a chip opening that pane. The decision id chip's server half (idChipServer): resolves a `dec-…` to its label and question for the id registry and for model-read text.
 - Web:
   - Slots:
     - `decisionsPane.Actions`
@@ -57,9 +58,7 @@ an agent opened (`tasks/decisions`). Design:
     - `Pane.Register` "decision-detail"
     - `Pane.Register` "decisions"
     - `Shell.Sidebar` "Decisions"
-    - `sources` "Inbox" → `DecisionsSource`
-    - `sources` "Answered" → `DecisionsSource`
-    - `sources` "Closed" → `DecisionsSource`
+    - `sources` "Decisions" → `DecisionsSource`
     - `IdKinds.Presenter` "dec"
     - `InlineChip.Tag` "dec" → `GenericIdChip`
   - Uses: 51 symbols — full list in [REFERENCE.md](./REFERENCE.md)

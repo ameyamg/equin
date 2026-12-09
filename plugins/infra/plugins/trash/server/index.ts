@@ -13,10 +13,12 @@ export type { TrashSource } from "./internal/registry";
 export { recordTrashEntry } from "./internal/record-entry";
 export type { TrashExecutor } from "./internal/record-entry";
 export { _trashEntries } from "./internal/tables";
+export { trashableServe } from "./internal/trashable-serve";
+export type { TrashableServe } from "./internal/trashable-serve";
 
 export default {
   description:
-    "Generic trash primitive: the trash_entries operation ledger, a defineTrashSource registry, list/restore/purge endpoints, the trash-entries live collection (filterable by source) and the 30-day purge sweep (a nightly retention job running each source's purge before the ledger rows go) — so user content is soft-deleted (restorable) instead of hard-deleted, and FK cascades fire only at purge.",
+    "Generic trash primitive: the trash_entries operation ledger, a defineTrashSource registry, list/restore/purge endpoints, the trash-entries live collection (filterable by source) and the 30-day purge sweep (a nightly retention job running each source's purge before the ledger rows go), and trashableServe — what a trashable window collection (listing core's trashedField) spreads into serveCollection: `trashed` bound to deleted_at IS NOT NULL and a default scope keeping trashed rows out of every window, grouping and count whose filter names no `trashed` (by-id reads still resolve them) — so user content is soft-deleted (restorable) instead of hard-deleted, and FK cascades fire only at purge.",
   register: [trashPurge],
   httpRoutes: {
     [listTrash.route]: handleListTrash,

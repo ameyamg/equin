@@ -4,6 +4,7 @@ import { transient } from "@plugins/primitives/plugins/kept-state/core";
 import { ControlPanel } from "@plugins/primitives/plugins/css/plugins/control-panel/web";
 import { variantField } from "@plugins/fields/plugins/variant/plugins/config/core";
 import { iconField } from "@plugins/fields/plugins/icon/plugins/config/core";
+import { enumField } from "@plugins/fields/plugins/enum/plugins/config/core";
 import { FieldRenderer } from "@plugins/config_v2/plugins/fields/web";
 import type { VariantValue } from "@plugins/fields/plugins/variant/core";
 import type { ViewTypeMeta } from "../../core";
@@ -29,7 +30,9 @@ const viewIconField = iconField({ label: "Icon" });
 
 /**
  * Settings panel for the active instance — opened by clicking the active chip.
- * A `Name` section, an `Icon` picker (unset = the view-type's own glyph), the
+ * A `Name` section, an `Icon` picker (unset = the view-type's own glyph), a
+ * `Source` picker when the surface has more than one source
+ * (`actions.setViewSource` — the type follows it), the
  * type-dispatched options sub-form (over a web-side
  * `variantField`), and a footer of Duplicate / Delete.
  *
@@ -41,7 +44,7 @@ const viewIconField = iconField({ label: "Icon" });
  *
  * The `viewField` is built **web-side at render** with the registry the panel
  * asks the model for ITSELF (`actions.variantsFor(id)` — the instance's own
- * source, gated exactly like the `+` add menu), so the type selector + each
+ * source, gated exactly like a new view's type — `usableTypes`), so the type selector + each
  * type's `configSchema` sub-fields recurse through `FieldRenderer`. Asking
  * rather than being handed a map is the point: a caller cannot pass a registry
  * that belongs to a different instance, or an ungated one listing types this
@@ -68,6 +71,20 @@ export function ViewSettingsPopover<T extends ViewTypeMeta>({
   const id = instance.instance.id;
 
   const viewVariants = actions.variantsFor(id);
+  // The Source field: where the view's records come from, switched here (a
+  // new view starts on the surface's default source). Only a surface with
+  // two or more sources has a choice to offer.
+  const { sources } = actions;
+  const sourceField = useMemo(
+    () =>
+      sources.length > 1
+        ? enumField({
+            label: "Source",
+            options: sources.map((s) => ({ value: s.id, label: s.title })),
+          })
+        : null,
+    [sources],
+  );
   const viewField = useMemo(
     () => variantField({ label: "View", useVariants: () => viewVariants }),
     [viewVariants],
@@ -114,6 +131,24 @@ export function ViewSettingsPopover<T extends ViewTypeMeta>({
           }
         />
       </ControlPanel.Section>
+      )}
+
+      {locked || sourceField === null ? null : (
+        <ControlPanel.Section>
+          <FieldRenderer
+            field={sourceField}
+            value={instance.instance.source ?? sources[0]!.id}
+            onChange={(next) => {
+              if (typeof next !== "string") {
+                throw new Error(
+                  `ViewSettingsPopover: the Source field answered ${JSON.stringify(next)}, not a source id`,
+                );
+              }
+              if (next !== instance.instance.source)
+                actions.setViewSource(id, next);
+            }}
+          />
+        </ControlPanel.Section>
       )}
 
       <ControlPanel.Section>

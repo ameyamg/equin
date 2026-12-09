@@ -182,7 +182,7 @@ function readyModel(): ViewModel {
     instances: [inst("Queue"), inst("History")],
     activeId: "Queue",
     setActiveView: () => {},
-    actions: { availableSources: [] },
+    actions: { sources: [] },
     drafts: null,
     homeViewId: null,
   } as unknown as ViewModel;

@@ -121,7 +121,8 @@ function model(
     sectionFor: fakeViewGetter(() => section),
     setViewCollapsed: () => {},
     actions: {
-      availableSources: [],
+      sources: [],
+      setViewSource: () => {},
       variantsFor: fakeViewGetter(() => NO_VARIANTS),
       addView: () => {},
       renameView: () => {},
@@ -132,6 +133,7 @@ function model(
       updateView: () => {},
     },
     dirtyFor: fakeViewGetter(() => false),
+    filterAsSavedFor: fakeViewGetter(() => true),
     drafts: null,
     homeViewId: null,
     renamingId: null,

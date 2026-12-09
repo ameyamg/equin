@@ -2,6 +2,7 @@ import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 import { SidebarSources } from "@plugins/conversations/plugins/conversations-view/plugins/data-view/web";
 import {
   HistorySource,
+  historySource,
   HistoryItemActions,
   CloseConvAction,
 } from "./components/sidebar-history";
@@ -13,7 +14,7 @@ export default {
     "Contributes the History list (a live source over the `conversations.history.v2` collection) as the History source of the merged conversation-sidebar DataView.",
   contributions: [
     SidebarSources({
-      id: "history",
+      source: historySource,
       title: "History",
       icon: symbol("history"),
       views: ["list"],

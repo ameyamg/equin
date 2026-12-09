@@ -3089,10 +3089,18 @@ export interface DataViewBaseProps<TRow> extends PlacementSpec {
   quickFilters?: readonly QuickFilter[];
   /** Currently-selected row id (tree highlight + auto-expand-to-selected). */
   selectedRowId?: string;
-  /** What the view says when the data is empty ("No prototypes yet"). Drawn
-   *  only when nothing narrows the view: under a search or a filter the body
-   *  draws "Nothing matches…" with the way to clear it instead. */
-  emptyState?: ReactNode;
+  /**
+   * What the view says when the data is empty ("No prototypes yet"). Drawn
+   * only when nothing narrows the view: under a search or a filter the body
+   * draws "Nothing matches…" with the way to clear it instead.
+   *
+   * A function answers per view (`{ viewId }`): a surface whose preset views
+   * are filters over one source says what each one's emptiness means ("The
+   * trash is empty…"). Its node is that view's empty state under its own
+   * filter too (the filter is what the view is) — never under a search; its
+   * `undefined` keeps the generic state (a view the user made).
+   */
+  emptyState?: ReactNode | ((view: { viewId: string }) => ReactNode);
   /** Override the loading render; default is each view's own skeleton shape. */
   loadingState?: ReactNode;
   /**

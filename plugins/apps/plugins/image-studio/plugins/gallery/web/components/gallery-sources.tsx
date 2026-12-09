@@ -3,17 +3,15 @@ import {
   defineDataView,
   fieldOverrides,
   liveDataSource,
-  type DataViewSourceProps,
+  type DataViewLiveSourceProps,
 } from "@plugins/primitives/plugins/data-view/web";
 import type { MasonryViewOptions } from "@plugins/primitives/plugins/data-view/plugins/masonry/core";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import type { LiveRowsCollection } from "@plugins/network/plugins/live/core";
 import {
   generatedImages,
-  trashedImages,
   type ImageComparisonId,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import {
@@ -30,11 +28,7 @@ import {
   useRequestBilled,
   type GeneratedImageRow,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
-import {
-  ImageTileActions,
-  TrashTileActions,
-  type GalleryHostProps,
-} from "../slots";
+import { ImageTileActions, type GalleryHostProps } from "../slots";
 import type { ImageFeedOptions } from "./feed-view";
 import { SuggestionsEmptyState } from "./suggestions";
 
@@ -44,11 +38,13 @@ export const GALLERY_VIEW = defineDataView("image-studio.gallery");
 const agentIcon = symbol("auto-awesome");
 
 /**
- * Every generated image, newest first, as a live window: sort, filter and the
- * prompt search run in SQL, a new image (pending first, then made) reaches the
- * window through the images' change feed.
+ * Every generated image as a live window — the gallery's one source: sort,
+ * filter and the prompt search run in SQL, a new image (pending first, then
+ * made) reaches the window through the images' change feed. Its views are
+ * filters over it (`origin` for Mine / From agents, `trashed` for the Trash):
+ * a view whose filter names no `trashed` lists the images not in the trash.
  */
-const imagesSource = liveDataSource(generatedImages, {
+export const imagesSource = liveDataSource(generatedImages, {
   surface: GALLERY_VIEW,
   searchable: ["prompt"],
   unscoped: {
@@ -56,12 +52,6 @@ const imagesSource = liveDataSource(generatedImages, {
       "image records declare no custom-column scope: a gallery is pictures, its columns are the image's own",
   },
 });
-
-const SCOPES = {
-  all: imagesSource,
-  mine: imagesSource.scoped({ where: { origin: "studio" } }),
-  agents: imagesSource.scoped({ where: { origin: "agent" } }),
-};
 
 const overrides = fieldOverrides(generatedImages, {
   prompt: { primary: true },
@@ -253,62 +243,44 @@ function sizeOf(row: GeneratedImageRow): "square" | "landscape" | "portrait" {
   return row.width > row.height ? "landscape" : "portrait";
 }
 
-function source(
-  scope: (typeof SCOPES)[keyof typeof SCOPES],
-  emptyState: ReactNode,
-) {
-  return function GallerySource({
-    render,
-  }: DataViewSourceProps<GalleryHostProps>) {
-    return render<GeneratedImageRow>({
-      source: scope,
-      overrides,
-      itemActions: ImageTileActions,
-      viewOptions: { masonry, "image-feed": feed },
-      emptyState,
-      // The zoom as a slider in the toolbar itself (the setting's inline
-      // form), after Filter and Sort, next to Grid / Feed.
-      promotedSettings: ["data-view.masonry-zoom"],
-      // Room under the last tiles for the floating prompt bar.
-      footnote: <div className="studio-dock-room" aria-hidden />,
-    });
-  };
+/**
+ * Each preset view's own empty words (config `image-studio.gallery.jsonc`);
+ * a view the user made falls back to the generic narrowed state.
+ */
+function emptyStateOf({ viewId }: { viewId: string }): ReactNode {
+  switch (viewId) {
+    case "all":
+    case "mine":
+      return <SuggestionsEmptyState />;
+    case "agents":
+      return "No image from an agent yet. An agent makes one with its image tool, and it lands here.";
+    case "trash":
+      return "The trash is empty. An image moved to the trash waits here for 30 days before it is deleted for good.";
+    default:
+      return undefined;
+  }
 }
 
-export const AllSource = source(SCOPES.all, <SuggestionsEmptyState />);
-export const MineSource = source(SCOPES.mine, <SuggestionsEmptyState />);
-export const AgentsSource = source(
-  SCOPES.agents,
-  "No image from an agent yet. An agent makes one with its image tool, and it lands here.",
-);
-
-/** One image in the trash: a gallery row, plus when it was trashed and its ledger entry. */
-export type TrashedImageRow =
-  typeof trashedImages extends LiveRowsCollection<infer R> ? R : never;
-
-/** The trash, most recently trashed first: the same tiles, Restore and Delete permanently on each. */
-const trashSource = liveDataSource(trashedImages, {
-  surface: GALLERY_VIEW,
-  searchable: ["prompt"],
-  unscoped: {
-    reason:
-      "image records declare no custom-column scope: a gallery is pictures, its columns are the image's own",
-  },
-});
-
-const trashOverrides = fieldOverrides(trashedImages, {
-  prompt: { primary: true },
-});
-
-export function TrashSource({ render }: DataViewSourceProps<GalleryHostProps>) {
-  return render<TrashedImageRow>({
-    source: trashSource,
-    overrides: trashOverrides,
-    itemActions: TrashTileActions,
-    viewOptions: { masonry },
-    emptyState:
-      "The trash is empty. An image moved to the trash waits here for 30 days before it is deleted for good.",
+/**
+ * The gallery's one source: every image, the views narrowing it. A trashed
+ * tile carries Restore and Delete permanently, a live one Iterate, Remix, Use
+ * as reference and Move to trash — one action set, each action answering by
+ * its row.
+ */
+export function ImagesSource({
+  source,
+  render,
+}: DataViewLiveSourceProps<GalleryHostProps, typeof imagesSource>) {
+  return render<GeneratedImageRow>({
+    source,
+    overrides,
+    itemActions: ImageTileActions,
+    viewOptions: { masonry, "image-feed": feed },
+    emptyState: emptyStateOf,
+    // The zoom as a slider in the toolbar itself (the setting's inline
+    // form), after Filter and Sort, next to Grid / Feed.
     promotedSettings: ["data-view.masonry-zoom"],
+    // Room under the last tiles for the floating prompt bar.
     footnote: <div className="studio-dock-room" aria-hidden />,
   });
 }

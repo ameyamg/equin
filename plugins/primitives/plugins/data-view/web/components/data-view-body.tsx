@@ -1924,17 +1924,28 @@ function DataViewBodyInner<TRow>(
         const filterApplies =
           filterController.ruleCount > 0 &&
           !(trimmedQuery !== "" && searchScopeControl?.scope === "everywhere");
+        // A per-view empty state (`emptyState` as a function) speaks for its
+        // view under the filter its words were written for — the saved row's.
+        // A filter edited past it (a working copy's rule), or a search, is a
+        // narrowing: the narrowed state, with the way to take it off.
+        const ownEmptyState =
+          typeof emptyState === "function" &&
+          viewModel.filterAsSavedFor(activeViewId)
+            ? emptyState({ viewId: activeViewId })
+            : undefined;
         const viewEmptyState =
-          trimmedQuery !== "" || filterApplies ? (
+          trimmedQuery === "" && ownEmptyState !== undefined ? (
+            ownEmptyState
+          ) : trimmedQuery !== "" || filterApplies ? (
             <NarrowedEmptyState
               query={trimmedQuery}
               filtered={filterApplies}
               onClearSearch={() => onQueryChange("")}
               onClearFilter={() => viewModel.setFilter(activeViewId, null)}
             />
-          ) : (
-            // In an app sidebar's icon rail an empty list draws no glyphs:
-            // what it says is no rail cell, so it is the peek's.
+          ) : // In an app sidebar's icon rail an empty list draws no glyphs:
+          // what it says is no rail cell, so it is the peek's.
+          typeof emptyState === "function" ? undefined : (
             emptyState
           );
 

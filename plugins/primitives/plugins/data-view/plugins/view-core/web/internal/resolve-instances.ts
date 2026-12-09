@@ -37,7 +37,8 @@ function entryOf<T extends ViewTypeMeta>(
  *     the repo provides but the bundle lacks is not an orphan.
  *
  * The entry's `views` whitelist is deliberately NOT applied here — it gates
- * the add menu only, never authored rows (matching the single-source `views`
+ * which types a view may take (a new view's, the type picker's), never
+ * authored rows (matching the single-source `views`
  * prop semantics: an authored row of a non-whitelisted type still renders).
  *
  * The instance's `icon` is the row's picked one, else the view-type's.

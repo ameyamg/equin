@@ -1,4 +1,4 @@
-// @hash 7e87082b7159
+// @hash b531a65f33d3
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,8 +7,6 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
-    "tasks.decisions.inbox:inbox",
-    "tasks.decisions.inbox:answered",
-    "tasks.decisions.inbox:closed"
+    "tasks.decisions.inbox:decisions.list"
   ]
 }

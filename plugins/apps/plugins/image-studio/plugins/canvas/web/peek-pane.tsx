@@ -45,6 +45,10 @@ export const imagePeekPane = Pane.define({
   component: ImagePeek,
 });
 
+/**
+ * The image by id — a trashed one too: viewable here, its details marked In
+ * the trash (`ImageDetails`), as everywhere an image is opened by id.
+ */
 function useImageRow(imageId: string) {
   return useLive(generatedImages, { id: imgIdKind.key(imageId) });
 }

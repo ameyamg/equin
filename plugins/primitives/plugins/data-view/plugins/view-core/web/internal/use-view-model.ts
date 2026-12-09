@@ -5,9 +5,8 @@ import type { VariantValue } from "@plugins/fields/plugins/variant/core";
 import type { SavedSymbolName } from "@plugins/ui/plugins/icons/core";
 import type { VariantEntry } from "@plugins/fields/plugins/variant/plugins/config/core";
 import type {
-  AddableSource,
   LockedViewRow,
-  AddableViewType,
+  ViewSourceChoice,
   ViewSourceEntry,
   ViewTypeMeta,
 } from "../../core";
@@ -35,24 +34,38 @@ import {
  * sort/filter on top of it.
  */
 export interface ViewActionsCore {
-  /** Add-menu groups, one per source entry (each entry's registered
-   *  contributions ∩ `views` whitelist). A single-source
-   *  surface yields exactly one untitled group — the flat-menu fast path. */
-  availableSources: AddableSource[];
+  /**
+   * The NAMED sources a view can be moved to (`setViewSource`), in entry
+   * order — what the settings' Source field lists when there are two or
+   * more. Empty for a single unnamed source.
+   */
+  sources: readonly ViewSourceChoice[];
   /**
    * The type-switcher registry for ONE instance's settings popover: the types
-   * that instance's own source can render (the same gate the add menu uses),
+   * that instance's own source can render (the gate a new view's type goes through),
    * each paired with its options sub-form. Per-instance, never global — a
-   * view can only switch into a type its own source entry offers.
+   * view can only switch into a type its own source entry offers (the gate
+   * `addView` picks a new view's type through).
    *
    * Stable per view: the same Map until THAT view's source entry or type
    * changes — renaming it, editing its options, or touching another view
    * leaves it alone, so a consumer can key a memo on it directly.
    */
   variantsFor: ViewGetter<Map<string, VariantEntry>>;
-  /** Append a view of `type` (bound to `sourceId`) and make it the active
-   *  one. */
-  addView: (type: string, sourceId?: string) => void;
+  /**
+   * Append a view and make it the active one. No arguments: the surface's
+   * default view — its default source, that source's first usable type, no
+   * filter (`ViewsConfigHandle.addView`); its type and source are then
+   * switched in its settings. `type` / `sourceId` pick another.
+   */
+  addView: (type?: string, sourceId?: string) => void;
+  /** Bind the view to another source (`ViewsConfigHandle.setViewSource`):
+   *  its type kept when the source offers it, else that source's first; its
+   *  sort, filter, grouping and options dropped (they name the old source's
+   *  fields). Durable under drafts, like rename and delete — the source is
+   *  the row's, not the `view` value's — and the view's working copy is
+   *  dropped with the old source. */
+  setViewSource: (id: string, sourceId: string) => void;
   renameView: (id: string, name: string) => void;
   /** Set the switcher glyph; `null` reverts to the view-type's own icon. */
   setViewIcon: (id: string, icon: SavedSymbolName | null) => void;
@@ -115,8 +128,6 @@ export interface ViewModelCore<T extends ViewTypeMeta = ViewTypeMeta> {
    *  drafts (`useViewModel(…, { drafts: true })`). */
   drafts: ViewDrafts | null;
   actions: ViewActionsCore;
-  /** Capability-gated add menu, grouped per source entry. */
-  availableSources: AddableSource[];
 }
 
 /**
@@ -228,7 +239,7 @@ export function activeViewUrlValue(
  *
  * `entries` is the ordered source-entry list; single-source consumers pass one
  * implicit entry (`id`/`title` undefined). Pass a referentially-stable array —
- * the instance list and add menu memoize on it.
+ * the instance list and the Source field memoize on it.
  */
 export function useViewModel<T extends ViewTypeMeta>(
   storageKey: string,
@@ -248,9 +259,9 @@ export function useViewModel<T extends ViewTypeMeta>(
   }
   // Config is the single source of truth — no synthesized defaults. The instance
   // list comes only from the authored config rows (terse `{ name, view }`,
-  // normalized on read). The addable-types menu (`availableSources`, below) is
-  // derived straight from each entry's contributions — that is "what view-types
-  // exist per source", not "default instances".
+  // normalized on read). A new view's type (`addView`) is derived straight from
+  // its entry's contributions — that is "what view-types exist per source",
+  // not "default instances".
   const cfg = useViewsConfig(storageKey, descriptorMap, entries);
   const remembered = useActiveViewId(storageKey);
   const [picked, setPicked] = useState<string | null>(null);
@@ -546,28 +557,25 @@ export function useViewModel<T extends ViewTypeMeta>(
     [persist, setUrl, writeUrl, urlValueFor],
   );
 
-  // Capability-gated add menu, grouped per source entry: each group is that
-  // entry's registered contributions ∩ `views` whitelist (if present). The `views` whitelist gates ADDABILITY only — authored
-  // rows of a non-whitelisted type still resolve (see `buildInstanceFromRow`).
-  // Generic — driven by the entries, never by a named view child.
-  const availableSources = useMemo<AddableSource[]>(() => {
-    return entries.map((entry) => {
-      const types = usableTypes(entry).map<AddableViewType>((c) => ({
-        type: c.type,
-        title: c.title,
-        icon: c.icon,
-      }));
-      return {
-        sourceId: entry.id,
-        title: entry.title,
-        icon: entry.icon,
-        types,
-      };
-    });
-  }, [entries]);
+  // The named sources a view can move to (the settings' Source field).
+  const sources = useMemo<readonly ViewSourceChoice[]>(
+    () =>
+      entries.flatMap((entry) =>
+        entry.id === undefined
+          ? []
+          : [
+              {
+                id: entry.id,
+                title: entry.title ?? entry.id,
+                ...(entry.icon !== undefined ? { icon: entry.icon } : {}),
+              },
+            ],
+      ),
+    [entries],
+  );
 
   // The settings popover's type list, derived per instance from that instance's
-  // OWN source entry through the same `usableTypes` gate the add menu uses.
+  // OWN source entry through the same `usableTypes` gate `addView` uses.
   // The instance's current type is always listed even when the entry's `views`
   // whitelist excludes it: the whitelist gates addability, not authored rows
   // (`buildInstanceFromRow` renders them), so the picker must be able to show
@@ -595,10 +603,16 @@ export function useViewModel<T extends ViewTypeMeta>(
   // to remember to select the id it gets back.
   const actions = useMemo<ViewActionsCore>(
     () => ({
-      availableSources,
+      sources,
       variantsFor,
       addView: (type, sourceId) => {
         setActiveView(cfg.addView(type, sourceId));
+      },
+      setViewSource: (id, sourceId) => {
+        assertNotLocked(id, "moved to another source");
+        cfg.setViewSource(id, sourceId);
+        // The working copy edits the view over its OLD source's fields.
+        if (draftsOn) setDraft(id, null);
       },
       renameView: (id, name) => {
         assertNotLocked(id, "renamed");
@@ -659,7 +673,7 @@ export function useViewModel<T extends ViewTypeMeta>(
       updateView,
     }),
     [
-      availableSources,
+      sources,
       variantsFor,
       cfg,
       setActiveView,
@@ -752,7 +766,6 @@ export function useViewModel<T extends ViewTypeMeta>(
       updateView,
       drafts,
       actions,
-      availableSources,
     }),
     [
       cfg.ready,
@@ -766,7 +779,6 @@ export function useViewModel<T extends ViewTypeMeta>(
       updateView,
       drafts,
       actions,
-      availableSources,
     ],
   );
 }

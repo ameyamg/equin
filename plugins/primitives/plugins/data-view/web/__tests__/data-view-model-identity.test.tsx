@@ -33,7 +33,8 @@ const NO_VARIANTS = new Map<string, never>();
 const NOT_DIRTY = fakeViewGetter(() => false);
 
 const ACTIONS = {
-  availableSources: [],
+  sources: [],
+  setViewSource: () => {},
   variantsFor: fakeViewGetter(() => NO_VARIANTS),
   addView: () => {},
   renameView: () => {},
@@ -68,7 +69,6 @@ function useFakeCore() {
       drafts: null,
       updateView,
       actions: ACTIONS,
-      availableSources: [],
     }),
     [viewFor, updateView],
   );

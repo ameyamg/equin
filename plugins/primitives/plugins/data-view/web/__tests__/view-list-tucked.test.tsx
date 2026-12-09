@@ -37,7 +37,7 @@ function controls(
       instances: ids.map(inst),
       stateFor: () => ({ filter: null }),
       setActiveView: () => {},
-      actions: { availableSources: [], reorderView },
+      actions: { sources: [], reorderView },
       homeViewId: null,
       dirtyFor: () => false,
       renamingId: null,

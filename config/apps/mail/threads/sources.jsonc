@@ -1,4 +1,4 @@
-// @hash a1b24482ee1d
+// @hash 606d9de9f1d2
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -24,7 +24,7 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
-    "apps.mail.threads:threads",
+    "apps.mail.threads:mail.threads",
     "apps.mail.upcoming:upcoming",
     "apps.mail.deliveries:deliveries"
   ]

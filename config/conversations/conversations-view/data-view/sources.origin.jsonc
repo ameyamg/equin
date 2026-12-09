@@ -1,4 +1,4 @@
-// @hash 0424fd04ea24
+// @hash bc8bae376da2
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,7 +7,7 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
-    "conversations.conversations-view.data-view.history:history",
+    "conversations.conversations-view.data-view.history:conversations.history.v2",
     "conversations.conversations-view.data-view.queue:queue"
   ]
 }

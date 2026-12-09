@@ -62,9 +62,10 @@ export function SourcesModel<THostProps>(props: {
     sourceContribs: SourceContribs<THostProps> | null,
   ) => ReactNode;
 }): ReactNode {
-  // Two layouts decide the model: the view types' (the add menu, orphan
-  // detection) and the sources' — the add menu's section order and entry
-  // precedence (`config/<plugin>/<slotId>.jsonc`, never a number on a source).
+  // Two layouts decide the model: the view types' (a new view's first type,
+  // the type picker, orphan detection) and the sources' — the Source field's
+  // order and the default source when none is implicit (the first)
+  // (`config/<plugin>/<slotId>.jsonc`, never a number on a source).
   const layout = bothLayouts(
     slotLayout(useSlotOrder(DataViewSlots.View)),
     slotLayout(useSlotOrder(props.spec.sources)),
@@ -93,6 +94,7 @@ function SourcesModelWithLayouts<THostProps>(props: {
 }): ReactNode {
   const { contributions, sourceContribs, spec } = props;
   const { storageKey, defaultView, defaultSource } = spec;
+  assertDistinctSources(storageKey, sourceContribs);
   if (
     defaultSource !== undefined &&
     !sourceContribs.some((c) => c.id === defaultSource)
@@ -130,6 +132,35 @@ function SourcesModelWithLayouts<THostProps>(props: {
     props.boundViewParam,
   );
   return props.children(viewModel, sourceContribs);
+}
+
+/**
+ * One id per source: a live source's id is its collection's key, so two
+ * contributions over one collection meet here. No flaw: contributions from
+ * different plugins only meet once every one has registered, and the slot
+ * keys them by plugin too (`pluginId:id`), so this is the first place both
+ * are seen side by side.
+ */
+function assertDistinctSources<THostProps>(
+  storageKey: DataViewId,
+  sourceContribs: SourceContribs<THostProps>,
+): void {
+  const seen = new Map<string, SourceContribs<THostProps>[number]>();
+  for (const c of sourceContribs) {
+    const prior = seen.get(c.id);
+    if (prior === undefined) {
+      seen.set(c.id, c);
+      continue;
+    }
+    const by = (x: { _pluginId?: unknown }) =>
+      typeof x._pluginId === "string" ? x._pluginId : "(unknown plugin)";
+    throw new Error(
+      `DataViewSwitcher(${storageKey}): sources "${prior.title}" (${by(prior)}) and "${c.title}" (${by(c)}) share the id "${c.id}"` +
+        (c.declared !== null
+          ? ` — both read the collection "${c.id}". One collection is one source: another list of the same records is a view with a filter over it, not a second source.`
+          : " — a source id names one source."),
+    );
+  }
 }
 
 /** A surface's views held above it (`DataViewViews`). */

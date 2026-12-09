@@ -80,24 +80,26 @@ an **opaque lookup key** resolved through the caller-supplied
 `ViewSourceEntry[]` list (core type). Each entry carries what used to be the
 flat `(contributions, viewOptions)` pair, plus `id` (matched
 against `row.source`; `undefined` = the implicit sole source — every
-single-source consumer passes exactly one such entry), `title`/`icon` (add-menu
-group chrome), and the `views` whitelist.
+single-source consumer passes exactly one such entry), `title`/`icon` (the
+view settings' Source field), and the `views` whitelist.
 
 - **Row model.** `ViewConfigRow` / `ViewInstance` carry `source?: string`.
   `normalizeRows` (own module, `web/internal/normalize-rows.ts`) preserves it
   via **conditional spread**, so a source-less row's JSON stays byte-identical
   (`{ id, name, view }`, no `source` key) — the JSON-identity reconcile in
   `useViewsConfig` depends on that. Every mutator preserves it (`{...r}`
-  spreads; `duplicateView` copies it explicitly; `addView(type, sourceId?)`
-  stamps it on the seed row and resolves the seed title from that source's own
-  contributions). Locked by tests (`normalize-rows.test.ts`,
+  spreads; `duplicateView` copies it explicitly; `addView(type?, sourceId?)`
+  stamps it on the seed row — unless the view lands on the default source —
+  and resolves the seed title from that source's own contributions;
+  `setViewSource(id, sourceId)` rewrites it). Locked by tests (`normalize-rows.test.ts`,
   `web/__tests__/use-views-config.test.tsx`).
 - **`source` is NOT declared in the descriptor's `itemFields`** — deliberately.
   The `views` listField item schema is `.passthrough()`, so the key survives
   the read path as-is; a declared *defaulted* field would be healed onto every
   existing row of every surface as `source: ""` (mass config diff, and `""` ≠
   absent). Consequence: the Settings-pane FieldRenderer shows no `source`
-  editor — it is stamped by `addView`, never hand-edited there.
+  editor — it is stamped by `addView` / `setViewSource` (the view settings'
+  Source field), never hand-edited there.
 - **Resolution.** `buildInstanceFromRow(row, entries)` finds the entry by
   `row.source` (both possibly `undefined`; a source-less row also binds to a
   named entry marked `implicit` — a switcher's `defaultSource` — and its
@@ -105,23 +107,32 @@ group chrome), and the `views` whitelist.
   (the row stays in config, skipped — mirroring the orphan view-type hazard),
   then the usual type lookup / options merge run against that entry's own
   `contributions` / `viewOptions`.
-- **`views` whitelist gates addability, not authored rows.** The per-entry
-  whitelist filters that entry's add-menu group (`AddableSource.types`) only;
+- **`views` whitelist gates which types a view may take, not authored rows.**
+  It decides a new view's type and the settings' type picker;
   `buildInstanceFromRow` deliberately ignores it, so an authored row of a
   non-whitelisted type still renders — the exact single-source semantics the
   flat `views` prop always had.
-- **Grouped add menu.** `ViewActionsCore.availableSources: AddableSource[]`
-  (one group per entry) replaces the flat `available`; `addView(type,
-  sourceId?)`. `EditableViewSwitcher` renders one `DropdownMenuSection` per
-  source (label = source title — a groupless label would crash the menu), with
-  a byte-identical flat-item fast path when there is exactly one untitled
-  source.
-- **The settings popover's type picker is per-instance, and shares the add
-  menu's gate.** `usableTypes(entry)` (`web/internal/usable-types.ts`) is the ONE
-  gate — contributions ∩ `views` whitelist — read by both
-  `availableSources` (the `+` menu) and `actions.variantsFor(id)` (the popover's
+- **Adding a view is one gesture, no menu.** `actions.addView()` (the `+`
+  button, the collapsed switcher's "Add view" item, a section's "Add section")
+  adds the DEFAULT view and makes it active: the default source (the
+  `implicit` entry, else the one without an id, else the first), its first
+  usable type, no filter. Type and source are then switched in its settings.
+  `addView` throws on an unknown source or one with no usable type.
+- **The Source field.** `ViewActionsCore.sources: ViewSourceChoice[]` (the
+  named entries: `{ id, title, icon? }`); with more than one, the settings
+  popover draws a Source select (not on a locked view) calling
+  `actions.setViewSource(id, sourceId)`: asserted not locked, it keeps the
+  view's type when the new source offers it, else takes that source's first
+  usable type, and drops the rest of the `view` value (its sort, filter,
+  grouping and options name the old source's fields) — the moved view starts
+  as a new view of that source would. Durable under drafts (the source is
+  the row's, like its name), and the view's working copy is dropped.
+- **The settings popover's type picker is per-instance, and shares the same
+  gate.** `usableTypes(entry)` (`web/internal/usable-types.ts`) is the ONE
+  gate — contributions ∩ `views` whitelist — read by `addView`,
+  `setViewSource` and `actions.variantsFor(id)` (the popover's
   `variantField` registry), so a view can never be switched into a type its
-  source could not have created.
+  source could not have.
   `variantsFor` always lists the instance's OWN current type even when the
   whitelist excludes it (the whitelist gates addability, not authored rows), so
   the picker can render the value it is bound to.
@@ -206,7 +217,7 @@ contributions each surface passes in, and per-entry plugin id
 ## Barrel API
 
 - `core`: `ViewTypeMeta`, `ViewInstance`, `ViewConfigRow`, `ViewSourceEntry`,
-  `AddableViewType`, `AddableSource` (types).
+  `ViewSourceChoice` (types).
 - `shared`: `viewsDescriptor` (engine-private; reached cross-plugin via the
   `server` re-export or the `web` `buildViewDescriptors` helper, never directly).
 - `server`: `viewsDescriptor`,
@@ -241,9 +252,7 @@ contributions each surface passes in, and per-entry plugin id
   Delete, drag to reorder over `sortable-list`, an optional "+ label" row;
   `homeId` stays first, undraggable and actionless, a drop above it lands below
   it; `renaming` makes the inline rename controlled; `editable={false}` drops
-  the menu and rename), `AddViewMenuItems` (the add-menu rows both
-  switchers share: flat for one untitled source, one section per source
-  otherwise), `ViewSettingsPopover` (plus an optional `hostSettings: HostViewSettings` render
+  the menu and rename), `ViewSettingsPopover` (plus an optional `hostSettings: HostViewSettings` render
   prop, threaded through both switchers, drawing the consumer's own per-instance
   settings under the view picker — data-view's Sub-items; the engine names none
   of them) — the last drawn in the
@@ -260,8 +269,8 @@ contributions each surface passes in, and per-entry plugin id
 - Description: Type-agnostic named-view-instance engine: instance model + resolver, config-descriptor machinery, debounced write-back, and the editable view-switcher chrome. Type-agnostic named-view-instance engine (server): the per-id `views` config descriptor + a generic registration helper. Consumers register their own ids under their own plugin.
 - Web:
   - Contributes: `IdKinds.Kind` "view"
-  - Uses: 50 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/css/ui-kit` ×16
+  - Uses: 46 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/css/ui-kit` ×12
     - `primitives/dom/web-storage` ×4
     - `config_v2` ×3
     - `primitives/css/text` ×3
@@ -297,7 +306,6 @@ contributions each surface passes in, and per-entry plugin id
     - `ViewModelOptions`
     - `ViewsConfigHandle`
   - Exports (values):
-    - `AddViewMenuItems`
     - `buildViewConfigContributions`
     - `buildViewDescriptors`
     - `CollapsedViewSwitcher`
@@ -321,12 +329,11 @@ contributions each surface passes in, and per-entry plugin id
     - `ids.defineIdKind`
     - `ids.IdOf`
   - Exports (types):
-    - `AddableSource`
-    - `AddableViewType`
     - `LockedViewRow`
     - `ViewConfigRow`
     - `ViewId`
     - `ViewInstance`
+    - `ViewSourceChoice`
     - `ViewSourceEntry`
     - `ViewTypeMeta`
   - Exports (values): `viewIdKind`

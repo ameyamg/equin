@@ -13,6 +13,15 @@ Kind and Source filter options read live as its facets (a grouping of the whole
 table, value-sorted). The detail pane — and its route resolve — reads one row
 with `useLive(reportsList, { id })`.
 
+**One source, the slices are views.** The pane's `DataViewSwitcher` has ONE
+source over `reportsList`; its tabs are preset views, each a filter in
+`config/debug/reports/debug.reports.jsonc`: Worklist (the default —
+`fixState` is any of open / regressed and `noise` is false), Regressed, Fix
+pending, Fixed (`fixState` is …), Website visitors (`source` is
+`website-visitor`), All and Feed (no filter; table / list). Each chip counts
+its view live (`viewCounts` — the collection is `count: true`); each preset
+view keeps its own empty words, a user-made view the generic narrowed state.
+
 Nothing refetches: the `reports` table's in-process change producer routes the
 ids of every write (a new report, a repeat moving a count, a noise flip, a
 linked task, a retention delete) to the tuples holding them, at most once per
@@ -40,7 +49,7 @@ All reports are listed — noise is surfaced via the badge, never filtered out.
 
 ## Plugin reference
 
-- Description: Debug pane listing all recorded reports (including low-signal/noise crashes) with kind, source, count, noise flag, fix status and linked task — a view bar of Worklist (open ∪ regressed) / Regressed / Fix pending / Fixed / Website visitors (errors pulled from deployed sites, source website-visitor, badged) / All; and a report notification's Fix (the fix-report notification action), the detail pane's investigate launch.
+- Description: Debug pane listing all recorded reports (including low-signal/noise crashes) with kind, source, count, noise flag, fix status and linked task — one live source (reports.list) whose preset views are filters over it, each with its live count: Worklist (fixState open or regressed, noise excluded — the default) / Regressed / Fix pending / Fixed / Website visitors (errors pulled from deployed sites, source website-visitor, badged) / All / Feed; and a report notification's Fix (the fix-report notification action), the detail pane's investigate launch.
 - Web:
   - Slots:
     - `reportsPane.Actions`
@@ -55,12 +64,7 @@ All reports are listed — noise is surfaced via the badge, never filtered out.
     - `Pane.Register` "reports"
     - `DebugApp.Sidebar` "Reports"
     - `Notifications.Action` "fix-report"
-    - `sources` "Worklist" → `ReportsSource`
-    - `sources` "Regressed" → `ReportsSource`
-    - `sources` "Fix pending" → `ReportsSource`
-    - `sources` "Fixed" → `ReportsSource`
-    - `sources` "Website visitors" → `ReportsSource`
-    - `sources` "All" → `ReportsSource`
+    - `sources` "Reports" → `ReportsSource`
   - Uses: 36 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×7
     - `primitives/pane` ×6

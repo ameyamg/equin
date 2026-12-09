@@ -24,7 +24,7 @@ function inst(id: string): ResolvedViewInstance<ViewTypeMeta> {
 
 const INSTANCES = [inst("Queue"), inst("Models"), inst("History")];
 
-const ACTIONS = { availableSources: [] } as unknown as ViewActionsCore;
+const ACTIONS = { sources: [] } as unknown as ViewActionsCore;
 
 function openMenu(appearance?: "chip" | "row") {
   const onSelect = vi.fn();

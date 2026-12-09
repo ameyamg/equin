@@ -319,6 +319,7 @@ const TREE_VIEW = {
   nestsHierarchy: true,
 };
 
+let sourceKey = "";
 let viewState: ViewState = { sort: [], filter: null, query: "" };
 let selection: string | undefined;
 function publishModel() {
@@ -334,7 +335,7 @@ function publishModel() {
           icon: symbol("view-list"),
           pickedIcon: null,
           type: "table",
-          source: "all",
+          source: sourceKey,
         },
         viewType: TREE_VIEW,
       },
@@ -362,7 +363,8 @@ function publishModel() {
     sectionFor: fakeViewGetter(() => SECTION),
     setViewCollapsed: noop,
     actions: {
-      availableSources: [],
+      sources: [],
+      setViewSource: () => {},
       addView: noop,
       renameView: noop,
       setViewIcon: noop,
@@ -387,6 +389,7 @@ function mount(
 ) {
   viewState = state;
   selection = extra.selectedRowId;
+  sourceKey = c.key;
   publishModel();
   const all = liveDataSource(c, {
     searchable: ["title"],
@@ -418,7 +421,7 @@ function mount(
     description: "live tree fixture",
     contributions: [
       Sources({
-        id: "all",
+        source: all,
         title: "All",
         icon: symbol("list"),
         component: AllSource as never,

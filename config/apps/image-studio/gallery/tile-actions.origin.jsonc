@@ -1,4 +1,4 @@
-// @hash 1d6b4f4338ab
+// @hash be48cd69ee84
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,9 +7,10 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
-    "apps.image-studio.gallery:iterate",
+    "apps.image-studio.gallery:primary",
     "apps.image-studio.gallery:remix",
     "apps.image-studio.gallery:reference",
-    "apps.image-studio.gallery:trash"
+    "apps.image-studio.gallery:trash",
+    "apps.image-studio.gallery:purge"
   ]
 }

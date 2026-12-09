@@ -317,47 +317,16 @@ function SectionRootPanel(props: {
         </ControlPanel.Row>
         <ControlPanel.Row
           icon={<Icon icon={addIcon} />}
-          push={{
-            key: "add-section",
-            title: "Add section",
-            render: () => <AddSectionPanel actions={actions} onDone={close} />,
+          onSelect={() => {
+            // The switcher's `+`: the surface's default view, made active;
+            // its type is switched in its settings.
+            actions.addView();
+            close();
           }}
         >
           Add section
         </ControlPanel.Row>
       </ControlPanel.Footer>
     </>
-  );
-}
-
-/**
- * "Add section": one row per view type the surface can add — the same
- * `availableSources` the switcher's `+` menu lists. Rows, not
- * `AddViewMenuItems`: those are dropdown-menu items, and this is a panel page.
- * A sections surface is single-source (`DataViewSwitcher` cannot take the
- * chrome), so the sources flatten without group labels.
- */
-function AddSectionPanel(props: {
-  actions: ViewActions;
-  onDone: () => void;
-}): ReactNode {
-  const { actions, onDone } = props;
-  return (
-    <ControlPanel.Section>
-      {actions.availableSources.flatMap((source) =>
-        source.types.map((v) => (
-          <ControlPanel.Row
-            key={`${source.sourceId ?? ""}:${v.type}`}
-            icon={<Icon icon={v.icon} />}
-            onSelect={() => {
-              actions.addView(v.type, source.sourceId);
-              onDone();
-            }}
-          >
-            {v.title}
-          </ControlPanel.Row>
-        )),
-      )}
-    </ControlPanel.Section>
   );
 }

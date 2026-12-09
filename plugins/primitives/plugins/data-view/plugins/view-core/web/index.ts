@@ -23,7 +23,6 @@ export {
 export { CollapsedViewSwitcher } from "./components/collapsed-view-switcher";
 export { ViewList } from "./components/view-list";
 export type { ViewListProps } from "./components/view-list";
-export { AddViewMenuItems } from "./components/add-view-menu-items";
 export {
   type HostViewSettings,
   ViewSettingsPopover,

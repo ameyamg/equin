@@ -179,7 +179,8 @@ function renderView(opts: {
     sectionFor: fakeViewGetter(() => presentation),
     setViewCollapsed: () => {},
     actions: {
-      availableSources: [],
+      sources: [],
+      setViewSource: () => {},
       variantsFor: fakeViewGetter(() => new Map<string, never>()),
       addView: () => {},
       renameView: () => {},

@@ -11,7 +11,8 @@ view independently sorted / searched / filtered.
 | You have | Use |
 | --- | --- |
 | One set of rows, seen several ways (gallery, list, sorted, grouped) | `<DataView>` — views are config rows |
-| Another list of the **same** records: a trash, an archive, a history, a queue, rows hidden by default | `<DataViewSwitcher>` — one view bar, each view bound to a contributed **source** ([Multi-source surfaces](#multi-source-surfaces-dataviewswitcher)). Never a second pane behind a button. |
+| Another list of the **same** records: a trash, an archive, a history, rows hidden by default | a **view with a filter** over the one collection (`<DataView source>`, or one `<DataViewSwitcher>` source; `viewCounts` for a number per view). Never a second pane behind a button, never a second source over the same collection. |
+| Lists of **different** collections of one entity, one at a time (Queue rows in memory / History live) | `<DataViewSwitcher>` — one view bar, each view bound to a contributed **source** ([Multi-source surfaces](#multi-source-surfaces-dataviewswitcher)) |
 | Rows of several **different** kinds in one list (builds + backups as runs) | `<DataView>` over a union collection ([Meta-DataView](#meta-dataview-one-list-over-sources-of-different-entities)) |
 | Every view stacked at once | the `sections` toolbar ([Sections toolbar](#sections-toolbar-every-view-at-once)) |
 
@@ -24,7 +25,8 @@ view independently sorted / searched / filtered.
 - **view-type vs view-instance.** A contribution is a view-*type* (`type`, `title`,
   `icon`, `component`, optional `configSchema`). The host renders view-*instances*
   `{ id, name, type, options }`, authored in config — there is **no code-synthesized
-  default**. `views={[…]}` is a whitelist of **type** ids gating the `+` add menu.
+  default**. `views={[…]}` is a whitelist of **type** ids gating which types a
+  view may take (a new view takes the first; its settings' type picker lists them).
 - `<DataView>` is the host: builds the `ViewModel`, owns the shared chrome, and
   renders the active view with **raw rows**. Flat views call `useFlatRows`
   (search → filter → sort); the nested table applies `useRowFilter`
@@ -68,6 +70,14 @@ result). No `readiness` = static, ready rows.
   `NarrowedEmptyState` instead ("Nothing matches “q”." + Clear search / Clear
   filter, part `dv.narrowed-empty`), so a filter hiding every row never reads
   as "No prototypes yet".
+- **Per view: `emptyState={({ viewId }) => …}`.** Where views are filters over
+  one collection ("Trash", "Failed"), each says its own empty words: the
+  function's node is drawn for that view while its filter is the saved row's
+  — the filter the words were written for (`ReadyViewModel.filterAsSavedFor`)
+  — even though that filter hides rows. A working copy's filter edited past
+  it, or a typed search, gets the narrowed state, as does `undefined`.
+  Without drafts an edit IS the saved row, so there the words follow every
+  edit: a surface whose views are presets wants `viewEdits: { mode: "draft" }`.
 - There is **no boolean `loading` prop** (it cannot say a read failed).
 
 A needsMachine read's `unavailable` arm is handled by the shell (its `message`
@@ -251,36 +261,63 @@ Reference: `runs` (`plugins/runs`).
 One source's rows at a time — the same rows organised several ways, or several lists
 of one entity (Queue / History). Mixed kinds → Meta-DataView.
 
-`<DataViewSwitcher storageKey sources hostProps title? actions? defaultView? viewEdits?>` is
+`<DataViewSwitcher storageKey sources hostProps title? actions? defaultView? viewEdits? viewCounts?>` is
 one surface (**one `storageKey` → one config file → one `EditableViewSwitcher`**).
 Each instance binds to a source via the row's optional `source` key:
 
 ```json
 {
-  "id": "queue",
-  "name": "Queue",
-  "source": "queue",
+  "id": "history",
+  "name": "History",
+  "source": "conversations.history.v2",
   "view": { "type": "list" }
 }
 ```
 
 Chrome adapts from the active instance's fields.
 
-- **Sources are contributed components** via `defineDataViewSources<THostProps>(id)`
-  (web barrel): `{ id, title, icon, order?, views?, component }`. The component gets
-  `{ hostProps, render }`, owns its data hooks, and **must always call
+- **Sources are contributed components** via `defineDataViewSources<THostProps>()`
+  (web barrel; order is the slot's layout, never a number). Two kinds:
+  - **live** — `{ source, title, icon, views?, subItems?, scope?, component }`: declared
+    FROM a `liveDataSource`, **no `id`** — the source id (the row's `source`
+    key) is the collection's key. The component gets `{ hostProps, view,
+    source, render }` (`DataViewLiveSourceProps<THostProps, typeof mySource>`)
+    and renders that `source` (or `source.scoped(…)` / `awaitingScope`); a
+    bundle over another collection throws. **One collection is one source**:
+    two contributions declaring it throw (`DataViewViews` / the switcher) —
+    another list of the same records is a view with a filter.
+  - **in memory** — `{ id, title, icon, views?, subItems?, component }`: rows
+    the component holds; rendering a live `source` from it throws.
+
+  The component owns its data hooks and **must always call
   `render(bundle)`** (an early `return null` makes the chrome vanish). The bundle is
   `DataViewSourceBundle<TRow>` = `DataViewProps` minus shell keys
   (`storageKey`/`title`/`actions`/`defaultView`/`views`/`density`/`aside`…).
+- **Adding a view**: the `+` is a plain button (`actions.addView()`): the new
+  view takes the default source (`defaultSource`, else the first), its first
+  usable type and no filter, and becomes active; the collapsed switcher's menu
+  has one "Add view" item. A view's **Source** is switched in its settings
+  (shown with more than one source; `actions.setViewSource(id, sourceId)`):
+  its type kept when the new source offers it, else that source's first; its
+  sort, filter, grouping and options dropped (they name the old source's
+  fields). Durable under drafts, like rename — the source is the row's — and
+  the view's working copy is dropped.
 - **`views` is static contribution metadata** — the model resolves every row before
   any source mounts. Everything dynamic stays in the bundle; code-only `viewOptions`
   re-merge as `{ ...bundle.viewOptions[type], ...instance.options }`.
-- **Only the active source mounts**; switching remounts the body (`key={source.id}`).
-- **Tab counts — `sourceCounts?: (sourceId) => number | undefined`.** Only the
-  active source mounts, so a count per tab is the host's own read (the Decisions
-  inbox: one server grouping of the column its sources are scoped by). Each
-  plain switcher chip draws its source's count while the view adds no filter of
-  its own; `undefined` draws none. Drafted surfaces count in memory instead.
+- **Only the active source's body mounts**; switching remounts the body (`key={source.id}`).
+- **Per-view counts — `viewCounts`** (opt-in boolean): one live COUNT per view
+  over `scope ∧ the view's lowered filter` (its working copy's under drafts),
+  drawn on its chip (`dv.view-chip-count`). **The search is not counted** — a
+  chip counts its view, not what is typed. Counted from what each contribution
+  DECLARES, never by mounting its component (`web/internal/view-counts.tsx`):
+  its live `source`, narrowed by its optional `scope: (hostProps) => where |
+  null` (`null`: not known yet, no number) — a component rendering a scope it
+  did not declare throws under `viewCounts`. The schema is the collection's
+  own and exposed fields (`useDerivedFields`): a rule over a list's
+  `extraFields`, or one the source cannot run, or a contributed column, draws
+  no number. No number while a count loads. A source in memory draws none; a
+  live collection not declared `count: true` throws.
 - **`defaultSource`** — the source a row naming none binds to (and its
   locked views, `DataViewLockedView.source` absent): a surface that grew from
   one source into several keeps every view it saved before (Mail: `threads`,
@@ -3199,8 +3236,11 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewFoldLines`
     - `DataViewFoldMembersSource`
     - `DataViewId`
+    - `DataViewLiveSourceContribution`
+    - `DataViewLiveSourceProps`
     - `DataViewLoadedFrameProps`
     - `DataViewLoadedWindow`
+    - `DataViewMemorySourceContribution`
     - `DataViewPageNotice`
     - `DataViewPaging`
     - `DataViewPagingTotal`

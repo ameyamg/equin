@@ -18,7 +18,7 @@ import {
   type PaneViewParam,
 } from "@plugins/primitives/plugins/pane/web";
 import type {
-  AddableSource,
+  ViewSourceChoice,
   ViewSourceEntry,
 } from "@plugins/primitives/plugins/data-view/plugins/view-core/core";
 import type { ExpandChange } from "@plugins/primitives/plugins/tree/core";
@@ -48,15 +48,17 @@ import { keepLockedRules } from "./locked-rules";
 
 /** Instance actions for the editable view-switcher (every DataView has these). */
 export interface ViewActions {
-  /** Add-menu groups, one per source entry (each entry's registered
-   *  contributions ∩ `views` whitelist ∩ hierarchical gate). A single-source
-   *  DataView yields exactly one untitled group — the flat-menu fast path. */
-  availableSources: AddableSource[];
+  /** The named sources a view can move to (`ViewActionsCore.sources`). */
+  sources: readonly ViewSourceChoice[];
   /** The type-switcher registry for ONE instance's settings popover — that
-   *  instance's source ∩ the same gate the add menu uses (see
-   *  `ViewActionsCore.variantsFor`), stable per view. */
+   *  instance's source ∩ the same gate a new view's type is picked through
+   *  (see `ViewActionsCore.variantsFor`), stable per view. */
   variantsFor: ViewGetter<Map<string, VariantEntry>>;
-  addView: (type: string, sourceId?: string) => void;
+  /** Add a view and make it active — no arguments: the default view
+   *  (`ViewActionsCore.addView`). */
+  addView: (type?: string, sourceId?: string) => void;
+  /** Bind a view to another source (`ViewActionsCore.setViewSource`). */
+  setViewSource: (id: string, sourceId: string) => void;
   renameView: (id: string, name: string) => void;
   setViewIcon: (id: string, icon: SavedSymbolName | null) => void;
   duplicateView: (id: string) => void;
@@ -125,6 +127,10 @@ export interface ReadyViewModel {
   /** Whether THIS view has unsaved edits (always `false` without drafts —
    *  `DataViewProps.viewEdits`). */
   dirtyFor: ViewGetter<boolean>;
+  /** Whether THIS view's filter in effect is its saved row's (node ids
+   *  aside) — the filter its per-view `emptyState` words were written for.
+   *  Always `true` without drafts: there an edit IS the saved row. */
+  filterAsSavedFor: ViewGetter<boolean>;
   /** The working-copy actions (save / discard / restore / save as new), or
    *  `null` when the surface does not draft its edits. */
   drafts: ViewDrafts | null;
@@ -196,6 +202,22 @@ function readSortRules(view: VariantValue | undefined): SortRule[] {
 }
 function readFilter(view: VariantValue | undefined): FilterGroup | null {
   return (view?.filter as FilterGroup | null | undefined) ?? null;
+}
+/** Whether two view values hold the same filter, node ids aside. */
+function sameFilter(
+  view: VariantValue | undefined,
+  saved: VariantValue | undefined,
+): boolean {
+  if (view === saved) return true;
+  const canon = (v: VariantValue | undefined) =>
+    JSON.stringify(
+      (
+        canonicalViewValue({ type: "", filter: readFilter(v) }) as {
+          filter: unknown;
+        }
+      ).filter,
+    );
+  return canon(view) === canon(saved);
 }
 /**
  * Read the per-view Properties list off a row's raw variant value. Only an
@@ -534,6 +556,13 @@ export function useDataViewModel(
     ),
     deriveViewState,
   );
+  const filterAsSavedFor = useViewGetter(
+    useCallback(
+      (id: string) => [core.viewFor(id), core.savedViewFor(id)] as const,
+      [core],
+    ),
+    sameFilter,
+  );
   const searchScopeFor = useViewGetter(
     useCallback(
       (id: string) => [ephemeral.searchScopeFor(id)] as const,
@@ -568,9 +597,10 @@ export function useDataViewModel(
       }
     };
     return {
-      availableSources: core.actions.availableSources,
+      sources: core.actions.sources,
       variantsFor: core.actions.variantsFor,
       addView: core.actions.addView,
+      setViewSource: core.actions.setViewSource,
       renameView: (id, name) => {
         assertNotHome(id, "renamed");
         core.actions.renameView(id, name);
@@ -653,6 +683,7 @@ export function useDataViewModel(
       setViewCollapsed: ephemeral.setViewCollapsed,
       actions,
       dirtyFor: core.dirtyFor,
+      filterAsSavedFor,
       drafts: core.drafts,
       homeViewId,
       renamingId,
@@ -664,6 +695,7 @@ export function useDataViewModel(
       homeViewId,
       renamingId,
       stateFor,
+      filterAsSavedFor,
       setSort,
       setSortRules,
       setProperties,

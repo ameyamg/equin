@@ -59,7 +59,8 @@ vi.mock(
         saveAsNew: () => "new",
       },
       actions: {
-        availableSources: [],
+        sources: [],
+        setViewSource: () => {},
         variantsFor: fakeViewGetter(() => new Map()),
         addView: () => {},
         renameView: () => {},
@@ -69,7 +70,6 @@ vi.mock(
         reorderView: () => {},
         updateView: () => {},
       },
-      availableSources: [],
     }),
   }),
 );

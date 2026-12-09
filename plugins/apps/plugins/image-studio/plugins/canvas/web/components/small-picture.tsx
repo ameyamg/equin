@@ -31,7 +31,9 @@ export function SmallPicture({
 
 function GeneratedSquare({ imageId }: { imageId: string }): ReactNode {
   const image = rowOrStale(useLive(generatedImages, { id: imageId }));
-  if (image?.attachmentId == null) return <span className={BOX} />;
+  // A trashed image reads as missing here, as its chip does: an empty box.
+  if (image === undefined || image.trashed || image.attachmentId === null)
+    return <span className={BOX} />;
   return <AttachmentSquare attachmentId={image.attachmentId} />;
 }
 

@@ -1,16 +1,19 @@
 // @hash 6ec84829688d
-// Image Studio's gallery. Four views, one per source — every image, the ones
-// made in the Studio, the ones an agent made with its image tool, the trash — each
-// newest first and grouped by day. Each view keeps its own layout: Grid (the
-// masonry view, zoomable) or Feed (the image-feed view, request by request);
-// the toolbar's Grid / Feed toggle switches the view on screen.
+// Image Studio's gallery: ONE source (every image, image-gen.images) and four
+// preset views, each a filter over it — every image, the ones made in the
+// Studio, the ones an agent made with its image tool, the trash. A view whose
+// filter names no `trashed` lists only the images not in the trash. Each view
+// is newest first and grouped by day (the trash: most recently trashed first)
+// and keeps its own layout: Grid (the masonry view, zoomable) or Feed (the
+// image-feed view, request by request); the toolbar's Grid / Feed toggle
+// switches the view on screen.
 {
   "views": [
     {
       "id": "all",
       "name": "All",
       "icon": "imagesmode",
-      "source": "all",
+      "source": "image-gen.images",
       "view": {
         "type": "masonry",
         "sort": [{ "fieldId": "createdAt", "direction": "desc" }],
@@ -21,32 +24,56 @@
       "id": "mine",
       "name": "Mine",
       "icon": "person",
-      "source": "mine",
+      "source": "image-gen.images",
       "view": {
         "type": "image-feed",
         "sort": [{ "fieldId": "createdAt", "direction": "desc" }],
-        "groupBy": { "fieldId": "createdAt", "groupingId": "day" }
+        "groupBy": { "fieldId": "createdAt", "groupingId": "day" },
+        "filter": {
+          "kind": "group",
+          "id": "f-mine",
+          "conjunction": "and",
+          "children": [
+            { "kind": "rule", "id": "r-mine-origin", "fieldId": "origin", "operatorId": "is", "value": "studio" }
+          ]
+        }
       }
     },
     {
       "id": "agents",
       "name": "From agents",
       "icon": "auto-awesome",
-      "source": "agents",
+      "source": "image-gen.images",
       "view": {
         "type": "masonry",
         "sort": [{ "fieldId": "createdAt", "direction": "desc" }],
-        "groupBy": { "fieldId": "createdAt", "groupingId": "day" }
+        "groupBy": { "fieldId": "createdAt", "groupingId": "day" },
+        "filter": {
+          "kind": "group",
+          "id": "f-agents",
+          "conjunction": "and",
+          "children": [
+            { "kind": "rule", "id": "r-agents-origin", "fieldId": "origin", "operatorId": "is", "value": "agent" }
+          ]
+        }
       }
     },
     {
       "id": "trash",
       "name": "Trash",
       "icon": "delete",
-      "source": "trash",
+      "source": "image-gen.images",
       "view": {
         "type": "masonry",
-        "sort": [{ "fieldId": "deletedAt", "direction": "desc" }]
+        "sort": [{ "fieldId": "deletedAt", "direction": "desc" }],
+        "filter": {
+          "kind": "group",
+          "id": "f-trash",
+          "conjunction": "and",
+          "children": [
+            { "kind": "rule", "id": "r-trash-trashed", "fieldId": "trashed", "operatorId": "is", "value": true }
+          ]
+        }
       }
     }
   ]

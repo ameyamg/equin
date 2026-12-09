@@ -18,6 +18,7 @@ import {
 import {
   mailboxViewIds,
   mailInboxView,
+  mailThreads,
 } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
 
@@ -179,8 +180,9 @@ export const MAIL_BUILT_IN_VIEWS: readonly MailBuiltInView[] = [
   roleView("trash", "Trash", symbol("delete"), null, { keepBin: true }),
 ];
 
-/** The Mail surface's sources: the threads (every view naming none), Upcoming and Deliveries. */
-export const MAIL_THREADS_SOURCE = "threads";
+/** The Mail surface's sources: the threads (every view naming none — a live
+ *  source, so its id is its collection's key), Upcoming and Deliveries. */
+export const MAIL_THREADS_SOURCE = mailThreads.key;
 export const MAIL_UPCOMING_SOURCE = "upcoming";
 export const MAIL_DELIVERIES_SOURCE = "deliveries";
 

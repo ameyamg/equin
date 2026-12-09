@@ -170,7 +170,7 @@ try {
   );
   addViews(SIDEBAR_CONFIG, [
     sidequestView(QUEUE_VIEW, "queue", "list"),
-    sidequestView(HISTORY_VIEW, "history", "list"),
+    sidequestView(HISTORY_VIEW, "conversations.history.v2", "list"),
   ]);
   addViews(ALL_CONFIG, [sidequestView(ALL_VIEW, null, "table")]);
 

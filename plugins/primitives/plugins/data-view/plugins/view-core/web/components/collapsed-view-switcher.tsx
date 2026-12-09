@@ -7,9 +7,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { ControlPanelPopover } from "@plugins/primitives/plugins/css/plugins/control-panel/web";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
@@ -31,7 +28,6 @@ import {
   type HostViewSettings,
   ViewSettingsPopover,
 } from "./view-settings-popover";
-import { AddViewMenuItems } from "./add-view-menu-items";
 import { ViewList } from "./view-list";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
@@ -43,8 +39,9 @@ const settingsIcon = symbol("settings");
 
 /**
  * The view switcher folded into ONE chip: the active view's icon and name and a
- * chevron. Clicking it opens a menu of the other views, an "Add view" submenu
- * (the same rows the strip's `+` menu shows — {@link AddViewMenuItems}), and
+ * chevron. Clicking it opens a menu of the other views, "Add view" (the
+ * strip's `+`: the surface's default view, made active — its type and source
+ * are then switched in its settings), and
  * "View settings…", which opens the strip's own `ViewSettingsPopover` hung off
  * the chip.
  *
@@ -274,15 +271,15 @@ export function CollapsedViewSwitcher<T extends ViewTypeMeta>({
                 );
               })}
               {others.length > 0 ? <DropdownMenuSeparator /> : null}
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <Icon icon={addIcon} className="size-4" />
-                  Add view
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <AddViewMenuItems actions={actions} />
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
+              <DropdownMenuItem
+                onClick={() => {
+                  setSettingsForId(null);
+                  actions.addView();
+                }}
+              >
+                <Icon icon={addIcon} className="size-4" />
+                Add view
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setSettingsForId(active.instance.id)}
               >

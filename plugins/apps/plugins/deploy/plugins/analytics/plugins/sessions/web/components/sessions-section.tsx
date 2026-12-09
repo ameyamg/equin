@@ -32,6 +32,7 @@ import {
   liveDataSource,
   type DataViewLoadedFrameProps,
   type DataViewSourceProps,
+  type DataViewLiveSourceProps,
 } from "@plugins/primitives/plugins/data-view/web";
 import {
   optionsWindow,
@@ -183,12 +184,16 @@ export function SessionsList({ host }: { host: SessionsHostProps }): ReactNode {
   );
 }
 
-/** The `visits` source: a site's live visits, or the exhibit's made-up ones. */
+/**
+ * The visits source: a site's live visits, or (the exhibit) made-up rows of
+ * the same collection held in memory.
+ */
 export function VisitsSource(
-  props: DataViewSourceProps<SessionsHostProps>,
+  props: DataViewLiveSourceProps<SessionsHostProps, typeof visitsSource>,
 ): ReactElement {
   return props.hostProps.kind === "site" ? (
     <SiteVisits
+      source={props.source}
       deploymentId={props.hostProps.deploymentId}
       render={props.render}
       filter={props.view.filter}
@@ -283,7 +288,7 @@ const searchTextOfRow = (row: SessionRow): string => row.search;
  * searched by collect's SQL there (`search`, its one search text), with the
  * total the view matches.
  */
-const visitsSource = liveDataSource(deploymentSessions, {
+export const visitsSource = liveDataSource(deploymentSessions, {
   surface: SESSIONS_VIEW,
   searchable: ["search"],
   unscoped: {
@@ -293,17 +298,19 @@ const visitsSource = liveDataSource(deploymentSessions, {
 });
 
 function SiteVisits({
+  source: declared,
   deploymentId,
   render,
   filter,
 }: {
+  source: typeof visitsSource;
   deploymentId: string;
   render: RenderBundle;
   filter: FilterGroup | null;
 }): ReactElement {
   const source = useMemo(
-    () => visitsSource.scoped({ where: { deploymentId } }),
-    [deploymentId],
+    () => declared.scoped({ where: { deploymentId } }),
+    [declared, deploymentId],
   );
   // The Pages filter offers the site's visited paths, not just the loaded
   // window's: the list pages through time, the filter runs on the copy.

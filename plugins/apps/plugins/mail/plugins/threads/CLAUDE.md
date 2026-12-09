@@ -295,6 +295,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
   - Uses:
     - `apps/mail/cache.mailboxViewIds`
     - `apps/mail/cache.mailInboxView`
+    - `apps/mail/cache.mailThreads`
     - `apps/mail/provider.Mailbox`
     - `apps/mail/provider.MailboxId`
     - `apps/mail/provider.MailboxRole`

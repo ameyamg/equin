@@ -1,12 +1,14 @@
 // @hash 6ec84829688d
-// The Decisions inbox (plugins/tasks/plugins/decisions/plugins/inbox): one view
-// per tab, each bound to its source (the decisions.list window scoped by its
-// derived tabs; Inbox holds Needs you and FYI, Needs you first). Every tab is grouped by the agent waiting on the decision
-// (its task, labelled by its title — two agents sharing a title are two groups), newest first; Closed by when it closed.
+// The Decisions inbox (plugins/tasks/plugins/decisions/plugins/inbox): ONE
+// source (the decisions.list window) and a view per tab, each a filter over the
+// derived `tab` — Inbox holds Needs you and FYI, Needs you first. Every view is
+// grouped by the agent waiting on the decision (its task, labelled by its
+// title — two agents sharing a title are two groups), newest first; Closed by
+// when it closed. Each chip counts its view live.
 {
   "views": [
-    { "id": "inbox", "name": "Inbox", "icon": "inbox", "source": "inbox", "view": { "type": "list", "groupBy": { "fieldId": "taskId", "groupingId": "value" }, "sort": [{ "fieldId": "tab", "direction": "asc" }, { "fieldId": "openedAt", "direction": "desc" }] } },
-    { "id": "answered", "name": "Answered", "icon": "send", "source": "answered", "view": { "type": "list", "groupBy": { "fieldId": "taskId", "groupingId": "value" }, "sort": [{ "fieldId": "openedAt", "direction": "desc" }] } },
-    { "id": "closed", "name": "Closed", "icon": "check-circle", "source": "closed", "view": { "type": "list", "groupBy": { "fieldId": "taskId", "groupingId": "value" }, "sort": [{ "fieldId": "closedAt", "direction": "desc" }] } }
+    { "id": "inbox", "name": "Inbox", "icon": "inbox", "source": "decisions.list", "view": { "type": "list", "groupBy": { "fieldId": "taskId", "groupingId": "value" }, "sort": [{ "fieldId": "tab", "direction": "asc" }, { "fieldId": "openedAt", "direction": "desc" }], "filter": { "kind": "group", "id": "f-inbox", "conjunction": "and", "children": [{ "kind": "rule", "id": "r-inbox-tab", "fieldId": "tab", "operatorId": "is-any-of", "value": ["needs", "fyi"] }] } } },
+    { "id": "answered", "name": "Answered", "icon": "send", "source": "decisions.list", "view": { "type": "list", "groupBy": { "fieldId": "taskId", "groupingId": "value" }, "sort": [{ "fieldId": "openedAt", "direction": "desc" }], "filter": { "kind": "group", "id": "f-answered", "conjunction": "and", "children": [{ "kind": "rule", "id": "r-answered-tab", "fieldId": "tab", "operatorId": "is", "value": "answered" }] } } },
+    { "id": "closed", "name": "Closed", "icon": "check-circle", "source": "decisions.list", "view": { "type": "list", "groupBy": { "fieldId": "taskId", "groupingId": "value" }, "sort": [{ "fieldId": "closedAt", "direction": "desc" }], "filter": { "kind": "group", "id": "f-closed", "conjunction": "and", "children": [{ "kind": "rule", "id": "r-closed-tab", "fieldId": "tab", "operatorId": "is", "value": "closed" }] } } }
   ]
 }

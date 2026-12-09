@@ -129,6 +129,7 @@ before it) beside the total, worded by `formatReportActivity`
   - Contributes:
     - `ids.kind` "report|crash"
     - `resource.declare` "reports.list"
+    - `resource.declare` "reports.list:count"
     - `resource.declare` "reports.list:groups"
     - `resource.declare` "reports.list:rows"
     - `ConfigV2.Register` "reports"
@@ -170,6 +171,7 @@ before it) beside the total, worded by `formatReportActivity`
     - `ReportRecorded`
   - Resources:
     - `reports.list` (keyed, window)
+    - `reports.list:count` (push)
     - `reports.list:groups` (push)
     - `reports.list:rows` (keyed, point)
 - Core:

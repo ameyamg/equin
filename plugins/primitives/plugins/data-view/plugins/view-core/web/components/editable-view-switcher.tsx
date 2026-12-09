@@ -39,7 +39,6 @@ import {
   type HostViewSettings,
   ViewSettingsPopover,
 } from "./view-settings-popover";
-import { AddViewMenuItems } from "./add-view-menu-items";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 
 const addIcon = symbol("add");
@@ -106,8 +105,8 @@ export const VIEW_STRIP_HOVER_GROUP = "group/view-strip";
 
 /**
  * `viewAddReveal: hover` (the default) shows the add-view button only while
- * its hover area ({@link VIEW_STRIP_HOVER_GROUP}) is pointed at, the button
- * holds keyboard focus, or its menu is open; `always` keeps it at rest.
+ * its hover area ({@link VIEW_STRIP_HOVER_GROUP}) is pointed at or the button
+ * holds keyboard focus; `always` keeps it at rest.
  * Opacity only: hidden, it still takes its place in the strip (no reflow on
  * reveal) and stays in the tab order — a keyboard user tabbing to it sees
  * it. Hidden by default and shown by a hovered group (not hidden by an
@@ -115,7 +114,7 @@ export const VIEW_STRIP_HOVER_GROUP = "group/view-strip";
  * On touch (nothing hovers) it stays shown.
  */
 const ADD_REVEAL_CLASS =
-  "transition-opacity [@container_style(--view-add-reveal:hover)]:opacity-0 [@container_style(--view-add-reveal:hover)]:group-hover/view-strip:opacity-100 [@container_style(--view-add-reveal:hover)]:touch:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100";
+  "transition-opacity [@container_style(--view-add-reveal:hover)]:opacity-0 [@container_style(--view-add-reveal:hover)]:group-hover/view-strip:opacity-100 [@container_style(--view-add-reveal:hover)]:touch:opacity-100 focus-visible:opacity-100";
 
 /** The add-view button's ring (`viewAddRing`, on the button's own 1px
  *  border — transparent by default), its style (`viewAddRingStyle`) and its
@@ -270,7 +269,7 @@ function SaveViewAction(props: {
 /**
  * Config-mode switcher: drag-reorderable ghost chips (matching the read-only
  * `SegmentedControl variant="ghost"` look so chrome stays identical) + a trailing
- * `+` add menu, revealed with the strip (`viewAddReveal`). Click an inactive chip → select; click the **active** chip → open
+ * `+` that adds the default view, revealed with the strip (`viewAddReveal`). Click an inactive chip → select; click the **active** chip → open
  * its settings popover (rename / options sub-form / duplicate / delete).
  */
 export function EditableViewSwitcher<T extends ViewTypeMeta>({
@@ -451,10 +450,10 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
         />
       ) : null}
       {/* The `+` add-view button — revealed with the strip by default
-          (`ADD_REVEAL_CLASS`), always tabbable. Ambient size comes from
-          the surrounding `ControlSizeProvider`, with `IconButton` itself as the
-          trigger's `render` target (mirroring CreatorsControl) — a provider as
-          the render root would swallow base-ui's trigger wiring. */}
+          (`ADD_REVEAL_CLASS`), always tabbable. A button, not a menu: it adds
+          the surface's default view (`actions.addView()`) and makes it
+          active; its type and source are switched in its settings. Ambient
+          size comes from the surrounding `ControlSizeProvider`. */}
       <Center
         axis="horizontal"
         aria-hidden
@@ -464,25 +463,20 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
         <Separator orientation="vertical" className="bg-pill-divider-ink" />
       </Center>
       <ControlSizeProvider size="sm">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <IconButton
-                icon={addIcon}
-                label="Add view"
-                data-part="dv.view-add"
-                className={cn(
-                  "[@container_not_style(--view-add-radius:initial)]:rounded-view-add",
-                  ADD_LOOK_CLASS,
-                  ADD_REVEAL_CLASS,
-                )}
-              />
-            }
-          />
-          <DropdownMenuContent align="start">
-            <AddViewMenuItems actions={actions} />
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <IconButton
+          icon={addIcon}
+          label="Add view"
+          data-part="dv.view-add"
+          className={cn(
+            "[@container_not_style(--view-add-radius:initial)]:rounded-view-add",
+            ADD_LOOK_CLASS,
+            ADD_REVEAL_CLASS,
+          )}
+          onClick={() => {
+            setSettingsForId(null);
+            actions.addView();
+          }}
+        />
       </ControlSizeProvider>
     </Stack>
   );

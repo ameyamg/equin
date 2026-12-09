@@ -1,4 +1,4 @@
-// @hash 7e87082b7159
+// @hash b531a65f33d3
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -7,8 +7,7 @@
 //   Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
 //   Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
 // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
-// The inbox tabs, in the order the user works them: what waits on them
-// (Needs you and FYI), what they answered, what is settled.
+// The inbox's one source: every decision (its tabs are views over it).
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -17,8 +16,6 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
-    "tasks.decisions.inbox:inbox",
-    "tasks.decisions.inbox:answered",
-    "tasks.decisions.inbox:closed"
+    "tasks.decisions.inbox:decisions.list"
   ]
 }

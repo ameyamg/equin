@@ -276,9 +276,12 @@ function useFocus(
   focusedId: string | null,
 ): { id: string; attachmentId: string } | null | undefined {
   const batch = useLive(generatedImages, { where: { requestId } });
-  const focused = rowOrStale(
+  const focusedRow = rowOrStale(
     useLive(generatedImages, { id: focusedId ?? null }),
   );
+  // A by-id read resolves a trashed image too; it is not on the stage (the
+  // batch's read leaves it out), so a `;image` naming one is no focus.
+  const focused = focusedRow?.trashed === true ? undefined : focusedRow;
   return foldResource(batch, {
     loading: () => undefined,
     // The batch could not be read: start from the focused image if it is

@@ -15,7 +15,7 @@
       "id": "all",
       "name": "All",
       "icon": "timeline",
-      "source": "visits",
+      "source": "deploy-analytics.sessions",
       "view": {
         "type": "list",
         "sort": [
@@ -48,7 +48,7 @@
       "id": "actions",
       "name": "With actions",
       "icon": "bolt",
-      "source": "visits",
+      "source": "deploy-analytics.sessions",
       "view": {
         "type": "list",
         "sort": [
@@ -88,7 +88,7 @@
       "id": "multi",
       "name": "2+ pages",
       "icon": "layers",
-      "source": "visits",
+      "source": "deploy-analytics.sessions",
       "view": {
         "type": "list",
         "sort": [
@@ -128,7 +128,7 @@
       "id": "bounced",
       "name": "Bounced",
       "icon": "logout",
-      "source": "visits",
+      "source": "deploy-analytics.sessions",
       "view": {
         "type": "list",
         "sort": [

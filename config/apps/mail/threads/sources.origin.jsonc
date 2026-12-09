@@ -1,4 +1,4 @@
-// @hash a1b24482ee1d
+// @hash 606d9de9f1d2
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -8,7 +8,7 @@
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
     "apps.mail.deliveries:deliveries",
-    "apps.mail.threads:threads",
+    "apps.mail.threads:mail.threads",
     "apps.mail.upcoming:upcoming"
   ]
 }

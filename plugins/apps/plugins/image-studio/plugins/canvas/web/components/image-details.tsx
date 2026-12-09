@@ -37,7 +37,8 @@ import type { GeneratedImageRow, ImageRequestRow } from "../internal/types";
 import { SmallPicture } from "./small-picture";
 
 /**
- * The viewer's Info panel for one generated image: its prompt (and the
+ * The viewer's Info panel for one generated image — a trashed one too
+ * (marked "In the trash"): its prompt (and the
  * provider's revised one), the conversation it was made in, its settings
  * (size, quality, model, duration, cost, created) and its lineage — the
  * images it was made from and the others of its batch.
@@ -70,6 +71,16 @@ function Details({ image }: { image: GeneratedImageRow }): ReactNode {
   const settings = image.settings;
   return (
     <>
+      {/* A trashed image opened by id (a Trash tile, its peek) is viewable,
+          and says where it is — the one rule of every by-id Studio surface. */}
+      {image.trashed && image.deletedAt !== null ? (
+        <ViewerDetailsSection title="In the trash">
+          <Text variant="body" tone="muted">
+            Moved to the trash {format.dateTime(new Date(image.deletedAt))}. It
+            is deleted for good 30 days later unless restored.
+          </Text>
+        </ViewerDetailsSection>
+      ) : null}
       <ViewerDetailsSection title="Prompt">
         <Text variant="body">{image.prompt}</Text>
         {image.revisedPrompt !== null &&

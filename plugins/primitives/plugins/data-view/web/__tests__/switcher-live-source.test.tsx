@@ -111,6 +111,7 @@ const LIST_VIEW = {
   component: TestList,
 };
 
+let sourceKey = "";
 function model(state: ViewState) {
   const noop = () => {};
   return {
@@ -123,7 +124,7 @@ function model(state: ViewState) {
           icon: LIST_ICON,
           pickedIcon: null,
           type: "list",
-          source: "history",
+          source: sourceKey,
         },
         viewType: LIST_VIEW,
       },
@@ -146,7 +147,8 @@ function model(state: ViewState) {
     sectionFor: fakeViewGetter(() => SECTION),
     setViewCollapsed: noop,
     actions: {
-      availableSources: [],
+      sources: [],
+      setViewSource: () => {},
       addView: noop,
       renameView: noop,
       setViewIcon: noop,
@@ -174,6 +176,7 @@ function mount(
   surface: DataViewId = STORAGE_KEY,
   viewEdits?: DataViewViewEdits,
 ) {
+  sourceKey = c.key;
   currentModel = model(state);
   const source = liveDataSource(c, {
     searchable: ["title"],
@@ -197,7 +200,7 @@ function mount(
     description: "merged live source fixture",
     contributions: [
       Sources({
-        id: "history",
+        source,
         title: "History",
         icon: symbol("history"),
         component: HistorySource as never,

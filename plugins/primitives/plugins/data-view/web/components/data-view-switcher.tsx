@@ -1,4 +1,10 @@
-import type { ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import type { Contribution } from "@plugins/framework/plugins/web-sdk/core";
 import { renderIsolated } from "@plugins/primitives/plugins/slot-render/web";
 import type { ResolvedViewInstance } from "@plugins/primitives/plugins/data-view/plugins/view-core/web";
@@ -7,6 +13,7 @@ import type {
   DataViewId,
   DataViewActiveChrome,
   DataViewViewEdits,
+  LiveDataSource,
   SubItemsKind,
 } from "../../core";
 import type { DataViewContribution } from "../slots";
@@ -19,9 +26,15 @@ import type {
   DataViewShellChrome,
 } from "../internal/body-types";
 import type {
+  DataViewSourceContribution,
   DataViewSources,
-  DataViewSourceProps,
+  DeclaredLiveSource,
 } from "../internal/define-data-view-sources";
+import {
+  SourceViewCounts,
+  type CountedView,
+  type ReportViewCount,
+} from "../internal/view-counts";
 import { DataViewShellFrame } from "./data-view";
 import { DataViewBody } from "./data-view-body";
 import {
@@ -75,13 +88,15 @@ interface DataViewSwitcherBaseProps<THostProps> {
    *  `{ mode: "draft" }` an edit goes to the view's per-tab working copy. */
   viewEdits?: DataViewViewEdits;
   /**
-   * How many rows each source holds — a count the host reads itself (the
-   * server's grouping of the column its sources are scoped by), since only
-   * the active source mounts. Each view chip draws its source's count while
-   * the view adds no filter of its own; `undefined` draws none (not known
-   * yet). Not under `viewEdits` drafts, whose chips count in-memory rows.
+   * Each view chip shows how many rows its view holds: one live COUNT per
+   * view, `scope ∧ its filter` (no search) over the collection its source
+   * declared — filtered views included, drafted ones by their working copy.
+   * Opt-in: every source must be a live one over a collection declared
+   * `count: true` (else it throws), and a source that is not the active one
+   * mounts its component once more to count (it never renders rows). No
+   * number while a count is not known.
    */
-  sourceCounts?: (sourceId: string) => number | undefined;
+  viewCounts?: boolean;
 }
 
 /**
@@ -165,8 +180,46 @@ function DataViewSwitcherHost<THostProps>(hostProps: {
     aside,
     measure,
     switcherForm,
-    sourceCounts,
+    viewCounts = false,
   } = hostProps.props;
+
+  // The views' counts, reported by the counting readers below (absent: not
+  // known yet).
+  const [counts, setCounts] = useState<ReadonlyMap<string, number>>(NO_COUNTS);
+  const onCount = useCallback<ReportViewCount>((viewId, count) => {
+    setCounts((prev) => {
+      if (prev.get(viewId) === count) return prev;
+      const next = new Map(prev);
+      if (count === undefined) next.delete(viewId);
+      else next.set(viewId, count);
+      return next;
+    });
+  }, []);
+
+  // One source's component, handed its declared source (a live one) and a
+  // `render` that refuses a bundle over another collection.
+  const renderSource = (
+    contribution: SourceContribs<THostProps>[number],
+    view: ReturnType<ReadyViewModel["stateFor"]>,
+    render: (bundle: DataViewSourceBundle<unknown>) => ReactNode,
+  ): ReactNode =>
+    renderIsolated(sources, contribution as unknown as Contribution, {
+      hostProps: sourceHostProps,
+      view,
+      ...(contribution.declared !== null
+        ? { source: contribution.declared.source }
+        : {}),
+      // The host consumes the bundle at `unknown` row space — the same
+      // documented cast boundary as field extensions (the contributor keeps
+      // full `TRow` typing; the shared body machinery is row-type-erased).
+      render: (bundle) => {
+        const erased = bundle as unknown as DataViewSourceBundle<unknown>;
+        assertBundleOrigin(storageKey, contribution, erased);
+        return render(erased);
+      },
+    } satisfies ComponentProps<
+      DataViewSourceContribution<THostProps>["component"]
+    >);
 
   return (
     <DataViewShellFrame
@@ -180,7 +233,9 @@ function DataViewSwitcherHost<THostProps>(hostProps: {
       aside={aside}
       measure={measure}
       switcherForm={switcherForm}
-      {...(sourceCounts === undefined ? {} : { sourceCounts })}
+      {...(viewCounts
+        ? { countFor: (viewId: string) => counts.get(viewId) }
+        : {})}
       subItems={(instance) =>
         sourceContribs?.find((c) => c.id === instance.instance.source)
           ?.subItems ?? null
@@ -205,31 +260,153 @@ function DataViewSwitcherHost<THostProps>(hostProps: {
               `"${activeInstance.instance.source ?? ""}"`,
           );
         }
-        return renderIsolated(
-          sources,
-          activeSource as unknown as Contribution,
-          {
-            hostProps: sourceHostProps,
-            view: readyModel.stateFor(activeInstance.instance.id),
-            // The host consumes the bundle at `unknown` row space — the same
-            // documented cast boundary as field extensions (the contributor keeps
-            // full `TRow` typing; the shared body machinery is row-type-erased).
-            render: (bundle) => (
-              <SwitcherSourceBody
-                storageKey={storageKey}
-                viewModel={readyModel}
-                activeInstance={activeInstance}
-                chrome={chrome}
-                sourceId={activeSource.id}
-                subItems={activeSource.subItems}
-                bundle={bundle as unknown as DataViewSourceBundle<unknown>}
-              />
-            ),
-          } satisfies DataViewSourceProps<THostProps>,
+        const viewsOf = (sourceId: string): CountedView[] =>
+          readyModel.instances
+            .filter((r) => r.instance.source === sourceId)
+            .map((r) => ({
+              id: r.instance.id,
+              filter: readyModel.stateFor(r.instance.id).filter,
+            }));
+        return (
+          <>
+            {renderSource(
+              activeSource,
+              readyModel.stateFor(activeInstance.instance.id),
+              (bundle) => {
+                if (viewCounts && activeSource.declared !== null) {
+                  assertCountedScope(
+                    storageKey,
+                    activeSource.declared.sourceFor(sourceHostProps),
+                    bundle,
+                  );
+                }
+                return (
+                  <SwitcherSourceBody
+                    storageKey={storageKey}
+                    viewModel={readyModel}
+                    activeInstance={activeInstance}
+                    chrome={chrome}
+                    sourceId={activeSource.id}
+                    subItems={activeSource.subItems}
+                    bundle={bundle}
+                  />
+                );
+              },
+            )}
+            {viewCounts
+              ? sourceContribs.map((c) =>
+                  // Counted from what the contribution declares — its live
+                  // source and scope — never by mounting its component. A
+                  // source of rows in memory has no COUNT: its chips draw
+                  // no number.
+                  c.declared === null ? null : (
+                    <DeclaredSourceCounts
+                      key={c.id}
+                      who={`DataViewSwitcher(${storageKey}) source "${c.id}"`}
+                      declared={c.declared}
+                      hostProps={sourceHostProps}
+                      views={viewsOf(c.id)}
+                      onCount={onCount}
+                    />
+                  ),
+                )
+              : null}
+          </>
         );
       }}
     </DataViewShellFrame>
   );
+}
+
+const NO_COUNTS: ReadonlyMap<string, number> = new Map();
+
+/**
+ * A source renders what it declared: a live contribution's bundle reads its
+ * declared collection (through `source`, or — an exhibit — rows of that
+ * collection held in memory), and an in-memory one reads no live source. No
+ * flaw: the bundle is built at render by the contributor's own hooks, so
+ * which collection it reads is only known when it is handed over.
+ */
+function assertBundleOrigin(
+  storageKey: DataViewId,
+  contribution: Pick<DataViewSourceContribution<unknown>, "id" | "declared">,
+  bundle: DataViewSourceBundle<unknown>,
+): void {
+  const origin = bundle as {
+    source?: { collection: { key: string } };
+    collection?: { key: string };
+  };
+  const declared = contribution.declared;
+  if (declared === null) {
+    if (origin.source !== undefined) {
+      throw new Error(
+        `DataViewSwitcher(${storageKey}): source "${contribution.id}" is declared in memory (\`id\`) but renders the live collection "${origin.source.collection.key}" — declare it with \`source\`, so its id is the collection's`,
+      );
+    }
+    return;
+  }
+  const read = origin.source?.collection.key ?? origin.collection?.key;
+  if (read !== declared.key) {
+    throw new Error(
+      `DataViewSwitcher(${storageKey}): source "${declared.key}" renders ${read === undefined ? "rows of no collection" : `the collection "${read}"`} — a live source renders the collection it declared (its \`source\`, or that source \`.scoped\`)`,
+    );
+  }
+}
+
+/** One contribution's views, counted over its declared source for these
+ *  host props (one source object per host props, so the reads keep their
+ *  identity across renders). */
+function DeclaredSourceCounts(props: {
+  who: string;
+  declared: DeclaredLiveSource;
+  hostProps: unknown;
+  views: readonly CountedView[];
+  onCount: ReportViewCount;
+}): ReactNode {
+  const { who, declared, hostProps, views, onCount } = props;
+  const source = useMemo(
+    () => declared.sourceFor(hostProps),
+    [declared, hostProps],
+  );
+  return (
+    <SourceViewCounts
+      who={who}
+      source={source}
+      views={views}
+      onCount={onCount}
+    />
+  );
+}
+
+/**
+ * Under `viewCounts`, the active source's component renders the scope its
+ * contribution declares (`scope`) — what every view is counted over. No
+ * flaw: the scope comes from host props through the component's own hooks
+ * at render, so only the rendered bundle can be compared with the declared
+ * one; a component narrowing its source without declaring it would count
+ * every view over the wrong rows.
+ */
+function assertCountedScope(
+  storageKey: DataViewId,
+  counted: LiveDataSource<unknown> | null,
+  bundle: DataViewSourceBundle<unknown>,
+): void {
+  const rendered = (bundle as { source?: LiveDataSource<unknown> }).source;
+  if (rendered === undefined) return; // an exhibit's rows in memory
+  const spell = (s: LiveDataSource<unknown> | null) =>
+    s === null || s.scope.kind === "awaiting"
+      ? "not known yet"
+      : s.scope.kind === "all"
+        ? "all rows"
+        : JSON.stringify(s.scope.filter);
+  const want = spell(counted);
+  const got = spell(rendered);
+  if (want === "not known yet" || got === "not known yet") return;
+  if (want !== got) {
+    throw new Error(
+      `DataViewSwitcher(${storageKey}): source "${rendered.collection.key}" renders the scope ${got}, but its views are counted over ${want} — declare the scope on the contribution (\`scope: (hostProps) => where\`)`,
+    );
+  }
 }
 
 /**

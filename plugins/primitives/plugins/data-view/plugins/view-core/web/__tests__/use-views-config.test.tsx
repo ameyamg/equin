@@ -264,6 +264,65 @@ describe("useViewsConfig — source preservation through every mutator", () => {
     expect(rows[0]!.name).toBe("Table"); // seed title from the source's contributions
     expect("source" in rows[1]!).toBe(false);
   });
+
+  it("addView() takes the default source and its first usable type", () => {
+    const { result, unmount } = renderViews([], multiSource);
+    let id = "";
+    act(() => {
+      id = result.current.addView();
+    });
+    const rows = flushedRows(unmount);
+    expect(rows.map((r) => r.id)).toEqual([id]);
+    // The implicit source is the default: no `source` stamped, first type.
+    expect((rows[0]!.view as { type: string }).type).toBe("table");
+    expect("source" in rows[0]!).toBe(false);
+    // No filter: a blank view.
+    expect("filter" in (rows[0]!.view as object)).toBe(false);
+  });
+
+  it("setViewSource keeps a type the new source offers, coerces one it lacks, and drops what names the old source's fields", () => {
+    const galleryOnly = [
+      { type: "gallery", title: "Gallery", icon: viewIcon },
+    ] as unknown as SealContributions<ViewTypeMeta>[];
+    const entries: ViewSourceEntry<ViewTypeMeta>[] = [
+      { contributions },
+      { id: "queue", title: "Queue", contributions },
+      { id: "history", title: "History", contributions: galleryOnly },
+    ];
+    const { result, unmount } = renderViews(
+      [
+        {
+          id: "t",
+          name: "T",
+          view: {
+            type: "table",
+            sort: [{ fieldId: "old", direction: "asc" }],
+            filter: {
+              kind: "group",
+              id: "root",
+              conjunction: "and",
+              children: [],
+            },
+          },
+        },
+        { id: "g", name: "G", view: { type: "gallery", groupBy: "old" } },
+      ],
+      entries,
+    );
+    act(() => result.current.setViewSource("t", "queue"));
+    expect(() => result.current.setViewSource("t", "nope")).toThrow();
+    // Moved: the type kept (queue offers table), the old source's rules gone.
+    expect(result.current.viewFor("t")).toEqual({ type: "table" });
+    act(() => result.current.setViewSource("g", "history"));
+    act(() => result.current.setViewSource("t", "history"));
+    const rows = flushedRows(unmount);
+    expect(
+      rows.map((r) => [r.id, r.source, (r.view as { type: string }).type]),
+    ).toEqual([
+      ["t", "history", "gallery"],
+      ["g", "history", "gallery"],
+    ]);
+  });
 });
 
 describe("useViewsConfig — loading is not empty", () => {

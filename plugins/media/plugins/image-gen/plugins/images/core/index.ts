@@ -39,7 +39,6 @@ export {
   SpendMonthSchema,
   generatedImageAttachmentLinks,
   generatedImages,
-  trashedImages,
   imageGenSpend,
   imageRequestAttachmentLinks,
   imageRequests,

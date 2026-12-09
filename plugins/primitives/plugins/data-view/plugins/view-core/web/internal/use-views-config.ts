@@ -17,6 +17,7 @@ import {
 import { buildInstanceFromRow } from "./resolve-instances";
 import type { ResolvedViewInstance } from "./resolve-instances";
 import { normalizeRows, shareRows, type RawViewRow } from "./normalize-rows";
+import { usableTypes } from "./usable-types";
 
 /** Trailing-edge debounce for config writes — `setConfig` POSTs the whole doc. */
 const WRITE_DEBOUNCE_MS = 400;
@@ -54,9 +55,25 @@ export interface ViewsConfigHandle {
     view: VariantValue,
     opts?: { merge?: boolean },
   ) => void;
-  /** Append a new instance of `type`, bound to `sourceId` when given (the seed
-   *  row is stamped with `source: sourceId`; absent = the implicit sole source). */
-  addView: (type: string, sourceId?: string) => string;
+  /**
+   * Append a new instance and return its id. With no arguments it is the
+   * surface's DEFAULT view: the default source (the implicit entry — the sole
+   * unnamed source, or a named one rows naming none bind to — else the first
+   * entry), its first usable type (`usableTypes`), no filter. `type` /
+   * `sourceId` pick another (a copy of the active view's shape). The seed row
+   * is stamped with `source` only when it names a source rows without one
+   * would not reach. Throws when the source is unknown or offers no type.
+   */
+  addView: (type?: string, sourceId?: string) => string;
+  /**
+   * Bind a view to another source (`ViewSourceEntry.id`): its type is kept
+   * when the new source offers it, else it becomes that source's first usable
+   * type. Everything else in the view blob is dropped — its sort, filter,
+   * grouping and options name the OLD source's fields — so the moved view
+   * starts as a new view of that source would. Its id, name and icon stay.
+   * Throws on an unknown source.
+   */
+  setViewSource: (id: string, sourceId: string) => void;
   renameView: (id: string, name: string) => void;
   /** Set the switcher glyph; `null` reverts to the view-type's own icon. */
   setViewIcon: (id: string, icon: SavedSymbolName | null) => void;
@@ -364,29 +381,84 @@ export function useViewsConfig<T extends ViewTypeMeta>(
   );
 
   const addView = useCallback(
-    (type: string, sourceId?: string): string => {
+    (type?: string, sourceId?: string): string => {
+      const entry =
+        sourceId !== undefined
+          ? entries.find((e) => e.id === sourceId)
+          : (entries.find((e) => e.id === undefined || e.implicit === true) ??
+            entries[0]);
+      if (entry === undefined) {
+        throw new Error(
+          sourceId !== undefined
+            ? `view-core(${storageKey}): addView — no source "${sourceId}"`
+            : `view-core(${storageKey}): addView — the surface has no source`,
+        );
+      }
+      const usable = usableTypes(entry);
+      const contribution =
+        type !== undefined
+          ? entry.contributions.find((c) => c.type === type)
+          : usable[0];
+      if (contribution === undefined) {
+        throw new Error(
+          type !== undefined
+            ? `view-core(${storageKey}): addView — source "${entry.id ?? "(implicit)"}" renders no view type "${type}"`
+            : `view-core(${storageKey}): addView — source "${entry.id ?? "(implicit)"}" offers no view type`,
+        );
+      }
+      // A row naming no source binds to the implicit entry, so a view of it
+      // stays byte-identical to a single-source row.
+      const source =
+        entry.id === undefined || (sourceId === undefined && entry.implicit)
+          ? undefined
+          : entry.id;
       const id = newId();
-      applyMutation((rows) => {
-        // Seed title resolved from the target source's own contributions (both
-        // possibly the implicit `undefined` entry — the single-source case).
-        const entry = entries.find((e) => e.id === sourceId);
-        const contribution = entry?.contributions.find((c) => c.type === type);
-        // Append to the end — array position is the order. The seed row is
-        // stamped with `source` only when bound to a named source, so
-        // single-source rows stay byte-identical.
-        return [
-          ...rows,
-          {
-            id,
-            name: contribution?.title ?? type,
-            view: { type } as VariantValue,
-            ...(sourceId !== undefined ? { source: sourceId } : {}),
-          },
-        ];
-      });
+      applyMutation((rows) => [
+        // Append to the end — array position is the order.
+        ...rows,
+        {
+          id,
+          name: contribution.title,
+          view: { type: contribution.type } as VariantValue,
+          ...(source !== undefined ? { source } : {}),
+        },
+      ]);
       return id;
     },
-    [applyMutation, entries],
+    [applyMutation, entries, storageKey],
+  );
+
+  const setViewSource = useCallback(
+    (id: string, sourceId: string) => {
+      const entry = entries.find((e) => e.id === sourceId);
+      if (entry === undefined) {
+        throw new Error(
+          `view-core(${storageKey}): setViewSource — no source "${sourceId}"`,
+        );
+      }
+      const usable = usableTypes(entry);
+      const first = usable[0];
+      if (first === undefined) {
+        throw new Error(
+          `view-core(${storageKey}): setViewSource — source "${sourceId}" offers no view type`,
+        );
+      }
+      applyMutation((rows) =>
+        rows.map((r) => {
+          if (r.id !== id || r.source === sourceId) return r;
+          const kept = usable.some((c) => c.type === r.view.type);
+          // Rebuilt in `normalizeRows`' key order (see `setViewIcon`).
+          return {
+            id: r.id,
+            name: r.name,
+            ...(r.icon !== undefined ? { icon: r.icon } : {}),
+            view: { type: kept ? r.view.type : first.type } as VariantValue,
+            source: sourceId,
+          };
+        }),
+      );
+    },
+    [applyMutation, entries, storageKey],
   );
 
   const duplicateView = useCallback(
@@ -479,6 +551,7 @@ export function useViewsConfig<T extends ViewTypeMeta>(
       viewFor,
       updateView,
       addView,
+      setViewSource,
       renameView,
       setViewIcon,
       duplicateView,
@@ -493,6 +566,7 @@ export function useViewsConfig<T extends ViewTypeMeta>(
       viewFor,
       updateView,
       addView,
+      setViewSource,
       renameView,
       setViewIcon,
       duplicateView,

@@ -258,7 +258,8 @@ function viewModel(view: PagedViewUnderTest): ViewModel {
     sectionFor: fakeViewGetter(() => SECTION),
     setViewCollapsed: noop,
     actions: {
-      availableSources: [],
+      sources: [],
+      setViewSource: () => {},
       addView: noop,
       renameView: noop,
       setViewIcon: noop,

@@ -1,7 +1,7 @@
 import { defineDataViewSources } from "@plugins/primitives/plugins/data-view/web";
 import type { LinkTarget } from "@plugins/primitives/plugins/link-gesture/core";
 
-/** What the Reports pane hands each of its sources: the selection and where a row goes. */
+/** What the Reports pane hands its source: the selection and where a row goes. */
 export interface ReportsHostProps {
   selectedId: string | undefined;
   /** Where a row goes: a link, so middle- / ⌘-click open it in a browser tab. */
@@ -9,8 +9,9 @@ export interface ReportsHostProps {
 }
 
 /**
- * The Reports pane's sources: one view bar over the same reports, sliced by
- * where they stand against their fix — the Worklist (open ∪ regressed, what a
- * supervisor works from), Regressed, Fix pending, Fixed and All.
+ * The Reports pane's source: every report (`reports.list`), one source whose
+ * views slice it by where each stands against its fix — the Worklist (open ∪
+ * regressed, noise excluded: what a supervisor works from), Regressed, Fix
+ * pending, Fixed, Website visitors, All and Feed — each a filter in config.
  */
 export const ReportsSources = defineDataViewSources<ReportsHostProps>();

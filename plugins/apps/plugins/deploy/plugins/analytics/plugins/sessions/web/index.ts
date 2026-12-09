@@ -7,6 +7,7 @@ import {
   SessionsSection,
   SessionsSources,
   VisitsSource,
+  visitsSource,
   useSessionsAvailable,
 } from "./components/sessions-section";
 
@@ -24,7 +25,7 @@ export default {
       useAvailable: useSessionsAvailable,
     }),
     SessionsSources({
-      id: "visits",
+      source: visitsSource,
       title: "Visits",
       icon: symbol("timeline"),
       views: ["list"],

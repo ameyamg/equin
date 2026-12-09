@@ -4,8 +4,7 @@ export type {
   ViewConfigRow,
   LockedViewRow,
   ViewSourceEntry,
-  AddableViewType,
-  AddableSource,
+  ViewSourceChoice,
 } from "./internal/types";
 export { viewIdKind } from "./internal/id-kind";
 export type { ViewId } from "./internal/id-kind";

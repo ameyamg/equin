@@ -80,7 +80,8 @@ function model(activeId: string): ViewModel {
     collapsedSectionsFor: fakeViewGetter(() => NO_COLLAPSED),
     setSectionCollapsed: () => {},
     actions: {
-      availableSources: [],
+      sources: [],
+      setViewSource: () => {},
       addView: () => {},
       renameView: () => {},
       setViewIcon: () => {},

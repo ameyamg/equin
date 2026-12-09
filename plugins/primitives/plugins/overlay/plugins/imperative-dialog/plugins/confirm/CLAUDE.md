@@ -78,7 +78,7 @@ appears (YAGNI).
   - Imported by:
     - `apps/deploy/box-os`
     - `apps/deploy/deploy-history/rollback`
-    - `apps/image-studio/gallery`
+    - `apps/image-studio/canvas`
     - `apps/mail/threads`
     - `apps/places/places-map`
     - `apps/prototypes/canvas`

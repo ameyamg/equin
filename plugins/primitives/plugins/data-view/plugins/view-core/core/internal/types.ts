@@ -122,12 +122,14 @@ export interface ViewSourceEntry<T extends ViewTypeMeta = ViewTypeMeta> {
    * keeps every saved row it wrote before. At most one entry says so.
    */
   implicit?: true;
-  /** Add-menu group label; omitted for the implicit source (flat menu). */
+  /** The source's label (the view settings' Source field); omitted for the
+   *  implicit sole source. */
   title?: string;
   icon?: IconRef;
   contributions: readonly SealContributions<T>[];
-  /** Type whitelist for the add menu (gates addability, NOT authored rows —
-   *  mirroring the single-source `views` prop semantics). */
+  /** Type whitelist: which types a NEW view of this source (`addView`) and a
+   *  type switch in its settings may take — gates addability, NOT authored
+   *  rows (mirroring the single-source `views` prop semantics). */
   views?: string[];
   /** Code-supplied per-type options merged under each row's `view` blob. */
   viewOptions?: Record<string, unknown>;
@@ -140,21 +142,13 @@ export interface ViewSourceEntry<T extends ViewTypeMeta = ViewTypeMeta> {
   onOrphanType?: (type: string) => void;
 }
 
-/** A view-type the add-menu offers (capability-gated). */
-export interface AddableViewType {
-  type: string;
+/**
+ * One NAMED source a view can be moved to (`ViewActionsCore.sources`): the
+ * view settings' Source field lists them when a surface has more than one.
+ */
+export interface ViewSourceChoice {
+  /** `ViewSourceEntry.id` — handed back to `setViewSource(viewId, id)`. */
+  id: string;
   title: string;
-  icon: IconRef;
-}
-
-/** One add-menu group: the addable view-types of one source entry. A surface
- *  with a single untitled source renders the types as today's flat menu. */
-export interface AddableSource {
-  /** `ViewSourceEntry.id` — threaded back into `addView(type, sourceId)`. */
-  sourceId?: string;
-  /** Menu group label; absent only for the implicit sole source. */
-  title?: string;
   icon?: IconRef;
-  /** Per entry: contributions ∩ `views` whitelist. */
-  types: AddableViewType[];
 }

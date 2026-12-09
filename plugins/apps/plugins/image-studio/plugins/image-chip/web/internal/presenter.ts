@@ -11,12 +11,17 @@ import {
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import { imagePeekPane } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 
-/** An image's chip title — its prompt — from the gallery's by-id row read. */
+/**
+ * An image's chip title — its prompt — from the gallery's by-id row read. A
+ * by-id read resolves a trashed image too (it applies no default scope), so a
+ * trashed one is answered missing here — as the server's referent
+ * (`server/internal/referent.ts`) answers it to text a model reads.
+ */
 export function useImageReferent(id: string): IdReferentState {
-  return rowReferent(
-    useLive(generatedImages, { id: imgIdKind.key(id) }),
-    (image) => image.prompt,
-  );
+  const read = useLive(generatedImages, { id: imgIdKind.key(id) });
+  if (read.status === "ready" && read.found && read.row.trashed)
+    return { status: "missing" };
+  return rowReferent(read, (image) => image.prompt);
 }
 
 /** The image's peek beside the text; its Expand is the image's canvas. */

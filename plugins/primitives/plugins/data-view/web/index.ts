@@ -32,7 +32,10 @@ export { defineDataViewSources } from "./internal/define-data-view-sources";
 export type {
   DataViewSources,
   DataViewSourceContribution,
+  DataViewLiveSourceContribution,
+  DataViewMemorySourceContribution,
   DataViewSourceProps,
+  DataViewLiveSourceProps,
 } from "./internal/define-data-view-sources";
 export type { DataViewSourceBundle } from "./internal/body-types";
 export {

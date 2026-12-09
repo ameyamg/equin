@@ -56,6 +56,10 @@ export const reportsList = liveCollection("reports.list", {
   default: { orderBy: [["lastSeenAt", "desc"]], limit: 100 },
   maxLimit: 500,
   scopedColumns: true,
+  // A view's total (data-view's per-view counts): recomputed like the
+  // `:groups` siblings, on the producer's coalesced flush (one per 2 s), so a
+  // crash loop costs each count one recompute per flush.
+  count: true,
 });
 
 /** One recorded report, as the list and the detail pane read it. */

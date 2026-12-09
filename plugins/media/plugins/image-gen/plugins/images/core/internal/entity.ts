@@ -167,10 +167,10 @@ export const imageRequestFields = {
  *   it, a failed one has none — unless none was made, then the failed share it.
  * - `error` — its request's, once failed.
  * - `deletedAt` / `trashEntryId` — set together when the user moves it to the
- *   trash (`infra/trash`, source `IMAGE_TRASH_SOURCE`): a trashed image leaves
- *   `image-gen.images` and lists in `image-gen.trashed-images` until it is
- *   restored, or purged (its row deleted) after 30 days or on Delete
- *   permanently.
+ *   trash (`infra/trash`, source `IMAGE_TRASH_SOURCE`): a trashed image
+ *   leaves every `image-gen.images` read that does not ask about `trashed`
+ *   and lists under `{ trashed: true }` until it is restored, or purged (its
+ *   row deleted) after 30 days or on Delete permanently.
  */
 export const generatedImageFields = {
   id: idKindField(imgIdKind),

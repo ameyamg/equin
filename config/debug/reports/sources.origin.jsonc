@@ -1,4 +1,4 @@
-// @hash 298efc909b13
+// @hash 171f2b069a8c
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,11 +7,6 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
-    "debug.reports:worklist",
-    "debug.reports:regressed",
-    "debug.reports:pending",
-    "debug.reports:fixed",
-    "debug.reports:website-visitors",
-    "debug.reports:all"
+    "debug.reports:reports.list"
   ]
 }

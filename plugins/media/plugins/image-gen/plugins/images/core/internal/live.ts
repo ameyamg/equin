@@ -6,6 +6,7 @@ import {
 } from "@plugins/network/plugins/live/core";
 import { compositeKey } from "@plugins/network/plugins/live/plugins/query-resource/core";
 import { ATTACHMENT_LINKS_MAX } from "@plugins/infra/plugins/attachments/core";
+import { trashedField } from "@plugins/infra/plugins/trash/core";
 import {
   generatedImageAttachmentLinksEntityRef,
   generatedImagesEntityRef,
@@ -14,15 +15,21 @@ import {
 } from "./entity";
 
 /**
- * Every generated image not in the trash, as a window — the gallery. Newest
- * first. The reads:
+ * Every generated image, as a window — the gallery. Newest first. Trashable
+ * (`infra/trash`): a read whose filter names no `trashed` lists the images
+ * NOT in the trash; `{ where: { trashed: true } }` lists the trash (sort it
+ * `[["deletedAt", "desc"]]`, most recently trashed first). The reads:
  *
  * - All: `useLive(generatedImages)`; Mine / From agents:
  *   `{ where: { origin: "studio" } }` / `{ where: { origin: "agent" } }`;
+ * - the trash: `{ where: { trashed: true }, orderBy: [["deletedAt", "desc"]] }`
+ *   — a row carries `trashEntryId`, its ledger entry (Restore / Delete
+ *   permanently address it);
  * - one conversation's images: `{ where: { conversationId } }`;
  * - one request's (the canvas stage): `{ where: { requestId } }`;
  * - one comparison's, every variant's images: `{ where: { comparisonId } }`;
- * - by id (the viewer's details): `{ ids }` / `{ id }`.
+ * - by id (the viewer's details): `{ ids }` / `{ id }` — a trashed image
+ *   resolves by id too (by-id reads apply no default), its `trashed` set.
  *
  * A request's pending images are rows of the same collection (`state:
  * "pending"`, its preset's `width` / `height`), so pending tiles need no
@@ -43,49 +50,9 @@ export const generatedImages = liveCollection("image-gen.images", {
     "costUsd",
     "width",
     "height",
-  ],
-  carry: {
-    pick: [
-      "id",
-      "index",
-      "comparisonIndex",
-      "attachmentId",
-      "revisedPrompt",
-      "seed",
-      "settings",
-      "error",
-    ],
-  },
-  id: "id",
-  sortable: ["createdAt", "costUsd"],
-  default: { orderBy: [["createdAt", "desc"]], limit: 200 },
-  maxLimit: 1000,
-  count: true,
-});
-
-/**
- * The images in the trash, most recently trashed first — the gallery's Trash
- * tab. The same rows as `generatedImages` (it serves only the untrashed ones),
- * plus when each was trashed and its ledger entry (Restore / Delete
- * permanently address it).
- */
-export const trashedImages = liveCollection("image-gen.trashed-images", {
-  from: generatedImagesEntityRef,
-  pick: [
-    "state",
-    "prompt",
-    "model",
-    "provider",
-    "origin",
-    "conversationId",
-    "requestId",
-    "comparisonId",
-    "createdAt",
-    "costUsd",
-    "width",
-    "height",
     "deletedAt",
   ],
+  fields: { trashed: trashedField },
   carry: {
     pick: [
       "id",
@@ -100,8 +67,8 @@ export const trashedImages = liveCollection("image-gen.trashed-images", {
     ],
   },
   id: "id",
-  sortable: ["deletedAt", "createdAt"],
-  default: { orderBy: [["deletedAt", "desc"]], limit: 200 },
+  sortable: ["createdAt", "costUsd", "deletedAt"],
+  default: { orderBy: [["createdAt", "desc"]], limit: 200 },
   maxLimit: 1000,
   count: true,
 });

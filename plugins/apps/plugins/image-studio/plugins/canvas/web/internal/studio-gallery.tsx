@@ -18,6 +18,7 @@ import { useToast } from "@plugins/shell/plugins/notifications/web";
 import type { GeneratedImageRow } from "./types";
 import { useRemix } from "./use-remix";
 import { useTrashImage } from "./use-trash-image";
+import { usePurgeImage, useRestoreImage } from "./use-trashed-image-actions";
 import { canvasPane } from "../panes";
 import { ImageDetails } from "../components/image-details";
 
@@ -25,6 +26,8 @@ const iterateIcon = symbol("forum");
 const remixIcon = symbol("shuffle");
 const trashIcon = symbol("delete");
 const copyIdIcon = symbol("fingerprint");
+const restoreIcon = symbol("restore-from-trash");
+const deleteForeverIcon = symbol("delete-forever");
 
 /**
  * The images on screen, by id: what a viewer action reads its record from
@@ -64,7 +67,9 @@ export function useRegisterImage(row: GeneratedImageRow): void {
  * Iterate (primary: the image's canvas, focused on it), Remix (the same
  * prompt, model and settings as a new request), Copy id (the `img-…` an
  * agent or a message can name it by), Move to trash (undoable) and the Info
- * panel (prompt, conversation, settings, lineage).
+ * panel (prompt, conversation, settings, lineage). A trashed image (opened
+ * from a Trash tile) offers Restore (primary), Copy id and Delete
+ * permanently instead.
  *
  * `open`: the image open in the viewer, held by the pane (its `;open` param,
  * `viewerParam`), so an open image is a link. Omitted: held by the gallery.
@@ -80,6 +85,8 @@ export function StudioGallery({
   const openPane = useOpenPane();
   const remix = useRemix();
   const trash = useTrashImage();
+  const restore = useRestoreImage();
+  const purge = usePurgeImage();
   const toast = useToast();
   const extensions = useMemo(
     (): ViewerExtensions => ({
@@ -87,6 +94,46 @@ export function StudioGallery({
         const row =
           image.key === undefined ? undefined : registry.get(image.key);
         if (row === undefined) return [];
+        const copyId = {
+          id: "copy-id",
+          label: "Copy id",
+          icon: copyIdIcon,
+          run: async () => {
+            await navigator.clipboard.writeText(row.id);
+            toast({
+              type: "image-studio.id-copied",
+              category: "confirmations",
+              title: "Image id copied",
+              description: row.id,
+            });
+          },
+        };
+        // A trashed image (opened from a Trash tile): it can only come back
+        // or go for good — the gallery tile's own two verbs, the same paths.
+        if (row.trashed) {
+          return [
+            {
+              id: "restore",
+              label: "Restore",
+              icon: restoreIcon,
+              emphasis: "primary",
+              run: async ({ close }: { close: () => void }) => {
+                close();
+                await restore(row);
+              },
+            },
+            copyId,
+            {
+              id: "purge",
+              label: "Delete permanently",
+              icon: deleteForeverIcon,
+              run: async ({ close }: { close: () => void }) => {
+                close();
+                await purge(row);
+              },
+            },
+          ];
+        }
         return [
           {
             id: "iterate",
@@ -112,20 +159,7 @@ export function StudioGallery({
             shortcut: "r",
             run: () => remix(row),
           },
-          {
-            id: "copy-id",
-            label: "Copy id",
-            icon: copyIdIcon,
-            run: async () => {
-              await navigator.clipboard.writeText(row.id);
-              toast({
-                type: "image-studio.id-copied",
-                category: "confirmations",
-                title: "Image id copied",
-                description: row.id,
-              });
-            },
-          },
+          copyId,
           // A pending image cannot be trashed yet (the server refuses it).
           ...(row.state === "pending"
             ? []
@@ -148,7 +182,7 @@ export function StudioGallery({
           image.key === undefined ? null : <ImageDetails imageId={image.key} />,
       },
     }),
-    [registry, openPane, remix, trash, toast],
+    [registry, openPane, remix, trash, restore, purge, toast],
   );
   return (
     <RegistryContext.Provider value={registry}>

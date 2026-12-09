@@ -2547,8 +2547,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `Pane.Register` "deploy-session-replay"
                   - `SiteTabs.View` "Sessions" → `SessionsSection`
                   - `sources` "Visits" → `VisitsSource`
-                - Uses: 63 symbols — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md)
-                  - `primitives/data-view` ×8
+                - Uses: 64 symbols — full list in [`plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md`](../plugins/apps/plugins/deploy/plugins/analytics/plugins/sessions/REFERENCE.md)
+                  - `primitives/data-view` ×9
                   - `primitives/css/ui-kit` ×6
                   - `primitives/pane` ×6
                   - `primitives/css/coords` ×4
@@ -7569,7 +7569,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/pair-tag.css` (local-part)
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/model-mark.css` (local-part)
       - Plugins:
-        - **`canvas`** — Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; a header button copies its id; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag), and a model's mark at a glance (ModelMark: its catalog emoji and short word, 🍌 3).
+        - **`canvas`** — Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; a header button copies its id; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — Move to trash, and an Info panel: prompt, conversation, settings, the account billed, lineage; a trashed image offers Restore and Delete permanently instead, its Info marked In the trash), useRestoreImage / usePurgeImage (the one restore and confirmed-purge paths of a trashed image, shared with the gallery's tiles), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag), and a model's mark at a glance (ModelMark: its catalog emoji and short word, 🍌 3).
           - Web:
             - Slots:
               - `canvasPane.Actions`
@@ -7584,7 +7584,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pane.Register` "image-studio-image-peek"
               - `canvasPane.Actions` "back-to-gallery" → `BackToGallery`
               - `imagePeekPane.Actions` "copy-id" → `CopyImageIdAction`
-            - Uses: 54 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
+            - Uses: 55 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
               - `primitives/pane` ×8
               - `primitives/overlay/image-viewer` ×6
               - `apps/image-studio/thread` ×4
@@ -7608,6 +7608,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/icon-button.IconButton`
               - `primitives/loading.Loading`
+              - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
               - `primitives/shortcuts.useSurfaceShortcuts`
               - `primitives/undo-redo.useUndoRedo`
               - `shell/notifications.useToast`
@@ -7648,8 +7649,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useComparisonBilled`
               - `useModelLabel`
               - `usePairNames`
+              - `usePurgeImage`
               - `useRemix`
               - `useRequestBilled`
+              - `useRestoreImage`
               - `useTrashImage`
               - `viewerParam`
           - Cross-plugin:
@@ -7663,34 +7666,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/image-studio/gallery`
               - `apps/image-studio/image-chip`
-        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary), Remix, Use as reference and Move to trash (undoable from its toast) on every tile; a Trash tab (image-gen.trashed-images, most recently trashed first) with Restore and Delete permanently (confirmed) on each tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
+        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over ONE source, image-gen.images — its views are filters over it: All, Mine (origin is studio), From agents (origin is agent) and Trash (trashed is true, most recently trashed first), each a tab with its live count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair); + adds a view, its filter, type and layout picked in its settings; a Grid / Feed toggle in the toolbar, prompt search. One tile-action set answering by row: on a live image Iterate (primary), Remix, Use as reference and Move to trash (undoable from its toast); on a trashed one Restore (primary) and Delete permanently (confirmed); a picture opens the Studio viewer. The floating prompt bar generates directly (size, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
           - Web:
             - Slots:
               - `galleryPane.Actions`
               - `sources`
               - `tile-actions`
-              - `trash-tile-actions`
             - Slot contributors:
               - `galleryPane.Actions` ← `primitives.pane`
               - `sources` ← `apps.image-studio.gallery`
               - `tile-actions` ← `apps.image-studio.gallery`
-              - `trash-tile-actions` ← `apps.image-studio.gallery`
             - Contributes:
               - `ThemeEngine.SubTheme` "Image Studio prompt bar"
               - `Pane.Register` "image-studio-gallery"
               - `DataViewSlots.View` "Feed" → `ImageFeedView`
-              - `sources` "All" → `GallerySource`
-              - `sources` "Mine" → `GallerySource`
-              - `sources` "From agents" → `GallerySource`
-              - `sources` "Trash" → `TrashSource`
-              - `tile-actions` "iterate" → `IterateTileAction`
+              - `sources` "Images" → `ImagesSource`
+              - `tile-actions` "primary" → `PrimaryTileAction`
               - `tile-actions` "remix" → `RemixTileAction`
               - `tile-actions` "reference" → `UseAsReferenceTileAction`
               - `tile-actions` "trash" → `TrashTileAction`
-              - `trash-tile-actions` "restore" → `RestoreTileAction`
-              - `trash-tile-actions` "purge" → `PurgeTileAction`
-            - Uses: 108 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
-              - `apps/image-studio/canvas` ×24
+              - `tile-actions` "purge" → `PurgeTileAction`
+            - Uses: 109 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `apps/image-studio/canvas` ×26
               - `primitives/css/ui-kit` ×21
               - `primitives/data-view` ×19
               - `network/live/live-state` ×6
@@ -7716,7 +7713,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/web-storage.defineStore`
               - `primitives/icon-button.IconButton`
               - `primitives/loading.Loading`
-              - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
               - `ui/icons.Icon`
               - `ui/theme-engine.ThemeEngine`
             - Exports (types): `ImageFeedOptions`
@@ -10067,6 +10063,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `apps/mail/cache.mailboxViewIds`
               - `apps/mail/cache.mailInboxView`
+              - `apps/mail/cache.mailThreads`
               - `apps/mail/provider.Mailbox`
               - `apps/mail/provider.MailboxId`
               - `apps/mail/provider.MailboxRole`
@@ -33796,7 +33793,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Exports (types): `ReportStormPayload`
         - Exports (values): `ReportStormPayloadSchema`
-    - **`reports`** — Debug pane listing all recorded reports (including low-signal/noise crashes) with kind, source, count, noise flag, fix status and linked task — a view bar of Worklist (open ∪ regressed) / Regressed / Fix pending / Fixed / Website visitors (errors pulled from deployed sites, source website-visitor, badged) / All; and a report notification's Fix (the fix-report notification action), the detail pane's investigate launch.
+    - **`reports`** — Debug pane listing all recorded reports (including low-signal/noise crashes) with kind, source, count, noise flag, fix status and linked task — one live source (reports.list) whose preset views are filters over it, each with its live count: Worklist (fixState open or regressed, noise excluded — the default) / Regressed / Fix pending / Fixed / Website visitors (errors pulled from deployed sites, source website-visitor, badged) / All / Feed; and a report notification's Fix (the fix-report notification action), the detail pane's investigate launch.
       - Web:
         - Slots:
           - `reportsPane.Actions`
@@ -33811,12 +33808,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Pane.Register` "reports"
           - `DebugApp.Sidebar` "Reports"
           - `Notifications.Action` "fix-report"
-          - `sources` "Worklist" → `ReportsSource`
-          - `sources` "Regressed" → `ReportsSource`
-          - `sources` "Fix pending" → `ReportsSource`
-          - `sources` "Fixed" → `ReportsSource`
-          - `sources` "Website visitors" → `ReportsSource`
-          - `sources` "All" → `ReportsSource`
+          - `sources` "Reports" → `ReportsSource`
         - Uses: 36 symbols — full list in [`plugins/debug/plugins/reports/REFERENCE.md`](../plugins/debug/plugins/reports/REFERENCE.md)
           - `primitives/data-view` ×7
           - `primitives/pane` ×6
@@ -35598,13 +35590,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `boolField`
               - `boolSample`
           - Cross-plugin:
-            - Imported by: 98 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
+            - Imported by: 99 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
               - `apps` ×35
               - `debug` ×14
               - `backup` ×11
               - `conversations` ×7
               - `tasks` ×7
-              - `infra` ×3
+              - `infra` ×4
               - `shell` ×3
               - `integrations` ×2
               - `page` ×2
@@ -36351,11 +36343,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `enumField`
               - `enumSample`
           - Cross-plugin:
-            - Imported by: 23 plugins — full list in [`plugins/fields/plugins/enum/plugins/config/REFERENCE.md`](../plugins/fields/plugins/enum/plugins/config/REFERENCE.md)
+            - Imported by: 24 plugins — full list in [`plugins/fields/plugins/enum/plugins/config/REFERENCE.md`](../plugins/fields/plugins/enum/plugins/config/REFERENCE.md)
               - `apps` ×13
+              - `primitives` ×3
               - `conversations` ×2
               - `fields` ×2
-              - `primitives` ×2
               - `infra/audio-analysis`
               - `plugin-meta/composition`
               - `tasks/automations`
@@ -48256,7 +48248,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `frameKey`
           - `normalizeTraces`
           - `withThreadActivity`
-    - **`trash`** — Web seam of the trash primitive: useUndoableTrash() runs a trashing mutation and records ONE entry on the tab's undo stack (undo = restore the minted trash entry, redo = re-trash and re-capture the new entry id), so every trash source gets Cmd+Z restore without hand-rolling it. Generic trash primitive: the trash_entries operation ledger, a defineTrashSource registry, list/restore/purge endpoints, the trash-entries live collection (filterable by source) and the 30-day purge sweep (a nightly retention job running each source's purge before the ledger rows go) — so user content is soft-deleted (restorable) instead of hard-deleted, and FK cascades fire only at purge.
+    - **`trash`** — Web seam of the trash primitive: useUndoableTrash() runs a trashing mutation and records ONE entry on the tab's undo stack (undo = restore the minted trash entry, redo = re-trash and re-capture the new entry id), so every trash source gets Cmd+Z restore without hand-rolling it. Generic trash primitive: the trash_entries operation ledger, a defineTrashSource registry, list/restore/purge endpoints, the trash-entries live collection (filterable by source) and the 30-day purge sweep (a nightly retention job running each source's purge before the ledger rows go), and trashableServe — what a trashable window collection (listing core's trashedField) spreads into serveCollection: `trashed` bound to deleted_at IS NOT NULL and a default scope keeping trashed rows out of every window, grouping and count whose filter names no `trashed` (by-id reads still resolve them) — so user content is soft-deleted (restorable) instead of hard-deleted, and FK cascades fire only at purge.
       - Web:
         - Contributes: `IdKinds.Kind` "trash"
         - Uses:
@@ -48284,6 +48276,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.serveCollection`
         - DB schema: `plugins/infra/plugins/trash/server/internal/tables.ts`
         - Exports (types):
+          - `TrashableServe`
           - `TrashExecutor`
           - `TrashSource`
         - Exports (values):
@@ -48291,6 +48284,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineTrashSource`
           - `getTrashSource`
           - `recordTrashEntry`
+          - `trashableServe`
         - Register: `defineJob('retention.trash_entries')`
         - Resources:
           - `trash-entries` (keyed, window)
@@ -48303,6 +48297,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Uses:
           - `fields.fieldsToZodObject`
+          - `fields/bool/config.boolField`
           - `fields/date/config.dateField`
           - `fields/json/config.jsonField`
           - `fields/text/config.textField`
@@ -48323,6 +48318,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `listTrash`
           - `purgeTrash`
           - `restoreTrash`
+          - `trashedField`
           - `trashEntries`
           - `trashEntriesEntityRef`
           - `trashEntryFields`
@@ -48332,7 +48328,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps/image-studio/canvas`
-          - `apps/image-studio/gallery`
           - `apps/pages/page-tree`
           - `apps/pages/trash`
           - `media/image-gen/images`
@@ -50014,7 +50009,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `splitFrames`
     - **`image-gen`** — Umbrella for image generation in equin: the provider contract every image model plugs into (providers), the image records with their live gallery, monthly budget and generate_image tool (images), and the providers themselves (providers/*).
       - Plugins:
-        - **`images`** — Image records, web half: registers the igr / img / igc id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img / igc id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequests (one request per (model, settings) variant, several linked as one comparison — igc — whose whole estimate is reserved at once; createImageRequest for one) (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, and trash (DELETE moves an image to infra/trash — source image-gen-images — its trashed rows served as image-gen.trashed-images; restore clears the flags, purge deletes the row).
+        - **`images`** — Image records, web half: registers the igr / img / igc id kinds and the image-gen config (default model preference, monthly budget) for Settings → Config, and the health report's Image models row — info when a preferred default model id is not in the catalog (a provider not installed, or a stale id), or when none is (a request must then name its model). Image records, portable half: the igr / img / igc id kinds, the image_gen_requests and image_gen_images tables (bytes as linked attachments) served as image-gen.requests and image-gen.images (the gallery), the month's spend (image-gen.spend), the image-gen config (default model preference, monthly budget — $20), and the one generation path: createImageRequests (one request per (model, settings) variant, several linked as one comparison — igc — whose whole estimate is reserved at once; createImageRequest for one) (model, settings fit, references, budget reservation, origin rule, pending rows, expiry) and runImageRequest (claim, provider call, attachments, settle, conversation attachments); a request the provider hands off keeps its ticket on the running row and is settled by the image-gen.collect job (each collect enqueueing the next until the provider answers), every settle NOTIFYing image_gen_request_settled, which awaitRequestSettled waits on (the generate_image tool, for a handed-off request). The Studio's endpoints: POST /api/image-gen/requests (run by the image-gen.run job), attach, and trash (DELETE moves an image to infra/trash — source image-gen-images — a trashed image stays a row of image-gen.images — out of every read unless it filters on trashed, resolved by id — through infra/trash's trashableServe; restore clears the flags, purge deletes the row).
           - Web:
             - Contributes:
               - `IdKinds.Kind` "igc"
@@ -50029,20 +50024,34 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `shell/health-report.HealthReport`
           - Server:
-            - Contributes: 22 contributions — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
-              - `resource.declare` ×16
-              - `ids.kind` ×3
-              - `attachments.link` ×2
+            - Contributes:
+              - `ids.kind` "igc"
+              - `ids.kind` "igr"
+              - `ids.kind` "img"
               - `ConfigV2.Register` "image-gen"
-            - Uses: 33 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+              - `resource.declare` "image-gen.image-attachment-links"
+              - `resource.declare` "image-gen.image-attachment-links:rows"
+              - `resource.declare` "image-gen.images"
+              - `resource.declare` "image-gen.images:count"
+              - `resource.declare` "image-gen.images:groups"
+              - `resource.declare` "image-gen.images:rows"
+              - `resource.declare` "image-gen.request-attachment-links"
+              - `resource.declare` "image-gen.request-attachment-links:rows"
+              - `resource.declare` "image-gen.requests"
+              - `resource.declare` "image-gen.requests:groups"
+              - `resource.declare` "image-gen.requests:rows"
+              - `resource.declare` "image-gen.spend"
+              - `attachments.link` "image_gen_images"
+              - `attachments.link` "image_gen_requests"
+            - Uses: 34 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
               - `media/image-gen/providers` ×9
               - `infra/attachments` ×4
               - `config_v2` ×3
               - `database` ×3
+              - `infra/trash` ×3
               - `tasks/tasks-core` ×3
               - `infra/endpoints` ×2
               - `infra/entities` ×2
-              - `infra/trash` ×2
               - `network/live` ×2
               - `ids.IdKinds`
               - `infra/jobs.defineJob`
@@ -50080,7 +50089,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `RUN_TIMEOUT_MS`
               - `runImageRequest`
               - `settledOutcome`
-              - `trashedImagesServed`
             - Register:
               - `defineJob('image-gen.run')`
               - `defineJob('image-gen.expire')`
@@ -50099,10 +50107,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `image-gen.requests:groups` (push)
               - `image-gen.requests:rows` (keyed, point)
               - `image-gen.spend` (push, notified)
-              - `image-gen.trashed-images` (keyed, window)
-              - `image-gen.trashed-images:count` (push)
-              - `image-gen.trashed-images:groups` (push)
-              - `image-gen.trashed-images:rows` (keyed, point)
             - Routes:
               - `POST /api/image-gen/requests`
               - `POST /api/image-gen/requests/:id/attach`
@@ -50116,7 +50120,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generateImageTool`
             - Register: `mcpTool('generate_image')`
           - Core:
-            - Uses: 28 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+            - Uses: 29 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
               - `ids` ×3
               - `media/image-gen/providers` ×3
               - `network/live` ×3
@@ -50124,6 +50128,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields/text/config` ×2
               - `fields` ×2
               - `infra/attachments` ×2
+              - `infra/trash` ×2
               - `config_v2.defineConfig`
               - `fields/date/config.dateField`
               - `fields/float/config.floatField`
@@ -50132,7 +50137,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields/string-list/config.stringListField`
               - `infra/endpoints.defineEndpoint`
               - `infra/entities.entityRef`
-              - `infra/trash.TrashOutcomeSchema`
               - `network/live/query-resource.compositeKey`
             - Exports (types):
               - `GenerateImageAnswer`
@@ -50193,7 +50197,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `spendMonthRange`
               - `SpendMonthSchema`
               - `StoredProviderStateSchema`
-              - `trashedImages`
               - `trashGeneratedImageEndpoint`
           - Cross-plugin:
             - Imported by:
@@ -51685,11 +51688,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `liveSetOverBudgetSink`
               - `SQL_TYPE_RE`
           - Cross-plugin:
-            - Imported by: 37 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
+            - Imported by: 38 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
               - `apps` ×11
+              - `infra` ×4
               - `page` ×4
               - `conversations` ×3
-              - `infra` ×3
               - `tasks` ×3
               - `network` ×2
               - `primitives` ×2
@@ -61343,8 +61346,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewFoldLines`
           - `DataViewFoldMembersSource`
           - `DataViewId`
+          - `DataViewLiveSourceContribution`
+          - `DataViewLiveSourceProps`
           - `DataViewLoadedFrameProps`
           - `DataViewLoadedWindow`
+          - `DataViewMemorySourceContribution`
           - `DataViewPageNotice`
           - `DataViewPaging`
           - `DataViewPagingTotal`
@@ -62279,8 +62285,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`view-core`** — Type-agnostic named-view-instance engine: instance model + resolver, config-descriptor machinery, debounced write-back, and the editable view-switcher chrome. Type-agnostic named-view-instance engine (server): the per-id `views` config descriptor + a generic registration helper. Consumers register their own ids under their own plugin.
           - Web:
             - Contributes: `IdKinds.Kind` "view"
-            - Uses: 50 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
-              - `primitives/css/ui-kit` ×16
+            - Uses: 46 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
+              - `primitives/css/ui-kit` ×12
               - `primitives/dom/web-storage` ×4
               - `config_v2` ×3
               - `primitives/css/text` ×3
@@ -62316,7 +62322,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ViewModelOptions`
               - `ViewsConfigHandle`
             - Exports (values):
-              - `AddViewMenuItems`
               - `buildViewConfigContributions`
               - `buildViewDescriptors`
               - `CollapsedViewSwitcher`
@@ -62340,12 +62345,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ids.defineIdKind`
               - `ids.IdOf`
             - Exports (types):
-              - `AddableSource`
-              - `AddableViewType`
               - `LockedViewRow`
               - `ViewConfigRow`
               - `ViewId`
               - `ViewInstance`
+              - `ViewSourceChoice`
               - `ViewSourceEntry`
               - `ViewTypeMeta`
             - Exports (values): `viewIdKind`
@@ -65957,7 +65961,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `apps/deploy/box-os`
                   - `apps/deploy/deploy-history/rollback`
-                  - `apps/image-studio/gallery`
+                  - `apps/image-studio/canvas`
                   - `apps/mail/threads`
                   - `apps/places/places-map`
                   - `apps/prototypes/canvas`
@@ -69121,8 +69125,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 337 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×337
+    - Contributes: 336 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×336
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -69148,8 +69152,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 336 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×336
+    - Contributes: 335 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×335
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -69403,6 +69407,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Contributes:
       - `ids.kind` "report|crash"
       - `resource.declare` "reports.list"
+      - `resource.declare` "reports.list:count"
       - `resource.declare` "reports.list:groups"
       - `resource.declare` "reports.list:rows"
       - `ConfigV2.Register` "reports"
@@ -69444,6 +69449,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ReportRecorded`
     - Resources:
       - `reports.list` (keyed, window)
+      - `reports.list:count` (push)
       - `reports.list:groups` (push)
       - `reports.list:rows` (keyed, point)
   - Core:
@@ -73357,7 +73363,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/decisions`
               - `tasks/mandate-presets`
               - `tasks/supervisor-roles`
-        - **`inbox`** — The Decisions inbox in the agent manager: the Decisions sidebar entry with the count of decisions waiting on the user (Needs you and FYI, a grouping of the derived tab), the decisions pane — one view bar over the Inbox / Answered / Closed tabs (DecisionsSources, each the decisions.list window scoped by its derived tabs — Inbox holds Needs you and FYI together, Needs you first in each agent's group — each tab chip counting its own), grouped by the agent waiting on it (its task, labelled by the task's title), each row the state dot, question, new mark, label and the drafted answer, with the SubmitBar at its foot — and the decision detail beside it (the agent, then DecisionCard answered in place, 1–9 picking an option; opening it marks it seen). A `dec-…` id in a transcript is a chip opening that pane. The decision id chip's server half (idChipServer): resolves a `dec-…` to its label and question for the id registry and for model-read text.
+        - **`inbox`** — The Decisions inbox in the agent manager: the Decisions sidebar entry with the count of decisions waiting on the user (Needs you and FYI, a grouping of the derived tab), the decisions pane — one source (the decisions.list window) and a view bar of filters over its derived tab: Inbox / Answered / Closed (Inbox holds Needs you and FYI together, Needs you first in each agent's group — each view chip counting its own, live), grouped by the agent waiting on it (its task, labelled by the task's title), each row the state dot, question, new mark, label and the drafted answer, with the SubmitBar at its foot — and the decision detail beside it (the agent, then DecisionCard answered in place, 1–9 picking an option; opening it marks it seen). A `dec-…` id in a transcript is a chip opening that pane. The decision id chip's server half (idChipServer): resolves a `dec-…` to its label and question for the id registry and for model-read text.
           - Web:
             - Slots:
               - `decisionsPane.Actions`
@@ -73372,9 +73378,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pane.Register` "decision-detail"
               - `Pane.Register` "decisions"
               - `Shell.Sidebar` "Decisions"
-              - `sources` "Inbox" → `DecisionsSource`
-              - `sources` "Answered" → `DecisionsSource`
-              - `sources` "Closed" → `DecisionsSource`
+              - `sources` "Decisions" → `DecisionsSource`
               - `IdKinds.Presenter` "dec"
               - `InlineChip.Tag` "dec" → `GenericIdChip`
             - Uses: 51 symbols — full list in [`plugins/tasks/plugins/decisions/plugins/inbox/REFERENCE.md`](../plugins/tasks/plugins/decisions/plugins/inbox/REFERENCE.md)

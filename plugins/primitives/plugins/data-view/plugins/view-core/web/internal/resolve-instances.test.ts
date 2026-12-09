@@ -103,7 +103,7 @@ describe("buildInstanceFromRow — source-entry resolution", () => {
   });
 
   it("does NOT apply the entry's views whitelist to authored rows", () => {
-    // The whitelist gates the add menu only — an authored row of a
+    // The whitelist gates the types a view may take only — an authored row of a
     // non-whitelisted type still renders (single-source semantics preserved).
     const whitelisted: ViewSourceEntry = { ...queueEntry, views: ["gallery"] };
     const resolved = buildInstanceFromRow(

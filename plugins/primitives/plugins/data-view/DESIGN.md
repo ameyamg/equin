@@ -138,7 +138,7 @@ Background:
 ## Multi-source surfaces (`DataViewSwitcher`)
 
 - **Why `views` is static contribution metadata.** The view model must resolve
-  *every* config row (switcher chips, add-menu gating) before any source mounts,
+  *every* config row (switcher chips, a new view's type, the type picker) before any source mounts,
   and only the ACTIVE source ever mounts.
 - **Why switching sources remounts the body.** Per-source subscriptions and
   controllers restart cleanly instead of carrying state across sources.

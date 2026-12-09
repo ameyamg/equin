@@ -24,7 +24,8 @@ function inst(id: string, name: string): ResolvedViewInstance<ViewTypeMeta> {
 
 const INSTANCES = [inst("all", "All files"), inst("code", "Code")];
 const ACTIONS = {
-  availableSources: [],
+  sources: [],
+  setViewSource: () => {},
   reorderView: () => {},
 } as unknown as ViewActionsCore;
 
@@ -128,5 +129,24 @@ describe("EditableViewSwitcher — Save view", () => {
     act(() => chip("Save as new view").click());
     expect(d.saveAsNew).toHaveBeenCalledWith("all", { name: "All files copy" });
     expect(d.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("EditableViewSwitcher — Add view", () => {
+  it("+ is a plain button adding the surface's default view", () => {
+    const addView = vi.fn();
+    render(
+      <EditableViewSwitcher
+        instances={INSTANCES}
+        activeId="all"
+        onSelect={() => {}}
+        actions={{ ...ACTIONS, addView } as unknown as ViewActionsCore}
+        homeId="all"
+      />,
+    );
+    act(() => chip("Add view").click());
+    // No type, no source: the default view, its type switched in settings.
+    expect(addView).toHaveBeenCalledWith();
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

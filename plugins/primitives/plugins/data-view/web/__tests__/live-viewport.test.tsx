@@ -88,6 +88,7 @@ const LIST_VIEW = {
   component: TestList,
 };
 
+let sourceKey = "";
 function model(state: ViewState) {
   const noop = () => {};
   return {
@@ -100,7 +101,7 @@ function model(state: ViewState) {
           icon: symbol("view-list"),
           pickedIcon: null,
           type: "list",
-          source: "all",
+          source: sourceKey,
         },
         viewType: LIST_VIEW,
       },
@@ -123,7 +124,8 @@ function model(state: ViewState) {
     sectionFor: fakeViewGetter(() => SECTION),
     setViewCollapsed: noop,
     actions: {
-      availableSources: [],
+      sources: [],
+      setViewSource: () => {},
       addView: noop,
       renameView: noop,
       setViewIcon: noop,
@@ -138,6 +140,7 @@ function model(state: ViewState) {
 const Sources = defineDataViewSources<Record<string, never>>();
 
 function mount(c: C, state: ViewState) {
+  sourceKey = c.key;
   currentModel = model(state);
   const source = liveDataSource(c, {
     searchable: ["title"],
@@ -156,7 +159,7 @@ function mount(c: C, state: ViewState) {
     description: "live viewport fixture",
     contributions: [
       Sources({
-        id: "all",
+        source,
         title: "All",
         icon: symbol("list"),
         component: AllSource as never,

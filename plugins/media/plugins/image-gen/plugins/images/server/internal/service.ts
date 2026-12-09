@@ -429,6 +429,16 @@ async function assertReferencesExist(
   for (const id of imageIds) {
     const row = found.find((i) => i.id === id);
     if (!row) throw new ImageRequestRefusedError(`no generated image ${id}`);
+    // A trashed image is gone from every Studio surface (the by-id read
+    // resolves it, the gallery and the chip treat it as missing): referencing
+    // one is refused like a missing one. Restore it to use it. (A reference
+    // trashed after its request was created still runs — readReferences reads
+    // its bytes, which stay until the purge.)
+    if (row.deletedAt !== null) {
+      throw new ImageRequestRefusedError(
+        `generated image ${id} is in the trash — restore it to use it as a reference`,
+      );
+    }
     if (row.state !== "ready") {
       throw new ImageRequestRefusedError(
         `generated image ${id} is ${row.state}, not ready — it cannot be a reference`,

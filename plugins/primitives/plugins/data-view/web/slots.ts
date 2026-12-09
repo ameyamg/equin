@@ -358,8 +358,8 @@ export function collectionItemActionKey(
 }
 
 export const DataViewSlots = {
-  /** View types, in the slot's reorder layout order — the add menu's and the
-   *  settings popover's. A view type is identified by its `type`, which the
+  /** View types, in the slot's reorder layout order — the order a new view
+   *  takes its first usable type in, and the settings popover's type picker. A view type is identified by its `type`, which the
    *  slot reads as the contribution's reorder id (`idOf`). Never `.Render`ed:
    *  the host mounts only the active view, through `renderIsolated`. */
   View: defineRenderSlot<DataViewContribution>({
