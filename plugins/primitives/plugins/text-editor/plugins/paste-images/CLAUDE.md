@@ -91,9 +91,9 @@ a hook conditionally inside one component.
     - `rewriteAttachmentMarkdown`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/density --space-2xs`
-  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×6
     - `page` ×6
-    - `conversations` ×5
     - `apps` ×4
     - `tasks` ×3
     - `primitives` ×2

@@ -2,8 +2,14 @@ import { z } from "zod";
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
 import { getConversationClaudeSessionId } from "@plugins/tasks/plugins/tasks-core/server";
 import { resolveConversationTranscriptPaths } from "@plugins/conversations/plugins/transcript-watcher/server";
+import {
+  formatTranscriptPathsAnswer,
+  type TranscriptPathsAnswer,
+} from "../../core";
 
-const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
+const answer = (a: TranscriptPathsAnswer) => ({
+  content: [{ type: "text" as const, text: formatTranscriptPathsAnswer(a) }],
+});
 
 /**
  * `transcript_paths`: the MCP twin of `GET /api/conversations/:id/transcript`,
@@ -20,9 +26,11 @@ export const transcriptPathsTool = Mcp.tool({
   async handler({ conversation }) {
     const id = conversation.trim();
     const sessionId = await getConversationClaudeSessionId(id);
-    if (sessionId === undefined) return text(`${id} names no conversation.`);
+    if (sessionId === undefined)
+      return answer({ kind: "no-conversation", conversation: id });
     const paths = await resolveConversationTranscriptPaths(id);
-    if (paths.length === 0) return text(`${id} has no transcript on disk yet.`);
-    return text(paths.join("\n"));
+    if (paths.length === 0)
+      return answer({ kind: "no-transcript", conversation: id });
+    return answer({ kind: "paths", paths });
   },
 });

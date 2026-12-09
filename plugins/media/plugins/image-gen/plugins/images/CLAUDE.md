@@ -124,14 +124,14 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `generateImageTool`
   - Register: `mcpTool('generate_image')`
 - Core:
-  - Uses: 27 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `ids` ×3
     - `media/image-gen/providers` ×3
     - `network/live` ×3
+    - `packages/list-bound` ×3
     - `fields/text/config` ×2
     - `fields` ×2
     - `infra/attachments` ×2
-    - `packages/list-bound` ×2
     - `config_v2.defineConfig`
     - `fields/date/config.dateField`
     - `fields/float/config.floatField`
@@ -143,6 +143,7 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `infra/trash.TrashOutcomeSchema`
     - `network/live/query-resource.compositeKey`
   - Exports (types):
+    - `GenerateImageAnswer`
     - `ImageComparisonId`
     - `ImageGenSpend`
     - `ImageId`
@@ -153,17 +154,20 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `ImageRequestState`
     - `ImageState`
     - `PreferredModel`
+    - `ReadGenerateImageAnswer`
   - Exports (values):
     - `attachImageRequestEndpoint`
     - `createImageRequestEndpoint`
     - `DEFAULT_MONTHLY_BUDGET_USD`
     - `DEFAULT_PREFERRED_MODELS`
     - `describeRequestError`
+    - `formatGenerateImageAnswer`
     - `generatedImageAttachmentLinks`
     - `generatedImageAttachmentLinksEntityRef`
     - `generatedImageFields`
     - `generatedImages`
     - `generatedImagesEntityRef`
+    - `GenerateImageAnswerSchema`
     - `igcIdKind`
     - `igrIdKind`
     - `IMAGE_GEN_SPEND_MONTH`
@@ -191,6 +195,7 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `MAX_IMAGE_REFERENCES`
     - `MAX_IMAGES_PER_REQUEST`
     - `preferredModelMisses`
+    - `readGenerateImageAnswer`
     - `resolvePreferredModel`
     - `spendMonthOf`
     - `spendMonthRange`
@@ -204,6 +209,7 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `apps/image-studio/gallery`
     - `apps/image-studio/image-chip`
     - `apps/image-studio/thread`
+    - `conversations/conversation-view/jsonl-viewer/tool-call/generate-image`
 - Exemptions:
   - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
 

@@ -68,3 +68,12 @@ export {
   resolvePreferredModel,
 } from "./internal/words";
 export type { PreferredModel } from "./internal/words";
+export {
+  GenerateImageAnswerSchema,
+  formatGenerateImageAnswer,
+  readGenerateImageAnswer,
+} from "./internal/tool-answer";
+export type {
+  GenerateImageAnswer,
+  ReadGenerateImageAnswer,
+} from "./internal/tool-answer";

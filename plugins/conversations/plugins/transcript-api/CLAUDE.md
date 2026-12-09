@@ -31,6 +31,15 @@ the chain's files in order, oldest → newest. Read them in that order and dedup
     - `tasks/tasks-core.getConversationClaudeSessionId`
   - Register: `mcpTool('transcript_paths')`
   - Routes: `GET /api/conversations/:id/transcript`
+- Cross-plugin:
+  - Imported by: `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`
+- Core:
+  - Exports (types):
+    - `ReadTranscriptPathsAnswer`
+    - `TranscriptPathsAnswer`
+  - Exports (values):
+    - `formatTranscriptPathsAnswer`
+    - `readTranscriptPathsAnswer`
 - Shared:
   - Exports (values): `getConversationTranscript`
 

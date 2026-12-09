@@ -98,7 +98,8 @@ const AGENT_MANAGER_CORE = {
  * seeds whole (`active-data.**`, `page.**`, the data view) — keyed by the app's
  * entry pattern: the song / event-source / prototype id chips (Sonata, Events,
  * Prototypes), and the place and map page blocks and the data view's map
- * (Places: Google Maps, auth, the map primitive).
+ * (Places: Google Maps, auth, the map primitive), and the generate_image
+ * call's transcript card (Image Studio: image-gen's records).
  *
  * An adapter belongs with its app: a row that ships the app ships its
  * adapters, a row that does not leaves them out. `withAppAdapters` derives
@@ -130,6 +131,17 @@ const APP_ADAPTERS: ReadonlyArray<{
         "page.place.**",
         "page.map.**",
         "primitives.data-view.map.**",
+      ],
+    },
+  },
+  {
+    // The generate_image call's transcript card reads the tool's answer
+    // through image-gen's records (media.image-gen.images), which Image
+    // Studio ships.
+    app: { entryPoints: ["apps.image-studio.**"] },
+    adapters: {
+      entryPoints: [
+        "conversations.conversation-view.jsonl-viewer.tool-call.generate-image",
       ],
     },
   },

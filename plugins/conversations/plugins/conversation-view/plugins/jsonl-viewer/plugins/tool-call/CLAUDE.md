@@ -30,8 +30,8 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
   - Slots:
     - `renderer`
     - `JsonlViewerTool.Footer`
-  - Slot contributors: 31 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `renderer` ×30
+  - Slot contributors: 33 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `renderer` ×32
     - `JsonlViewerTool.Footer` ← `debug.browser-recordings`
   - Contributes:
     - `JsonlViewer.EventRenderer` "tool-call" → `ToolCallRow`
@@ -111,8 +111,8 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-caption`
-  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×32
+  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×34
     - `apps/places/places-map`
     - `debug/browser-recordings`
     - `reports/tool-input-drift`
@@ -125,6 +125,7 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
   - **`edit`** — Renders Edit and MultiEdit tool calls as side-by-side syntax-highlighted diffs.
   - **`exit-clean`** — Renders exit_clean MCP tool calls from the call's typed result (exit-precondition's readExitCleanResult): an accepted close is one quiet line (all smooth); a refusal reads Close refused, the…
   - **`flag-raise`** — Renders flag_raise MCP tool calls as a warning banner: the items the user must act on, and the details folded under them (or, for a flag raised before the split, its one reason).
+  - **`generate-image`** — Renders generate_image MCP tool calls: the prompt in the row with the model and the cost, the generated images as thumbnails under it (opening the shared image viewer, stepping with the transcript's…
   - **`main-write`** — Renders request_main_write, request_box_window and request_account_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve…
   - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the…
   - **`page-tools`** [3 sub-plugins] — Shared appearance for the equin page MCP tool rows (read_page / write_agent_note / edit_page): the page-identity chip, the apply-report chips, the markdown body, and the refusal block. Contributes…
@@ -139,6 +140,7 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
   - **`task-triage`** — Renders task_submit_triage MCP tool calls: the verdict, priority, type and risk as chips in the header, the context as markdown, and the question with its one-click answers.
   - **`timeline`** — Renders get_timeline MCP tool calls: the window and filters asked for in the summary, the events found in the note, and the report as sections inside — events as a compact table, duress, host…
   - **`tool-search`** — Renders ToolSearch calls as the deferred tools they loaded: the tool names in the row, a select's not-found names flagged, a keyword search's query and match count.
+  - **`transcript-paths`** — Renders transcript_paths MCP tool calls as one line: the conversation's chip and the transcript file it answered (with + N more when the chain has several, listed inside), or what it found instead…
   - **`web-fetch`** — Renders WebFetch calls as the page's host and path; opened, the prompt asked of it and the answer as markdown.
   - **`web-search`** — Renders WebSearch calls as the query and its source count; opened, the model-written summary in full and the sources grouped by site, folded beneath it.
   - **`workflow`** — Renders Workflow tool calls as a swimlane DAG of agent nodes (recovered by trace-executing the script), with per-node prompts in a side pane, a collapsible script, and the launched run/task ids.

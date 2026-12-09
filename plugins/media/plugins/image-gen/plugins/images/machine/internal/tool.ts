@@ -16,6 +16,7 @@ import {
   MAX_IMAGE_REFERENCES,
   ImagePromptSchema,
   describeRequestError,
+  formatGenerateImageAnswer,
   imageGenConfig,
   imgIdKind,
   resolvePreferredModel,
@@ -267,27 +268,23 @@ export const generateImageTool = Mcp.tool({
     }
     content.push({
       type: "text",
-      text: JSON.stringify(
-        {
-          request: created.requestId,
-          images: summary,
-          ...(outcome.failures.length === 0
-            ? {}
-            : {
-                // A partial batch: these images were not made (each its own reason).
-                notMade: outcome.failures.map((f) => ({
-                  id: f.id,
-                  reason: describeRequestError(f.error, created.model.label),
-                })),
-              }),
-          model: created.model.id,
-          settings: created.settings,
-          costUsd: outcome.request.costUsd,
-          monthSpendUsd: await monthSpendUsd(db, spendMonthOf(new Date())),
-        },
-        null,
-        2,
-      ),
+      text: formatGenerateImageAnswer({
+        request: created.requestId,
+        images: summary,
+        ...(outcome.failures.length === 0
+          ? {}
+          : {
+              // A partial batch: these images were not made (each its own reason).
+              notMade: outcome.failures.map((f) => ({
+                id: f.id,
+                reason: describeRequestError(f.error, created.model.label),
+              })),
+            }),
+        model: created.model.id,
+        settings: created.settings,
+        costUsd: outcome.request.costUsd,
+        monthSpendUsd: await monthSpendUsd(db, spendMonthOf(new Date())),
+      }),
     });
     return { content };
   },

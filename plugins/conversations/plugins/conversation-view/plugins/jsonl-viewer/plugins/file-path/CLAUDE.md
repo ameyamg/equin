@@ -47,6 +47,7 @@
     - `conversations/conversation-view/jsonl-viewer/tool-call/edit`
     - `conversations/conversation-view/jsonl-viewer/tool-call/read`
     - `conversations/conversation-view/jsonl-viewer/tool-call/search-tools`
+    - `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`
     - `conversations/conversation-view/jsonl-viewer/tool-call/write`
     - `conversations/conversation-view/jsonl-viewer/transcript-stats/context`
 

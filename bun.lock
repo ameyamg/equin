@@ -2620,6 +2620,10 @@
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-flag-raise",
       "version": "0.0.1",
     },
+    "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/generate-image": {
+      "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-generate-image",
+      "version": "0.0.1",
+    },
     "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/main-write": {
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-main-write",
       "version": "0.0.1",
@@ -2686,6 +2690,10 @@
     },
     "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/tool-search": {
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-tool-search",
+      "version": "0.0.1",
+    },
+    "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/transcript-paths": {
+      "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-transcript-paths",
       "version": "0.0.1",
     },
     "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/web-fetch": {
@@ -10271,6 +10279,8 @@
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-flag-raise": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-flag-raise@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/flag-raise"],
 
+    "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-generate-image": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-generate-image@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/generate-image"],
+
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-main-write": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-main-write@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/main-write"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-orchestration-tools": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-orchestration-tools@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/orchestration-tools"],
@@ -10304,6 +10314,8 @@
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-timeline": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-timeline@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/timeline"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-tool-search": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-tool-search@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/tool-search"],
+
+    "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-transcript-paths": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-transcript-paths@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/transcript-paths"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-web-fetch": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-web-fetch@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/web-fetch"],
 

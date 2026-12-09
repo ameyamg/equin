@@ -1,4 +1,4 @@
-// @hash 42abe5fbfc94
+// @hash d9341d78ddcd
 {
   "manifests": [
     {
@@ -128,7 +128,8 @@
         "!active-data.prototype.**",
         "!page.place.**",
         "!page.map.**",
-        "!primitives.data-view.map.**"
+        "!primitives.data-view.map.**",
+        "!conversations.conversation-view.jsonl-viewer.tool-call.generate-image"
       ],
       "selectedContributors": [
         "ui.theme-toggle"
@@ -180,7 +181,8 @@
         "!active-data.prototype.**",
         "!page.place.**",
         "!page.map.**",
-        "!primitives.data-view.map.**"
+        "!primitives.data-view.map.**",
+        "!conversations.conversation-view.jsonl-viewer.tool-call.generate-image"
       ],
       "selectedContributors": [
         "ui.theme-toggle"
@@ -262,7 +264,8 @@
         "companions.menu-bar.app-window",
         "!conversations.companion-status.**",
         "!shell.notifications.native.**",
-        "!active-data.event-source.**"
+        "!active-data.event-source.**",
+        "!conversations.conversation-view.jsonl-viewer.tool-call.generate-image"
       ],
       "selectedContributors": [
         "ui.theme-toggle",

@@ -426,6 +426,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/mail/thread-chip`
           - `conversations/conversation-view/jsonl-viewer/teammate-message`
           - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
+          - `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`
           - `tasks/decisions/inbox`
     - **`page-chips`** — The page editor's inline chips: registers the "document" inline-chip union (primitives/text-editor/inline-chip) as a lazy source of page/editor's block-text extensions, so an id written in a page block is the same chip it is in a conversation. Its own plugin so active-data, which every message renderer imports, does not depend on the page editor.
       - Web:
@@ -25198,6 +25199,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/jsonl-viewer/tool-call/edit`
                   - `conversations/conversation-view/jsonl-viewer/tool-call/read`
                   - `conversations/conversation-view/jsonl-viewer/tool-call/search-tools`
+                  - `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`
                   - `conversations/conversation-view/jsonl-viewer/tool-call/write`
                   - `conversations/conversation-view/jsonl-viewer/transcript-stats/context`
             - **`investigate-event`** — Contributes the add-a-renderer row action to every JSONL transcript row whose nearest dispatch fell back (unhandled event kind, tool name, or attachment subtype), launching an agent briefed to implement the missing renderer for that dispatch key.
@@ -25599,8 +25601,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Slots:
                   - `renderer`
                   - `JsonlViewerTool.Footer`
-                - Slot contributors: 31 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
-                  - `renderer` ×30
+                - Slot contributors: 33 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                  - `renderer` ×32
                   - `JsonlViewerTool.Footer` ← `debug.browser-recordings`
                 - Contributes:
                   - `JsonlViewer.EventRenderer` "tool-call" → `ToolCallRow`
@@ -25680,8 +25682,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/type-scale --font-weight-medium`
                   - `ui/tokens/type-scale --font-weight-normal`
                   - `ui/tokens/type-scale --line-height-caption`
-                - Imported by: 35 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
-                  - `conversations` ×32
+                - Imported by: 37 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                  - `conversations` ×34
                   - `apps/places/places-map`
                   - `debug/browser-recordings`
                   - `reports/tool-input-drift`
@@ -25935,6 +25937,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `ui/tokens/density --space-xs`
                       - `ui/tokens/shape --radius`
                       - `ui/tokens/shape --spacing`
+                - **`generate-image`** — Renders generate_image MCP tool calls: the prompt in the row with the model and the cost, the generated images as thumbnails under it (opening the shared image viewer, stepping with the transcript's other images), and inside the full prompt, any revised prompt, the settings, the images not made and the month's spend. A refusal (budget, safety block, a failed request) turns the card to its error tone and shows the tool's reason.
+                  - Web:
+                    - Contributes: `renderer` "__generate_image$" → `ParsedToolView`
+                    - Uses:
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
+                      - `primitives/css/cluster.Cluster`
+                      - `primitives/css/spacing.Stack`
+                      - `primitives/css/text.Text`
+                      - `primitives/overlay/image-viewer.AssetThumbnail`
+                  - Cross-plugin:
+                    - Uses tokens: `ui/tokens/color-palette --destructive`
                 - **`main-write`** — Renders request_main_write, request_box_window and request_account_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.
                   - Web:
                     - Contributes:
@@ -26313,6 +26327,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `ui/tokens/color-palette --foreground`
                       - `ui/tokens/color-palette --muted-foreground`
                       - `ui/tokens/font-family --font-mono`
+                - **`transcript-paths`** — Renders transcript_paths MCP tool calls as one line: the conversation's chip and the transcript file it answered (with + N more when the chain has several, listed inside), or what it found instead — no such conversation, no transcript on disk yet.
+                  - Web:
+                    - Contributes: `renderer` "__transcript_paths$" → `ParsedToolView`
+                    - Uses:
+                      - `active-data/id-chip.IdChip`
+                      - `conversations/conversation-view/jsonl-viewer/file-path.FilePath`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
+                      - `primitives/css/spacing.Stack`
+                      - `primitives/css/text.Text`
+                  - Cross-plugin:
+                    - Uses tokens: `ui/tokens/color-palette --destructive`
                 - **`web-fetch`** — Renders WebFetch calls as the page's host and path; opened, the prompt asked of it and the answer as markdown.
                   - Web:
                     - Contributes: `renderer` "WebFetch" → `ParsedToolView`
@@ -29045,6 +29071,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/tasks-core.getConversationClaudeSessionId`
         - Register: `mcpTool('transcript_paths')`
         - Routes: `GET /api/conversations/:id/transcript`
+      - Cross-plugin:
+        - Imported by: `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`
+      - Core:
+        - Exports (types):
+          - `ReadTranscriptPathsAnswer`
+          - `TranscriptPathsAnswer`
+        - Exports (values):
+          - `formatTranscriptPathsAnswer`
+          - `readTranscriptPathsAnswer`
       - Shared:
         - Exports (values): `getConversationTranscript`
     - **`transcript-retention`** — Keeps retained conversations' Claude session JSONL alive by refreshing their mtime daily — active rows plus every conversation of a held task — so Claude Code's cleanupPeriodDays sweep never deletes a transcript the user can still come back to.
@@ -50081,14 +50116,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generateImageTool`
             - Register: `mcpTool('generate_image')`
           - Core:
-            - Uses: 27 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+            - Uses: 28 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
               - `ids` ×3
               - `media/image-gen/providers` ×3
               - `network/live` ×3
+              - `packages/list-bound` ×3
               - `fields/text/config` ×2
               - `fields` ×2
               - `infra/attachments` ×2
-              - `packages/list-bound` ×2
               - `config_v2.defineConfig`
               - `fields/date/config.dateField`
               - `fields/float/config.floatField`
@@ -50100,6 +50135,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/trash.TrashOutcomeSchema`
               - `network/live/query-resource.compositeKey`
             - Exports (types):
+              - `GenerateImageAnswer`
               - `ImageComparisonId`
               - `ImageGenSpend`
               - `ImageId`
@@ -50110,17 +50146,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ImageRequestState`
               - `ImageState`
               - `PreferredModel`
+              - `ReadGenerateImageAnswer`
             - Exports (values):
               - `attachImageRequestEndpoint`
               - `createImageRequestEndpoint`
               - `DEFAULT_MONTHLY_BUDGET_USD`
               - `DEFAULT_PREFERRED_MODELS`
               - `describeRequestError`
+              - `formatGenerateImageAnswer`
               - `generatedImageAttachmentLinks`
               - `generatedImageAttachmentLinksEntityRef`
               - `generatedImageFields`
               - `generatedImages`
               - `generatedImagesEntityRef`
+              - `GenerateImageAnswerSchema`
               - `igcIdKind`
               - `igrIdKind`
               - `IMAGE_GEN_SPEND_MONTH`
@@ -50148,6 +50187,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MAX_IMAGE_REFERENCES`
               - `MAX_IMAGES_PER_REQUEST`
               - `preferredModelMisses`
+              - `readGenerateImageAnswer`
               - `resolvePreferredModel`
               - `spendMonthOf`
               - `spendMonthRange`
@@ -50161,6 +50201,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/image-studio/gallery`
               - `apps/image-studio/image-chip`
               - `apps/image-studio/thread`
+              - `conversations/conversation-view/jsonl-viewer/tool-call/generate-image`
           - Exemptions:
             - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
         - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed; or a handoff (a provider still making the images, with no way to be waited on: a flat-JSON ticket and a delay) that collectImages(request, signal) asks about again through the provider's collect — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
@@ -59073,10 +59114,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 77 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+            - Imported by: 78 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
               - `apps` ×35
               - `debug` ×12
-              - `conversations` ×7
+              - `conversations` ×8
               - `primitives` ×7
               - `plugin-meta` ×6
               - `page` ×2
@@ -60146,9 +60187,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 508 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 510 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×131
-              - `conversations` ×80
+              - `conversations` ×82
               - `primitives` ×61
               - `debug` ×38
               - `ui` ×33
@@ -60514,9 +60555,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 484 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 486 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×132
-              - `conversations` ×86
+              - `conversations` ×88
               - `primitives` ×52
               - `debug` ×39
               - `page` ×26
@@ -65798,9 +65839,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shadow` ×2
               - `ui/tokens/shape` ×2
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 26 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
+            - Imported by: 27 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
+              - `conversations` ×8
               - `apps` ×7
-              - `conversations` ×7
               - `primitives` ×5
               - `page` ×3
               - `fields` ×2
@@ -68202,9 +68243,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `rewriteAttachmentMarkdown`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-2xs`
-            - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md`](../plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md)
+            - Imported by: 23 plugins — full list in [`plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md`](../plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md)
+              - `conversations` ×6
               - `page` ×6
-              - `conversations` ×5
               - `apps` ×4
               - `tasks` ×3
               - `primitives` ×2
@@ -76725,9 +76766,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 649 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 651 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×174
-          - `conversations` ×125
+          - `conversations` ×127
           - `primitives` ×61
           - `page` ×51
           - `fields` ×45
@@ -78077,9 +78118,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 594 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 596 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×137
-              - `conversations` ×92
+              - `conversations` ×94
               - `primitives` ×89
               - `debug` ×44
               - `page` ×34
