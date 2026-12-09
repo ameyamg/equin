@@ -33,6 +33,7 @@ export const LUCIDE_MAP = {
   "add-comment": "message-square-plus",
   "add-link": "link",
   "add-location-alt": "map-pin-plus",
+  "add-photo-alternate": "image-plus",
   "add-reaction": MATERIAL_ONLY,
   "add-task": "list-plus",
   adjust: "circle-dot",

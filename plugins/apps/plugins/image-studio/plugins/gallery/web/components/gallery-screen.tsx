@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { DataViewSwitcher } from "@plugins/primitives/plugins/data-view/web";
 import { PaneChrome } from "@plugins/primitives/plugins/pane/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
@@ -13,7 +13,10 @@ import { generatedImages } from "@plugins/media/plugins/image-gen/plugins/images
 import { StudioGallery } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 import { GallerySources } from "../slots";
 import { useModelAccess } from "../internal/model-access";
-import { PromptDraftProvider } from "../internal/prompt-draft";
+import {
+  PromptDraftProvider,
+  useTestModelChosen,
+} from "../internal/prompt-draft";
 import { GALLERY_VIEW } from "./gallery-sources";
 import { ModeToggle } from "./mode-toggle";
 import { PromptBar } from "./prompt-bar";
@@ -32,7 +35,7 @@ export type GalleryPane = Parameters<typeof PaneChrome>[0]["pane"];
  */
 export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
   const read = useModelAccess();
-  const [testOnly, setTestOnly] = useState(false);
+  const [testChosen, setTestChosen] = useTestModelChosen();
   const sourceCounts = useSourceCounts();
   if (
     read.status === "loading" ||
@@ -61,7 +64,9 @@ export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
     );
   }
   const access = read.data;
-  const open = access.anyConnected || testOnly;
+  // The test model is a developer's: a user who stopped being one is shown
+  // the connect screen again.
+  const open = access.anyConnected || (testChosen && access.developer);
   return (
     <PromptDraftProvider>
       <StudioGallery>
@@ -89,7 +94,7 @@ export function GalleryScreen({ pane }: { pane: GalleryPane }): ReactNode {
           ) : (
             <ConnectScreen
               access={access}
-              onUseTestModel={() => setTestOnly(true)}
+              onUseTestModel={() => setTestChosen(true)}
             />
           )}
         </PaneChrome>

@@ -18,6 +18,7 @@ export const ICON_MANIFEST: {
     "add-circle",
     "add-comment",
     "add-link",
+    "add-photo-alternate",
     "add-reaction",
     "add-task",
     "adjust",

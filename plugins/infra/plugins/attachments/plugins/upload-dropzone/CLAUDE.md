@@ -38,6 +38,7 @@
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-body`
   - Imported by:
+    - `apps/image-studio/gallery`
     - `fields/media/config`
     - `page/attachment-block`
 

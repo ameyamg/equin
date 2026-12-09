@@ -7605,6 +7605,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatUsd`
               - `qualityWord`
               - `sizeWord`
+              - `SmallPicture`
               - `StudioGallery`
               - `StudioPicture`
               - `useModelLabel`
@@ -7629,7 +7630,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
             - Imported by: `apps/image-studio/gallery`
-        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary) and Remix on every tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, quality, count, model grouped by family, the estimate and the month's spend against the budget in its tooltip) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts (the free test model offered to a developer only).
+        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary), Remix and Use as reference on every tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, quality, count and model — grouped by family — remembered on the device; reference images uploaded or taken from a tile; the estimate and the month's spend against the budget in its tooltip) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts (the free test model offered to a developer only).
           - Web:
             - Slots:
               - `galleryPane.Actions`
@@ -7647,20 +7648,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `sources` "From agents" → `GallerySource`
               - `tile-actions` "iterate" → `IterateTileAction`
               - `tile-actions` "remix" → `RemixTileAction`
-            - Uses: 78 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `tile-actions` "reference" → `UseAsReferenceTileAction`
+            - Uses: 86 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
               - `primitives/data-view` ×19
-              - `primitives/css/ui-kit` ×11
-              - `apps/image-studio/canvas` ×9
+              - `primitives/css/ui-kit` ×14
+              - `apps/image-studio/canvas` ×10
               - `network/live/live-state` ×6
+              - `infra/endpoints` ×4
+              - `primitives/kept-state` ×4
               - `primitives/pane` ×4
-              - `infra/endpoints` ×3
               - `network/live` ×3
-              - `primitives/kept-state` ×3
               - `auth` ×2
               - `primitives/row-actions` ×2
               - `audience/developer-mark.ForAudience`
               - `audience.useAudience`
               - `config_v2.useConfigResult`
+              - `infra/attachments/upload-dropzone.UploadDropzone`
               - `primitives/css/center.Center`
               - `primitives/css/cluster.Cluster`
               - `primitives/css/fill.Fill`
@@ -7671,6 +7674,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/css/toggle-chip.SegmentedControl`
               - `primitives/dom/scroll-reveal.focusElement`
+              - `primitives/dom/web-storage.defineStore`
               - `primitives/icon-button.IconButton`
               - `primitives/loading.Loading`
               - `ui/icons.Icon`
@@ -7686,6 +7690,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --popover`
               - `ui/tokens/color-palette --primary`
+              - `ui/tokens/density --space-2xs`
               - `ui/tokens/density --space-lg`
               - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-xs`
@@ -41854,6 +41859,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-body`
             - Imported by:
+              - `apps/image-studio/gallery`
               - `fields/media/config`
               - `page/attachment-block`
     - **`audio-analysis`** — The audio-analysis settings registration (beat tracker device and model, chroma variant), so they appear in Settings → Config. Audio analysis, every host's half: registers its settings (beat model, chroma variant, device) so they read and edit on every host. Analysing is the machine/ half's.
@@ -63092,9 +63098,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SCOPE_PATTERN`
               - `SCOPE_SEPARATOR`
           - Cross-plugin:
-            - Imported by: 61 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
+            - Imported by: 62 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
               - `primitives` ×18
-              - `apps` ×14
+              - `apps` ×15
               - `conversations` ×6
               - `apps-core` ×3
               - `network` ×2
@@ -67775,10 +67781,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `rewriteAttachmentMarkdown`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-2xs`
-            - Imported by: 21 plugins — full list in [`plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md`](../plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md)
+            - Imported by: 22 plugins — full list in [`plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md`](../plugins/primitives/plugins/text-editor/plugins/paste-images/REFERENCE.md)
               - `page` ×6
               - `conversations` ×5
-              - `apps` ×3
+              - `apps` ×4
               - `tasks` ×3
               - `primitives` ×2
               - `screenshot` ×2

@@ -51,3 +51,7 @@
 .studio-go {
   border-radius: 50%;
 }
+.studio-composer-references {
+  padding-block: var(--space-sm) 0;
+  padding-inline: var(--space-lg);
+}

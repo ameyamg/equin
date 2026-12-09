@@ -1,4 +1,4 @@
-// @hash 53022284d34e
+// @hash e69b2ee9a0d5
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -8,6 +8,7 @@
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
     "apps.image-studio.gallery:iterate",
-    "apps.image-studio.gallery:remix"
+    "apps.image-studio.gallery:remix",
+    "apps.image-studio.gallery:reference"
   ]
 }

@@ -14,6 +14,7 @@ export {
   sizeWord,
 } from "./internal/format";
 export { StudioPicture } from "./components/studio-picture";
+export { SmallPicture } from "./components/small-picture";
 export type { StudioPictureProps } from "./components/studio-picture";
 export type { GeneratedImageRow, ImageRequestRow } from "./internal/types";
 

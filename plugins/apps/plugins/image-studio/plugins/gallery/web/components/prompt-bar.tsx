@@ -8,6 +8,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Textarea,
   WithTooltip,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -15,6 +18,9 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
+import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
+import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { UploadDropzone } from "@plugins/infra/plugins/attachments/plugins/upload-dropzone/web";
 import { submitKept } from "@plugins/primitives/plugins/kept-state/web";
 import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
@@ -24,22 +30,27 @@ import {
   EndpointError,
   getEndpointErrorMessage,
   useFetchEndpoint,
+  type FetchEndpoint,
 } from "@plugins/infra/plugins/endpoints/web";
 import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
 import { ForAudience } from "@plugins/audience/plugins/developer-mark/web";
 import {
   MAX_IMAGES_PER_REQUEST,
+  MAX_IMAGE_REFERENCES,
   createImageRequestEndpoint,
   imageGenSpend,
   IMAGE_GEN_SPEND_MONTH,
+  type ImageReference,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import {
   SIZE_PRESETS,
   estimateCostUsd,
   fitSettings,
   modelQualities,
+  requestMisfits,
   type GenerationSettings,
+  type ImageModelId,
   type ImageModel,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
@@ -47,9 +58,15 @@ import {
   formatUsd,
   qualityWord,
   sizeWord,
+  SmallPicture,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 import type { ModelAccess } from "../internal/model-access";
-import { usePromptDraft } from "../internal/prompt-draft";
+import {
+  attachmentReference,
+  toImageReference,
+  usePromptDraft,
+  type DraftReference,
+} from "../internal/prompt-draft";
 import "./prompt-bar.css";
 
 const sizeIcon = symbol("crop-free");
@@ -57,6 +74,8 @@ const qualityIcon = symbol("high-quality");
 const countIcon = symbol("filter-none");
 const modelIcon = symbol("neurology");
 const sendIcon = symbol("arrow-upward");
+const referenceIcon = symbol("add-photo-alternate");
+const removeIcon = symbol("close");
 
 /**
  * The floating prompt bar (D5: generates directly, no agent turn): the
@@ -69,8 +88,11 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   const {
     prompt: promptBinding,
     pick: pickBinding,
+    references: referencesBinding,
+    addReference,
     inputRef,
   } = usePromptDraft();
+  const [references, setReferences, , referencesHandle] = referencesBinding;
   const [prompt, , , promptHandle] = promptBinding;
   const [pick, setPick] = pickBinding;
   const fetchEndpoint = useFetchEndpoint();
@@ -85,31 +107,39 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   if (model === null) return null;
   const settings = fitSettings(model, pick.settings);
   const estimate = estimateCostUsd(model, settings);
+  // What the model refuses about this request (references included: too
+  // many, or none taken after a model change). Settings are already fitted,
+  // so in practice only the reference count can misfit here.
+  const misfits = requestMisfits(model, {
+    settings,
+    referenceCount: references.length,
+  });
   const setSettings = (patch: Partial<GenerationSettings>) =>
     setPick({ ...pick, settings: { ...settings, ...patch } });
 
+  // What the Generate button checks, so Enter cannot send what it would not.
+  const blocked = prompt.trim() === "" || !estimate.ok || misfits.length > 0;
   const submit = async () => {
-    if (prompt.trim() === "") return;
+    if (blocked) return;
     await oneAtATime(sending, setPending, send);
   };
   const send = async () => {
     setRefused(null);
-    // The prompt is cleared only once the request is taken: a refusal (over
-    // budget, a misfit) leaves it to be fixed, a reload in between keeps it.
-    const sent = await submitKept(promptHandle, async (text) => {
-      try {
-        const { requestId } = await fetchEndpoint(
-          createImageRequestEndpoint,
-          {},
-          { body: { prompt: text.trim(), model: model.id, settings } },
-        );
-        return { ok: true as const, requestId };
-      } catch (err) {
-        if (!(err instanceof EndpointError)) throw err;
-        setRefused(getEndpointErrorMessage(err));
-        return { ok: false as const };
-      }
-    });
+    // The prompt and its references are cleared only once the request is
+    // taken: a refusal (over budget, a misfit) leaves them to be fixed, a
+    // reload in between keeps them.
+    const sent = await submitKept(promptHandle, (text) =>
+      submitKept(referencesHandle, (refs) =>
+        postRequest(fetchEndpoint, setRefused, {
+          prompt: text.trim(),
+          model: model.id,
+          settings,
+          ...(refs.length === 0
+            ? {}
+            : { references: refs.map(toImageReference) }),
+        }),
+      ),
+    );
     if (!sent.ok) return;
     openPane
       .to(canvasPane, { requestId: sent.requestId }, { mode: "root" })
@@ -121,6 +151,15 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   return (
     <div className="studio-dock">
       <div className="studio-composer">
+        {references.length === 0 ? null : (
+          <References
+            references={references}
+            onRemove={(id) =>
+              setReferences((list) => list.filter((r) => r.id !== id))
+            }
+            misfit={misfits[0] ?? null}
+          />
+        )}
         <Textarea
           ref={inputRef}
           keep={promptBinding}
@@ -140,6 +179,14 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
           }}
         />
         <Line className="studio-composer-controls">
+          <ReferencePill
+            room={
+              Math.min(model.maxReferences, MAX_IMAGE_REFERENCES) -
+              references.length
+            }
+            takesNone={model.maxReferences === 0}
+            onUploaded={addReference}
+          />
           <Pill
             icon={sizeIcon}
             title="Size"
@@ -194,7 +241,7 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
             label="Generate"
             variant="default"
             className="studio-go"
-            disabled={prompt.trim() === "" || !estimate.ok || pending}
+            disabled={blocked || pending}
             onClick={submit}
           />
         </Line>
@@ -210,6 +257,35 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
       </div>
     </div>
   );
+}
+
+/**
+ * Post a request: taken (its id), or refused (the reason shown, nothing
+ * cleared). Outside the component: the React Compiler cannot compile a
+ * try/catch holding value blocks.
+ */
+async function postRequest(
+  fetchEndpoint: FetchEndpoint,
+  setRefused: (reason: string) => void,
+  body: {
+    prompt: string;
+    model: ImageModelId;
+    settings: GenerationSettings;
+    references?: ImageReference[];
+  },
+): Promise<{ ok: true; requestId: string } | { ok: false }> {
+  try {
+    const { requestId } = await fetchEndpoint(
+      createImageRequestEndpoint,
+      {},
+      { body },
+    );
+    return { ok: true, requestId };
+  } catch (err) {
+    if (!(err instanceof EndpointError)) throw err;
+    setRefused(getEndpointErrorMessage(err));
+    return { ok: false };
+  }
 }
 
 /**
@@ -231,6 +307,98 @@ async function oneAtATime<T>(
     busy.current = false;
     setPending(false);
   }
+}
+
+/** The images the next request starts from, each removable. */
+function References({
+  references,
+  onRemove,
+  misfit,
+}: {
+  references: readonly DraftReference[];
+  onRemove: (id: string) => void;
+  misfit: string | null;
+}): ReactNode {
+  return (
+    <Stack gap="2xs" className="studio-composer-references">
+      <Cluster gap="xs" role="list" aria-label="Reference images">
+        {references.map((r, i) => (
+          <Line key={r.id} role="listitem" className="gap-2xs">
+            <SmallPicture reference={toImageReference(r)} />
+            <IconButton
+              icon={removeIcon}
+              label={`Remove reference ${i + 1}${r.kind === "attachment" ? ` (${r.name})` : ""}`}
+              onClick={() => onRemove(r.id)}
+            />
+          </Line>
+        ))}
+      </Cluster>
+      {misfit === null ? null : (
+        <Text variant="caption" tone="destructive">
+          Not with this model: {misfit}.
+        </Text>
+      )}
+    </Stack>
+  );
+}
+
+/**
+ * Add a reference image: upload one (pick, drop or paste in the popover).
+ * A picture already made is added from its tile (Use as reference).
+ */
+function ReferencePill({
+  room,
+  takesNone,
+  onUploaded,
+}: {
+  room: number;
+  takesNone: boolean;
+  onUploaded: (reference: DraftReference) => void;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
+  const label = takesNone
+    ? "This model takes no reference images"
+    : room <= 0
+      ? "No room for another reference image"
+      : "Add a reference image";
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="ghost"
+            aria-label={label}
+            tooltip={label}
+            tooltipSide="top"
+            disabled={takesNone || room <= 0}
+            className="text-muted-foreground"
+          />
+        }
+      >
+        <Icon icon={referenceIcon} />
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" padding="panel">
+        <Stack gap="xs">
+          <UploadDropzone
+            accept="image/*"
+            label="Add a reference image"
+            icon={referenceIcon}
+            multiple={room > 1}
+            maxFiles={room}
+            focus={{ owner: "self" }}
+            // Each file of a batch as it lands; the popover stays open so
+            // the batch's progress and any refusal stay shown.
+            onUploaded={(res) =>
+              onUploaded(attachmentReference(res.id, res.filename))
+            }
+          />
+          <Text variant="caption" tone="muted">
+            Or use a picture of the gallery: Use as reference on its tile.
+          </Text>
+        </Stack>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 /** The estimate, and the month's spend against the budget in its tooltip. */

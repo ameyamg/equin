@@ -55,6 +55,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `formatUsd`
     - `qualityWord`
     - `sizeWord`
+    - `SmallPicture`
     - `StudioGallery`
     - `StudioPicture`
     - `useModelLabel`

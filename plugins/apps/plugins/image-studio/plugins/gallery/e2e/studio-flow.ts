@@ -7,6 +7,11 @@
 //     naming the prompt.
 //  4. Esc closes the viewer, Esc again is ← Gallery; the gallery searched by
 //     the prompt shows the 3 images.
+//  5. A reload keeps the prompt bar's pick (Test pattern, ×3) — and, with no
+//     account connected, the test model chosen on the connect screen.
+//  6. Use as reference on a tile adds it above the prompt; a reload keeps it;
+//     an uploaded file joins it; generating opens the new request's canvas
+//     and clears them.
 //
 // Usage:
 //   ./equin run plugins/apps/plugins/image-studio/plugins/gallery/e2e/studio-flow.ts [--headed]
@@ -97,6 +102,77 @@ await withBrowser(async (h) => {
     { timeout: 15_000 },
   );
   r.ok("the gallery shows the three images", true);
+
+  // 5. The pick survives a reload.
+  await page.reload({ waitUntil: "load" });
+  await prompt.waitFor({ timeout: 60_000 });
+  r.ok(
+    "a reload keeps the model",
+    (
+      await page
+        .getByRole("button", { name: /^Image model:/ })
+        .getAttribute("aria-label")
+    )?.includes("Test pattern") ?? false,
+  );
+  r.ok(
+    "a reload keeps the count",
+    await page.getByRole("button", { name: "×3" }).isVisible(),
+  );
+
+  // 6. References: one from a tile, one uploaded.
+  await page.getByRole("textbox", { name: "Search prompts…" }).fill(PROMPT);
+  const tile = page.locator(`img[alt="${PROMPT}"]`).first();
+  await tile.waitFor({ timeout: 15_000 });
+  await tile.hover();
+  await page.getByRole("button", { name: "Use as reference" }).first().click();
+  const refs = page.getByRole("list", { name: "Reference images" });
+  await refs.getByRole("listitem").first().waitFor({ timeout: 10_000 });
+  r.eq("Use as reference adds it", await refs.getByRole("listitem").count(), 1);
+  await page.reload({ waitUntil: "load" });
+  await refs.getByRole("listitem").first().waitFor({ timeout: 60_000 });
+  r.eq(
+    "a reload keeps the reference",
+    await refs.getByRole("listitem").count(),
+    1,
+  );
+
+  await page.getByRole("button", { name: "Add a reference image" }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page
+    .getByRole("button", { name: "Add a reference image" })
+    .last()
+    .click();
+  await (
+    await chooser
+  ).setFiles({
+    name: "sketch.png",
+    mimeType: "image/png",
+    // A 1×1 PNG.
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(
+        '[aria-label="Reference images"] [role="listitem"]',
+      ).length === 2,
+    undefined,
+    { timeout: 30_000 },
+  );
+  r.ok("an uploaded file joins the references", true);
+
+  const PROMPT2 = `${PROMPT}, at night`;
+  await prompt.fill(PROMPT2);
+  await prompt.press("Enter");
+  await page.waitForURL(/\/images\/canvas\/igr-/, { timeout: 30_000 });
+  const requestUrl = page.url();
+  r.ok("the request with references was taken", true);
+  await page.goBack();
+  await prompt.waitFor({ timeout: 30_000 });
+  r.eq("the sent references were cleared", await refs.count(), 0);
+  r.ok("its canvas opened", requestUrl.includes("/images/canvas/igr-"));
 });
 
 await r.finish();
