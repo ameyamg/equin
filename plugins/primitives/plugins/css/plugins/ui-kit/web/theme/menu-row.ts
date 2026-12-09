@@ -44,17 +44,19 @@ export const MENU_ROW_CHECKED =
  * The full row for a flex/grid menu item that owns its own geometry (the
  * dropdown's items, `SelectItem`): the paint, the checked weight, then height
  * (`--panel-row-h`, the same as a control-panel row), inline inset
- * (`--pad-row-x`), block inset (`xs`, which only a row taller than its
- * floor — a described choice — ever shows), icon↔label gap (`sm`), corners
+ * (`--pad-row-x`), block inset (`--menu-row-pad-y`, default the `xs` step,
+ * which only a row taller than its floor — a described choice — shows, unless
+ * a theme lowers the floor to let the inset size the row), icon↔label gap (`sm`), corners
  * (`--radius-panel-row`) and the disabled treatment. The component appends its own highlight variant.
  * Names itself `group/menu-row`, so a part of the row (the trailing action)
  * reveals on the row's own highlight: `group-data-highlighted/menu-row:…`.
  */
-export const MENU_ROW = `${MENU_ROW_PAINT} ${MENU_ROW_CHECKED} group/menu-row w-full min-h-panel-row px-row py-xs gap-sm rounded-panel-row cursor-default select-none outline-hidden data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0`;
+export const MENU_ROW = `${MENU_ROW_PAINT} ${MENU_ROW_CHECKED} group/menu-row w-full min-h-panel-row px-row py-menu-row gap-sm rounded-panel-row cursor-default select-none outline-hidden data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0`;
 
-/** A section label over a run of rows: faint, caption role, semibold, sentence case. */
+/** A section label over a run of rows: the palette's menu label ink
+ *  (`menuLabelForeground`, default faint), caption role, semibold, sentence case. */
 export const MENU_LABEL_PAINT =
-  "text-caption font-semibold text-faint-foreground";
+  "text-caption font-semibold text-menu-label-foreground";
 
 /** The section label as a menu draws it, on the rows' own inline inset. */
 export const MENU_LABEL = `${MENU_LABEL_PAINT} px-row py-xs`;

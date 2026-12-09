@@ -329,6 +329,7 @@
     --color-primary-text: var(--primary-text);
     --color-strong-foreground: var(--strong-foreground);
     --color-subtle-foreground: var(--subtle-foreground);
+    --color-menu-label-foreground: var(--menu-label-foreground);
     --color-chip: var(--chip);
     --color-scrim: var(--scrim);
     --color-sheet-scrim: var(--sheet-scrim);
@@ -1988,6 +1989,9 @@
 /* The vertical half of `p-row`, for a row that takes its inline inset from the
  * rail but its block padding from the row density token. */
 @utility py-row { padding-top: var(--pad-row-y); padding-bottom: var(--pad-row-y); } /* twmerge: extend py */
+/* A menu row's block inset (`MENU_ROW`): the density group's `menuRowPadY`,
+ * default the `xs` step every menu row had. */
+@utility py-menu-row { padding-top: var(--menu-row-pad-y); padding-bottom: var(--menu-row-pad-y); } /* twmerge: extend py */
 
 /* `py-row`'s compact rung — the row block padding of a surface that declared
  * itself compact (a `DataTable` with `density="compact"`). Reads its own density

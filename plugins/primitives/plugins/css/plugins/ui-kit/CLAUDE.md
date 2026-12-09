@@ -243,11 +243,11 @@ The mapping — geometry global, colours only theme tokens:
 | | |
 |---|---|
 | height | `min-h-panel-row` (`--panel-row-h`, = `control-height-md` by default) |
-| inline · block pad · icon gap · corners | `px-row` (`--pad-row-x`) · `py-xs` · `gap-sm` · `rounded-panel-row` |
+| inline · block pad · icon gap · corners | `px-row` (`--pad-row-x`) · `py-menu-row` (`--menu-row-pad-y`, default `xs`) · `gap-sm` · `rounded-panel-row` |
 | text | `text-label`, `text-subtle-foreground`; icons `icon-auto`, `muted-foreground` |
 | highlighted | `bg-hover-fill`, `strong-foreground`, icons `subtle-foreground` |
 | checked / selected | label `strong-foreground` + semibold; the mark `text-primary` |
-| section label | `text-caption font-semibold text-faint-foreground`, sentence case |
+| section label | `text-caption font-semibold text-menu-label-foreground` (palette `menuLabelForeground`, default faint), sentence case |
 | shortcut / trailing value | `text-caption text-faint-foreground`, plain text — no badge |
 | separator | `bg-border` hairline, `rail-bleed` |
 | destructive | `text-destructive` (icon too); highlighted `destructive` at 10% |
@@ -753,10 +753,10 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `useSingleLine`
     - `WithTooltip`
 - Cross-plugin:
-  - Uses tokens: 414 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 416 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/data-view` ×112
-    - `ui/tokens/density` ×94
-    - `ui/tokens/color-palette` ×68
+    - `ui/tokens/density` ×95
+    - `ui/tokens/color-palette` ×69
     - `ui/tokens/type-scale` ×44
     - `ui/tokens/shape` ×18
     - `ui/tokens/overlay` ×16

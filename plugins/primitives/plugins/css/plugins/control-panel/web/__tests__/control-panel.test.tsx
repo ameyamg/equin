@@ -1069,7 +1069,7 @@ describe("ControlPanel.Section — label", () => {
       </ControlPanel>,
     );
     const label = screen.getByText("Agents on this page");
-    expect(label.className).toContain("text-faint-foreground");
+    expect(label.className).toContain("text-menu-label-foreground");
     expect(label.className).toContain("font-semibold");
     expect(label.className).not.toContain("uppercase");
   });

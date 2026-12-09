@@ -19,6 +19,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  SURFACE_LEVELS,
   Textarea,
   WithTooltip,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
@@ -211,7 +212,13 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   const multi = pairs.length > 1;
   return (
     <div className="studio-dock">
-      <div className="studio-composer">
+      {/* The composer is floating chrome (the `float` surface) in the
+          mockup's glass, which its sub-theme sets (studioComposerTheme). */}
+      <Theme
+        name={subThemeScope(studioComposerTheme)}
+        surface="none"
+        className={cn(SURFACE_LEVELS.float, "studio-composer")}
+      >
         {references.length === 0 ? null : (
           <References
             references={references}
@@ -242,69 +249,65 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
         {/* The controls wear the mockup's compact pills
             (studioComposerTheme): the `sm` control, 28px; Generate keeps the
             32px `md` disc. */}
-        <Theme name={subThemeScope(studioComposerTheme)} surface="none">
-          <ControlSizeProvider size="sm">
-            <Line className="studio-composer-controls">
-              <ReferencePill
-                room={
-                  Math.min(
-                    MAX_IMAGE_REFERENCES,
-                    ...models.map((m) => m.maxReferences),
-                  ) - references.length
-                }
-                takesNone={models.some((m) => m.maxReferences === 0)}
-                onUploaded={addReference}
+        <ControlSizeProvider size="sm">
+          <Line className="studio-composer-controls">
+            <ReferencePill
+              room={
+                Math.min(
+                  MAX_IMAGE_REFERENCES,
+                  ...models.map((m) => m.maxReferences),
+                ) - references.length
+              }
+              takesNone={models.some((m) => m.maxReferences === 0)}
+              onUploaded={addReference}
+            />
+            <Pill
+              icon={sizeIcon}
+              title="Size"
+              value={sizeWord(shared.size)}
+              current={shared.size}
+              onPick={(size) => setShared({ size: size as SizePreset })}
+              options={SIZE_PRESETS.map((s) => ({
+                id: s,
+                label: sizeWord(s),
+                hint: sizeHint(models, s),
+              }))}
+            />
+            <Pill
+              icon={countIcon}
+              title={multi ? "Images per model" : "Images"}
+              // The same width for one model or several ("each" is said in
+              // the title and the options): the model chip sits after this
+              // pill and its menu hangs off the chip, so a pick in that menu
+              // must not relabel anything before it.
+              value={`×${count}`}
+              current={String(count)}
+              onPick={(n) => setShared({ count: Number(n) })}
+              options={Array.from({ length: maxCountOf(models) }, (_, i) => ({
+                id: String(i + 1),
+                label: `${i + 1} image${i === 0 ? "" : "s"}${multi ? " each" : ""}`,
+              }))}
+            />
+            <ModelMenu
+              access={access}
+              pairs={pairs}
+              size={shared.size}
+              onChange={(next) => setPick({ ...pick, ...shared, pairs: next })}
+            />
+            <Fill />
+            <Cost variants={variants} access={access} count={count} />
+            <ControlSizeProvider size="md">
+              <IconButton
+                icon={sendIcon}
+                label="Generate"
+                variant="default"
+                className="studio-go"
+                disabled={blocked || pending}
+                onClick={submit}
               />
-              <Pill
-                icon={sizeIcon}
-                title="Size"
-                value={sizeWord(shared.size)}
-                current={shared.size}
-                onPick={(size) => setShared({ size: size as SizePreset })}
-                options={SIZE_PRESETS.map((s) => ({
-                  id: s,
-                  label: sizeWord(s),
-                  hint: sizeHint(models, s),
-                }))}
-              />
-              <Pill
-                icon={countIcon}
-                title={multi ? "Images per model" : "Images"}
-                // The same width for one model or several ("each" is said in
-                // the title and the options): the model chip sits after this
-                // pill and its menu hangs off the chip, so a pick in that menu
-                // must not relabel anything before it.
-                value={`×${count}`}
-                current={String(count)}
-                onPick={(n) => setShared({ count: Number(n) })}
-                options={Array.from({ length: maxCountOf(models) }, (_, i) => ({
-                  id: String(i + 1),
-                  label: `${i + 1} image${i === 0 ? "" : "s"}${multi ? " each" : ""}`,
-                }))}
-              />
-              <ModelMenu
-                access={access}
-                pairs={pairs}
-                size={shared.size}
-                onChange={(next) =>
-                  setPick({ ...pick, ...shared, pairs: next })
-                }
-              />
-              <Fill />
-              <Cost variants={variants} access={access} count={count} />
-              <ControlSizeProvider size="md">
-                <IconButton
-                  icon={sendIcon}
-                  label="Generate"
-                  variant="default"
-                  className="studio-go"
-                  disabled={blocked || pending}
-                  onClick={submit}
-                />
-              </ControlSizeProvider>
-            </Line>
-          </ControlSizeProvider>
-        </Theme>
+            </ControlSizeProvider>
+          </Line>
+        </ControlSizeProvider>
         {refused === null ? null : (
           <Text
             variant="caption"
@@ -314,7 +317,7 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
             {refused}
           </Text>
         )}
-      </div>
+      </Theme>
     </div>
   );
 }
@@ -539,7 +542,11 @@ function Cost({
             <Fragment key={provider.entry.id}>
               <Line className="studio-costcard-account">
                 <Fill>
-                  <Text variant="label" tone="strong">
+                  <Text
+                    variant="label"
+                    tone="strong"
+                    className="font-label-strong"
+                  >
                     {provider.entry.label}
                   </Text>
                 </Fill>

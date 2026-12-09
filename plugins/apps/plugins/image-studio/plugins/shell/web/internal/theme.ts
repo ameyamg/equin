@@ -6,6 +6,7 @@ import { densityGroup } from "@plugins/ui/plugins/tokens/plugins/density/core";
 import { dataViewGroup } from "@plugins/ui/plugins/tokens/plugins/data-view/core";
 import { shapeGroup } from "@plugins/ui/plugins/tokens/plugins/shape/core";
 import { iconsGroup } from "@plugins/ui/plugins/tokens/plugins/icons/core";
+import { shadowGroup } from "@plugins/ui/plugins/tokens/plugins/shadow/core";
 import { both } from "@plugins/ui/plugins/theme-engine/core";
 
 // The mockup's palette (proto-1794402256-h6epb3): near-black surfaces in the
@@ -36,6 +37,18 @@ const SEGMENTS = {
 } as const;
 
 /**
+ * The mockup's menus (`.menu`, `.mm`): outlined in the input hairline
+ * (`--line-2`), their text the full foreground (`--text`) — the mock has no
+ * tier between text and muted, so the subtle one is the text — and their
+ * section headings (`.mm-h`) muted.
+ */
+const MENUS = {
+  popoverBorder: "var(--input)",
+  subtleForeground: "var(--foreground)",
+  menuLabelForeground: "var(--muted-foreground)",
+} as const;
+
+/**
  * Surfaces, text and the amber accent, per scheme. `primary` is the accent
  * fill of the mockup's Generate button, Iterate and the active view chip.
  */
@@ -61,6 +74,7 @@ const colorPalette = colorPaletteGroup.fragment({
     ring: AMBER,
     ...QUIET_SLIDER,
     ...SEGMENTS,
+    ...MENUS,
   },
   light: {
     background: "#f7f7f8",
@@ -83,16 +97,19 @@ const colorPalette = colorPaletteGroup.fragment({
     ring: AMBER,
     ...QUIET_SLIDER,
     ...SEGMENTS,
+    ...MENUS,
   },
 });
 
-/** Inter, as the mockup; its mono stack (`--mono`: prices, counts, the
- *  cost); smoothing antialiased (light text on black). */
+/** Inter, as the mockup; its mono (`--mono`: prices, counts, the cost) as
+ *  the mockup draws it — its stack names JetBrains Mono, which it never
+ *  loads, so it renders the system mono; this app loads JetBrains Mono as a
+ *  web font, so the name is left out. Smoothing antialiased (light text on
+ *  black). */
 const fontFamily = fontFamilyGroup.fragment(
   both({
     fontSans: "'Inter Variable', sans-serif",
-    fontMono:
-      'ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace',
+    fontMono: "ui-monospace, SFMono-Regular, Menlo, monospace",
     fontSmoothing: "antialiased",
   }),
 );
@@ -111,6 +128,14 @@ const typeScale = typeScaleGroup.fragment(
     // The mockup sets every line at 1.45 (`body`): the body rung's 14px
     // (the pane title, the prompt) on a 20.3px line.
     lineHeightBody: "1.26875rem",
+    // A menu row's words (`.menu button`, `.mm-row`: 12.5px regular on a
+    // 1.45 line, 18.125px) — the label role, which keeps its 13px for the
+    // source chips (`.src`), within half a pixel of the rows' size.
+    fontWeightLabel: "400",
+    // A heading in label type (`.col-h .l`, `.costcard .acct`, the thread's
+    // head): semibold (`font-label-strong`).
+    fontWeightLabelStrong: "600",
+    lineHeightLabel: "1.1328125rem",
   }),
 );
 
@@ -130,6 +155,10 @@ const density = densityGroup.fragment(
     controlHeightSm: "1.875rem",
     controlPadSm: "0.75rem",
     popoverWidthMenuMax: "20.625rem",
+    // A menu row (`.mm-row`): 6px above and below its line, as tall as its
+    // words make it (30px floor, under the 30.1px a line gives).
+    menuRowPadY: "0.375rem",
+    panelRowH: "1.875rem",
     // The quiet slider (QUIET_SLIDER): a 2px track, a 9px knob.
     sliderTrackH: "0.125rem",
     sliderKnobSize: "0.5625rem",
@@ -141,13 +170,22 @@ const density = densityGroup.fragment(
 );
 
 /** The Grid / Feed track as the mockup's `.modes`: a pill, its segments
- *  pills too. */
+ *  pills too. A menu (`.menu`) has 10px corners, its rows (`.mm-row`) 6px. */
 const shape = shapeGroup.fragment(
   both({
     radiusSegmentTrack: "999px",
     radiusSegment: "999px",
+    radiusPopover: "0.625rem",
+    radiusPanelRow: "0.375rem",
   }),
 );
+
+/** A menu's shadow, the mockup's `--shadow` per scheme (its outline is the
+ *  palette's popover border). */
+const shadow = shadowGroup.fragment({
+  dark: { "shadow-popover": "0 12px 40px rgb(0 0 0 / 0.5)" },
+  light: { "shadow-popover": "0 12px 34px rgb(20 20 40 / 0.13)" },
+});
 
 /** The mockup's glyphs are Material Symbols Rounded (`.ms`). */
 const icons = iconsGroup.fragment(both({ iconShape: "rounded" }));
@@ -204,6 +242,7 @@ export const imageStudioTheme = defineTheme({
     typeScale,
     density,
     shape,
+    shadow,
     icons,
     dataView,
   ],

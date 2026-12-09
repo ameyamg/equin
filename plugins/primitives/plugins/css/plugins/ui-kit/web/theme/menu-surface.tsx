@@ -6,7 +6,7 @@ import { createContext, useContext, type ReactNode } from "react";
  *
  * A section heading's look is not a property of the heading: the same
  * `<SectionLabel>` is an uppercase eyebrow on a page and the shared menu label
- * (`MENU_LABEL_PAINT`: faint caption, semibold, sentence case) inside a menu.
+ * (`MENU_LABEL_PAINT`: menu-label ink — faint by default — caption, semibold, sentence case) inside a menu.
  * It is a property of WHERE the heading lives, owned by the container — so a
  * picker, a header or a contributed block dropped into a menu can no longer
  * draw a heading the menu's own `Section` labels don't (the icon picker's

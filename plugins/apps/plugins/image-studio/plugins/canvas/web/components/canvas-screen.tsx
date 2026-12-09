@@ -280,7 +280,11 @@ function ComparisonColumn({
     >
       <div className="studio-col-head">
         <PairSwatch index={first.comparisonIndex ?? 0} />
-        <Text variant="label" tone="strong" className="whitespace-nowrap">
+        <Text
+          variant="label"
+          tone="strong"
+          className="whitespace-nowrap font-label-strong"
+        >
           {names.label}
         </Text>
         <span className="studio-col-cost">{billedWords(cost) ?? ""}</span>

@@ -129,7 +129,7 @@ function Thread({ conversationId }: { conversationId: string }): ReactNode {
       title={
         <Line className="gap-2xs">
           <Icon icon={studioIcon} className="size-4" />
-          <Text variant="label" tone="strong">
+          <Text variant="label" tone="strong" className="font-label-strong">
             Image Studio
           </Text>
         </Line>
@@ -212,7 +212,7 @@ function FirstMessage({
   return (
     <Stack gap="sm" className="studio-first-message">
       <Stack gap="2xs">
-        <Text variant="label" tone="strong">
+        <Text variant="label" tone="strong" className="font-label-strong">
           {needsPick ? "Pick a result" : "Iterate on this image"}
         </Text>
         <Text variant="caption" tone="muted">

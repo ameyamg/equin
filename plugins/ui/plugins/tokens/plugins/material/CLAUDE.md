@@ -49,10 +49,12 @@ buttons, `--chrome-mask`).
     - `ui/tokens/color-palette --popover`
     - `ui/tokens/color-palette --popover-border`
   - Tokens used by:
+    - `apps/image-studio/gallery`
     - `companions/panel`
     - `primitives/css/ui-kit`
   - Imported by:
     - `apps/desktop/shell`
+    - `apps/image-studio/gallery`
     - `apps/prototypes/shell`
     - `apps/sonata/shell`
     - `companions/panel`

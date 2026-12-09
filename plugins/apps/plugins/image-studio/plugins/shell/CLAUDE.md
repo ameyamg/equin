@@ -24,11 +24,15 @@ The app (`imageStudioApp`, `/images`, dark by default) and its frame: no sidebar
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --faint-foreground`
+    - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --input`
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/color-palette --muted-foreground`
+    - `ui/tokens/color-palette --popover`
     - `ui/tokens/color-palette --primary`
     - `ui/tokens/color-palette --primary-foreground`
+    - `ui/tokens/shadow --shadow`
+    - `ui/tokens/shadow --shadow-popover`
   - Imported by:
     - `apps/image-studio/canvas`
     - `apps/image-studio/gallery`

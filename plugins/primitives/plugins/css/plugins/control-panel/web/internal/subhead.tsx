@@ -23,7 +23,7 @@ export interface ControlPanelSubheadProps {
  * of what a heading is for. Same reason `RuleList`, `Empty` and `Block` are not
  * bands.
  *
- * It wears the shared MENU section label (ui-kit `MENU_LABEL_PAINT`: faint
+ * It wears the shared MENU section label (ui-kit `MENU_LABEL_PAINT`: the menu label ink, faint by default,
  * caption, semibold, sentence case) — the same label a `Section`, a dropdown or
  * a select section has, since a run of rows is exactly what all of them name.
  *

@@ -162,7 +162,7 @@ export const CUSTOM_UTILITY_REGISTRY = [
   { classes: ["rail-rows"], standalone: true, reason: "a row host's text-rail declaration; it composes with whatever rail class the host wears." },
   { classes: ["rail-text-indent", "rail-band"], extend: "px" },
   { classes: ["rail-band-region"], standalone: true, reason: "a band's content wrapper republishing the band's padding; no padding of its own." },
-  { classes: ["py-row", "py-row-compact"], extend: "py" },
+  { classes: ["py-row", "py-menu-row", "py-row-compact"], extend: "py" },
   { classes: ["min-h-panel-row"], extend: "min-h" },
   { classes: ["rounded-panel-row", "rounded-nav-row"], extend: "rounded" },
   { classes: ["menu-row"], standalone: true, reason: "The row's STATE layer (tone vars, checked, destructive, icon tone); every overridable single property is a separate class in menu-row.ts." },

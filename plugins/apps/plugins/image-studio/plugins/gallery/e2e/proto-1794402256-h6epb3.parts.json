@@ -248,9 +248,23 @@
       "props": [
         "width",
         "padding",
-        "border",
+        "border-radius",
         "background-color",
-        "box-shadow"
+        "box-shadow",
+        "border"
+      ],
+      "note": "the app outlines a floating panel with a 1px ring in the box-shadow (the overlay surface's ring-popover-border), not a border: the ring's colour is the mock's border colour (--line-2, the theme's popover border) and the drop after it is the mock's --shadow, so border-width reads 0 and box-shadow lists the ring first"
+    },
+    {
+      "label": "model menu heading",
+      "scene": "menu",
+      "mock": ".mm .mm-h",
+      "app": ".studio-mm-group [data-slot=\"dropdown-menu-label\"]",
+      "props": [
+        "height",
+        "padding",
+        "type",
+        "color"
       ]
     },
     {
@@ -264,7 +278,8 @@
         "border-radius",
         "type",
         "color"
-      ]
+      ],
+      "note": "the row's words are the label role (13px; the mock's 12.5px is within tolerance, the source chips share the role at the mock's 13px)"
     },
     {
       "label": "model menu price",
@@ -274,7 +289,8 @@
       "props": [
         "type",
         "color"
-      ]
+      ],
+      "note": "the mock's `font:` shorthand resets the price's line-height to normal; the app's inherits the row's (inside a centred row, so not visible). Its mono family reads Menlo on the mock and JetBrains Mono in the app: the same stack, the first family each computed style names"
     }
   ]
 }

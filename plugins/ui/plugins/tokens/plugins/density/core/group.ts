@@ -289,6 +289,11 @@ export const densityGroup = defineTokenGroup("density", {
     touchMin: "2.75rem",
     label: "Panel row height",
   },
+  // A menu row's block inset (`py-menu-row`: the dropdown's items, `SelectItem`).
+  // Default = the `xs` step it always had, which a one-line row's height floor
+  // (`panelRowH`) hides; a theme whose rows are sized by their text (a mockup's
+  // `padding: 6px 8px`) sets the inset and lowers the floor.
+  menuRowPadY: { default: "var(--space-xs)", label: "Menu row padding Y" },
   // A DataView section header's block padding (the `sections` chrome's
   // `ViewSection`): above and below its label row. Defaults = the row padding
   // (`padRowY`) every `Row` has. A theme that spaces its sections apart puts

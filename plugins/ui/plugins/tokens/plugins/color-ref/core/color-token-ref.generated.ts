@@ -60,6 +60,7 @@ export type ColorTokenRef =
   | "--info-solid"
   | "--info-solid-foreground"
   | "--input"
+  | "--menu-label-foreground"
   | "--message-card"
   | "--message-card-border"
   | "--muted"

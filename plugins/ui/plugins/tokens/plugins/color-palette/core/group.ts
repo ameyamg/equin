@@ -159,6 +159,13 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "var(--muted-foreground)",
     label: "Subtle text",
   },
+  // A menu's section label (`MENU_LABEL_PAINT`: a dropdown's, a select's, a
+  // control panel's heading over a run of rows). Default = the faint text it
+  // always was; a theme whose menus head their sections in muted text sets it.
+  menuLabelForeground: {
+    default: "var(--faint-foreground)",
+    label: "Menu section label",
+  },
   // A selected row's fill (a tree row, a list view's active row). Default =
   // the hover fill it always shared, so a theme that leaves it out paints
   // hover and selection alike; a theme sets it to separate the two tiers.

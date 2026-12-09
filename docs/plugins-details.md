@@ -7637,12 +7637,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useRemix`
               - `useRequestBilled`
           - Cross-plugin:
-            - Uses tokens: 27 vars — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
+            - Uses tokens: 28 vars — full list in [`plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/canvas/REFERENCE.md)
               - `ui/tokens/categorical` ×10
               - `ui/tokens/color-palette` ×8
               - `ui/tokens/density` ×6
               - `ui/tokens/shape` ×2
               - `ui/tokens/font-family --font-mono`
+              - `ui/tokens/type-scale --font-weight-label-strong`
             - Imported by: `apps/image-studio/gallery`
         - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over image-gen.images — All, Mine (made in the Studio) and From agents (an agent's generate_image), each a tab with its count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair), a Grid / Feed toggle in the toolbar, prompt search; Iterate (primary), Remix and Use as reference on every tile; a picture opens the Studio viewer. The floating prompt bar generates directly (size, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
           - Web:
@@ -7664,9 +7665,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tile-actions` "iterate" → `IterateTileAction`
               - `tile-actions` "remix" → `RemixTileAction`
               - `tile-actions` "reference" → `UseAsReferenceTileAction`
-            - Uses: 103 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+            - Uses: 104 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
               - `apps/image-studio/canvas` ×21
-              - `primitives/css/ui-kit` ×20
+              - `primitives/css/ui-kit` ×21
               - `primitives/data-view` ×19
               - `network/live/live-state` ×6
               - `infra/endpoints` ×4
@@ -7707,7 +7708,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --input`
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --popover`
               - `ui/tokens/color-palette --primary`
               - `ui/tokens/color-palette --primary-foreground`
               - `ui/tokens/color-palette --warning`
@@ -7716,7 +7716,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/font-family --font-mono`
+              - `ui/tokens/material --float-fill`
+              - `ui/tokens/shadow --shadow-float`
               - `ui/tokens/shape --spacing`
+              - `ui/tokens/type-scale --font-weight-label-strong`
         - **`shell`** — The Image Studio's rail entry and frame: the sidebar-less app shell around the full-pane renderer (the gallery and the canvas are its panes), and the app's own theme from its mockup — near-black surfaces (near-white in light), Inter and one amber accent — which the image-studio app selects.
           - Web:
             - Contributes:
@@ -7735,11 +7738,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --faint-foreground`
+              - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --input`
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --popover`
               - `ui/tokens/color-palette --primary`
               - `ui/tokens/color-palette --primary-foreground`
+              - `ui/tokens/shadow --shadow`
+              - `ui/tokens/shadow --shadow-popover`
             - Imported by:
               - `apps/image-studio/canvas`
               - `apps/image-studio/gallery`
@@ -60692,10 +60699,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 414 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 416 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×112
-              - `ui/tokens/density` ×94
-              - `ui/tokens/color-palette` ×68
+              - `ui/tokens/density` ×95
+              - `ui/tokens/color-palette` ×69
               - `ui/tokens/type-scale` ×44
               - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×16
@@ -78262,10 +78269,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --popover`
               - `ui/tokens/color-palette --popover-border`
             - Tokens used by:
+              - `apps/image-studio/gallery`
               - `companions/panel`
               - `primitives/css/ui-kit`
             - Imported by:
               - `apps/desktop/shell`
+              - `apps/image-studio/gallery`
               - `apps/prototypes/shell`
               - `apps/sonata/shell`
               - `companions/panel`
@@ -78421,8 +78430,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ShadowParamsSchema`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --popover`
-            - Tokens used by: 59 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
-              - `apps` ×25
+            - Tokens used by: 61 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
+              - `apps` ×27
               - `primitives` ×13
               - `ui` ×6
               - `page` ×3
@@ -78438,6 +78447,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core/chrome-theme`
               - `apps/deploy/shell`
               - `apps/desktop/shell`
+              - `apps/image-studio/gallery`
+              - `apps/image-studio/shell`
               - `apps/mail/shell`
               - `apps/pages/shell`
               - `apps/prototypes/shell`
@@ -78735,8 +78746,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `TypeScaleTokenValues`
             - Exports (values): `typeScaleGroup`
           - Cross-plugin:
-            - Tokens used by: 255 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
-              - `apps` ×72
+            - Tokens used by: 257 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
+              - `apps` ×74
               - `primitives` ×40
               - `conversations` ×39
               - `debug` ×15
