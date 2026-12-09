@@ -281,8 +281,9 @@ export function useDraftEditor(draft: MailDraft): DraftEditor {
         );
       }
       await settleSaves();
+      let queued: { revision: number };
       try {
-        await fetchEndpoint(
+        queued = await fetchEndpoint(
           sendMailDraft,
           { id },
           { body: { content: latest.current } },
@@ -293,7 +294,7 @@ export function useDraftEditor(draft: MailDraft): DraftEditor {
         dirty.current = true;
         throw err;
       }
-      sent(id);
+      sent({ id, revision: queued.revision });
     },
     close: async () => {
       commitFields();

@@ -11,10 +11,17 @@ import type { MailDraftId } from "../../core";
 
 export type ComposeWindow = { id: MailDraftId; minimized: boolean };
 
+/**
+ * A send made from this surface: its draft and the draft's `revision` as the
+ * send queued it — a `mail.draft` read below it predates the send (the
+ * server's push trails its answer), so it says nothing of how the send went.
+ */
+export type OutboxSend = { id: MailDraftId; revision: number };
+
 export type ComposeState = {
   windows: readonly ComposeWindow[];
-  /** Drafts sent from this surface whose send has not landed yet. */
-  sending: readonly MailDraftId[];
+  /** Sends made from this surface that have not landed yet. */
+  sending: readonly OutboxSend[];
 };
 
 export const ComposeStore = defineScopedStore<ComposeState>({
@@ -30,7 +37,7 @@ export type ComposeActions = {
   close: (id: MailDraftId) => void;
   toggleMinimized: (id: MailDraftId) => void;
   /** A send queued from this surface: drawn as the outbox pill until it lands or is undone. */
-  sent: (id: MailDraftId) => void;
+  sent: (send: OutboxSend) => void;
   settled: (id: MailDraftId) => void;
 };
 
@@ -58,15 +65,15 @@ export function useComposeActions(): ComposeActions {
             w.id === id ? { ...w, minimized: !w.minimized } : w,
           ),
         })),
-      sent: (id) =>
+      sent: (send) =>
         store.setState((s) => ({
           ...s,
-          sending: [...s.sending.filter((x) => x !== id), id],
+          sending: [...s.sending.filter((x) => x.id !== send.id), send],
         })),
       settled: (id) =>
         store.setState((s) => ({
           ...s,
-          sending: s.sending.filter((x) => x !== id),
+          sending: s.sending.filter((x) => x.id !== id),
         })),
     }),
     [store],

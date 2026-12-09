@@ -129,6 +129,12 @@ export const MailDraftSchema = z.object({
   /** Who a reply goes to and when they wrote (the reply box's header); null for a new message or a forward. */
   replyingTo: z.object({ name: z.string(), date: z.string() }).nullable(),
   state: z.enum(DRAFT_STATES),
+  /**
+   * Bumped by every write of its content (a save, a send, a switch): a read
+   * older than a write the browser was answered for is one it can tell apart
+   * (the outbox pill reads its send's draft through it).
+   */
+  revision: z.number().int(),
   /** ISO instant the queued send goes at. */
   sendAt: z.string().nullable(),
   /** Why the last send did not go, in words; null when none failed. */
@@ -237,7 +243,8 @@ export const saveMailDraft = defineEndpoint({
 export const sendMailDraft = defineEndpoint({
   route: "POST /api/mail/drafts/:id/send",
   body: z.object({ content: DraftContentSchema }),
-  response: z.object({ sendAt: z.string() }),
+  /** `revision`: the draft's as queued — a `mail.draft` read below it predates this send. */
+  response: z.object({ sendAt: z.string(), revision: z.number().int() }),
 });
 
 /**

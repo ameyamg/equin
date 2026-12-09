@@ -90,6 +90,10 @@ Mail has moved to another), the bytes built by `packages/mime`.
   body, Discard (far left), Attach, Send; closing saves, an empty one is discarded; at
   most three) and the outbox pill ("Sending…" with Undo, then "Message
   sent"; a send given up reopens its window with the reason). Key `c`.
+  The pill holds its send's `revision` (the send endpoint answers it): a
+  `mail.draft` read below it is from before the send — the open editor's,
+  until the server's push lands — and reads as queued, never as the send
+  undone (which emptied the pill on its first frame).
 - **Every component that opens compose carries its scope** (`ComposeScope`
   around `ReplyBox` and `ComposeButton`): under a `ComposeSurface` it adds
   nothing; anywhere else (a Mail thread pane opened in the Agent Manager) it

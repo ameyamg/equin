@@ -163,6 +163,7 @@ export function createOutbox(deps: OutboxDeps) {
       threadId: r.threadId ?? r.providerThreadId,
       replyingTo: r.replyingTo,
       state: r.state,
+      revision: r.revision,
       sendAt: r.sendAt?.toISOString() ?? null,
       sendError: r.sendError,
       quote: quoteOfRow(r),
@@ -430,7 +431,7 @@ export function createOutbox(deps: OutboxDeps) {
   async function send(
     idText: string,
     content: DraftContent,
-  ): Promise<{ sendAt: string }> {
+  ): Promise<{ sendAt: string; revision: number }> {
     const id = mailDraftIdKind.key(idText);
     const all = [
       ...recipients(content.to, "To"),
@@ -460,10 +461,11 @@ export function createOutbox(deps: OutboxDeps) {
         sendMessageId: null,
       })
       .where(and(eq(_mailDrafts.id, id), eq(_mailDrafts.state, "editing")))
-      .returning({ id: _mailDrafts.id });
-    if (done.length === 0) await refusedWrite(id, "send");
+      .returning({ id: _mailDrafts.id, revision: _mailDrafts.revision });
+    const [queued] = done;
+    if (queued === undefined) return await refusedWrite(id, "send");
     await deps.enqueueSend(id, sendAt);
-    return { sendAt: sendAt.toISOString() };
+    return { sendAt: sendAt.toISOString(), revision: queued.revision };
   }
 
   async function undoSend(

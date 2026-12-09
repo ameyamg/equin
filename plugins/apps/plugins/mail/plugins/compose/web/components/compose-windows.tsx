@@ -34,6 +34,7 @@ import {
   ComposeStore,
   useComposeActions,
   type ComposeWindow,
+  type OutboxSend,
 } from "../internal/windows";
 import {
   AttachmentList,
@@ -145,8 +146,8 @@ function ComposeLayer({
           className="pointer-events-none"
         >
           <Stack gap="xsm" align="center">
-            {sending.map((id) => (
-              <OutboxPill key={id} id={id} />
+            {sending.map((send) => (
+              <OutboxPill key={send.id} send={send} />
             ))}
           </Stack>
         </Pin>
@@ -279,16 +280,21 @@ function ComposeEditor({
  * One send from this surface in the outbox: "Sending…" with Undo until it
  * goes (Undo reopens the draft in a window), then "Message sent" for a few
  * seconds; a send given up reopens the draft, its reason shown in the window
- * (the server records it in the bell: `mail.send`'s onDead).
+ * (the server records it in the bell: `mail.send`'s onDead). A read of the
+ * draft from before the send (the open editor's, until the server's push
+ * lands) is the send as the server answered it: queued.
  */
-function OutboxPill({ id }: { id: MailDraftId }): ReactNode {
+function OutboxPill({ send }: { send: OutboxSend }): ReactNode {
+  const { id } = send;
   const read = useLive(mailDraft, { id });
   return matchResource(read, {
     loading: () => null,
     // Gone (discarded from another tab): nothing to show, settled.
     error: () => <PillOutcome id={id} outcome="gone" sendError={null} />,
     ready: (d) =>
-      d.state === "queued" || d.state === "sending" ? (
+      d.revision < send.revision ? (
+        <SendingPill id={id} queued />
+      ) : d.state === "queued" || d.state === "sending" ? (
         <SendingPill id={id} queued={d.state === "queued"} />
       ) : (
         <PillOutcome
