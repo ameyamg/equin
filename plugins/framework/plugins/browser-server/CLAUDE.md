@@ -329,6 +329,8 @@ reaching the server, detach on unmount).
     - `hostServerErrorSink`
 - Core:
   - Uses:
+    - `packages/cancellation.Cancellation`
+    - `packages/cancellation.createCancellation`
     - `packages/error-subject.crashFieldsOf`
     - `packages/error-subject.normalizeMessage`
     - `packages/error-subject.SubjectError`

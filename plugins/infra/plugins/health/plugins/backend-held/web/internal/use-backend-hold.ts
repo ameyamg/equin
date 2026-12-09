@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createCancellation } from "@plugins/packages/plugins/cancellation/core";
 import { pageTransport } from "@plugins/primitives/plugins/networking/plugins/page-transport/web";
 import {
   beliefOf,
@@ -53,11 +54,11 @@ export function useBackendHold(watching: boolean): BackendHold {
 
   useEffect(() => {
     if (!active) return;
-    const ctrl = new AbortController();
+    const watch = createCancellation("hold watch");
     let retry: ReturnType<typeof setTimeout> | null = null;
-    void askHoldWatch(belief, ctrl.signal)
+    void askHoldWatch(belief, watch.signal)
       .then((result) => {
-        if (ctrl.signal.aborted) return;
+        if (watch.signal.aborted) return;
         switch (result.kind) {
           case "changed":
             setHold(result.hold);
@@ -71,7 +72,7 @@ export function useBackendHold(watching: boolean): BackendHold {
         }
       })
       .catch((err: unknown) => {
-        if (ctrl.signal.aborted) return;
+        if (watch.signal.aborted) return;
         // fetch's network failure (a TypeError): no answer from the gateway.
         if (err instanceof TypeError) {
           retry = setTimeout(() => setRound((n) => n + 1), NO_ANSWER_RETRY_MS);
@@ -80,7 +81,7 @@ export function useBackendHold(watching: boolean): BackendHold {
         throw err;
       });
     return () => {
-      ctrl.abort();
+      watch.cancel();
       if (retry !== null) clearTimeout(retry);
     };
   }, [active, belief, round]);

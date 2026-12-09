@@ -21,6 +21,10 @@
 // is closing.
 
 import {
+  createCancellation,
+  type Cancellation,
+} from "@plugins/packages/plugins/cancellation/core";
+import {
   crashFieldsOf,
   normalizeMessage,
   SubjectError,
@@ -326,7 +330,7 @@ export function serveHost(opts: ServeHostOptions): ServedHost {
       ends.set(end, sockets);
       // Before `accepted`: the page stops holding the retire lock once it
       // hears it, so no retirement asked for earlier may still be waiting.
-      retiring?.abort();
+      retiring?.cancel();
       retiring = null;
     }
     /**
@@ -509,7 +513,7 @@ export function serveHost(opts: ServeHostOptions): ServedHost {
   /** Requests being answered (`request` messages), for a retirement to wait on. */
   const inFlight = new Set<Promise<void>>();
   /** The retire lock asked for, while it is: aborted by a new end. */
-  let retiring: AbortController | null = null;
+  let retiring: Cancellation | null = null;
 
   /** The retirement began (its lock granted, nothing holding the host): never asked for again. */
   let retired = false;
@@ -552,7 +556,7 @@ export function serveHost(opts: ServeHostOptions): ServedHost {
       void retireNow();
       return;
     }
-    const ask = new AbortController();
+    const ask = createCancellation("retire lock wait");
     retiring = ask;
     void lockHere.locks
       .request(retire.lock, { signal: ask.signal }, async () => {

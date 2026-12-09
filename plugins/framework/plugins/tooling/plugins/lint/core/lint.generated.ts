@@ -95,6 +95,7 @@ export const lintEntries: CollectedEntry[] = [
   { pluginPath: "network/plugins/live", id: "network.live", loader: () => import("@plugins/network/plugins/live/lint"), dependsOn: [] },
   { pluginPath: "network/plugins/live/plugins/live-state", id: "network.live.live-state", loader: () => import("@plugins/network/plugins/live/plugins/live-state/lint"), dependsOn: [] },
   { pluginPath: "packages/plugins/blocking-write", id: "packages.blocking-write", loader: () => import("@plugins/packages/plugins/blocking-write/lint"), dependsOn: [] },
+  { pluginPath: "packages/plugins/cancellation", id: "packages.cancellation", loader: () => import("@plugins/packages/plugins/cancellation/lint"), dependsOn: [] },
   { pluginPath: "packages/plugins/coalesce", id: "packages.coalesce", loader: () => import("@plugins/packages/plugins/coalesce/lint"), dependsOn: [] },
   { pluginPath: "packages/plugins/deadline", id: "packages.deadline", loader: () => import("@plugins/packages/plugins/deadline/lint"), dependsOn: [] },
   { pluginPath: "packages/plugins/error-subject", id: "packages.error-subject", loader: () => import("@plugins/packages/plugins/error-subject/lint"), dependsOn: [] },

@@ -32,6 +32,7 @@
 // some webviews) there is no owning at all — `open.ts` keeps the storage in
 // memory instead, so no second worker can ever write under this one.
 
+import { createCancellation } from "@plugins/packages/plugins/cancellation/core";
 import { HostRefusedError } from "@plugins/framework/plugins/browser-server/core";
 import { storageLockName } from "@plugins/framework/plugins/browser-server/plugins/host-storage/plugins/stored/core";
 import { StorageNewerThanCodeError } from "./errors";
@@ -150,7 +151,7 @@ export async function acquireOwnership(opts: {
       identity: opts.identity,
     } satisfies OwnershipMessage);
 
-  const refused = new AbortController();
+  const refused = createCancellation("storage lock wait");
   /** Why the wait was aborted: the error the claim fails with. */
   let refusal: Error | null = null;
   let release!: () => void;
@@ -177,13 +178,13 @@ export async function acquireOwnership(opts: {
       refusal = new StorageNewerThanCodeError(
         "another tab's worker holds the storage at newer code",
       );
-      refused.abort();
+      refused.cancel();
     } else if (msg.t === "join" && msg.to === id) {
       refusal = new HostRefusedError(
         { kind: "join", worker: msg.worker },
         `the same host already serves it as "${msg.worker}"`,
       );
-      refused.abort();
+      refused.cancel();
     } else if (msg.t === "held") claim();
   };
   claim();

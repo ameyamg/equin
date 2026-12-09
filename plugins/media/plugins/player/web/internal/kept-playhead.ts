@@ -1,3 +1,4 @@
+import { createCancellation } from "@plugins/packages/plugins/cancellation/core";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import {
@@ -41,7 +42,7 @@ export function useKeptPlayhead(
 
   useEffect(() => {
     if (el === null) return;
-    const listening = new AbortController();
+    const listening = createCancellation("kept playhead listeners");
     const signal = listening.signal;
     // While playing, the second it is in: a write per second, not per frame.
     let second = -1;
@@ -76,7 +77,7 @@ export function useKeptPlayhead(
         once: true,
         signal,
       });
-    return () => listening.abort();
+    return () => listening.cancel();
   }, [el, resumeAt, setAt]);
 
   return { resumed: resumeAt !== null };

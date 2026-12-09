@@ -1,3 +1,4 @@
+import { createCancellation } from "@plugins/packages/plugins/cancellation/core";
 import { assetMirrorBase } from "@plugins/infra/plugins/asset-mirror/core";
 import {
   assertInVoiceRange,
@@ -95,7 +96,7 @@ export function createVoices(
   let disposed = false;
   // Ends this instrument's hold on its decoded samples: the shared loader
   // keeps a sample only while some live instrument holds it.
-  const lifetime = new AbortController();
+  const lifetime = createCancellation("piano voices");
 
   const loaded =
     samples.kind === "unavailable"
@@ -165,7 +166,7 @@ export function createVoices(
       piano?.dispose();
       // Let go of the instance (it holds its buffers) and of its samples.
       piano = null;
-      lifetime.abort();
+      lifetime.cancel();
     },
   };
 }

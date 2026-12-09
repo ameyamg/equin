@@ -26,6 +26,7 @@ export type ExemptableRuleId =
   | "bun-safety/no-declare-identifier"
   | "button-safety/no-async-raw-button"
   | "button-safety/no-redundant-cursor-pointer"
+  | "cancellation/no-anonymous-abort"
   | "caret-motion/no-unannounced-caret-move"
   | "caret-trigger-safety/no-adhoc-caret-trigger"
   | "change-feed:producer-writes"

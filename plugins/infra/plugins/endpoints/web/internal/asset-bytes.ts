@@ -1,3 +1,7 @@
+import {
+  createCancellation,
+  type Cancellation,
+} from "@plugins/packages/plugins/cancellation/core";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   transportScoped,
@@ -34,7 +38,7 @@ const LOADING: AssetBytes = Object.freeze({ kind: "loading" });
 
 interface Entry {
   refs: number;
-  readonly abort: AbortController;
+  readonly cancellation: Cancellation;
 }
 
 /**
@@ -70,7 +74,10 @@ class AssetBytesStore {
   acquire(path: string): () => void {
     let entry = this.entries.get(path);
     if (!entry) {
-      const created: Entry = { refs: 0, abort: new AbortController() };
+      const created: Entry = {
+        refs: 0,
+        cancellation: createCancellation(`asset bytes ${path}`),
+      };
       this.entries.set(path, created);
       entry = created;
       void this.load(path, created);
@@ -87,7 +94,7 @@ class AssetBytesStore {
       queueMicrotask(() => {
         if (held.refs > 0 || this.entries.get(path) !== held) return;
         this.entries.delete(path);
-        held.abort.abort();
+        held.cancellation.cancel();
         if (this.states.has(path)) this.publish(path, null);
       });
     };
@@ -100,7 +107,7 @@ class AssetBytesStore {
     let next: AssetBytes;
     try {
       const res = await this.transport.fetch(path, {
-        signal: entry.abort.signal,
+        signal: entry.cancellation.signal,
       });
       next = res.ok
         ? { kind: "ready", bytes: await res.arrayBuffer() }
@@ -110,7 +117,7 @@ class AssetBytesStore {
             status: res.status,
           };
     } catch (err) {
-      if (entry.abort.signal.aborted) return;
+      if (entry.cancellation.signal.aborted) return;
       next = {
         kind: "error",
         message: err instanceof Error ? err.message : String(err),

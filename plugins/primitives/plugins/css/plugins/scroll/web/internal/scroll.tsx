@@ -1,3 +1,4 @@
+import { createCancellation } from "@plugins/packages/plugins/cancellation/core";
 import {
   cn,
   SidewaysScrollProvider,
@@ -250,9 +251,9 @@ function pressFocusHandlers(theirs: PressFocusHandlers): PressFocusHandlers {
       // pointerup; a finger focuses AFTER its pointerup (the tap's mousedown),
       // so only a cancelled touch is known to have focused nothing.
       const doc = el.ownerDocument;
-      const ended = new AbortController();
+      const ended = createCancellation("scroll gesture listeners");
       const end = () => {
-        ended.abort();
+        ended.cancel();
         if (!holdsFocus(el)) release(el);
       };
       const opts = { capture: true, signal: ended.signal };
@@ -260,7 +261,7 @@ function pressFocusHandlers(theirs: PressFocusHandlers): PressFocusHandlers {
       // A real touch only: a mouse acting as a finger still focuses on its
       // press, as any mouse does.
       if (isPhysicalTouch(e.pointerType))
-        doc.addEventListener("pointerdown", () => ended.abort(), opts);
+        doc.addEventListener("pointerdown", () => ended.cancel(), opts);
       else doc.addEventListener("pointerup", end, opts);
     },
     // The press focused something inside (a button, a scroller of its own).

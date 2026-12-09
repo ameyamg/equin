@@ -5775,6 +5775,10 @@
       "name": "@equin/plugin-packages-blocking-write",
       "version": "0.0.1",
     },
+    "plugins/packages/plugins/cancellation": {
+      "name": "@equin/plugin-packages-cancellation",
+      "version": "0.0.1",
+    },
     "plugins/packages/plugins/coalesce": {
       "name": "@equin/plugin-packages-coalesce",
       "version": "0.0.1",
@@ -11744,6 +11748,8 @@
     "@equin/plugin-packages": ["@equin/plugin-packages@workspace:plugins/packages"],
 
     "@equin/plugin-packages-blocking-write": ["@equin/plugin-packages-blocking-write@workspace:plugins/packages/plugins/blocking-write"],
+
+    "@equin/plugin-packages-cancellation": ["@equin/plugin-packages-cancellation@workspace:plugins/packages/plugins/cancellation"],
 
     "@equin/plugin-packages-coalesce": ["@equin/plugin-packages-coalesce@workspace:plugins/packages/plugins/coalesce"],
 

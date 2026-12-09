@@ -15,4 +15,11 @@ export default [
     reason:
       "The DB-free harness's controllable loaders model a served read's DB statement: each load is a `db` use, so a suite saturating the read gate holds its slots whether or not the shared test process has a lease context installed.",
   },
+  {
+    rule: "cancellation/no-anonymous-abort",
+    paths: ["core/runtime.ts"],
+    kind: "sanctioned",
+    reason:
+      "A cut read's controller aborts with its own typed reason (ReadAbandoned, naming the entry), never the platform's anonymous one.",
+  },
 ] satisfies Exemptions;

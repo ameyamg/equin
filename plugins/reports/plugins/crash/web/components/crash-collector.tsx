@@ -4,6 +4,7 @@ import { claimsResizeLoopError } from "@plugins/primitives/plugins/dom/plugins/e
 import { EndpointAgentWriteRefusedError } from "@plugins/infra/plugins/endpoints/web";
 import { reachHost } from "@plugins/infra/plugins/health/web";
 import { isCancelledByNavigation } from "@plugins/framework/plugins/web-sdk/core";
+import { isCancelledByCaller } from "@plugins/packages/plugins/cancellation/core";
 import { RawApiRequestError } from "@plugins/primitives/plugins/networking/plugins/request-guard/web";
 import {
   describeErrorEvent,
@@ -63,6 +64,20 @@ export function CrashCollector() {
       if (e.reason instanceof EndpointAgentWriteRefusedError) return;
       // Filed through the request guard's sink already (see onError).
       if (e.reason instanceof RawApiRequestError) return;
+      // An abort the page's own code asked for (createCancellation): work it
+      // cancelled, not a failure — whoever left this promise unhandled. Ours
+      // handle it; on equin.ai/demo a visitor's extension had wrapped
+      // `window.fetch` with a side chain that catches nothing, so the hold
+      // watch's abort on unmount surfaced there (report-1796790977-q2i10n).
+      // No flaw: a rejection's stack is where its reason was made, so the page
+      // cannot tell that foreign chain from one of its own — an own unhandled
+      // cancellation is not filed either (packages/cancellation CLAUDE.md).
+      if (isCancelledByCaller(e.reason)) {
+        console.warn(
+          `[reports] not filed — a promise rejected by a cancellation the page asked for: ${String(e.reason)}`,
+        );
+        return;
+      }
       // WebKit rejecting a lock / permission promise because this document is
       // going away: the page leaving, not a bug (`internal/context-teardown.ts`).
       if (isContextTeardown(e.reason)) {

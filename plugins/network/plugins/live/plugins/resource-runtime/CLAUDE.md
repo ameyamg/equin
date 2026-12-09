@@ -1197,6 +1197,7 @@ Out of reach at this seam (DB-backed harness instead):
   - Exempts itself from:
     - `live/no-legacy-resource-spelling` — `.` (sanctioned)
     - `semaphore/slot-use-site` — `core/test-support.ts` (sanctioned)
+    - `cancellation/no-anonymous-abort` — `core/runtime.ts` (sanctioned)
 - Test helpers:
   - Core: `@plugins/network/plugins/live/plugins/resource-runtime/core/testing`
     - `buildSnapshot` — Build the id→entry map for a keyed resource's array `value`, in array order.

@@ -1,3 +1,7 @@
+import {
+  createCancellation,
+  type Cancellation,
+} from "@plugins/packages/plugins/cancellation/core";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   transportScoped,
@@ -30,7 +34,7 @@ const LOADING: AssetSrc = Object.freeze({ kind: "loading" });
 interface Entry {
   refs: number;
   state: AssetSrc;
-  readonly abort: AbortController;
+  readonly cancellation: Cancellation;
 }
 
 /**
@@ -76,7 +80,7 @@ class BlobAssets {
       const created: Entry = {
         refs: 0,
         state: LOADING,
-        abort: new AbortController(),
+        cancellation: createCancellation(`asset src ${path}`),
       };
       this.entries.set(path, created);
       entry = created;
@@ -94,7 +98,7 @@ class BlobAssets {
       queueMicrotask(() => {
         if (held.refs > 0 || this.entries.get(path) !== held) return;
         this.entries.delete(path);
-        held.abort.abort();
+        held.cancellation.cancel();
         if (held.state.kind === "ready") URL.revokeObjectURL(held.state.src);
         if (this.states.has(path)) this.publish(path, null);
       });
@@ -105,14 +109,14 @@ class BlobAssets {
     let next: AssetSrc;
     try {
       const res = await this.transport.fetch(path, {
-        signal: entry.abort.signal,
+        signal: entry.cancellation.signal,
       });
       next = res.ok
         ? { kind: "ready", src: URL.createObjectURL(await res.blob()) }
         : { kind: "error", message: `HTTP ${res.status}` };
     } catch (err) {
       // Let go of before it answered: nothing holds the entry any more.
-      if (entry.abort.signal.aborted) return;
+      if (entry.cancellation.signal.aborted) return;
       // No answer (the server went away mid-request): the element shows the
       // failure, as an `<img>` whose request failed would.
       next = {

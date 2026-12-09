@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-packages-cancellation",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Cancelling work the code itself started: createCancellation(what) gives a signal and a cancel() that aborts it with a CancelledByCaller reason (a DOMException named AbortError, so every existing abort check still reads it, naming the work), and isCancelledByCaller(err) tells such a rejection apart from a failure — wherever it surfaces, even from a promise someone else left unhandled. Its lint rule keeps browser code from aborting with the platform's anonymous reason."
+}

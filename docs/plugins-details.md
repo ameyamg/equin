@@ -37664,6 +37664,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hostServerErrorSink`
       - Core:
         - Uses:
+          - `packages/cancellation.Cancellation`
+          - `packages/cancellation.createCancellation`
           - `packages/error-subject.crashFieldsOf`
           - `packages/error-subject.normalizeMessage`
           - `packages/error-subject.SubjectError`
@@ -37771,10 +37773,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/website/live-demo`
         - **`host-storage`** — Where a browser host keeps its state: in memory (lost with the worker) or persistent (IndexedDB, named), declared once by the worker's entry point before boot (declareHostStorage / hostStorage). Gives PGlite its data dir and each in-memory host store (config, transcripts, attachment bytes, data files) a write-through store loaded at open; owns the lifecycle (fresh → seeded, a dead seed wiped, data written by newer code refused), the one-owner Web Lock with the version handoff between builds, and the wipe behind Reset.
           - Core:
-            - Uses: 22 symbols — full list in [`plugins/framework/plugins/browser-server/plugins/host-storage/REFERENCE.md`](../plugins/framework/plugins/browser-server/plugins/host-storage/REFERENCE.md)
+            - Uses: 23 symbols — full list in [`plugins/framework/plugins/browser-server/plugins/host-storage/REFERENCE.md`](../plugins/framework/plugins/browser-server/plugins/host-storage/REFERENCE.md)
               - `framework/browser-server/host-storage/stored` ×9
               - `framework/browser-server` ×9
               - `primitives/dom/indexed-db-failure` ×2
+              - `packages/cancellation.createCancellation`
               - `packages/deadline.wallNow`
               - `primitives/dom/web-locks.webLocks`
             - Exports (types):
@@ -50596,6 +50599,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `no-raw-websocket` — `e2e/narrowing.ts` (sanctioned)
           - `react-compiler:no-silent-skips` — `web/internal/use-live.ts`, `web/internal/use-pages.ts` (debt)
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
+          - `cancellation/no-anonymous-abort` — `core/internal/serve-on.ts` (sanctioned)
         - Exempted by:
           - `framework/central-core` (0 debt)
           - `framework/server-core` (0 debt)
@@ -51462,6 +51466,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from:
               - `live/no-legacy-resource-spelling` — `.` (sanctioned)
               - `semaphore/slot-use-site` — `core/test-support.ts` (sanctioned)
+              - `cancellation/no-anonymous-abort` — `core/runtime.ts` (sanctioned)
           - Test helpers:
             - Core: `@plugins/network/plugins/live/plugins/resource-runtime/core/testing`
               - `buildSnapshot` — Build the id→entry map for a keyed resource's array `value`, in array order.
@@ -51581,6 +51586,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from: `blocking-fs/no-sync-fs` — `machine/internal/write-all.ts` (sanctioned)
       - Machine:
         - Exports (values): `writeAllSync`
+    - **`cancellation`** — Cancelling work the code itself started: createCancellation(what) gives a signal and a cancel() that aborts it with a CancelledByCaller reason (a DOMException named AbortError, so every existing abort check still reads it, naming the work), and isCancelledByCaller(err) tells such a rejection apart from a failure — wherever it surfaces, even from a promise someone else left unhandled. Its lint rule keeps browser code from aborting with the platform's anonymous reason.
+      - Cross-plugin:
+        - Imported by:
+          - `apps/sonata/audio/piano`
+          - `apps/sonata/audio/soundfont`
+          - `framework/browser-server`
+          - `framework/browser-server/host-storage`
+          - `infra/endpoints`
+          - `infra/health/backend-held`
+          - `media/player`
+          - `primitives/css/scroll`
+          - `reports/crash`
+      - Exemptions:
+        - Exempts itself from: `cancellation/no-anonymous-abort` — `core/internal/cancellation.ts` (sanctioned)
+        - Exempted by:
+          - `network/live` (0 debt)
+          - `network/live/resource-runtime` (0 debt)
+          - `packages/cancellation` (0 debt)
+          - `packages/deadline` (0 debt)
+      - Core:
+        - Exports (types): `Cancellation`
+        - Exports (values):
+          - `CancelledByCaller`
+          - `createCancellation`
+          - `isCancelledByCaller`
     - **`coalesce`** — Trigger coalescer: createCoalescer / createKeyedCoalescer run a reaction at most once at a time per key and fold every trigger that lands mid-run into ONE trailing run (its items merged), so however many triggers arrive the work is bounded to one running plus one pending per key — and a trigger never joins a run that started before it.
       - Core:
         - Uses:
@@ -51632,6 +51662,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `installer/waits`
           - `plugin-meta/plugin-records`
           - `shell/notifications`
+      - Exemptions:
+        - Exempts itself from: `cancellation/no-anonymous-abort` — `core/internal/awake-deadline.ts` (sanctioned)
       - Core:
         - Exports (types):
           - `AwakeClock`

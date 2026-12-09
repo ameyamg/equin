@@ -105,6 +105,8 @@ Used by `infra/safe-fetch/browser-fetch` (the Playwright import) and
     - `installer/waits`
     - `plugin-meta/plugin-records`
     - `shell/notifications`
+- Exemptions:
+  - Exempts itself from: `cancellation/no-anonymous-abort` — `core/internal/awake-deadline.ts` (sanctioned)
 - Core:
   - Exports (types):
     - `AwakeClock`

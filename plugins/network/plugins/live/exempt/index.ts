@@ -75,4 +75,11 @@ export default [
     reason:
       "Not migrated to surface parts yet: 1 file states its own insets (padding or margin classes, rail-*, <Inset>). The entry goes when this app is built from parts.",
   },
+  {
+    rule: "cancellation/no-anonymous-abort",
+    paths: ["core/internal/serve-on.ts"],
+    kind: "sanctioned",
+    reason:
+      "NEVER_CUT: the signal of a read no one can abandon — its controller is never aborted.",
+  },
 ] satisfies Exemptions;

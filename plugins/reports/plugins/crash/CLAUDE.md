@@ -55,7 +55,7 @@ rejected because the browsing context is going away`. A lock held for the page's
 lifetime is released that way, so every Safari page leaving produced one
 unhandled, stackless rejection. The collector recognises that exact,
 browser-owned DOMException and warns instead of filing; any other AbortError is
-filed. `web/internal/context-teardown.ts`.
+filed, except a cancellation the page asked for (below). `web/internal/context-teardown.ts`.
 
 Firefox does its own version for module loads: once `beforeunload` has run,
 every `import()` in flight rejects with "error loading dynamically imported
@@ -80,6 +80,21 @@ Chrome, 2026-12-02 21:10 UTC: the visitor navigated 0.9 s into the load, the
 reports were queued and sent by the pagehide flush (report-1794609421-fk1a49
 regressed). The plugin loader asks the same question itself (web-sdk's
 `loadAcrossReachLoss`, `askPageHost`).
+
+## A cancellation the page asked for is not a crash
+
+Work the page cancels on purpose is cancelled through packages/cancellation's
+`createCancellation`, whose abort reason is a `CancelledByCaller` (still an
+AbortError). Our own chains handle it, but a promise someone else derived from
+the work can leave it unhandled: a browser extension's page-world `fetch`
+wrapper with a `.then` side chain that catches nothing turned the hold watch's
+abort on unmount into "AbortError: signal is aborted without reason", filed as
+a crash in our effect cleanup (equin.ai/demo, report-1796790977-q2i10n). The
+collector warns instead of filing any rejection whose reason is a
+`CancelledByCaller`. This is not one more kind of loss filtered: the caller is
+code we cannot fix, and the reason proves the abort was asked for. The cost: an
+unhandled cancellation of our own is not filed either (a stack names where the
+reason was made, not who dropped it).
 
 ## A browser extension's error says so
 

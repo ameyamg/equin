@@ -222,10 +222,11 @@ serveBrowserHost({
 
 - Description: Where a browser host keeps its state: in memory (lost with the worker) or persistent (IndexedDB, named), declared once by the worker's entry point before boot (declareHostStorage / hostStorage). Gives PGlite its data dir and each in-memory host store (config, transcripts, attachment bytes, data files) a write-through store loaded at open; owns the lifecycle (fresh → seeded, a dead seed wiped, data written by newer code refused), the one-owner Web Lock with the version handoff between builds, and the wipe behind Reset.
 - Core:
-  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `framework/browser-server/host-storage/stored` ×9
     - `framework/browser-server` ×9
     - `primitives/dom/indexed-db-failure` ×2
+    - `packages/cancellation.createCancellation`
     - `packages/deadline.wallNow`
     - `primitives/dom/web-locks.webLocks`
   - Exports (types):
