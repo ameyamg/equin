@@ -42,6 +42,7 @@ function ctx(expandAll: DataViewExpandAll | null) {
   return {
     expandAll,
     promotedSettings: [],
+    searchScope: null,
   } as unknown as DataViewControlsContextValue;
 }
 

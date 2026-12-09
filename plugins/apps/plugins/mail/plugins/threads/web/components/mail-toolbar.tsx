@@ -41,8 +41,9 @@ const MAIL_COLUMN = "mx-auto w-full max-w-(--dv-measure)";
 const MAIL_ROW = "rail-follow";
 
 /**
- * Mail's toolbar: the view's search box over the list's column, the Filter
- * and Display (view settings) controls inside it after a divider; under it,
+ * Mail's toolbar: the search box over the list's column, the Filter and
+ * Display (view settings) controls inside it after a divider; under it,
+ * while a query is typed, where it searches ("All mail" / "In: <view>"), and
  * while the view is the user's own or edited (or a search narrows it), the
  * view's rules as chips with the view's Save / Discard.
  */
@@ -50,6 +51,7 @@ function MailToolbar({
   surfaceLead,
   search,
   query,
+  searchScope,
   controls,
   foldedControls,
 }: ToolbarParts): ReactNode {
@@ -86,7 +88,7 @@ function MailToolbar({
           </div>
         </Line>
       </ToolbarLine>
-      <ViewRules query={query} />
+      <ViewRules query={query} searchScope={searchScope} />
     </Stack>
   );
 }
@@ -94,17 +96,31 @@ function MailToolbar({
 /**
  * The active view's rules as chips — shown on the user's own views, and on a
  * built-in only once it is edited (its rules are what it IS, not something
- * to read every time) — with the working copy's Save / Discard.
+ * to read every time) — with the working copy's Save / Discard. While a
+ * query is typed, the search's scope leads the row; searching all mail, the
+ * view's rules do not apply, so neither they nor Save / Discard are drawn.
  */
-function ViewRules({ query }: { query: string }): ReactNode {
-  const { viewModel, activeViewId } = useDataViewControls();
+function ViewRules({
+  query,
+  searchScope,
+}: {
+  query: string;
+  searchScope: ReactNode;
+}): ReactNode {
+  const { viewModel, activeViewId, searchScope: scope } = useDataViewControls();
   const active = viewModel.instances.find(
     (r) => r.instance.id === activeViewId,
   );
   const locked = active?.instance.locked === true;
   const dirty = viewModel.dirtyFor(activeViewId);
   const { drafts, setRenamingId } = viewModel;
-  if (active === undefined || (locked && !dirty && query === "")) return null;
+  if (active === undefined) return null;
+  const searchingEverywhere =
+    searchScope !== null && scope?.scope === "everywhere";
+  if (searchingEverywhere) {
+    return <RulesRow>{searchScope}</RulesRow>;
+  }
+  if (locked && !dirty && query === "") return null;
   const saveAsNew = () => {
     if (drafts === null) return;
     setRenamingId(
@@ -130,10 +146,20 @@ function ViewRules({ query }: { query: string }): ReactNode {
       </Line>
     );
   return (
+    <RulesRow>
+      {searchScope}
+      <DataViewFilterChips actions={actions} />
+    </RulesRow>
+  );
+}
+
+/** The rules row's box: on the list's column, under the search line. */
+function RulesRow({ children }: { children: ReactNode }): ReactNode {
+  return (
     <div className={cn(MAIL_COLUMN, MAIL_ROW, "pb-xs")}>
-      <div className="px-xs">
-        <DataViewFilterChips actions={actions} />
-      </div>
+      <Stack gap="xs" className="px-xs">
+        {children}
+      </Stack>
     </div>
   );
 }

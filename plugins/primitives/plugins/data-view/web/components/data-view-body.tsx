@@ -183,6 +183,7 @@ import {
   DataViewControlsProvider,
   type DataViewControlsContextValue,
   type DataViewExpandAll,
+  type DataViewSearchScope,
 } from "./controls/controls-context";
 
 /**
@@ -837,6 +838,31 @@ function DataViewBodyInner<TRow>(
           : liveSource,
     [liveSource, treeNests, liveTree, nesting],
   );
+  // Where the search runs: everywhere the flat live source declares
+  // (`searchEverywhere`), unless this tab restricted it to the view. A source
+  // declaring none (in memory, a tree, a flat source without it) searches in
+  // the view and offers no scope control.
+  const searchEverywhere = flatLiveSource?.searchEverywhere ?? null;
+  const searchScope = viewModel.searchScopeFor(activeViewId);
+  const setSearchScope = viewModel.setSearchScope;
+  const searchScopeControl = useMemo(
+    (): DataViewSearchScope | null =>
+      searchEverywhere === null
+        ? null
+        : {
+            scope: searchScope,
+            setScope: (next) => setSearchScope(activeViewId, next),
+            everywhereLabel: searchEverywhere.label,
+            viewName: activeInstance.instance.name,
+          },
+    [
+      searchEverywhere,
+      searchScope,
+      setSearchScope,
+      activeViewId,
+      activeInstance.instance.name,
+    ],
+  );
   const livePlan = useMemo(
     () =>
       liveSource
@@ -888,6 +914,7 @@ function DataViewBodyInner<TRow>(
     resolveGrouping: groupingRegistry.resolve,
     now,
     collapsedSections,
+    searchScope,
   });
   const treeView = useLiveTree({
     source: treeNests ? (liveSource as LiveTreeDataSource<TRow>) : undefined,
@@ -1892,11 +1919,16 @@ function DataViewBodyInner<TRow>(
         // empty, so the view is handed what hides the rows instead, with the
         // way to take it off.
         const trimmedQuery = activeState.query.trim();
+        // Searching everywhere, the view's filter is not applied: clearing
+        // it would change nothing.
+        const filterApplies =
+          filterController.ruleCount > 0 &&
+          !(trimmedQuery !== "" && searchScopeControl?.scope === "everywhere");
         const viewEmptyState =
-          trimmedQuery !== "" || filterController.ruleCount > 0 ? (
+          trimmedQuery !== "" || filterApplies ? (
             <NarrowedEmptyState
               query={trimmedQuery}
-              filtered={filterController.ruleCount > 0}
+              filtered={filterApplies}
               onClearSearch={() => onQueryChange("")}
               onClearFilter={() => viewModel.setFilter(activeViewId, null)}
             />
@@ -2046,6 +2078,7 @@ function DataViewBodyInner<TRow>(
               : null,
           expandAll,
           promotedSettings,
+          searchScope: searchScopeControl,
         };
 
         const body = (

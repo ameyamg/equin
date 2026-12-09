@@ -349,6 +349,8 @@ function publishModel() {
     setGroupBy: noop,
     setFold: noop,
     setQuery: noop,
+    searchScopeFor: fakeViewGetter(() => "everywhere" as const),
+    setSearchScope: () => {},
     setExpanded: (_view: string, changes: readonly ExpandChange[]) => {
       const expanded = { ...viewState.expanded };
       for (const ch of changes) expanded[ch.id] = ch.expanded;

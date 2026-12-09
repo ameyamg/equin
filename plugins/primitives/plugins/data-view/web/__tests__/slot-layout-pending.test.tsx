@@ -133,6 +133,7 @@ function ctx(extra: Partial<DataViewControlsContextValue> = {}) {
   return {
     expandAll: null,
     promotedSettings: [],
+    searchScope: null,
     ...extra,
   } as DataViewControlsContextValue;
 }

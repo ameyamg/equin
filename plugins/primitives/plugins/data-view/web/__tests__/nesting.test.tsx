@@ -113,6 +113,8 @@ function model(
     setGroupBy: () => {},
     setFold: () => {},
     setQuery: () => {},
+    searchScopeFor: fakeViewGetter(() => "everywhere" as const),
+    setSearchScope: () => {},
     setExpanded: () => {},
     collapsedSectionsFor: fakeViewGetter(() => NO_COLLAPSED),
     setSectionCollapsed: () => {},

@@ -46,6 +46,9 @@ import { QuickFilters } from "./quick-filters";
 import { PillsRow, ToolbarPill } from "./pills-toolbar";
 import { BandAnchorsBarContext } from "./toolbar-line";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
+import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { useDataViewControls } from "../controls/controls-context";
+import { DataViewSearchScopeChip } from "../search-scope-chip";
 
 /**
  * Below this container width the toolbar folds: search AND every control
@@ -437,6 +440,24 @@ export function DataViewToolbar({
     />
   );
 
+  // Where the search runs, while a query is typed on a surface offering the
+  // choice (`searchEverywhere`): beside the search in the wide row, under it
+  // on the fold's first page.
+  const { searchScope: scopeChoice } = useDataViewControls();
+  const searchScope =
+    searchInput !== null && scopeChoice !== null && query.trim() !== "" ? (
+      <DataViewSearchScopeChip />
+    ) : null;
+  const foldedSearch =
+    searchScope === null ? (
+      searchInput
+    ) : (
+      <Stack gap="sm">
+        {searchInput}
+        {searchScope}
+      </Stack>
+    );
+
   // Placed by the arrangement (wide: one row, the groups divided) or on the
   // fold's first page (a column). Only one of the two ever renders.
   const hasQuickFilters = quickFilters !== undefined && quickFilters.length > 0;
@@ -492,7 +513,7 @@ export function DataViewToolbar({
             {actions}
             {creatorsControl}
             <CompactControls
-              search={searchInput}
+              search={foldedSearch}
               quickFilters={quickFiltersNode}
               controls={controls}
               searching={query.length > 0}
@@ -505,7 +526,7 @@ export function DataViewToolbar({
       trailing={
         toolsAtRest ? null : (
           <CompactControls
-            search={searchInput}
+            search={foldedSearch}
             quickFilters={quickFiltersNode}
             controls={controls}
             searching={query.length > 0}
@@ -537,6 +558,7 @@ export function DataViewToolbar({
         quickFilters={quickFiltersRow}
         search={searchInput}
         query={query}
+        searchScope={searchScope}
         controls={
           controls.kind === "known"
             ? controls.items.controls.map((c) => (

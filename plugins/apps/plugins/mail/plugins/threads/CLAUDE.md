@@ -121,9 +121,18 @@ below (the reader alone, ← back to the list), the stack on a phone.
   `tucked`: listed after every other view — the user's own included —
   folded under More until asked for), "+ New view" (the active view's filter as a view of one's own), the
   label tree — the shared tag picker's tree (`TagPickerPanel`, see Labels).
-- `mail-toolbar.tsx` — the toolbar arrangement: the search box (the
-  provider's own search, the `query` column) with Filter and Display inside,
-  and `DataViewFilterChips` while the view is one's own or edited.
+- `mail-toolbar.tsx` — the toolbar arrangement: the search box ("Search
+  mail": the provider's own search, the `query` column) with Filter and
+  Display inside, and `DataViewFilterChips` while the view is one's own or
+  edited.
+- **Search runs over all mail by default** (the user's call, 2026-12-09):
+  the threads source declares `searchEverywhere` — `mailboxes hasNone
+  [role:spam, role:trash]`, "All mail" — so a query drops the active view's
+  filter and its bundles (data-view, "Search everywhere"). While a query is
+  typed the rules row leads with the scope control ("All mail" / "In:
+  <view>", `ToolbarParts.searchScope`); searching all mail it shows only
+  that (the view's rule chips and Save / Discard do not apply), "In:
+  <view>" brings them back. Clearing the query returns to All mail.
 - The day groups hide their counts through the Mail theme (`groupCount`).
 - `threads-tail.tsx` — the list's end line (`footnote` as a function,
   `DataViewTailLine`), shown only while the user waits or must act (the

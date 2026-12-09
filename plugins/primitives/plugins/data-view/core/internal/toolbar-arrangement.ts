@@ -60,6 +60,13 @@ export interface ToolbarParts {
   search: ReactNode;
   /** The current search query. */
   query: string;
+  /**
+   * Where the search runs — "All mail" / "In: Inbox"
+   * (`DataViewSearchScopeChip`) — while a query is typed on a surface whose
+   * live source declares `searchEverywhere`; `null` otherwise. Render it next
+   * to the search: it is the only way to narrow a search to the view.
+   */
+  searchScope: ReactNode;
   /** One trigger per applicable `DataViewSlots.Control`, in order, in
    *  `forms.controls`. */
   controls: ReactNode;

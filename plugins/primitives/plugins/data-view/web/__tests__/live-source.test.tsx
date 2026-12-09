@@ -71,6 +71,7 @@ import {
   type FieldGrouping,
   type FilterOperatorSet,
   type LiveDataSource,
+  type SearchScope,
   type ViewState,
 } from "../../core";
 import { liveDataSource } from "../internal/live-data-source";
@@ -221,9 +222,23 @@ function mount(
     state: ViewState;
     scoped?: boolean;
     awaiting?: boolean;
+    /** The source declares a `searchEverywhere` over `labelIds hasNone [SPAM]`. */
+    everywhere?: boolean;
+    searchScope?: SearchScope;
   },
 ) {
-  const all = liveDataSource(c, { searchable: ["subject"], ...TEST_SURFACE });
+  const all = liveDataSource(c, {
+    searchable: ["subject"],
+    ...TEST_SURFACE,
+    ...(initial.everywhere === true
+      ? {
+          searchEverywhere: {
+            where: clause("labelIds", "hasNone", ["SPAM"]),
+            label: "All threads",
+          },
+        }
+      : {}),
+  });
   const source = initial.awaiting
     ? all.awaitingScope(["unread"])
     : initial.scoped
@@ -244,6 +259,7 @@ function mount(
         resolveGrouping,
         now: 0,
         collapsedSections: NO_COLLAPSED,
+        searchScope: initial.searchScope ?? "everywhere",
       }),
     { wrapper: providedBy(live), initialProps: { state: initial.state } },
   );
@@ -345,6 +361,133 @@ describe("useLiveSource — lowering", () => {
     });
     await waitFor(() => expect(result.current!.rows).toEqual([]));
     expect(result.current!.loading).toBe(false);
+  });
+
+  describe("search everywhere (`searchEverywhere`)", () => {
+    const inboxFilter: ViewState["filter"] = {
+      kind: "group",
+      id: "g",
+      conjunction: "and",
+      children: [
+        {
+          kind: "rule",
+          id: "r",
+          fieldId: "labels",
+          operatorId: "has-any",
+          value: ["INBOX"],
+        },
+      ],
+    };
+
+    it("a search everywhere drops the view's filter for the source's everywhere, keeping the scope and sort", () => {
+      const c = threads();
+      const live = createLiveStateHarness();
+      mount(live, c, {
+        scoped: true,
+        everywhere: true,
+        searchScope: "everywhere",
+        state: {
+          ...baseState,
+          sort: [{ fieldId: "subject", direction: "asc" }],
+          filter: inboxFilter,
+          query: "hello",
+        },
+      });
+      expectTuple(live.queryClient, c, {
+        where: and(
+          clause("unread", "eq", true),
+          clause("labelIds", "hasNone", ["SPAM"]),
+          or(clause("subject", "contains", "hello")),
+        ),
+        orderBy: [["subject", "asc"]],
+        limit: 2,
+      });
+    });
+
+    it("a search restricted to the view keeps the view's filter", () => {
+      const c = threads();
+      const live = createLiveStateHarness();
+      mount(live, c, {
+        scoped: true,
+        everywhere: true,
+        searchScope: "view",
+        state: { ...baseState, filter: inboxFilter, query: "hello" },
+      });
+      expectTuple(live.queryClient, c, {
+        where: and(
+          clause("unread", "eq", true),
+          clause("labelIds", "hasAny", ["INBOX"]),
+          or(clause("subject", "contains", "hello")),
+        ),
+        limit: 2,
+      });
+    });
+
+    it("no query reads the view, whatever the scope", () => {
+      const c = threads();
+      const live = createLiveStateHarness();
+      mount(live, c, {
+        everywhere: true,
+        searchScope: "everywhere",
+        state: { ...baseState, filter: inboxFilter },
+      });
+      expectTuple(live.queryClient, c, {
+        where: and(clause("labelIds", "hasAny", ["INBOX"])),
+        limit: 2,
+      });
+    });
+
+    it("a view rule the source cannot run refuses nothing while searching everywhere", () => {
+      markDeferredLoadComplete();
+      const c = threads();
+      const live = createLiveStateHarness();
+      const { result } = mount(live, c, {
+        everywhere: true,
+        searchScope: "everywhere",
+        state: {
+          ...baseState,
+          query: "hello",
+          filter: {
+            kind: "group",
+            id: "g",
+            conjunction: "and",
+            children: [
+              {
+                kind: "rule",
+                id: "r",
+                fieldId: "gone",
+                operatorId: "has-any",
+                value: ["x"],
+              },
+            ],
+          },
+        },
+      });
+      expect(result.current!.error).toBeNull();
+      expectTuple(live.queryClient, c, {
+        where: and(
+          clause("labelIds", "hasNone", ["SPAM"]),
+          or(clause("subject", "contains", "hello")),
+        ),
+        limit: 2,
+      });
+    });
+
+    it("a source without searchEverywhere searches in the view", () => {
+      const c = threads();
+      const live = createLiveStateHarness();
+      mount(live, c, {
+        searchScope: "everywhere",
+        state: { ...baseState, filter: inboxFilter, query: "hello" },
+      });
+      expectTuple(live.queryClient, c, {
+        where: and(
+          clause("labelIds", "hasAny", ["INBOX"]),
+          or(clause("subject", "contains", "hello")),
+        ),
+        limit: 2,
+      });
+    });
   });
 
   it("a one-bucket-per-value grouping over a column no grouping counts leads the order (the default after it), sections by appearance", () => {
@@ -491,6 +634,7 @@ function LiveBody(props: {
     resolveGrouping,
     now: 0,
     collapsedSections: NO_COLLAPSED,
+    searchScope: "view",
   });
   const state = resolveBodyState({
     server: origin,
@@ -611,6 +755,7 @@ describe("useLiveSource — server sections", () => {
       resolveGrouping,
       now: 0,
       collapsedSections: props.collapsed,
+      searchScope: "view",
     });
     const { onView } = props;
     useEffect(() => onView(view));

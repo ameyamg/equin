@@ -30,6 +30,7 @@ import type {
   GroupByRule,
   Nesting,
   PropertyEntry,
+  SearchScope,
   SortRule,
   ViewState,
 } from "../../core";
@@ -101,7 +102,14 @@ export interface ReadyViewModel {
    *  drops the `keep` (a group that keeps everything folds nothing), and with
    *  no `limit` either the rule is cleared. */
   setFold: (id: string, fold: FoldRule | null) => void;
+  /** Sets THIS view's query; a blank one puts its search scope back to `everywhere`. */
   setQuery: (id: string, q: string) => void;
+  /**
+   * Where THIS view's search runs (`SearchScope`, per browser tab) — read
+   * only under a live source declaring `searchEverywhere`.
+   */
+  searchScopeFor: ViewGetter<SearchScope>;
+  setSearchScope: (id: string, scope: SearchScope) => void;
   /** Apply a whole expand/collapse batch to THIS view (one localStorage write). */
   setExpanded: (id: string, changes: readonly ExpandChange[]) => void;
   /** Device-local collapsed group-by section keys for THIS view. */
@@ -329,6 +337,10 @@ function deriveViewState(
   };
 }
 
+function sameScope(scope: SearchScope): SearchScope {
+  return scope;
+}
+
 function deriveSection(
   view: VariantValue | undefined,
   collapsed: boolean,
@@ -522,6 +534,13 @@ export function useDataViewModel(
     ),
     deriveViewState,
   );
+  const searchScopeFor = useViewGetter(
+    useCallback(
+      (id: string) => [ephemeral.searchScopeFor(id)] as const,
+      [ephemeral],
+    ),
+    sameScope,
+  );
   const sectionFor = useViewGetter(
     useCallback(
       (id: string) =>
@@ -625,6 +644,8 @@ export function useDataViewModel(
       setGroupBy,
       setFold,
       setQuery: ephemeral.setQuery,
+      searchScopeFor,
+      setSearchScope: ephemeral.setSearchScope,
       setExpanded: ephemeral.setExpanded,
       collapsedSectionsFor,
       setSectionCollapsed: ephemeral.setSectionCollapsed,
@@ -649,6 +670,7 @@ export function useDataViewModel(
       setFilter,
       setGroupBy,
       setFold,
+      searchScopeFor,
       collapsedSectionsFor,
       sectionFor,
       ephemeral,

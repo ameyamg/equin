@@ -389,7 +389,7 @@ export type PillsToolbarProps = ToolbarParts & PillsLayoutProps;
  * The DataView toolbar's wide layout: one row of
  *
  *     [title] [views pill: the editable switcher strip, "+" on its hover]
- *     ··· [tools pill: search [/] · controls · actions | create]
+ *     ··· [tools pill: search [/] · search scope · controls · actions | create]
  *     [quick filters — on a row of their own, below]
  *
  * the default (`barArrangement`) and the floating arrangement
@@ -403,6 +403,7 @@ export function PillsToolbar({
   switcher,
   quickFilters,
   search,
+  searchScope,
   controls,
   actions,
   creators,
@@ -435,6 +436,7 @@ export function PillsToolbar({
       tools={
         <>
           {search}
+          {searchScope}
           {controls}
           {/* eslint-disable-next-line row-actions/no-raw-actions-slot -- surface-level toolbar actions, one per DataView, not a per-row cluster */}
           {actions}

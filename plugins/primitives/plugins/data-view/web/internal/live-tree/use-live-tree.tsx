@@ -203,6 +203,9 @@ export function useLiveTree<TRow>(args: {
     now,
     collapsedSections,
     tree: treeOrder,
+    // A tree source declares no `searchEverywhere` (`liveDataSource` refuses
+    // it): its search runs in the view.
+    searchScope: "view",
   });
 
   // ── hits mode: the matches and their ancestors ─────────────────────────
@@ -236,6 +239,9 @@ export function useLiveTree<TRow>(args: {
     now,
     collapsedSections,
     tree: hitsOrder,
+    // A tree source declares no `searchEverywhere` (`liveDataSource` refuses
+    // it): its search runs in the view.
+    searchScope: "view",
   });
 
   // ── open nodes and their child windows (expand mode) ───────────────────

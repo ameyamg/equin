@@ -95,8 +95,12 @@ export {
 export { DataViewViews, useDataViewViews } from "./components/data-view-views";
 export type { ReadyViewModel, ViewModel } from "./internal/use-data-view-model";
 export { DataViewFilterChips } from "./components/filter-chips";
+export { DataViewSearchScopeChip } from "./components/search-scope-chip";
 export { useViewRowCounts } from "./internal/use-view-row-counts";
-export type { DataViewControlsContextValue } from "./components/controls/controls-context";
+export type {
+  DataViewControlsContextValue,
+  DataViewSearchScope,
+} from "./components/controls/controls-context";
 export { useResolveCell, useIsChipField } from "./cell-slot";
 export type { CellContributionMeta } from "./cell-slot";
 export { useResolveCellEditor } from "./cell-editor-slot";

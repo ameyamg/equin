@@ -90,6 +90,7 @@ function renderToolbar(opts: {
       <DataViewControlsProvider
         {...({
           promotedSettings: [],
+          searchScope: null,
           ...opts.controls,
         } as DataViewControlsContextValue)}
       >

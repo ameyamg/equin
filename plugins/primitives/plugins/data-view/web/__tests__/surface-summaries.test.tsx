@@ -91,6 +91,7 @@ function ctx(extra: Partial<DataViewControlsContextValue>) {
   return {
     storageKey: "test.promoted",
     promotedSettings: [],
+    searchScope: null,
     fields: [KIND_FIELD],
     activeState: { groupBy: { fieldId: "kind", groupingId: "value" } },
     ...extra,

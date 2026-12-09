@@ -5,6 +5,7 @@ import type {
   FieldGrouping,
   ViewState,
   PlacementSpec,
+  SearchScope,
   SurfaceCustomColumns,
   ViewSlots,
 } from "../../../core";
@@ -20,6 +21,19 @@ import type { SortController } from "../../internal/use-sort-controller";
 export interface DataViewExpandAll {
   allExpanded: boolean;
   setAll: (expanded: boolean) => void;
+}
+
+/**
+ * Where the search runs, for a surface whose live source declares
+ * `searchEverywhere`: this tab's scope for the active view, its one write,
+ * and the words each side reads as — the source's label ("All mail") and the
+ * active view's name ("In: Inbox").
+ */
+export interface DataViewSearchScope {
+  scope: SearchScope;
+  setScope: (scope: SearchScope) => void;
+  everywhereLabel: string;
+  viewName: string;
 }
 
 /**
@@ -126,6 +140,12 @@ export interface DataViewControlsContextValue {
    * each) and by the settings panel (which then leaves them out).
    */
   promotedSettings: readonly string[];
+  /**
+   * Where the search runs (see {@link DataViewSearchScope}), or `null` when
+   * the surface offers no choice — in memory, or a live source declaring no
+   * `searchEverywhere`: the search runs in the view.
+   */
+  searchScope: DataViewSearchScope | null;
 }
 
 const DataViewControlsContext =
@@ -161,6 +181,7 @@ export function DataViewControlsProvider({
   rows,
   expandAll,
   promotedSettings,
+  searchScope,
 }: DataViewControlsContextValue & { children: ReactNode }): ReactNode {
   const value = useMemo<DataViewControlsContextValue>(
     () => ({
@@ -185,6 +206,7 @@ export function DataViewControlsProvider({
       rows,
       expandAll,
       promotedSettings,
+      searchScope,
     }),
     [
       storageKey,
@@ -208,6 +230,7 @@ export function DataViewControlsProvider({
       rows,
       expandAll,
       promotedSettings,
+      searchScope,
     ],
   );
   return (

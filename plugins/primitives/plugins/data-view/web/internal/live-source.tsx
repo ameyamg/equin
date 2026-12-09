@@ -10,7 +10,6 @@ import { useDeferredLoadComplete } from "@plugins/framework/plugins/web-sdk/core
 import {
   and,
   clause,
-  or,
   canonicalizeFilter,
   filterColumns,
   FilterError,
@@ -37,6 +36,7 @@ import type {
   FieldDef,
   FieldGrouping,
   LiveDataSource,
+  SearchScope,
   ViewState,
 } from "../../core";
 import {
@@ -63,6 +63,7 @@ import {
   useViewFilter,
 } from "./live-filter";
 import { NO_VIEWPORT } from "./pages-viewport";
+import { liveWhereParts, searchEverywhereInEffect } from "./search-scope";
 import { NO_PLACEHOLDERS } from "./pages-paging";
 import { useLivePagesPaging } from "./use-live-pages-paging";
 
@@ -216,6 +217,12 @@ export function useLiveSource<TRow>(args: {
    * own rows are read when its fold row opens (`FlatSourceView.foldMembers`).
    */
   foldHead?: { by: string; head: string };
+  /**
+   * Where a typed search runs (`SearchScope`): `everywhere` drops the view's
+   * filter and fold for the source's `searchEverywhere` (a source declaring
+   * none always searches in the view).
+   */
+  searchScope: SearchScope;
 }): SourceView<TRow> | null {
   const {
     source,
@@ -229,6 +236,7 @@ export function useLiveSource<TRow>(args: {
     collapsedSections,
     tree,
     foldHead,
+    searchScope,
   } = args;
   const orderTail = tree?.orderTail;
   const include = tree?.include;
@@ -302,7 +310,16 @@ export function useLiveSource<TRow>(args: {
     if (missing.length > 0) {
       return unavailable(new UnavailableSortRuleError(missing));
     }
-    if (lowered.kind === "error") {
+    // The search, and whether it runs everywhere the source declares: then
+    // the view's filter is not applied, so a rule of it that cannot run
+    // refuses nothing.
+    const search = lowerSearch(query, source.searchable, declared);
+    const everywhere = searchEverywhereInEffect(
+      source.searchEverywhere,
+      searchScope,
+      search,
+    );
+    if (everywhere === null && lowered.kind === "error") {
       return lowered.error instanceof UnavailableFilterRuleError
         ? unavailable(lowered.error)
         : { kind: "error", error: lowered.error };
@@ -368,33 +385,34 @@ export function useLiveSource<TRow>(args: {
     order = order.filter(([c]) => !seen.has(c) && seen.add(c) !== undefined);
 
     const renamed =
-      lowered.filter === undefined
+      everywhere !== null || lowered.kind !== "ok"
         ? undefined
-        : renameColumns(lowered.filter, columnOf);
-    const search = lowerSearch(query, source.searchable, declared);
+        : lowered.filter === undefined
+          ? undefined
+          : renameColumns(lowered.filter, columnOf);
     const scope =
       source.scope.kind === "where" ? source.scope.filter : undefined;
-    const unfolded = [scope, renamed].filter(
-      (f): f is Filter => f !== undefined,
-    );
     // A headed fold: the rows holding no value, and one head per value.
-    const fold =
+    const foldColumns =
       foldHead === undefined
         ? null
         : { by: columnOf(foldHead.by), head: columnOf(foldHead.head) };
-    if (fold !== null && (fold.by === undefined || fold.head === undefined)) {
+    if (
+      foldColumns !== null &&
+      (foldColumns.by === undefined || foldColumns.head === undefined)
+    ) {
       throw new Error(
         `[data-view] fold.head: "${foldHead!.by}" / "${foldHead!.head}" is no column of this live source`,
       );
     }
-    const base =
-      fold === null
-        ? unfolded
-        : [
-            ...unfolded,
-            or(clause(fold.by, "isEmpty"), clause(fold.head, "eq", true)),
-          ];
-    const parts = search === undefined ? base : [...base, search];
+    // Searching everywhere drops the view's filter and fold (`search-scope.ts`).
+    const { unfolded, base, parts, fold } = liveWhereParts({
+      scope,
+      view: renamed,
+      fold: foldColumns,
+      search,
+      everywhere,
+    });
     let where: Filter | undefined;
     try {
       where =
@@ -483,6 +501,7 @@ export function useLiveSource<TRow>(args: {
     state.groupBy,
     lowered,
     query,
+    searchScope,
     deferredComplete,
     resolveGrouping,
     orderTail,

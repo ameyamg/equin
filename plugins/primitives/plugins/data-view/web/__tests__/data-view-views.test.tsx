@@ -106,6 +106,8 @@ function model() {
     setGroupBy: noop,
     setFold: noop,
     setQuery: noop,
+    searchScopeFor: fakeViewGetter(() => "everywhere" as const),
+    setSearchScope: () => {},
     setExpanded: noop,
     collapsedSectionsFor: fakeViewGetter(() => NO_COLLAPSED),
     setSectionCollapsed: noop,

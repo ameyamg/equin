@@ -4,7 +4,6 @@ import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-rev
 import {
   DataViewSwitcher,
   fieldOverrides,
-  useDataViewViews,
   liveDataSource,
   type DataViewSourceProps,
 } from "@plugins/primitives/plugins/data-view/web";
@@ -44,9 +43,11 @@ import {
 import { BundleActions, BundleGlyph, BundleRow } from "./bundle-row";
 import type { DataViewFoldGroup } from "@plugins/primitives/plugins/data-view/core";
 import {
+  roleMailboxId,
   threadIdKind,
   type Mailbox,
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
+import { clause } from "@plugins/network/plugins/live/plugins/filter/core";
 import { mailboxLabel, useMailboxes, userLabels } from "../internal/mailboxes";
 import { mailThreadPane } from "../panes";
 import { useSortFieldOverrides } from "../internal/sort-fields";
@@ -68,7 +69,8 @@ import {
 /**
  * Every view's threads: the live window of `mail.threads`, the search box
  * being the provider's own search (`query`, Gmail's operators and all, over
- * the whole mailbox).
+ * the whole mailbox). A search runs over all mail but spam and trash
+ * (`searchEverywhere`) unless the user narrows it to the active view.
  */
 const threadsSource = liveDataSource(mailThreads, {
   surface: THREADS_VIEW,
@@ -77,6 +79,13 @@ const threadsSource = liveDataSource(mailThreads, {
       "served external from the Mail cache, whose windows the mail provider answers — a custom column is a Postgres side table joined into a routed SQL window, which an external window cannot join",
   },
   searchable: ["query"],
+  searchEverywhere: {
+    where: clause("mailboxes", "hasNone", [
+      roleMailboxId("spam"),
+      roleMailboxId("trash"),
+    ]),
+    label: "All mail",
+  },
   fixedOrder: {
     reason:
       "the mail provider lists threads newest first, and the app keeps no copy of the mailbox to reorder (design §4)",
@@ -111,7 +120,6 @@ export function MailScreen(): ReactNode {
   const viewParamRead = usePaneViewParam(THREADS_VIEW);
   const viewParam = viewParamRead?.value;
   const setViewParam = viewParamRead?.set;
-  const views = useDataViewViews(THREADS_VIEW);
   // The thread open beside the list is the selected row; a row opens its thread.
   const openPane = useOpenPane();
   const openParam = mailThreadPane.useRouteEntry()?.params.threadId;
@@ -174,10 +182,6 @@ export function MailScreen(): ReactNode {
     );
   }
 
-  const activeName = views.ready
-    ? (views.instances.find((r) => r.instance.id === views.activeId)?.instance
-        .name ?? "mail")
-    : "mail";
   // The pane has no chrome (the app sidebar names the view), so it opens its
   // own one scroll: the DataView never owns one.
   return (
@@ -189,7 +193,7 @@ export function MailScreen(): ReactNode {
           hostProps={hostProps}
           switcherForm="none"
           toolbar={mailToolbar}
-          searchPlaceholder={`Search ${activeName}`}
+          searchPlaceholder="Search mail"
           measure={MAIL_MEASURE}
         />
       </div>

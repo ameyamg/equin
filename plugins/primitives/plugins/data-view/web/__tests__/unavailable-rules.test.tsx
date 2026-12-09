@@ -171,6 +171,8 @@ function renderView(opts: {
     setGroupBy: () => {},
     setFold,
     setQuery: () => {},
+    searchScopeFor: fakeViewGetter(() => "everywhere" as const),
+    setSearchScope: () => {},
     setExpanded: () => {},
     collapsedSectionsFor: fakeViewGetter(() => new Set<string>()),
     setSectionCollapsed: () => {},

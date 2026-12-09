@@ -126,7 +126,7 @@ export function liveGroupLowering<TRow>(
  */
 export type LiveFieldsSource<TRow> = Omit<
   LiveDataSource<TRow>,
-  "surface" | "customColumns" | "fixedOrder"
+  "surface" | "customColumns" | "fixedOrder" | "searchEverywhere"
 >;
 
 /** The collection column a field reads: its declared ref, else a column of the same name, else none. */

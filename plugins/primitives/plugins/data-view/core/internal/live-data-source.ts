@@ -97,7 +97,34 @@ export interface LiveDataSource<
    * header, and reads the default order whatever sort a view was saved with.
    */
   readonly fixedOrder: string | null;
+  /**
+   * What a search runs over when it does not run in the active view, or
+   * `null` when the source searches in the view only (`liveDataSource`'s
+   * `searchEverywhere`). See {@link LiveSearchEverywhere}.
+   */
+  readonly searchEverywhere: LiveSearchEverywhere | null;
 }
+
+/**
+ * A live source's "everywhere" for its search box: under a typed query whose
+ * {@link SearchScope} is `everywhere` (the default), the read asks
+ * `scope ∧ where ∧ search` — the active view's filter and its fold are not
+ * applied (its sort and group-by are). `where` is the canonical base filter
+ * (`null`: the source's whole scope) — what no search should ever reach
+ * (Mail: spam and trash); `label` names it on the scope control ("All mail").
+ */
+export interface LiveSearchEverywhere {
+  readonly where: Filter | null;
+  readonly label: string;
+}
+
+/**
+ * Where a typed search runs, per view and per browser tab: `everywhere` (the
+ * source's {@link LiveSearchEverywhere}; the default) or in the active `view`.
+ * Only read for a live source declaring `searchEverywhere`; clearing the query
+ * puts it back to `everywhere`.
+ */
+export type SearchScope = "everywhere" | "view";
 
 /**
  * How a live surface's custom columns (user-defined fields) reach its

@@ -7,6 +7,7 @@ import {
   useKept,
 } from "@plugins/primitives/plugins/kept-state/web";
 import type { ExpandChange } from "@plugins/primitives/plugins/tree/core";
+import type { SearchScope } from "../../core";
 
 /**
  * Per-instance **render** state: each instance's `{ query, expanded }` (plus
@@ -25,6 +26,8 @@ import type { ExpandChange } from "@plugins/primitives/plugins/tree/core";
  *     (group-by sections AND, on a sections surface, the whole view: a
  *     preference over the view's fixed group values, never a row's)
  *   - query               → `${storageKey}:view-query`              (per browser tab)
+ *   - search scope        → store `data-view.view-search-scopes`    (per browser tab,
+ *     beside the query; reset to `everywhere` when the query is cleared)
  *
  * **The search query is deliberately NOT device-local.** Durable narrowings are
  * the config row's (sort / filter / group-by) and render as visible chips; a
@@ -56,7 +59,11 @@ type LocalMap = Record<string, LocalViewState>;
 /** The transient half — one query per view instance, scoped to the browser tab. */
 type QueryMap = Record<string, string>;
 
+/** Each view's search scope while it differs from the default (`everywhere`). */
+type ScopeMap = Record<string, SearchScope>;
+
 const NO_LOCAL_MAP: LocalMap = {};
+const NO_SCOPE_MAP: ScopeMap = {};
 const NO_QUERY_MAP: QueryMap = {};
 
 const EMPTY_LOCAL: LocalViewState = {
@@ -123,6 +130,21 @@ const viewQueries = defineStore({
 });
 
 /**
+ * Each view's search scope (`SearchScope`), beside its query and with its
+ * lifetime: per browser tab, and dropped when the query is cleared — the
+ * next search starts everywhere again.
+ */
+const viewSearchScopes = defineStore({
+  owner: "data-view.view-search-scopes",
+  label: "List view search scopes",
+  area: "session",
+  cap: "16 KB",
+  ttl: Infinity,
+  whenFull: "evict-oldest",
+  schema: z.record(z.string(), z.enum(["everywhere", "view"])),
+});
+
+/**
  * Each view instance's row expand map (tree nodes, row details, attached
  * rows), keyed by view id: where the user was looking, so kept view state —
  * a reload or a remount of the place gives it back, closing the place drops
@@ -148,7 +170,11 @@ export interface EphemeralViewState {
   localFor: (viewId: string) => LocalViewState;
   /** This browser tab's search query for the instance. */
   queryFor: (viewId: string) => string;
+  /** Sets the query; a blank one also puts the search scope back to `everywhere`. */
   setQuery: (viewId: string, query: string) => void;
+  /** This browser tab's search scope for the instance (`everywhere` by default). */
+  searchScopeFor: (viewId: string) => SearchScope;
+  setSearchScope: (viewId: string, scope: SearchScope) => void;
   /** Apply a whole expand/collapse batch in ONE write. */
   setExpanded: (viewId: string, changes: readonly ExpandChange[]) => void;
   /** Collapse/expand a group-by section (device-local; absence = expanded). */
@@ -180,6 +206,12 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
     { scope: storageKey },
   );
 
+  const [scopeMap, setScopeMap] = useDraft<ScopeMap>(
+    viewSearchScopes,
+    NO_SCOPE_MAP,
+    { scope: storageKey },
+  );
+
   const [expandedMap, setExpandedMap] = useKept(viewExpanded, NO_EXPANDED, {
     key: storageKey,
   });
@@ -208,11 +240,26 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
     [queryMap],
   );
 
+  const searchScopeFor = useCallback(
+    (viewId: string): SearchScope => scopeMap[viewId] ?? "everywhere",
+    [scopeMap],
+  );
+  const setSearchScope = useCallback(
+    (viewId: string, next: SearchScope) => {
+      setScopeMap((prev) => withScope(prev, viewId, next));
+    },
+    [setScopeMap],
+  );
+
   const setQuery = useCallback(
     (viewId: string, query: string) => {
       setQueryMap((prev) => ({ ...prev, [viewId]: query }));
+      // A cleared search forgets where it ran: the next one starts everywhere.
+      if (query.trim() === "") {
+        setScopeMap((prev) => withScope(prev, viewId, "everywhere"));
+      }
     },
-    [setQueryMap],
+    [setQueryMap, setScopeMap],
   );
 
   const setExpanded = useCallback(
@@ -255,6 +302,8 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
       localFor,
       queryFor,
       setQuery,
+      searchScopeFor,
+      setSearchScope,
       setExpanded,
       setSectionCollapsed,
       setViewCollapsed,
@@ -264,9 +313,26 @@ export function useViewEphemeral(storageKey: string): EphemeralViewState {
       localFor,
       queryFor,
       setQuery,
+      searchScopeFor,
+      setSearchScope,
       setExpanded,
       setSectionCollapsed,
       setViewCollapsed,
     ],
   );
+}
+
+/** `prev` with `viewId` at `scope` — the default stored as no entry, and
+ *  `prev` itself when nothing changes (no write). */
+function withScope(
+  prev: ScopeMap,
+  viewId: string,
+  scope: SearchScope,
+): ScopeMap {
+  if ((prev[viewId] ?? "everywhere") === scope) return prev;
+  if (scope === "everywhere") {
+    const { [viewId]: _dropped, ...rest } = prev;
+    return rest;
+  }
+  return { ...prev, [viewId]: scope };
 }

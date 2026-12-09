@@ -158,6 +158,7 @@ ignored by the read path until forked, silently dropping edits.
 | A view's own view state beyond the map (the list's one open fold row and one exclusive detail) | kept view state under `DataViewRenderProps.keep` (`<storageKey>/<viewId>`) — never React state |
 | Collapsed group sections, collapsed view section (sections chrome) | localStorage `${storageKey}:view-state` (per device: a preference over the view's fixed group values, never a row's) |
 | Search query | **sessionStorage** `${storageKey}:view-query` (per tab) |
+| Search scope (`SearchScope`: `everywhere` / `view`) | **sessionStorage** owner `data-view.view-search-scopes` (per tab, per view; cleared with the query) |
 | Unsaved edits of a drafted view (`viewEdits`) | **sessionStorage** owner `data-view.view-drafts`, keyed by `storageKey` — view-core's drafts |
 
 - **The search query is per-tab on purpose — do not move it to `localStorage`.** A
@@ -1438,6 +1439,7 @@ interface ToolbarParts {
   quickFilters; // null when the surface declares none
   search;
   query;
+  searchScope; // null unless a query is typed on a source with searchEverywhere
   controls;
   foldedControls;
   actions;
@@ -2764,6 +2766,23 @@ const fields = [
 />;
 ```
 
+- **Search everywhere** (`liveDataSource(c, { searchEverywhere: { where?,
+  label } })`, `LiveDataSource.searchEverywhere`): what a search runs over
+  when it does not run in the active view. Under a typed query and the
+  view's `SearchScope` `everywhere` (the default), the read asks
+  `scope ∧ searchEverywhere.where ∧ search` — the view's filter and its
+  (headed) fold are not applied (a rule of it that cannot run refuses
+  nothing); sort and group-by stay. Scope `view` reads as before
+  (`web/internal/search-scope.ts`, `liveWhereParts`). The scope is per tab
+  and per view beside the query (`ReadyViewModel.searchScopeFor` /
+  `setSearchScope`) and goes back to `everywhere` when the query is cleared.
+  The toolbar hands `ToolbarParts.searchScope` — `DataViewSearchScopeChip`
+  (web barrel), a segmented "<label>" / "In: <view name>" over
+  `DataViewControlsContextValue.searchScope` — only while a query is typed
+  on such a source (`PillsToolbar` after the search; the compact fold under
+  it); `null` otherwise. Searching everywhere, the narrowed empty state
+  offers no Clear filter. A tree source refuses it (its hits are kept by
+  their root's filter). Reference: Mail ("All mail").
 - **`scoped({ where })`** ANDs a base filter (filterable columns). While the scope
   value loads, mount over `source.awaitingScope([columns])` (one loading state,
   toolbar up). The Filter control never offers a scoped column (`resolveLiveFields`).
@@ -3169,6 +3188,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewReadFailure`
     - `DataViewRenderProps`
     - `DataViewRowEntry`
+    - `DataViewSearchScope`
     - `DataViewSection`
     - `DataViewSettingContribution`
     - `DataViewSettingPromotion`
@@ -3284,6 +3304,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewFilterChips`
     - `DataViewGroupHeader`
     - `DataViewIdentityGlyph`
+    - `DataViewSearchScopeChip`
     - `DataViewSlots`
     - `DataViewSwitcher`
     - `DataViewTailLine`
@@ -3512,6 +3533,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `LiveFacetColumn`
     - `LiveHierarchyConfig`
     - `LiveSearchableColumn`
+    - `LiveSearchEverywhere`
     - `LiveSourceScope`
     - `LiveSurfaceBinding`
     - `LiveTreeAliases`
@@ -3536,6 +3558,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `RowDropPlace`
     - `RowSelectionConfig`
     - `RowTone`
+    - `SearchScope`
     - `SectionCount`
     - `SectionMove`
     - `SectionsToolbar`

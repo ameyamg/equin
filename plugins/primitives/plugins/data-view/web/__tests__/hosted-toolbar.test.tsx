@@ -132,6 +132,7 @@ function renderOptions(query: string) {
       <DataViewControlsProvider
         {...({
           promotedSettings: [],
+          searchScope: null,
         } as unknown as DataViewControlsContextValue)}
       >
         <HostedOptions

@@ -60968,6 +60968,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewReadFailure`
           - `DataViewRenderProps`
           - `DataViewRowEntry`
+          - `DataViewSearchScope`
           - `DataViewSection`
           - `DataViewSettingContribution`
           - `DataViewSettingPromotion`
@@ -61083,6 +61084,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewFilterChips`
           - `DataViewGroupHeader`
           - `DataViewIdentityGlyph`
+          - `DataViewSearchScopeChip`
           - `DataViewSlots`
           - `DataViewSwitcher`
           - `DataViewTailLine`
@@ -61311,6 +61313,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LiveFacetColumn`
           - `LiveHierarchyConfig`
           - `LiveSearchableColumn`
+          - `LiveSearchEverywhere`
           - `LiveSourceScope`
           - `LiveSurfaceBinding`
           - `LiveTreeAliases`
@@ -61335,6 +61338,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `RowDropPlace`
           - `RowSelectionConfig`
           - `RowTone`
+          - `SearchScope`
           - `SectionCount`
           - `SectionMove`
           - `SectionsToolbar`

@@ -27,6 +27,7 @@ describe("floatingToolbar", () => {
         quickFilters={<span data-testid="quick" />}
         search={<span data-testid="search" />}
         query=""
+        searchScope={null}
         controls={<span data-testid="controls" />}
         foldedControls={<span data-testid="folded" />}
         actions={<span data-testid="actions" />}

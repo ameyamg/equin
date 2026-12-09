@@ -12,6 +12,7 @@ import type {
   LiveDataSourceOf,
   LiveFacetColumn,
   LiveSearchableColumn,
+  LiveSearchEverywhere,
   LiveSourceScope,
   LiveSurfaceBinding,
   LiveTreeOf,
@@ -33,6 +34,11 @@ import type {
  * scoped columns of THIS surface (its queries name it); one without says why
  * (`unscoped: { reason }`).
  *
+ * `searchEverywhere` says what a search runs over when it does not run in the
+ * active view (`LiveSearchEverywhere`): the view's filter and fold are then
+ * dropped for `scope ∧ where ∧ search`, unless the user restricts the search
+ * to the view (`SearchScope`). Absent, a search always runs in the view.
+ *
  * Over a TREE collection (`tree` declared) the source is a tree source: its
  * DataView nests, and takes a `hierarchy` (`DataViewLiveTree`).
  */
@@ -51,6 +57,11 @@ export function liveDataSource<
     facets?: readonly LiveFacetColumn<F>[];
     /** Read in the collection's default order only — why (`LiveDataSource.fixedOrder`). */
     fixedOrder?: { reason: string };
+    /**
+     * What a search runs over by default: `where` (filterable columns, ANDed
+     * with the source's scope) and the words the scope control names it by.
+     */
+    searchEverywhere?: { where?: LiveWhere<F>; label: string };
   } & LiveSurfaceBinding<C["scopedColumns"]>,
 ): LiveDataSourceOf<Row, F, LiveTreeOf<C>> {
   type T = LiveTreeOf<C>;
@@ -100,6 +111,31 @@ export function liveDataSource<
     );
   }
   const codec = collection.window.window;
+  // Canonicalized once, like a scope: the codec validates its columns.
+  const everywhere = opts.searchEverywhere;
+  if (everywhere !== undefined && everywhere.label.trim().length === 0) {
+    throw new Error(
+      `liveDataSource("${collection.key}"): searchEverywhere needs a label — the scope control names it.`,
+    );
+  }
+  // A tree's hits keep a hit by its drawn root's scope and filter, in
+  // memory: a search that drops the view's filter has no such test yet.
+  if (everywhere !== undefined && tree !== null) {
+    throw new Error(
+      `liveDataSource("${collection.key}"): searchEverywhere is for a flat collection — a tree source searches in its view.`,
+    );
+  }
+  const searchEverywhere: LiveSearchEverywhere | null =
+    everywhere === undefined
+      ? null
+      : {
+          where:
+            everywhere.where === undefined
+              ? null
+              : (codec.decode(codec.encode({ where: everywhere.where }))
+                  .where ?? null),
+          label: everywhere.label,
+        };
   const erased = collection as unknown as LiveCollection<Row, unknown, string>;
   const make = (scope: Filter | undefined): LiveDataSourceOf<Row, F, T> => ({
     kind: "live",
@@ -110,6 +146,7 @@ export function liveDataSource<
     surface,
     customColumns,
     fixedOrder: opts.fixedOrder?.reason ?? null,
+    searchEverywhere,
     scope:
       scope === undefined ? { kind: "all" } : { kind: "where", filter: scope },
     scoped: ({ where }) => {
@@ -148,6 +185,7 @@ export function liveDataSource<
         surface,
         customColumns,
         fixedOrder: opts.fixedOrder?.reason ?? null,
+        searchEverywhere,
         scope: awaiting,
       };
     },
