@@ -1,6 +1,7 @@
 import {
   useState,
   type KeyboardEvent,
+  type RefObject,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -73,17 +74,22 @@ export function chipLabel(
  * opens them on hover, each with its price and its own box, so a send is a
  * set of (model, quality) pairs; its ticked qualities are kept while it is
  * not picked (its default ticked from the start). The footer is always
- * there and nothing reflows on a pick, so no row moves while picking.
+ * there and nothing reflows on a pick, so no row moves while picking. The
+ * menu hangs off `anchor` (the composer), not its chip: a pick relabels the
+ * chip and the pills before it ("×1" → "×1 each"), so the chip moves.
  */
 export function ModelMenu({
   access,
   pairs,
   size,
+  anchor,
   onChange,
 }: {
   access: ModelAccess;
   pairs: readonly ModelPair[];
   size: SizePreset;
+  /** The steady box the menu opens above, its start edge on the box's. */
+  anchor: RefObject<HTMLElement | null>;
   onChange: (pairs: ModelPair[]) => void;
 }): ReactNode {
   const [open, setOpen] = useState(false);
@@ -151,6 +157,7 @@ export function ModelMenu({
       <DropdownMenuContent
         side="top"
         align="start"
+        anchor={anchor}
         className="studio-mm"
         aria-label="Image models"
       >

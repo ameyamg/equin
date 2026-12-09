@@ -96,6 +96,7 @@ function DropdownMenuContent({
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
+  anchor,
   width = "menu-fit",
   padding = "xs",
   maxHeight = "viewport",
@@ -107,7 +108,7 @@ function DropdownMenuContent({
 }: Omit<MenuPrimitive.Popup.Props, "render" | "className"> &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
+    "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
   > & {
     /**
      * Plain override class landing LAST on the panel. Narrower than base-ui's
@@ -161,6 +162,10 @@ function DropdownMenuContent({
           alignOffset={alignOffset}
           side={side}
           sideOffset={sideOffset}
+          // What the menu is placed against; default its trigger. A menu
+          // whose trigger moves while it is open (its own picks relabel the
+          // row the trigger sits in) names a steady box instead.
+          anchor={anchor}
         >
           {/* The popup IS the shared panel: base-ui owns the state machine, and
             `render` hands it `OverlayPanel` as the element to clone its merged

@@ -115,6 +115,9 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   // One send at a time: a generation is paid, and Enter (unlike the send
   // button, which pends) can fire again before the first answer lands.
   const sending = useRef(false);
+  // What the model menu opens above: the composer stays put while a pick
+  // relabels the controls row (see ModelMenu).
+  const composerRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState(false);
   const pairs = fitPairs(pick.pairs, access.offered, access.defaultModel);
   if (pairs.length === 0) return null;
@@ -200,7 +203,7 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   const multi = pairs.length > 1;
   return (
     <div className="studio-dock">
-      <div className="studio-composer">
+      <div ref={composerRef} className="studio-composer">
         {references.length === 0 ? null : (
           <References
             references={references}
@@ -266,6 +269,7 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
             access={access}
             pairs={pairs}
             size={shared.size}
+            anchor={composerRef}
             onChange={(next) => setPick({ ...pick, ...shared, pairs: next })}
           />
           <Fill />
