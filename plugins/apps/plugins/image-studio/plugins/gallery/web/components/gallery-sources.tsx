@@ -8,6 +8,7 @@ import {
 import type { MasonryViewOptions } from "@plugins/primitives/plugins/data-view/plugins/masonry/core";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import { useIsTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { LiveRowsCollection } from "@plugins/network/plugins/live/core";
@@ -64,8 +65,8 @@ const SCOPES = {
 };
 
 /**
- * The model, drawn as its mark ("🍌 3") — under the prompt in a tile's hover
- * caption (`MODEL_PLACE`), its full name the mark's tooltip.
+ * The model, drawn as its mark ("🍌 3") where a tile's caption carries it
+ * (on touch: `useModelPlace`), its full name the mark's tooltip.
  */
 const modelCell = (row: Pick<GeneratedImageRow, "model" | "settings">) => (
   <ModelMark modelId={row.model} quality={row.settings.quality} />
@@ -76,8 +77,17 @@ const overrides = fieldOverrides(generatedImages, {
   model: { cell: modelCell },
 });
 
-/** A tile's hover caption: the prompt, the model's mark under it (clear of the tile's Iterate button at its end). */
-const MODEL_PLACE = { model: "line2" } as const;
+const MODEL_IN_CAPTION = { model: "line2" } as const;
+
+/**
+ * Where a tile draws its model's mark: with a pointer, leading the hover chip
+ * at its top-right (the `model` tile action), so the caption draws none; on
+ * touch, where that chip is the long-press menu, under the prompt in the
+ * caption (shown at rest there).
+ */
+function useModelPlace(): typeof MODEL_IN_CAPTION | undefined {
+  return useIsTouch() ? MODEL_IN_CAPTION : undefined;
+}
 
 /**
  * A tile: the picture, an agent's mark at its corner while tiles are big
@@ -257,10 +267,11 @@ function source(
   return function GallerySource({
     render,
   }: DataViewSourceProps<GalleryHostProps>) {
+    const place = useModelPlace();
     return render<GeneratedImageRow>({
       source: scope,
       overrides,
-      place: MODEL_PLACE,
+      place,
       itemActions: ImageTileActions,
       viewOptions: { masonry, "image-feed": feed },
       emptyState,
@@ -300,10 +311,11 @@ const trashOverrides = fieldOverrides(trashedImages, {
 });
 
 export function TrashSource({ render }: DataViewSourceProps<GalleryHostProps>) {
+  const place = useModelPlace();
   return render<TrashedImageRow>({
     source: trashSource,
     overrides: trashOverrides,
-    place: MODEL_PLACE,
+    place,
     itemActions: TrashTileActions,
     viewOptions: { masonry },
     emptyState:

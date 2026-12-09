@@ -1,4 +1,4 @@
-// @hash 0f0092f60758
+// @hash ab21260a0f58
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -10,6 +10,7 @@
 {
   "items": [
     "apps.image-studio.gallery:restore",
+    "apps.image-studio.gallery:model",
     "apps.image-studio.gallery:purge"
   ]
 }

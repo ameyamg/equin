@@ -3,7 +3,9 @@ import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import type { ItemActionProps } from "@plugins/primitives/plugins/data-view/web";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
+import { useIsTouch } from "@plugins/primitives/plugins/dom/plugins/input-mode/web";
 import {
+  ModelMark,
   canvasPane,
   useRemix,
   useTrashImage,
@@ -87,4 +89,18 @@ export function TrashTileAction({
       onClick={() => trash(row)}
     />
   );
+}
+
+/**
+ * The model, as its mark ("🍌 3"), leading the tile's hover chip — what made
+ * the image, beside what to do with it. Not an action: on touch the chip is
+ * the long-press menu, so there it draws nothing and the tile's caption (shown
+ * at rest on touch) carries the mark instead (`gallery-sources`).
+ */
+export function ModelTileAction({
+  row,
+}: ItemActionProps<Pick<GeneratedImageRow, "model" | "settings">>): ReactNode {
+  const touch = useIsTouch();
+  if (touch) return null;
+  return <ModelMark modelId={row.model} quality={row.settings.quality} />;
 }

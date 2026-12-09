@@ -1,4 +1,4 @@
-// @hash 1d6b4f4338ab
+// @hash 1c9e4ad642d7
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -6,10 +6,11 @@
 //   Divider (rule): { "type": "divider", "id": "<unique-id>" } — a hairline rule between the items either side of it, turned to the slot's flow (flat in a column such as a sidebar's footer rows, upright in a row such as a toolbar).
 //   Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
 //   Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
-// A tile's hover actions, left to right; Move to trash last, apart from the making ones.
+// A tile's hover actions, left to right: the model's mark first (what made it), Move to trash last, apart from the making ones.
 {
   "items": [
     "apps.image-studio.gallery:iterate",
+    "apps.image-studio.gallery:model",
     "apps.image-studio.gallery:remix",
     "apps.image-studio.gallery:reference",
     "apps.image-studio.gallery:trash"
