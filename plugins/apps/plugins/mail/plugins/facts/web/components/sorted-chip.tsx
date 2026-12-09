@@ -1,3 +1,4 @@
+import type { FactCardPlace } from "../slots";
 import type { ReactNode } from "react";
 import {
   DropdownMenu,
@@ -267,10 +268,12 @@ function ChipMenu({
 export function ReaderFactCard({
   threadId,
   onDone,
+  threadLink,
+  openView,
 }: {
   threadId: string;
   onDone?: () => void;
-}): ReactNode {
+} & Pick<FactCardPlace, "threadLink" | "openView">): ReactNode {
   const read = useThreadSort(threadId);
   if (read.status !== "ready" || read.data.card === null) return null;
   const { card } = read.data;
@@ -278,6 +281,7 @@ export function ReaderFactCard({
     <FactCard
       fact={card.fact}
       links={card.links}
+      place={{ threadId, messageId: card.messageId, threadLink, openView }}
       {...(onDone === undefined ? {} : { onDone })}
     />
   );

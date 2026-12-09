@@ -327,7 +327,7 @@ These do NOT need them: newsletters, promotions, offers, digests, notifications,
 - event: an invitation to the person (startsAt, endsAt, allDay, place);
 - booking: their own reservation or tickets (startsAt, endsAt, allDay, place, balanceDue if a balance remains);
 - offer: ONE specific event or deal offered to them, not booked, that the message is mainly about and that has a date or a price (title, startsAt, place, price, deadline as written). A newsletter or programme listing several events, or a promotion with no date and no price, has no fact;
-- delivery: a parcel (item, carrier, step 1 ordered / 2 shipped / 3 out for delivery / 4 delivered, eta);
+- delivery: a parcel (item; shop: who sold it; carrier; order: the shop's order number and tracking: the carrier's tracking number, exactly as written, whenever the mail gives them; step 1 ordered / 2 shipped / 3 out for delivery, or waiting at its pickup point / 4 delivered, or picked up; eta; status: what happened beyond the step in a few words, e.g. "left Shenzhen", "arrives by 20:00", "in your letterbox"; pickup when it is left at a pickup point or locker: its place, its pickup code, kept until when; todo when the person must act: slot (choose a delivery slot), pay (a fee or balance), confirm (confirm it arrived in good order), with by when; note: what the mail says happens past such a date; impostor: true when the mail claims to come from a shop or carrier whose own domain the sender's address is not);
 - receipt: a payment made (amount);
 - pr: a pull request or issue (repo, number, title, isIssue, state, waitingOnYou when a review or answer is asked of them);
 - alert: a security alert (title, one-line text).

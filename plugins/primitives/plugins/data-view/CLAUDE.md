@@ -3639,9 +3639,9 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `ui/tokens/type-scale` ×6
     - `ui/tokens/shadow` ×5
     - `ui/tokens/shape` ×3
-  - Imported by: 140 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 141 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `fields` ×40
-    - `apps` ×35
+    - `apps` ×36
     - `debug` ×17
     - `primitives` ×11
     - `conversations` ×9

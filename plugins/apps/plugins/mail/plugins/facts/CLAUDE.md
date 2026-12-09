@@ -57,9 +57,11 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
 
 ## Plugin reference
 
-- Description: Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar in Google Calendar (its prefilled new event, in a new tab), Directions; an offer: its price and deadline, Book; a delivery: its steps, Track; a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself.
+- Description: Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar in Google Calendar (its prefilled new event, in a new tab), Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself.
 - Web:
-  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slots: `MailFactCard.Extra`
+  - Slot contributors: `MailFactCard.Extra` ← `apps.mail.deliveries`
+  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×10
     - `conversations/runtime-sdk.useClaudeQuota`
     - `fields/date/format.useDateFormatter`
@@ -78,13 +80,18 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
     - `primitives/icon-button.IconButton`
     - `primitives/link-gesture/new-tab.NewTabButton`
     - `primitives/relative-time.useNow`
+    - `primitives/slot-render.defineDispatchSlot`
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
-  - Exports (types): `SortedChipLabel`
+  - Exports (types):
+    - `FactCardExtraProps`
+    - `FactCardPlace`
+    - `SortedChipLabel`
   - Exports (values):
     - `CopyCode`
     - `DeliverySteps`
     - `FactCard`
+    - `MailFactCard`
     - `parseRowFact`
     - `ReaderFactCard`
     - `ReaderSortedChip`
@@ -105,16 +112,18 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
     - `codeValid`
     - `dayText`
     - `DELIVERY_STEPS`
+    - `deliveryStepsOf`
     - `googleCalendarUrlOf`
     - `money`
+    - `RELAY_STEPS`
     - `rowFactMarks`
     - `timeLeft`
     - `whenText`
 - Cross-plugin:
   - Uses tokens:
+    - `ui/tokens/categorical --categorical-3`
     - `ui/tokens/chart --chart-3`
     - `ui/tokens/chart --chart-4`
-    - `ui/tokens/chart --chart-5`
     - `ui/tokens/color-palette --border`
     - `ui/tokens/color-palette --card`
     - `ui/tokens/color-palette --faint-foreground`
@@ -133,6 +142,7 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-semibold`
   - Imported by:
+    - `apps/mail/deliveries`
     - `apps/mail/threads`
     - `apps/mail/upcoming`
 

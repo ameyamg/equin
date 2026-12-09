@@ -239,3 +239,21 @@ export const _mailInvites = pgTable(
     index("mail_invites_uid_idx").on(t.accountId, t.senderDomain, t.uid),
   ],
 );
+
+/**
+ * Deliveries' Clear: each key of a delivered parcel the user cleared off
+ * Deliveries (its order and tracking numbers, its mails' ids —
+ * `ParcelDetail.keys`), so it stays cleared whichever of its mails defines
+ * it. User data like the sorts; a few a week.
+ */
+export const _mailParcelClears = pgTable(
+  "mail_parcel_clears",
+  {
+    accountId: text("account_id").notNull(),
+    key: text("key").notNull(),
+    clearedAt: timestamp("cleared_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.key] })],
+);

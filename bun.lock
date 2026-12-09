@@ -906,6 +906,10 @@
       "name": "@equin/plugin-apps-mail-compose",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/mail/plugins/deliveries": {
+      "name": "@equin/plugin-apps-mail-deliveries",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/mail/plugins/facts": {
       "name": "@equin/plugin-apps-mail-facts",
       "version": "0.0.1",
@@ -9416,6 +9420,8 @@
     "@equin/plugin-apps-mail-cache": ["@equin/plugin-apps-mail-cache@workspace:plugins/apps/plugins/mail/plugins/cache"],
 
     "@equin/plugin-apps-mail-compose": ["@equin/plugin-apps-mail-compose@workspace:plugins/apps/plugins/mail/plugins/compose"],
+
+    "@equin/plugin-apps-mail-deliveries": ["@equin/plugin-apps-mail-deliveries@workspace:plugins/apps/plugins/mail/plugins/deliveries"],
 
     "@equin/plugin-apps-mail-facts": ["@equin/plugin-apps-mail-facts@workspace:plugins/apps/plugins/mail/plugins/facts"],
 

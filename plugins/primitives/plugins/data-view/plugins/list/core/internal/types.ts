@@ -154,6 +154,14 @@ export interface ListViewOptions<TRow> {
    */
   detailExclusive?: boolean;
   /**
+   * An open entry — its row and its detail under it — wears the accent's
+   * tint, so the opened record reads as one block (a parcel opened in
+   * Mail's Deliveries). The `"card"` / `"fold"` frames mark an open entry
+   * by their border instead, so it needs the bare or `"section"` frame.
+   * Needs `detail`.
+   */
+  openTint?: boolean;
+  /**
    * j / k step the selection to the next / previous row as drawn (sections
    * in order, a collapsed section's rows skipped): the surface's row
    * activation is run for that row, so the step does what a click on it

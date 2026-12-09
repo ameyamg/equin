@@ -144,6 +144,7 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/isle/plugins/renderer",
   "apps/plugins/isle/plugins/world-view",
   "apps/plugins/keyboard-party/plugins/isle-building",
+  "apps/plugins/mail/plugins/deliveries",
   "apps/plugins/mail/plugins/facts",
   "apps/plugins/mail/plugins/isle-building",
   "apps/plugins/mail/plugins/providers/plugins/gmail",

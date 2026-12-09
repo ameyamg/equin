@@ -25,7 +25,7 @@ import {
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import {
   calendarEntryOf,
-  DELIVERY_STEPS,
+  deliveryStepsOf,
   dayText,
   googleCalendarUrlOf,
   money,
@@ -33,6 +33,7 @@ import {
   whenText,
 } from "../../core";
 import { CopyCode } from "./fact-marks";
+import { MailFactCard, type FactCardPlace } from "../slots";
 
 const mapIcon = symbol("map");
 const truckIcon = symbol("local-shipping");
@@ -249,11 +250,14 @@ export function FactCard({
   fact,
   links,
   onDone,
+  place,
 }: {
   fact: MailFact;
   links: readonly MailFactLink[];
   /** The user's Done on the thread ("It was me"); absent: not in the Inbox. */
   onDone?: () => void;
+  /** Where it is drawn (the reader): what another plugin's extra reads (`MailFactCard.Extra`). Absent: none. */
+  place?: FactCardPlace;
 }): ReactNode {
   const fmt = useDateFormatter();
   const nowMs = useNow(fact.kind === "code" ? 15_000 : 600_000);
@@ -368,18 +372,19 @@ export function FactCard({
     }
     case "delivery": {
       const track = linkOf(links, "track", "open");
+      const steps = deliveryStepsOf(fact.pickup !== undefined);
       return (
         <Frame>
           <Body
-            lead={<Glyph icon={truckIcon} tone="var(--chart-5)" />}
+            lead={<Glyph icon={truckIcon} tone="var(--categorical-3)" />}
             title={<Title>{fact.item}</Title>}
             lines={[
               [
                 fact.step >= 4
-                  ? "Delivered"
+                  ? steps[3]
                   : fact.eta !== undefined
                     ? `Arrives ${dayText(new Date(fact.eta), now, fmt)}`
-                    : DELIVERY_STEPS[fact.step - 1],
+                    : steps[fact.step - 1],
                 fact.carrier ?? null,
               ]
                 .filter(Boolean)
@@ -390,15 +395,15 @@ export function FactCard({
             }
           />
           {/* The four steps (the prototype's `.stepl`), the reached ones lit. */}
-          <Line className="gap-xsm" aria-label={DELIVERY_STEPS[fact.step - 1]}>
-            {DELIVERY_STEPS.map((label, i) => (
+          <Line className="gap-xsm" aria-label={steps[fact.step - 1]}>
+            {steps.map((label, i) => (
               <Fill key={label}>
                 <Stack gap="xsm">
                   <span
                     aria-hidden
                     className={cn(
                       "h-1 rounded-full",
-                      i < fact.step ? "bg-chart-5" : "bg-border",
+                      i < fact.step ? "bg-categorical-3" : "bg-border",
                     )}
                   />
                   <Text
@@ -411,6 +416,9 @@ export function FactCard({
               </Fill>
             ))}
           </Line>
+          {place === undefined ? null : (
+            <MailFactCard.Extra.Dispatch {...place} fact={fact} />
+          )}
         </Frame>
       );
     }

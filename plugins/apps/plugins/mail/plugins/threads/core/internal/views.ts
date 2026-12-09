@@ -179,9 +179,10 @@ export const MAIL_BUILT_IN_VIEWS: readonly MailBuiltInView[] = [
   roleView("trash", "Trash", symbol("delete"), null, { keepBin: true }),
 ];
 
-/** The Mail surface's sources: the threads (every view naming none) and Upcoming. */
+/** The Mail surface's sources: the threads (every view naming none), Upcoming and Deliveries. */
 export const MAIL_THREADS_SOURCE = "threads";
 export const MAIL_UPCOMING_SOURCE = "upcoming";
+export const MAIL_DELIVERIES_SOURCE = "deliveries";
 
 /**
  * Upcoming (Mail v2 design §4): the dated things in the sorted mail, soonest
@@ -210,6 +211,27 @@ export const MAIL_UPCOMING_VIEW: MailBuiltInView = {
     ]),
     groupBy: { fieldId: "when", groupingId: "smart" },
     sort: [{ fieldId: "when", direction: "asc" }],
+  },
+  count: null,
+};
+
+/**
+ * Deliveries (prototype proto-1795656296-rtsmk5, `parcelsView`): one row per
+ * parcel, merged from every mail naming its order or tracking number — a view
+ * of the `deliveries` source, listed under Upcoming while Mail sorting is on.
+ * Grouped by where each parcel stands (`state`: Needs you, Today, On the way,
+ * Running late, Delivered — decided in the browser against its clock), each
+ * section by when it is due.
+ */
+export const MAIL_DELIVERIES_VIEW: MailBuiltInView = {
+  id: "deliveries",
+  name: "Deliveries",
+  icon: symbol("local-shipping"),
+  source: MAIL_DELIVERIES_SOURCE,
+  view: {
+    type: "list",
+    groupBy: { fieldId: "state", groupingId: "value" },
+    sort: [{ fieldId: "due", direction: "asc" }],
   },
   count: null,
 };

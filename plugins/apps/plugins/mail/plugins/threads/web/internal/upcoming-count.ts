@@ -4,7 +4,7 @@ import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/w
 import { mailUpcoming } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 
 /** The start of the browser's day, moved on at each midnight (a timer to the next one, never a tick). */
-function useToday(): number {
+export function useToday(): number {
   const start = () => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

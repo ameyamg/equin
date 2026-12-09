@@ -2,6 +2,8 @@ export {
   codeValid,
   dayText,
   DELIVERY_STEPS,
+  deliveryStepsOf,
+  RELAY_STEPS,
   money,
   rowFactMarks,
   timeLeft,

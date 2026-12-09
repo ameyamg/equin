@@ -41,8 +41,10 @@ import {
   MAIL_TUCKED_VIEWS,
   MAIL_PENDING_VIEW,
   MAIL_UPCOMING_VIEW,
+  MAIL_DELIVERIES_VIEW,
 } from "../../core";
 import { useUpcomingCount } from "../internal/upcoming-count";
+import { useDeliveriesCount } from "../internal/deliveries-count";
 import { usePendingCount } from "../internal/pending-count";
 import { useMailboxes, type MailboxesState } from "../internal/mailboxes";
 import { THREADS_VIEW } from "../internal/threads-view";
@@ -96,10 +98,12 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
   const { open: more, toggle: toggleMore } = useCollapsible();
 
   const upcoming = useUpcomingCount();
+  const deliveries = useDeliveriesCount();
   const pending = usePendingCount();
   const countFor = useCallback(
     (id: string): number | undefined => {
       if (id === MAIL_UPCOMING_VIEW.id) return upcoming;
+      if (id === MAIL_DELIVERIES_VIEW.id) return deliveries;
       if (id === MAIL_PENDING_VIEW.id) return pending;
       if (mailboxes.kind !== "ready") return undefined;
       const view = MAIL_BUILT_IN_VIEWS.find((v) => v.id === id);
@@ -109,7 +113,7 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
       const n = view.count.of === "unread" ? counts.unread : counts.threads;
       return n === 0 ? undefined : n;
     },
-    [mailboxes, upcoming, pending],
+    [mailboxes, upcoming, deliveries, pending],
   );
   // The label views are the label tree; the bundle views their own section.
   const include = useCallback(

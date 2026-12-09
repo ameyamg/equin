@@ -13,9 +13,9 @@
   - Exports (types): `CategoricalTokenValues`
   - Exports (values): `categoricalGroup`
 - Cross-plugin:
-  - Tokens used by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Tokens used by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `debug` ×10
-    - `apps` ×6
+    - `apps` ×8
     - `conversations` ×6
     - `plugin-meta` ×4
     - `primitives` ×4

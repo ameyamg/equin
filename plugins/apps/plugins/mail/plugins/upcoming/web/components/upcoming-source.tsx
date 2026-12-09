@@ -9,10 +9,10 @@ import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import {
-  mailSortingStatus,
   mailUpcoming,
   type MailUpcomingRow,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
+import { SortedMailCoverage } from "@plugins/apps/plugins/mail/plugins/sorting/web";
 import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
 import { UpcomingDateTile, UpcomingRow } from "./upcoming-row";
 
@@ -64,28 +64,8 @@ export function UpcomingSource({
     )?.id,
     rowActivation: (r) => threadLink(r.threadId),
     emptyState: <NothingUpcoming />,
-    footnote: <CoverageNote />,
+    footnote: <SortedMailCoverage found="its dates" />,
   });
-}
-
-/**
- * What Upcoming covers (design §4, "honest about coverage"): the sorted
- * mail — every new message, and older mail once a list loaded it (no
- * backfill). So older mail is never all sorted; while some loaded mail
- * still waits for the model, how much.
- */
-function CoverageNote(): ReactNode {
-  const status = useLive(mailSortingStatus);
-  const waiting =
-    status.status === "ready" && status.data.kind === "on"
-      ? status.data.waiting
-      : 0;
-  return (
-    <Text variant="caption" tone="faint" className="block py-md">
-      Older mail isn't sorted yet: its dates show up here once a list loads it.
-      {waiting > 0 ? ` Sorting ${waiting} more…` : ""}
-    </Text>
-  );
 }
 
 const OVERRIDES = fieldOverrides(mailUpcoming, {

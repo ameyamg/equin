@@ -3,7 +3,9 @@ import {
   Pane,
   PaneEndControls,
   PaneLeadControls,
+  useOpenPane,
 } from "@plugins/primitives/plugins/pane/web";
+import { THREADS_VIEW } from "./internal/threads-view";
 import {
   mailThreads,
   primaryMailAction,
@@ -188,6 +190,10 @@ function MailThreadPaneView() {
   // read (or when that read failed — the sidebar says so, with Retry) the
   // reader draws none.
   const { state: mailboxes } = useMailboxes();
+  // The card's moves (a parcel's other mails, All deliveries): another
+  // thread in the reader, another view of the list beside it.
+  const openPane = useOpenPane();
+  const listView = mailThreadsPane.useIndexViewParam(THREADS_VIEW);
   const chips =
     row === null || mailboxes.kind !== "ready"
       ? []
@@ -223,6 +229,10 @@ function MailThreadPaneView() {
           </Cluster>
           <ReaderFactCard
             threadId={threadId}
+            threadLink={(id) =>
+              openPane.to(mailThreadPane, { threadId: id }, { mode: "push" })
+            }
+            openView={(viewId) => listView.set(viewId, "push")}
             {...(inInbox && !doneLocked
               ? { onDone: () => act({ kind: "archive" }) }
               : {})}

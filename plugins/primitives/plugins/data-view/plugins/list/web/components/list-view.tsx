@@ -318,6 +318,8 @@ interface ListRowConfig {
   detail: ListViewOptions<unknown>["detail"];
   /** Activating the row toggles its detail (`ListViewOptions.detailOnActivate`). */
   detailOnActivate: boolean;
+  /** An open entry wears the accent's tint (`ListViewOptions.openTint`). */
+  openTint: boolean;
   /** What each row's detail is handed: `openNext` from the row's key
    *  (`ListDetailControls`). Stable identity. */
   openNextDetail: (
@@ -597,6 +599,15 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
   if (detailOnActivate && !detail) {
     throw new Error(
       "data-view list: `detailOnActivate` needs a `detail` to open",
+    );
+  }
+  const openTint = options.openTint === true;
+  if (openTint && !detail) {
+    throw new Error("data-view list: `openTint` needs a `detail` to open");
+  }
+  if (openTint && (options.frame === "card" || options.frame === "fold")) {
+    throw new Error(
+      "data-view list: `openTint` is for the bare or section frame — a card or fold frame marks an open entry by its border",
     );
   }
   const detailExclusive = options.detailExclusive === true;
@@ -963,6 +974,7 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       labelClassName,
       detail,
       detailOnActivate,
+      openTint,
       openNextDetail,
       toggleDetail,
       // The section frame is the section's box, drawn around its rows.
@@ -1004,6 +1016,7 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
     labelClassName,
     detail,
     detailOnActivate,
+    openTint,
     openNextDetail,
     toggleDetail,
     frame,
@@ -2359,7 +2372,14 @@ function listRowNode(
   // detail scrolls past: the entry's own box is the row's containing block.
   // `active` keeps the element (and the row under it) across open / close.
   return (
-    <Stack gap="none">
+    <Stack
+      gap="none"
+      className={
+        config.openTint && open
+          ? "rounded-md bg-primary/7 transition-colors"
+          : undefined
+      }
+    >
       <PinnedFold open={open} pin={OPEN_ROW_PIN} head={withPrimary}>
         <Inset x="sm" b="sm">
           {detail(row, detailControls(config, key))}

@@ -1,6 +1,7 @@
 // @hash 6ec84829688d
 // Mail's views, in sidebar order. The built-ins (Inbox, Upcoming — only
-// while Mail sorting is on, a view of the `upcoming` source — Pending — the
+// while Mail sorting is on, a view of the `upcoming` source — Deliveries —
+// likewise, of the `deliveries` source — Pending — the
 // Inbox's mail not sorted yet, only while Mail sorting is on — Sent, Drafts,
 // Done, Spam, Trash) are defined in code (`MAIL_BUILT_IN_VIEWS`,
 // plugins/apps/plugins/mail/plugins/threads/core) and locked: each row below
@@ -15,6 +16,7 @@
   "views": [
     { "id": "inbox", "name": "Inbox", "view": { "type": "list", "lockedPlaceholder": true } },
     { "id": "upcoming", "name": "Upcoming", "source": "upcoming", "view": { "type": "list", "lockedPlaceholder": true } },
+    { "id": "deliveries", "name": "Deliveries", "source": "deliveries", "view": { "type": "list", "lockedPlaceholder": true } },
     { "id": "pending", "name": "Pending", "view": { "type": "list", "lockedPlaceholder": true } },
     { "id": "sent", "name": "Sent", "view": { "type": "list", "lockedPlaceholder": true } },
     { "id": "drafts", "name": "Drafts", "view": { "type": "list", "lockedPlaceholder": true } },

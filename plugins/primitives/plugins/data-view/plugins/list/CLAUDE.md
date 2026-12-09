@@ -359,6 +359,10 @@ conditional hook.
   toggles it, the row carries `aria-expanded`, no disclosure glyph is drawn.
   Needs `detail`; beside a surface's own row activation it throws (one click,
   one answer). The Sessions tab: a visit opens onto its timeline.
+- `openTint?` — an open entry (row and detail) wears the accent's tint, one
+  block. Needs `detail`; the bare or `"section"` frame only (a card or fold
+  frame marks an open entry by its border; throws otherwise). Mail's
+  Deliveries.
 - `stepKeys?` — j / k run the row activation of the next / previous row as
   drawn (a collapsed section's rows, and those under it, skipped; attached
   rows not stepped to; a fold row is not a row to step to, but an open one's

@@ -8786,9 +8786,60 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/unsubscribe`
           - Exemptions:
             - Exempts itself from: `no-db-backed-notify` — `server/internal/served.ts` (sanctioned)
-        - **`facts`** — Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar in Google Calendar (its prefilled new event, in a new tab), Directions; an offer: its price and deadline, Book; a delivery: its steps, Track; a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself.
+        - **`deliveries`** — Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Delivered, faded, with Clear). A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; it opens in place onto its pickup place and code, its action, Track on the carrier's site with the tracking number, its note and its timeline — every line opening its mail in the reader, the steps to come as hollow dots. A delivery mail from a suspicious sender is never tracked: a footnote says so, with Open it. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
           - Web:
-            - Uses: 29 symbols — full list in [`plugins/apps/plugins/mail/plugins/facts/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/facts/REFERENCE.md)
+            - Contributes:
+              - `MailSources` "Deliveries" → `DeliveriesSource`
+              - `MailFactCard.Extra` → `CardTimeline`
+            - Uses: 26 symbols — full list in [`plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md)
+              - `primitives/data-view` ×3
+              - `apps/mail/facts` ×2
+              - `primitives/css/rigid` ×2
+              - `primitives/css/ui-kit` ×2
+              - `apps/mail/sorting.SortedMailCoverage`
+              - `apps/mail/threads.MailSources`
+              - `fields/date/format.useDateFormatter`
+              - `infra/endpoints.useFetchEndpoint`
+              - `network/live/live-state.foldResource`
+              - `network/live.useLive`
+              - `primitives/css/center.Center`
+              - `primitives/css/cluster.Cluster`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/line.Line`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+              - `primitives/link-gesture/new-tab.NewTabButton`
+              - `primitives/link-gesture.activationProps`
+              - `primitives/relative-time.useNow`
+              - `shell/notifications.useToast`
+              - `ui/icons.Icon`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/categorical --categorical-3`
+              - `ui/tokens/color-palette --accent`
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --destructive`
+              - `ui/tokens/color-palette --faint-foreground`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary-text`
+              - `ui/tokens/color-palette --success`
+              - `ui/tokens/color-palette --warning`
+              - `ui/tokens/density --space-2xl`
+              - `ui/tokens/density --space-2xs`
+              - `ui/tokens/density --space-md`
+              - `ui/tokens/density --space-sm`
+              - `ui/tokens/density --space-smd`
+              - `ui/tokens/density --space-xs`
+              - `ui/tokens/shape --radius`
+              - `ui/tokens/shape --spacing`
+              - `ui/tokens/type-scale --font-weight-semibold`
+        - **`facts`** — Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar in Google Calendar (its prefilled new event, in a new tab), Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself.
+          - Web:
+            - Slots: `MailFactCard.Extra`
+            - Slot contributors: `MailFactCard.Extra` ← `apps.mail.deliveries`
+            - Uses: 30 symbols — full list in [`plugins/apps/plugins/mail/plugins/facts/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/facts/REFERENCE.md)
               - `primitives/css/ui-kit` ×10
               - `conversations/runtime-sdk.useClaudeQuota`
               - `fields/date/format.useDateFormatter`
@@ -8807,13 +8858,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/icon-button.IconButton`
               - `primitives/link-gesture/new-tab.NewTabButton`
               - `primitives/relative-time.useNow`
+              - `primitives/slot-render.defineDispatchSlot`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
-            - Exports (types): `SortedChipLabel`
+            - Exports (types):
+              - `FactCardExtraProps`
+              - `FactCardPlace`
+              - `SortedChipLabel`
             - Exports (values):
               - `CopyCode`
               - `DeliverySteps`
               - `FactCard`
+              - `MailFactCard`
               - `parseRowFact`
               - `ReaderFactCard`
               - `ReaderSortedChip`
@@ -8834,16 +8890,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `codeValid`
               - `dayText`
               - `DELIVERY_STEPS`
+              - `deliveryStepsOf`
               - `googleCalendarUrlOf`
               - `money`
+              - `RELAY_STEPS`
               - `rowFactMarks`
               - `timeLeft`
               - `whenText`
           - Cross-plugin:
             - Uses tokens:
+              - `ui/tokens/categorical --categorical-3`
               - `ui/tokens/chart --chart-3`
               - `ui/tokens/chart --chart-4`
-              - `ui/tokens/chart --chart-5`
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --card`
               - `ui/tokens/color-palette --faint-foreground`
@@ -8862,6 +8920,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-medium`
               - `ui/tokens/type-scale --font-weight-semibold`
             - Imported by:
+              - `apps/mail/deliveries`
               - `apps/mail/threads`
               - `apps/mail/upcoming`
         - **`fixtures`** (excluded — cascade) — Mail fixtures, server half: writeMailFixture writes a MailFixture into the local mail provider through its real write paths — the account (setAccount), each label through the provider's own mailbox writes (created level by level, coloured from its palette — never through the Mail cache, which a seed leaves empty), each message through deliver, the inbound write, threaded by In-Reply-To / References in thread order, attachments' data/ files read by the caller's readData. Derives nothing else.
@@ -9405,7 +9464,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/threads`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
-        - **`sorting`** — Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). Mail v2 sorting, server half: the mail_message_sorts, mail_sender_memo and mail_sender_rules tables (user data, kept in backups and forks), the MailSorting.Rule slot for built-in sender rules (data), and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash sorted once from the user's rule for its sender, the most specific built-in rule or a settled sender memo; otherwise left sorting for stage 2) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces. And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you, who decided, its sender and the user's rule for them) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten; with Always for this sender, the sender's rule and the sender's mail re-sorted to it locally, no model call; a bundled label taken off first; the correction recorded and the sender's memo started over), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
+        - **`sorting`** — Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts, mail_sender_memo and mail_sender_rules tables (user data, kept in backups and forks), the MailSorting.Rule slot for built-in sender rules (data), and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash sorted once from the user's rule for its sender, the most specific built-in rule or a settled sender memo; otherwise left sorting for stage 2) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces. And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) never a parcel, only listed by mail.deliveries-untracked; a delivered parcel kept 30 days, any other 90, unless cleared (POST /api/mail/sorting/parcels/clear, the mail_parcel_clears table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you, who decided, its sender and the user's rule for them) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten; with Always for this sender, the sender's rule and the sender's mail re-sorted to it locally, no model call; a bundled label taken off first; the correction recorded and the sender's memo started over), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
           - Web:
             - Contributes:
               - `IdKinds.Kind` "msortfix"
@@ -9416,8 +9475,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2.ConfigV2`
               - `ids.IdKinds`
               - `network/live.useLive`
+              - `network/live/live-state.foldResource`
+              - `primitives/css/text.Text`
               - `primitives/relative-time.useNow`
               - `shell/health-report.HealthReport`
+            - Exports (values): `SortedMailCoverage`
           - Server:
             - Contributes:
               - `ids.kind` "msortfix"
@@ -9430,6 +9492,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "mail-sorting.pending-count"
               - `resource.declare` "mail-sorting.status"
               - `resource.declare` "mail-sorting.thread"
+              - `resource.declare` "mail.deliveries-untracked"
+              - `resource.declare` "mail.parcels"
+              - `resource.declare` "mail.parcels:rows"
               - `resource.declare` "mail.upcoming"
               - `resource.declare` "mail.upcoming:rows"
             - Uses: 33 symbols — full list in [`plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md)
@@ -9454,6 +9519,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `_mailGivenSorts`
               - `_mailInvites`
               - `_mailMessageSorts`
+              - `_mailParcelClears`
               - `_mailSenderMemo`
               - `_mailSenderRules`
               - `_mailSortCorrections`
@@ -9475,12 +9541,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mail-sorting.pending-count` (push, notified)
               - `mail-sorting.status` (push, notified)
               - `mail-sorting.thread` (push, notified)
+              - `mail.deliveries-untracked` (push, notified, capped: UNTRACKED_DELIVERIES_MAX)
+              - `mail.parcels` (keyed)
+              - `mail.parcels:rows` (keyed, point)
               - `mail.upcoming` (keyed)
               - `mail.upcoming:rows` (keyed, point)
             - Routes:
               - `POST /api/mail/sorting/move`
               - `POST /api/mail/sorting/move/undo`
               - `POST /api/mail/sorting/resort`
+              - `POST /api/mail/sorting/parcels/clear`
+              - `POST /api/mail/sorting/parcels/clear/undo`
           - Machine:
             - Uses:
               - `conversations/runtime-sdk.heldAtClaudeLimit`
@@ -9494,7 +9565,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `defineJob('mail-sorting.model-new')`
               - `defineJob('mail-sorting.retry-failed')`
           - Core:
-            - Uses: 25 symbols — full list in [`plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md)
+            - Uses: 26 symbols — full list in [`plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md)
               - `network/live` ×4
               - `primitives/file-viewer/calendar` ×4
               - `apps/mail/cache` ×2
@@ -9509,11 +9580,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `fields/json/config.jsonField`
               - `fields.nullable`
               - `infra/endpoints.defineEndpoint`
+              - `packages/list-bound.cappedList`
             - Exports (types):
               - `GivenWhen`
               - `MailBundle`
               - `MailBundleId`
               - `MailBundleSettings`
+              - `MailDeliveryFact`
+              - `MailDeliveryTodo`
               - `MailFact`
               - `MailFactKind`
               - `MailFactLink`
@@ -9525,6 +9599,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailLinkAction`
               - `MailMessageSort`
               - `MailMoney`
+              - `MailParcelRow`
               - `MailPendingCount`
               - `MailSenderMemo`
               - `MailSenderRule`
@@ -9539,15 +9614,26 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailUpcomingRow`
               - `ModelFact`
               - `ModelWhen`
+              - `ParcelClearUndo`
+              - `ParcelDetail`
+              - `ParcelEvent`
+              - `ParcelKey`
+              - `ParcelMail`
+              - `ParcelSection`
+              - `ParcelState`
+              - `ParcelTodo`
+              - `UntrackedDelivery`
               - `UpcomingKind`
             - Exports (values):
               - `addressDomain`
               - `bundleFolds`
+              - `clearMailParcel`
               - `dkimAligned`
               - `factNeedsUntil`
               - `factOfGiven`
               - `factWhen`
               - `GivenWhenSchema`
+              - `groupParcels`
               - `heldOnArrival`
               - `inPersonPlace`
               - `instantOfWhen`
@@ -9562,6 +9648,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `listIdOf`
               - `MAIL_BUNDLE_IDS`
               - `MAIL_BUNDLES`
+              - `MAIL_DELIVERY_TODOS`
               - `MAIL_FACT_KINDS`
               - `MAIL_FACT_LINKS_MAX`
               - `MAIL_HOLD_MS`
@@ -9578,6 +9665,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailFactTimeError`
               - `MailGivenFactSchema`
               - `mailInboxFoldOf`
+              - `mailParcels`
               - `mailPendingCount`
               - `MailPendingCountSchema`
               - `mailSortCorrectionIdKind`
@@ -9587,6 +9675,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailSortUndoSchema`
               - `mailThreadSort`
               - `MailThreadSortSchema`
+              - `mailUntrackedDeliveries`
               - `mailUpcoming`
               - `matchRule`
               - `MEMO_AGREE_MIN`
@@ -9594,6 +9683,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ModelFactSchema`
               - `ModelWhenSchema`
               - `moveMailSort`
+              - `PARCEL_EVENTS_MAX`
+              - `PARCEL_KEEP_DELIVERED_MS`
+              - `PARCEL_KEEP_MS`
+              - `PARCEL_SECTIONS`
+              - `ParcelClearUndoSchema`
+              - `ParcelDetailSchema`
+              - `parcelDue`
+              - `parcelInProgress`
+              - `parcelKeysOf`
+              - `parcelState`
               - `resortMailThread`
               - `ruleMatches`
               - `senderKeyOf`
@@ -9603,12 +9702,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `storedFactOf`
               - `threadDerived`
               - `threadLabelBundle`
+              - `undoClearMailParcel`
               - `undoMailSortMove`
+              - `UNTRACKED_DELIVERIES_MAX`
+              - `untrackedDeliveries`
               - `UPCOMING_KINDS`
               - `UPCOMING_PAST_MS`
               - `upcomingTitle`
           - Cross-plugin:
+            - Uses tokens: `ui/tokens/density --space-md`
             - Imported by:
+              - `apps/mail/deliveries`
               - `apps/mail/facts`
               - `apps/mail/fixtures`
               - `apps/mail/sorting/check`
@@ -9800,6 +9904,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mailThreadPane.Actions` ← `primitives.pane`
               - `ThreadItemActions` ← `apps.mail.threads`
               - `ThreadItemActions` ← `apps.mail.unsubscribe`
+              - `MailSources` ← `apps.mail.deliveries`
               - `MailSources` ← `apps.mail.threads`
               - `MailSources` ← `apps.mail.upcoming`
             - Contributes:
@@ -9877,6 +9982,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `labelViewId`
               - `MAIL_BUILT_IN_VIEWS`
               - `MAIL_BUNDLE_VIEWS`
+              - `MAIL_DELIVERIES_SOURCE`
+              - `MAIL_DELIVERIES_VIEW`
               - `MAIL_INBOX_FOLD`
               - `MAIL_INBOX_MAILBOXES`
               - `MAIL_INBOX_VIEW`
@@ -9895,6 +10002,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/sidebar-metrics --sidebar-row-pad-x`
               - `ui/tokens/sidebar-palette --sidebar-foreground`
             - Imported by:
+              - `apps/mail/deliveries`
               - `apps/mail/thread-chip`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
@@ -9977,6 +10085,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes: `MailSources` "Upcoming" → `UpcomingSource`
             - Uses:
               - `apps/mail/facts.DeliverySteps`
+              - `apps/mail/sorting.SortedMailCoverage`
               - `apps/mail/threads.MailSources`
               - `fields/date/format.useDateFormatter`
               - `network/live.useLive`
@@ -35626,8 +35735,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 64 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
-              - `apps` ×25
+            - Imported by: 65 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+              - `apps` ×26
               - `debug` ×8
               - `conversations` ×7
               - `infra` ×6
@@ -43405,8 +43514,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 315 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×104
+        - Imported by: 316 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×105
           - `conversations` ×37
           - `infra` ×24
           - `tasks` ×24
@@ -50558,8 +50667,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 404 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×111
+        - Imported by: 405 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×112
           - `conversations` ×76
           - `tasks` ×37
           - `debug` ×36
@@ -51012,8 +51121,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 357 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×102
+            - Imported by: 359 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×104
               - `conversations` ×50
               - `debug` ×31
               - `tasks` ×30
@@ -58668,8 +58777,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CenterProps`
             - Exports (values): `Center`
           - Cross-plugin:
-            - Imported by: 160 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
-              - `apps` ×54
+            - Imported by: 161 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
+              - `apps` ×55
               - `primitives` ×32
               - `page` ×18
               - `conversations` ×13
@@ -58729,8 +58838,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 77 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
-              - `apps` ×35
+            - Imported by: 78 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+              - `apps` ×36
               - `debug` ×12
               - `conversations` ×7
               - `primitives` ×7
@@ -58969,8 +59078,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 211 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
-              - `apps` ×64
+            - Imported by: 212 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+              - `apps` ×65
               - `primitives` ×36
               - `conversations` ×28
               - `debug` ×18
@@ -59179,8 +59288,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `LineProps`
             - Exports (values): `Line`
           - Cross-plugin:
-            - Imported by: 158 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
-              - `apps` ×53
+            - Imported by: 159 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
+              - `apps` ×54
               - `primitives` ×24
               - `conversations` ×20
               - `debug` ×10
@@ -59534,8 +59643,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 162 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
-              - `apps` ×44
+            - Imported by: 163 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+              - `apps` ×45
               - `conversations` ×29
               - `primitives` ×22
               - `debug` ×14
@@ -59803,8 +59912,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 506 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×130
+            - Imported by: 507 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×131
               - `conversations` ×79
               - `primitives` ×61
               - `debug` ×38
@@ -60171,8 +60280,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 481 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×130
+            - Imported by: 483 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×132
               - `conversations` ×85
               - `primitives` ×52
               - `debug` ×39
@@ -60528,8 +60637,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 517 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×131
+            - Imported by: 518 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×132
               - `primitives` ×118
               - `conversations` ×54
               - `page` ×27
@@ -61419,9 +61528,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 140 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Imported by: 141 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `fields` ×40
-          - `apps` ×35
+          - `apps` ×36
           - `debug` ×17
           - `primitives` ×11
           - `conversations` ×9
@@ -64275,10 +64384,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 94 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+        - Imported by: 95 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+          - `apps` ×21
           - `conversations` ×21
           - `primitives` ×21
-          - `apps` ×20
           - `tasks` ×8
           - `page` ×4
           - `apps-core` ×3
@@ -64327,8 +64436,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `NewTabLink`
               - `NewTabMenuItem`
           - Cross-plugin:
-            - Imported by: 27 plugins — full list in [`plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md)
-              - `apps` ×15
+            - Imported by: 28 plugins — full list in [`plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md)
+              - `apps` ×16
               - `conversations` ×3
               - `primitives` ×3
               - `page` ×2
@@ -66550,8 +66659,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from: `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
     - **`relative-time`** — Formats a Date as a human-readable relative string (just now, Nm ago, Nh ago, Nd ago — or the short now / Nm / Nh / Nd), and a running duration as a clock (m:ss). Exposes formatRelativeTime(), <RelativeTime date={…} />, formatElapsed(), useNow() and <ElapsedTime since={…} />.
       - Cross-plugin:
-        - Imported by: 85 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
-          - `apps` ×31
+        - Imported by: 86 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
+          - `apps` ×32
           - `debug` ×15
           - `conversations` ×11
           - `tasks` ×6
@@ -67157,8 +67266,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSlotLayout`
           - `useSlotOrder`
       - Cross-plugin:
-        - Imported by: 108 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
-          - `apps` ×37
+        - Imported by: 109 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
+          - `apps` ×38
           - `primitives` ×16
           - `conversations` ×14
           - `apps-core` ×6
@@ -71233,9 +71342,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 88 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+        - Imported by: 89 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+          - `apps` ×19
           - `conversations` ×19
-          - `apps` ×18
           - `tasks` ×13
           - `debug` ×5
           - `config_v2` ×4
@@ -76313,8 +76422,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 646 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×172
+        - Imported by: 647 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×173
           - `conversations` ×124
           - `primitives` ×61
           - `page` ×51
@@ -77545,9 +77654,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `CategoricalTokenValues`
             - Exports (values): `categoricalGroup`
           - Cross-plugin:
-            - Tokens used by: 35 plugins — full list in [`plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md)
+            - Tokens used by: 37 plugins — full list in [`plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md)
               - `debug` ×10
-              - `apps` ×6
+              - `apps` ×8
               - `conversations` ×6
               - `plugin-meta` ×4
               - `primitives` ×4
@@ -77664,8 +77773,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 592 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×135
+            - Tokens used by: 593 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×136
               - `conversations` ×92
               - `primitives` ×89
               - `debug` ×44
@@ -77818,8 +77927,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 376 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×83
+            - Tokens used by: 378 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×85
               - `primitives` ×74
               - `conversations` ×50
               - `ui` ×30
@@ -78285,9 +78394,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 438 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 439 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×94
-              - `apps` ×88
+              - `apps` ×89
               - `primitives` ×65
               - `page` ×36
               - `debug` ×27
@@ -78539,8 +78648,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `TypeScaleTokenValues`
             - Exports (values): `typeScaleGroup`
           - Cross-plugin:
-            - Tokens used by: 254 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
-              - `apps` ×71
+            - Tokens used by: 255 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
+              - `apps` ×72
               - `primitives` ×40
               - `conversations` ×39
               - `debug` ×15

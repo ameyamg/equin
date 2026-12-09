@@ -236,6 +236,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `mailThreadPane.Actions` ← `primitives.pane`
     - `ThreadItemActions` ← `apps.mail.threads`
     - `ThreadItemActions` ← `apps.mail.unsubscribe`
+    - `MailSources` ← `apps.mail.deliveries`
     - `MailSources` ← `apps.mail.threads`
     - `MailSources` ← `apps.mail.upcoming`
   - Contributes:
@@ -313,6 +314,8 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `labelViewId`
     - `MAIL_BUILT_IN_VIEWS`
     - `MAIL_BUNDLE_VIEWS`
+    - `MAIL_DELIVERIES_SOURCE`
+    - `MAIL_DELIVERIES_VIEW`
     - `MAIL_INBOX_FOLD`
     - `MAIL_INBOX_MAILBOXES`
     - `MAIL_INBOX_VIEW`
@@ -331,6 +334,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `ui/tokens/sidebar-metrics --sidebar-row-pad-x`
     - `ui/tokens/sidebar-palette --sidebar-foreground`
   - Imported by:
+    - `apps/mail/deliveries`
     - `apps/mail/thread-chip`
     - `apps/mail/unsubscribe`
     - `apps/mail/upcoming`

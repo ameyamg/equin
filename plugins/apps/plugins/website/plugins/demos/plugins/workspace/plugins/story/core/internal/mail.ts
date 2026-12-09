@@ -846,6 +846,7 @@ const THREADS: MailFixtureThread[] = [
         fact: {
           kind: "delivery",
           item: "Photo book: Rome & New York",
+          shop: "Atelier Lumière",
           carrier: "Colis Rapide",
           step: 4,
         },
@@ -1387,7 +1388,9 @@ const THREADS: MailFixtureThread[] = [
         fact: {
           kind: "delivery",
           item: "Wittner metronome",
+          shop: "Papeterie Rive",
           carrier: "Colis Rapide",
+          tracking: "CR44710932",
           step: 3,
           eta: { days: 0, time: "18:00" },
         },
@@ -1414,7 +1417,9 @@ const THREADS: MailFixtureThread[] = [
         fact: {
           kind: "delivery",
           item: "Cabin bag, 40 L",
+          shop: "Le Bon Voyageur",
           carrier: "Poste Express",
+          tracking: "PX9921",
           step: 2,
           eta: { days: 3 },
         },
@@ -1622,6 +1627,275 @@ const THREADS: MailFixtureThread[] = [
       text: "Three designs for the square are on show at the town hall until 15 January. Vote online or in person.",
       unread: true,
       sort: { bundle: "other", needsYou: false },
+    },
+  ]),
+
+  // Deliveries: parcels, each merged from the mails naming its order or
+  // tracking number — the metronome's order and shipping mails (above, its
+  // carrier's), a pickup, a slot to choose, a receipt to confirm, an order
+  // not shipped yet, a late one, and a fake carrier's mail never tracked.
+  thread(53, [
+    {
+      id: msgId(53, "a"),
+      ago: { days: 5, hours: 4 },
+      from: {
+        name: "Papeterie Rive",
+        address: "orders@papeterie-rive.example",
+      },
+      to: [DEMO],
+      subject: "Order PR-20817 confirmed",
+      text: "Thank you for your order PR-20817: one Wittner metronome (Taktell Piccolo), €54. We'll let you know when it ships.",
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Wittner metronome (Taktell Piccolo)",
+          shop: "Papeterie Rive",
+          order: "PR-20817",
+          step: 1,
+        },
+      },
+    },
+  ]),
+  thread(54, [
+    {
+      id: msgId(54, "a"),
+      ago: { days: 2, hours: 7 },
+      from: {
+        name: "Papeterie Rive",
+        address: "orders@papeterie-rive.example",
+      },
+      to: [DEMO],
+      subject: "Your order PR-20817 has shipped",
+      text: "Your metronome is on its way with Colis Rapide, tracking number CR44710932. Expected Monday.",
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Wittner metronome",
+          shop: "Papeterie Rive",
+          carrier: "Colis Rapide",
+          order: "PR-20817",
+          tracking: "CR44710932",
+          step: 2,
+          status: "Handed to Colis Rapide",
+        },
+        links: [
+          {
+            action: "track",
+            url: "https://colis-rapide.example/track/CR44710932",
+          },
+        ],
+      },
+    },
+  ]),
+  thread(55, [
+    {
+      id: msgId(55, "a"),
+      ago: { days: 1, hours: 2 },
+      from: { name: "Point Relais", address: "avis@point-relais.example" },
+      to: [DEMO],
+      subject: "Your parcel is waiting for you at Tabac du Marché",
+      text: "Your Foulée parcel (PR88213045) has arrived at Tabac du Marché, 12 rue de Charonne, 75011 Paris. Bring your pickup code 4821. It is kept until Saturday.",
+      unread: true,
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Trail running shoes",
+          shop: "Foulée",
+          carrier: "Point Relais",
+          tracking: "PR88213045",
+          step: 3,
+          pickup: {
+            place: "Tabac du Marché, 12 rue de Charonne, 75011 Paris",
+            code: "4821",
+            until: { days: 5 },
+          },
+          note: "Bring an ID along with the code.",
+        },
+        links: [
+          {
+            action: "track",
+            url: "https://point-relais.example/suivi/PR88213045",
+          },
+        ],
+      },
+    },
+  ]),
+  thread(56, [
+    {
+      id: msgId(56, "a"),
+      ago: { days: 1, hours: 6, minutes: 30 },
+      from: {
+        name: "Transports Durand",
+        address: "livraison@transports-durand.example",
+      },
+      to: [DEMO],
+      subject: "Choose a delivery slot for your armchair",
+      text: "Your Maison Lin order ML-77120 (linen armchair) is at our depot. Choose a two-hour delivery slot before Thursday, or it will be returned.",
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Linen armchair",
+          shop: "Maison Lin",
+          carrier: "Transports Durand",
+          order: "ML-77120",
+          step: 2,
+          status: "At the depot",
+          todo: { kind: "slot", by: { days: 3 } },
+        },
+        links: [
+          {
+            action: "manage",
+            url: "https://transports-durand.example/rdv/ML-77120",
+          },
+        ],
+      },
+    },
+  ]),
+  thread(57, [
+    {
+      id: msgId(57, "a"),
+      ago: { days: 2, hours: 1 },
+      from: {
+        name: "Brocante en ligne",
+        address: "commandes@brocante-en-ligne.example",
+      },
+      to: [DEMO],
+      subject: "Did your record player arrive?",
+      text: "The seller marked your Dual CS 505 record player as delivered on Tuesday. Check it and confirm receipt so they get paid — or report a problem before Sunday.",
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Dual CS 505 record player",
+          shop: "Brocante en ligne",
+          carrier: "Poste Express",
+          step: 4,
+          todo: { kind: "confirm", by: { days: 5 } },
+        },
+        links: [
+          {
+            action: "open",
+            url: "https://brocante-en-ligne.example/commandes/BL-55091/reception",
+          },
+        ],
+      },
+    },
+  ]),
+  thread(58, [
+    {
+      id: msgId(58, "a"),
+      ago: { days: 3, hours: 5 },
+      from: { name: "Lumen Studio", address: "hello@lumen-studio.example" },
+      to: [DEMO],
+      subject: "Order LS-3392: we're preparing your lamp",
+      text: "Thanks for your order LS-3392. Your brass desk lamp is made to order and should reach you in about ten days; we'll send tracking once it ships.",
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Brass desk lamp",
+          shop: "Lumen Studio",
+          order: "LS-3392",
+          step: 1,
+          status: "Made to order",
+          eta: { days: 10 },
+        },
+      },
+    },
+  ]),
+  thread(59, [
+    {
+      id: msgId(59, "a"),
+      ago: { days: 9, hours: 3 },
+      from: {
+        name: "Maison du Thé",
+        address: "expedition@maison-du-the.example",
+      },
+      to: [DEMO],
+      subject: "Your cast-iron teapot is on its way",
+      text: "Your order has shipped with Poste Express (PX7734). Expected within three days.",
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Cast-iron teapot",
+          shop: "Maison du Thé",
+          carrier: "Poste Express",
+          tracking: "PX7734",
+          step: 2,
+          eta: { days: 3 },
+        },
+        links: [
+          {
+            action: "track",
+            url: "https://poste-express.example/suivi/PX7734",
+          },
+        ],
+      },
+    },
+  ]),
+  thread(60, [
+    {
+      id: msgId(60, "a"),
+      ago: { days: 1, hours: 9 },
+      from: {
+        name: "Colis Rapide",
+        address: "service@colis-rapide-suivi.example",
+      },
+      to: [DEMO],
+      subject: "Your parcel is on hold: €1.99 customs fee",
+      text: "Your parcel could not be delivered: a customs fee of €1.99 is unpaid. Pay within 24 hours or it will be returned.",
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Parcel",
+          carrier: "Colis Rapide",
+          step: 2,
+          impostor: true,
+        },
+      },
+    },
+  ]),
+  thread(61, [
+    {
+      id: msgId(61, "a"),
+      ago: { days: 4, hours: 2 },
+      from: { name: "Poste Express", address: "suivi@poste-express.example" },
+      to: [DEMO],
+      subject: "Delivered: your parcel PX5108",
+      text: "Your Atelier Yoga parcel PX5108 was delivered on Friday at 11:42, left with the concierge.",
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: {
+          kind: "delivery",
+          item: "Cork yoga mat",
+          shop: "Atelier Yoga",
+          carrier: "Poste Express",
+          tracking: "PX5108",
+          step: 4,
+          status: "Left with the concierge",
+        },
+        links: [
+          {
+            action: "track",
+            url: "https://poste-express.example/suivi/PX5108",
+          },
+        ],
+      },
     },
   ]),
 ];

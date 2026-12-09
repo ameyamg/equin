@@ -21,6 +21,21 @@ export const DELIVERY_STEPS = [
   "Delivered",
 ] as const;
 
+/** The four steps of a parcel left at a pickup point or locker (`fact.pickup`). */
+export const RELAY_STEPS = [
+  "Ordered",
+  "Shipped",
+  "At pickup point",
+  "Picked up",
+] as const;
+
+/** A parcel's four step labels: a pickup point's (`relay`), else a home delivery's. */
+export function deliveryStepsOf(
+  relay: boolean,
+): readonly [string, string, string, string] {
+  return relay ? RELAY_STEPS : DELIVERY_STEPS;
+}
+
 /** One grey mark on a row. */
 export type FactMark =
   | {
@@ -160,10 +175,10 @@ export function rowFactMarks(
           step: fact.step,
           label:
             fact.step >= 4
-              ? "Delivered"
+              ? deliveryStepsOf(fact.pickup !== undefined)[3]
               : fact.eta !== undefined
                 ? `Arrives ${dayText(new Date(fact.eta), now, fmt)}`
-                : DELIVERY_STEPS[fact.step - 1]!,
+                : deliveryStepsOf(fact.pickup !== undefined)[fact.step - 1]!,
         },
       ];
     case "receipt":

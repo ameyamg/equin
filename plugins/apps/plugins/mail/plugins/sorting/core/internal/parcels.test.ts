@@ -1,0 +1,200 @@
+import { describe, expect, test } from "bun:test";
+import {
+  groupParcels,
+  parcelDue,
+  parcelInProgress,
+  parcelState,
+  untrackedDeliveries,
+  type MailDeliveryFact,
+  type MailParcelRow,
+  type ParcelMail,
+} from "./parcels";
+
+const NOW = new Date(2026, 11, 9, 10, 0); // Wed 9 Dec 2026, 10:00 local
+
+function mail(
+  id: string,
+  day: number,
+  fact: Partial<MailDeliveryFact> & Pick<MailDeliveryFact, "step">,
+  links: ParcelMail["links"] = [],
+): ParcelMail {
+  return {
+    messageId: id,
+    threadId: `t-${id}`,
+    sentAt: new Date(2026, 11, day, 9, 0),
+    from: "Shop",
+    fact: { kind: "delivery", item: `Item ${id}`, ...fact },
+    links,
+  };
+}
+
+const at = (day: number, hour = 12) =>
+  new Date(2026, 11, day, hour, 0).toISOString();
+
+describe("groupParcels", () => {
+  test("the shop's confirmation, its shipping notice and the carrier's update are one parcel", () => {
+    const parcels = groupParcels([
+      mail("carrier", 8, {
+        step: 3,
+        tracking: "TBA 3188-4221",
+        carrier: "Amazon Logistics",
+        status: "arrives by 20:00",
+      }),
+      mail("order", 2, {
+        step: 1,
+        order: "402-117",
+        shop: "Amazon",
+        item: "Keychron K3 keyboard",
+      }),
+      mail(
+        "shipped",
+        4,
+        { step: 2, order: "402117", tracking: "tba31884221" },
+        [{ action: "track", url: "https://amazon.example/track" }],
+      ),
+    ]);
+    expect(parcels).toHaveLength(1);
+    const p = parcels[0]!;
+    expect(p.id).toBe("p:order");
+    expect(p.item).toBe("Keychron K3 keyboard");
+    expect(p.shop).toBe("Amazon");
+    expect(p.carrier).toBe("Amazon Logistics");
+    expect(p.detail.step).toBe(3);
+    expect(p.detail.trackUrl).toBe("https://amazon.example/track");
+    expect(p.detail.events.map((e) => e.messageId)).toEqual([
+      "order",
+      "shipped",
+      "carrier",
+    ]);
+    expect(p.detail.events[2]!.status).toBe("arrives by 20:00");
+    expect(p.detail.keys).toContain("t:TBA31884221");
+    expect(p.detail.keys).toContain("o:402117");
+    expect(p.detail.keys).toContain("m:carrier");
+  });
+
+  test("a mail naming no order or tracking number is a parcel of its own, never merged by item", () => {
+    const parcels = groupParcels([
+      mail("a", 2, { step: 2, item: "Same thing" }),
+      mail("b", 3, { step: 3, item: "Same thing" }),
+    ]);
+    expect(parcels.map((p) => p.id)).toEqual(["p:b", "p:a"]);
+  });
+
+  test("a number too short to be an id joins nothing", () => {
+    const parcels = groupParcels([
+      mail("a", 2, { step: 2, order: "12" }),
+      mail("b", 3, { step: 3, order: "12" }),
+    ]);
+    expect(parcels).toHaveLength(2);
+  });
+
+  test("an impostor's mail is never a parcel: it is untracked", () => {
+    const mails = [
+      mail("real", 2, { step: 2, tracking: "6A24019883021" }),
+      mail("fake", 3, {
+        step: 3,
+        tracking: "6A24019883021",
+        impostor: true,
+      }),
+    ];
+    const parcels = groupParcels(mails);
+    expect(parcels).toHaveLength(1);
+    expect(parcels[0]!.detail.events).toHaveLength(1);
+    expect(untrackedDeliveries(mails).map((m) => m.messageId)).toEqual([
+      "fake",
+    ]);
+  });
+
+  test("a pickup point makes it a relay parcel, its code from whichever mail gave it", () => {
+    const [p] = groupParcels([
+      mail("a", 5, {
+        step: 2,
+        tracking: "19837402",
+        pickup: { place: "Tabac du Marché", code: "4821" },
+      }),
+      mail("b", 9, {
+        step: 3,
+        tracking: "19837402",
+        pickup: { place: "Tabac du Marché", until: at(12) },
+      }),
+    ]);
+    expect(p!.detail.relay).toBe(true);
+    expect(p!.detail.pickup).toEqual({
+      place: "Tabac du Marché",
+      code: "4821",
+      until: at(12),
+    });
+  });
+});
+
+function parcel(
+  over: Partial<MailParcelRow["detail"]> & { eta?: string | null },
+): Pick<MailParcelRow, "detail" | "eta" | "lastAt"> {
+  const { eta = null, ...detail } = over;
+  return {
+    eta: eta === null ? null : new Date(eta),
+    lastAt: new Date(2026, 11, 8),
+    detail: {
+      keys: [],
+      step: 2,
+      relay: false,
+      pickup: null,
+      todo: null,
+      note: null,
+      trackUrl: null,
+      todoUrl: null,
+      events: [],
+      ...detail,
+    },
+  };
+}
+
+describe("parcelState", () => {
+  test("waiting at its pickup point needs you until its last day", () => {
+    const p = parcel({
+      step: 3,
+      relay: true,
+      pickup: { place: "Tabac", code: "4821", until: at(12) },
+    });
+    expect(parcelState(p, NOW)).toEqual({
+      section: "need",
+      todo: { kind: "pickup", by: new Date(at(12)) },
+    });
+    expect(parcelInProgress(p, NOW)).toBe(true);
+  });
+
+  test("a slot to choose needs you until it is out for delivery", () => {
+    const todo = { kind: "slot" as const, by: at(11) };
+    expect(parcelState(parcel({ step: 2, todo }), NOW).section).toBe("need");
+    expect(parcelState(parcel({ step: 3, todo }), NOW).section).toBe("today");
+  });
+
+  test("a receipt to confirm needs you after delivery, until its day passes", () => {
+    const p = parcel({ step: 4, todo: { kind: "confirm", by: at(10) } });
+    expect(parcelState(p, NOW).section).toBe("need");
+    expect(parcelState(p, new Date(2026, 11, 11, 9)).section).toBe("gone");
+    expect(parcelInProgress(p, new Date(2026, 11, 11, 9))).toBe(false);
+  });
+
+  test("delivered is gone", () => {
+    expect(parcelState(parcel({ step: 4 }), NOW).section).toBe("gone");
+  });
+
+  test("by its ETA's day: today, late once past, else on its way", () => {
+    expect(parcelState(parcel({ eta: at(9, 20) }), NOW).section).toBe("today");
+    expect(parcelState(parcel({ eta: at(6) }), NOW).section).toBe("late");
+    expect(parcelState(parcel({ eta: at(11) }), NOW).section).toBe("way");
+    expect(parcelState(parcel({}), NOW).section).toBe("way");
+  });
+
+  test("out for delivery with no ETA is today; at a pickup point it is not", () => {
+    expect(parcelState(parcel({ step: 3 }), NOW).section).toBe("today");
+  });
+
+  test("parcelDue: a to-do's day, else the ETA; delivered by when it came", () => {
+    const p = parcel({ eta: at(11) });
+    expect(parcelDue(p, parcelState(p, NOW))).toEqual(new Date(at(11)));
+    const gone = parcel({ step: 4 });
+    expect(parcelDue(gone, parcelState(gone, NOW))).toEqual(gone.lastAt);
+  });
+});

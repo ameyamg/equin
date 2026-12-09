@@ -1,0 +1,195 @@
+import type { ReactNode } from "react";
+import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
+import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
+import { Rigid } from "@plugins/primitives/plugins/css/plugins/rigid/web";
+import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { NewTabButton } from "@plugins/primitives/plugins/link-gesture/plugins/new-tab/web";
+import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
+import { symbol } from "@plugins/ui/plugins/icons/core";
+import { Icon } from "@plugins/ui/plugins/icons/web";
+import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
+import { useFetchEndpoint } from "@plugins/infra/plugins/endpoints/web";
+import { useToast } from "@plugins/shell/plugins/notifications/web";
+import {
+  clearMailParcel,
+  undoClearMailParcel,
+  parcelState,
+  type MailParcelRow,
+  type ParcelTodo,
+} from "@plugins/apps/plugins/mail/plugins/sorting/core";
+import { CopyCode } from "@plugins/apps/plugins/mail/plugins/facts/web";
+import { timelineOf } from "../internal/parcel-line";
+import { ParcelTimeline } from "./parcel-timeline";
+import { PARCEL_LEAD_WIDTH, parcelTone } from "./parcel-row";
+
+const mapIcon = symbol("map");
+const clearIcon = symbol("close");
+
+function hostOf(url: string): string {
+  return new URL(url).hostname.replace(/^www\./, "");
+}
+
+/** A code beside its Copy (the prototype's `.pdet .code`). */
+function CodeChip({
+  label,
+  code,
+}: {
+  label?: string;
+  code: string;
+}): ReactNode {
+  return (
+    <Line className="h-7 gap-sm rounded-md bg-muted pr-2xs pl-smd">
+      {label === undefined ? null : (
+        <Text variant="caption" tone="muted">
+          {label}
+        </Text>
+      )}
+      <Text variant="code" className="font-semibold tracking-widest select-all">
+        {code}
+      </Text>
+      <CopyCode code={code} />
+    </Line>
+  );
+}
+
+/** What the parcel waits on the user for, as a button: Directions to its pickup point, else its mail's own link. */
+function TodoButton({
+  parcel,
+  todo,
+}: {
+  parcel: MailParcelRow;
+  todo: ParcelTodo;
+}): ReactNode {
+  const { pickup, todoUrl } = parcel.detail;
+  if (todo.kind === "pickup") {
+    if (pickup === null) return null;
+    return (
+      <NewTabButton
+        variant="default"
+        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pickup.place)}`}
+      >
+        <Icon icon={mapIcon} />
+        Directions
+      </NewTabButton>
+    );
+  }
+  if (todoUrl === null) return null;
+  const label = {
+    slot: "Choose a slot",
+    pay: "Pay",
+    confirm: "Confirm receipt",
+  }[todo.kind];
+  return (
+    <NewTabButton variant="default" href={todoUrl}>
+      {label}
+      <Text variant="caption" tone="faint">
+        {hostOf(todoUrl)}
+      </Text>
+    </NewTabButton>
+  );
+}
+
+/**
+ * A parcel opened in place (the prototype's `parcelDetail`): its pickup
+ * place, its pickup code with Copy, what it waits on the user for, Track on
+ * the carrier's site with the tracking number and Copy, Clear once
+ * delivered, its note, and its timeline — each mail opening in the reader.
+ */
+export function ParcelDetail({
+  parcel,
+  now,
+  threadLink,
+}: {
+  parcel: MailParcelRow;
+  now: Date;
+  threadLink: (threadId: string) => Activation;
+}): ReactNode {
+  const fmt = useDateFormatter();
+  const fetchEndpoint = useFetchEndpoint();
+  const toast = useToast();
+  const state = parcelState(parcel, now);
+  const { pickup, trackUrl, note } = parcel.detail;
+  const failed = (err: unknown) =>
+    toast({
+      type: "mail-parcel-clear-failed",
+      title: "Mail could not clear that parcel",
+      description: err instanceof Error ? err.message : String(err),
+      category: "other",
+      variant: "error",
+    });
+  const clear = () =>
+    fetchEndpoint(clearMailParcel, {}, { body: { parcelId: parcel.id } }).then(
+      ({ undo }) => {
+        toast({
+          type: "mail-parcel-clear",
+          title: `Cleared ${parcel.item}`,
+          description: "",
+          category: "confirmations",
+          replaces: "mail-parcel-clear",
+          liveAction: {
+            label: "Undo",
+            onClick: () => {
+              fetchEndpoint(undoClearMailParcel, {}, { body: undo }).catch(
+                failed,
+              );
+            },
+          },
+        });
+      },
+      failed,
+    );
+  const actions = [
+    pickup !== null && pickup.code !== null ? (
+      <CodeChip key="code" label="Pickup code" code={pickup.code} />
+    ) : null,
+    state.todo !== null ? (
+      <TodoButton key="todo" parcel={parcel} todo={state.todo} />
+    ) : null,
+    trackUrl !== null ? (
+      <NewTabButton key="track" variant="outline" href={trackUrl}>
+        Track on {hostOf(trackUrl)}
+      </NewTabButton>
+    ) : null,
+    parcel.tracking !== null ? (
+      <CodeChip key="tracking" code={parcel.tracking} />
+    ) : null,
+    state.section === "gone" ? (
+      <Button key="clear" variant="ghost" onClick={clear}>
+        <Icon icon={clearIcon} />
+        Clear
+      </Button>
+    ) : null,
+  ].filter((a) => a !== null);
+  return (
+    // Under the row's item, past its lead tile (the prototype's `.pdet`).
+    <Stack direction="row" gap="sm" className="pb-md">
+      <Rigid className={PARCEL_LEAD_WIDTH} />
+      <Fill>
+        <Stack gap="md">
+          {pickup !== null ? (
+            <Line className="gap-sm">
+              <Icon icon={mapIcon} className="size-3.5 text-muted-foreground" />
+              <Text variant="caption" tone="muted">
+                {pickup.place}
+              </Text>
+            </Line>
+          ) : null}
+          {actions.length > 0 ? <Cluster gap="sm">{actions}</Cluster> : null}
+          {note !== null ? (
+            <Text variant="caption" tone="faint">
+              {note}
+            </Text>
+          ) : null}
+          <ParcelTimeline
+            entries={timelineOf(parcel, now, fmt)}
+            tone={parcelTone(parcel, now)}
+            threadLink={threadLink}
+          />
+        </Stack>
+      </Fill>
+    </Stack>
+  );
+}

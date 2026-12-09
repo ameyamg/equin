@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-mail-deliveries",
+  "description": "Mail's Deliveries: one row per parcel, merged from every mail naming its order or tracking number, as a source of the Mail surface.",
+  "private": true,
+  "version": "0.0.1"
+}

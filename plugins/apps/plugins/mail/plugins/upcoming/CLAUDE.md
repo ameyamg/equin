@@ -38,6 +38,7 @@ soonest first. Matches prototype `proto-1795656296-rtsmk5`'s Upcoming view
   - Contributes: `MailSources` "Upcoming" → `UpcomingSource`
   - Uses:
     - `apps/mail/facts.DeliverySteps`
+    - `apps/mail/sorting.SortedMailCoverage`
     - `apps/mail/threads.MailSources`
     - `fields/date/format.useDateFormatter`
     - `network/live.useLive`

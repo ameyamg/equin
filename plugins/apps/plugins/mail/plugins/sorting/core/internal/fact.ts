@@ -27,6 +27,14 @@ export type MailMoney = z.infer<typeof MoneySchema>;
 
 const short = (max: number) => z.string().min(1).max(max);
 
+/**
+ * What a delivery may ask of the person (besides picking up a parcel at its
+ * pickup point): choose a delivery slot, pay a fee (customs, a balance),
+ * confirm it arrived in good order (a second-hand marketplace's receipt).
+ */
+export const MAIL_DELIVERY_TODOS = ["slot", "pay", "confirm"] as const;
+export type MailDeliveryTodo = (typeof MAIL_DELIVERY_TODOS)[number];
+
 /** A stored or given code's expiry: an optional time of the fact's own form. */
 const expiryOf = <W extends z.ZodType>(when: W) => ({
   expiresAt: when.optional(),
@@ -109,10 +117,43 @@ function factSchemaOf<
     z.object({
       kind: z.literal("delivery"),
       item: short(120),
+      /** Who sold it: the shop or marketplace (absent: the mail does not say). */
+      shop: short(60).optional(),
       carrier: short(60).optional(),
-      /** 1 Ordered, 2 Shipped, 3 Out for delivery, 4 Delivered. */
+      /**
+       * The shop's order number and the carrier's tracking number, as the
+       * mail writes them: what ties the shop's confirmation, its shipping
+       * notice and the carrier's updates into one parcel (`groupParcels`).
+       */
+      order: short(60).optional(),
+      tracking: short(60).optional(),
+      /**
+       * 1 Ordered, 2 Shipped, 3 Out for delivery, 4 Delivered — for a parcel
+       * left at a pickup point (`pickup`), 3 At pickup point and 4 Picked up.
+       */
       step: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
       eta: when.optional(),
+      /** What happened beyond its step, in a few words ("left Shenzhen", "in your letterbox"). */
+      status: short(80).optional(),
+      /** Left at (or bound for) a pickup point or locker: where, its pickup code, kept until when. */
+      pickup: z
+        .object({
+          place: short(160),
+          code: short(20).optional(),
+          until: when.optional(),
+        })
+        .optional(),
+      /** What the person must do for it besides picking it up, and by when. */
+      todo: z
+        .object({ kind: z.enum(MAIL_DELIVERY_TODOS), by: when.optional() })
+        .optional(),
+      /** What the mail says the person should know (what happens past a deadline). */
+      note: short(160).optional(),
+      /**
+       * The mail claims to come from a shop or carrier whose own domain its
+       * sender's address is not (a fake La Poste): never tracked as a parcel.
+       */
+      impostor: z.boolean().optional(),
     }),
     z.object({
       kind: z.literal("receipt"),
@@ -299,9 +340,21 @@ function mapFactWhen<A, B>(f: FactOver<A>, t: (w: A) => B): FactOver<B> {
     case "offer":
       out = { ...g, startsAt: optAt("startsAt") };
       break;
-    case "delivery":
-      out = { ...g, eta: optAt("eta") };
+    case "delivery": {
+      const pickup = g.pickup as
+        { place: string; code?: string; until?: A } | undefined;
+      const todo = g.todo as { kind: MailDeliveryTodo; by?: A } | undefined;
+      out = {
+        ...g,
+        eta: optAt("eta"),
+        pickup:
+          pickup === undefined
+            ? undefined
+            : { ...pickup, until: opt(pickup.until) },
+        todo: todo === undefined ? undefined : { ...todo, by: opt(todo.by) },
+      };
       break;
+    }
     case "receipt":
     case "pr":
     case "alert":
