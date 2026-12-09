@@ -4,10 +4,12 @@ export {
   MAIL_ROW_ATTACHMENTS_MAX,
   MAIL_THREADS_MAX_LIMIT,
   MAIL_THREADS_REFUSALS,
+  compareMailThreadPlaces,
   mailThreads,
   type MailDerivedRow,
   type MailFoldSummary,
   type MailRowAttachment,
+  type MailThreadPlace,
   type MailThreadRow,
   type MailThreadsRefusal,
 } from "./internal/threads";

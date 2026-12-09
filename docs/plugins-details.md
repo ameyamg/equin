@@ -8555,12 +8555,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailRowAttachment`
               - `MailThreadEnrichmentState`
               - `MailThreadOp`
+              - `MailThreadPlace`
               - `MailThreadRow`
               - `MailThreadsRefusal`
             - Exports (values):
               - `applyMailFoldOp`
               - `applyMailOp`
               - `applyMailThreadOp`
+              - `compareMailThreadPlaces`
               - `correspondentPrefix`
               - `createMailLabel`
               - `deleteMailLabel`

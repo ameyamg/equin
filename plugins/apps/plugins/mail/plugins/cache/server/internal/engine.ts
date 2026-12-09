@@ -70,6 +70,8 @@ import {
 } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import {
   MAIL_DERIVED_COLUMNS,
+  compareMailThreadPlaces,
+  type MailThreadPlace,
   type MailDerivedRow,
   type MailLabelChange,
   type MailMailboxRow,
@@ -367,17 +369,9 @@ function isForeignKeyViolation(err: unknown): boolean {
   return false;
 }
 
-/**
- * Whether `a` comes before `b` in a window's order: newest first, then the
- * thread id in code-unit order (Postgres' `collate "C"` over ASCII ids).
- */
-function precedes(
-  a: { at: Date; id: string },
-  b: { at: Date; id: string },
-): boolean {
-  const d = a.at.getTime() - b.at.getTime();
-  if (d !== 0) return d > 0;
-  return a.id < b.id;
+/** Whether `a` comes before `b` in a window's order ({@link compareMailThreadPlaces}). */
+function precedes(a: MailThreadPlace, b: MailThreadPlace): boolean {
+  return compareMailThreadPlaces(a, b) < 0;
 }
 
 /** A cut key `[at ISO text, thread id]`, decoded. */

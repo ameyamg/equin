@@ -766,12 +766,14 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `MailRowAttachment`
     - `MailThreadEnrichmentState`
     - `MailThreadOp`
+    - `MailThreadPlace`
     - `MailThreadRow`
     - `MailThreadsRefusal`
   - Exports (values):
     - `applyMailFoldOp`
     - `applyMailOp`
     - `applyMailThreadOp`
+    - `compareMailThreadPlaces`
     - `correspondentPrefix`
     - `createMailLabel`
     - `deleteMailLabel`

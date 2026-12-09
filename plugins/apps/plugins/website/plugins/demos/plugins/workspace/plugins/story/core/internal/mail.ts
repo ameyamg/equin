@@ -1729,7 +1729,7 @@ const THREADS: MailFixtureThread[] = [
   thread(56, [
     {
       id: msgId(56, "a"),
-      ago: { days: 1, hours: 6, minutes: 30 },
+      ago: { days: 1, hours: 6 },
       from: {
         name: "Transports Durand",
         address: "livraison@transports-durand.example",

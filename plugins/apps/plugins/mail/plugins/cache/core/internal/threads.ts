@@ -370,6 +370,24 @@ export const mailThreads = liveCollection("mail.threads", {
   filterOps: { ...MAIL_QUERY_OPS, ...MAIL_DERIVED_OPS },
 });
 
+/** Where a thread stands in a {@link mailThreads} window: its date, then its id. */
+export type MailThreadPlace = { at: Date; id: string };
+
+/**
+ * The total order of every {@link mailThreads} window: newest first, then the
+ * thread id in code-unit order (Postgres' `collate "C"` over ASCII ids — what
+ * the cache's SQL orders and cuts by). Negative when `a` comes first. The one
+ * spelling of the order, so nothing that predicts a window re-implements it.
+ */
+export function compareMailThreadPlaces(
+  a: MailThreadPlace,
+  b: MailThreadPlace,
+): number {
+  const d = b.at.getTime() - a.at.getTime();
+  if (d !== 0) return d;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 /** One thread: a row of {@link mailThreads}. */
 export type MailThreadRow =
   typeof mailThreads extends LiveRowsCollection<infer R> ? R : never;

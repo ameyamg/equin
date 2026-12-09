@@ -122,6 +122,7 @@ import { listRegisteredJobs } from "@plugins/infra/plugins/jobs/server";
 import { settleJobQueue } from "@plugins/infra/plugins/jobs/plugins/in-process/server";
 import { hostReads } from "../core/browser-host.generated";
 import { mailCache } from "@plugins/apps/plugins/mail/plugins/cache/server";
+import { compareMailThreadPlaces } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import { mailImageProxy } from "@plugins/apps/plugins/mail/plugins/reader/core";
 import { mailThread } from "@plugins/apps/plugins/mail/plugins/reader/core";
 import { clause } from "@plugins/network/plugins/live/plugins/filter/core";
@@ -1434,17 +1435,16 @@ describe.if(IN_CHILD)("the demo's browser host", () => {
     ) => (m.mailboxes ?? [m.draft ? "drafts" : "inbox"]).includes("inbox");
     const ago = (m: (typeof DEMO_MAIL.threads)[number]["messages"][number]) =>
       ((m.ago.days ?? 0) * 24 + (m.ago.hours ?? 0)) * 60 + (m.ago.minutes ?? 0);
-    // Each inbox thread at its latest inbox message — the list's (date, id) order.
+    // Each inbox thread at its latest inbox message, in the cache's own
+    // window order (date, then thread id) — never a re-implementation of it.
     const expected = DEMO_MAIL.threads
       .flatMap((t) => {
         const ms = t.messages.filter(inInbox);
         if (ms.length === 0) return [];
-        const latest = ms.reduce((a, b) =>
-          ago(b) < ago(a) || (ago(b) === ago(a) && b.id > a.id) ? b : a,
-        );
-        return [{ id: t.id, at: ago(latest), mid: latest.id }];
+        const latest = Math.min(...ms.map(ago));
+        return [{ id: t.id, at: new Date(-latest * 60_000) }];
       })
-      .sort((a, b) => a.at - b.at || (a.mid < b.mid ? 1 : -1))
+      .sort(compareMailThreadPlaces)
       .map((t) => t.id);
     expect(expected.length).toBeGreaterThan(5);
     const rows = await mailCache.window({
