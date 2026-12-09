@@ -116,6 +116,16 @@ export const ImageModelSpecSchema = z.object({
   label: z.string().min(1),
   /** "Google" — the picker groups by it. */
   family: z.string().min(1),
+  /**
+   * The model at a glance, where its name does not fit (a gallery tile's
+   * caption): an emoji for its line (🍌 for every Nano Banana) and the short
+   * word that tells it from its siblings ("3", "Pro", "2.6"). Two models of
+   * one label (one model sold by two accounts) share it.
+   */
+  mark: z.object({
+    emoji: z.string().min(1).max(8),
+    short: z.string().min(1).max(6),
+  }),
   /** One line for the picker. */
   description: z.string(),
   /** The exact pixels the model makes for each preset. */

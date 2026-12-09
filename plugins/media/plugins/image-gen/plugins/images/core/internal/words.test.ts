@@ -19,6 +19,7 @@ function model(provider: string, key: string): ImageModel {
     key,
     label: key,
     family: "F",
+    mark: { emoji: "🧪", short: "1" },
     description: "",
     sizes: {
       square: { width: 8, height: 8 },

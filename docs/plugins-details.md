@@ -7566,8 +7566,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/thread-side.css` (local-part)
           - `surface-parts:no-spacing-in-feature-css` — `plugins/gallery/web/components/feed-view.css` (local-part)
           - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/pair-tag.css` (local-part)
+          - `surface-parts:no-spacing-in-feature-css` — `plugins/canvas/web/components/model-mark.css` (local-part)
       - Plugins:
-        - **`canvas`** — Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag).
+        - **`canvas`** — Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — and an Info panel: prompt, conversation, settings, the account billed, lineage), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag), and a model's mark at a glance (ModelMark: its catalog emoji and short word, 🍌 3).
           - Web:
             - Slots:
               - `canvasPane.Actions`
@@ -7625,6 +7626,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `imagePeekPane`
               - `labelIsShared`
               - `madeBy`
+              - `ModelMark`
               - `ModelPairSchema`
               - `pairColour`
               - `pairKey`
@@ -7683,8 +7685,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tile-actions` "trash" → `TrashTileAction`
               - `trash-tile-actions` "restore" → `RestoreTileAction`
               - `trash-tile-actions` "purge" → `PurgeTileAction`
-            - Uses: 107 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
-              - `apps/image-studio/canvas` ×23
+            - Uses: 108 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `apps/image-studio/canvas` ×24
               - `primitives/css/ui-kit` ×21
               - `primitives/data-view` ×19
               - `network/live/live-state` ×6

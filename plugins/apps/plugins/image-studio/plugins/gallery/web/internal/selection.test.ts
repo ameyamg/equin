@@ -20,6 +20,7 @@ function model(key: string, qualities: boolean): ImageModel {
     key,
     label: key,
     family: "F",
+    mark: { emoji: "🧪", short: "1" },
     description: "",
     sizes: {
       square: { width: 1, height: 1 },

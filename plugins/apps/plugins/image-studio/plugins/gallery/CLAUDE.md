@@ -39,8 +39,8 @@ The gallery pane (`/images`, the app's index).
     - `tile-actions` "trash" → `TrashTileAction`
     - `trash-tile-actions` "restore" → `RestoreTileAction`
     - `trash-tile-actions` "purge" → `PurgeTileAction`
-  - Uses: 107 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps/image-studio/canvas` ×23
+  - Uses: 108 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps/image-studio/canvas` ×24
     - `primitives/css/ui-kit` ×21
     - `primitives/data-view` ×19
     - `network/live/live-state` ×6

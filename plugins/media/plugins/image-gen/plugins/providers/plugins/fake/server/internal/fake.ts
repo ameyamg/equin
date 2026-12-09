@@ -25,6 +25,7 @@ export const FAKE_MODEL: ImageModelSpec = {
   key: "test-pattern",
   label: "Test pattern (not a real image)",
   family: "Test",
+  mark: { emoji: "🧪", short: "test" },
   description:
     "Free placeholder pictures (striped test patterns, never what the prompt describes) made on this machine — for trying the tool and the Studio without a provider account.",
   sizes: {

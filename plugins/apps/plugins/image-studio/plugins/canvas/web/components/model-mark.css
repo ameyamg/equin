@@ -1,0 +1,14 @@
+/* A model's mark on a picture: its emoji and short word, in a soft pill. */
+.studio-model-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 6px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

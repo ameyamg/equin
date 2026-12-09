@@ -11,6 +11,7 @@ function model(provider: string, key: string, family: string): ImageModel {
   return {
     key,
     label: key === "nb" ? "Nano Banana 3" : "FLUX 3",
+    mark: { emoji: "🧪", short: "1" },
     family,
     description: "D.",
     sizes: {

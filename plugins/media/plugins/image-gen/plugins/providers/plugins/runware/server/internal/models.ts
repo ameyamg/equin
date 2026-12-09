@@ -69,6 +69,7 @@ export const RUNWARE_MODELS: readonly RunwareModel[] = [
       key: "google:gemini-nano-banana@3",
       label: "Nano Banana 3",
       family: "Google",
+      mark: { emoji: "🍌", short: "3" },
       description:
         "Fast and cheap, good at following edits across turns; transparent backgrounds.",
       sizes: SIZES,
@@ -85,6 +86,7 @@ export const RUNWARE_MODELS: readonly RunwareModel[] = [
       key: "openai:gpt-image@2.6-sunburst",
       label: "GPT Image 2.6",
       family: "OpenAI",
+      mark: { emoji: "🖌️", short: "2.6" },
       description:
         "The quality pick: precise text and layout; quality low to high; transparent backgrounds.",
       sizes: SIZES,
@@ -115,6 +117,7 @@ export const RUNWARE_MODELS: readonly RunwareModel[] = [
       key: "bfl:flux@3-image",
       label: "FLUX 3",
       family: "Black Forest Labs",
+      mark: { emoji: "⚡", short: "3" },
       description:
         "Photographic detail and multi-reference control; no transparency.",
       sizes: SIZES,

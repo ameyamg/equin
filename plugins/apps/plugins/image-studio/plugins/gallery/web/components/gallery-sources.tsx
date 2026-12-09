@@ -17,6 +17,7 @@ import {
   type ImageComparisonId,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import {
+  ModelMark,
   PairSwatch,
   PairTag,
   StudioPicture,
@@ -62,9 +63,21 @@ const SCOPES = {
   agents: imagesSource.scoped({ where: { origin: "agent" } }),
 };
 
+/**
+ * The model, drawn as its mark ("🍌 3") — under the prompt in a tile's hover
+ * caption (`MODEL_PLACE`), its full name the mark's tooltip.
+ */
+const modelCell = (row: Pick<GeneratedImageRow, "model" | "settings">) => (
+  <ModelMark modelId={row.model} quality={row.settings.quality} />
+);
+
 const overrides = fieldOverrides(generatedImages, {
   prompt: { primary: true },
+  model: { cell: modelCell },
 });
+
+/** A tile's hover caption: the prompt, the model's mark under it (clear of the tile's Iterate button at its end). */
+const MODEL_PLACE = { model: "line2" } as const;
 
 /**
  * A tile: the picture, an agent's mark at its corner while tiles are big
@@ -247,6 +260,7 @@ function source(
     return render<GeneratedImageRow>({
       source: scope,
       overrides,
+      place: MODEL_PLACE,
       itemActions: ImageTileActions,
       viewOptions: { masonry, "image-feed": feed },
       emptyState,
@@ -282,12 +296,14 @@ const trashSource = liveDataSource(trashedImages, {
 
 const trashOverrides = fieldOverrides(trashedImages, {
   prompt: { primary: true },
+  model: { cell: modelCell },
 });
 
 export function TrashSource({ render }: DataViewSourceProps<GalleryHostProps>) {
   return render<TrashedImageRow>({
     source: trashSource,
     overrides: trashOverrides,
+    place: MODEL_PLACE,
     itemActions: TrashTileActions,
     viewOptions: { masonry },
     emptyState:

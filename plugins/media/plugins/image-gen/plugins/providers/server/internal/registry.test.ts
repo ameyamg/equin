@@ -25,6 +25,7 @@ const spec: ImageModelSpec = {
   key: "acme:m@1",
   label: "M",
   family: "Acme",
+  mark: { emoji: "🧪", short: "1" },
   description: "",
   sizes: {
     square: { width: 8, height: 8 },

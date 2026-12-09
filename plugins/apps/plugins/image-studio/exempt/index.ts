@@ -41,4 +41,12 @@ export default [
     reason:
       "A comparison picture's (model, quality) pill on its bottom-left corner: a glass capsule over the image, its dot and label inset from its rounded ends.",
   },
+  {
+    rule: "surface-parts:no-spacing-in-feature-css",
+    paths: ["plugins/canvas/web/components/model-mark.css"],
+    kind: "local-part",
+    part: "ModelMark",
+    reason:
+      "A model's mark (its emoji and short word) in a tile's hover caption: a soft capsule over the image, its content inset from its rounded ends.",
+  },
 ] satisfies Exemptions;

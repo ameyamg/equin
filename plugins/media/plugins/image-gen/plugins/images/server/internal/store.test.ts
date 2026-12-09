@@ -45,6 +45,7 @@ const model: ImageModel = {
   key: "m",
   label: "M",
   family: "Test",
+  mark: { emoji: "🧪", short: "1" },
   description: "",
   sizes: {
     square: { width: 64, height: 64 },

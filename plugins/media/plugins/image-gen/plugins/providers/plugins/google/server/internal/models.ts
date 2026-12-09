@@ -40,6 +40,7 @@ export const GOOGLE_IMAGE_MODELS: readonly GoogleImageModel[] = [
       key: "gemini-nano-banana-3",
       label: "Nano Banana 3",
       family: "Google",
+      mark: { emoji: "🍌", short: "3" },
       description:
         "Google's latest image model: fast, cheap, strong at edits and multi-turn refinement. Billed to your Gemini API key (Google AI plan credits apply).",
       sizes: {
@@ -62,6 +63,7 @@ export const GOOGLE_IMAGE_MODELS: readonly GoogleImageModel[] = [
       key: "gemini-3-pro-image",
       label: "Nano Banana Pro",
       family: "Google",
+      mark: { emoji: "🍌", short: "Pro" },
       description:
         "Google's premium image model: best text rendering and fidelity, about 4× Nano Banana 3's price. Billed to your Gemini API key.",
       sizes: {

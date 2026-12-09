@@ -25,6 +25,7 @@ const flat: ImageModelSpec = {
   key: "acme:flat@1",
   label: "Flat",
   family: "Acme",
+  mark: { emoji: "🧪", short: "1" },
   description: "",
   sizes,
   pricing: {
