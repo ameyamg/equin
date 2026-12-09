@@ -17,6 +17,7 @@ import { tokenVarName } from "@plugins/ui/plugins/theme-engine/plugins/token-var
  */
 const PICKED_PARTS = {
   viewChip: "caption",
+  viewChipCount: "caption",
   search: "caption",
   create: "control",
   cardTitle: "label",
@@ -76,9 +77,32 @@ export const dataViewGroup = defineTokenGroup("data-view", {
     label: "View chip emphasis",
     values: PICK_EMPHASES,
   },
+  // The active chip's weight; unset (`initial`), the chip's `viewChipEmphasis`
+  // (`DATA_VIEW_ACTIVE_CHIP_PICK`).
+  viewChipActiveEmphasis: {
+    default: "initial",
+    label: "Active view chip emphasis",
+    values: PICK_EMPHASES,
+  },
   viewChipFamily: {
     default: "role",
     label: "View chip family",
+    values: PICK_FAMILIES,
+  },
+  // A view chip's count after its name: the chip's caption, regular weight.
+  viewChipCountRole: {
+    default: "caption",
+    label: "View chip count type role",
+    values: PICK_RUNGS,
+  },
+  viewChipCountEmphasis: {
+    default: "normal",
+    label: "View chip count emphasis",
+    values: PICK_EMPHASES,
+  },
+  viewChipCountFamily: {
+    default: "role",
+    label: "View chip count family",
     values: PICK_FAMILIES,
   },
   // The toolbar search field's text (a `sm` field: caption).
@@ -342,6 +366,19 @@ export const dataViewGroup = defineTokenGroup("data-view", {
     label: "Active view ink",
   },
   viewChipActiveRing: { default: "transparent", label: "Active view ring" },
+  // An inactive view chip's inset ring (none) — an outlined chip, as a
+  // strip of source pills.
+  viewChipRing: { default: "transparent", label: "Inactive view ring" },
+  // A chip's count: faint on an inactive chip; on the active one the active
+  // ink's own tier (unset: the same faint ink).
+  viewChipCountInk: {
+    default: "var(--faint-foreground)",
+    label: "View chip count ink",
+  },
+  viewChipActiveCountInk: {
+    default: "initial",
+    label: "Active view chip count ink",
+  },
   // The rule before the add-view button and before Create (`bg-border`).
   pillDividerInk: { default: "var(--border)", label: "Pill divider ink" },
   // The toolbar's search well (the `filled` field: `bg-muted`, the theme
@@ -733,3 +770,13 @@ export const DATA_VIEW_PICKS = Object.fromEntries(
     } as RolePart,
   ]),
 ) as Record<DataViewPickedPart, RolePart>;
+
+/**
+ * The active view chip's pick: the chip's own (`DATA_VIEW_PICKS.viewChip`)
+ * with its weight from `viewChipActiveEmphasis`, the chip's while unset.
+ */
+export const DATA_VIEW_ACTIVE_CHIP_PICK: RolePart = {
+  ...DATA_VIEW_PICKS.viewChip,
+  emphasis: tokenVarName("viewChipActiveEmphasis"),
+  emphasisFallback: DATA_VIEW_PICKS.viewChip.emphasis,
+};

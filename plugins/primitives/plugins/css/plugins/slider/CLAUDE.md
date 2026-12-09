@@ -5,9 +5,9 @@ thumb by default, the quiet secondary control rather than a form widget.
 
 Its look is the theme's, never the call site's: the track's thickness and the
 knob's diameter are density tokens (`sliderTrackH`, `sliderKnobSize`), the
-knob's colour and a 3px halo round it color-palette tokens (`sliderKnob`,
-default `primary`; `sliderKnobRing`, default transparent). The track and fill
-stay `border` / `primary`. The Prototypes theme uses them for its 4px track and
+knob's colour, a 3px halo round it and the track's filled part color-palette
+tokens (`sliderKnob` and `sliderTrackFill`, default `primary`;
+`sliderKnobRing`, default transparent). The rest of the track stays `border`. The Prototypes theme uses them for its 4px track and
 text-colour knob in an accent-soft ring.
 
 It exists because that look was **copied CSS**. The master volume in Sonata's
@@ -99,10 +99,10 @@ flex share or a height): the wrapper is the column.
   - Uses tokens:
     - `ui/tokens/color-palette --border`
     - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/color-palette --primary`
     - `ui/tokens/color-palette --ring`
     - `ui/tokens/color-palette --slider-knob`
     - `ui/tokens/color-palette --slider-knob-ring`
+    - `ui/tokens/color-palette --slider-track-fill`
     - `ui/tokens/density --slider-knob-size`
     - `ui/tokens/density --slider-track-h`
     - `ui/tokens/shadow --shadow-slider-knob`

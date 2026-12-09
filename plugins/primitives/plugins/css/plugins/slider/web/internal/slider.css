@@ -4,9 +4,10 @@
  * with a small (11px) thumb, which reads as a quiet secondary control rather
  * than a form widget.
  *
- * The filled portion is theme `--primary`, the rest `--border`. The geometry
- * (`--slider-track-h`, `--slider-knob-size`, density) and the knob's paint
- * (`--slider-knob`, its halo `--slider-knob-ring`, color-palette) are theme
+ * The filled portion is `--slider-track-fill` (primary by default), the rest
+ * `--border`. The geometry (`--slider-track-h`, `--slider-knob-size`, density)
+ * and the paint (`--slider-track-fill`, `--slider-knob`, its halo
+ * `--slider-knob-ring`, color-palette) are theme
  * tokens, so an app restyles every slider through its theme. WebKit has no
  * "progress" pseudo-element, so the fill is a hard-stop gradient driven by the
  * `--slider-fill` custom property (0-100, written inline by the component from
@@ -91,7 +92,7 @@
   border-radius: 9999px;
   background: linear-gradient(
     to right,
-    var(--primary) calc(var(--slider-fill, 0) * 1%),
+    var(--slider-track-fill) calc(var(--slider-fill, 0) * 1%),
     var(--border) calc(var(--slider-fill, 0) * 1%)
   );
 }
@@ -119,7 +120,7 @@
 .slider-input::-moz-range-progress {
   height: var(--slider-track);
   border-radius: 9999px;
-  background: var(--primary);
+  background: var(--slider-track-fill);
 }
 .slider-input::-moz-range-thumb {
   height: var(--slider-thumb);
@@ -226,7 +227,7 @@
   border-radius: 9999px;
   background: linear-gradient(
     to top,
-    var(--primary)
+    var(--slider-track-fill)
       calc(
         var(--slider-track) / 2 + (100% - var(--slider-track)) *
           var(--slider-fill, 0) / 100

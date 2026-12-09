@@ -115,6 +115,12 @@ the mean colour of each region, and the luminance profile across rows and
 columns. That is `<out>-colors.png` and the "colour report" block in the
 transcript; `--delta-e` sets the drift line (default 5).
 
+**Neither judges chrome when the content differs** (the mock's sample rows vs
+the app's real ones): the differing-pixel ratio is the content's, so a heavier
+weight, a muted colour, a narrower box or a missing rule hides in it. Chrome is
+judged by `--metrics` (below), over a mapping covering every part the mock
+decides.
+
 **It drives the canvas, it does not re-implement it.** The script never reads
 the `mocks` tag and names no kind. It finds the two frames through the
 canvas's published DOM contract (`canvasFrameSelector` from `canvas/core`):

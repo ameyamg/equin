@@ -319,7 +319,7 @@ export function SegmentedControl<T extends string>({
         role="radiogroup"
         aria-label={label}
         className={cn(
-          "inline-flex max-w-full gap-2xs rounded-control border border-border bg-muted p-2xs",
+          "inline-flex max-w-full gap-2xs rounded-control border border-segment-track-border bg-segment-track-fill p-2xs",
           wrap ? "flex-wrap" : "flex-nowrap",
           className,
         )}
@@ -399,9 +399,10 @@ export function SegmentedControl<T extends string>({
 
 /**
  * One segment of the `"track"` variant: a borderless button inside the track,
- * muted until selected; the selected one is raised onto the surface — the
- * page's background, a hairline ring, its label in the foreground — so the
- * pick reads as a part of one control lifted out of it.
+ * muted until selected; the selected one is raised onto the surface (its fill
+ * and ring the `segmentOn*` tokens: the page's background and a hairline by
+ * default), its label in the foreground — so the pick reads as a part of one
+ * control lifted out of it.
  */
 function TrackSegment({
   active,
@@ -429,7 +430,7 @@ function TrackSegment({
             ? "control-xs px-control-xs gap-control-xs rounded-control-xs"
             : "control-sm px-control-sm gap-control-sm rounded-control-sm",
           active
-            ? "bg-background text-foreground inset-ring inset-ring-border"
+            ? "bg-segment-on-fill text-foreground inset-ring inset-ring-segment-on-ring"
             : "text-muted-foreground hover:text-foreground",
         )}
       >

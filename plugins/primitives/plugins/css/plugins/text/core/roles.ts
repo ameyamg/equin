@@ -165,5 +165,9 @@ export interface RolePart {
   /** The `…Step` token (`PICK_STEPS`); absent = `ambient` — a compact region
    *  steps the pick down, as `<Text variant>` does. */
   step?: `--${string}`;
+  /** Another part's emphasis token an unset (`initial`) `emphasis` falls back
+   *  to — a state's pick that follows its base part unless a theme sets it
+   *  (the active view chip's weight over the chip's). Absent: `role`. */
+  emphasisFallback?: `--${string}`;
   fallback: PickRung;
 }

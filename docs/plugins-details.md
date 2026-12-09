@@ -7660,9 +7660,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tile-actions` "iterate" → `IterateTileAction`
               - `tile-actions` "remix" → `RemixTileAction`
               - `tile-actions` "reference" → `UseAsReferenceTileAction`
-            - Uses: 100 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+            - Uses: 101 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
               - `apps/image-studio/canvas` ×21
-              - `primitives/css/ui-kit` ×19
+              - `primitives/css/ui-kit` ×20
               - `primitives/data-view` ×19
               - `network/live/live-state` ×6
               - `infra/endpoints` ×4
@@ -7726,6 +7726,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.symbol`
             - Exports (values): `imageStudioApp`
           - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --faint-foreground`
+              - `ui/tokens/color-palette --input`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/color-palette --primary-foreground`
             - Imported by:
               - `apps/image-studio/canvas`
               - `apps/image-studio/gallery`
@@ -59881,10 +59888,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --primary`
               - `ui/tokens/color-palette --ring`
               - `ui/tokens/color-palette --slider-knob`
               - `ui/tokens/color-palette --slider-knob-ring`
+              - `ui/tokens/color-palette --slider-track-fill`
               - `ui/tokens/density --slider-knob-size`
               - `ui/tokens/density --slider-track-h`
               - `ui/tokens/shadow --shadow-slider-knob`
@@ -60460,9 +60467,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SegmentedControl`
               - `ToggleChip`
           - Cross-plugin:
-            - Uses tokens: 36 vars — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
+            - Uses tokens: 40 vars — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
+              - `ui/tokens/color-palette` ×16
               - `ui/tokens/density` ×13
-              - `ui/tokens/color-palette` ×12
               - `ui/tokens/type-scale` ×7
               - `ui/tokens/shape` ×4
             - Imported by: 60 plugins — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
@@ -60672,10 +60679,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 400 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `ui/tokens/data-view` ×106
+            - Uses tokens: 407 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `ui/tokens/data-view` ×109
               - `ui/tokens/density` ×92
-              - `ui/tokens/color-palette` ×64
+              - `ui/tokens/color-palette` ×68
               - `ui/tokens/type-scale` ×44
               - `ui/tokens/overlay` ×16
               - `ui/tokens/shape` ×16
@@ -61972,6 +61979,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --background`
+              - `ui/tokens/color-palette --faint-foreground`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
               - `ui/tokens/color-palette --ring`
@@ -61979,6 +61987,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/data-view --cover-scrim`
               - `ui/tokens/data-view --gallery-body-pad-y`
               - `ui/tokens/density --space-xl`
+              - `ui/tokens/shape --spacing`
           - Core:
             - Exports (types):
               - `MasonryGeometry`
@@ -62122,8 +62131,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ViewTypeMeta`
             - Exports (values): `viewIdKind`
           - Cross-plugin:
-            - Uses tokens: 32 vars — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
-              - `ui/tokens/data-view` ×14
+            - Uses tokens: 35 vars — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
+              - `ui/tokens/data-view` ×17
               - `ui/tokens/type-scale` ×7
               - `ui/tokens/color-palette` ×5
               - `ui/tokens/density` ×2
@@ -77827,8 +77836,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 593 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×136
+            - Tokens used by: 594 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×137
               - `conversations` ×92
               - `primitives` ×89
               - `debug` ×44
@@ -77914,6 +77923,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DataViewPickedPart`
               - `DataViewTokenValues`
             - Exports (values):
+              - `DATA_VIEW_ACTIVE_CHIP_PICK`
               - `DATA_VIEW_PICKS`
               - `dataViewGroup`
           - Cross-plugin:
@@ -77934,6 +77944,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/data-view/table`
               - `primitives/data-view/view-core`
             - Imported by:
+              - `apps/image-studio/shell`
               - `apps/mail/shell`
               - `apps/mail/threads`
               - `apps/prototypes/shell`
@@ -78016,8 +78027,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tag-tree/picker`
               - `upstream`
               - `wish/github-issue`
-            - Imported by: 21 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×14
+            - Imported by: 22 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×15
               - `primitives` ×2
               - `apps-core/chrome-theme`
               - `companions/panel`
@@ -78448,10 +78459,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 439 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 440 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×94
               - `apps` ×89
-              - `primitives` ×65
+              - `primitives` ×66
               - `page` ×36
               - `debug` ×27
               - `ui` ×26
@@ -78739,6 +78750,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/file-explorer/browser`
               - `apps/file-explorer/shell`
               - `apps/home/shell`
+              - `apps/image-studio/shell`
               - `apps/mail/shell`
               - `apps/pages/shell`
               - `apps/prototypes/shell`

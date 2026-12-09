@@ -13,7 +13,9 @@ import type { ToolbarControl, ToolbarPanel } from "./use-toolbar-controls";
  * with its own popover width and its own idea of what "active" looks like; the
  * only thing they actually differed in was an icon and a word.
  *
- * **It is icon-only, in every surface and at every width.** A ghost `IconButton`
+ * **It is icon-only, in every surface and at every width** — but for a
+ * promoted setting the surface asked to draw inline (`promote.inline`, a
+ * slider), which is its own control rather than a trigger. A ghost `IconButton`
  * at rest; `secondary` once the control is narrowing what you see. Nothing else
  * changes — no summary text on the button, no `+N` badge, and above all no
  * width-dependent form. A control that reads one way in a wide pane and another
@@ -38,11 +40,15 @@ export function ControlTrigger({
   /** The trigger's shape — the arrangement's `forms.controls`. */
   form?: ToolbarPartForms["controls"];
 }): ReactNode {
-  return control.kind === "panel" ? (
-    <PanelTrigger panel={control.panel} form={form} />
-  ) : (
-    <ActionTrigger action={control.action} form={form} />
-  );
+  switch (control.kind) {
+    case "panel":
+      return <PanelTrigger panel={control.panel} form={form} />;
+    case "action":
+      return <ActionTrigger action={control.action} form={form} />;
+    // A promoted setting drawn inline (a slider) is its own control here.
+    case "inline":
+      return control.render();
+  }
 }
 
 /**

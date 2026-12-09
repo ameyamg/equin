@@ -248,9 +248,14 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "oklch(0 0 0 / 0.6)",
     label: "Phone sheet backdrop",
   },
-  // A slider's knob (`css/slider`) and the halo ring drawn round it. Defaults
-  // = the primary knob with no halo it always wore; a theme sets a text-colour
-  // knob in a soft accent ring. The track and fill stay `border` / `primary`.
+  // A slider's knob (`css/slider`), the halo ring drawn round it and the
+  // track's filled part. Defaults = the primary knob and fill with no halo it
+  // always wore; a theme sets a text-colour knob in a soft accent ring, or a
+  // quiet neutral fill. The rest of the track stays `border`.
+  sliderTrackFill: {
+    default: "var(--primary)",
+    label: "Slider fill",
+  },
   sliderKnob: {
     default: "var(--primary)",
     label: "Slider knob",
@@ -259,6 +264,21 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "transparent",
     label: "Slider knob ring",
   },
+  // A segmented control's track (`SegmentedControl variant="track"`,
+  // `css/toggle-chip`): the track's fill and hairline, and the selected
+  // segment's fill and ring. Defaults = the muted track with the selected
+  // segment raised onto the page it always wore; a theme sets an outlined
+  // track with the pick on a raised fill.
+  segmentTrackFill: { default: "var(--muted)", label: "Segmented track fill" },
+  segmentTrackBorder: {
+    default: "var(--border)",
+    label: "Segmented track border",
+  },
+  segmentOnFill: {
+    default: "var(--background)",
+    label: "Selected segment fill",
+  },
+  segmentOnRing: { default: "var(--border)", label: "Selected segment ring" },
   // A switch (`css/switch`): its OFF track, and its knob off and on (the ON
   // track is `primary`). Defaults = the `input` track (at 80% in dark mode),
   // `background` knob and `primary-foreground` on-knob it always wore.

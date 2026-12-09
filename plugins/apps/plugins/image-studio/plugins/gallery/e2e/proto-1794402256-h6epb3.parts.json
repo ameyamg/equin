@@ -1,0 +1,98 @@
+{
+  "proto": "proto-1794402256-h6epb3",
+  "appSetup": [
+    {
+      "goto": "/images;view.image-studio.gallery=all",
+      "note": "the mock's default source is All, in the Grid; opened by address so the device's last pick cannot decide"
+    }
+  ],
+  "parts": [
+    {
+      "part": "pane.header",
+      "mock": ".head",
+      "props": [
+        "border"
+      ],
+      "note": "the mock's header draws no rule under it"
+    },
+    {
+      "part": "pane.title",
+      "mock": ".head h1",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "part": "dv.view-chip-active",
+      "mock": ".src.on",
+      "props": [
+        "height",
+        "padding-left",
+        "padding-right",
+        "border-radius",
+        "color",
+        "background-color"
+      ],
+      "label": "active box",
+      "note": "the app draws the chip's outline as an inset ring (box-shadow), not a border: the ring's colour is the mock's border colour"
+    },
+    {
+      "part": "dv.view-chip-active",
+      "label": "active label type",
+      "mock": ".src.on",
+      "app": "[data-part~=\"dv.view-chip-active\"] .role-pick",
+      "props": [
+        "font-size",
+        "font-weight",
+        "font-family"
+      ],
+      "note": "the chip's words are a picked span inside the badge box; the box's own type is the badge's; the mock's active chip is medium (500) and the inactive regular \u2014 one viewChipEmphasis serves both (follow-up)"
+    },
+    {
+      "part": "dv.view-chip",
+      "mock": ".src:not(.on):not(.add)",
+      "props": [
+        "height",
+        "padding-left",
+        "padding-right",
+        "border-radius",
+        "color",
+        "background-color"
+      ],
+      "note": "the app draws the chip's outline as an inset ring (box-shadow), not a border: the ring's colour is the mock's border colour",
+      "label": "inactive box"
+    },
+    {
+      "part": "dv.view-chip",
+      "label": "inactive label type",
+      "mock": ".src:not(.on):not(.add)",
+      "app": "[data-part~=\"dv.view-chip\"] .role-pick",
+      "props": [
+        "font-size",
+        "font-weight",
+        "font-family"
+      ],
+      "note": "the chip's words are a picked span inside the badge box; the box's own type is the badge's"
+    },
+    {
+      "part": "dv.view-chip-count",
+      "mock": ".src.on .n",
+      "props": [
+        "font-size",
+        "font-weight",
+        "font-family"
+      ],
+      "note": "the mock dims the count with opacity .7, the app with a 70% ink: compare in the side-by-side"
+    },
+    {
+      "part": "dv.search",
+      "mock": ".search",
+      "props": [
+        "width",
+        "height",
+        "background-color"
+      ]
+    }
+  ]
+}

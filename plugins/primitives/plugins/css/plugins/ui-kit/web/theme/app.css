@@ -293,6 +293,13 @@
     --color-view-chip-active-fill: var(--view-chip-active-fill);
     --color-view-chip-active-ink: var(--view-chip-active-ink);
     --color-view-chip-active-ring: var(--view-chip-active-ring);
+    --color-view-chip-ring: var(--view-chip-ring);
+    --color-view-chip-count-ink: var(--view-chip-count-ink);
+    /* Unset (`initial`): the inactive chips' count ink. */
+    --color-view-chip-active-count-ink: var(
+      --view-chip-active-count-ink,
+      var(--view-chip-count-ink)
+    );
     --color-cover-ring: var(--cover-ring);
     --color-cover-ring-hover: var(--cover-ring-hover);
     --color-cover-fill: var(--cover-fill);
@@ -343,6 +350,11 @@
     --color-group-foreground: var(--group-foreground);
     --color-pane-title-foreground: var(--pane-title-foreground);
     --color-popover-border: var(--popover-border);
+    /* A segmented control's track and selected segment (`css/toggle-chip`). */
+    --color-segment-track-fill: var(--segment-track-fill);
+    --color-segment-track-border: var(--segment-track-border);
+    --color-segment-on-fill: var(--segment-on-fill);
+    --color-segment-on-ring: var(--segment-on-ring);
     /* A switch's off track and its knob off / on (color-palette group) —
        `bg-switch-track`, `bg-switch-knob`, `bg-switch-knob-on`. */
     --color-switch-track: var(--switch-track);

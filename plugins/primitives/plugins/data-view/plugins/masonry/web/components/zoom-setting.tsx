@@ -56,6 +56,41 @@ export function describeZoom(ctx: DataViewControlsContextValue): string | null {
  * the slider rests — the same path a ⌘-scroll or pinch takes.
  */
 export function ZoomSetting(): ReactNode {
+  return (
+    <ControlPanel.Section label="Thumbnail size">
+      <Stack direction="row" gap="sm" align="center">
+        <Icon icon={smallIcon} />
+        <Fill>
+          <ZoomSlider />
+        </Fill>
+        <Icon icon={largeIcon} />
+      </Stack>
+    </ControlPanel.Section>
+  );
+}
+
+/**
+ * The same slider drawn in the toolbar itself (the setting's
+ * `promote.inline`): the small and large glyphs faint either side of a
+ * short track, so the size is changed while the tiles are in view.
+ */
+export function ZoomInline(): ReactNode {
+  return (
+    <Stack
+      direction="row"
+      gap="2xs"
+      align="center"
+      className="text-faint-foreground"
+    >
+      <Icon icon={smallIcon} />
+      <ZoomSlider className="w-24" />
+      <Icon icon={largeIcon} />
+    </Stack>
+  );
+}
+
+/** The slider over the active masonry's zoom, live, saved once it rests. */
+function ZoomSlider({ className }: { className?: string }): ReactNode {
   const ctx = useDataViewControls();
   // The view's own `keep`: the store both read is keyed by it.
   const key = viewKeepOf(ctx.storageKey, ctx.activeViewId);
@@ -69,21 +104,14 @@ export function ZoomSetting(): ReactNode {
       { merge: true },
     );
   return (
-    <ControlPanel.Section label="Thumbnail size">
-      <Stack direction="row" gap="sm" align="center">
-        <Icon icon={smallIcon} />
-        <Fill>
-          <Slider
-            value={zoom}
-            min={MASONRY_ZOOM_MIN}
-            max={MASONRY_ZOOM_MAX}
-            step={1}
-            onValueChange={(z) => setLiveZoom(key, z, save)}
-            aria-label="Thumbnail size"
-          />
-        </Fill>
-        <Icon icon={largeIcon} />
-      </Stack>
-    </ControlPanel.Section>
+    <Slider
+      value={zoom}
+      min={MASONRY_ZOOM_MIN}
+      max={MASONRY_ZOOM_MAX}
+      step={1}
+      onValueChange={(z) => setLiveZoom(key, z, save)}
+      aria-label="Thumbnail size"
+      {...(className === undefined ? {} : { className })}
+    />
   );
 }

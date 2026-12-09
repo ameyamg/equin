@@ -330,8 +330,8 @@ contributions each surface passes in, and per-entry plugin id
     - `ViewTypeMeta`
   - Exports (values): `viewIdKind`
 - Cross-plugin:
-  - Uses tokens: 32 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/data-view` ×14
+  - Uses tokens: 35 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/data-view` ×17
     - `ui/tokens/type-scale` ×7
     - `ui/tokens/color-palette` ×5
     - `ui/tokens/density` ×2

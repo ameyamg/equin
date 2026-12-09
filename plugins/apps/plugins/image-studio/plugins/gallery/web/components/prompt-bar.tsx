@@ -454,11 +454,6 @@ function useSpendWords(): string | null {
   });
 }
 
-/**
- * The estimate: one figure. One pair: the month's spend in its tooltip.
- * Several: it opens a breakdown by the account that bills each pair, with
- * the month's spend.
- */
 /** A size preset's pixels when every picked model makes the same, else none. */
 function sizeHint(
   models: readonly ImageModel[],
@@ -470,6 +465,11 @@ function sizeHint(
   return all.size === 1 ? [...all][0] : undefined;
 }
 
+/**
+ * The estimate: one figure. One pair: the month's spend in its tooltip.
+ * Several: it opens a breakdown by the account that bills each pair, with
+ * the month's spend.
+ */
 function Cost({
   variants,
   access,
@@ -489,6 +489,17 @@ function Cost({
   if (failed.length > 0) {
     return (
       <WithTooltip content={failed.join("; ")}>
+        <Text variant="caption" tone="faint" className="studio-cost font-mono">
+          {figure}
+        </Text>
+      </WithTooltip>
+    );
+  }
+  // One pair: the figure alone, faint (the mockup's `.cost`), the month's
+  // spend in its tooltip. Only a comparison opens a breakdown.
+  if (variants.length === 1) {
+    return (
+      <WithTooltip content={spendWords ?? "Estimated cost"}>
         <Text variant="caption" tone="faint" className="studio-cost font-mono">
           {figure}
         </Text>

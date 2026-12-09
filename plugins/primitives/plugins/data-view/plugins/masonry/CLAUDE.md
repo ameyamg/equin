@@ -192,6 +192,7 @@ and `masonry/thousands` (3000, for scroll performance).
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --background`
+    - `ui/tokens/color-palette --faint-foreground`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
     - `ui/tokens/color-palette --ring`
@@ -199,6 +200,7 @@ and `masonry/thousands` (3000, for scroll performance).
     - `ui/tokens/data-view --cover-scrim`
     - `ui/tokens/data-view --gallery-body-pad-y`
     - `ui/tokens/density --space-xl`
+    - `ui/tokens/shape --spacing`
 - Core:
   - Exports (types):
     - `MasonryGeometry`

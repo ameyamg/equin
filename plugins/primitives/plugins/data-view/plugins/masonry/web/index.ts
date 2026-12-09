@@ -3,6 +3,7 @@ import { DataViewSlots } from "@plugins/primitives/plugins/data-view/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { MASONRY_SLOTS, MasonryView } from "./components/masonry-view";
 import {
+  ZoomInline,
   ZoomSetting,
   activeIsMasonry,
   describeZoom,
@@ -39,6 +40,7 @@ export default {
         label: "Thumbnail size",
         icon: symbol("photo-size-select-large"),
         describe: describeZoom,
+        inline: ZoomInline,
       },
     }),
   ],

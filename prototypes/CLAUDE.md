@@ -69,6 +69,18 @@ never create a `.git` inside a prototype folder.
   React is optional.
 - **Implementing one in the app means pixel-perfect**, animations included,
   unless the context shows the mockup was only about structure (a flow, a layout).
+  - The app wears a **theme measured off the mock** in every token group the
+    mock decides (type roles, density, data-view chrome, …), not just colour and
+    font — the Prototypes app's theme (`apps/prototypes/shell`) is the precedent.
+  - A difference in **shared chrome** (DataView toolbar, chips, menus, controls)
+    is a token to set — or to add to its group — never a waiver: "it's the
+    shared component" is not a reason to differ.
+  - Verify with `compare-diff.ts --metrics <app>/e2e/<proto>.parts.json` (the
+    compare plugin's "Part metrics"): the pixel diff is drowned when the
+    mock's content differs from the app's, so weight, colour, width and a
+    missing divider only show as measured values. A part the mapping does not
+    cover is a part you did not check — also check open states (popovers,
+    menus) by hand, which no capture reaches.
 - Avoid instructions written in the UI. A well-designed UI is intuitive and
   explains itself, so the page carries no plain-text "how to use this" copy.
   If more info is really needed, put it in a tooltip or surface it only when

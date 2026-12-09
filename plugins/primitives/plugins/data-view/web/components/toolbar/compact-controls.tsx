@@ -242,6 +242,7 @@ export function CompactRootPanel({
                 </ControlPanel.Row>
               );
             }
+            // A panel, or an inline control's panel (no room to draw it here).
             const { panel } = item;
             // The same pure `summary` the wide bar's trigger reads — so a folded
             // control says exactly what its unfolded twin would say.

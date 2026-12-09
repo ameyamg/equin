@@ -31,9 +31,9 @@ The gallery pane (`/images`, the app's index).
     - `tile-actions` "iterate" → `IterateTileAction`
     - `tile-actions` "remix" → `RemixTileAction`
     - `tile-actions` "reference" → `UseAsReferenceTileAction`
-  - Uses: 100 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 101 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/image-studio/canvas` ×21
-    - `primitives/css/ui-kit` ×19
+    - `primitives/css/ui-kit` ×20
     - `primitives/data-view` ×19
     - `network/live/live-state` ×6
     - `infra/endpoints` ×4

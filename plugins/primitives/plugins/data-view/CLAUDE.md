@@ -1873,6 +1873,12 @@ order). The commit pane's Group by, beside Filter and Sort.
 - The settings panel leaves a promoted setting out
   (`DataViewControlsContextValue.promotedSettings`), so it is reached once.
 - Inapplicable (`isApplicable`) → no trigger, like any control.
+- **`promote.inline`** (a component): the setting is drawn IN the wide bar
+  instead of a trigger — for a value moved while watching the view change
+  (masonry's thumbnail-size slider, Image Studio). Its own `ToolbarControl`
+  arm (`kind: "inline"`: `render`, plus the `panel` the compact fold pushes),
+  placed after the slot's controls, next to the surface's `actions`. Mounted
+  through the Setting slot like the panel.
 
 ### One merged context
 
@@ -1915,7 +1921,9 @@ rememberView? viewParam ready?>` builds the surface's ONE model above both
 
 `ControlTrigger` = ghost `IconButton`, `secondary` while narrowing. No summary text,
 no `+N` badge, no width-dependent form (summary pills were tried and reverted — they
-ate the narrowest toolbars).
+ate the narrowest toolbars). The one exception is a promoted setting drawn
+`inline`, which is a control, not a trigger — and folds into the compact panel
+like any other.
 
 ### The summary is pure, one function — and TEXT, never chrome
 

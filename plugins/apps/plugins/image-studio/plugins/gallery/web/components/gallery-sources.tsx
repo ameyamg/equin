@@ -243,7 +243,8 @@ function source(
       itemActions: ImageTileActions,
       viewOptions: { masonry, "image-feed": feed },
       emptyState,
-      // The zoom as a toolbar control of its own, beside Filter and Sort.
+      // The zoom as a slider in the toolbar itself (the setting's inline
+      // form), after Filter and Sort, next to Grid / Feed.
       promotedSettings: ["data-view.masonry-zoom"],
       // Room under the last tiles for the floating prompt bar.
       footnote: <div className="studio-dock-room" aria-hidden />,

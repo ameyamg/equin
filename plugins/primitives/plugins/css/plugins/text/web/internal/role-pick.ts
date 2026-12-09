@@ -123,7 +123,11 @@ export function rolePickClass(fallback: PickRung, compact = false): string {
 export function rolePickScope(part: RolePart): CSSProperties {
   return {
     ...rolePickVar.style(`var(${part.role}, ${part.fallback})`),
-    ...roleEmphasisVar.style(`var(${part.emphasis}, role)`),
+    ...roleEmphasisVar.style(
+      part.emphasisFallback === undefined
+        ? `var(${part.emphasis}, role)`
+        : `var(${part.emphasis}, var(${part.emphasisFallback}, role))`,
+    ),
     ...roleFamilyVar.style(`var(${part.family}, role)`),
     // Always set (`ambient` when the part has no step token), so the compact
     // class's two exclusive conditions cover every case.

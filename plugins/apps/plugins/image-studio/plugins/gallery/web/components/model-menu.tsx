@@ -154,10 +154,13 @@ export function ModelMenu({
         )}
         {label}
       </DropdownMenuTrigger>
+      {/* `menu`: fixed at the theme's menu width (the mockup's 330px), so
+          the prices line up in one column whatever the names. */}
       <DropdownMenuContent
         side="top"
         align="start"
         anchor={anchor}
+        width="menu"
         className="studio-mm"
         aria-label="Image models"
       >
@@ -462,7 +465,9 @@ function Box({
         count > 1 ? (
           <span className="studio-cb-count">{count}</span>
         ) : (
-          <Icon icon={checkIcon} />
+          // `text-current`: the box's own ink (dark on the accent). A
+          // menu row tints every glyph carrying no colour class of its own.
+          <Icon icon={checkIcon} className="text-current" />
         )
       ) : null}
     </span>

@@ -22,8 +22,10 @@ density (`md` → `control-lg`). A segment's optional `count` draws a filled
 ## `SegmentedControl variant="track"` is one control, not a row of chips
 
 The classic segmented control: borderless segments inside ONE tinted, bordered
-track (`bg-muted`, `rounded-control`), the selected one raised onto the
-surface (`bg-background`, a hairline ring, semibold label). For a value whose
+track, the selected one raised onto the surface (a hairline ring, semibold
+label). Its colours are color-palette tokens — `segmentTrackFill` /
+`segmentTrackBorder`, `segmentOnFill` / `segmentOnRing` (defaults `muted` /
+`border`, `background` / `border`); its corners `rounded-control`. For a value whose
 options are parts of one control — a form field's enum (`ControlPanelForm`) —
 where separate pills would read as filters. It wraps with `wrap`. Its
 segments are `control-sm`, or `control-xs` under the `xs` density (a
@@ -61,9 +63,9 @@ filter rule reads as "custom").
     - `SegmentedControl`
     - `ToggleChip`
 - Cross-plugin:
-  - Uses tokens: 36 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 40 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/color-palette` ×16
     - `ui/tokens/density` ×13
-    - `ui/tokens/color-palette` ×12
     - `ui/tokens/type-scale` ×7
     - `ui/tokens/shape` ×4
   - Imported by: 60 plugins — full list in [REFERENCE.md](./REFERENCE.md)

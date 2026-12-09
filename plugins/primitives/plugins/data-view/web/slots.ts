@@ -149,6 +149,14 @@ export interface DataViewSettingPromotion {
   /** What the setting is set to, in words ("Plugin"); `null` at its default.
    *  Pure, like a control's `summary` — no panel is mounted to compute it. */
   describe?: (ctx: DataViewControlsContextValue) => string | null;
+  /**
+   * The setting's own control drawn IN the wide toolbar, in place of an icon
+   * trigger opening its panel — for a value the user moves while watching the
+   * view change (a thumbnail-size slider). Absent: the icon trigger. An inline
+   * promoted setting sits after the slot's controls, next to the surface's
+   * `actions`; the compact fold still reaches it through its panel.
+   */
+  inline?: ComponentType;
 }
 
 /**

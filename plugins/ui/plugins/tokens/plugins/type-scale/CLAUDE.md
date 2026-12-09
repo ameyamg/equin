@@ -86,6 +86,7 @@ follow.
     - `apps/file-explorer/browser`
     - `apps/file-explorer/shell`
     - `apps/home/shell`
+    - `apps/image-studio/shell`
     - `apps/mail/shell`
     - `apps/pages/shell`
     - `apps/prototypes/shell`

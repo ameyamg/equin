@@ -44,13 +44,21 @@ export interface ToolbarPanel {
 
 /**
  * One applicable control, resolved for the active view: a panel (its trigger
- * opens its panel) or an action control's current action (its trigger acts).
- * Every place the controls are reached renders both kinds — `kind` is the one
- * branch, so a renderer cannot forget the action kind (tsc).
+ * opens its panel), an action control's current action (its trigger acts), or
+ * a promoted setting drawn inline (`DataViewSettingPromotion.inline`: the wide
+ * bar mounts `render`, where room is short its `panel` stands in). Every place
+ * the controls are reached renders every kind — `kind` is the one branch, so a
+ * renderer cannot forget one (tsc).
  */
 export type ToolbarControl =
   | { kind: "panel"; id: string; panel: ToolbarPanel }
-  | { kind: "action"; id: string; action: DataViewControlAction };
+  | { kind: "action"; id: string; action: DataViewControlAction }
+  | {
+      kind: "inline";
+      id: string;
+      render: () => ReactNode;
+      panel: ToolbarPanel;
+    };
 
 /** The applicable controls in layout order, and the badge's count. */
 export interface ToolbarControls {
@@ -74,7 +82,8 @@ type SettingLayout = ReturnType<typeof DataViewSlots.Setting.useContributions>;
  * mounted-then-null component.
  *
  * The surface's promoted settings (`promotedSettings`) lead the list, in the
- * surface's order, each a panel holding that one setting — read from
+ * surface's order — an inline one (`promote.inline`) trails it instead, next
+ * to the surface's actions —, each a panel holding that one setting — read from
  * `DataViewSlots.Setting`, whose layout must then be known too. A promoted id
  * naming no setting, or a setting declaring no `promote`, throws (a surface
  * asking for a pill that cannot exist); an inapplicable one draws no trigger.
@@ -100,8 +109,11 @@ export function useToolbarControls(): SlotLayout<ToolbarControls> {
   return mapLayout(
     bothLayouts(controlLayout, settingsNeeded),
     ({ a: contributions, b: settings }) => {
-      const controls: ToolbarControl[] =
+      const promotedAll =
         settings === null ? [] : promotedControls(ctx, settings);
+      const controls: ToolbarControl[] = promotedAll.filter(
+        (c) => c.kind !== "inline",
+      );
       let activeCount = 0;
       for (const c of contributions) {
         if (c.action) {
@@ -130,6 +142,7 @@ export function useToolbarControls(): SlotLayout<ToolbarControls> {
         });
         if (summary) activeCount += summary.count ?? 1 + (summary.more ?? 0);
       }
+      controls.push(...promotedAll.filter((c) => c.kind === "inline"));
       return { controls, activeCount };
     },
   );
@@ -156,24 +169,39 @@ function promotedControls(
     }
     if (!(setting.isApplicable?.(ctx) ?? true)) continue;
     const described = promote.describe?.(ctx) ?? null;
-    controls.push({
-      kind: "panel",
+    const panel: ToolbarPanel = {
       id: `setting:${id}`,
-      panel: {
-        id: `setting:${id}`,
-        label: promote.label,
-        icon: promote.icon,
-        // Configuration, not narrowing: never counted into the badge.
-        summary: described === null ? null : { label: described, count: 0 },
-        narrows: false,
-        render: () =>
-          renderIsolated(
-            DataViewSlots.Setting,
-            setting as unknown as Contribution,
-            {},
-          ),
-      },
-    });
+      label: promote.label,
+      icon: promote.icon,
+      // Configuration, not narrowing: never counted into the badge.
+      summary: described === null ? null : { label: described, count: 0 },
+      narrows: false,
+      render: () =>
+        renderIsolated(
+          DataViewSlots.Setting,
+          setting as unknown as Contribution,
+          {},
+        ),
+    };
+    const inline = promote.inline;
+    controls.push(
+      inline === undefined
+        ? { kind: "panel", id: panel.id, panel }
+        : {
+            kind: "inline",
+            id: panel.id,
+            panel,
+            // The inline form is mounted as the same contribution with its
+            // component swapped, so it goes through the Setting slot's
+            // middleware (error boundary, picker lineage) like the panel.
+            render: () =>
+              renderIsolated(
+                DataViewSlots.Setting,
+                { ...setting, component: inline } as unknown as Contribution,
+                {},
+              ),
+          },
+    );
   }
   return controls;
 }

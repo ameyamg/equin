@@ -27,6 +27,9 @@ import { DATA_VIEW_PICKS } from "@plugins/ui/plugins/tokens/plugins/data-view/co
 // an element <Text> cannot be: rolePickScope(part) on its parent, rolePickClass(part.fallback) on it
 ```
 
+The active view chip reads `DATA_VIEW_ACTIVE_CHIP_PICK`: the chip's pick with
+its weight from `viewChipActiveEmphasis` (unset: the chip's; `RolePart.emphasisFallback`).
+
 Parts (default rung / emphasis): `viewChip` caption / parent · `search` caption ·
 `create` control · `cardTitle` label · `cardSubtitle` caption · `cardToken`
 caption · `cardTokenNumeric` code · `groupLabel` group · `groupCount` code ·
@@ -111,6 +114,7 @@ The pane's shared content inset is not here: it is density's `contentInset`
     - `DataViewPickedPart`
     - `DataViewTokenValues`
   - Exports (values):
+    - `DATA_VIEW_ACTIVE_CHIP_PICK`
     - `DATA_VIEW_PICKS`
     - `dataViewGroup`
 - Cross-plugin:
@@ -131,6 +135,7 @@ The pane's shared content inset is not here: it is density's `contentInset`
     - `primitives/data-view/table`
     - `primitives/data-view/view-core`
   - Imported by:
+    - `apps/image-studio/shell`
     - `apps/mail/shell`
     - `apps/mail/threads`
     - `apps/prototypes/shell`

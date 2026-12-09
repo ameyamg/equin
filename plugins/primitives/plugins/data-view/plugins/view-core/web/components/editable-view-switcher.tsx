@@ -18,7 +18,10 @@ import {
   rolePickClass,
   rolePickScope,
 } from "@plugins/primitives/plugins/css/plugins/text/web";
-import { DATA_VIEW_PICKS } from "@plugins/ui/plugins/tokens/plugins/data-view/core";
+import {
+  DATA_VIEW_ACTIVE_CHIP_PICK,
+  DATA_VIEW_PICKS,
+} from "@plugins/ui/plugins/tokens/plugins/data-view/core";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
@@ -54,6 +57,10 @@ const saveMenuIcon = symbol("keyboard-arrow-down");
  *  the chip's box, so a ringed chip is no larger. */
 const ACTIVE_CHIP_CLASS =
   "bg-view-chip-active-fill text-view-chip-active-ink ring-1 ring-inset ring-view-chip-active-ring";
+
+/** An inactive chip's inset ring (`viewChipRing`, transparent by default):
+ *  the outlined chip, no larger than the ghost one. */
+const INACTIVE_CHIP_RING_CLASS = "ring-1 ring-inset ring-view-chip-ring";
 
 /**
  * The active chip's inline padding: the theme's `viewChipActivePadStart/End`,
@@ -113,14 +120,18 @@ const ADD_SEPARATOR_CLASS =
  * caption at the chip's weight); at the compact `sm` chip (`xs` density, a
  * `text-2xs` chip) it inherits as before. Spelled with `rolePickScope` /
  * `rolePickClass` rather than `<Text pick>`, which in a single-line row would
- * add a native `title` beside the chip's own tooltip.
+ * add a native `title` beside the chip's own tooltip. The active chip's
+ * weight is `DATA_VIEW_ACTIVE_CHIP_PICK`'s (the chip's unless a theme sets it).
  */
 function ChipLabel(props: {
   picked: boolean;
+  active: boolean;
   hideClass: string | undefined;
   children: ReactNode;
 }): ReactNode {
-  const pick = DATA_VIEW_PICKS.viewChip;
+  const pick = props.active
+    ? DATA_VIEW_ACTIVE_CHIP_PICK
+    : DATA_VIEW_PICKS.viewChip;
   return props.picked ? (
     <span
       className={cn("contents", props.hideClass)}
@@ -144,20 +155,31 @@ function ChipLabel(props: {
  * start or end collapses, so a chip whose name is hidden stays tight.
  */
 function ChipMarks(props: {
+  /** The `md` chip: the count takes the theme's `viewChipCount` pick (the
+   *  compact chip's count inherits its 2xs, as its name does). */
+  picked: boolean;
+  /** The active chip's count wears `viewChipActiveCountInk`. */
+  active: boolean;
   count: number | undefined;
   dirty: boolean;
   hideClass: string | undefined;
 }): ReactNode {
-  const { count, dirty, hideClass } = props;
+  const { picked, active, count, dirty, hideClass } = props;
+  const pick = DATA_VIEW_PICKS.viewChipCount;
   return (
     <>
       {count !== undefined ? " " : null}
       {count !== undefined ? (
         <span
           className={cn(
-            "text-faint-foreground font-normal tabular-nums",
+            "tabular-nums",
+            picked ? rolePickClass(pick.fallback) : "font-normal",
+            active
+              ? "text-view-chip-active-count-ink"
+              : "text-view-chip-count-ink",
             hideClass,
           )}
+          style={picked ? rolePickScope(pick) : undefined}
           data-part="dv.view-chip-count"
         >
           {count}
@@ -336,7 +358,9 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
                   // labelled `md` chip, taller than the strut, lands where it
                   // did (the compact chip keeps its baseline seat).
                   mdChip && ["align-top", MD_CHIP_GAP_CLASS],
-                  isActive ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_GAP_CLASS,
+                  isActive
+                    ? ACTIVE_CHIP_CLASS
+                    : [INACTIVE_CHIP_RING_CLASS, INACTIVE_CHIP_GAP_CLASS],
                 )}
                 {...(isActive && mdChip ? { style: ACTIVE_CHIP_PAD } : {})}
                 // Which view type the chip opens — what a script driving the
@@ -356,11 +380,14 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
               >
                 <ChipLabel
                   picked={mdChip}
+                  active={isActive}
                   hideClass={isActive ? undefined : INACTIVE_LABEL_HIDE_CLASS}
                 >
                   {r.instance.name}
                 </ChipLabel>
                 <ChipMarks
+                  picked={mdChip}
+                  active={isActive}
                   count={countFor?.(id)}
                   dirty={dirtyFor?.(id) ?? false}
                   hideClass={isActive ? undefined : INACTIVE_LABEL_HIDE_CLASS}
