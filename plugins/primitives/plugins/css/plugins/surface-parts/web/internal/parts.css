@@ -541,6 +541,20 @@
   min-height: 0;
   padding: 0;
 }
+/* A pane's `fill` body is a flex column, so a child that fills its flex-col
+   parent (`<Scroll fill>`, `<Column fill>`: `min-h-0 flex-1`) fills the
+   visible body. As a block box that pair was inert: the child hugged its
+   content and its scroller grew with it, so a windowed list inside drew every
+   row (the Slow Events pane drew 200 of 200 in a 6695 px scroller,
+   report-1796811724-psczov). A child with no flex role keeps its content
+   height and overflows into the pane's scroller, as before; an `h-full` child
+   resolves against the region's definite height, as before. */
+.part-pane[data-layout="fill"] > .part-body > .part-scroll > .part-region,
+.part-pane > .part-body > .part-scroll > .part-region:has(> .part-stand-in) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
 /* A pane reserves no gutter in any layout, in the body or the bars: a pane
    today reserves none (`PaneScroll`), and neither does its header. With a
    classic scrollbar a scrolling pane's bars therefore run one scrollbar past
