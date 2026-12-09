@@ -33,6 +33,7 @@ of scope; they have no `--radius` rounding problem. See
   - Uses tokens:
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
+    - `ui/tokens/color-palette --primary-foreground`
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
     - `ui/tokens/type-scale --font-scale`

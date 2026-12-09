@@ -39,7 +39,7 @@ function IndicatorBox({
 export function CheckboxIndicator({ checked, className }: SelectionIndicatorProps): ReactElement {
   return (
     <IndicatorBox checked={checked} shape="rounded-checkbox" className={className}>
-      <span className="text-3xs text-white">✓</span>
+      <span className="text-3xs text-primary-foreground">✓</span>
     </IndicatorBox>
   );
 }
@@ -48,7 +48,7 @@ export function CheckboxIndicator({ checked, className }: SelectionIndicatorProp
 export function RadioIndicator({ checked, className }: SelectionIndicatorProps): ReactElement {
   return (
     <IndicatorBox checked={checked} shape="rounded-full" className={className}>
-      <span className="block size-1 rounded-full bg-white" />
+      <span className="block size-1 rounded-full bg-primary-foreground" />
     </IndicatorBox>
   );
 }
