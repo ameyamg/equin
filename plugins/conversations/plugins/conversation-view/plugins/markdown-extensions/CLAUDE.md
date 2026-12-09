@@ -39,6 +39,7 @@ one path → file-peek target builder.
     - `conversations/conversation-view/code/file-pane.filePeekPane`
     - `primitives/css/link-chip.LinkChip`
     - `primitives/file-links.linkifyChildren`
+    - `primitives/file-links.matchCodePath`
     - `primitives/file-links.parseFileLinks`
     - `primitives/file-links.useFileLinksWorkspace`
     - `primitives/link-gesture.activationProps`

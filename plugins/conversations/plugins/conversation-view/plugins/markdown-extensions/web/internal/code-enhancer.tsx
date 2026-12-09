@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from "react";
-import { parseFileLinks } from "@plugins/primitives/plugins/file-links/web";
+import { matchCodePath } from "@plugins/primitives/plugins/file-links/web";
 import { LinkChip } from "@plugins/primitives/plugins/css/plugins/link-chip/web";
 import {
   MarkdownEnhancementContext,
@@ -26,20 +26,17 @@ export function CodeEnhancer({ children }: { children: ReactNode }) {
           </a>
         );
       }
-      const segments = parseFileLinks(text);
-      if (segments.length === 1 && segments[0]?.type === "path") {
-        const seg = segments[0]!;
-        return (
-          <LinkChip
-            mono
-            activation={fileTarget(seg.value, seg.line)}
-            className="text-info"
-          >
-            {seg.line != null ? `${seg.value}:${seg.line}` : seg.value}
-          </LinkChip>
-        );
-      }
-      return null;
+      const match = matchCodePath(text);
+      if (!match) return null;
+      return (
+        <LinkChip
+          mono
+          activation={fileTarget(match.path, match.line)}
+          className="text-info"
+        >
+          {match.line != null ? `${match.path}:${match.line}` : match.path}
+        </LinkChip>
+      );
     },
     [fileTarget],
   );

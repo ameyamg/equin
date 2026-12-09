@@ -8,13 +8,16 @@ included, with Expand to Files).
 **Never a file path.** The active-data chain runs before the file-path inline
 code handler (`conversation-view/markdown-extensions`), and a candidate that
 matches and then declines renders the plain terminal — so `FOLDER_PATH_RE`
-must not full-match anything `FILE_PATH_RE` links as a file: a folder path ends
+must not full-match anything `matchCodePath` links as a file: a folder path ends
 in `/` or in a dotless segment that is not a well-known extensionless file name.
 `pattern.test.ts` pins the disjointness.
 
-**Spaces only in rooted paths.** `~/Documents/Justificatif de domicile/`
-links (single spaces between words; a word after a space never starts with
-`-` or `.`, so `/bin/ls -la /tmp` stays code). A relative path never holds a
+**Spaces only in rooted paths.** A rooted path's segments follow the spaced
+grammar `primitives/file-links` owns (`ROOTED_SEGMENT` / `ROOTED_DOTLESS_LEAF`),
+shared with the file link so the two never drift: words of any name character
+(`—`, `(1)`, accents) joined by single spaces, a word after a space never
+starting with `-` or `.` (so `/bin/ls -la /tmp` stays code).
+`~/Documents/Justificatif de domicile/` links. A relative path never holds a
 space — `cd plugins/apps` is a command, not a folder.
 
 **Claimed only when it is a folder.** `useFolderClaim` asks the disk in two
@@ -45,6 +48,9 @@ settled decline, never pending (a pending claim stops the chain).
     - `active-data.declined`
     - `apps/file-explorer/folder-peek.folderPeekTarget`
     - `network/live.useLive`
+    - `primitives/file-links.EXTENSIONLESS_FILES`
+    - `primitives/file-links.ROOTED_DOTLESS_LEAF`
+    - `primitives/file-links.ROOTED_SEGMENT`
     - `primitives/file-links.useFileLinksWorkspace`
     - `primitives/pane/pane-chip.PaneChip`
     - `ui/icons.Icon`

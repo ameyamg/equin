@@ -1,15 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { parseFileLinks } from "@plugins/primitives/plugins/file-links/web";
+import { matchCodePath } from "@plugins/primitives/plugins/file-links/web";
 import { FOLDER_PATH_RE } from "./pattern";
 
 /** The file links render `text` as one file path, whole. */
 function fileFullMatch(text: string): boolean {
-  const segments = parseFileLinks(text);
-  return (
-    segments.length === 1 &&
-    segments[0]?.type === "path" &&
-    segments[0].value === text
-  );
+  return matchCodePath(text)?.path === text;
 }
 
 describe("FOLDER_PATH_RE", () => {
@@ -26,6 +21,8 @@ describe("FOLDER_PATH_RE", () => {
     "~/Documents/Justificatif de domicile/",
     "~/Documents/Justificatif de domicile",
     "/Volumes/My Drive/Photos 2024/",
+    "~/Movies/equin/Isle — equin (reddit)/",
+    "~/Documents/Été 2024/",
   ])("matches %s", (text) => {
     expect(FOLDER_PATH_RE.test(text)).toBe(true);
   });
@@ -64,6 +61,8 @@ describe("FOLDER_PATH_RE", () => {
     "/tmp/promo/video.webm",
     "docker/Dockerfile",
     "src/Makefile",
+    "~/Documents/My file.pdf",
+    "~/Movies/equin/2026-12-09 13.21 Isle — equin (reddit).mp4",
   ])("leaves the file path %s to the file links", (text) => {
     expect(fileFullMatch(text)).toBe(true);
     expect(FOLDER_PATH_RE.test(text)).toBe(false);

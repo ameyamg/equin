@@ -317,6 +317,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `active-data.declined`
           - `apps/file-explorer/folder-peek.folderPeekTarget`
           - `network/live.useLive`
+          - `primitives/file-links.EXTENSIONLESS_FILES`
+          - `primitives/file-links.ROOTED_DOTLESS_LEAF`
+          - `primitives/file-links.ROOTED_SEGMENT`
           - `primitives/file-links.useFileLinksWorkspace`
           - `primitives/pane/pane-chip.PaneChip`
           - `ui/icons.Icon`
@@ -26589,6 +26592,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/code/file-pane.filePeekPane`
               - `primitives/css/link-chip.LinkChip`
               - `primitives/file-links.linkifyChildren`
+              - `primitives/file-links.matchCodePath`
               - `primitives/file-links.parseFileLinks`
               - `primitives/file-links.useFileLinksWorkspace`
               - `primitives/link-gesture.activationProps`
@@ -63590,11 +63594,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `FileLinksWorkspace`
           - `FileLinkTextProps`
         - Exports (values):
+          - `EXTENSIONLESS_FILES`
           - `FILE_PATH_RE`
           - `FileLinksWorkspaceProvider`
           - `FileLinkText`
           - `linkifyChildren`
+          - `matchCodePath`
           - `parseFileLinks`
+          - `ROOTED_DOTLESS_LEAF`
+          - `ROOTED_FILE_PATH_RE`
+          - `ROOTED_SEGMENT`
           - `URL_RE`
           - `useFileLinksWorkspace`
       - Cross-plugin:

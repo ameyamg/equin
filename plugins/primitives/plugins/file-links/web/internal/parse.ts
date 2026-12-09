@@ -1,3 +1,5 @@
+import { ROOTED_FILE_PATH_RE } from "./path-grammar";
+
 // Matches file paths with at least one directory separator, e.g.
 // research/2026-04-26-foo.md, docs/plugins.md, ~/.equin/worktrees/central.json, ~/.zshrc,
 // /tmp/promo/video.webm
@@ -56,4 +58,23 @@ export function parseFileLinks(text: string): FileLinkSegment[] {
     segments.push({ type: "text", value: text.slice(lastIndex) });
   }
   return segments;
+}
+
+/**
+ * The file path a WHOLE inline code span names, or null when the span is not
+ * one: first the prose grammar (`FILE_PATH_RE`, the span whole), then the
+ * spaced rooted grammar (`ROOTED_FILE_PATH_RE` — `~/Movies/Isle — equin (reddit).mp4`),
+ * which only a whole span can carry: in prose, a space ends the path.
+ */
+export function matchCodePath(
+  text: string,
+): { path: string; line?: number } | null {
+  const segments = parseFileLinks(text);
+  const only = segments[0];
+  if (segments.length === 1 && only?.type === "path") {
+    return { path: only.value, line: only.line };
+  }
+  const m = ROOTED_FILE_PATH_RE.exec(text);
+  if (!m?.[1]) return null;
+  return { path: m[1], line: m[2] ? parseInt(m[2], 10) : undefined };
 }
