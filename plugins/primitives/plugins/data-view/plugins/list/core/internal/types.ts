@@ -41,6 +41,13 @@ export interface ListDetailControls<TRow = unknown> {
 /** A stepping list's step, as `useListStepper` hands it out. */
 export interface ListStep {
   step: (delta: 1 | -1) => ListStepResult;
+  /**
+   * Move off the selected row, which the caller is about to take out of the
+   * list (a reader's Done / Delete): to the next row below, else the one
+   * above — inside an open fold row (a bundle), its next member, else its
+   * previous one, before any row outside it. `end`: no row to move to.
+   */
+  stepOff: () => ListStepResult;
 }
 
 /**

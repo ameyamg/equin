@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { DataViewSection } from "@plugins/primitives/plugins/data-view/core";
-import { stepOrder, stepPlan, stepTarget } from "./use-step-keys";
+import { stepOffPlan, stepOrder, stepPlan, stepTarget } from "./use-step-keys";
 
 const section = (
   key: string | null,
@@ -70,6 +70,28 @@ describe("stepOrder over fold rows", () => {
     expect(stepTarget(order, "b1", 1)?.key).toBe("b2");
     expect(stepTarget(order, "b2", 1)?.key).toBe("2");
     expect(stepTarget(order, "b1", -1)?.key).toBe("1");
+  });
+  test("moving off a bundle's thread stays in the bundle while it has another", () => {
+    const order = stepOrder([folded()], undefined, () => true);
+    const off = (key: string) => {
+      const plan = stepOffPlan(order, key);
+      return plan?.kind === "row" ? plan.target.key : plan;
+    };
+    expect(off("b1")).toBe("b2");
+    // The bundle's last thread: its previous one, not the row after the bundle.
+    expect(off("b2")).toBe("b1");
+    // Outside a bundle: down, else up.
+    expect(off("1")).toBe("b1");
+    expect(off("2")).toBe("b2");
+    // A bundle's only thread left: the row after the bundle.
+    const alone = stepOrder([folded()], undefined, () => true).filter(
+      (r) => r.key !== "b2",
+    );
+    expect(stepOffPlan(alone, "b1")).toEqual({
+      kind: "row",
+      target: alone[2]!,
+    });
+    expect(stepOffPlan(order, "gone")).toBeNull();
   });
 });
 

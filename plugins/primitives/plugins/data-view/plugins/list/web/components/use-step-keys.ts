@@ -36,18 +36,21 @@ export function stepOrder(
 ): StepEntry[] {
   return visibleSections(sections, collapsed).flatMap((s) => {
     if (s.key !== null && collapsed?.has(s.key) === true) return [];
-    const at = (e: DataViewRowEntry<unknown>): StepEntry => ({
-      key: e.key,
-      row: e.row,
-      section: s.key,
-      ...(s.paging === undefined ? {} : { paging: s.paging }),
-    });
+    const at =
+      (fold?: string) =>
+      (e: DataViewRowEntry<unknown>): StepEntry => ({
+        key: e.key,
+        row: e.row,
+        section: s.key,
+        ...(s.paging === undefined ? {} : { paging: s.paging }),
+        ...(fold === undefined ? {} : { fold }),
+      });
     return s.entries.flatMap((e) =>
       e.foldGroup
         ? foldOpen(e)
-          ? (e.children ?? []).filter((m) => !m.foldGroup).map(at)
+          ? (e.children ?? []).filter((m) => !m.foldGroup).map(at(e.key))
           : []
-        : [at(e)],
+        : [at()(e)],
     );
   });
 }
@@ -59,6 +62,8 @@ export interface StepEntry {
   section: string | null;
   /** The section's own read, when it pages one (a declared section). */
   paging?: DataViewSectionPaging;
+  /** The key of the open fold row it is a member of, when it is one. */
+  fold?: string;
 }
 
 /**
@@ -87,6 +92,26 @@ export function stepPlan(
   }
   const target = stepTarget(order, selected, delta);
   return target === null ? null : { kind: "row", target };
+}
+
+/**
+ * Moving off `selected`, about to leave the list: inside an open fold, its
+ * next member, else its previous one; else the step down ({@link stepPlan},
+ * growing a paged read), else the step up. `null`: nowhere to go.
+ */
+export function stepOffPlan(
+  order: readonly StepEntry[],
+  selected: string | undefined,
+): StepPlan {
+  const here = order.find((r) => r.key === selected);
+  if (here === undefined) return null;
+  if (here.fold !== undefined) {
+    const members = order.filter((r) => r.fold === here.fold);
+    const target =
+      stepTarget(members, here.key, 1) ?? stepTarget(members, here.key, -1);
+    if (target !== null) return { kind: "row", target };
+  }
+  return stepPlan(order, selected, 1) ?? stepPlan(order, selected, -1);
 }
 
 /** The row `delta` steps from `selected` lands on; `null` at either end (no wrap). */
@@ -148,12 +173,10 @@ export function useStepKeys({
       "data-view list: `stepKeys` needs a row activation — the step runs the row's",
     );
   const [revealKey, setRevealKey] = useState<string | null>(null);
-  const step = (delta: 1 | -1): ListStepResult => {
-    const plan = stepPlan(
-      stepOrder(sections, collapsedSections, foldOpen),
-      selectedRowId,
-      delta,
-    );
+  const order = () => stepOrder(sections, collapsedSections, foldOpen);
+  const step = (delta: 1 | -1): ListStepResult =>
+    run(stepPlan(order(), selectedRowId, delta));
+  const run = (plan: StepPlan): ListStepResult => {
     if (plan === null) return "end";
     if (plan.kind === "grow") {
       if (!plan.paging.growing) plan.paging.loadMore();
@@ -172,15 +195,18 @@ export function useStepKeys({
   };
   // The published step: one identity for the list's life, calling the step
   // of the latest render (its rows, its selection).
-  const publishedStep = useEventCallback((delta: 1 | -1): ListStepResult => {
-    const drawn =
-      selectedRowId !== undefined &&
-      stepOrder(sections, collapsedSections, foldOpen).some(
-        (r) => r.key === selectedRowId,
-      );
-    return drawn ? step(delta) : "end";
-  });
-  const [published] = useState<ListStep>(() => ({ step: publishedStep }));
+  const drawn = () =>
+    selectedRowId !== undefined && order().some((r) => r.key === selectedRowId);
+  const publishedStep = useEventCallback((delta: 1 | -1): ListStepResult =>
+    drawn() ? step(delta) : "end",
+  );
+  const publishedStepOff = useEventCallback((): ListStepResult =>
+    drawn() ? run(stepOffPlan(order(), selectedRowId)) : "end",
+  );
+  const [published] = useState<ListStep>(() => ({
+    step: publishedStep,
+    stepOff: publishedStepOff,
+  }));
   usePublishListStep(enabled ? stepper : null, published);
   useSurfaceShortcuts(
     enabled

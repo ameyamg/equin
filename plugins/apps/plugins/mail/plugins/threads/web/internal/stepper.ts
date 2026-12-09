@@ -12,19 +12,16 @@ export const mailThreadsStepper = defineListStepper("mail.threads");
 /**
  * Moves the reader off the open thread, which an action is about to take out
  * of the list: on to the next thread of the list (the one below, else the one
- * above, as j / k step — inside an open bundle, its next thread), or `close`
- * when there is none. Run BEFORE the op is drawn, so the step reads the rows
- * the list drew with the thread still in them. A step that only grows the
- * list (`loading`: the next thread is not read yet) closes.
+ * above — inside an open bundle, the bundle's next thread, else its previous
+ * one, before any thread outside it), or `close` when there is none. Run
+ * BEFORE the op is drawn, so the step reads the rows the list drew with the
+ * thread still in them. A step that only grows the list (`loading`: the next
+ * thread is not read yet) closes.
  */
 export function stepOffOpenThread(
   stepper: ListStep | null,
   close: () => void,
 ): void {
-  if (stepper !== null) {
-    const down = stepper.step(1);
-    if (down === "stepped") return;
-    if (down === "end" && stepper.step(-1) === "stepped") return;
-  }
+  if (stepper?.stepOff() === "stepped") return;
   close();
 }
