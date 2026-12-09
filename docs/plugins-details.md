@@ -25893,7 +25893,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `ui/tokens/type-scale --font-scale`
                       - `ui/tokens/type-scale --font-size-2xs`
                       - `ui/tokens/type-scale --line-height-2xs`
-                - **`exit-clean`** — Renders exit_clean MCP tool calls as one quiet line — the agent closing its conversation as all-smooth; a refusal opens with the tool's reason.
+                - **`exit-clean`** — Renders exit_clean MCP tool calls from the call's typed result (exit-precondition's readExitCleanResult): an accepted close is one quiet line (all smooth); a refusal reads Close refused, the conversation stays open, and opens with what must be settled; a failure or an unreadable result opens with the tool's answer.
                   - Web:
                     - Contributes: `renderer` "exit_clean$" → `ParsedToolView`
                     - Uses:
@@ -27197,9 +27197,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `tasks/tasks-core.getConversation`
                   - `tasks/tasks-core.listConversationsForDisplay`
                 - Register: `mcpTool('close_task')`
-            - **`exit-precondition`** — What must hold before an agent may close with exit_clean: the ExitClean.Precondition collection (each owning plugin contributes its check) and exitCleanRefusals, which exit_clean runs before closing. A leaf, so contributors need not import push-and-exit.
+            - **`exit-precondition`** — What must hold before an agent may close with exit_clean: the ExitClean.Precondition collection (each owning plugin contributes its check) and exitCleanRefusals, which exit_clean runs before closing; and what one exit_clean call did (ExitCleanOutcome: closing or refused), written by the tool and read back by its transcript card (formatExitCleanResult / readExitCleanResult). A leaf, so contributors need not import push-and-exit.
+              - Core:
+                - Uses: `packages/list-bound.wholeList`
+                - Exports (types): `ExitCleanOutcome`
+                - Exports (values):
+                  - `ExitCleanOutcomeSchema`
+                  - `formatExitCleanResult`
+                  - `readExitCleanResult`
               - Cross-plugin:
                 - Imported by:
+                  - `conversations/conversation-view/jsonl-viewer/tool-call/exit-clean`
                   - `conversations/conversation-view/push-and-exit`
                   - `tasks`
                   - `tasks/decisions`
@@ -52169,10 +52177,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 158 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 159 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×42
           - `debug` ×21
-          - `conversations` ×17
+          - `conversations` ×18
           - `infra` ×17
           - `tasks` ×10
           - `build` ×5

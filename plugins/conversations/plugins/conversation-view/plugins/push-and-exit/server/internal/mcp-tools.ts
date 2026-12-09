@@ -12,6 +12,7 @@ import {
   FLAG_ITEM_MAX_CHARS,
   FlagSchema,
 } from "../../core";
+import { formatExitCleanResult } from "@plugins/conversations/plugins/conversation-view/plugins/push-and-exit/plugins/exit-precondition/core";
 import {
   FLAG_CATEGORIES,
   FlagCategorySchema,
@@ -49,23 +50,12 @@ It is refused — nothing changes, the conversation stays open — while somethi
   inputSchema: {},
   async handler(_args, { conversationId }) {
     const refusals = await requestCleanExit(conversationId);
-    if (refusals.length > 0)
-      return {
-        content: [
-          {
-            type: "text",
-            text: `Refused: settle this first, then call exit_clean again.\n\n${refusals.join("\n\n")}`,
-          },
-        ],
-      };
-    return {
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify({ ok: true, deferred: "close on end_turn" }),
-        },
-      ],
-    };
+    const text = formatExitCleanResult(
+      refusals.length > 0
+        ? { outcome: "refused", refusals }
+        : { outcome: "closing" },
+    );
+    return { content: [{ type: "text", text }] };
   },
 });
 

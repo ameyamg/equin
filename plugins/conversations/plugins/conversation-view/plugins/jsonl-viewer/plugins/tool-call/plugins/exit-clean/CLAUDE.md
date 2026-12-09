@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: Renders exit_clean MCP tool calls as one quiet line — the agent closing its conversation as all-smooth; a refusal opens with the tool's reason.
+- Description: Renders exit_clean MCP tool calls from the call's typed result (exit-precondition's readExitCleanResult): an accepted close is one quiet line (all smooth); a refusal reads Close refused, the conversation stays open, and opens with what must be settled; a failure or an unreadable result opens with the tool's answer.
 - Web:
   - Contributes: `renderer` "exit_clean$" → `ParsedToolView`
   - Uses:
