@@ -1,7 +1,9 @@
 /**
  * The band's layout across a paged read's releases and landings: tiles that
  * stay keep their column and their place relative to the band's head,
- * whichever page lands back first.
+ * whichever page lands back first. (The placement's other changes — rows
+ * taken at the head, rows removed — are pinned in `core/internal/layout.test.ts`
+ * and, drawn, in `live-changes.test.tsx`.)
  */
 
 import { describe, expect, it } from "vitest";
@@ -10,7 +12,8 @@ import type {
   DataViewPagePlaceholders,
   DataViewSection,
 } from "@plugins/primitives/plugins/data-view/core";
-import { layoutMasonry, masonryGeometry, type MasonryLayout } from "../../core";
+import { masonryGeometry, type MasonryLayout } from "../../core";
+import { layoutMasonry } from "../../core/internal/layout";
 import { useMasonryLayout } from "../internal/use-masonry-layout";
 
 const SECTION = { key: null } as unknown as DataViewSection<unknown>;
@@ -42,7 +45,9 @@ function render() {
         KEYS.slice(from),
         ASPECTS.slice(from),
         GEOMETRY,
-      ),
+        "q",
+        () => 4000,
+      ).layout,
     { initialProps: { from: 0, pages: 0 } },
   );
 }
@@ -75,5 +80,46 @@ describe("useMasonryLayout", () => {
     // Then A: everything is back, laid out from the top.
     hook.rerender({ from: 0, pages: 0 });
     expectInPhase(full, hook.result.current, 0);
+  });
+
+  it("a new question leaving the rows as they were moves nothing; one with new rows lays out from scratch", () => {
+    interface Q {
+      keys: readonly string[];
+      query: string;
+    }
+    const aspectOf = new Map(KEYS.map((k, i) => [k, ASPECTS[i]!]));
+    const hook = renderHook(
+      ({ keys, query }: Q) =>
+        useMasonryLayout(
+          SECTION,
+          undefined,
+          keys,
+          keys.map((k) => aspectOf.get(k)!),
+          GEOMETRY,
+          query,
+          () => 4000,
+        ).layout,
+      { initialProps: { keys: KEYS.slice(1), query: "all" } },
+    );
+    // A row at the head with the reader below: the band is no longer laid
+    // out from scratch.
+    hook.rerender({ keys: KEYS, query: "all" });
+    const edited = hook.result.current;
+    expect([...edited.column]).not.toEqual([
+      ...layoutMasonry(ASPECTS, GEOMETRY).column,
+    ]);
+    // A filter hiding nothing: the same placement.
+    hook.rerender({ keys: KEYS, query: "all-filtered" });
+    expect([...hook.result.current.column]).toEqual([...edited.column]);
+    expect([...hook.result.current.top]).toEqual([...edited.top]);
+    // A question with new rows in its render: from scratch.
+    const odd = KEYS.filter((_, i) => i % 2 === 1);
+    hook.rerender({ keys: odd, query: "odd" });
+    const fresh = layoutMasonry(
+      odd.map((k) => aspectOf.get(k)!),
+      GEOMETRY,
+    );
+    expect([...hook.result.current.column]).toEqual([...fresh.column]);
+    expect([...hook.result.current.top]).toEqual([...fresh.top]);
   });
 });

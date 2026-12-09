@@ -11,22 +11,93 @@ covers, anything with an aspect).
 - `masonryGeometry(width, zoom)` — the column count fitting `zoom` px
   columns, stretched to fill the band (`columns`, `columnWidth`, `gap`,
   `stage`).
-- `layoutMasonry(aspects, geometry, seed?)` — shortest-column placement in
-  row order. Tile heights are **whole px**, so every top is an exact sum.
-  Aspects clamp to `MASONRY_MAX_ASPECT` (3).
-- **Tops never decrease in row order** (a tile always goes to the shortest
-  column), which is what the rest is built on:
-  - `masonryWindow(layout, from, to)` cuts the drawn tiles by two binary
-    searches (`from - maxTileHeight`, `to`).
-  - a paged read's released head is continued from: `seedAfter(layout,
-    first)` = the column bottoms after the released tiles, relative to the
-    first survivor's top — which is exactly the height of the placeholder the
-    body draws for them. So releasing a page above moves no survivor
-    (`web/internal/use-masonry-layout.ts`).
-- Rows inserted at the HEAD of a loaded read re-place every tile after them
-  (greedy placement cannot keep them); the body's anchoring keeps the reader.
-- Each released tile's seed is kept while pages stand above (`seedsAt`), so
-  a later page landing back before an earlier one continues the same layout.
+- From scratch (`layoutMasonry`, internal): shortest-column placement in
+  row order, tops in row order. Tile heights are **whole px**, so every top
+  is an exact sum. Aspects clamp to 3 (`MAX_ASPECT`).
+- `placeMasonry(prev, keys, aspects, geometry, { reader, releasedAbove,
+  releasing })` — the band once it shows tiles
+  (`web/internal/use-masonry-layout.ts`): a change of its rows within one
+  question **moves no tile the reader sees**, except a removed tile's own
+  column under it when the reader's line crosses or is above the removed
+  tile. A tile keeps its column while drawn; each column is a gapless stack
+  of its tiles in row order; tops live in the placement's own coordinates
+  (`at`) and the band is drawn from its highest tile (`origin`), so the band
+  can grow upward.
+  - **Rows at the head** stack UP from the columns' tops, newest first onto
+    the column with the most room above — a gap at the top fills before a
+    column grows.
+  - **Rows at the tail** go to the shortest column (as from scratch).
+  - **A removed row** closes on the side away from the reader's line (the
+    scroller's top edge): entirely above it, its column's tiles above slide
+    down; otherwise its column's tiles below slide up. A row new between held
+    rows pushes up above the line (or before a tile the line crosses), down
+    below it.
+  - **A moved row** (its sort value changed) is taken out and put back: the
+    held rows in their longest unchanged run stay. Fewer than half keeping
+    their order (a new sort) lays out from scratch.
+  - **A page released** above (`releasing`: the rows the placeholders above
+    stand for grew; rows leaving before the first row held) moves nothing;
+    its tiles are remembered (`released`, while `releasedAbove`) and land back
+    where they were — exactly, unless edits in between moved the held tile
+    they stack against (then they stack against it, gapless). A head row leaving without the placeholders
+    growing was removed.
+  - `moved`: how far the edits (not paging) moved the tiles under the
+    reader — with the reader past the band's bottom (a later section), the
+    band's whole change of height; the band scrolls by it before paint
+    (`keepInPlaceAfter`).
+  - **The band's top on screen** (`reader` <= 0) and rows new at the head:
+    the reader watches them arrive, so they show at the top, each into the
+    shortest column, and every column closes up to the band's top — down by
+    the rows it took, up into room left at its top — keeping the top flush
+    (`moved` 0). Any other change with the top on screen moves no column
+    but the changed one. Not while a page lands back or pages stand above.
+  - **Room at the top while the reader is below**: a head row stacks onto
+    one column and a row removed above the reader closes from above, so
+    the other columns' tops (or that column's) are left with room — a
+    ragged top, filled first by later head rows and closed when rows next
+    arrive at the head with the top on screen. Until then a reader
+    scrolling back up sees it: closing it earlier would move tiles they may
+    be looking at. Removals can likewise leave one column short at the
+    bottom until tail rows refill it.
+  - A new geometry (zoom, width) or a new question (the view's search,
+    filter, sort, grouping, fold: `query`) lays out from scratch when it
+    changes the rows in its own render; one leaving the rows as they were
+    moves nothing.
+- The reader's line is read from the page (`readerLineOf`) only when the rows
+  change, in that render — so the hook is `"use no memo"`.
+- Tops are NOT in row order once the band was edited:
+  `masonryWindow(layout, from, to)` cuts along `layout.byTop` (the indices by
+  top) by two binary searches (`from - maxTileHeight`, `to`). A paged read
+  sizes a released page from its rows' advances in row order, exact for a
+  band laid out from scratch; once edits broke the order it is not (a
+  negative advance counts at the pitch), and the body's anchoring
+  (`KeepAnchorAcross`, re-anchoring whenever the placeholders change) keeps
+  the reader. The band's own `moved` scroll runs first (a child's layout
+  effect), so the reader is not scrolled twice — except a grouped view over
+  a flat paged read: its bands see no placeholders, so a release reads as
+  rows removed at the head (scrolled by `moved`, then re-anchored by the
+  body, right within the frame) and its tiles are not remembered for the
+  landing.
+- Not handled:
+  - the reader's line is the scroller's top edge, not the bottom of the
+    sticky chrome over it: a tile hidden under the toolbar counts as seen;
+  - a NEW section (band) mounting above the reader (grouped, the first row
+    of a new group) is not compensated — only changes inside a band are;
+  - the line is read in the render that places the change; a deferred render
+    committed after a scroll places against the line it read;
+  - a page released in the same render as a row deleted from the released
+    rows (the placeholders above not growing on balance) reads as rows
+    removed at the head: sound, but not remembered for its landing;
+  - a new question whose rows come in a later render (a read answering it
+    later) is placed as an edit of the rows drawn — sound, columns kept,
+    possibly uneven: the view is not told which question its rows answer.
+- Pinned by `core/internal/layout.test.ts` (each change, and a 400-step
+  fuzz of edits — not paging — checking soundness, columns kept and the
+  reader kept for head rows and removals above it),
+  `web/__tests__/use-masonry-layout.test.tsx` (releases and landings, a
+  question answered late), `web/__tests__/live-changes.test.tsx` (drawn,
+  whole and windowed) and the paged conformance suite; in a browser by `e2e/live-inserts.ts` over the
+  `masonry/live` exhibit.
 
 ## Zoom
 
@@ -78,8 +149,9 @@ is the column width asked; per view instance, like every view option.
 - `web/__tests__/paged-conformance.test.tsx` runs the shared suite under the
   harness's `placed` layout (the band marked `data-placed-region`).
 
-Exhibits: `masonry/pictures` (160 pictures, every stage and by-day) and
-`masonry/thousands` (3000, for scroll performance).
+Exhibits: `masonry/pictures` (160 pictures, every stage and by-day),
+`masonry/live` (Generate / Remove newest / click to remove: live changes)
+and `masonry/thousands` (3000, for scroll performance).
 
 <!-- AUTOGENERATED:BEGIN — do not edit; regenerated by `./equin build` -->
 
@@ -90,11 +162,12 @@ Exhibits: `masonry/pictures` (160 pictures, every stage and by-day) and
   - Contributes:
     - `DataViewSlots.View` "Masonry" → `MasonryView`
     - `DataViewSlots.Setting` "data-view.masonry-zoom" → `ZoomSetting`
-  - Uses: 55 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 56 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×28
     - `primitives/css/ui-kit` ×2
     - `primitives/dom/auto-scroll` ×2
     - `primitives/dom/element-size` ×2
+    - `primitives/dom/page-styles` ×2
     - `primitives/latest-ref` ×2
     - `primitives/link-gesture` ×2
     - `primitives/row-actions` ×2
@@ -111,7 +184,6 @@ Exhibits: `masonry/pictures` (160 pictures, every stage and by-day) and
     - `primitives/css/slider.Slider`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
-    - `primitives/dom/page-styles.usePageStylesApplied`
     - `ui/icons.Icon`
   - Exports (types):
     - `MasonryStage`
@@ -131,24 +203,25 @@ Exhibits: `masonry/pictures` (160 pictures, every stage and by-day) and
   - Exports (types):
     - `MasonryGeometry`
     - `MasonryLayout`
+    - `MasonryPlacement`
     - `MasonryStage`
     - `MasonryTileContext`
     - `MasonryViewOptions`
+    - `PlacedTile`
+    - `PlaceMasonryOptions`
   - Exports (values):
     - `clampAspect`
     - `clampZoom`
     - `DENSE_BELOW`
     - `gapOf`
-    - `layoutMasonry`
     - `MASONRY_ZOOM_DEFAULT`
     - `MASONRY_ZOOM_MAX`
     - `MASONRY_ZOOM_MIN`
     - `masonryGeometry`
     - `masonryWindow`
+    - `placeMasonry`
     - `radiusOf`
     - `sameGeometry`
-    - `seedAfter`
-    - `seedsAt`
     - `SHEET_BELOW`
     - `stageOf`
     - `tileSpan`

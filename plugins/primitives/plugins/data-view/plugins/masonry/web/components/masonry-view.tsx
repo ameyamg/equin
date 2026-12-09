@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { LiveRowScope } from "@plugins/network/plugins/live/web";
+import { pageStylesApplied } from "@plugins/primitives/plugins/dom/plugins/page-styles/web";
 import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { Button, cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
@@ -63,6 +64,7 @@ import {
   masonryGeometry,
   radiusOf,
   tileSpan,
+  type MasonryPlacement,
   type MasonryStage,
   type MasonryViewOptions,
 } from "../../core";
@@ -296,6 +298,10 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
   }
 
   const windowed = windowsSurface(sections, WINDOW_ABOVE);
+  // The question the rows answer (search, filter, sort, grouping, fold): a
+  // new one is a new set of rows, laid out from scratch.
+  const { sort, query: search, filter, groupBy, fold } = props.state;
+  const query = JSON.stringify([sort, search, filter, groupBy, fold]);
   const cellsOf = (section: DataViewSection<unknown>): MasonryCell[] =>
     section.entries.map((e) => ({
       row: e.row,
@@ -320,6 +326,7 @@ export function MasonryView(props: DataViewRenderProps<unknown>): ReactNode {
             windowed={windowed}
             aspectOf={aspectOf}
             anchor={anchor}
+            query={query}
           />
         )}
       </SectionBody>
@@ -359,6 +366,7 @@ function MasonryBand({
   windowed,
   aspectOf,
   anchor,
+  query,
 }: {
   section: DataViewSection<unknown>;
   placeholders: DataViewPagePlaceholders | undefined;
@@ -368,6 +376,8 @@ function MasonryBand({
   windowed: boolean;
   aspectOf: (row: unknown) => number;
   anchor: AnchorKeeper;
+  /** The question the rows answer: a new one lays the band out afresh. */
+  query: string;
 }): ReactNode {
   const zoom = ctx.zoom;
   const bandRef = useRef<HTMLDivElement>(null);
@@ -386,17 +396,34 @@ function MasonryBand({
     () => cells.map((c) => aspectOf(c.row)),
     [cells, aspectOf],
   );
-  const layout = useMasonryLayout(
+  const placement = useMasonryLayout(
     section,
     placeholders,
     keys,
     aspects,
     geometry,
+    query,
+    () => readerLineOf(bandRef.current),
   );
+  const layout = placement.layout;
+
+  // Rows taken or lost above the reader grew or shrank the band above them:
+  // scroll by as much, before paint, so the reader stays on what they were
+  // looking at. Declared before the window, so it is cut at the new scroll.
+  // Once per placement: an effect run again on the same one (a remount
+  // keeping state, Fast Refresh) must not scroll by its `moved` twice.
+  const scrolledFor = useRef<MasonryPlacement | null>(null);
+  useLayoutEffect(() => {
+    const band = bandRef.current;
+    if (scrolledFor.current === placement) return;
+    scrolledFor.current = placement;
+    if (band && placement.moved !== 0) {
+      keepInPlaceAfter(findScrollParent(band), placement.moved);
+    }
+  }, [placement]);
 
   // Keep the zoom's anchor tile where it was on screen: scroll by however far
   // the new layout moved it — before paint, so no frame shows the jump.
-  // Declared before the window, so the window is cut at the new scroll.
   const keepAnchor = useEventCallback(() => {
     const a = anchor.fresh();
     const band = bandRef.current;
@@ -414,7 +441,8 @@ function MasonryBand({
   const tiles: ReactNode[] = [];
   if (width > 0) {
     const { stage } = layout.geometry;
-    for (let i = range.start; i < range.end; i++) {
+    for (let k = range.start; k < range.end; k++) {
+      const i = layout.byTop[k]!;
       const cell = cells[i]!;
       const span = tileSpan(layout, i);
       tiles.push(
@@ -566,6 +594,24 @@ function aspectReader(
     const hv = Number(h.value?.(row));
     return wv > 0 && hv > 0 ? hv / wv : 1;
   };
+}
+
+/**
+ * The reader's line over a band: its scroller's top edge, in px from the
+ * band's top as drawn (negative while the band's top is below it). `null`
+ * when nothing is drawn to read it from: before the band is mounted, or
+ * while the page's stylesheet is pending (the page is not laid out, and its
+ * scroller not known).
+ */
+function readerLineOf(band: HTMLElement | null): number | null {
+  if (!band || !pageStylesApplied()) return null;
+  const scroller = findScrollParent(band);
+  const edge =
+    scroller === document.scrollingElement ||
+    scroller === document.documentElement
+      ? 0
+      : scroller.getBoundingClientRect().top + scroller.clientTop;
+  return edge - band.getBoundingClientRect().top;
 }
 
 /**

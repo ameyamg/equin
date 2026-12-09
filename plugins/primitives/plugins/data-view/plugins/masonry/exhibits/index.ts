@@ -11,6 +11,12 @@ export default [
     load: () => import("./internal/few"),
   }),
   appExhibit({
+    id: "masonry/live",
+    label: "Masonry: pictures arriving at the head and removed, live",
+    widths: [1280],
+    load: () => import("./internal/live"),
+  }),
+  appExhibit({
     id: "masonry/thousands",
     label: "Masonry: 3,000 pictures (windowed)",
     widths: [1280],

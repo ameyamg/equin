@@ -5,7 +5,7 @@ import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import { masonryWindow, type MasonryLayout } from "../../core";
 
-/** The tiles a band draws: an index range `[start, end)` in tile order. */
+/** The tiles a band draws: a range `[start, end)` of `layout.byTop`. */
 export interface TileRange {
   start: number;
   end: number;

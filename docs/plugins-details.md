@@ -60814,8 +60814,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 132 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×122
+        - Contributes: 133 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×123
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -61137,8 +61137,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 124 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×122
+        - Contributes: 125 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×123
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -61735,11 +61735,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `DataViewSlots.View` "Masonry" → `MasonryView`
               - `DataViewSlots.Setting` "data-view.masonry-zoom" → `ZoomSetting`
-            - Uses: 55 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md)
+            - Uses: 56 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/masonry/REFERENCE.md)
               - `primitives/data-view` ×28
               - `primitives/css/ui-kit` ×2
               - `primitives/dom/auto-scroll` ×2
               - `primitives/dom/element-size` ×2
+              - `primitives/dom/page-styles` ×2
               - `primitives/latest-ref` ×2
               - `primitives/link-gesture` ×2
               - `primitives/row-actions` ×2
@@ -61756,7 +61757,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/slider.Slider`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
-              - `primitives/dom/page-styles.usePageStylesApplied`
               - `ui/icons.Icon`
             - Exports (types):
               - `MasonryStage`
@@ -61776,24 +61776,25 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `MasonryGeometry`
               - `MasonryLayout`
+              - `MasonryPlacement`
               - `MasonryStage`
               - `MasonryTileContext`
               - `MasonryViewOptions`
+              - `PlacedTile`
+              - `PlaceMasonryOptions`
             - Exports (values):
               - `clampAspect`
               - `clampZoom`
               - `DENSE_BELOW`
               - `gapOf`
-              - `layoutMasonry`
               - `MASONRY_ZOOM_DEFAULT`
               - `MASONRY_ZOOM_MAX`
               - `MASONRY_ZOOM_MIN`
               - `masonryGeometry`
               - `masonryWindow`
+              - `placeMasonry`
               - `radiusOf`
               - `sameGeometry`
-              - `seedAfter`
-              - `seedsAt`
               - `SHEET_BELOW`
               - `stageOf`
               - `tileSpan`

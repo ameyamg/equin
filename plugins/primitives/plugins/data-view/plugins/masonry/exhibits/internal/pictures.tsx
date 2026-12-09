@@ -84,27 +84,41 @@ function svg(w: number, h: number, rand: () => number): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(body)}`;
 }
 
+/** One picture, its size, subject and pixels drawn from `rand`. */
+export function picture(
+  id: string,
+  createdAt: Date,
+  rand: () => number,
+): Picture {
+  const [w, h] = SIZES[Math.floor(rand() * SIZES.length)]!;
+  const subject = SUBJECTS[Math.floor(rand() * SUBJECTS.length)]!;
+  const style = STYLES[Math.floor(rand() * STYLES.length)]!;
+  return {
+    id,
+    title: subject,
+    prompt: `${subject.toLowerCase()}, ${style}`,
+    createdAt,
+    width: w,
+    height: h,
+    // The picture's own pixels are a tenth of its declared size: the
+    // aspect is what matters, and small SVGs keep thousands cheap.
+    src: svg(Math.round(w / 10), Math.round(h / 10), rand),
+  };
+}
+
+/** The exhibits' fixed clock: the by-day sections read the same in every screenshot. */
+export const EXHIBIT_NOW = Date.UTC(2026, 11, 8, 18);
+
 /** `count` pictures, newest first, spread over `days` days before now. */
 export function pictures(count: number, days: number, seed = 1): Picture[] {
   const rand = mulberry32(seed);
-  // A fixed clock: the by-day sections read the same in every screenshot.
-  const now = Date.UTC(2026, 11, 8, 18);
-  return Array.from({ length: count }, (_, i) => {
-    const [w, h] = SIZES[Math.floor(rand() * SIZES.length)]!;
-    const subject = SUBJECTS[Math.floor(rand() * SUBJECTS.length)]!;
-    const style = STYLES[Math.floor(rand() * STYLES.length)]!;
-    return {
-      id: `p${i}`,
-      title: subject,
-      prompt: `${subject.toLowerCase()}, ${style}`,
-      createdAt: new Date(now - (i / count) * days * DAY - 60_000),
-      width: w,
-      height: h,
-      // The picture's own pixels are a tenth of its declared size: the
-      // aspect is what matters, and small SVGs keep thousands cheap.
-      src: svg(Math.round(w / 10), Math.round(h / 10), rand),
-    };
-  });
+  return Array.from({ length: count }, (_, i) =>
+    picture(
+      `p${i}`,
+      new Date(EXHIBIT_NOW - (i / count) * days * DAY - 60_000),
+      rand,
+    ),
+  );
 }
 
 export const PICTURE_FIELDS: FieldDef<Picture>[] = [
@@ -191,9 +205,12 @@ const ZOOMS: readonly DataViewLockedView[] = [
 export function PicturesExhibit({
   rows,
   storageKey,
+  onActivate,
 }: {
   rows: Picture[];
   storageKey: DataViewId;
+  /** What a click on a picture does; absent, it selects it. */
+  onActivate?: (p: Picture) => void;
 }): ReactNode {
   const [selected, setSelected] = useState<string | undefined>(undefined);
   return (
@@ -209,7 +226,7 @@ export function PicturesExhibit({
       promotedSettings={["data-view.masonry-zoom"]}
       cover={coverOf}
       selectedRowId={selected}
-      onRowActivate={(p) => setSelected(p.id)}
+      onRowActivate={onActivate ?? ((p) => setSelected(p.id))}
       emptyState="No pictures."
     />
   );
@@ -218,6 +235,7 @@ export function PicturesExhibit({
 export const PICTURES = defineDataView(
   "primitives.data-view.masonry.exhibit.pictures",
 );
+export const LIVE = defineDataView("primitives.data-view.masonry.exhibit.live");
 export const THOUSANDS = defineDataView(
   "primitives.data-view.masonry.exhibit.thousands",
 );

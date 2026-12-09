@@ -7,19 +7,20 @@ export {
   clampAspect,
   clampZoom,
   gapOf,
-  layoutMasonry,
   masonryGeometry,
   masonryWindow,
+  placeMasonry,
   radiusOf,
   sameGeometry,
-  seedAfter,
-  seedsAt,
   stageOf,
   tileSpan,
 } from "./internal/layout";
 export type {
   MasonryGeometry,
   MasonryLayout,
+  MasonryPlacement,
+  PlaceMasonryOptions,
+  PlacedTile,
   MasonryStage,
 } from "./internal/layout";
 export type { MasonryTileContext, MasonryViewOptions } from "./internal/types";

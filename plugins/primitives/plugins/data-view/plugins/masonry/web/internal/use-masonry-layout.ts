@@ -4,39 +4,45 @@ import type {
   DataViewSection,
 } from "@plugins/primitives/plugins/data-view/core";
 import {
-  layoutMasonry,
+  placeMasonry,
   sameGeometry,
-  seedAfter,
-  seedsAt,
   type MasonryGeometry,
-  type MasonryLayout,
+  type MasonryPlacement,
 } from "../../core";
 
 interface Phase {
-  keys: readonly string[];
   aspects: readonly number[];
-  geometry: MasonryGeometry;
-  releasedAbove: boolean;
-  layout: MasonryLayout;
-  /** Each released tile's seed (what a band starting at it continues with),
-   *  under this geometry, while pages stand above. */
-  released: ReadonlyMap<string, readonly number[]>;
+  query: string;
+  /** The rows the read's placeholders above the band stand for. */
+  releasedRows: number;
+  placement: MasonryPlacement;
 }
 
 /**
- * One band's layout, kept in phase with a paged read.
+ * One band's placement, kept across its rows' changes so that none moves a
+ * tile the reader sees ({@link placeMasonry}): rows taken at the head stack
+ * up from the columns' tops, a removed row's hole closes on the side away
+ * from the reader, and a page of a paged read released above the band (its
+ * read's placeholders before it — the flat read's for the implicit section,
+ * else the section's own) leaves every surviving tile where it was, under a
+ * placeholder exactly as tall as the room it took, until it lands back where
+ * it was.
  *
- * With nothing released above the band, its tiles are placed from its top.
- * While pages of its read stand above it as placeholders (the flat read's for
- * the implicit section, else the section's own), a release must move no
- * surviving tile: the band continues the layout it drew — each column starts
- * at its bottom after the released tiles, measured from the first survivor's
- * top ({@link seedAfter}) — under a placeholder exactly that tall (the
- * released tiles' advances, which sum to it since tops never decrease). The
- * seed is kept while the same head stands. Each released tile's seed is kept
- * too, so a later page landing back first (its head released, an earlier
- * page still above) continues the same layout. A new geometry (zoom, width)
- * while released lays out from the top again — the tiles move anyway.
+ * `query` names the question the rows answer (the view's search, filter,
+ * sort, grouping): a new one is a new set of rows, laid out from scratch —
+ * only the rows of one question changing are kept in place. A new question
+ * leaving the rows as they were (a filter hiding none) moves nothing. Not
+ * handled: a question whose rows come in a later render (a read answering
+ * it later) — they are placed as an edit of the rows drawn, sound but
+ * possibly uneven; the view is not told which question its rows answer.
+ *
+ * `readReader` reads the reader's line — the scroller's top edge, in px from
+ * the band's top as last drawn (`null` when not known). It is read only when
+ * the rows change, during that render, while the page still shows the band
+ * as it was: where the reader is decides which side of a change moves.
+ *
+ * The placement's `moved` is what the band must scroll by, before paint, to
+ * keep the reader on what they were looking at.
  */
 export function useMasonryLayout(
   section: DataViewSection<unknown>,
@@ -44,77 +50,58 @@ export function useMasonryLayout(
   keys: readonly string[],
   aspects: readonly number[],
   geometry: MasonryGeometry,
-): MasonryLayout {
+  query: string,
+  readReader: () => number | null,
+): MasonryPlacement {
+  "use no memo";
+  // "use no memo" -- the reader's line is read from the page (the DOM as last
+  // committed) on a change of rows; compiled, the read would be cached on its
+  // stable inputs and every later change placed against a stale reader.
   const placeholders =
     section.paging?.placeholders ??
     (section.key === null ? flatPlaceholders : undefined);
-  const releasedAbove = (placeholders?.before.length ?? 0) > 0;
+  let releasedRows = 0;
+  for (const p of placeholders?.before ?? []) releasedRows += p.rows;
+  const releasedAbove = releasedRows > 0;
   const [phase, setPhase] = useState<Phase>(() => ({
-    keys,
     aspects,
-    geometry,
-    releasedAbove,
-    layout: layoutMasonry(aspects, geometry, null),
-    released: new Map(),
+    query,
+    releasedRows,
+    placement: placeMasonry(null, keys, aspects, geometry, {
+      reader: null,
+      releasedAbove,
+      releasing: false,
+    }),
   }));
+  const prev = phase.placement;
   // Keyed on content, not identity: a render-phase update re-renders at once,
   // so inputs re-minted each render would loop forever.
   if (
-    phase.releasedAbove !== releasedAbove ||
-    !sameGeometry(phase.geometry, geometry) ||
-    (phase.keys !== keys && !sameList(phase.keys, keys)) ||
+    phase.releasedRows !== releasedRows ||
+    phase.query !== query ||
+    !sameGeometry(prev.geometry, geometry) ||
+    (prev.keys !== keys && !sameList(prev.keys, keys)) ||
     (phase.aspects !== aspects && !sameList(phase.aspects, aspects))
   ) {
-    const continues = releasedAbove && sameGeometry(phase.geometry, geometry);
-    // The head's seed is read before the landed tiles leave the map.
-    const seed = continues ? seedFor(phase, phase.released, keys) : null;
-    const released = continues ? releasedSeeds(phase, keys) : new Map();
+    // A new question whose rows are the ones drawn changes nothing to place.
+    const sameRows = prev.keys === keys || sameList(prev.keys, keys);
+    const same =
+      (phase.query === query || sameRows) &&
+      sameGeometry(prev.geometry, geometry);
     const next: Phase = {
-      keys,
       aspects,
-      geometry,
-      releasedAbove,
-      layout: layoutMasonry(aspects, geometry, seed),
-      released,
+      query,
+      releasedRows,
+      placement: placeMasonry(same ? prev : null, keys, aspects, geometry, {
+        reader: same ? readReader() : null,
+        releasedAbove,
+        releasing: releasedRows > phase.releasedRows,
+      }),
     };
     setPhase(next);
-    return next.layout;
+    return next.placement;
   }
-  return phase.layout;
-}
-
-/** The seed `keys` continue `prev` with: the same head keeps its seed, a
- *  later head of `prev` starts after the tiles before it, a released head
- *  takes the seed it was released with, any other starts flush. */
-function seedFor(
-  prev: Phase,
-  released: ReadonlyMap<string, readonly number[]>,
-  keys: readonly string[],
-): readonly number[] | null {
-  const head = keys[0];
-  if (head === undefined) return null;
-  const at = prev.keys.indexOf(head);
-  if (at === 0) return prev.layout.seed;
-  if (at > 0) return seedAfter(prev.layout, at);
-  return released.get(head) ?? null;
-}
-
-/** `prev`'s released seeds, plus those of its tiles `keys` no longer holds,
- *  less the tiles drawn again. Bounded by the rows the read released. */
-function releasedSeeds(
-  prev: Phase,
-  keys: readonly string[],
-): Map<string, readonly number[]> {
-  const held = new Set(keys);
-  const leaving: number[] = [];
-  prev.keys.forEach((k, i) => {
-    if (!held.has(k)) leaving.push(i);
-  });
-  const next = new Map<string, readonly number[]>();
-  for (const [k, seed] of prev.released) if (!held.has(k)) next.set(k, seed);
-  for (const [i, seed] of seedsAt(prev.layout, leaving))
-    next.set(prev.keys[i]!, seed);
-  return next;
+  return prev;
 }
 
 function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
