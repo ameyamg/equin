@@ -671,8 +671,16 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
         : holdFoldPlace(placedSections, activeHold),
     [placedSections, activeHold],
   );
+  // Kept while its fold row is not drawn at all: a Done is drawn at once
+  // (the row overlay takes the head out of the read) and the value's next
+  // head arrives with the server's answer, so for that gap the group has no
+  // row. Dropped only once its row is drawn closed (or another is open).
   const nextHold =
-    openFoldEntry === null ? null : foldHoldOf(sections, openFoldEntry);
+    openFoldEntry !== null
+      ? foldHoldOf(sections, openFoldEntry)
+      : foldHold !== null && !isEntryDrawn(placedSections, foldHold.entryKey)
+        ? foldHold
+        : null;
   if (!sameFoldHold(foldHold, nextHold)) setFoldHold(nextHold);
   // Close fold rows: the opened one if among them, and each under the
   // selection's reveal, so one open because it holds the selected row folds
@@ -2441,6 +2449,14 @@ function CardFrame({
       </Surface>
     </Inset>
   );
+}
+
+/** Whether an entry keyed `key` is drawn in `sections`. */
+function isEntryDrawn(
+  sections: readonly DataViewSection<unknown>[],
+  key: string,
+): boolean {
+  return sections.some((s) => s.entries.some((e) => e.key === key));
 }
 
 /** The entry key of the fold row drawn open in `sections`, or null. */

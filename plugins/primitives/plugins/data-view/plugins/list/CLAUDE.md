@@ -242,7 +242,11 @@ mail) would move it down to the next member's place, under the pointer. While
 open it stays in the section it was drawn in, after the nearest entry still
 drawn that was before it (none: the section's head) — derived while
 rendering, so the moved frame never paints — and takes its read place again
-once closed. `foldBy.renderActions(group)` is its
+once closed. The hold outlives a moment where the fold row is not drawn at
+all: Mail draws a Done at once (its row overlay takes the head out of the
+read) and the next head arrives with the server's answer, so for that gap a
+headed fold has no row; the hold is dropped only once the row is drawn
+closed. `foldBy.renderActions(group)` is its
 hover cluster (`Row`'s `actions`; a press on one never toggles the row). A
 fold row is no row to select, step to (j / k), rank or drop on. **An open
 fold row stays pinned** while its members scroll under it — at the same
