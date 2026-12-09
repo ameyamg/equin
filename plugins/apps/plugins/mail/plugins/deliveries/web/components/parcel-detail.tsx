@@ -7,10 +7,8 @@ import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { NewTabButton } from "@plugins/primitives/plugins/link-gesture/plugins/new-tab/web";
-import type { Activation } from "@plugins/primitives/plugins/link-gesture/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import { useFetchEndpoint } from "@plugins/infra/plugins/endpoints/web";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
 import {
@@ -21,8 +19,8 @@ import {
   type ParcelTodo,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import { CopyCode } from "@plugins/apps/plugins/mail/plugins/facts/web";
-import { timelineOf } from "../internal/parcel-line";
-import { ParcelTimeline } from "./parcel-timeline";
+import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
+import { ParcelMails } from "./parcel-mails";
 import { PARCEL_LEAD_WIDTH, parcelTone } from "./parcel-row";
 
 const mapIcon = symbol("map");
@@ -96,18 +94,18 @@ function TodoButton({
  * A parcel opened in place (the prototype's `parcelDetail`): its pickup
  * place, its pickup code with Copy, what it waits on the user for, Track on
  * the carrier's site with the tracking number and Copy, Clear (any
- * parcel, delivered or not), its note, and its timeline — each mail opening in the reader.
+ * parcel, delivered or not), its note; then its mails, each the row an open bundle shows
+ * with the step it told (`ParcelMails`), opening in the reader.
  */
 export function ParcelDetail({
   parcel,
   now,
-  threadLink,
+  host,
 }: {
   parcel: MailParcelRow;
   now: Date;
-  threadLink: (threadId: string) => Activation;
+  host: Pick<MailHostProps, "mailboxes" | "openThreadId" | "threadLink">;
 }): ReactNode {
-  const fmt = useDateFormatter();
   const fetchEndpoint = useFetchEndpoint();
   const toast = useToast();
   const state = parcelState(parcel, now);
@@ -165,32 +163,38 @@ export function ParcelDetail({
     </Button>,
   ].filter((a) => a !== null);
   return (
-    // Under the row's item, past its lead tile (the prototype's `.pdet`).
-    <Stack direction="row" gap="sm" className="pb-md">
-      <Rigid className={PARCEL_LEAD_WIDTH} />
-      <Fill>
-        <Stack gap="md">
-          {pickup !== null ? (
-            <Line className="gap-sm">
-              <Icon icon={mapIcon} className="size-3.5 text-muted-foreground" />
-              <Text variant="caption" tone="muted">
-                {pickup.place}
-              </Text>
-            </Line>
-          ) : null}
-          {actions.length > 0 ? <Cluster gap="sm">{actions}</Cluster> : null}
-          {note !== null ? (
-            <Text variant="caption" tone="faint">
-              {note}
-            </Text>
-          ) : null}
-          <ParcelTimeline
-            entries={timelineOf(parcel, now, fmt)}
-            tone={parcelTone(parcel, now)}
-            threadLink={threadLink}
-          />
+    <Stack gap="sm" className="pb-sm">
+      {/* Under the row's item, past its lead tile (the prototype's `.pdet-a`). */}
+      {pickup !== null || actions.length > 0 || note !== null ? (
+        <Stack direction="row" gap="sm">
+          <Rigid className={PARCEL_LEAD_WIDTH} />
+          <Fill>
+            <Stack gap="md">
+              {pickup !== null ? (
+                <Line className="gap-sm">
+                  <Icon
+                    icon={mapIcon}
+                    className="size-3.5 text-muted-foreground"
+                  />
+                  <Text variant="caption" tone="muted">
+                    {pickup.place}
+                  </Text>
+                </Line>
+              ) : null}
+              {actions.length > 0 ? (
+                <Cluster gap="sm">{actions}</Cluster>
+              ) : null}
+              {note !== null ? (
+                <Text variant="caption" tone="faint">
+                  {note}
+                </Text>
+              ) : null}
+            </Stack>
+          </Fill>
         </Stack>
-      </Fill>
+      ) : null}
+      {/* Its mails, as an open bundle's: thread rows of the list's own width. */}
+      <ParcelMails parcel={parcel} tone={parcelTone(parcel, now)} host={host} />
     </Stack>
   );
 }

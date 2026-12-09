@@ -80,11 +80,20 @@ far", never "nothing on its way".
 `parcelLine` is what a row says: the lead (a date tile within two weeks,
 else a glyph for late, delivered or undated), shop · carrier · N mails, the
 four cells (the current one pulsing; none on a late one), the status under
-the bar, and on the right what is next and by when. `timelineOf` is the
-timeline: each mail (its step and what it said), then the steps still to
-come as hollow dots. Every mail's line is the whole-width button that opens
-it in the reader (the user's call); in the reader's card, the mail being
-read says "This mail" and opens nothing.
+the bar, and on the right what is next and by when.
+
+**An open parcel lists its mails as an open bundle does** (the user's call,
+2026-12-09: one row per mail, the bundle's own row plus the step):
+`ParcelMails` reads the parcel's conversations by id (`mail.threads`' point
+set) and draws each with `threads/web`'s `ThreadLine` — the thread list's
+row (avatar, `ThreadRow`, the `ThreadItemActions` hover cluster), opening in
+the reader — newest first, its fact replaced by the step its newest mail
+told ("● Shipped · from Dourges"). A step no mail told shows only in the
+four-step bar; a conversation gone from the cache has no row.
+
+`timelineOf` is the reader card's timeline (`CardTimeline`): each mail (its
+step and what it said), then the steps still to come as hollow dots, the
+mail being read saying "This mail".
 
 Look: the Purchases bundle's amber (`--categorical-3`, `PARCEL_COLOR`) for
 the bar and dots; an open row wears the accent tint (the list's `openTint`);
@@ -101,17 +110,17 @@ width, beside the row's lead gap.
   - Contributes:
     - `MailSources` "Deliveries" → `DeliveriesSource`
     - `MailFactCard.Extra` → `CardTimeline`
-  - Uses: 27 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 31 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps/mail/threads` ×3
     - `primitives/data-view` ×3
     - `apps/mail/facts` ×2
+    - `network/live/live-state` ×2
     - `primitives/css/rigid` ×2
     - `primitives/css/spacing` ×2
     - `primitives/css/ui-kit` ×2
     - `apps/mail/sorting.SortedMailCoverage`
-    - `apps/mail/threads.MailSources`
     - `fields/date/format.useDateFormatter`
     - `infra/endpoints.useFetchEndpoint`
-    - `network/live/live-state.foldResource`
     - `network/live.useLive`
     - `primitives/css/center.Center`
     - `primitives/css/cluster.Cluster`
@@ -120,6 +129,7 @@ width, beside the row's lead gap.
     - `primitives/css/text.Text`
     - `primitives/link-gesture/new-tab.NewTabButton`
     - `primitives/link-gesture.activationProps`
+    - `primitives/loading.Loading`
     - `primitives/relative-time.useNow`
     - `shell/notifications.useToast`
     - `ui/icons.Icon`

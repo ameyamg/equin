@@ -246,8 +246,8 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MailShell.Provider` → `MailViewsScope`
     - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
     - `MailSources` "Mail" → `ThreadsSource`
-  - Uses: 91 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×20
+  - Uses: 93 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×21
     - `primitives/css/ui-kit` ×11
     - `primitives/pane` ×6
     - `network/live/live-state` ×5
@@ -278,6 +278,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `primitives/css/text.Text`
     - `primitives/dom/scroll-reveal.focusElement`
     - `primitives/icon-button.IconButton`
+    - `primitives/link-gesture.activationProps`
     - `primitives/loading.Loading`
     - `primitives/multi-select.useMultiSelect`
     - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
@@ -289,6 +290,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MailSources`
     - `mailThreadPane`
     - `ThreadItemActions`
+    - `ThreadLine`
 - Core:
   - Uses:
     - `apps/mail/cache.mailboxViewIds`

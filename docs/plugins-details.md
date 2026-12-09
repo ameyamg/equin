@@ -8604,6 +8604,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/deploy/site-messages/mail-flow`
               - `apps/mail/compose`
+              - `apps/mail/deliveries`
               - `apps/mail/pins`
               - `apps/mail/reader`
               - `apps/mail/sorting`
@@ -8808,17 +8809,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `MailSources` "Deliveries" → `DeliveriesSource`
               - `MailFactCard.Extra` → `CardTimeline`
-            - Uses: 27 symbols — full list in [`plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md)
+            - Uses: 31 symbols — full list in [`plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/deliveries/REFERENCE.md)
+              - `apps/mail/threads` ×3
               - `primitives/data-view` ×3
               - `apps/mail/facts` ×2
+              - `network/live/live-state` ×2
               - `primitives/css/rigid` ×2
               - `primitives/css/spacing` ×2
               - `primitives/css/ui-kit` ×2
               - `apps/mail/sorting.SortedMailCoverage`
-              - `apps/mail/threads.MailSources`
               - `fields/date/format.useDateFormatter`
               - `infra/endpoints.useFetchEndpoint`
-              - `network/live/live-state.foldResource`
               - `network/live.useLive`
               - `primitives/css/center.Center`
               - `primitives/css/cluster.Cluster`
@@ -8827,6 +8828,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/link-gesture/new-tab.NewTabButton`
               - `primitives/link-gesture.activationProps`
+              - `primitives/loading.Loading`
               - `primitives/relative-time.useNow`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
@@ -9945,8 +9947,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailShell.Provider` → `MailViewsScope`
               - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
               - `MailSources` "Mail" → `ThreadsSource`
-            - Uses: 91 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
-              - `primitives/data-view` ×20
+            - Uses: 93 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
+              - `primitives/data-view` ×21
               - `primitives/css/ui-kit` ×11
               - `primitives/pane` ×6
               - `network/live/live-state` ×5
@@ -9977,6 +9979,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/icon-button.IconButton`
+              - `primitives/link-gesture.activationProps`
               - `primitives/loading.Loading`
               - `primitives/multi-select.useMultiSelect`
               - `primitives/overlay/imperative-dialog/confirm.useConfirmDialog`
@@ -9988,6 +9991,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailSources`
               - `mailThreadPane`
               - `ThreadItemActions`
+              - `ThreadLine`
           - Core:
             - Uses:
               - `apps/mail/cache.mailboxViewIds`
@@ -64521,8 +64525,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 257 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×82
+        - Imported by: 258 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×83
           - `conversations` ×26
           - `ui` ×25
           - `primitives` ×21

@@ -88,7 +88,7 @@ export function DeliveriesSource({
 }: DataViewSourceProps<MailHostProps>): ReactNode {
   const read = useLive(mailParcels);
   const now = useDeliveriesNow();
-  const { threadLink } = hostProps;
+  const { threadLink, mailboxes, openThreadId } = hostProps;
   const rows = foldResource(read, {
     loading: () => NO_ROWS,
     error: () => NO_ROWS,
@@ -103,7 +103,11 @@ export function DeliveriesSource({
           <ParcelLeadTile parcel={p} now={now} />
         ),
         detail: (p: MailParcelRow) => (
-          <ParcelDetail parcel={p} now={now} threadLink={threadLink} />
+          <ParcelDetail
+            parcel={p}
+            now={now}
+            host={{ mailboxes, openThreadId, threadLink }}
+          />
         ),
         detailOnActivate: true,
         detailExclusive: true,
@@ -112,7 +116,7 @@ export function DeliveriesSource({
         frame: "section" as const,
       },
     }),
-    [now, threadLink],
+    [now, threadLink, mailboxes, openThreadId],
   );
   return render<MailParcelRow>({
     rows,

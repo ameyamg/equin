@@ -104,9 +104,15 @@ export function ThreadAvatar({
 export function ThreadRow({
   thread,
   ctx,
+  fact: factOverride,
 }: {
   thread: MailThreadRow;
   ctx: ThreadRowContext;
+  /**
+   * What the row says in place of the thread's own fact (a parcel's mail
+   * says the step it told: `mail/deliveries`); its labels and files stay.
+   */
+  fact?: ReactNode;
 }): ReactNode {
   const fmt = useDateFormatter();
   const people =
@@ -181,7 +187,9 @@ export function ThreadRow({
   // Its sort and fact in plain grey before the labels ("sorting…", a code
   // that still works, an amount due, a date, a parcel's steps…): `mail/facts`.
   const fact =
-    thread.sortState === "sorting" ||
+    factOverride !== undefined ? (
+      factOverride
+    ) : thread.sortState === "sorting" ||
     thread.sortState === "failed" ||
     thread.fact !== null ? (
       <ThreadFactMarks fact={thread.fact} sortState={thread.sortState} />

@@ -683,6 +683,21 @@ describe("mail cache: the sync step (the change signal's entry)", () => {
     await settle(h);
   });
 
+  test("a point read of a thread not cached reads it from the provider and stores it", async () => {
+    const h = harness({ threads: inboxThreads(3) });
+    // No window was read: nothing is cached.
+    h.resetCalls();
+    const rows = await h.cache.rows(["t2", "t3"]);
+    expect(rows.map((r) => r.id).sort()).toEqual(["t2", "t3"]);
+    expect(h.count("getThreads")).toBe(1);
+    expect(h.ids("getThreads")).toBe(2);
+    // Stored: a second read asks the provider nothing.
+    h.resetCalls();
+    expect((await h.cache.rows(["t2"])).map((r) => r.id)).toEqual(["t2"]);
+    expect(h.count("getThreads")).toBe(0);
+    await settle(h);
+  });
+
   test("an answer with more to come re-reads its relabels: its labels may be older than what is stored", async () => {
     const h = harness({ threads: inboxThreads(3), changesPageMax: 1 });
     await h.cache.window(win({ where: inbox, limit: 10 }));

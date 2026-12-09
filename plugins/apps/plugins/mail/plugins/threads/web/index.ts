@@ -12,6 +12,7 @@ import { RowTriage } from "./components/thread-triage";
 
 export { mailThreadPane } from "./panes";
 export { MailSources, ThreadItemActions, type MailHostProps } from "./slots";
+export { ThreadLine } from "./components/thread-line";
 
 export default {
   description:

@@ -815,6 +815,7 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
   - Imported by:
     - `apps/deploy/site-messages/mail-flow`
     - `apps/mail/compose`
+    - `apps/mail/deliveries`
     - `apps/mail/pins`
     - `apps/mail/reader`
     - `apps/mail/sorting`

@@ -1,0 +1,67 @@
+import { useMemo, type ReactNode } from "react";
+import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
+import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
+import type { MailThreadRow } from "@plugins/apps/plugins/mail/plugins/cache/core";
+import { useItemActionZones } from "@plugins/primitives/plugins/data-view/web";
+import { ThreadItemActions, type MailHostProps } from "../slots";
+import { labelChips } from "./mail-screen";
+import { ThreadAvatar, ThreadRow, type ThreadRowContext } from "./thread-row";
+
+const NO_FIELDS: readonly never[] = [];
+
+/**
+ * One thread drawn as the thread list draws it — its avatar, `ThreadRow` and
+ * its hover actions (`ThreadItemActions`: Unsubscribe, Lock, Label, ⋯, Done) — for a surface of the Mail screen
+ * that shows a few threads of its own inside another list's row (a parcel's
+ * mails, `mail/deliveries`): the same row an open bundle shows, opening in
+ * the reader beside the list, marked while it is the one open there.
+ *
+ * `fact` is what the row says in place of the thread's own fact.
+ */
+export function ThreadLine({
+  thread,
+  host,
+  fact,
+}: {
+  thread: MailThreadRow;
+  host: Pick<MailHostProps, "mailboxes" | "openThreadId" | "threadLink">;
+  fact?: ReactNode;
+}): ReactNode {
+  const { mailboxes } = host;
+  // The thread list's own hover cluster, as a list draws it (no resting slot).
+  const zones = useItemActionZones(ThreadItemActions, {
+    hasPersistentSlot: false,
+    hasPrimarySlot: false,
+    editFields: NO_FIELDS,
+  });
+  const ctx = useMemo(
+    (): ThreadRowContext => ({
+      labels:
+        mailboxes.kind === "ready"
+          ? labelChips(mailboxes.mailboxes)
+          : new Map(),
+      viewLabel: null,
+      names: "senders",
+      now: new Date(),
+    }),
+    [mailboxes],
+  );
+  return (
+    <Row
+      selected={host.openThreadId === thread.id}
+      {...activationProps(host.threadLink(thread.id))}
+      // Its file chip is a link of its own, beside the row's (as the list's `bodyControls`).
+      bodyControls
+      lead={<ThreadAvatar thread={thread} ctx={ctx} />}
+      // A row restacked to three lines (the reader open) leads at its top.
+      leadAlign="start"
+      actions={zones.cluster.revealed?.({ row: thread, hasChildren: false })}
+    >
+      <ThreadRow
+        thread={thread}
+        ctx={ctx}
+        {...(fact === undefined ? {} : { fact })}
+      />
+    </Row>
+  );
+}

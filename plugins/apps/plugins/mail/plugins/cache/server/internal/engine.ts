@@ -4498,19 +4498,47 @@ export function createMailCache(deps: MailCacheDeps) {
     });
   }
 
+  /**
+   * The threads of `ids` (a point read: `mail.threads`' `{ ids }`), on
+   * demand like every read of the cache: one not cached is read from the
+   * provider and stored, so a surface naming a thread by id (a parcel's
+   * mails) never gets an empty answer it would take for "none". A thread
+   * gone at the provider is absent; offline, an uncached one refuses
+   * (`offline-not-cached`).
+   */
   async function rows(ids: readonly string[]): Promise<MailThreadRow[]> {
     const a = await account();
     if (ids.length === 0) return [];
-    const found = await db
-      .select({ summary: _mailThreads.summary })
-      .from(_mailThreads)
-      .where(
-        and(
-          eq(_mailThreads.accountId, a.id),
-          inArray(_mailThreads.threadId, [...ids]),
-        ),
-      );
-    const summaries = found.map((r) => loadSummary(r.summary));
+    const summaries = await holding(a.id, async (hold) => {
+      // Held before it is read: the summary cap never drops one between
+      // this read and the answer.
+      await hold.add(ids);
+      const found = await db
+        .select({
+          threadId: _mailThreads.threadId,
+          summary: _mailThreads.summary,
+        })
+        .from(_mailThreads)
+        .where(
+          and(
+            eq(_mailThreads.accountId, a.id),
+            inArray(_mailThreads.threadId, [...ids]),
+          ),
+        );
+      const cached = new Set(found.map((r) => r.threadId));
+      const missing = ids.filter((id) => !cached.has(id)).map(threadIdKind.key);
+      const fetched =
+        missing.length === 0
+          ? []
+          : [
+              ...(
+                await orRefuse("the threads", () =>
+                  fetchSummaries(a, missing, fg, hold),
+                )
+              ).values(),
+            ];
+      return [...found.map((r) => loadSummary(r.summary)), ...fetched];
+    });
     const derived = await derivedOf(a.id, summaries);
     const enr = await enrichmentsOf(a.id, summaries, {}, derived);
     return summaries.map((s) =>
