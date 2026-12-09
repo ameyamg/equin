@@ -86,6 +86,7 @@ import type { RenderLoopInitiator, RenderLoopPayload } from "../../core";
 import { AggregateWindow } from "./aggregate-thrash";
 import { culpritMeta, type CulpritMeta } from "./culprit-signature";
 import { isOscillating } from "./oscillation";
+import { nextStreakStart } from "./streak";
 
 type MutationClass = RenderLoopPayload["mutationClass"];
 
@@ -556,17 +557,28 @@ export function installRenderLoopDetector(): () => void {
       : RENDER_LOOP.NOOP_ATTR_PER_SEC;
   }
 
-  function evaluate(state: SignatureState, now: number): void {
+  /**
+   * @param atFirstRecord whether the rate was at/above its threshold once this
+   *   delivery's first record for the signature was booked — the lowest the
+   *   rate fell since the last judgement, plus that record (see
+   *   `nextStreakStart`).
+   */
+  function evaluate(
+    state: SignatureState,
+    now: number,
+    atFirstRecord: boolean,
+  ): void {
     const rate = ratePerSec(state, now);
     const threshold = thresholdFor(state.mutationClass);
 
-    // Gate 1: sustained above-threshold streak.
-    if (rate >= threshold) {
-      if (state.aboveSince === null) state.aboveSince = now;
-    } else {
-      state.aboveSince = null;
-      return;
-    }
+    // Gate 1: sustained above-threshold streak, unbroken since it began.
+    state.aboveSince = nextStreakStart(
+      state.aboveSince,
+      atFirstRecord,
+      rate >= threshold,
+      now,
+    );
+    if (state.aboveSince === null) return;
     const sustainedMs = now - state.aboveSince;
     if (sustainedMs < RENDER_LOOP.SUSTAINED_MS) return;
 
@@ -691,7 +703,11 @@ export function installRenderLoopDetector(): () => void {
    * gates 2/3 idle + visible (shared), gate 4 recurring breadth. Below breadth →
    * near-miss log.
    */
-  function evaluateAggregate(agg: AggregateState, now: number): void {
+  function evaluateAggregate(
+    agg: AggregateState,
+    now: number,
+    atFirstRecord: boolean,
+  ): void {
     const rebuildRate = agg.window.rate(now, "childlist");
     const attrRate = agg.window.rate(now, "attr");
     // The qualifying stream (prefer childList — costlier — when both are over).
@@ -699,13 +715,15 @@ export function installRenderLoopDetector(): () => void {
     const overAttr = attrRate >= RENDER_LOOP.AGG_ATTR_PER_SEC;
     const rate = overRebuild ? rebuildRate : attrRate;
 
-    // Gate 1: sustained summed-rate streak across the subtree (either class).
-    if (overRebuild || overAttr) {
-      if (agg.aboveSince === null) agg.aboveSince = now;
-    } else {
-      agg.aboveSince = null;
-      return;
-    }
+    // Gate 1: sustained summed-rate streak across the subtree (either class),
+    // unbroken since it began.
+    agg.aboveSince = nextStreakStart(
+      agg.aboveSince,
+      atFirstRecord,
+      overRebuild || overAttr,
+      now,
+    );
+    if (agg.aboveSince === null) return;
     const sustainedMs = now - agg.aboveSince;
     if (sustainedMs < RENDER_LOOP.SUSTAINED_MS) return;
 
@@ -835,10 +853,13 @@ export function installRenderLoopDetector(): () => void {
    */
   function onMutations(records: MutationRecord[]): void {
     const now = performance.now();
-    const touched = new Set<SignatureState>();
+    // Per counter touched: whether its rate was at/above threshold once this
+    // delivery's FIRST record for it was booked (see `nextStreakStart`). A map
+    // key is a touched counter, so the map is also the touched set.
+    const touched = new Map<SignatureState, boolean>();
     const rebuilt = new Set<SignatureState>();
     const wastedNow = new Set<SignatureState>();
-    const touchedRoots = new Set<AggregateState>();
+    const touchedRoots = new Map<AggregateState, boolean>();
     for (const record of records) {
       const cls = classify(record.target);
       if (!cls.tracked) continue;
@@ -861,7 +882,15 @@ export function installRenderLoopDetector(): () => void {
       state.anchor = anchor;
       state.events.push(now);
       state.lastEventAt = now;
-      touched.add(state);
+      if (!touched.has(state)) {
+        touched.set(
+          state,
+          ratePerSec(state, now) >=
+            thresholdFor(
+              record.type === "childList" ? "childlist-rebuild" : "noop-attr",
+            ),
+        );
+      }
 
       if (record.type === "attributes") {
         const cls = classifyAttr(state, record);
@@ -892,7 +921,14 @@ export function installRenderLoopDetector(): () => void {
           now,
           record.type === "childList" ? "childlist" : "attr",
         );
-        touchedRoots.add(agg);
+        if (!touchedRoots.has(agg)) {
+          touchedRoots.set(
+            agg,
+            agg.window.rate(now, "childlist") >=
+              RENDER_LOOP.AGG_REBUILD_PER_SEC ||
+              agg.window.rate(now, "attr") >= RENDER_LOOP.AGG_ATTR_PER_SEC,
+          );
+        }
       }
     }
 
@@ -900,8 +936,9 @@ export function installRenderLoopDetector(): () => void {
       state.mutationClass = "childlist-rebuild";
       state.wasted = classifyChildList(state, now) !== null;
     }
-    for (const state of touched) evaluate(state, now);
-    for (const agg of touchedRoots) evaluateAggregate(agg, now);
+    for (const [state, atFirst] of touched) evaluate(state, now, atFirst);
+    for (const [agg, atFirst] of touchedRoots)
+      evaluateAggregate(agg, now, atFirst);
 
     gc(now);
   }

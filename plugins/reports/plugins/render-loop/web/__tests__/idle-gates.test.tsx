@@ -1,9 +1,9 @@
 // The idle gates judge the user idle through the WHOLE loop: no input for
 // IDLE_MS before it is filed, a burst after a silent pause never inheriting the
-// streak before it (each record is evaluated as it lands, so a burst's first
-// one sees the window empty), and no input during the attribution window —
-// input there makes the profiled commits the user's (the demo's Places named
-// Map's camera re-render as a "loop" that way).
+// streak before it (the streak is judged at each delivery's first record, the
+// lowest the windowed rate fell since — `nextStreakStart`), and no input during
+// the attribution window — input there makes the profiled commits the user's
+// (the demo's Places named Map's camera re-render as a "loop" that way).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { report } from "@plugins/reports/web";
@@ -47,6 +47,44 @@ function flipper(): (i: number) => void {
   };
 }
 
+/** A profiler that answers at once with a quiet React. */
+function quietProfiler(): void {
+  (window as RenderProfilerWindow)[RENDER_PROFILER_GLOBAL] = {
+    isRunning: () => false,
+    start: () => {},
+    stop: () => {},
+    getReport: () => ({ commitsPerSec: 0, initiators: [] }),
+    componentsAbove: () => [],
+  } as unknown as RenderProfilerWindow[typeof RENDER_PROFILER_GLOBAL];
+}
+
+/** A pane holding `n` header items, each a marker over a box whose content
+ *  `rerender` swaps (two childList records per item, the way one React commit
+ *  replacing a button reads). */
+function paneOfItems(n: number): { rerender: () => void } {
+  const pane = document.createElement("div");
+  pane.dataset.paneId = "website-foundations";
+  const boxes: HTMLElement[] = [];
+  for (let k = 0; k < n; k += 1) {
+    const marker = document.createElement("span");
+    marker.dataset.pluginId = `website.item-${k}`;
+    const box = document.createElement("div");
+    box.appendChild(document.createElement("button"));
+    marker.appendChild(box);
+    pane.appendChild(marker);
+    boxes.push(box);
+  }
+  document.body.appendChild(pane);
+  return {
+    rerender: () => {
+      for (const box of boxes) {
+        box.firstChild?.remove();
+        box.appendChild(document.createElement("button"));
+      }
+    },
+  };
+}
+
 const input = () =>
   window.dispatchEvent(new Event("pointermove", { bubbles: true }));
 
@@ -82,6 +120,62 @@ describe("render-loop idle gates", () => {
     for (let i = 0; i < 40; i += 1) await frame(() => flip(i), 1000 / 60);
     await settle();
     expect(reportMock).not.toHaveBeenCalled();
+  });
+
+  // report-1795102621-hbxrrq: equin.ai/foundations filed "subtree-cascade @
+  // 11/s, sustained 32 h" for ONE commit landing 11 h after the last input.
+  // The streak began at a burst while the user was active, nothing was written
+  // after it, so no delivery ever judged the counter below threshold — and the
+  // next burst, in a single delivery, inherited the 32 h.
+  it("a one-delivery burst after a long silence does not inherit an old cascade streak", async () => {
+    quietProfiler();
+    const items = paneOfItems(11);
+    // The user browsing: the header re-renders a few frames in a row.
+    for (let i = 0; i < 5; i += 1) {
+      await frame(() => {
+        input();
+        items.rerender();
+      }, 1000 / 60);
+    }
+    // Nothing at all is written for 11 h.
+    now += 11 * 3600 * 1000;
+    // One commit re-renders every item, in one delivery.
+    await frame(() => items.rerender(), 1000 / 60);
+    await new Promise((r) => setTimeout(r, 1600));
+    await settle();
+    expect(reportMock).not.toHaveBeenCalled();
+  });
+
+  it("a one-delivery burst after a long silence does not inherit an old leaf streak", async () => {
+    quietProfiler();
+    const flip = flipper();
+    for (let i = 0; i < 60; i += 1) {
+      await frame(() => {
+        input();
+        flip(i);
+      }, 1000 / 60);
+    }
+    now += 3600 * 1000;
+    // 40 flips of one node in one delivery: 40/s on its own.
+    await frame(() => {
+      for (let i = 0; i < 40; i += 1) flip(i);
+    }, 1000 / 60);
+    await new Promise((r) => setTimeout(r, 1600));
+    await settle();
+    expect(reportMock).not.toHaveBeenCalled();
+  });
+
+  it("still files a cascade that keeps going while the user is idle", async () => {
+    quietProfiler();
+    const items = paneOfItems(11);
+    for (let i = 0; i < 6 * 10; i += 1)
+      await frame(() => items.rerender(), 100);
+    await new Promise((r) => setTimeout(r, 1600));
+    await settle();
+    const cascades = reportMock.mock.calls.filter(([body]) =>
+      body.message.startsWith("Render loop (cascade)"),
+    );
+    expect(cascades).toHaveLength(1);
   });
 
   it("files nothing when the user acts during the attribution window", async () => {
