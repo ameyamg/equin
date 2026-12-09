@@ -8,9 +8,10 @@ import { taskIdKind } from "@plugins/tasks/plugins/task-ids/core";
 
 /**
  * How many of a conversation's task's decisions need the user, as a chip on
- * its row: the exact count of its task's Needs you decisions (one count per
- * row on screen — a grouping over every task would stop at its group cap and
- * read a task past it as zero). Nothing while unknown or zero.
+ * its row: the exact count of its task's Needs you decisions, read `per`
+ * task — so every row on screen of one list shares ONE grouping by task over
+ * the tasks its rows show (network/live's count family), never a count per
+ * row. Nothing while unknown or zero.
  */
 export function DecisionsItemChip({
   conv,
@@ -23,7 +24,8 @@ export function DecisionsItemChip({
       ? null
       : {
           count: true,
-          where: { taskId: taskIdKind.parse(conv.taskId), tab: "needs" },
+          where: { tab: "needs" },
+          per: { taskId: taskIdKind.parse(conv.taskId) },
         },
   );
   if (needs === null || needs.status === "loading") return null;

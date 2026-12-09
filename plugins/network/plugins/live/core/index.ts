@@ -200,6 +200,8 @@ export type {
   CollectionKindKey,
   LiveCountParams,
   LiveCountQuery,
+  LiveCountPer,
+  LivePerColumn,
   LiveDecodedCountQuery,
   LiveDecodedGroupQuery,
   LiveDecodedQuery,

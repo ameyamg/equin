@@ -46,6 +46,7 @@ import {
   type CollectionKindKey,
   type CollectionRow,
 } from "@plugins/network/plugins/live/core";
+import { LIST_MAX } from "@plugins/network/plugins/live/plugins/filter/core";
 import { useTransport } from "@plugins/primitives/plugins/networking/web";
 import {
   unavailableMessage,
@@ -65,7 +66,13 @@ import {
   type WithAncestors,
 } from "./use-pages";
 import { useRowAncestors } from "./use-ancestors";
-import { useBatchedRow, useRowBatch } from "./row-batch";
+import {
+  rowsFamily,
+  useBatchedMember,
+  useRowBatch,
+  withColumnClause,
+  type CountFamily,
+} from "./row-batch";
 import { overlayRows, useRowPatches } from "./row-overlay";
 import type { LivePagesQuery } from "./page-source";
 import { useClockPin } from "./use-clock";
@@ -1727,6 +1734,11 @@ type AllQuery<Row> = {
  * query (or collection) reads nothing, on {@link SKIPPED_COUNT}: a skipped read
  * never names a resource's params, so a collection with no `:count` may be
  * skipped too.
+ *
+ * A count read `per` one column's value (`{ count, where, per: { col: v } }`)
+ * is `where` AND `col = v` — read, inside a list row, as a member of the
+ * list's batch (`./row-batch`, a count family: one grouping by `col` over
+ * every row's value), never a subscription of its own.
  */
 function useCount<Row, F, S extends string>(
   collection: LiveCollection<Row, F, S> | null,
@@ -1738,12 +1750,27 @@ function useCount<Row, F, S extends string>(
       `useLive("${collection?.key ?? "null"}", { count }): the collection is not declared \`count: true\``,
     );
   }
+  const per = perOf(collection, query);
+  // In a list row: a member of the list's batch, held while off screen.
+  const scope = useRowReadScope();
+  const batch = useRowBatch();
+  const batched = per !== null && scope !== null && batch !== null;
+  const member = useBatchedMember(
+    batched ? batch : null,
+    per?.family ?? NO_COUNT_FAMILY,
+    per?.id ?? null,
+    batched && !scope.held,
+  );
+  const where =
+    per === null || query === null
+      ? query?.where
+      : withColumnClause(query.where, per.family.column, "eq", per.value);
   const paramsKey =
-    query === null || descriptor === null
+    query === null || descriptor === null || batched
       ? null
       : JSON.stringify(
           descriptor.count.encode({
-            where: query.where,
+            where,
             columns: query.columns,
           }),
         );
@@ -1754,14 +1781,99 @@ function useCount<Row, F, S extends string>(
         : (JSON.parse(paramsKey) as Record<string, string>),
     [paramsKey],
   );
-  return useResource(
+  const own = useResource(
     (descriptor ?? SKIPPED_COUNT) as ResourceDescriptor<
       number,
       Record<string, string>
     >,
     params,
   );
+  return batched ? (member as ResourceResult<number>) : own;
 }
+
+/**
+ * A count's `per`: its column's family (the collection, `where` and the
+ * column — keyed by their canonical encoding) and its value's member id
+ * (the value's JSON); `null` for a count read without one.
+ */
+function perOf<Row, F, S extends string>(
+  collection: LiveCollection<Row, F, S> | null,
+  query: LiveCountQuery<F> | null,
+): { family: CountFamily; id: string; value: unknown } | null {
+  const per = query?.per as Record<string, unknown> | undefined;
+  if (collection === null || query === null || per === undefined) return null;
+  const entries = Object.entries(per);
+  const [entry] = entries;
+  if (entries.length !== 1 || entry === undefined) {
+    throw new Error(
+      `useLive("${collection.key}", { count, per }): \`per\` names exactly one column, this one names ${entries.length}`,
+    );
+  }
+  const [column, value] = entry;
+  if (
+    typeof value !== "string" &&
+    (typeof value !== "number" || !Number.isFinite(value))
+  ) {
+    throw new Error(
+      `useLive("${collection.key}", { count, per }): \`per.${column}\` is a text or number value, got ${JSON.stringify(value)}`,
+    );
+  }
+  if (query.now !== undefined) {
+    throw new Error(
+      `useLive("${collection.key}", { count, per }): a count read per a column does not take a \`where\` naming a clock field`,
+    );
+  }
+  // The exact shapes both paths read, encoded here so a misuse throws in
+  // the row that wrote it, wherever the row is drawn (in a list: the
+  // grouping with an `in`; outside: the count with an `eq`) — an unknown
+  // column, an op the column's `filterOps` refuses, a `where` at its clause cap.
+  collection.groups.groups.encode({
+    groupBy: column,
+    where: withColumnClause(query.where, column, "in", [value]),
+    limit: 1,
+    columns: query.columns,
+  } as never);
+  const counted = collection.count;
+  if (counted === null) {
+    throw new Error(
+      `useLive("${collection.key}", { count, per }): the collection is not declared \`count: true\``,
+    );
+  }
+  counted.count.encode({
+    where: withColumnClause(query.where, column, "eq", value),
+    columns: query.columns,
+  } as never);
+  // The family's key: its grouping, but for the values.
+  const groups = collection.groups.groups.encode({
+    groupBy: column,
+    where: query.where,
+    columns: query.columns,
+  } as never);
+  return {
+    family: {
+      kind: "count",
+      key: `${collection.key}\u0000count\u0000${JSON.stringify(groups)}`,
+      collection: collection as CountFamily["collection"],
+      column,
+      where: query.where as object | undefined,
+      columns: query.columns,
+      maxIds: Math.min(LIST_MAX, collection.groups.groups.maxLimit),
+    },
+    id: JSON.stringify(value),
+    value,
+  };
+}
+
+/** The family a count read with no `per` passes its (never wanting) member read. */
+const NO_COUNT_FAMILY: CountFamily = {
+  kind: "count",
+  key: "network/live:count:no-per",
+  collection: null as never,
+  column: "",
+  where: undefined,
+  columns: undefined,
+  maxIds: 1,
+};
 
 /**
  * The descriptor a skipped count reads (always with `null` params, so never
@@ -1965,9 +2077,9 @@ function useRow<Row>(
     [idsKey],
   );
   const own = useResource(collection.rows, params);
-  const member = useBatchedRow(
+  const member = useBatchedMember(
     batched ? batch : null,
-    collection,
+    rowsFamily(collection),
     absent ? null : id,
     batched && !scope.held,
   );

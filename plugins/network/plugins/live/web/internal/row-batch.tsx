@@ -19,6 +19,8 @@ import {
 import { useLive } from "./use-live";
 import {
   idKeyOf,
+  type LiveCollection,
+  type LiveColumnsDeclaration,
   type LiveRowsCollection,
 } from "@plugins/network/plugins/live/core";
 import {
@@ -61,6 +63,17 @@ import {
 // a live chunk: a row scrolled back to — remounted, or back on screen —
 // draws it at once. A known earlier answer, live again within one round
 // trip; an id never answered still starts as loading.
+//
+// A batch reads FAMILIES, not only collections' rows: a family is one kind
+// of per-row read that one tuple answers for many rows. `rows` — a
+// collection's rows by id (`{ ids }`). `count` — a counted collection's
+// total over one `where`, per value of one column (`useLive(c, { count,
+// where, per: { column: value } })`, task-1796854521-hh9x25): its tuple is
+// ONE grouping, `{ groupBy: column, where: { …where, column: { in: values }
+// } }`, each member reading its value's count (no group: 0 — the `in`
+// bounds the groups to the values asked, so the group cap never hides one).
+// A count member's "id" is its value's canonical JSON. Chunks, keeping and
+// holding work the same for every family.
 
 /**
  * How many tuples (chunks) one collection's batch holds at most: past it, a
@@ -82,18 +95,114 @@ export const DEAD_SLACK = 32;
  */
 export const RELEASED_ANSWERS_MAX = 1000;
 
-/** One row's answer, as the `:rows` read of its one id would be: `[row]` or `[]`. */
-type RowAnswer = ResourceResult<readonly unknown[]>;
+/**
+ * One member's answer: a row's, as the `:rows` read of its one id would be
+ * (`[row]` or `[]`); a count's, its number.
+ */
+type MemberAnswer = ResourceResult<unknown>;
 
-/** One `{ ids }` tuple's result. */
-type RowsResult = ResourceResult<readonly unknown[]>;
+/** One tuple's result: an `{ ids }` read's rows, or a grouping's groups. */
+type TupleResult = ResourceResult<unknown>;
 
 // biome-ignore lint/suspicious/noExplicitAny: a batch holds collections of every row type; each member reads its own back by its collection.
 type AnyRowsCollection = LiveRowsCollection<any>;
+// biome-ignore lint/suspicious/noExplicitAny: a count family's collection, of any row type (its grouping is read untyped).
+type AnyCountedCollection = LiveCollection<any, any, any>;
 
-/** One tuple a batch reads: a chunk of a collection's ids, in a stable order. */
-export interface BatchWanted {
+/** A collection's rows by id, one `{ ids }` tuple per chunk. */
+export interface RowsFamily {
+  kind: "rows";
+  /** The collection's key — a member's identity and the `row-reads` source. */
+  key: string;
   collection: AnyRowsCollection;
+  maxIds: number;
+}
+
+/**
+ * A counted collection's total over `where`, per value of `column`: one
+ * grouping per chunk. A member's id is its value's canonical JSON.
+ */
+export interface CountFamily {
+  kind: "count";
+  /** The collection's key, the column and `where`'s canonical encoding. */
+  key: string;
+  collection: AnyCountedCollection;
+  column: string;
+  where: object | undefined;
+  columns: readonly LiveColumnsDeclaration[] | undefined;
+  maxIds: number;
+}
+
+/** What one batch tuple reads for many members. */
+export type BatchFamily = RowsFamily | CountFamily;
+
+const rowsFamilies = new WeakMap<AnyRowsCollection, RowsFamily>();
+
+/** The rows family of `collection` — one object per collection. */
+export function rowsFamily(collection: AnyRowsCollection): RowsFamily {
+  let family = rowsFamilies.get(collection);
+  if (family === undefined) {
+    family = {
+      kind: "rows",
+      key: collection.key,
+      collection,
+      maxIds: collection.rows.point.maxIds,
+    };
+    rowsFamilies.set(collection, family);
+  }
+  return family;
+}
+
+/**
+ * A tuple's answer by member id — the raw value each member's answer is made
+ * of (a row; a count), absent for a member the tuple holds nothing for.
+ */
+function indexOf(family: BatchFamily, data: unknown): Map<string, unknown> {
+  switch (family.kind) {
+    case "rows": {
+      const keyOf = idKeyOf(family.collection.id);
+      return new Map((data as readonly unknown[]).map((r) => [keyOf(r), r]));
+    }
+    case "count":
+      return new Map(
+        (data as readonly { value: unknown; count: number }[]).map((g) => [
+          JSON.stringify(g.value),
+          g.count,
+        ]),
+      );
+  }
+}
+
+/**
+ * A member's answer data from the raw value its tuple holds for it
+ * (`undefined`: none) — a row read's `[row]` / `[]`, a count's number (a
+ * value with no group: no row matched, 0).
+ */
+function presentOf(family: BatchFamily, raw: unknown): unknown {
+  switch (family.kind) {
+    case "rows":
+      return raw === undefined ? [] : [raw];
+    case "count":
+      return raw ?? 0;
+  }
+}
+
+/** Whether two answers' data are the same answer (kept, not redrawn). */
+function sameData(family: BatchFamily, a: unknown, b: unknown): boolean {
+  switch (family.kind) {
+    case "rows": {
+      const x = a as readonly unknown[];
+      const y = b as readonly unknown[];
+      return x.length === y.length && x[0] === y[0];
+    }
+    case "count":
+      return a === b;
+  }
+}
+
+/** One tuple a batch reads: a chunk of a family's ids, in a stable order. */
+export interface BatchWanted {
+  family: BatchFamily;
   /** The chunk's key, stable while it lives (its read keeps its component). */
   slot: number;
   ids: readonly string[];
@@ -114,12 +223,12 @@ interface Chunk {
    * Its tuple's last answer and the ids it was over: what an id revived in
    * place re-derives its answer from (its kept one may have been evicted).
    */
-  last: { ids: ReadonlySet<string>; result: RowsResult } | null;
+  last: { ids: ReadonlySet<string>; result: TupleResult } | null;
 }
 
-/** A collection's wanted ids (refcounted) and the chunks they are read in. */
+/** A family's wanted ids (refcounted) and the chunks they are read in. */
 interface CollectionRead {
-  collection: AnyRowsCollection;
+  family: BatchFamily;
   counts: Map<string, number>;
   chunks: Chunk[];
   chunkOf: Map<string, Chunk>;
@@ -134,12 +243,12 @@ interface CollectionRead {
 export class RowBatch {
   private readonly wanted = new Map<string, CollectionRead>();
   private nextSlot = 0;
-  private readonly answers = new Map<string, RowAnswer>();
+  private readonly answers = new Map<string, MemberAnswer>();
   /**
    * The last answer of each id nobody wants now, least recently released
    * first (a Map keeps insertion order), at most `releasedMax`.
    */
-  private readonly released = new Map<string, RowAnswer>();
+  private readonly released = new Map<string, MemberAnswer>();
   private readonly listeners = new Map<string, Set<() => void>>();
   private readonly wantedListeners = new Set<() => void>();
   private snapshot: readonly BatchWanted[] = [];
@@ -163,11 +272,12 @@ export class RowBatch {
   ) {}
 
   /**
-   * A member wants `id` of `collection` read; the returned call releases it.
+   * A member wants `id` of `family` read; the returned call releases it.
    * `rowKey` is the row it is drawn in (for the `row-reads` measurement).
+   * Members of one family key share the first family object of the key.
    */
-  want(collection: AnyRowsCollection, id: string, rowKey?: string): () => void {
-    const ck = collection.key;
+  want(family: BatchFamily, id: string, rowKey?: string): () => void {
+    const ck = family.key;
     const untrack =
       this.lag === null || rowKey === undefined
         ? null
@@ -175,7 +285,7 @@ export class RowBatch {
     let read = this.wanted.get(ck);
     if (read === undefined) {
       read = {
-        collection,
+        family,
         counts: new Map(),
         chunks: [],
         chunkOf: new Map(),
@@ -207,7 +317,7 @@ export class RowBatch {
         // answer is a bounded LRU entry, which may be gone).
         const last = chunk.last;
         if (last !== null && last.ids.has(id))
-          this.publish(collection, chunk.slot, [id], last.result);
+          this.publish(entry.family, chunk.slot, [id], last.result);
       } else {
         this.place(entry, id);
         this.wantedMoved();
@@ -255,10 +365,10 @@ export class RowBatch {
 
   /** Adds `id` (wanted, in no chunk) to the open chunk, or a new one. */
   private place(entry: CollectionRead, id: string): void {
-    const maxIds = entry.collection.rows.point.maxIds;
+    const maxIds = entry.family.maxIds;
     if (entry.counts.size > MAX_CHUNKS * maxIds) {
       throw new Error(
-        `RowBatch: ${entry.counts.size} ids of ${entry.collection.key} wanted at once, past ${MAX_CHUNKS} tuples of ${maxIds} (MAX_CHUNKS × maxIds) — a list's row reads are bounded by the rows near its screen`,
+        `RowBatch: ${entry.counts.size} ids of ${entry.family.key} wanted at once, past ${MAX_CHUNKS} tuples of ${maxIds} (MAX_CHUNKS × maxIds) — a list's row reads are bounded by the rows near its screen`,
       );
     }
     const last = entry.chunks.at(-1);
@@ -314,7 +424,7 @@ export class RowBatch {
     entry.dead -= chunk.members.size - chunk.live;
   }
 
-  private keepReleased(k: string, answer: RowAnswer): void {
+  private keepReleased(k: string, answer: MemberAnswer): void {
     this.released.delete(k);
     this.released.set(k, answer);
     while (this.released.size > this.releasedMax) {
@@ -380,8 +490,8 @@ export class RowBatch {
     return { reloaded, revived };
   }
 
-  /** The answer `id` of the collection keyed `ck` last had; `undefined`: none yet. */
-  read(ck: string, id: string): RowAnswer | undefined {
+  /** The answer `id` of the family keyed `ck` last had; `undefined`: none yet. */
+  read(ck: string, id: string): MemberAnswer | undefined {
     const k = memberKey(ck, id);
     return this.answers.get(k) ?? this.released.get(k);
   }
@@ -409,38 +519,36 @@ export class RowBatch {
   };
 
   /**
-   * The read of `ids` of the collection keyed `ck` answered `result`: each
-   * id's answer is its row (`[]`: not in the collection). While the read
-   * loads, an id answered before keeps its answer.
+   * The read of `ids` of `family` answered `result`: each id's answer is its
+   * row (`[]`: not in the collection) or its count. While the read loads, an
+   * id answered before keeps its answer.
    */
   publish(
-    collection: AnyRowsCollection,
+    family: BatchFamily,
     /** The chunk whose tuple answered (`BatchWanted.slot`). */
     slot: number,
     ids: readonly string[],
-    result: ResourceResult<readonly unknown[]>,
+    result: TupleResult,
     /** The tuple's timing (the `row-reads` measurement; `null` when off). */
     tuple: TupleTiming | null = null,
   ): void {
-    const ck = collection.key;
+    const ck = family.key;
     const lag = this.lag;
     const now = lag === null ? 0 : performance.now();
     // [row key, id, published → answer, wanted → answer, on screen →
     // answer (null: answered before it came on screen)] per row answered
     // for the first time in its visit.
     const firsts: [string, string, number, number, number | null][] = [];
-    const keyOf = idKeyOf(collection.id);
-    const rowsOf = (rows: readonly unknown[]): Map<string, unknown> =>
-      new Map(rows.map((r) => [keyOf(r), r]));
-    // The rows the read holds, by id: its answer, or what it held before a
+    // What the read holds, by id: its answer, or what it held before a
     // failure (none while it loads).
     let byId: Map<string, unknown> | null;
     switch (result.status) {
       case "ready":
-        byId = rowsOf(result.data);
+        byId = indexOf(family, result.data);
         break;
       case "error":
-        byId = result.stale === undefined ? null : rowsOf(result.stale);
+        byId =
+          result.stale === undefined ? null : indexOf(family, result.stale);
         break;
       case "loading":
         byId = null;
@@ -468,20 +576,14 @@ export class RowBatch {
       const releasedHere = !wanted && chunk !== undefined;
       if (!wanted && !releasedHere) continue;
       const prev = wanted ? this.answers.get(k) : this.released.get(k);
-      let next: RowAnswer;
+      let next: MemberAnswer;
       switch (result.status) {
         case "ready": {
-          const row = byId?.get(id);
+          const data = presentOf(family, byId?.get(id));
           next =
-            prev?.status === "ready" &&
-            prev.data.length === (row === undefined ? 0 : 1) &&
-            prev.data[0] === row
+            prev?.status === "ready" && sameData(family, prev.data, data)
               ? prev
-              : {
-                  status: "ready",
-                  data: row === undefined ? [] : [row],
-                  refetch,
-                };
+              : { status: "ready", data, refetch };
           break;
         }
         case "loading":
@@ -490,10 +592,12 @@ export class RowBatch {
           next = prev ?? { status: "loading", refetch };
           break;
         case "error": {
-          const row = byId?.get(id);
+          const raw = byId?.get(id);
+          // A count's stale grouping covers every value of its tuple: no
+          // group is 0 there too.
           const held =
-            row !== undefined
-              ? [row]
+            raw !== undefined || (family.kind === "count" && byId !== null)
+              ? presentOf(family, raw)
               : prev?.status === "ready"
                 ? prev.data
                 : undefined;
@@ -552,13 +656,12 @@ export class RowBatch {
   }
 
   private wantedMoved(): void {
-    this.snapshot = [...this.wanted.values()].flatMap(
-      ({ collection, chunks }) =>
-        chunks.map((chunk) => ({
-          collection,
-          slot: chunk.slot,
-          ids: [...chunk.members].sort(),
-        })),
+    this.snapshot = [...this.wanted.values()].flatMap(({ family, chunks }) =>
+      chunks.map((chunk) => ({
+        family,
+        slot: chunk.slot,
+        ids: [...chunk.members].sort(),
+      })),
     );
     for (const l of [...this.wantedListeners]) l();
   }
@@ -644,15 +747,25 @@ export function LiveRowsHost({
       <RowReadLagContext.Provider value={host.lag}>
         {children}
       </RowReadLagContext.Provider>
-      {wanted.map((w) => (
-        <BatchRead
-          key={w.slot}
-          batch={host.batch}
-          collection={w.collection}
-          slot={w.slot}
-          ids={w.ids}
-        />
-      ))}
+      {wanted.map((w) =>
+        w.family.kind === "rows" ? (
+          <RowsBatchRead
+            key={w.slot}
+            batch={host.batch}
+            family={w.family}
+            slot={w.slot}
+            ids={w.ids}
+          />
+        ) : (
+          <CountBatchRead
+            key={w.slot}
+            batch={host.batch}
+            family={w.family}
+            slot={w.slot}
+            ids={w.ids}
+          />
+        ),
+      )}
     </RowsHostContext.Provider>
   );
 }
@@ -681,22 +794,59 @@ export function LiveRowScope({
 }
 
 /** One `{ ids }` read of a batch's collection, published to the batch. */
-function BatchRead({
+function RowsBatchRead({
   batch,
-  collection,
+  family,
   slot,
   ids,
 }: {
   batch: RowBatch;
-  collection: AnyRowsCollection;
+  family: RowsFamily;
   slot: number;
   ids: readonly string[];
 }): null {
   // The id set's own read — the writes predicted on its rows drawn
   // (`./row-overlay`), so a member draws its row as is.
-  const result = useLive(collection, { ids }) as ResourceResult<
-    readonly unknown[]
-  >;
+  const result = useLive(family.collection, { ids }) as TupleResult;
+  usePublish(batch, family, slot, ids, result);
+  return null;
+}
+
+/**
+ * One grouping of a count family — by its column, over its `where` and the
+ * chunk's values — published to the batch.
+ */
+function CountBatchRead({
+  batch,
+  family,
+  slot,
+  ids,
+}: {
+  batch: RowBatch;
+  family: CountFamily;
+  slot: number;
+  ids: readonly string[];
+}): null {
+  const values = ids.map((id) => JSON.parse(id) as unknown);
+  const result = useLive(family.collection, {
+    groupBy: family.column,
+    where: withColumnClause(family.where, family.column, "in", values),
+    // As many groups as values: the `in` bounds them, so none is cut.
+    limit: ids.length,
+    columns: family.columns,
+  }) as TupleResult;
+  usePublish(batch, family, slot, ids, result);
+  return null;
+}
+
+/** Publishes a tuple's result to its batch (timed, when measured). */
+function usePublish(
+  batch: RowBatch,
+  family: BatchFamily,
+  slot: number,
+  ids: readonly string[],
+  result: TupleResult,
+): void {
   // The `row-reads` measurement: when this slot's id set last changed.
   const tuple = useRef<TupleTiming | null>(null);
   useEffect(() => {
@@ -707,35 +857,69 @@ function BatchRead({
         tuple.current = {
           key,
           since: performance.now(),
-          ...batch.answeredCount(collection.key, ids),
+          ...batch.answeredCount(family.key, ids),
           done: false,
         };
       }
       timing = tuple.current;
     }
-    batch.publish(collection, slot, ids, result, timing);
-  }, [batch, collection, slot, ids, result]);
-  return null;
+    batch.publish(family, slot, ids, result, timing);
+  }, [batch, family, slot, ids, result]);
+}
+
+/** Keys a `where` object spells a filter tree with (the query codec's reserved set). */
+const TREE_KEYS: readonly string[] = ["and", "or", "column", "op", "operand"];
+
+/**
+ * `where` AND one more clause on `column` (`op` `operand`), in the spelling
+ * `where` is in: one more key of the per-column sugar, or an `and` around a
+ * filter tree. A sugar `where` already naming `column` is refused: the value
+ * a count is read `per` is its only clause on that column.
+ */
+export function withColumnClause(
+  where: object | undefined,
+  column: string,
+  op: "eq" | "in",
+  operand: unknown,
+): object {
+  if (where === undefined) return { [column]: { [op]: operand } };
+  const keys = Object.keys(where);
+  if (keys.some((k) => TREE_KEYS.includes(k))) {
+    return { and: [where, { column, op, operand }] };
+  }
+  if ((where as Record<string, unknown>)[column] !== undefined) {
+    throw new Error(
+      `network/live: a count read per "${column}" names "${column}" in \`where\` too — the value \`per\` gives is its only clause on that column`,
+    );
+  }
+  return { ...where, [column]: { [op]: operand } };
 }
 
 /**
- * A member's read of `id` from `batch` (`null` id: nothing wanted): the
- * answer the batch holds for it — or, while nothing is wanted (its row is
- * off screen: held) or the batch has no answer yet, the last answer this
- * member had for that id, else `loading`.
+ * A member's read of `id` of `family` from `batch` (`null` id: nothing
+ * wanted): the answer the batch holds for it — or, while nothing is wanted
+ * (its row is off screen: held) or the batch has no answer yet, the last
+ * answer this member had for that id, else `loading`. `family` may be a new
+ * object on every render: only its key is followed.
  */
-export function useBatchedRow(
+export function useBatchedMember(
   batch: RowBatch | null,
-  collection: AnyRowsCollection,
+  family: BatchFamily,
   id: string | null,
   wanting: boolean,
-): RowAnswer {
-  const ck = collection.key;
+): MemberAnswer {
+  const ck = family.key;
   const rowKey = useRowReadScope()?.rowKey;
+  // The family of the key as last drawn (the batch keeps the first object
+  // of a key; a new object of the same key is the same family).
+  const familyRef = useRef(family);
+  useLayoutEffect(() => {
+    familyRef.current = family;
+  });
   useEffect(() => {
     if (batch === null || id === null || !wanting) return;
-    return batch.want(collection, id, rowKey);
-  }, [batch, collection, id, wanting, rowKey]);
+    return batch.want(familyRef.current, id, rowKey);
+  }, [batch, ck, id, wanting, rowKey]);
   const subscribe = useCallback(
     (onChange: () => void) =>
       batch === null || id === null
@@ -750,7 +934,7 @@ export function useBatchedRow(
   // it has none better — held (its row off screen), and back on screen until
   // the new set answers (a `loading` never replaces a known one). A member
   // mounted anew draws the batch's kept answer for a released id instead.
-  const [kept, setKept] = useState<{ id: string; answer: RowAnswer } | null>(
+  const [kept, setKept] = useState<{ id: string; answer: MemberAnswer } | null>(
     null,
   );
   const known = kept !== null && kept.id === id ? kept.answer : undefined;
@@ -764,7 +948,7 @@ export function useBatchedRow(
   return shown ?? LOADING;
 }
 
-const LOADING: RowAnswer = {
+const LOADING: MemberAnswer = {
   status: "loading",
   refetch: () => Promise.resolve(),
 };

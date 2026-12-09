@@ -33,7 +33,13 @@ import {
   LiveRowsHost,
   useLive,
 } from "@plugins/network/plugins/live/web";
-import { DEAD_SLACK, MAX_CHUNKS, RowBatch } from "../internal/row-batch";
+import {
+  DEAD_SLACK,
+  MAX_CHUNKS,
+  RowBatch,
+  rowsFamily,
+  type RowsFamily,
+} from "../internal/row-batch";
 
 const ROW_FIELDS = {
   id: textField({ label: "Id" }),
@@ -365,7 +371,7 @@ describe("a list's row reads", () => {
   });
 
   it("released answers are bounded: past the cap the least recently released is forgotten, and an id never answered keeps none", () => {
-    const c = collection();
+    const c = rowsFamily(collection());
     const batch = new RowBatch(null, 2);
     const refetch = () => Promise.resolve();
     const slotOf = (id: string) =>
@@ -412,7 +418,7 @@ describe("a list's row reads", () => {
 
 describe("a batch's chunks", () => {
   const refetch = () => Promise.resolve();
-  const ready = (batch: RowBatch, c: ReturnType<typeof collection>) => {
+  const ready = (batch: RowBatch, c: RowsFamily) => {
     for (const w of batch.wantedNow()) {
       batch.publish(c, w.slot, w.ids, {
         status: "ready",
@@ -425,7 +431,7 @@ describe("a batch's chunks", () => {
     batch.wantedNow().map((w) => [w.slot, w.ids.join(",")]);
 
   it("ids wanted before any answer share one open tuple; an answer seals it, and later ids open another", () => {
-    const c = collection();
+    const c = rowsFamily(collection());
     const batch = new RowBatch();
     batch.want(c, "r1");
     batch.want(c, "r2");
@@ -442,7 +448,7 @@ describe("a batch's chunks", () => {
   });
 
   it("a released id keeps its tuple; reviving it reads nothing new; the tuple goes once all of it is released", () => {
-    const c = collection();
+    const c = rowsFamily(collection());
     const batch = new RowBatch();
     const r1 = batch.want(c, "r1");
     const r2 = batch.want(c, "r2");
@@ -458,7 +464,7 @@ describe("a batch's chunks", () => {
   });
 
   it("released ids held beside live ones are bounded: past the slack the chunk holding most is dropped and its live ids move", () => {
-    const c = collection();
+    const c = rowsFamily(collection());
     const batch = new RowBatch();
     const n = DEAD_SLACK + 2;
     const releases = Array.from({ length: n }, (_, i) =>
@@ -472,7 +478,7 @@ describe("a batch's chunks", () => {
   });
 
   it("a collection holds at most MAX_CHUNKS tuples: a new one folds in the live ids of the chunk with the fewest", () => {
-    const c = collection();
+    const c = rowsFamily(collection());
     const batch = new RowBatch();
     const releases = new Map<string, () => void>();
     for (let i = 0; i < MAX_CHUNKS; i++) {
@@ -493,7 +499,7 @@ describe("a batch's chunks", () => {
   });
 
   it("an id revived in place re-derives its answer from its tuple's last one, even once its kept answer was evicted", () => {
-    const c = collection();
+    const c = rowsFamily(collection());
     const batch = new RowBatch(null, 1);
     const keep = batch.want(c, "r1");
     const gone = batch.want(c, "r2");
@@ -512,7 +518,7 @@ describe("a batch's chunks", () => {
   });
 
   it("an answer over fewer ids than the chunk holds now leaves it open", () => {
-    const c = collection();
+    const c = rowsFamily(collection());
     const batch = new RowBatch();
     batch.want(c, "r1");
     const slot = batch.wantedNow()[0]?.slot ?? -1;
@@ -525,5 +531,100 @@ describe("a batch's chunks", () => {
     });
     batch.want(c, "r3");
     expect(layout(batch)).toEqual([[slot, "r1,r2,r3"]]);
+  });
+});
+
+describe("a count read per a column's value", () => {
+  const COUNT_FIELDS = {
+    id: textField({ label: "Id" }),
+    group: textField({ label: "Group" }),
+    kind: textField({ label: "Kind" }),
+  };
+  function counted() {
+    return liveCollection(`test.row-scope.count.${seq++}`, {
+      fields: COUNT_FIELDS,
+      id: "id",
+      sortable: ["group"],
+      default: { orderBy: [["group", "asc"]], limit: 2 },
+      maxLimit: 50,
+      count: true,
+    });
+  }
+
+  it("in a list, every row's count is a member of ONE grouping over the values on screen (a value with no group is 0)", async () => {
+    const c = counted();
+    const live = createLiveStateHarness();
+    const subs = observedTuples(live);
+    const seen = new Map<string, unknown>();
+    function Probe({ group }: { group: string }) {
+      seen.set(
+        group,
+        useLive(c, { count: true, where: { kind: "a" }, per: { group } }),
+      );
+      return null;
+    }
+    const List = ({ onScreen }: { onScreen: ReadonlySet<string> | null }) => (
+      <live.Wrapper>
+        <LiveRowsHost onScreen={onScreen} onReaders={() => {}}>
+          {KEYS.map((k) => (
+            <LiveRowScope key={k} rowKey={k}>
+              <Probe group={`g${k.slice(1)}`} />
+            </LiveRowScope>
+          ))}
+        </LiveRowsHost>
+      </live.Wrapper>
+    );
+    const view = render(<List onScreen={null} />);
+    expect(subs(`${c.key}:count`)).toEqual([]);
+    expect(subs(`${c.key}:groups`)).toEqual([]);
+
+    view.rerender(<List onScreen={new Set(["r1", "r3"])} />);
+    const params = c.groups.groups.encode({
+      groupBy: "group",
+      where: { kind: "a", group: { in: ["g1", "g3"] } },
+      limit: 2,
+    });
+    await waitFor(() =>
+      expect(subs(`${c.key}:groups`)).toEqual([
+        `${c.key}:groups ${JSON.stringify(params)}`,
+      ]),
+    );
+    // No count of its own, per row.
+    expect(subs(`${c.key}:count`)).toEqual([]);
+    act(() => {
+      live.queryClient.setQueryData(queryKeyFor(`${c.key}:groups`, params), [
+        { value: "g1", count: 2 },
+      ]);
+    });
+    await waitFor(() =>
+      expect(seen.get("g1")).toMatchObject({ status: "ready", data: 2 }),
+    );
+    expect(seen.get("g3")).toMatchObject({ status: "ready", data: 0 });
+    // Off screen: no read.
+    expect(seen.get("g5")).toMatchObject({ status: "loading" });
+  });
+
+  it("outside a list, it is one count of `where` AND the column's value", async () => {
+    const c = counted();
+    const live = createLiveStateHarness();
+    const subs = observedTuples(live);
+    function Probe() {
+      useLive(c, { count: true, where: { kind: "a" }, per: { group: "g1" } });
+      return null;
+    }
+    render(
+      <live.Wrapper>
+        <Probe />
+      </live.Wrapper>,
+    );
+    const params = c.count.count.encode({
+      where: { kind: "a", group: { eq: "g1" } },
+    });
+    await waitFor(() =>
+      expect(subs(`${c.key}:count`)).toEqual([
+        `${c.key}:count ${JSON.stringify(params)}`,
+      ]),
+    );
+    expect(subs(`${c.key}:groups`)).toEqual([]);
   });
 });

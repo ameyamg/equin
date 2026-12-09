@@ -197,6 +197,8 @@ export interface LiveQuery<F, S extends string, W = LiveWhere<F>> {
   id?: never;
   /** An id set is its own query shape — {@link LiveIdsQuery}. */
   ids?: never;
+  /** Only a count is read `per` a column ({@link LiveCountQuery.per}). */
+  per?: never;
 }
 
 /** The domains a grouping may group on — one chip per scalar value. */
@@ -255,6 +257,7 @@ export interface LiveGroupQuery<
   orderBy?: never;
   id?: never;
   ids?: never;
+  per?: never;
 }
 
 /**
@@ -266,6 +269,17 @@ export interface LiveGroupQuery<
 export interface LiveCountQuery<F, W = LiveWhere<F>> {
   count: true;
   where?: W;
+  /**
+   * The one column whose value this count is FOR — `{ taskId }`: the rows
+   * matching `where` whose `taskId` is that value. Counted as if it were one
+   * more `where` clause, except inside a list row (`LiveRowScope`): there
+   * every row's count of the same collection, `where` and column is a member
+   * of ONE grouping per list (`{ groupBy: column, where: { …where, column:
+   * { in: [the rows' values] } } }`), never a subscription per row. A text
+   * or number column, never also named in `where`; not with a `where`
+   * naming a clock field.
+   */
+  per?: LiveCountPer<F>;
   /** The column sets its `where` names by wire name (see {@link LiveQuery.columns}). */
   columns?: readonly LiveColumnsDeclaration[];
   /**
@@ -283,6 +297,16 @@ export interface LiveCountQuery<F, W = LiveWhere<F>> {
   ids?: never;
 }
 
+/** The columns a count may be read {@link LiveCountQuery.per | per}: the text and number filterable ones. */
+export type LivePerColumn<F> = {
+  [K in keyof F & string]: DomainOf<F[K]> extends "text" | "number" ? K : never;
+}[keyof F & string];
+
+/** A count's `per`: exactly one {@link LivePerColumn} and its (non-null) value. */
+export type LiveCountPer<F> = ExactlyOne<{
+  [K in LivePerColumn<F>]: NonNullable<OperandTypeOf<F[K]>>;
+}>;
+
 /**
  * An explicit id set (`useLive(c, { ids })`): the rows of the `:rows` point
  * sibling for the ids that exist, unordered. No filter, order or bound
@@ -298,6 +322,7 @@ export interface LiveIdsQuery {
   count?: never;
   columns?: never;
   now?: never;
+  per?: never;
 }
 
 /**
@@ -315,6 +340,7 @@ export interface LiveRowQuery {
   count?: never;
   columns?: never;
   now?: never;
+  per?: never;
 }
 
 /**

@@ -307,6 +307,18 @@ function useNegatives(
     // @ts-expect-error TS2322 — count uncounted
     count: true,
   });
+  // A count read per a column's value: a text / number column, one value.
+  useLive(counted, { count: true, where: { flag: true }, per: { n: 3 } });
+  useLive(counted, {
+    count: true,
+    // @ts-expect-error TS2353 — per on a boolean column
+    per: { flag: true },
+  });
+  useLive(counted, {
+    where: { flag: true },
+    // @ts-expect-error TS2322 — per beside a window
+    per: { n: 3 },
+  });
   useLive(windowed, {
     where: or(
       // @ts-expect-error TS2345 — or wrong column

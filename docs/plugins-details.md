@@ -50716,6 +50716,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LiveCountDescriptor`
           - `LiveCountedCollection`
           - `LiveCountParams`
+          - `LiveCountPer`
           - `LiveCountQuery`
           - `LiveCutKey`
           - `LiveDecodedCountQuery`
@@ -50765,6 +50766,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LivePagedValue`
           - `LivePagedValueSpec`
           - `LiveParamValueSpec`
+          - `LivePerColumn`
           - `LivePersistableBrand`
           - `LivePlainValue`
           - `LivePortableDecl`
@@ -73374,7 +73376,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `tasks/decisions/page-block`
               - `tasks/decisions/tray`
-        - **`item-count`** — Per-row decisions chip on a conversation item: how many of its task's decisions need the user (one grouping of the Needs you tab by task, shared by every row). Nothing while zero.
+        - **`item-count`** — Per-row decisions chip on a conversation item: how many of its task's decisions need the user (read per task: one grouping of the Needs you tab by the tasks of the list's rows on screen, shared by every row). Nothing while zero.
           - Web:
             - Contributes: `Item.Chips` → `DecisionsItemChip`
             - Uses:

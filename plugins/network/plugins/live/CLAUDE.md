@@ -529,7 +529,13 @@ state or limit change.
   read whose `loadMore()` reloads one tuple at a larger limit. To keep every
   chip visible while one is picked, leave the grouped column out of `where`.
 - **Total** `{ count: true, where? }` → `ResourceResult<number>`; `null` reads
-  nothing.
+  nothing. **`per: { col: value }`** — the count FOR one value of one text /
+  number column (`where` AND `col = value`; a sugar `where` naming `col` too
+  is refused, as is a clock field in `where`). Outside a list row it is that one count; inside
+  one (`LiveRowScope`) it is a member of the list's batch — every row's count
+  of the same collection, `where` and column is ONE grouping (*Reads in a
+  list row*). A per-row count is always spelled with `per`, so the number of
+  counts never scales with rows × tabs.
 - **`{ ids }`** → `ResourceResult<Row[]>`, no paging. Throws on an id the
   point codec can't carry.
 - **`all`** → `useLive(all)` / `useLive(all, { select })`: param-less tuple,
@@ -1285,7 +1291,15 @@ held off screen keeps the last answer it drew, and an id nobody reads any more
 keeps its last answer in a bounded LRU (`RELEASED_ANSWERS_MAX`, 1,000 per
 list): a row scrolled back to — remounted or back on screen — draws it at
 once, refreshed when its set answers (never a made-up value: an id never
-answered starts `loading`). `onReaders` fires once a read is drawn in a row
+answered starts `loading`). A row's count read `per` a column's value
+(`useLive(c, { count, where, per: { col: v } })`) is a member the same way,
+of a COUNT family keyed by the collection, `where` and `col`: each chunk (at
+most `LIST_MAX` values) is one grouping `{ groupBy: col, where: { …where,
+col: { in: values } }, limit: values.length }`, each member handed its
+value's count — a value with no group is 0, exact (the `in` bounds the groups
+to the values asked, so the group cap never hides one). /agents' decisions
+chip: 15 counts per tab → one grouping
+(task-1796854521-hh9x25). `onReaders` fires once a read is drawn in a row
 (the list starts measuring then). Outside a host a `LiveRowScope` is a
 pass-through. Pinned by `web/__tests__/row-scope.test.tsx`.
 
@@ -2025,6 +2039,7 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `LiveCountDescriptor`
     - `LiveCountedCollection`
     - `LiveCountParams`
+    - `LiveCountPer`
     - `LiveCountQuery`
     - `LiveCutKey`
     - `LiveDecodedCountQuery`
@@ -2074,6 +2089,7 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `LivePagedValue`
     - `LivePagedValueSpec`
     - `LiveParamValueSpec`
+    - `LivePerColumn`
     - `LivePersistableBrand`
     - `LivePlainValue`
     - `LivePortableDecl`
