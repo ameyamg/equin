@@ -95,8 +95,8 @@ function TodoButton({
 /**
  * A parcel opened in place (the prototype's `parcelDetail`): its pickup
  * place, its pickup code with Copy, what it waits on the user for, Track on
- * the carrier's site with the tracking number and Copy, Clear once
- * delivered, its note, and its timeline — each mail opening in the reader.
+ * the carrier's site with the tracking number and Copy, Clear (any
+ * parcel, delivered or not), its note, and its timeline — each mail opening in the reader.
  */
 export function ParcelDetail({
   parcel,
@@ -156,12 +156,13 @@ export function ParcelDetail({
     parcel.tracking !== null ? (
       <CodeChip key="tracking" code={parcel.tracking} />
     ) : null,
-    state.section === "gone" ? (
-      <Button key="clear" variant="ghost" onClick={clear}>
-        <Icon icon={clearIcon} />
-        Clear
-      </Button>
-    ) : null,
+    // Any parcel clears, not only a delivered one: a parcel stuck with no
+    // news (lost, cancelled, delivered unannounced) would otherwise wait out
+    // its 90 days.
+    <Button key="clear" variant="ghost" onClick={clear}>
+      <Icon icon={clearIcon} />
+      Clear
+    </Button>,
   ].filter((a) => a !== null);
   return (
     // Under the row's item, past its lead tile (the prototype's `.pdet`).

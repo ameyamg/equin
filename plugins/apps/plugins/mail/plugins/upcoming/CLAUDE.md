@@ -25,6 +25,10 @@ soonest first. Matches prototype `proto-1795656296-rtsmk5`'s Upcoming view
   one paid by direct debit), a renewal's amount, To do for a deadline, a
   parcel's steps — and Done once the mail is out of the Inbox; the mail's own
   time last. A row opens its thread in the reader.
+- **Hide** (a row action, `UpcomingItemActions`): takes a row off Upcoming
+  for good (`POST /api/mail/sorting/upcoming/hide`, the `mail_upcoming_hides`
+  table in `mail/sorting`), with Undo in its toast. Apart from Done: the
+  mail stays where it is, and a Done row stays listed until its date passes.
 - **Coverage**: it lists what has been sorted (new mail, and old mail as it
   is loaded and sorted; no backfill). The design's one-line coverage foot is
   not drawn yet.
@@ -33,16 +37,22 @@ soonest first. Matches prototype `proto-1795656296-rtsmk5`'s Upcoming view
 
 ## Plugin reference
 
-- Description: Mail's Upcoming, browser half: a source of the Mail surface (MailSources) over mail.upcoming — the dated things in the sorted mail (bookings, invitations, deadlines, bills and renewals with their date, deliveries with an ETA; never offers), filtered, grouped and sorted in memory by the date in the mail. Each row is the prototype's agenda row: a date tile (weekday, or month past two weeks, over the day; today in the accent), the title (bold while unread), under it the time, place and, for a booking, who it is with; on the right only what is to do (a balance due, a bill to pay, a deadline, a parcel's steps) and Done once its mail is out of the Inbox. A row opens its thread in the reader. Listed by Mail's Upcoming view, under the Inbox while Mail sorting is on.
+- Description: Mail's Upcoming, browser half: a source of the Mail surface (MailSources) over mail.upcoming — the dated things in the sorted mail (bookings, invitations, deadlines, bills and renewals with their date, deliveries with an ETA; never offers), filtered, grouped and sorted in memory by the date in the mail. Each row is the prototype's agenda row: a date tile (weekday, or month past two weeks, over the day; today in the accent), the title (bold while unread), under it the time, place and, for a booking, who it is with; on the right only what is to do (a balance due, a bill to pay, a deadline, a parcel's steps) and Done once its mail is out of the Inbox. Hide (a row action, apart from Done) takes a row off Upcoming for good, with Undo. A row opens its thread in the reader. Listed by Mail's Upcoming view, under the Inbox while Mail sorting is on.
 - Web:
-  - Contributes: `MailSources` "Upcoming" → `UpcomingSource`
-  - Uses:
+  - Slots: `item-actions`
+  - Slot contributors: `item-actions` ← `apps.mail.upcoming`
+  - Contributes:
+    - `MailSources` "Upcoming" → `UpcomingSource`
+    - `item-actions` "hide" → `HideUpcomingAction`
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×3
     - `apps/mail/facts.DeliverySteps`
     - `apps/mail/sorting.SortedMailCoverage`
     - `apps/mail/threads.MailSources`
     - `fields/date/format.useDateFormatter`
-    - `network/live.useLive`
+    - `infra/endpoints.useFetchEndpoint`
     - `network/live/live-state.foldResource`
+    - `network/live.useLive`
     - `primitives/css/center.Center`
     - `primitives/css/fill.Fill`
     - `primitives/css/line.Line`
@@ -51,8 +61,8 @@ soonest first. Matches prototype `proto-1795656296-rtsmk5`'s Upcoming view
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
-    - `primitives/data-view.DataViewSourceProps`
-    - `primitives/data-view.fieldOverrides`
+    - `primitives/icon-button.IconButton`
+    - `shell/notifications.useToast`
     - `ui/icons.Icon`
 - Cross-plugin:
   - Uses tokens:

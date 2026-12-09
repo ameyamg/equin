@@ -83,8 +83,12 @@ export {
   UPCOMING_KINDS,
   UPCOMING_PAST_MS,
   upcomingTitle,
+  hideMailUpcoming,
+  undoHideMailUpcoming,
+  UpcomingHideUndoSchema,
   type MailUpcomingRow,
   type UpcomingKind,
+  type UpcomingHideUndo,
 } from "./internal/upcoming";
 export {
   MAIL_THREAD_SORT_REFUSALS,

@@ -1,4 +1,6 @@
+import { z } from "zod";
 import { nullable } from "@plugins/fields/core";
+import { defineEndpoint } from "@plugins/infra/plugins/endpoints/core";
 import { boolField } from "@plugins/fields/plugins/bool/plugins/config/core";
 import { dateField } from "@plugins/fields/plugins/date/plugins/config/core";
 import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
@@ -111,3 +113,26 @@ export const mailUpcoming = liveCollection("mail.upcoming", {
 /** One dated thing: a row of {@link mailUpcoming}. */
 export type MailUpcomingRow =
   typeof mailUpcoming extends LiveRowsCollection<infer R> ? R : never;
+
+/** What a Hide wrote: the message hidden off Upcoming, for its account. */
+export const UpcomingHideUndoSchema = z.object({
+  accountId: z.string().min(1),
+  messageId: z.string().min(1),
+});
+export type UpcomingHideUndo = z.infer<typeof UpcomingHideUndoSchema>;
+
+/**
+ * Hides a row off Upcoming for good (its id: the message id), answered with
+ * its undo. Apart from Done: the mail stays where it is.
+ */
+export const hideMailUpcoming = defineEndpoint({
+  route: "POST /api/mail/sorting/upcoming/hide",
+  body: z.object({ id: z.string().min(1) }),
+  response: z.object({ undo: UpcomingHideUndoSchema }),
+});
+
+/** Undoes a Hide: the row is served again. */
+export const undoHideMailUpcoming = defineEndpoint({
+  route: "POST /api/mail/sorting/upcoming/hide/undo",
+  body: UpcomingHideUndoSchema,
+});

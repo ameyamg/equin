@@ -8803,7 +8803,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/unsubscribe`
           - Exemptions:
             - Exempts itself from: `no-db-backed-notify` — `server/internal/served.ts` (sanctioned)
-        - **`deliveries`** — Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Delivered, faded, with Clear). A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; it opens in place onto its pickup place and code, its action, Track on the carrier's site with the tracking number, its note and its timeline — every line opening its mail in the reader, the steps to come as hollow dots. A delivery mail from a suspicious sender is never tracked: a footnote says so, with Open it. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
+        - **`deliveries`** — Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Delivered, faded); any parcel opened offers Clear. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; it opens in place onto its pickup place and code, its action, Track on the carrier's site with the tracking number, its note and its timeline — every line opening its mail in the reader, the steps to come as hollow dots. A delivery mail from a suspicious sender is never tracked: a footnote says so, with Open it. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
           - Web:
             - Contributes:
               - `MailSources` "Deliveries" → `DeliveriesSource`
@@ -9481,7 +9481,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/threads`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
-        - **`sorting`** — Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts, mail_sender_memo and mail_sender_rules tables (user data, kept in backups and forks), the MailSorting.Rule slot for built-in sender rules (data), and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash sorted once from the user's rule for its sender, the most specific built-in rule or a settled sender memo; otherwise left sorting for stage 2) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces. And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) never a parcel, only listed by mail.deliveries-untracked; a delivered parcel kept 30 days, any other 90, unless cleared (POST /api/mail/sorting/parcels/clear, the mail_parcel_clears table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you, who decided, its sender and the user's rule for them) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten; with Always for this sender, the sender's rule and the sender's mail re-sorted to it locally, no model call; a bundled label taken off first; the correction recorded and the sender's memo started over), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
+        - **`sorting`** — Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts, mail_sender_memo and mail_sender_rules tables (user data, kept in backups and forks), the MailSorting.Rule slot for built-in sender rules (data), and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash sorted once from the user's rule for its sender, the most specific built-in rule or a settled sender memo; otherwise left sorting for stage 2) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces, less the rows the user hid (POST /api/mail/sorting/upcoming/hide and its undo, the mail_upcoming_hides table; apart from Done). And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) never a parcel, only listed by mail.deliveries-untracked; a delivered parcel kept 30 days, any other 90, unless cleared — any parcel, delivered or not (POST /api/mail/sorting/parcels/clear, the mail_parcel_clears table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you, who decided, its sender and the user's rule for them) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten; with Always for this sender, the sender's rule and the sender's mail re-sorted to it locally, no model call; a bundled label taken off first; the correction recorded and the sender's memo started over), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
           - Web:
             - Contributes:
               - `IdKinds.Kind` "msortfix"
@@ -9540,6 +9540,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `_mailSenderMemo`
               - `_mailSenderRules`
               - `_mailSortCorrections`
+              - `_mailUpcomingHides`
               - `accountAddress`
               - `batchItems`
               - `giveSorts`
@@ -9569,6 +9570,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `POST /api/mail/sorting/resort`
               - `POST /api/mail/sorting/parcels/clear`
               - `POST /api/mail/sorting/parcels/clear/undo`
+              - `POST /api/mail/sorting/upcoming/hide`
+              - `POST /api/mail/sorting/upcoming/hide/undo`
           - Machine:
             - Uses:
               - `conversations/runtime-sdk.heldAtClaudeLimit`
@@ -9640,6 +9643,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ParcelState`
               - `ParcelTodo`
               - `UntrackedDelivery`
+              - `UpcomingHideUndo`
               - `UpcomingKind`
             - Exports (values):
               - `addressDomain`
@@ -9652,6 +9656,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `GivenWhenSchema`
               - `groupParcels`
               - `heldOnArrival`
+              - `hideMailUpcoming`
               - `inPersonPlace`
               - `instantOfWhen`
               - `inviteFacts`
@@ -9720,11 +9725,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `threadDerived`
               - `threadLabelBundle`
               - `undoClearMailParcel`
+              - `undoHideMailUpcoming`
               - `undoMailSortMove`
               - `UNTRACKED_DELIVERIES_MAX`
               - `untrackedDeliveries`
               - `UPCOMING_KINDS`
               - `UPCOMING_PAST_MS`
+              - `UpcomingHideUndoSchema`
               - `upcomingTitle`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-md`
@@ -10097,16 +10104,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unsubscribeMethod`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --success`
-        - **`upcoming`** — Mail's Upcoming, browser half: a source of the Mail surface (MailSources) over mail.upcoming — the dated things in the sorted mail (bookings, invitations, deadlines, bills and renewals with their date, deliveries with an ETA; never offers), filtered, grouped and sorted in memory by the date in the mail. Each row is the prototype's agenda row: a date tile (weekday, or month past two weeks, over the day; today in the accent), the title (bold while unread), under it the time, place and, for a booking, who it is with; on the right only what is to do (a balance due, a bill to pay, a deadline, a parcel's steps) and Done once its mail is out of the Inbox. A row opens its thread in the reader. Listed by Mail's Upcoming view, under the Inbox while Mail sorting is on.
+        - **`upcoming`** — Mail's Upcoming, browser half: a source of the Mail surface (MailSources) over mail.upcoming — the dated things in the sorted mail (bookings, invitations, deadlines, bills and renewals with their date, deliveries with an ETA; never offers), filtered, grouped and sorted in memory by the date in the mail. Each row is the prototype's agenda row: a date tile (weekday, or month past two weeks, over the day; today in the accent), the title (bold while unread), under it the time, place and, for a booking, who it is with; on the right only what is to do (a balance due, a bill to pay, a deadline, a parcel's steps) and Done once its mail is out of the Inbox. Hide (a row action, apart from Done) takes a row off Upcoming for good, with Undo. A row opens its thread in the reader. Listed by Mail's Upcoming view, under the Inbox while Mail sorting is on.
           - Web:
-            - Contributes: `MailSources` "Upcoming" → `UpcomingSource`
-            - Uses:
+            - Slots: `item-actions`
+            - Slot contributors: `item-actions` ← `apps.mail.upcoming`
+            - Contributes:
+              - `MailSources` "Upcoming" → `UpcomingSource`
+              - `item-actions` "hide" → `HideUpcomingAction`
+            - Uses: 21 symbols — full list in [`plugins/apps/plugins/mail/plugins/upcoming/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/upcoming/REFERENCE.md)
+              - `primitives/data-view` ×3
               - `apps/mail/facts.DeliverySteps`
               - `apps/mail/sorting.SortedMailCoverage`
               - `apps/mail/threads.MailSources`
               - `fields/date/format.useDateFormatter`
-              - `network/live.useLive`
+              - `infra/endpoints.useFetchEndpoint`
               - `network/live/live-state.foldResource`
+              - `network/live.useLive`
               - `primitives/css/center.Center`
               - `primitives/css/fill.Fill`
               - `primitives/css/line.Line`
@@ -10115,8 +10128,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
-              - `primitives/data-view.DataViewSourceProps`
-              - `primitives/data-view.fieldOverrides`
+              - `primitives/icon-button.IconButton`
+              - `shell/notifications.useToast`
               - `ui/icons.Icon`
           - Cross-plugin:
             - Uses tokens:
@@ -43529,8 +43542,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 316 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×105
+        - Imported by: 317 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×106
           - `conversations` ×37
           - `infra` ×24
           - `tasks` ×24
@@ -64028,8 +64041,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `IconButton`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 159 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
-          - `apps` ×53
+        - Imported by: 160 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+          - `apps` ×54
           - `primitives` ×26
           - `conversations` ×20
           - `tasks` ×12
@@ -68838,8 +68851,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 333 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×333
+    - Contributes: 334 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×334
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -68865,8 +68878,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 332 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×332
+    - Contributes: 333 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×333
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -71372,8 +71385,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 89 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
-          - `apps` ×19
+        - Imported by: 90 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+          - `apps` ×20
           - `conversations` ×19
           - `tasks` ×13
           - `debug` ×5

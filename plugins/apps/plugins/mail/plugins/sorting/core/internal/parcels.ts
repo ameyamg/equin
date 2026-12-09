@@ -322,7 +322,7 @@ export const ParcelClearUndoSchema = z.object({
 });
 export type ParcelClearUndo = z.infer<typeof ParcelClearUndoSchema>;
 
-/** Clears a delivered parcel off Deliveries, answered with its undo. */
+/** Clears a parcel (delivered or not) off Deliveries, answered with its undo. */
 export const clearMailParcel = defineEndpoint({
   route: "POST /api/mail/sorting/parcels/clear",
   body: z.object({ parcelId: z.string().min(1) }),

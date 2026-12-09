@@ -241,7 +241,7 @@ export const _mailInvites = pgTable(
 );
 
 /**
- * Deliveries' Clear: each key of a delivered parcel the user cleared off
+ * Deliveries' Clear: each key of a parcel the user cleared off
  * Deliveries (its order and tracking numbers, its mails' ids —
  * `ParcelDetail.keys`), so it stays cleared whichever of its mails defines
  * it. User data like the sorts; a few a week.
@@ -256,4 +256,20 @@ export const _mailParcelClears = pgTable(
       .notNull(),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.key] })],
+);
+
+/**
+ * Upcoming's Hide: each message the user hid off Upcoming — apart from Done
+ * (the mail stays where it is). User data like the sorts; a few a week.
+ */
+export const _mailUpcomingHides = pgTable(
+  "mail_upcoming_hides",
+  {
+    accountId: text("account_id").notNull(),
+    messageId: text("message_id").notNull(),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.messageId] })],
 );

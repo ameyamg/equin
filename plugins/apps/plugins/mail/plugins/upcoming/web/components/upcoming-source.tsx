@@ -15,6 +15,7 @@ import {
 import { SortedMailCoverage } from "@plugins/apps/plugins/mail/plugins/sorting/web";
 import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
 import { UpcomingDateTile, UpcomingRow } from "./upcoming-row";
+import { UpcomingItemActions } from "../slots";
 
 const NO_ROWS: readonly MailUpcomingRow[] = [];
 
@@ -63,6 +64,7 @@ export function UpcomingSource({
       (r) => openThreadId !== undefined && r.threadId === openThreadId,
     )?.id,
     rowActivation: (r) => threadLink(r.threadId),
+    itemActions: UpcomingItemActions,
     emptyState: <NothingUpcoming />,
     footnote: <SortedMailCoverage found="its dates" />,
   });

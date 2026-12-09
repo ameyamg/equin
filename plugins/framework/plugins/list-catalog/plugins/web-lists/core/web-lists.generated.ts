@@ -121,6 +121,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"apps.mail.threads.mail.actions","plugin":"apps.mail.threads","key":"mail.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.mail.threads.sources","plugin":"apps.mail.threads","key":"sources","meta":{"kind":"render","reorderable":true,"layoutNodes":false},"inMain":true},
   {"id":"apps.mail.threads.thread-actions","plugin":"apps.mail.threads","key":"thread-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"apps.mail.upcoming.item-actions","plugin":"apps.mail.upcoming","key":"item-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.pages.page-tree.block-detail.actions","plugin":"apps.pages.page-tree","key":"block-detail.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.pages.page-tree.header-tool","plugin":"apps.pages.page-tree","key":"header-tool","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.pages.page-tree.menu-item","plugin":"apps.pages.page-tree","key":"menu-item","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},

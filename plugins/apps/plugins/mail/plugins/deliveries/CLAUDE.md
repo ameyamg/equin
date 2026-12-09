@@ -48,7 +48,8 @@ else the ETA; a delivered one by its last mail). Both are browser
 
 ## Clear
 
-A delivered parcel's Clear (`POST /api/mail/sorting/parcels/clear`) writes
+A parcel's Clear — any parcel, delivered or not, so one stuck with no news
+need not wait out its 90 days (`POST /api/mail/sorting/parcels/clear`) writes
 every key of the parcel, its mails' ids included, to `mail_parcel_clears`
 (user data): a parcel any of whose keys is cleared is no longer served, so
 it stays cleared whichever of its mails defines it. A delivered parcel
@@ -85,7 +86,7 @@ width, beside the row's lead gap.
 
 ## Plugin reference
 
-- Description: Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Delivered, faded, with Clear). A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; it opens in place onto its pickup place and code, its action, Track on the carrier's site with the tracking number, its note and its timeline — every line opening its mail in the reader, the steps to come as hollow dots. A delivery mail from a suspicious sender is never tracked: a footnote says so, with Open it. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
+- Description: Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Delivered, faded); any parcel opened offers Clear. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; it opens in place onto its pickup place and code, its action, Track on the carrier's site with the tracking number, its note and its timeline — every line opening its mail in the reader, the steps to come as hollow dots. A delivery mail from a suspicious sender is never tracked: a footnote says so, with Open it. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
 - Web:
   - Contributes:
     - `MailSources` "Deliveries" → `DeliveriesSource`

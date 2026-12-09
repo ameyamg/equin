@@ -361,7 +361,10 @@ user data) and those past their keep window (`shownParcels`). A delivery
 fact the model marked `impostor` is never a parcel: `mail.deliveries-untracked`
 lists it. Both re-read on every `onMailThreadsChanged`; `parcels` also on a
 Clear and its undo (the clear answers the keys it wrote; `POST
-/api/mail/sorting/parcels/clear/undo` deletes exactly those). The section a parcel is in is the browser's (`parcelState`, by day).
+/api/mail/sorting/parcels/clear/undo` deletes exactly those). Any parcel
+clears, delivered or not. Upcoming leaves out the messages the user hid
+(`mail_upcoming_hides`, user data; `POST /api/mail/sorting/upcoming/hide`
+and its undo), apart from Done. The section a parcel is in is the browser's (`parcelState`, by day).
 
 ## The hold: new mail is sorted before it shows (`server/internal/hold.ts`, design §2)
 
@@ -416,7 +419,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
 
 ## Plugin reference
 
-- Description: Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts, mail_sender_memo and mail_sender_rules tables (user data, kept in backups and forks), the MailSorting.Rule slot for built-in sender rules (data), and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash sorted once from the user's rule for its sender, the most specific built-in rule or a settled sender memo; otherwise left sorting for stage 2) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces. And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) never a parcel, only listed by mail.deliveries-untracked; a delivered parcel kept 30 days, any other 90, unless cleared (POST /api/mail/sorting/parcels/clear, the mail_parcel_clears table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you, who decided, its sender and the user's rule for them) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten; with Always for this sender, the sender's rule and the sender's mail re-sorted to it locally, no model call; a bundled label taken off first; the correction recorded and the sender's memo started over), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
+- Description: Mail v2 sorting, browser half: registers the mail-sorting switch (on by default) and the mail-bundles setting (labels as bundles, per label) for Settings → Config, and the health report's Mail sorting row (absent while off; attention while Claude Code cannot run and mail waits, a message has waited over 5 minutes, or some could not be sorted; in progress while the model sorts). SortedMailCoverage: the footnote of a list read from the sorted mail (Upcoming, Deliveries) — older mail shows up once a list loads it, and how much loaded mail still waits for the model. Mail v2 sorting, server half: the mail_message_sorts, mail_sender_memo and mail_sender_rules tables (user data, kept in backups and forks), the MailSorting.Rule slot for built-in sender rules (data), and the Mail cache's row deriver — stage 1 on every summary the cache reads (each received message outside Spam and Trash sorted once from the user's rule for its sender, the most specific built-in rule or a settled sender memo; otherwise left sorting for stage 2) and the Bundle / Needs you / Sorting columns of every thread row (a bundled Gmail label first, else the newest sorted message's bundle). And mail.upcoming: the dated things in the sorted mail (a booking, an invitation, a deadline, a bill or renewal with its date, a delivery with its ETA — never an offer), each with its cached message's sender and whether it is Done, soonest first, re-read on every change the Mail cache announces, less the rows the user hid (POST /api/mail/sorting/upcoming/hide and its undo, the mail_upcoming_hides table; apart from Done). And mail.parcels: the parcels in the sorted mail — every delivery mail naming the same order or tracking number (the shop's confirmation, its shipping notice, the carrier's updates) merged into one, its steps, ETA, pickup point and code, what it asks of the user and its timeline; an impostor's delivery mail (its sender not the shop or carrier it claims) never a parcel, only listed by mail.deliveries-untracked; a delivered parcel kept 30 days, any other 90, unless cleared — any parcel, delivered or not (POST /api/mail/sorting/parcels/clear, the mail_parcel_clears table). And mail-sorting.thread: one thread's sort as the reader shows it — the message it is sorted by (its bundle, needs-you, who decided, its sender and the user's rule for them) and its newest fact with the links picked from that message. POST /api/mail/sorting/move (Move to another bundle: the thread's newest received message sorted by the user, never overwritten; with Always for this sender, the sender's rule and the sender's mail re-sorted to it locally, no model call; a bundled label taken off first; the correction recorded and the sender's memo started over), answered with its undo, and POST /api/mail/sorting/move/undo. POST /api/mail/sorting/resort (Sort again: every received message of a thread asked of the model afresh, its old sort dropped back to sorting and queued; held mail and a sort given with the mail left alone). A code's expiry re-files its thread out of the Inbox on time (mail-sorting.needs-until, a delayed job; never Done). Calendar invites: a received message's iCalendar attachment (text/calendar or application/ics, from a sender whose DKIM signature is aligned with its From, outside Spam and Trash, ≤ 64 KB) is read by the mail-sorting.invites job once its thread is read in full, and its event — start, end, zone, title, place, organizer — is the message's fact instead of the model's guess (a booking stays a booking); a later SEQUENCE of the same UID moves it to the newer message and a cancellation clears it. Shown in Mail only (the card, Upcoming): never written to a calendar. All behind Settings → Config → mail-sorting (off), with the mail-bundles setting for which labels act as bundles.
 - Web:
   - Contributes:
     - `IdKinds.Kind` "msortfix"
@@ -475,6 +478,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `_mailSenderMemo`
     - `_mailSenderRules`
     - `_mailSortCorrections`
+    - `_mailUpcomingHides`
     - `accountAddress`
     - `batchItems`
     - `giveSorts`
@@ -504,6 +508,8 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `POST /api/mail/sorting/resort`
     - `POST /api/mail/sorting/parcels/clear`
     - `POST /api/mail/sorting/parcels/clear/undo`
+    - `POST /api/mail/sorting/upcoming/hide`
+    - `POST /api/mail/sorting/upcoming/hide/undo`
 - Machine:
   - Uses:
     - `conversations/runtime-sdk.heldAtClaudeLimit`
@@ -575,6 +581,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `ParcelState`
     - `ParcelTodo`
     - `UntrackedDelivery`
+    - `UpcomingHideUndo`
     - `UpcomingKind`
   - Exports (values):
     - `addressDomain`
@@ -587,6 +594,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `GivenWhenSchema`
     - `groupParcels`
     - `heldOnArrival`
+    - `hideMailUpcoming`
     - `inPersonPlace`
     - `instantOfWhen`
     - `inviteFacts`
@@ -655,11 +663,13 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `threadDerived`
     - `threadLabelBundle`
     - `undoClearMailParcel`
+    - `undoHideMailUpcoming`
     - `undoMailSortMove`
     - `UNTRACKED_DELIVERIES_MAX`
     - `untrackedDeliveries`
     - `UPCOMING_KINDS`
     - `UPCOMING_PAST_MS`
+    - `UpcomingHideUndoSchema`
     - `upcomingTitle`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/density --space-md`

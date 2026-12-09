@@ -16,8 +16,9 @@ import {
   upcomingTitle,
   type MailFact,
   type MailUpcomingRow,
+  type UpcomingHideUndo,
 } from "../../core";
-import { _mailMessageSorts } from "./tables";
+import { _mailMessageSorts, _mailUpcomingHides } from "./tables";
 
 // `mail.upcoming` (design §4): local data only — the sorts stage 2 wrote a
 // dated fact on, each with what the cached thread knows of its message. Read
@@ -118,9 +119,21 @@ async function loadUpcoming(): Promise<MailUpcomingRow[]> {
         inArray(s.kind, [...UPCOMING_KINDS]),
       ),
     );
+  const hidden = new Set(
+    (
+      await db
+        .select({
+          accountId: _mailUpcomingHides.accountId,
+          messageId: _mailUpcomingHides.messageId,
+        })
+        .from(_mailUpcomingHides)
+    ).map((h) => `${h.accountId}/${h.messageId}`),
+  );
   const dated = sorts.filter(
     (r): r is typeof r & { fact: MailFact } =>
-      r.fact !== null && isUpcomingFact(r.fact),
+      r.fact !== null &&
+      isUpcomingFact(r.fact) &&
+      !hidden.has(`${r.accountId}/${r.messageId}`),
   );
   const threads = new Map<string, UpcomingSource["thread"]>();
   if (dated.length > 0) {
@@ -150,6 +163,9 @@ async function loadUpcoming(): Promise<MailUpcomingRow[]> {
   );
 }
 
+/** Listeners of a Hide: the served rows re-read. */
+const hideListeners = new Set<() => void>();
+
 export const mailUpcomingServed = serveCollection(mailUpcoming, {
   source: "external",
   changes: "notified",
@@ -157,9 +173,14 @@ export const mailUpcomingServed = serveCollection(mailUpcoming, {
     tables: [],
     reason: "the sorts and the Mail cache's threads, read whole per answer",
     notified: {
-      relations: [_mailMessageSorts, _mailThreads, _mailAccounts],
+      relations: [
+        _mailMessageSorts,
+        _mailThreads,
+        _mailAccounts,
+        _mailUpcomingHides,
+      ],
       reason:
-        "a fact is written only by stage 2, which notifies the threads it sorted (mailCache.derivedChanged); the cache announces every thread it writes (onMailThreadsChanged)",
+        "a fact is written only by stage 2, which notifies the threads it sorted (mailCache.derivedChanged); the cache announces every thread it writes (onMailThreadsChanged); a Hide notifies its own listeners",
     },
   },
   all: () => loadUpcoming(),
@@ -167,6 +188,49 @@ export const mailUpcomingServed = serveCollection(mailUpcoming, {
     const want = new Set(ids);
     return (await loadUpcoming()).filter((r) => want.has(r.id));
   },
-  whileSubscribed: (notify) => onMailThreadsChanged(() => notify()),
+  whileSubscribed: (notify) => {
+    const onHide = () => notify();
+    hideListeners.add(onHide);
+    const off = onMailThreadsChanged(() => notify());
+    return () => {
+      hideListeners.delete(onHide);
+      off();
+    };
+  },
   throttleMs: 500,
 });
+
+/**
+ * Hides an Upcoming row (its id: the message id) for good. Throws when no
+ * dated sort has that message (never one).
+ */
+export async function hideUpcoming(
+  messageId: string,
+): Promise<UpcomingHideUndo> {
+  const [sort] = await db
+    .select({ accountId: _mailMessageSorts.accountId })
+    .from(_mailMessageSorts)
+    .where(eq(_mailMessageSorts.messageId, messageId))
+    .limit(1);
+  if (sort === undefined)
+    throw new Error(`[mail upcoming] no sorted message ${messageId} to hide`);
+  await db
+    .insert(_mailUpcomingHides)
+    .values({ accountId: sort.accountId, messageId })
+    .onConflictDoNothing();
+  for (const listener of hideListeners) listener();
+  return { accountId: sort.accountId, messageId };
+}
+
+/** Undoes a Hide: the row is served again. */
+export async function undoHideUpcoming(undo: UpcomingHideUndo): Promise<void> {
+  await db
+    .delete(_mailUpcomingHides)
+    .where(
+      and(
+        eq(_mailUpcomingHides.accountId, undo.accountId),
+        eq(_mailUpcomingHides.messageId, undo.messageId),
+      ),
+    );
+  for (const listener of hideListeners) listener();
+}

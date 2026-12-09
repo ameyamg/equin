@@ -1,6 +1,6 @@
 {
-  "id": "1f1f1a58-6a1f-472e-af62-014d9e9935b1",
-  "prevId": "7d42ee6b-135f-4a54-91a0-b40416769b8b",
+  "id": "ffd7fb72-65f2-44cf-b639-a110ba04eadf",
+  "prevId": "1f1f1a58-6a1f-472e-af62-014d9e9935b1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7591,6 +7591,46 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mail_upcoming_hides": {
+      "name": "mail_upcoming_hides",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hidden_at": {
+          "name": "hidden_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "mail_upcoming_hides_account_id_message_id_pk": {
+          "name": "mail_upcoming_hides_account_id_message_id_pk",
+          "columns": [
+            "account_id",
+            "message_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
