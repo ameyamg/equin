@@ -12,8 +12,12 @@
  *
  * - the page shell's inline record (`framework/web-core`'s `index.html`): the
  *   first instant the document was not visible once it was shown (never
- *   while prerendering), kept on {@link FIRST_HIDDEN_GLOBAL} by a listener
- *   installed while the head parses — every browser;
+ *   while prerendering), and whether it had been seen visible before, kept on
+ *   {@link FIRST_HIDDEN_GLOBAL} by a listener installed while the head
+ *   parses — every browser. The head parses when the browser gets to it, not
+ *   at the navigation: Safari parses a background tab's document only later
+ *   (about 85 s after the navigation, equin.ai 2026-12-09), so a page found
+ *   hidden at the record's first look was never seen visible;
  * - Chromium's `visibility-state` performance entries, which start at the
  *   navigation itself (so a hide before the shell's script ran is known too);
  * - prerendering (Chrome's omnibox or speculation rules): the navigation's
@@ -24,12 +28,24 @@
  */
 
 /**
- * The global the page shell's inline script records the first hide on
- * (`performance.now()` ms, set once, never while prerendering), read by
+ * The global the page shell's inline script records the first hide on (a
+ * {@link ShellHideRecord}, set once, never while prerendering), read by
  * {@link pageShown}'s web reader. Absent while the page has been visible
  * since it was shown.
  */
-export const FIRST_HIDDEN_GLOBAL = "__equinFirstHiddenAt";
+export const FIRST_HIDDEN_GLOBAL = "__equinFirstHidden";
+
+/** The page shell's record of the first hide ({@link FIRST_HIDDEN_GLOBAL}). */
+export interface ShellHideRecord {
+  /** When the shell's script saw the page not visible (`performance.now()`). */
+  atMs: number;
+  /**
+   * Whether the script had seen the page visible before then. False: the
+   * page was already hidden at its first look (while the head parsed), so
+   * no one knows when it was hidden — the shell never saw it visible.
+   */
+  seenVisible: boolean;
+}
 
 /**
  * Whether the visitor could see the page load. Every instant is on the page's
@@ -55,10 +71,16 @@ export interface PageShownRecords {
   prerendering: boolean;
   /** The navigation's `activationStart`: > 0 once a prerendered page was shown. */
   activationStartMs: number;
+  /**
+   * Whether the browser times visibility from the navigation's start
+   * (Chromium's `visibility-state` entries): then {@link visibilityEntries}
+   * say when the page was hidden, before the shell's script ran too.
+   */
+  visibilityTimed: boolean;
   /** Chromium's `visibility-state` entries (empty elsewhere). */
   visibilityEntries: readonly { name: string; startTime: number }[];
   /** The shell's inline record ({@link FIRST_HIDDEN_GLOBAL}), null when unset. */
-  recordedFirstHiddenMs: number | null;
+  recordedFirstHidden: ShellHideRecord | null;
   /** The document is not visible now. */
   hiddenNow: boolean;
   /** `performance.now()`. */
@@ -69,7 +91,11 @@ export interface PageShownRecords {
  * When the page was shown, and the earliest instant after it any record says
  * the page was not visible. A prerendering page is hidden until its
  * activation, so a hide before `activationStart` is the prerender, not the
- * visitor. PURE.
+ * visitor. A page the shell found hidden at its first look, where nothing
+ * times visibility from the navigation, counts as hidden from when it was
+ * shown (opened in the background): nothing saw it visible, and taking it as
+ * visible until that look made a background tab Safari parsed 85 s late
+ * read as 85 s of waiting (report-1796498138-4w0zgm). PURE.
  */
 export function pageShown(r: PageShownRecords): PageShown {
   if (r.prerendering) return { kind: "not-shown-yet" };
@@ -81,7 +107,10 @@ export function pageShown(r: PageShownRecords): PageShown {
   for (const e of r.visibilityEntries) {
     if (e.name === "hidden") consider(e.startTime);
   }
-  if (r.recordedFirstHiddenMs !== null) consider(r.recordedFirstHiddenMs);
+  const record = r.recordedFirstHidden;
+  if (record !== null) {
+    consider(record.seenVisible || r.visibilityTimed ? record.atMs : fromMs);
+  }
   if (r.hiddenNow) consider(r.nowMs);
   return at === Infinity
     ? { kind: "shown", fromMs }

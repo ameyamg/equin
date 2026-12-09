@@ -10,8 +10,9 @@ import {
 const base: PageShownRecords = {
   prerendering: false,
   activationStartMs: 0,
+  visibilityTimed: false,
   visibilityEntries: [],
-  recordedFirstHiddenMs: null,
+  recordedFirstHidden: null,
   hiddenNow: false,
   nowMs: 10_000,
 };
@@ -44,8 +45,9 @@ describe("pageShown", () => {
     expect(
       pageShown({
         ...base,
+        visibilityTimed: true,
         visibilityEntries: [{ name: "hidden", startTime: 900 }],
-        recordedFirstHiddenMs: 700,
+        recordedFirstHidden: { atMs: 700, seenVisible: true },
         hiddenNow: true,
       }),
     ).toEqual({ kind: "hidden", fromMs: 0, atMs: 700 });
@@ -54,6 +56,45 @@ describe("pageShown", () => {
       fromMs: 0,
       atMs: 10_000,
     });
+  });
+
+  test("a hide the shell saw after seeing the page visible counts from then", () => {
+    expect(
+      pageShown({
+        ...base,
+        recordedFirstHidden: { atMs: 4_000, seenVisible: true },
+        hiddenNow: true,
+      }),
+    ).toEqual({ kind: "hidden", fromMs: 0, atMs: 4_000 });
+  });
+
+  // report-1796498138-4w0zgm: Safari parsed three background tabs' documents
+  // ~87 s after their navigations; the shell found each hidden at its first
+  // look, and the page was taken as visible until then.
+  test("found hidden at the shell's first look, nothing timing visibility: opened in the background", () => {
+    const shown = pageShown({
+      ...base,
+      recordedFirstHidden: { atMs: 86_717, seenVisible: false },
+      hiddenNow: true,
+      nowMs: 87_000,
+    });
+    expect(shown).toEqual({ kind: "hidden", fromMs: 0, atMs: 0 });
+    expect(shownForMs(shown)).toBe(0);
+  });
+
+  test("found hidden at the first look where Chromium's entries time visibility: the entries say when", () => {
+    expect(
+      pageShown({
+        ...base,
+        visibilityTimed: true,
+        visibilityEntries: [
+          { name: "visible", startTime: 0 },
+          { name: "hidden", startTime: 5_000 },
+        ],
+        recordedFirstHidden: { atMs: 6_000, seenVisible: false },
+        hiddenNow: true,
+      }),
+    ).toEqual({ kind: "hidden", fromMs: 0, atMs: 5_000 });
   });
 
   test("still prerendering: not shown yet, nothing waited for", () => {
@@ -72,7 +113,8 @@ describe("pageShown", () => {
         { name: "hidden", startTime: 0 },
         { name: "visible", startTime: 2_000 },
       ],
-      recordedFirstHiddenMs: 3,
+      visibilityTimed: true,
+      recordedFirstHidden: { atMs: 3, seenVisible: false },
     });
     expect(shown).toEqual({ kind: "shown", fromMs: 2_000 });
     expect(prerenderShownAtMs(shown)).toBe(2_000);

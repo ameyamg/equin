@@ -11,24 +11,35 @@
          visualViewport and shrinks #root by it. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <!-- Page-shown record. The first instant this document was not visible
-         once it was shown (performance.now() ms), kept on
-         window.__equinFirstHiddenAt (boot-trace's FIRST_HIDDEN_GLOBAL) by a
+         once it was shown (performance.now() ms), and whether this script had
+         seen it visible before then, kept on window.__equinFirstHidden
+         ({ atMs, seenVisible }: boot-trace's FIRST_HIDDEN_GLOBAL) by a
          listener installed while the head parses — before any module runs. A
          load timing read once the app has booted (the site's slow-load
          report, analytics' load) cannot see a hide that happened before it
-         subscribed; this record can, in every browser. A prerendering page is
-         hidden until it is shown (activated): that is not a hide, so nothing
-         is recorded while document.prerendering. Read by boot-trace's
-         readPageShown. -->
+         subscribed; this record can, in every browser. A page already hidden
+         at its first look (seenVisible false) was never seen visible: Safari
+         parses a background tab's document only when it gets to it (85 s
+         after the navigation on equin.ai, 2026-12-09), so the hide is from
+         before this script could look. A prerendering page is hidden until it
+         is shown (activated): that is not a hide, so nothing is recorded
+         while document.prerendering. Read by boot-trace's readPageShown. -->
     <script id="page-shown">
       (function () {
+        var seenVisible = false;
         function seen() {
-          if (document.visibilityState === "visible") return;
           if (document.prerendering === true) return;
-          window.__equinFirstHiddenAt = performance.now();
+          if (document.visibilityState === "visible") {
+            seenVisible = true;
+            return;
+          }
+          window.__equinFirstHidden = { atMs: performance.now(), seenVisible: seenVisible };
           document.removeEventListener("visibilitychange", seen);
+          document.removeEventListener("prerenderingchange", seen);
         }
         document.addEventListener("visibilitychange", seen);
+        // An activation need not change the visibility state: look then too.
+        document.addEventListener("prerenderingchange", seen);
         seen();
       })();
     </script>

@@ -1,4 +1,9 @@
-import { FIRST_HIDDEN_GLOBAL, pageShown, type PageShown } from "../../core";
+import {
+  FIRST_HIDDEN_GLOBAL,
+  pageShown,
+  type PageShown,
+  type ShellHideRecord,
+} from "../../core";
 
 /** `activationStart` (Chromium, prerendering): absent from older lib.dom typings. */
 function activationStartMs(): number {
@@ -7,17 +12,36 @@ function activationStartMs(): number {
   return typeof at === "number" && Number.isFinite(at) ? at : 0;
 }
 
-function recordedFirstHiddenMs(): number | null {
-  const at: unknown = Reflect.get(window, FIRST_HIDDEN_GLOBAL);
-  return typeof at === "number" && Number.isFinite(at) ? at : null;
+/** The shell's record, null when unset; a malformed one is thrown. */
+function recordedFirstHidden(): ShellHideRecord | null {
+  const record: unknown = Reflect.get(window, FIRST_HIDDEN_GLOBAL);
+  if (record === undefined) return null;
+  const atMs: unknown =
+    typeof record === "object" && record !== null
+      ? Reflect.get(record, "atMs")
+      : undefined;
+  const seenVisible: unknown =
+    typeof record === "object" && record !== null
+      ? Reflect.get(record, "seenVisible")
+      : undefined;
+  if (
+    typeof atMs !== "number" ||
+    !Number.isFinite(atMs) ||
+    typeof seenVisible !== "boolean"
+  ) {
+    throw new Error(
+      `window.${FIRST_HIDDEN_GLOBAL} is not the shell's hide record: ${JSON.stringify(record)}`,
+    );
+  }
+  return { atMs, seenVisible };
 }
 
-function visibilityEntries(): readonly PerformanceEntry[] {
-  // Only Chromium keeps them; asking another browser for an unknown type
-  // answers [] (and may warn), so ask only where the type is supported.
-  return PerformanceObserver.supportedEntryTypes?.includes("visibility-state")
-    ? performance.getEntriesByType("visibility-state")
-    : [];
+/** Only Chromium keeps them, from the navigation's start. */
+function visibilityTimed(): boolean {
+  return (
+    PerformanceObserver.supportedEntryTypes?.includes("visibility-state") ??
+    false
+  );
 }
 
 /**
@@ -27,11 +51,16 @@ function visibilityEntries(): readonly PerformanceEntry[] {
  * happened before it ran.
  */
 export function readPageShown(): PageShown {
+  const timed = visibilityTimed();
   return pageShown({
     prerendering: Reflect.get(document, "prerendering") === true,
     activationStartMs: activationStartMs(),
-    visibilityEntries: visibilityEntries(),
-    recordedFirstHiddenMs: recordedFirstHiddenMs(),
+    visibilityTimed: timed,
+    // Asking another browser for an unknown type answers [] (and may warn).
+    visibilityEntries: timed
+      ? performance.getEntriesByType("visibility-state")
+      : [],
+    recordedFirstHidden: recordedFirstHidden(),
     hiddenNow: document.visibilityState !== "visible",
     nowMs: performance.now(),
   });

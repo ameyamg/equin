@@ -66608,6 +66608,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `NavTiming`
               - `PageShown`
               - `PageShownRecords`
+              - `ShellHideRecord`
             - Exports (values):
               - `BOOT_PLUGIN_TIMING_PREFIX`
               - `BOOT_TIMING_PREFIX`

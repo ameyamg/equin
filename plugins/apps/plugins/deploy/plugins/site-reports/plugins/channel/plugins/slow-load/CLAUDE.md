@@ -42,6 +42,16 @@ first version checked only the first visibility entry at mount and subscribed
 to `visibilitychange` then — so a tab switched away during the seconds before
 the app booted was judged on a first paint that came minutes later, when the
 visitor returned (equin.ai, 2026-11-20: "ready after 261.2 s", "183.4 s").
+The shell's record runs when the head parses, which a browser may do long
+after the navigation: Safari parsed background tabs' documents ~87 s late, and
+a page found hidden at that first look was taken as visible until then — three
+background tabs filed as "not ready after 87 s", no file, no paint
+(report-1796498138-4w0zgm, 2026-12-09). The record now says whether it ever
+saw the page visible; one that never did counts as opened in the background
+(Chromium's visibility entries still say exactly when). Cost: a non-Chromium
+visitor who switched away before the page's head parsed (say, after watching a
+slow first byte) is a background load, not reported — those browsers keep no
+record of when it was hidden.
 
 **Identity**: `<phase>:<mobile|desktop>` — at most eight rows on the site, each
 counting every slow load of its kind; the latest sample is the row's payload

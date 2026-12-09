@@ -41,7 +41,7 @@ describe("the shell's page-shown record", () => {
     new Function(source!)();
     setState("hidden");
     const first = recorded();
-    expect(typeof first).toBe("number");
+    expect(first).toEqual({ atMs: expect.any(Number), seenVisible: true });
     setState("visible");
     setState("hidden");
     expect(recorded()).toBe(first);
@@ -60,13 +60,30 @@ describe("the shell's page-shown record", () => {
     setState("visible");
     expect(recorded()).toBeUndefined();
     setState("hidden");
-    expect(typeof recorded()).toBe("number");
+    expect(recorded()).toEqual({ atMs: expect.any(Number), seenVisible: true });
     Reflect.deleteProperty(document, "prerendering");
   });
 
-  it("records a page already hidden when the head parses", () => {
+  it("an activation with no visibility event still counts as seen visible", () => {
+    let prerendering = true;
+    Object.defineProperty(document, "prerendering", {
+      configurable: true,
+      get: () => prerendering,
+    });
+    new Function(source!)();
+    prerendering = false;
+    document.dispatchEvent(new Event("prerenderingchange"));
+    setState("hidden");
+    expect(recorded()).toEqual({ atMs: expect.any(Number), seenVisible: true });
+    Reflect.deleteProperty(document, "prerendering");
+  });
+
+  it("records a page already hidden when the head parses as never seen visible", () => {
     state = "hidden";
     new Function(source!)();
-    expect(typeof recorded()).toBe("number");
+    expect(recorded()).toEqual({
+      atMs: expect.any(Number),
+      seenVisible: false,
+    });
   });
 });

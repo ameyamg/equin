@@ -29,4 +29,8 @@ export {
   shownForMs,
   prerenderShownAtMs,
 } from "./page-shown";
-export type { PageShown, PageShownRecords } from "./page-shown";
+export type {
+  PageShown,
+  PageShownRecords,
+  ShellHideRecord,
+} from "./page-shown";

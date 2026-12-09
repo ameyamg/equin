@@ -66,6 +66,7 @@ clip long tasks to the boot window.
     - `NavTiming`
     - `PageShown`
     - `PageShownRecords`
+    - `ShellHideRecord`
   - Exports (values):
     - `BOOT_PLUGIN_TIMING_PREFIX`
     - `BOOT_TIMING_PREFIX`
