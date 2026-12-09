@@ -137,7 +137,7 @@ export const serverContributors: Readonly<Record<string, readonly string[]>> = {
   "song-videos.source": ["apps/plugins/chord/plugins/song-index","integrations/plugins/youtube/plugins/song-videos/plugins/youtube-search"],
   "supervised-job.code-currency": ["infra/plugins/jobs/plugins/supervised-job#machine"],
   "supervisor-backlog-section": ["tasks/plugins/supervisor-roles/plugins/events/plugins/report-streams#machine"],
-  "supervisor-event-stream": ["tasks/plugins/supervisor-roles/plugins/events/plugins/report-streams#machine"],
+  "supervisor-event-stream": ["conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/missing-renderers#machine","tasks/plugins/supervisor-roles/plugins/events/plugins/report-streams#machine"],
   "table-mirror-never": ["apps/plugins/deploy/plugins/analytics/plugins/collect","apps/plugins/deploy/plugins/visitor-guard"],
   "table-mirror-reader-routes": ["apps/plugins/deploy/plugins/site-mirror/plugins/box"],
   "table-mirror-set": ["apps/plugins/deploy/plugins/analytics/plugins/collect","apps/plugins/deploy/plugins/site-messages/plugins/intake","apps/plugins/deploy/plugins/site-reports/plugins/intake","apps/plugins/deploy/plugins/site-subscribers/plugins/intake"],

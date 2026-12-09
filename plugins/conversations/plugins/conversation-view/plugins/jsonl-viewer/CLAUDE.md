@@ -181,7 +181,7 @@ back.
   - Contributes:
     - `JsonlRowActions.Item` "timestamp" → `TimestampAction`
     - `JsonlRowActions.Item` "raw-json" → `RawJsonAction`
-  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 61 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×11
     - `primitives/dom/auto-scroll` ×7
     - `conversations/conversation-view/pending-turn` ×6
@@ -190,6 +190,7 @@ back.
     - `primitives/css/working-dots` ×2
     - `primitives/relative-time` ×2
     - `primitives/slot-render` ×2
+    - `conversations/conversation-view/jsonl-viewer/missing-renderers.useReportMissingRenderer`
     - `fields/date/format.useDateFormatter`
     - `network/live.useLive`
     - `primitives/css/center.Center`
@@ -350,6 +351,7 @@ back.
   - **`file-path`** — Clickable file path component with RTL ellipsis, copy button, and file-peek pane integration.
   - **`investigate-event`** — Contributes the add-a-renderer row action to every JSONL transcript row whose nearest dispatch fell back (unhandled event kind, tool name, or attachment subtype), launching an agent briefed to…
   - **`meta-prompt`** — Renders harness-injected prompt turns (loop/queue wakeups, resumes) distinctly from human user messages.
+  - **`missing-renderers`** — useReportMissingRenderer(kind, conversationId): called by the transcript's stand-in fallback views (unknown event, generic tool card, generic attachment); when the nearest dispatch fell back it…
   - **`outline`** — The transcript's outline: one dash per user turn pinned to the right edge of the conversation, the current turn highlighted, expanding on hover into a clickable list of turns. An adapter over the…
   - **`preprompt`** — Renders everything equin appended to the agent's system prompt — the launch special instructions (preprompt) and every contributed section (mandate, page instructions, supervisor roles, task tree…)…
   - **`request-shape`** — Renders the system prompt and tool set Claude Code logs for model calls (api-request-shape): the agent's tools and prompt on first use, then one row per change — a deferred tool loaded, a tool…

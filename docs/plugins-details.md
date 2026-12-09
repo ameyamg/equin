@@ -24216,7 +24216,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `JsonlRowActions.Item` "timestamp" → `TimestampAction`
               - `JsonlRowActions.Item` "raw-json" → `RawJsonAction`
-            - Uses: 60 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
+            - Uses: 61 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
               - `network/live/live-state` ×11
               - `primitives/dom/auto-scroll` ×7
               - `conversations/conversation-view/pending-turn` ×6
@@ -24225,6 +24225,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/working-dots` ×2
               - `primitives/relative-time` ×2
               - `primitives/slot-render` ×2
+              - `conversations/conversation-view/jsonl-viewer/missing-renderers.useReportMissingRenderer`
               - `fields/date/format.useDateFormatter`
               - `network/live.useLive`
               - `primitives/css/center.Center`
@@ -24456,7 +24457,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `JsonlViewer.ContextRole` "attachment:unrendered"
                 - Uses:
                   - `conversations/conversation-view/jsonl-viewer.JsonlViewer`
+                  - `conversations/conversation-view/jsonl-viewer.useJsonlConversationId`
                   - `conversations/conversation-view/jsonl-viewer/collapsible-card.CollapsibleCard`
+                  - `conversations/conversation-view/jsonl-viewer/missing-renderers.useReportMissingRenderer`
                   - `primitives/css/text.Text`
                   - `primitives/slot-render.defineDispatchSlot`
                   - `ui/icons.Icon`
@@ -25233,6 +25236,36 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses tokens:
                   - `ui/tokens/color-palette --muted-foreground`
                   - `ui/tokens/shape --spacing`
+            - **`missing-renderers`** — useReportMissingRenderer(kind, conversationId): called by the transcript's stand-in fallback views (unknown event, generic tool card, generic attachment); when the nearest dispatch fell back it sends the row's dispatch key to the Missing renderers supervisor stream, once per page per (kind, key), where the subtree has a machine.
+              - Server:
+                - Contributes: `supervisor-event-stream` "missing-renderers"
+              - Web:
+                - Uses:
+                  - `infra/endpoints.EndpointAgentWriteRefusedError`
+                  - `infra/endpoints.useFetchEndpoint`
+                  - `infra/endpoints.useMachineAvailability`
+                  - `primitives/slot-render.useDispatchOutcome`
+                - Exports (values): `useReportMissingRenderer`
+              - Machine:
+                - Uses:
+                  - `infra/endpoints.implementMachine`
+                  - `tasks/supervisor-roles/events.publishSupervisorEvent`
+                - Routes: `POST /api/missing-renderers`
+              - Core:
+                - Uses: `infra/endpoints.defineEndpoint`
+                - Exports (types):
+                  - `MissingRendererKind`
+                  - `ReportMissingRendererBody`
+                - Exports (values):
+                  - `MISSING_RENDERER_KINDS`
+                  - `MISSING_RENDERERS_STREAM`
+                  - `reportMissingRenderer`
+                  - `ReportMissingRendererBodySchema`
+              - Cross-plugin:
+                - Imported by:
+                  - `conversations/conversation-view/jsonl-viewer`
+                  - `conversations/conversation-view/jsonl-viewer/attachment`
+                  - `conversations/conversation-view/jsonl-viewer/tool-call`
             - **`outline`** — The transcript's outline: one dash per user turn pinned to the right edge of the conversation, the current turn highlighted, expanding on hover into a clickable list of turns. An adapter over the outline rail primitive — this plugin owns only which turns exist and how a turn maps to its row. Serves a conversation's user turns over its whole transcript (jsonl-viewer.outline.turns), for the outline of a pane that holds only the latest events.
               - Web:
                 - Contributes: `JsonlViewer.Overlay` "outline" → `ConversationOutline`
@@ -25586,14 +25619,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes:
                   - `JsonlViewer.EventRenderer` "tool-call" → `ToolCallRow`
                   - `JsonlRowActions.Item` "copy-tool-result" → `CopyToolResultAction`
-                - Uses: 30 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                - Uses: 32 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                  - `conversations/conversation-view/jsonl-viewer` ×4
                   - `primitives/collapsible` ×4
                   - `conversations/conversation-view/jsonl-viewer/row-actions` ×3
-                  - `conversations/conversation-view/jsonl-viewer` ×3
                   - `conversations/conversation-view/jsonl-viewer/collapsible-card` ×2
                   - `primitives/css/status-dot` ×2
                   - `primitives/css/ui-kit` ×2
                   - `primitives/slot-render` ×2
+                  - `conversations/conversation-view/jsonl-viewer/missing-renderers.useReportMissingRenderer`
                   - `primitives/copy-to-clipboard.CopyButton`
                   - `primitives/css/bouncing-dots.BouncingDots`
                   - `primitives/css/fill.Fill`
@@ -43640,9 +43674,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 317 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 318 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×106
-          - `conversations` ×37
+          - `conversations` ×38
           - `infra` ×24
           - `tasks` ×24
           - `debug` ×22
@@ -67430,10 +67464,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSlotLayout`
           - `useSlotOrder`
       - Cross-plugin:
-        - Imported by: 109 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
+        - Imported by: 110 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
           - `apps` ×38
           - `primitives` ×16
-          - `conversations` ×14
+          - `conversations` ×15
           - `apps-core` ×6
           - `tasks` ×5
           - `ui` ×5
@@ -74433,6 +74467,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `UpdateEventSettingsBodySchema`
           - Cross-plugin:
             - Imported by:
+              - `conversations/conversation-view/jsonl-viewer/missing-renderers`
               - `tasks/supervisor-roles/events/report-streams`
               - `tasks/supervisor-roles/pane`
           - Plugins:
@@ -76842,6 +76877,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/promo-film/seed`
               - `conversations/agents`
               - `conversations/conversation-preprompt`
+              - `conversations/conversation-view/jsonl-viewer/missing-renderers`
               - `conversations/prompt-snippets`
               - `fields/avatar/config`
               - `fields/icon/config`

@@ -317,6 +317,7 @@ export const browserHost = {
     "conversations.conversation-view.jsonl-viewer.file-path",
     "conversations.conversation-view.jsonl-viewer.investigate-event",
     "conversations.conversation-view.jsonl-viewer.meta-prompt",
+    "conversations.conversation-view.jsonl-viewer.missing-renderers",
     "conversations.conversation-view.jsonl-viewer.outline",
     "conversations.conversation-view.jsonl-viewer.preprompt",
     "conversations.conversation-view.jsonl-viewer.request-shape",

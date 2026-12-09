@@ -14,7 +14,9 @@
     - `JsonlViewer.ContextRole` "attachment:unrendered"
   - Uses:
     - `conversations/conversation-view/jsonl-viewer.JsonlViewer`
+    - `conversations/conversation-view/jsonl-viewer.useJsonlConversationId`
     - `conversations/conversation-view/jsonl-viewer/collapsible-card.CollapsibleCard`
+    - `conversations/conversation-view/jsonl-viewer/missing-renderers.useReportMissingRenderer`
     - `primitives/css/text.Text`
     - `primitives/slot-render.defineDispatchSlot`
     - `ui/icons.Icon`

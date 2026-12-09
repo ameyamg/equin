@@ -2540,6 +2540,10 @@
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-meta-prompt",
       "version": "0.0.1",
     },
+    "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/missing-renderers": {
+      "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-missing-renderers",
+      "version": "0.0.1",
+    },
     "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/outline": {
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-outline",
       "version": "0.0.1",
@@ -10222,6 +10226,8 @@
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-investigate-event": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-investigate-event@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/investigate-event"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-meta-prompt": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-meta-prompt@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/meta-prompt"],
+
+    "@equin/plugin-conversations-conversation-view-jsonl-viewer-missing-renderers": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-missing-renderers@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/missing-renderers"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-outline": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-outline@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/outline"],
 

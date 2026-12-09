@@ -18,10 +18,13 @@ import { CollapsibleCard } from "@plugins/conversations/plugins/conversation-vie
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { useReportMissingRenderer } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/missing-renderers/web";
+import { useJsonlConversationId } from "./conversation-id-context";
 
 const helpIcon = symbol("help");
 
 export function UnknownEventRow({ event }: { event: JsonlEvent }) {
+  useReportMissingRenderer("event", useJsonlConversationId());
   const isUnknownKind = event.kind === "unknown";
   return (
     <CollapsibleCard

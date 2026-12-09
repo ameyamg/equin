@@ -3,10 +3,13 @@ import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import type { AttachmentRendererProps } from "../../core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { useJsonlConversationId } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/web";
+import { useReportMissingRenderer } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/missing-renderers/web";
 
 const helpIcon = symbol("help");
 
 export function GenericAttachmentView({ event }: AttachmentRendererProps) {
+  useReportMissingRenderer("attachment", useJsonlConversationId());
   return (
     <CollapsibleCard
       icon={<Icon icon={helpIcon} className="size-3.5" />}

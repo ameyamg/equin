@@ -1,3 +1,5 @@
+import { useJsonlConversationId } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/web";
+import { useReportMissingRenderer } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/missing-renderers/web";
 import { inputSummary, type ToolCallEvent } from "../../core";
 import { ToolCallCard } from "./tool-call-card";
 import { ToolCode, ToolOutput, ToolSection } from "./tool-section";
@@ -24,6 +26,8 @@ export function GenericToolView({
   event: ToolCallEvent;
   mismatch?: string;
 }) {
+  // Sends only when no renderer matched — not for a matched one's `mismatch`.
+  useReportMissingRenderer("tool", useJsonlConversationId());
   const input = event.input != null ? formatJson(event.input) : undefined;
   return (
     <ToolCallCard
