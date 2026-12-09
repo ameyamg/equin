@@ -336,6 +336,22 @@ describe("data-view list: fold by a field", () => {
   // A Done all on a bundle holding a pinned thread (or one member marked
   // done): the fold row stays, so the section sees no row leave — the members
   // it lost fold away inside it, still drawn (inert) while they go.
+  it("open, it keeps its place when its first row leaves; closed, it takes its read place", () => {
+    const { rerender } = renderList();
+    press("code");
+    // a (its first row) leaves: the read places `code` at c, after b.
+    const rows = ROWS.filter((r) => r.id !== "a");
+    rerender({ rows });
+    const before = (x: string, y: string) =>
+      drawn().indexOf(x) < drawn().indexOf(y);
+    expect(codeOpen()).toBe("true");
+    expect(before("[code]", "b")).toBe(true);
+    press("code");
+    rerender({ rows });
+    expect(codeOpen()).toBe("false");
+    expect(before("b", "[code]")).toBe(true);
+  });
+
   it("a member leaving an open fold row folds away inside it", () => {
     const { rerender } = renderList();
     press("code");

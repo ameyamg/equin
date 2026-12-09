@@ -151,6 +151,12 @@ import { FoldRow, memberKeys } from "./fold-row";
 import { OPEN_ROW_PIN } from "./open-row-top";
 import { useFoldDismiss } from "./use-fold-dismiss";
 import { foldLiftClass, foldLiftStyle } from "./fold-lift";
+import {
+  foldHoldOf,
+  holdFoldPlace,
+  sameFoldHold,
+  type FoldHold,
+} from "./fold-hold";
 
 /** An entry's place in its section's card (`frame: "section"`). */
 interface SectionPiece {
@@ -512,7 +518,7 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
   // A cross-section drop whose write is in flight is drawn in its
   // destination section (`heldReseats`), so it never snaps back.
   const heldReseats = props.heldReseats;
-  const sections = useMemo(
+  const placedSections = useMemo(
     () =>
       heldReseats && heldReseats.length > 0
         ? applySectionMoves(computedSections, heldReseats)
@@ -649,6 +655,25 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       )
     );
   };
+  // An open fold row keeps its place until it is closed (`FoldHold`): its
+  // value's first row leaving (the newest member marked done) would move it
+  // down to the next member's place while the user works through it. Where
+  // it was drawn last is state, derived while rendering (React's "adjusting
+  // state while rendering"), so the frame the row would move never paints.
+  const openFoldEntry = openFoldEntryKey(placedSections, foldOpen);
+  const [foldHold, setFoldHold] = useState<FoldHold | null>(null);
+  const activeHold =
+    foldHold !== null && foldHold.entryKey === openFoldEntry ? foldHold : null;
+  const sections = useMemo(
+    () =>
+      activeHold === null
+        ? placedSections
+        : holdFoldPlace(placedSections, activeHold),
+    [placedSections, activeHold],
+  );
+  const nextHold =
+    openFoldEntry === null ? null : foldHoldOf(sections, openFoldEntry);
+  if (!sameFoldHold(foldHold, nextHold)) setFoldHold(nextHold);
   // Close fold rows: the opened one if among them, and each under the
   // selection's reveal, so one open because it holds the selected row folds
   // too and stays folded for that selection.
@@ -2416,6 +2441,19 @@ function CardFrame({
       </Surface>
     </Inset>
   );
+}
+
+/** The entry key of the fold row drawn open in `sections`, or null. */
+function openFoldEntryKey(
+  sections: readonly DataViewSection<unknown>[],
+  foldOpen: (entry: DataViewRowEntry<unknown>) => boolean,
+): string | null {
+  for (const section of sections) {
+    for (const entry of section.entries) {
+      if (entry.foldGroup && foldOpen(entry)) return entry.key;
+    }
+  }
+  return null;
 }
 
 /** Flatten the sections into the rank-reorder item list (id + rank + group).

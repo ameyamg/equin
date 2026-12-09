@@ -235,7 +235,14 @@ until its fold-away runs (`FoldMotion.onClosed`), the card and the list
 under it following its height. Read as `useRowFold` reads a departure
 (`detectDeparture`, only while the list's `query` holds; a member now drawn
 as a row of the list is not leaving). A fold row whose members ALL leave
-leaves the section and folds out there. `foldBy.renderActions(group)` is its
+leaves the section and folds out there. **An open fold row keeps its
+place** (`fold-hold.ts`, `holdFoldPlace`): a fold row sits at its value's
+first row in the read, so marking that row done (Mail: the bundle's newest
+mail) would move it down to the next member's place, under the pointer. While
+open it stays in the section it was drawn in, after the nearest entry still
+drawn that was before it (none: the section's head) — derived while
+rendering, so the moved frame never paints — and takes its read place again
+once closed. `foldBy.renderActions(group)` is its
 hover cluster (`Row`'s `actions`; a press on one never toggles the row). A
 fold row is no row to select, step to (j / k), rank or drop on. **An open
 fold row stays pinned** while its members scroll under it — at the same

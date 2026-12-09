@@ -1134,7 +1134,10 @@ fold line.
   where `foldSections` runs): the value's first such entry in the view's order
   (sections, then entries) becomes its fold row, inside that entry's section;
   every later one — any section — joins it. Under a date-desc read that is the
-  value's newest row; rows loaded later join it, never a second one.
+  value's newest row; rows loaded later join it, never a second one. An
+  OPEN fold row keeps the place it was drawn at until it closes (the list's
+  `holdFoldPlace`, list CLAUDE.md "Fold rows"): its first row leaving does
+  not move it down to the next member's.
 - **The value** is bucketed by the field type's one-bucket-per-value grouping
   (`foldGroupingOf`, else the identity one): its key, label and identity
   (icon / tint / swatch) — the same words a group header uses.
