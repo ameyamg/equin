@@ -102,6 +102,15 @@ it once and re-presents its types as its own public surface.
     `STALLED_RESOURCES_MAX`. A leaf's lane never ages `pushStallMs`: a hung
     `host-fs.peek` read as the whole app frozen (2026-11-05).
   - Health's Connection row flags either ≥ 30 s (critical / attention).
+  - The tab's report carries only the age; who HOLDS a whole-runtime stall is
+    known only in the server while it lives. So at 30 s (`PUSH_STALL_LOG_MS`)
+    the heartbeat logs one `[resources] push stall: …` line per episode
+    (`describePushStall`): the pass's age, the barrier entries draining or
+    awaiting their lane, an open `withNotifyBatch`, the scheduler state, and the
+    oldest queued pending's entry with its throttle state. Read it in the
+    backend's log (`~/.equin/logs/gateway/<worktree>.log` for main)
+    (report-1796811663-txq974: a 40 s stall whose backend was replaced 23 s
+    later left nothing to name its holder).
 
 ## `ScopePolicy` — the two questions a keyed resource must answer
 

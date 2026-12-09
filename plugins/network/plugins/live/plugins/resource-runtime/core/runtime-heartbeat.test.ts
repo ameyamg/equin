@@ -328,3 +328,103 @@ describe("heartbeat — stalledResources", () => {
     }
   });
 });
+
+/**
+ * The tab's report carries only the age; what holds a whole-runtime stall is
+ * known only inside the server, and only while it lives
+ * (report-1796811663-txq974: 40 s, backend replaced 23 s later, nothing left).
+ * So the heartbeat logs the holder once per episode at the Connection row's
+ * threshold.
+ */
+describe("heartbeat — the server names a whole-runtime stall's holder", () => {
+  test("a hung barrier drain is logged once, naming its entry; a new episode logs again", async () => {
+    const clock = fakeClock();
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const h = createHarness();
+      const stuck = controllable(0);
+      const r = defineBarrierEntry(h, "stuck", stuck.loader);
+      await h.subscribe("stuck");
+      const probe = openProbe(h);
+      const stallLines = () =>
+        warn.mock.calls
+          .map((c) => String(c[0]))
+          .filter((l) => l.startsWith("[resources] push stall"));
+
+      stuck.block();
+      stuck.setValue(1);
+      r.notify();
+      await tick();
+
+      clock.advance(20_000);
+      probe.beat();
+      expect(stallLines()).toHaveLength(0); // under the threshold: quiet
+
+      clock.advance(15_000);
+      probe.beat();
+      expect(stallLines()).toHaveLength(1);
+      expect(stallLines()[0]).toContain("35000ms");
+      expect(stallLines()[0]).toContain("pass running 35000ms");
+      expect(stallLines()[0]).toContain("barrier: stuck draining 1 tuple(s)");
+
+      clock.advance(20_000);
+      probe.beat();
+      expect(stallLines()).toHaveLength(1); // one line per episode
+
+      stuck.release();
+      await tick();
+      probe.beat(); // back to 0: the episode ends
+
+      stuck.block();
+      stuck.setValue(2);
+      r.notify();
+      await tick();
+      clock.advance(31_000);
+      probe.beat();
+      expect(stallLines()).toHaveLength(2);
+      stuck.release();
+      await tick();
+    } finally {
+      warn.mockRestore();
+      clock.restore();
+    }
+  });
+
+  test("a withNotifyBatch held open is named, with the entry whose change waits", async () => {
+    const clock = fakeClock();
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const h = createHarness();
+      const r = h.runtime.defineExternalResource({
+        key: "held",
+        mode: "push",
+        schema: z.number(),
+        loader: async () => 1,
+      });
+      await h.subscribe("held");
+      const probe = openProbe(h);
+      let end!: () => void;
+      const batch = h.runtime.withNotifyBatch(
+        () =>
+          new Promise<void>((resolve) => {
+            end = resolve;
+          }),
+      );
+      r.notify();
+      await tick();
+      clock.advance(30_000);
+      probe.beat();
+      const line = warn.mock.calls
+        .map((c) => String(c[0]))
+        .find((l) => l.startsWith("[resources] push stall"));
+      expect(line).toContain("withNotifyBatch open (depth 1)");
+      expect(line).toContain("oldest pending: held 30000ms");
+      end();
+      await batch;
+      await tick();
+    } finally {
+      warn.mockRestore();
+      clock.restore();
+    }
+  });
+});

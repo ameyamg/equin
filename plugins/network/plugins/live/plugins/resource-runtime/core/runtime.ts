@@ -3215,6 +3215,14 @@ export type PersistedValueCheck =
 // filesystem can hold several leaves at once, and the row names a few at most.
 const STALLED_RESOURCES_MAX = 5;
 
+// The age at which a whole-runtime push stall (`pushStallMs`) is logged on the
+// server, naming what holds it (`describePushStall`) — the Connection row's
+// and the wedge watchdog's threshold (health's PUSH_STALL_MS), which this
+// leaf cannot import. The tab's report carries the age only; the holder is
+// known only here, and only while the process lives (report-1796811663-txq974:
+// a 40 s stall whose backend was replaced 23 s later, nothing left to read).
+const PUSH_STALL_LOG_MS = 30_000;
+
 // What a visitor's answer trail names each read-gate holder: the label is
 // `<key> <params>` of a read that may be the owner's, never a visitor's to know.
 const WITHHELD_HOLDER_LABEL = "(withheld)";
@@ -3743,6 +3751,58 @@ export function createResourceRuntime(
       pushStallMs: Math.round(now - oldest),
       stalledResources: lanes.slice(0, STALLED_RESOURCES_MAX),
     };
+  }
+  // Who holds a whole-runtime stall, in words, for the server's log: the
+  // running pass (its age, and the barrier entries draining or awaiting their
+  // own lane), an open `withNotifyBatch`, the scheduler state, and the entry
+  // owning the oldest queued pending with its throttle state. Diagnostic text
+  // only — never sent on the wire.
+  function describePushStall(now: number): string {
+    const parts: string[] = [`flushState=${flushState}`];
+    if (flushPassStartedAt !== null)
+      parts.push(`pass running ${Math.round(now - flushPassStartedAt)}ms`);
+    if (batchDepth > 0)
+      parts.push(`withNotifyBatch open (depth ${batchDepth})`);
+    const barrier: string[] = [];
+    let oldest: { entry: RegistryEntry; at: number } | null = null;
+    // A lane only holds the barrier while a pass awaits it (`drainOnBarrier`).
+    const passRunning = flushPassStartedAt !== null;
+    for (const entry of registry.values()) {
+      const awaitedLane = passRunning ? entry.lane : undefined;
+      if (
+        entry.downstream.length > 0 &&
+        (entry.draining.size > 0 || awaitedLane)
+      )
+        barrier.push(
+          `${entry.key}${entry.draining.size > 0 ? ` draining ${entry.draining.size} tuple(s)` : ""}${awaitedLane ? ` awaiting its lane (${Math.round(now - awaitedLane.startedAt)}ms)` : ""}`,
+        );
+      if (entry.lane) continue;
+      for (const pending of entry.pendingNotifies.values())
+        if (oldest === null || pending.enqueuedAt < oldest.at)
+          oldest = { entry, at: pending.enqueuedAt };
+    }
+    if (barrier.length > 0) parts.push(`barrier: ${barrier.join(", ")}`);
+    if (oldest !== null) {
+      const e = oldest.entry;
+      parts.push(
+        `oldest pending: ${e.key} ${Math.round(now - oldest.at)}ms${e.debounceMs ? ` (throttle ${e.debounceMs}ms, due=${e.debounceDue === true}, timer=${e.debounceTimer !== undefined})` : ""}`,
+      );
+    }
+    return parts.join("; ");
+  }
+  // One warning per stall episode (the age back under the threshold ends it),
+  // whichever socket's heartbeat sees it first.
+  let pushStallLogged = false;
+  function notePushStall(pushStallMs: number): void {
+    if (pushStallMs < PUSH_STALL_LOG_MS) {
+      pushStallLogged = false;
+      return;
+    }
+    if (pushStallLogged) return;
+    pushStallLogged = true;
+    console.warn(
+      `[resources] push stall: the oldest owed change has gone undelivered for ${pushStallMs}ms — ${describePushStall(performance.now())}`,
+    );
   }
   let batchDepth = 0;
   const heartbeats = new Map<RuntimeSocket, ReturnType<typeof setInterval>>();
@@ -9749,6 +9809,7 @@ export function createResourceRuntime(
       const visitor = ws.data?.principal === "visitor";
       const timer = setInterval(() => {
         const stall = pushStall();
+        notePushStall(stall.pushStallMs);
         sendJson(
           ws,
           visitor
