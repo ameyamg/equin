@@ -1,6 +1,14 @@
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   Button,
+  cn,
+  ControlSizeProvider,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -15,6 +23,9 @@ import {
   WithTooltip,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { Theme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
+import { subThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
+import { studioComposerTheme } from "../internal/composer-theme";
 import { Line } from "@plugins/primitives/plugins/css/plugins/line/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
@@ -228,61 +239,72 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
             }
           }}
         />
-        <Line className="studio-composer-controls">
-          <ReferencePill
-            room={
-              Math.min(
-                MAX_IMAGE_REFERENCES,
-                ...models.map((m) => m.maxReferences),
-              ) - references.length
-            }
-            takesNone={models.some((m) => m.maxReferences === 0)}
-            onUploaded={addReference}
-          />
-          <Pill
-            icon={sizeIcon}
-            title="Size"
-            value={sizeWord(shared.size)}
-            current={shared.size}
-            onPick={(size) => setShared({ size: size as SizePreset })}
-            options={SIZE_PRESETS.map((s) => ({
-              id: s,
-              label: sizeWord(s),
-              hint: sizeHint(models, s),
-            }))}
-          />
-          <Pill
-            icon={countIcon}
-            title={multi ? "Images per model" : "Images"}
-            // The same width for one model or several ("each" is said in
-            // the title and the options): the model chip sits after this
-            // pill and its menu hangs off the chip, so a pick in that menu
-            // must not relabel anything before it.
-            value={`×${count}`}
-            current={String(count)}
-            onPick={(n) => setShared({ count: Number(n) })}
-            options={Array.from({ length: maxCountOf(models) }, (_, i) => ({
-              id: String(i + 1),
-              label: `${i + 1} image${i === 0 ? "" : "s"}${multi ? " each" : ""}`,
-            }))}
-          />
-          <ModelMenu
-            access={access}
-            pairs={pairs}
-            size={shared.size}
-            onChange={(next) => setPick({ ...pick, ...shared, pairs: next })}
-          />
-          <Fill />
-          <Cost variants={variants} access={access} count={count} />
-          <IconButton
-            icon={sendIcon}
-            label="Generate"
-            variant="default"
-            className="studio-go"
-            disabled={blocked || pending}
-            onClick={submit}
-          />
-        </Line>
+        {/* The controls wear the mockup's compact pills
+            (studioComposerTheme): the `sm` control, 28px; Generate keeps the
+            32px `md` disc. */}
+        <Theme name={subThemeScope(studioComposerTheme)} surface="none">
+          <ControlSizeProvider size="sm">
+            <Line className="studio-composer-controls">
+              <ReferencePill
+                room={
+                  Math.min(
+                    MAX_IMAGE_REFERENCES,
+                    ...models.map((m) => m.maxReferences),
+                  ) - references.length
+                }
+                takesNone={models.some((m) => m.maxReferences === 0)}
+                onUploaded={addReference}
+              />
+              <Pill
+                icon={sizeIcon}
+                title="Size"
+                value={sizeWord(shared.size)}
+                current={shared.size}
+                onPick={(size) => setShared({ size: size as SizePreset })}
+                options={SIZE_PRESETS.map((s) => ({
+                  id: s,
+                  label: sizeWord(s),
+                  hint: sizeHint(models, s),
+                }))}
+              />
+              <Pill
+                icon={countIcon}
+                title={multi ? "Images per model" : "Images"}
+                // The same width for one model or several ("each" is said in
+                // the title and the options): the model chip sits after this
+                // pill and its menu hangs off the chip, so a pick in that menu
+                // must not relabel anything before it.
+                value={`×${count}`}
+                current={String(count)}
+                onPick={(n) => setShared({ count: Number(n) })}
+                options={Array.from({ length: maxCountOf(models) }, (_, i) => ({
+                  id: String(i + 1),
+                  label: `${i + 1} image${i === 0 ? "" : "s"}${multi ? " each" : ""}`,
+                }))}
+              />
+              <ModelMenu
+                access={access}
+                pairs={pairs}
+                size={shared.size}
+                onChange={(next) =>
+                  setPick({ ...pick, ...shared, pairs: next })
+                }
+              />
+              <Fill />
+              <Cost variants={variants} access={access} count={count} />
+              <ControlSizeProvider size="md">
+                <IconButton
+                  icon={sendIcon}
+                  label="Generate"
+                  variant="default"
+                  className="studio-go"
+                  disabled={blocked || pending}
+                  onClick={submit}
+                />
+              </ControlSizeProvider>
+            </Line>
+          </ControlSizeProvider>
+        </Theme>
         {refused === null ? null : (
           <Text
             variant="caption"
@@ -487,38 +509,26 @@ function Cost({
   const total = variants.reduce((sum, v) => sum + usdOf(v), 0);
   const figure = failed.length > 0 ? "—" : formatUsd(total);
   if (failed.length > 0) {
-    return (
-      <WithTooltip content={failed.join("; ")}>
-        <Text variant="caption" tone="faint" className="studio-cost font-mono">
-          {figure}
-        </Text>
-      </WithTooltip>
-    );
+    return <CostFigure tip={failed.join("; ")}>{figure}</CostFigure>;
   }
   // One pair: the figure alone, faint (the mockup's `.cost`), the month's
   // spend in its tooltip. Only a comparison opens a breakdown.
   if (variants.length === 1) {
     return (
-      <WithTooltip content={spendWords ?? "Estimated cost"}>
-        <Text variant="caption" tone="faint" className="studio-cost font-mono">
-          {figure}
-        </Text>
-      </WithTooltip>
+      <CostFigure tip={spendWords ?? "Estimated cost"}>{figure}</CostFigure>
     );
   }
   const groups = access.providers.flatMap((p) => {
     const mine = variants.filter((v) => v.model.provider === p.entry.id);
     return mine.length === 0 ? [] : [{ provider: p, variants: mine }];
   });
+  // Several pairs: a button opening the breakdown by account (the mockup's
+  // `.costbtn.multi`) — the `xs` control the cost is drawn in (26px), muted.
   return (
     <Popover>
       <PopoverTrigger
         render={
-          <Button
-            variant="ghost"
-            aria-label={`Estimated cost ${figure}, by account`}
-            className="studio-cost studio-cost-multi font-mono"
-          />
+          <CostButton aria-label={`Estimated cost ${figure}, by account`} />
         }
       >
         {figure} ▾
@@ -574,6 +584,59 @@ interface PillOption {
   id: string;
   label: ReactNode;
   hint?: string;
+}
+
+/**
+ * The mockup's cost (`.cost`): 11px mono — the caption at the `xs` density,
+ * its compact rung — faint.
+ */
+function CostFigure({
+  tip,
+  children,
+}: {
+  tip: ReactNode;
+  children: ReactNode;
+}): ReactNode {
+  // The Text is the tooltip's direct child: its trigger props (ref, pointer
+  // and focus handlers) land on it.
+  return (
+    <ControlSizeProvider size="xs">
+      <WithTooltip content={tip}>
+        <Text
+          variant="caption"
+          tone="faint"
+          className="studio-cost studio-cost-figure font-mono"
+        >
+          {children}
+        </Text>
+      </WithTooltip>
+    </ControlSizeProvider>
+  );
+}
+
+/**
+ * The cost as a button (the mockup's `.costbtn.multi`): the `xs` control —
+ * 26px in the prompt bar's theme — muted, its words the caption's compact
+ * rung in mono. A trigger's `render` target: it takes the trigger's props.
+ */
+function CostButton({
+  children,
+  className,
+  ...props
+}: ComponentProps<typeof Button>): ReactNode {
+  return (
+    <ControlSizeProvider size="xs">
+      <Button
+        variant="ghost"
+        {...props}
+        className={cn("studio-cost text-muted-foreground", className)}
+      >
+        <Text variant="caption" className="font-mono">
+          {children}
+        </Text>
+      </Button>
+    </ControlSizeProvider>
+  );
 }
 
 function Pill({

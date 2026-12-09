@@ -8,6 +8,13 @@ inside it. `ref` is newly typed; it was already flowing untyped through the old
 anonymous index signature. See
 [the passthrough contract](../../../passthrough/CLAUDE.md).
 
+## Marks after the label: `trailing`
+
+A count or a dot after a chip's label goes in `trailing` (Badge's), never as
+a space-separated child: there it is its own item of the chip's content line —
+centred, on the chip's gap, never truncated with the label. As a child it sat
+in the truncating label run, on the label's baseline, where no gap reaches.
+
 ## `SegmentedControl variant="underline"` is not a chip
 
 Every other variant is a `ToggleChip` colour treatment. `"underline"` is a tab
@@ -25,7 +32,11 @@ The classic segmented control: borderless segments inside ONE tinted, bordered
 track, the selected one raised onto the surface (a hairline ring, semibold
 label). Its colours are color-palette tokens — `segmentTrackFill` /
 `segmentTrackBorder`, `segmentOnFill` / `segmentOnRing` (defaults `muted` /
-`border`, `background` / `border`); its corners `rounded-control`. For a value whose
+`border`, `background` / `border`); its corners the shape group's
+`radiusSegmentTrack` (default the control's). A theme drawing it off a mockup
+sets the segments too — `radiusSegment` (shape), `segmentHeight` /
+`segmentPadX` (density) — each applied only when set, else the segment's
+control size's own. For a value whose
 options are parts of one control — a form field's enum (`ControlPanelForm`) —
 where separate pills would read as filters. It wraps with `wrap`. Its
 segments are `control-sm`, or `control-xs` under the `xs` density (a
@@ -63,11 +74,11 @@ filter rule reads as "custom").
     - `SegmentedControl`
     - `ToggleChip`
 - Cross-plugin:
-  - Uses tokens: 40 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 43 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/color-palette` ×16
-    - `ui/tokens/density` ×13
+    - `ui/tokens/density` ×15
     - `ui/tokens/type-scale` ×7
-    - `ui/tokens/shape` ×4
+    - `ui/tokens/shape` ×5
   - Imported by: 60 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×24
     - `primitives` ×8

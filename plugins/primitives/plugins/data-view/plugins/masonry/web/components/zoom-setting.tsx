@@ -83,7 +83,7 @@ export function ZoomInline(): ReactNode {
       className="text-faint-foreground"
     >
       <Icon icon={smallIcon} />
-      <ZoomSlider className="w-24" />
+      <ZoomSlider className="w-toolbar-slider" />
       <Icon icon={largeIcon} />
     </Stack>
   );

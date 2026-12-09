@@ -441,6 +441,9 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   },
   // The search field's lane (`w-48`); on a narrow band, unset = today's.
   searchWidth: { default: "12rem", label: "Search width" },
+  // A promoted setting drawn inline in the bar as a slider (masonry's
+  // thumbnail size): its track's width (`w-24`).
+  toolbarSliderWidth: { default: "6rem", label: "Toolbar slider width" },
   searchWidthNarrow: { default: "initial", label: "Search width (narrow)" },
   searchRadius: { default: "var(--radius)", label: "Search radius" },
   searchIconSize: {
@@ -494,6 +497,17 @@ export const dataViewGroup = defineTokenGroup("data-view", {
   // own).
   viewChipRadius: { default: "0.4375rem", label: "View chip radius" },
   viewAddRadius: { default: "initial", label: "Add-view radius" },
+  // The add-view button's hairline (the button's own 1px border: none by
+  // default — transparent) and its style (`dashed`: an outlined "add" slot,
+  // a strip of source pills), and its glyph's ink (faint, brightening on
+  // hover).
+  viewAddRing: { default: "transparent", label: "Add-view ring" },
+  viewAddRingStyle: {
+    default: "solid",
+    label: "Add-view ring style",
+    values: ["solid", "dashed"] as const,
+  },
+  viewAddInk: { default: "var(--faint-foreground)", label: "Add-view ink" },
   // The switcher's gaps: between two chips, and around the add-view rule and
   // button (`gap-xs` both).
   viewChipSpacing: { default: "var(--space-xs)", label: "View chip spacing" },
@@ -505,7 +519,9 @@ export const dataViewGroup = defineTokenGroup("data-view", {
     values: ["show", "hide"] as const,
   },
   // Whether the add-view button shows at rest (`always`) or only while the
-  // view strip is hovered or holds focus (`hover`; it stays tabbable).
+  // views lane — the chips and the free room after them, up to the tools —
+  // is hovered, or the button holds focus or its menu (`hover`; it stays
+  // tabbable).
   viewAddReveal: {
     default: "hover",
     label: "Add-view reveal",

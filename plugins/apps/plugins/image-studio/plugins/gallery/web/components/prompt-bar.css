@@ -9,11 +9,14 @@
   pointer-events: auto;
   max-width: 760px;
   margin-inline: auto;
-  background: color-mix(in oklab, var(--popover) 84%, transparent);
+  /* The mockup's `--glass` and `--shadow`, per scheme. */
+  background: light-dark(rgb(255 255 255 / 0.84), rgb(22 22 26 / 0.8));
   backdrop-filter: blur(20px) saturate(1.4);
   border: 1px solid var(--input);
   border-radius: 18px;
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+  /* light-dark() picks colours only: the shadow's colour per scheme (the
+   * light mock's blur is 34px, within a hair of this one). */
+  box-shadow: 0 12px 40px light-dark(rgb(20 20 40 / 0.13), rgb(0 0 0 / 0.5));
 }
 .studio-composer:focus-within {
   border-color: color-mix(in oklab, var(--primary) 50%, var(--input));
@@ -56,10 +59,11 @@
   padding-inline: var(--space-lg);
 }
 
-/* The cost: one figure; for several pairs, a button opening the breakdown. */
-.studio-cost-multi {
-  font-size: 11px;
-  color: var(--muted-foreground);
+/* The cost: one figure; for several pairs, a button opening the breakdown.
+ * The figure alone sits where the button's words do (the mockup draws both
+ * as `.costbtn`: 6px sides). */
+.studio-cost-figure {
+  padding-inline: 6px;
 }
 .studio-costcard {
   display: flex;

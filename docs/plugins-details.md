@@ -7655,6 +7655,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `sources` ← `apps.image-studio.gallery`
               - `tile-actions` ← `apps.image-studio.gallery`
             - Contributes:
+              - `ThemeEngine.SubTheme` "Image Studio prompt bar"
               - `Pane.Register` "image-studio-gallery"
               - `DataViewSlots.View` "Feed" → `ImageFeedView`
               - `sources` "All" → `GallerySource`
@@ -7663,7 +7664,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tile-actions` "iterate" → `IterateTileAction`
               - `tile-actions` "remix" → `RemixTileAction`
               - `tile-actions` "reference" → `UseAsReferenceTileAction`
-            - Uses: 101 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+            - Uses: 103 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
               - `apps/image-studio/canvas` ×21
               - `primitives/css/ui-kit` ×20
               - `primitives/data-view` ×19
@@ -7684,12 +7685,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/script-var.defineScriptVar`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
+              - `primitives/css/theme-boundary.Theme`
               - `primitives/css/toggle-chip.SegmentedControl`
               - `primitives/dom/scroll-reveal.focusElement`
               - `primitives/dom/web-storage.defineStore`
               - `primitives/icon-button.IconButton`
               - `primitives/loading.Loading`
               - `ui/icons.Icon`
+              - `ui/theme-engine.ThemeEngine`
             - Exports (types): `ImageFeedOptions`
             - Exports (values):
               - `galleryPane`
@@ -7713,6 +7716,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --space-sm`
               - `ui/tokens/density --space-xs`
               - `ui/tokens/font-family --font-mono`
+              - `ui/tokens/shape --spacing`
         - **`shell`** — The Image Studio's rail entry and frame: the sidebar-less app shell around the full-pane renderer (the gallery and the canvas are its panes), and the app's own theme from its mockup — near-black surfaces (near-white in light), Inter and one amber accent — which the image-studio app selects.
           - Web:
             - Contributes:
@@ -60436,8 +60440,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/sidebar-palette --sidebar`
               - `ui/tokens/sidebar-palette --sidebar-accent`
-            - Imported by: 34 plugins — full list in [`plugins/primitives/plugins/css/plugins/theme-boundary/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/theme-boundary/REFERENCE.md)
-              - `apps` ×11
+            - Imported by: 35 plugins — full list in [`plugins/primitives/plugins/css/plugins/theme-boundary/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/theme-boundary/REFERENCE.md)
+              - `apps` ×12
               - `apps-core` ×8
               - `primitives` ×3
               - `hints` ×2
@@ -60474,11 +60478,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SegmentedControl`
               - `ToggleChip`
           - Cross-plugin:
-            - Uses tokens: 40 vars — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
+            - Uses tokens: 43 vars — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
               - `ui/tokens/color-palette` ×16
-              - `ui/tokens/density` ×13
+              - `ui/tokens/density` ×15
               - `ui/tokens/type-scale` ×7
-              - `ui/tokens/shape` ×4
+              - `ui/tokens/shape` ×5
             - Imported by: 60 plugins — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
               - `apps` ×24
               - `primitives` ×8
@@ -60686,13 +60690,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 407 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `ui/tokens/data-view` ×109
-              - `ui/tokens/density` ×92
+            - Uses tokens: 414 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `ui/tokens/data-view` ×112
+              - `ui/tokens/density` ×94
               - `ui/tokens/color-palette` ×68
               - `ui/tokens/type-scale` ×44
+              - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×16
-              - `ui/tokens/shape` ×16
               - `ui/tokens/sidebar-metrics` ×13
               - `ui/tokens/shadow` ×12
               - `ui/tokens/categorical` ×11
@@ -61036,10 +61040,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 189 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 190 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
-          - `primitives/data-view/view-core` ×11
+          - `primitives/data-view/view-core` ×12
           - `primitives/slot-render` ×8
           - `network/live/live-state` ×7
           - `primitives/dom/element-size` ×5
@@ -61993,8 +61997,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/data-view --cover-fill`
               - `ui/tokens/data-view --cover-scrim`
               - `ui/tokens/data-view --gallery-body-pad-y`
+              - `ui/tokens/data-view --toolbar-slider-width`
               - `ui/tokens/density --space-xl`
-              - `ui/tokens/shape --spacing`
           - Core:
             - Exports (types):
               - `MasonryGeometry`
@@ -62113,6 +62117,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useViewGetter`
               - `useViewModel`
               - `useViewsConfig`
+              - `VIEW_STRIP_HOVER_GROUP`
               - `ViewList`
               - `ViewSettingsPopover`
           - Server:
@@ -62138,8 +62143,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ViewTypeMeta`
             - Exports (values): `viewIdKind`
           - Cross-plugin:
-            - Uses tokens: 35 vars — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
-              - `ui/tokens/data-view` ×17
+            - Uses tokens: 37 vars — full list in [`plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/view-core/REFERENCE.md)
+              - `ui/tokens/data-view` ×19
               - `ui/tokens/type-scale` ×7
               - `ui/tokens/color-palette` ×5
               - `ui/tokens/density` ×2
@@ -77299,10 +77304,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ThemeEngine.SubTheme`
           - `ThemeEngine.FixedTheme`
           - `ThemeEngine.ThemeSource`
-        - Slot contributors: 60 contributors — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+        - Slot contributors: 61 contributors — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
           - `ThemeEngine.TokenGroup` ×21
           - `ThemeEngine.Theme` ×17
-          - `ThemeEngine.SubTheme` ×9
+          - `ThemeEngine.SubTheme` ×10
           - `ThemeEngine.VariantGroup` ×6
           - `ThemeEngine.FixedTheme` ×5
           - `ThemeEngine.ThemeSource` ×2
@@ -77456,9 +77461,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tokenGroupMatchesSearch`
           - `transformValues`
       - Cross-plugin:
-        - Imported by: 82 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+        - Imported by: 83 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
           - `ui` ×53
-          - `apps` ×22
+          - `apps` ×23
           - `apps-core` ×2
           - `companions/panel`
           - `hints`
@@ -78054,8 +78059,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tag-tree/picker`
               - `upstream`
               - `wish/github-issue`
-            - Imported by: 22 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×15
+            - Imported by: 23 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×16
               - `primitives` ×2
               - `apps-core/chrome-theme`
               - `companions/panel`
@@ -78218,6 +78223,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/agent-manager/shell`
               - `apps/browser/shell`
               - `apps/file-explorer/shell`
+              - `apps/image-studio/shell`
               - `apps/pages/shell`
               - `apps/prototypes/shell`
               - `apps/sonata/shell`
@@ -78488,8 +78494,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
             - Tokens used by: 440 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×94
-              - `apps` ×89
-              - `primitives` ×66
+              - `apps` ×90
+              - `primitives` ×65
               - `page` ×36
               - `debug` ×27
               - `ui` ×26
@@ -78521,22 +78527,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tag-tree/picker`
               - `upstream`
               - `wish`
-            - Imported by:
+            - Imported by: 21 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+              - `apps` ×16
               - `apps-core/chrome-theme`
-              - `apps/agent-manager/shell`
-              - `apps/browser/shell`
-              - `apps/deploy/shell`
-              - `apps/desktop/shell`
-              - `apps/file-explorer/shell`
-              - `apps/home/new-app`
-              - `apps/mail/shell`
-              - `apps/pages/shell`
-              - `apps/prototypes/canvas`
-              - `apps/prototypes/shell`
-              - `apps/sonata/shell`
-              - `apps/website/pages/apps`
-              - `apps/website/pages/download`
-              - `apps/website/shell`
               - `companions/panel`
               - `hints`
               - `media/player`

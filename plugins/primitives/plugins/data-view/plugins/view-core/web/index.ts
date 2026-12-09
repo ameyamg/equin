@@ -16,7 +16,10 @@ export { useViewGetter } from "./internal/view-getter";
 export type { ViewGetter, AssertStableGetters } from "./internal/view-getter";
 export { buildViewDescriptors } from "./internal/build-descriptors";
 export { buildViewConfigContributions } from "./internal/config-registrations";
-export { EditableViewSwitcher } from "./components/editable-view-switcher";
+export {
+  EditableViewSwitcher,
+  VIEW_STRIP_HOVER_GROUP,
+} from "./components/editable-view-switcher";
 export { CollapsedViewSwitcher } from "./components/collapsed-view-switcher";
 export { ViewList } from "./components/view-list";
 export type { ViewListProps } from "./components/view-list";

@@ -25,8 +25,8 @@
   - Uses tokens: `ui/tokens/density --radius-chip-compact`
   - Tokens used by: 440 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×94
-    - `apps` ×89
-    - `primitives` ×66
+    - `apps` ×90
+    - `primitives` ×65
     - `page` ×36
     - `debug` ×27
     - `ui` ×26
@@ -58,22 +58,9 @@
     - `tag-tree/picker`
     - `upstream`
     - `wish`
-  - Imported by:
+  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×16
     - `apps-core/chrome-theme`
-    - `apps/agent-manager/shell`
-    - `apps/browser/shell`
-    - `apps/deploy/shell`
-    - `apps/desktop/shell`
-    - `apps/file-explorer/shell`
-    - `apps/home/new-app`
-    - `apps/mail/shell`
-    - `apps/pages/shell`
-    - `apps/prototypes/canvas`
-    - `apps/prototypes/shell`
-    - `apps/sonata/shell`
-    - `apps/website/pages/apps`
-    - `apps/website/pages/download`
-    - `apps/website/shell`
     - `companions/panel`
     - `hints`
     - `media/player`

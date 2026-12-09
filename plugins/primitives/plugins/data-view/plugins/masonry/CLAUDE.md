@@ -199,8 +199,8 @@ and `masonry/thousands` (3000, for scroll performance).
     - `ui/tokens/data-view --cover-fill`
     - `ui/tokens/data-view --cover-scrim`
     - `ui/tokens/data-view --gallery-body-pad-y`
+    - `ui/tokens/data-view --toolbar-slider-width`
     - `ui/tokens/density --space-xl`
-    - `ui/tokens/shape --spacing`
 - Core:
   - Exports (types):
     - `MasonryGeometry`

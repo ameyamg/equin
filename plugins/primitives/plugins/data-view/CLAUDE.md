@@ -1404,8 +1404,12 @@ new plugin (`capsule-toolbar`, `floating-toolbar`).
 - **Pills are flat by default** (`toolbarPillSurface: flat`; `float` restores glass
   pills). **An overlay pill ignores the token** (keeps its glass). One
   `ControlSizeProvider size="sm"`.
-- **View chips**: icon + name, active on `viewChipActiveFill`; the add-view `+`
-  reveals with the strip (`viewAddReveal: hover`, still tabbable).
+- **View chips**: icon + name, then the count as the chip's `trailing` mark;
+  active on `viewChipActiveFill`. The add-view `+` reveals while the views
+  LANE is hovered — the chips and the free room after them, up to the tools
+  (`VIEW_STRIP_HOVER_GROUP`, view-core; `viewAddReveal: hover`, still
+  tabbable); its ring, ring style and ink are `viewAddRing` /
+  `viewAddRingStyle` / `viewAddInk`.
 - **The views pill is the one cell that gives** (scrolls sideways); tools rigid; the
   row never wraps. Pinned surface → no views pill.
 - **Search always visible** while the list has something to search (else no
@@ -3097,10 +3101,10 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 189 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 190 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
-    - `primitives/data-view/view-core` ×11
+    - `primitives/data-view/view-core` ×12
     - `primitives/slot-render` ×8
     - `network/live/live-state` ×7
     - `primitives/dom/element-size` ×5

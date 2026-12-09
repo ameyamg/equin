@@ -19,6 +19,7 @@ import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { Surface } from "@plugins/primitives/plugins/css/plugins/surface/web";
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
+import { VIEW_STRIP_HOVER_GROUP } from "@plugins/primitives/plugins/data-view/plugins/view-core/web";
 import { dataPart, type DataViewPart, type ToolbarParts } from "../../../core";
 
 /** Where a pill row sits, and whether its band is click-through. */
@@ -308,8 +309,14 @@ export function PillsRow(
       {overlay ? null : lead}
       {/* The lane: the views pill and the slack after it — click-through
           over an overlay band. One box, so the room the views have is one
-          width (useViewsFit). */}
-      <Line ref={setLane} className={yieldClass("x")} style={LANE_GROW}>
+          width (useViewsFit) — and the add-view button's hover area
+          (VIEW_STRIP_HOVER_GROUP): pointing anywhere between the title and
+          the tools reveals the "+". */}
+      <Line
+        ref={setLane}
+        className={cn(yieldClass("x"), VIEW_STRIP_HOVER_GROUP)}
+        style={LANE_GROW}
+      >
         {views == null && !(overlay && lead) ? null : (
           <ToolbarPill
             overlay={overlay}

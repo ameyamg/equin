@@ -73,7 +73,10 @@ describe("EditableViewSwitcher — counts and dirty dots", () => {
       activeId: "all",
       countFor: (id) => (id === "all" ? 29 : undefined),
     });
-    expect(viewChip("All files").textContent).toBe("All files 29");
+    // The count is the chip's trailing mark: its own item after the label.
+    const count = '[data-part="dv.view-chip-count"]';
+    expect(viewChip("All files").querySelector(count)?.textContent).toBe("29");
+    expect(viewChip("Code").querySelector(count)).toBeNull();
     expect(viewChip("Code").textContent).toBe("Code");
   });
 

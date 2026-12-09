@@ -62,6 +62,15 @@ export const shapeGroup = defineTokenGroup("shape", {
     label: "Navigation row radius",
   },
   pillPadExtra: { default: "0rem", label: "Pill extra padding" },
+  // The track segmented control (`SegmentedControl variant="track"`): the
+  // track's corners (default the control's, `rounded-control`) and a
+  // segment's (unset: its control size's own, `rounded-control-xs/-sm`). A
+  // pill track sets both fully round.
+  radiusSegmentTrack: {
+    default: "var(--radius-control)",
+    label: "Segmented track radius",
+  },
+  radiusSegment: { default: "initial", label: "Segment radius" },
   // A record's cover — the DataView gallery card (the cover IS the card) and
   // the list's leading thumbnail (`rounded-cover`). Default = the raised
   // card's corners, so a cover rounds like the card it replaced.

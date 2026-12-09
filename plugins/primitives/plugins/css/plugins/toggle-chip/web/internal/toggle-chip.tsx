@@ -98,6 +98,9 @@ export interface ToggleChipProps
   variant?: ToggleChipVariant;
   /** Leading icon, rendered before children. */
   icon?: React.ReactNode;
+  /** Marks after the label (a count, a dot): the Badge's `trailing`, each
+   *  its own item on the chip's gap, never part of the truncating label. */
+  trailing?: React.ReactNode;
   /** Element to render. Default "button"; pass "a" for link-style chips. */
   as?: React.ElementType;
   disabled?: boolean;
@@ -109,6 +112,7 @@ export function ToggleChip({
   active,
   variant = "solid",
   icon,
+  trailing,
   as: As = "button",
   disabled,
   className,
@@ -127,6 +131,7 @@ export function ToggleChip({
       as={As}
       shape="pill"
       icon={icon}
+      trailing={trailing}
       colorClass={
         active ? VARIANT_CLASS[variant].active : VARIANT_CLASS[variant].inactive
       }
@@ -322,7 +327,7 @@ export function SegmentedControl<T extends string>({
         aria-label={label}
         data-slot="segmented-control"
         className={cn(
-          "inline-flex max-w-full gap-2xs rounded-control border border-segment-track-border bg-segment-track-fill p-2xs",
+          "inline-flex max-w-full gap-2xs rounded-segment-track border border-segment-track-border bg-segment-track-fill p-2xs",
           wrap ? "flex-wrap" : "flex-nowrap",
           className,
         )}
@@ -404,6 +409,14 @@ export function SegmentedControl<T extends string>({
 }
 
 /**
+ * A theme's segment geometry (shape's `radiusSegment`, density's
+ * `segmentHeight` / `segmentPadX`), each applied only when set: unset
+ * (`initial`) the segment keeps its control size's own.
+ */
+const SEGMENT_THEMED_CLASS =
+  "[@container_not_style(--radius-segment:initial)]:rounded-segment [@container_not_style(--segment-height:initial)]:h-segment [@container_not_style(--segment-pad-x:initial)]:px-segment";
+
+/**
  * One segment of the `"track"` variant: a borderless button inside the track,
  * muted until selected; the selected one is raised onto the surface (its fill
  * and ring the `segmentOn*` tokens: the page's background and a hairline by
@@ -436,6 +449,7 @@ function TrackSegment({
           compact
             ? "control-xs px-control-xs gap-control-xs rounded-control-xs"
             : "control-sm px-control-sm gap-control-sm rounded-control-sm",
+          SEGMENT_THEMED_CLASS,
           active
             ? "bg-segment-on-fill text-foreground inset-ring inset-ring-segment-on-ring"
             : "text-muted-foreground hover:text-foreground",

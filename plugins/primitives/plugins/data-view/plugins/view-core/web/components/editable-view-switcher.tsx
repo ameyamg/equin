@@ -96,18 +96,32 @@ const INACTIVE_LABEL_HIDE_CLASS =
 const INACTIVE_CHIP_GAP_CLASS =
   "[@container_style(--view-chip-label:active)]:gap-none";
 
-/** The strip the add-view button reveals with (`viewAddReveal: hover`). */
-const VIEW_STRIP_GROUP = "group/view-strip";
+/**
+ * The hover area the add-view button reveals with (`viewAddReveal: hover`):
+ * the strip itself, and any box around it that names itself the same group —
+ * the wide toolbar's views lane (`PillsRow`), so the room between the last
+ * chip and the tools reveals it too. Shown while ANY of them is hovered.
+ */
+export const VIEW_STRIP_HOVER_GROUP = "group/view-strip";
 
 /**
  * `viewAddReveal: hover` (the default) shows the add-view button only while
- * the strip is pointed at, the button holds keyboard focus, or its menu is
- * open; `always` keeps it at rest. Opacity only: hidden, it still takes its
- * place in the strip (no reflow on reveal) and stays in the tab order — a
- * keyboard user tabbing to it sees it.
+ * its hover area ({@link VIEW_STRIP_HOVER_GROUP}) is pointed at, the button
+ * holds keyboard focus, or its menu is open; `always` keeps it at rest.
+ * Opacity only: hidden, it still takes its place in the strip (no reflow on
+ * reveal) and stays in the tab order — a keyboard user tabbing to it sees
+ * it. Hidden by default and shown by a hovered group (not hidden by an
+ * unhovered one), so nested groups widen the area instead of narrowing it.
+ * On touch (nothing hovers) it stays shown.
  */
 const ADD_REVEAL_CLASS =
-  "transition-opacity [@container_style(--view-add-reveal:hover)]:group-[:not(:hover)]/view-strip:not-focus-visible:not-data-popup-open:opacity-0";
+  "transition-opacity [@container_style(--view-add-reveal:hover)]:opacity-0 [@container_style(--view-add-reveal:hover)]:group-hover/view-strip:opacity-100 [@container_style(--view-add-reveal:hover)]:touch:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100";
+
+/** The add-view button's ring (`viewAddRing`, on the button's own 1px
+ *  border — transparent by default), its style (`viewAddRingStyle`) and its
+ *  glyph's ink (`viewAddInk`). */
+const ADD_LOOK_CLASS =
+  "border-view-add-ring [@container_style(--view-add-ring-style:dashed)]:border-dashed text-view-add-ink hover:text-foreground";
 
 /** `viewAddSeparator: show` draws a rule before the add-view button
  *  (`hide` by default), boxed like the toolbar's pill divider. */
@@ -145,14 +159,13 @@ function ChipLabel(props: {
 }
 
 /**
- * A chip's row count and dirty dot, after its name. The count is the caption's
- * faint tally; it goes with the name when the theme draws inactive chips
- * icon-only (`hideClass`). The dot (unsaved edits) always shows.
- *
- * Each is parted from what precedes it by a literal space, not a gap: the
- * chip draws its label as ONE truncating inline run (`ToggleChip`'s label
- * span), where a flex gap never applies — "Needs you2". A space at the run's
- * start or end collapses, so a chip whose name is hidden stays tight.
+ * A chip's row count and dirty dot, after its name: the chip's `trailing`
+ * marks, each its own item of the chip's line — centred on it and parted
+ * from the name by the chip's gap (`viewChipGap`), never a space in the
+ * truncating name run (where the gap cannot reach and the count sat on the
+ * name's baseline, low and close). The count is the caption's faint tally;
+ * it goes with the name when the theme draws inactive chips icon-only
+ * (`hideClass`). The dot (unsaved edits) always shows.
  */
 function ChipMarks(props: {
   /** The `md` chip: the count takes the theme's `viewChipCount` pick (the
@@ -168,7 +181,6 @@ function ChipMarks(props: {
   const pick = DATA_VIEW_PICKS.viewChipCount;
   return (
     <>
-      {count !== undefined ? " " : null}
       {count !== undefined ? (
         <span
           className={cn(
@@ -185,7 +197,6 @@ function ChipMarks(props: {
           {count}
         </span>
       ) : null}
-      {dirty ? " " : null}
       {dirty ? (
         <span
           title="Unsaved changes"
@@ -321,7 +332,7 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
       direction="row"
       align="center"
       gap="xs"
-      className={cn("gap-view-switcher", VIEW_STRIP_GROUP)}
+      className={cn("gap-view-switcher", VIEW_STRIP_HOVER_GROUP)}
     >
       <SortableList items={ids} onMove={onMove} orientation="horizontal">
         <Stack
@@ -344,6 +355,15 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
                       CHIP_ICON_CLASS,
                       mdChip && MD_CHIP_ICON_CLASS,
                     )}
+                  />
+                }
+                trailing={
+                  <ChipMarks
+                    picked={mdChip}
+                    active={isActive}
+                    count={countFor?.(id)}
+                    dirty={dirtyFor?.(id) ?? false}
+                    hideClass={isActive ? undefined : INACTIVE_LABEL_HIDE_CLASS}
                   />
                 }
                 tooltip={r.instance.name}
@@ -385,13 +405,6 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
                 >
                   {r.instance.name}
                 </ChipLabel>
-                <ChipMarks
-                  picked={mdChip}
-                  active={isActive}
-                  count={countFor?.(id)}
-                  dirty={dirtyFor?.(id) ?? false}
-                  hideClass={isActive ? undefined : INACTIVE_LABEL_HIDE_CLASS}
-                />
               </ToggleChip>
             );
             return (
@@ -456,7 +469,8 @@ export function EditableViewSwitcher<T extends ViewTypeMeta>({
                 label="Add view"
                 data-part="dv.view-add"
                 className={cn(
-                  "text-faint-foreground hover:text-foreground [@container_not_style(--view-add-radius:initial)]:rounded-view-add",
+                  "[@container_not_style(--view-add-radius:initial)]:rounded-view-add",
+                  ADD_LOOK_CLASS,
                   ADD_REVEAL_CLASS,
                 )}
               />

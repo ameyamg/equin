@@ -294,6 +294,8 @@
     --color-view-chip-active-ink: var(--view-chip-active-ink);
     --color-view-chip-active-ring: var(--view-chip-active-ring);
     --color-view-chip-ring: var(--view-chip-ring);
+    --color-view-add-ring: var(--view-add-ring);
+    --color-view-add-ink: var(--view-add-ink);
     --color-view-chip-count-ink: var(--view-chip-count-ink);
     /* Unset (`initial`): the inactive chips' count ink. */
     --color-view-chip-active-count-ink: var(
@@ -722,6 +724,15 @@
  * default the capped `rounded-md` step). */
 @utility rounded-control-sm { border-radius: var(--radius-control-sm); } /* twmerge: extend rounded */
 @utility rounded-control-xs { border-radius: var(--radius-control-xs); } /* twmerge: extend rounded */
+/* The track segmented control (`SegmentedControl variant="track"`): the
+ * track's corners (`--radius-segment-track`, default the control's own) and,
+ * set by a theme, a segment's corners, height and inline padding — unset
+ * (`initial`), the segment keeps its control size's (`rounded-control-*`,
+ * `control-*`, `px-control-*`), applied behind a style query. */
+@utility rounded-segment-track { border-radius: var(--radius-segment-track); } /* twmerge: extend rounded */
+@utility rounded-segment { border-radius: var(--radius-segment); } /* twmerge: extend rounded */
+@utility h-segment { height: var(--segment-height); } /* twmerge: extend h */
+@utility px-segment { padding-inline: var(--segment-pad-x); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } /* twmerge: extend px */
 /* A floating panel's corners (`--radius-popover`, default `rounded-lg` =
  * `--radius`) — `SURFACE_LEVELS.overlay` wears it, so every popover, menu and
  * dialog rounds together. */
@@ -783,6 +794,7 @@
 @utility h-pill-divider { height: var(--pill-divider-h); } /* twmerge: extend h */
 @utility px-pill-divider { padding-inline: var(--pill-divider-pad-x); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } /* twmerge: extend px */
 @utility w-search { width: var(--search-width); } /* twmerge: extend w */
+@utility w-toolbar-slider { width: var(--toolbar-slider-width); } /* twmerge: extend w */
 @utility w-search-narrow { width: var(--search-width-narrow, 8rem); } /* twmerge: extend w */
 /* The search well's corners, glyph size and where its text starts (the
  * `filled` field's `rounded-lg`, `size-3.5` glyph and `pl-xl`), and a view

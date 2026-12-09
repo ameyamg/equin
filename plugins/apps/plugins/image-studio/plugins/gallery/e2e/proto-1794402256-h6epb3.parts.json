@@ -73,6 +73,19 @@
       "note": "the mock dims the count with opacity .7, the app with a 70% ink: compare in the side-by-side"
     },
     {
+      "part": "dv.view-add",
+      "mock": ".src.add",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "border-width",
+        "border-color",
+        "color"
+      ],
+      "note": "the add-view + : a dashed ring of the chips' hairline around a muted glyph (the dash style is not a measured prop: see the side-by-side). The app shows it only while the views lane is hovered (the user's call), so its opacity is not compared"
+    },
+    {
       "part": "dv.search",
       "mock": ".search",
       "props": [
@@ -143,6 +156,19 @@
       ]
     },
     {
+      "label": "agent badge",
+      "mock": ".tile .badge",
+      "app": ".studio-agent-badge",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "background-color",
+        "color"
+      ],
+      "note": "the glyph inside (14px) is drawn by a font on the mock and an svg in the app: compare in the side-by-side"
+    },
+    {
       "label": "size pill",
       "mock": ".ctrls > span > .pill",
       "nth": 0,
@@ -186,6 +212,31 @@
         "border-radius",
         "type",
         "color"
+      ]
+    },
+    {
+      "label": "cost",
+      "mock": ".costbtn",
+      "app": ".studio-composer .studio-cost",
+      "props": [
+        "height",
+        "padding-left",
+        "padding-right",
+        "border-radius",
+        "type",
+        "color"
+      ],
+      "note": "with one model the mock's .costbtn is a plain faint figure and the app's a caption Text: height and padding compare only with several models"
+    },
+    {
+      "label": "generate",
+      "mock": ".go",
+      "app": ".studio-composer [aria-label=\"Generate\"]",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "background-color"
       ]
     },
     {

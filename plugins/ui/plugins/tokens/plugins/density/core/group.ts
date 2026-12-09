@@ -96,6 +96,13 @@ export const densityGroup = defineTokenGroup("density", {
   controlIconSm: { default: "1rem", label: "Control icon SM" },
   controlIconMd: { default: "1rem", label: "Control icon MD" },
   controlIconLg: { default: "1rem", label: "Control icon LG" },
+  // A track segmented control's segment (`SegmentedControl variant="track"`):
+  // its height and inline padding. Unset (`initial`), the segment's control
+  // size's own (`control-xs/-sm`, `px-control-xs/-sm`) — a theme that draws
+  // the track off a mockup sets them. One value for every size: a theme
+  // setting them restyles each track it paints, compact or not.
+  segmentHeight: { default: "initial", label: "Segment height" },
+  segmentPadX: { default: "initial", label: "Segment padding" },
   // A slider's geometry (`css/slider`): the track's thickness and the knob's
   // diameter. Defaults = the 3px track and 11px knob it always drew.
   sliderTrackH: { default: "0.1875rem", label: "Slider track height" },

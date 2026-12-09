@@ -305,6 +305,7 @@ contributions each surface passes in, and per-entry plugin id
     - `useViewGetter`
     - `useViewModel`
     - `useViewsConfig`
+    - `VIEW_STRIP_HOVER_GROUP`
     - `ViewList`
     - `ViewSettingsPopover`
 - Server:
@@ -330,8 +331,8 @@ contributions each surface passes in, and per-entry plugin id
     - `ViewTypeMeta`
   - Exports (values): `viewIdKind`
 - Cross-plugin:
-  - Uses tokens: 35 vars — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ui/tokens/data-view` ×17
+  - Uses tokens: 37 vars — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ui/tokens/data-view` ×19
     - `ui/tokens/type-scale` ×7
     - `ui/tokens/color-palette` ×5
     - `ui/tokens/density` ×2

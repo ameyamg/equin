@@ -4,6 +4,8 @@ import { fontFamilyGroup } from "@plugins/ui/plugins/tokens/plugins/font-family/
 import { typeScaleGroup } from "@plugins/ui/plugins/tokens/plugins/type-scale/core";
 import { densityGroup } from "@plugins/ui/plugins/tokens/plugins/density/core";
 import { dataViewGroup } from "@plugins/ui/plugins/tokens/plugins/data-view/core";
+import { shapeGroup } from "@plugins/ui/plugins/tokens/plugins/shape/core";
+import { iconsGroup } from "@plugins/ui/plugins/tokens/plugins/icons/core";
 import { both } from "@plugins/ui/plugins/theme-engine/core";
 
 // The mockup's palette (proto-1794402256-h6epb3): near-black surfaces in the
@@ -84,10 +86,13 @@ const colorPalette = colorPaletteGroup.fragment({
   },
 });
 
-/** Inter, as the mockup; smoothing antialiased (light text on black). */
+/** Inter, as the mockup; its mono stack (`--mono`: prices, counts, the
+ *  cost); smoothing antialiased (light text on black). */
 const fontFamily = fontFamilyGroup.fragment(
   both({
     fontSans: "'Inter Variable', sans-serif",
+    fontMono:
+      'ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace',
     fontSmoothing: "antialiased",
   }),
 );
@@ -103,6 +108,9 @@ const typeScale = typeScaleGroup.fragment(
     lineHeightControl: "1rem",
     fontWeightControl: "400",
     fontWeightControlStrong: "500",
+    // The mockup sets every line at 1.45 (`body`): the body rung's 14px
+    // (the pane title, the prompt) on a 20.3px line.
+    lineHeightBody: "1.26875rem",
   }),
 );
 
@@ -125,16 +133,34 @@ const density = densityGroup.fragment(
     // The quiet slider (QUIET_SLIDER): a 2px track, a 9px knob.
     sliderTrackH: "0.125rem",
     sliderKnobSize: "0.5625rem",
+    // The Grid / Feed track (`.modes button`): 26px segments, 30px wide
+    // around a 16px glyph.
+    segmentHeight: "1.625rem",
+    segmentPadX: "0.4375rem",
   }),
 );
+
+/** The Grid / Feed track as the mockup's `.modes`: a pill, its segments
+ *  pills too. */
+const shape = shapeGroup.fragment(
+  both({
+    radiusSegmentTrack: "999px",
+    radiusSegment: "999px",
+  }),
+);
+
+/** The mockup's glyphs are Material Symbols Rounded (`.ms`). */
+const icons = iconsGroup.fragment(both({ iconShape: "rounded" }));
 
 /**
  * The gallery's toolbar as the mockup's `.bar`: the sources (`.src`) are
  * outlined 30px pills in the 13px body type — the input hairline, muted ink,
  * 12px sides — the active one filled with the accent in its dark ink, and
  * each count (`.n`) 11px mono at 70% of its chip's ink; no glyph on a chip,
- * the `+` at rest. The search (`.search`) is the raise well, 200px wide, 8px
- * corners, no `/` hint.
+ * the `+` (`.src.add`) a dashed ring of the same hairline around a muted
+ * glyph — shown while the views lane is hovered (the user's call; the
+ * DataView default). The search (`.search`) is the raise well, 200px wide,
+ * 8px corners, no `/` hint.
  */
 const dataView = dataViewGroup.fragment(
   both({
@@ -155,7 +181,9 @@ const dataView = dataViewGroup.fragment(
     viewChipActiveRing: "var(--primary)",
     viewChipRing: "var(--input)",
     viewAddRadius: "1rem",
-    viewAddReveal: "always",
+    viewAddRing: "var(--input)",
+    viewAddRingStyle: "dashed",
+    viewAddInk: "var(--muted-foreground)",
     searchShortcutHint: "hide",
     searchWidth: "12.5rem",
     searchRadius: "0.5rem",
@@ -170,5 +198,13 @@ const dataView = dataViewGroup.fragment(
 export const imageStudioTheme = defineTheme({
   id: "image-studio",
   label: "Image Studio",
-  fragments: [colorPalette, fontFamily, typeScale, density, dataView],
+  fragments: [
+    colorPalette,
+    fontFamily,
+    typeScale,
+    density,
+    shape,
+    icons,
+    dataView,
+  ],
 });

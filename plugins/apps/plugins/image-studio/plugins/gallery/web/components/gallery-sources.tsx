@@ -76,7 +76,8 @@ function renderTile(
       <StudioPicture row={image} compact={stage !== "full"} />
       {image.origin === "agent" && stage !== "sheet" ? (
         <span className="studio-agent-badge" title="Made by an agent">
-          <Icon icon={agentIcon} />
+          {/* The mockup's `.badge .ms`: a 14px glyph in the 22px badge. */}
+          <Icon icon={agentIcon} className="size-3.5" />
         </span>
       ) : null}
       {pairTag && stage === "full" && image.comparisonId !== null ? (

@@ -69,6 +69,14 @@ export interface BadgeProps extends DensityControlled, Tooltipped, Passthrough {
   colorClass?: PaintClass;
   /** Leading icon or StatusDot, rendered before the label (stays rigid; never truncates). */
   icon?: React.ReactNode;
+  /**
+   * Marks after the label — a count, a dot — each its own flex item of the
+   * chip's content line: never truncated with the label, centred on
+   * the line like the icon, and spaced from the label by the chip's own gap
+   * (never a literal space inside the truncating label run, where a flex gap
+   * cannot reach and the mark sits on the label's baseline).
+   */
+  trailing?: React.ReactNode;
   /** Monospace label (for ids). Applies font-mono to the label wrapper. */
   mono?: boolean;
   /**
@@ -92,6 +100,7 @@ export function Badge({
   shape = "rect",
   colorClass,
   icon,
+  trailing,
   mono,
   bounded,
   as: As = "span",
@@ -201,6 +210,7 @@ export function Badge({
           >
             {children}
           </span>
+          {trailing}
         </span>
       </As>
     </WithTooltip>
