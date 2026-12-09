@@ -1,14 +1,9 @@
 import type { ReactNode } from "react";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Placed } from "@plugins/primitives/plugins/css/plugins/coords/web";
-import {
-  RAIL_OWED_START_VAR,
-  RAIL_START_VAR,
-} from "@plugins/primitives/plugins/css/plugins/rail/core";
-
-/** Where a `rail-follow` band's content starts (its start-side inset) — the
- *  same fallback chain the utility pays. */
-const RAIL_FOLLOW_START = `var(${RAIL_OWED_START_VAR}, var(${RAIL_START_VAR}, var(--chrome-pad-x)))`;
+/** Where a `part-at-text` band's content starts (its start-side inset): what
+ *  is still owed here, in the surface parts' edge protocol. */
+const TEXT_START = "var(--part-owed-start)";
 
 export interface NestedSectionIndentProps {
   /** The section's nesting depth (`DataViewSection.nesting.depth`); 0 renders
@@ -18,8 +13,9 @@ export interface NestedSectionIndentProps {
    * Draw a hairline per ancestor level, each under the chevron of the header
    * that level belongs to — so a parent's run of child headers and rows hangs
    * off one continuous rule, as a tree's indent guides do. The guides assume
-   * the wrapper sits OUTSIDE the box that pays the rail (they start at the
-   * rail); a caller nested inside a rail-paying band passes `false`.
+   * the wrapper sits OUTSIDE the box that pays the inset (they start at what
+   * is still owed, which is 0 inside a band that paid); a caller nested
+   * inside such a band passes `false`.
    * Default `true`.
    */
   guides?: boolean;
@@ -57,7 +53,7 @@ export function NestedSectionIndent({
           decorative
           data-section-guides={depth}
           x={{
-            start: RAIL_FOLLOW_START,
+            start: TEXT_START,
             size: `calc(${depth} * var(--tree-indent))`,
           }}
           y="fill"

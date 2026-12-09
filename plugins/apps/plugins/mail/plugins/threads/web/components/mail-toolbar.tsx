@@ -27,18 +27,17 @@ import {
  * `--dv-measure`. The rows' bands pay the rail inside the column
  * (`rail-follow`, the chrome pad here), so the column is the prototype's
  * 860px day cards plus that rail on each side — and the toolbar's row pays
- * the same rail ({@link MAIL_ROW}), so the search box is exactly as wide as
- * the cards. The DataView's band pays the surface's inset around the whole
- * toolbar, so in a window narrower than the column the search box is one rail
- * narrower than the cards on each side (a follower inside a follower).
+ * nothing (the DataView's band paid the surface's inset around the whole
+ * toolbar), so its column is the cards' own width ({@link MAIL_COLUMN}): the
+ * search box is exactly as wide as the cards, in a wide window and in one
+ * narrower than the column.
  */
 export const MAIL_MEASURE = "calc(53.75rem + 2 * var(--chrome-pad-x))";
 
-/** The toolbar's content on the body's column (`DataViewProps.measure`). */
-const MAIL_COLUMN = "mx-auto w-full max-w-(--dv-measure)";
-
-/** Inside the column, the rail the rows' bands pay. */
-const MAIL_ROW = "rail-follow";
+/** The toolbar's content on the cards' column: the body's measure
+ *  (`DataViewProps.measure`) less the rail its bands pay on each side. */
+const MAIL_COLUMN =
+  "mx-auto w-full max-w-[calc(var(--dv-measure)-2*var(--chrome-pad-x))]";
 
 /**
  * Mail's toolbar: the search box over the list's column, the Filter and
@@ -66,7 +65,7 @@ function MailToolbar({
           {surfaceLead === null ? null : (
             <span className={rigidClass()}>{surfaceLead}</span>
           )}
-          <div className={cn(MAIL_COLUMN, MAIL_ROW)}>
+          <div className={MAIL_COLUMN}>
             <ControlSizeProvider size="sm">
               <Line className="@container/mail-search h-8.5 gap-smd rounded-lg border border-transparent bg-card pr-xs pl-md focus-border-within">
                 <Fill className="h-full" data-mail-search>
@@ -156,7 +155,7 @@ function ViewRules({
 /** The rules row's box: on the list's column, under the search line. */
 function RulesRow({ children }: { children: ReactNode }): ReactNode {
   return (
-    <div className={cn(MAIL_COLUMN, MAIL_ROW, "pb-xs")}>
+    <div className={cn(MAIL_COLUMN, "pb-xs")}>
       <Stack gap="xs" className="px-xs">
         {children}
       </Stack>

@@ -324,7 +324,8 @@ scrolls sideways.
   (`[background-color:var(--dt-row-tint)]`; hover, selected and a decoration's
   `highlighted` set it), never a `bg-*` class, so the pinned cell follows every
   row state. It reaches over the column gap on its right (and column 0 over the
-  row's rail inset) so nothing peeks past it. The last frozen column casts an
+  row's rail inset: `--dt-row-pad-start`, what the row pays, published by the
+  grid because inside a row nothing is owed) so nothing peeks past it. The last frozen column casts an
   edge shadow once scrolled (`dt-frozen-edge`, data-table.css): a scroll-driven
   animation on the nearest scroller's inline axis — no listener; an engine
   without scroll timelines draws none.

@@ -52,8 +52,8 @@ export interface SectionBodyProps {
  * it — the table's grid) only those after them are drawn, since the band has
  * no rows to stand above.
  *
- * Its content must not follow the rail again — the band has paid it, and a
- * nested `part-at-text` pays it twice (the rail guard's nested-follower check).
+ * The band has paid the inset: inside it nothing is owed, so a nested
+ * `part-at-text` pays nothing more.
  */
 export function SectionBody({
   section,

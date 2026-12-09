@@ -3145,13 +3145,21 @@
  * floor publishes, so the read carries no fallback.
  * It is a padder that is no region: it resets the step-out distances like any
  * padding utility, and it is in the `px` group (a later `px-*` replaces it
- * whole). It does NOT yet clear the debt for its own children (an element
- * cannot read a variable and redeclare it at once): a follower inside a
- * follower pays twice. The child rule that closes that is the plan's next
- * step and moves the sites that nest today.
+ * whole). It clears the debt for everything inside it (the child rule below
+ * the utility: an element cannot read a variable and redeclare it at once),
+ * so a follower inside a follower pays nothing.
  * Private to primitives and declared local parts: feature code states a
  * surface, and hands bare content to the slots a primitive pays for. */
 @utility part-at-text { padding-inline: var(--part-owed-start) var(--part-owed-end); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; } /* twmerge: extend px */
+/* A follower paid: nothing inside it owes. Zero specificity and in the base
+ * layer, so a box inside that says what it owes itself (a region, a `Full`'s
+ * child, a pane root's or a theme scope's floor) wins. */
+@layer base {
+  :where(.part-at-text, .rail-follow) > * {
+    --part-owed-start: 0px;
+    --part-owed-end: 0px;
+  }
+}
 /* `part-owed-floor` publishes what a box placed here still OWES, in the surface
  * parts' terms, where no part region and no rail class says it: the rail's own
  * formula for a follower (`rail-follow`: owed → rail → the pane's edge → the

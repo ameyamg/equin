@@ -313,10 +313,19 @@ const FROZEN_GAP: CSSProperties = {
   marginRight: "calc(-1 * var(--space-sm))",
   paddingRight: "var(--space-sm)",
 };
+/** What a row pays, for the cells inside it: a row is a follower, so inside
+ *  it nothing is owed any more. Declared on the grid (the row's parent), where
+ *  `--part-owed-*` is still what the row will pay. */
+const dtRowPadStartVar = defineScriptVar({
+  name: "--dt-row-pad-start",
+  reach: "subtree",
+  why: "written on the grid, read by each row's frozen lead cell, which reaches back over the inset its row paid",
+});
+const ROW_PAD_START = "var(--dt-row-pad-start)";
 const LEAD_EDGE: CSSProperties = {
   ...FROZEN_GAP,
-  marginLeft: `calc(-1 * ${OWED_START})`,
-  paddingLeft: OWED_START,
+  marginLeft: `calc(-1 * ${ROW_PAD_START})`,
+  paddingLeft: ROW_PAD_START,
 };
 /** A body row's frozen cell: opaque — the surface, under the row's own tint —
  *  so it matches the row at rest, hovered, selected or highlighted. */
@@ -1008,6 +1017,7 @@ export function DataTable<TRow>({
             // minimum (a content-sized one: its label); past that it overflows.
             minWidth: sideways ? "min-content" : undefined,
             ...(soft ? SOFT_GRID_RAIL : REGION_OWED),
+            ...dtRowPadStartVar.style(OWED_START),
             ...frozenStyle,
           }}
           // Nesting rows make the grid a treegrid, and the grid the keyboard

@@ -8328,9 +8328,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by: `apps/keyboard-party/isle-building`
     - **`mail`** — Mail (rebuild) — umbrella for the new Mail app: the provider-neutral mail contract, its providers (Gmail first), the cache, the shell and the threads list.
       - Exemptions:
-        - Exempts itself from:
-          - `surface-parts/no-spacing-in-feature` — `.` (debt)
-          - `rail/no-rail-in-feature` — `plugins/threads/web/components/mail-toolbar.tsx` (debt)
+        - Exempts itself from: `surface-parts/no-spacing-in-feature` — `.` (debt)
       - Plugins:
         - **`avatars`** — Mail's sender pictures, web half: SenderAvatar — a sender's Google contact photo or their domain's BIMI brand logo in the caller's round box, the initials in its place while not known, when there is none or when it would not load (an address never asked for is asked for once, batched per tick); and the contacts scopes' requirement in Settings → Accounts (under Google), so the Accounts pane offers the grant. Mail's sender pictures, server half: the mail_avatars table (one row per sender address Mail has drawn: its picture's attachment and source — people or bimi — and when it was resolved, null while wanted), mail_avatar_domains (each sender domain's BIMI logo, resolved once), mail_avatar_contacts (the People index: every contact address with a photo of its own) and mail_contacts (the People directory: every contact address with its name, served as mail.contacts — the ones matching a typed prefix, compose's recipient suggestions), mail_avatar_sync (the contacts sync's last outcome), the mail_avatars_attachments link (each address to its picture, so the attachments' orphan sweep keeps it), and mail.avatars served lookup-only by address.
           - Web:
@@ -59663,14 +59661,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/layout-harness`
               - `primitives/css/ui-kit`
               - `primitives/data-table`
-              - `primitives/data-view`
               - `primitives/detail-sections`
           - Exemptions:
             - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
             - Exempted by:
               - `apps/deploy` (1 debt)
               - `apps/file-explorer` (1 debt)
-              - `apps/mail` (1 debt)
               - `apps/pages` (2 debt)
               - `apps/plugin-studio` (1 debt)
               - `apps/sonata` (2 debt)
@@ -61588,9 +61584,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `visibleSections`
           - `windowsSurface`
       - Cross-plugin:
-        - Uses tokens: 104 vars — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses tokens: 103 vars — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `ui/tokens/data-view` ×53
-          - `ui/tokens/density` ×16
+          - `ui/tokens/density` ×15
           - `ui/tokens/color-palette` ×11
           - `ui/tokens/categorical` ×10
           - `ui/tokens/type-scale` ×6

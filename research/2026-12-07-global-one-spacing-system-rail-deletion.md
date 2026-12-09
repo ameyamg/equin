@@ -459,7 +459,7 @@ Run it (an example: the full run was 20 app roots in two processes, and a states
 
 ### Answer in short
 
-Lists, tables and skeletons no longer read the rail. No pixel moved on a real screen. Rail tokens in source: 193 before, 138 after. The step that closes trap 1 (a follower clears the debt for its children) is **not** in this push: it moves Mail's toolbar, so it waits for the user's go.
+Lists, tables and skeletons no longer read the rail. The first push (12329f658d) moved no pixel on a real screen; rail tokens in source went from 193 to 138. A second push, after the user's go, closes trap 1 (a follower clears the debt for what is inside it) and moves three listed sites (below).
 
 ### What reads what now
 
@@ -492,10 +492,26 @@ Lists, tables and skeletons no longer read the rail. No pixel moved on a real sc
 
 - A follower inside a part's bar pays nothing: the bar paid. The rail's chain gave the pane's floor there (16px, twice). No real screen has one (task 2); the parity exhibit asserts it.
 
-### Not done, and why
+### Second push (2026-12-09, the user's D24 = A, dec-1796772405-tmbayi)
 
-- **The child rule** (`part-at-text > * { --part-owed-*: 0px }`). It moves three things, so it is a second push after the user's go: Mail's thread-list toolbar (12px, a follower in a follower), the truncated notice of the commit diff (16px), and DataTable's frozen lead cell, which reads owed inside a follower row and must first read a variable the row publishes.
-- **A nested section's guides** (`nested-section-indent.tsx`) still read the rail. Their chain has no pane-inset arm, so in a pane the guides start at the chrome pad (12px) while the rows' text starts at the pane's inset (16px, or the theme's `contentInset`). On the protocol they would move right by that difference (found by the diff review, not opened by any capture). A fix, but a move: with the second push.
+The moves the first push left out, landed together (the dev-only rail guard's nested-follower check is removed with them: that nesting is legal now):
+
+- **The child rule**: `:where(.part-at-text, .rail-follow) > * { --part-owed-*: 0px }` (base layer, zero specificity: a box inside that says what it owes itself wins). Trap 1 is closed: a follower inside a follower pays nothing.
+- **DataTable's frozen lead cell** reads `--dt-row-pad-start`, which the grid publishes (inside a row nothing is owed any more).
+- **A nested section's guides** read `--part-owed-start`.
+- **Mail's toolbar**: its inner column pays nothing and is the cards' own width (the body's measure less the rail on each side); its rail debt entry is deleted.
+
+| Site | Moves | Verdict |
+|---|---|---|
+| Mail's thread-list toolbar, window narrower than the column | search box 12px wider on each side (wide window: 0) | neutral (ba-1796772085-9ry7vc) |
+| Nested-section guides | start at the pane's inset, not the chrome pad: 44px on Prototypes (theme inset 56px), 4px in a default pane | better (ba-1796772501-x59vy9) |
+| The commit diff's "Showing the first 2000 files" notice | loses its double inset, 16px | better, by arithmetic (not opened) |
+| DataView's skeleton while its view configuration loads (a rows skeleton inside a band that paid) | loses its double inset, 12px in a default pane; it then matches the body's own skeleton | better, by arithmetic (a transient state, not captured; found by the diff review) |
+
+Every other captured screen (145 states at 1400px, 6 at 760px): 0 moved, or live data. `sticky-scroll.ts` (frozen columns) passes on this build; it is flaky by state (three different one-off misses seen across builds, main's state included).
+
+Left as it was:
+
 - The chrome-pad floor stays (4 screens stand on it, Mail's whole list).
 - DataView's floating-bar padder is untouched: a floating toolbar gets no band padding.
 
@@ -509,6 +525,8 @@ Lists, tables and skeletons no longer read the rail. No pixel moved on a real sc
 
 ### What tasks 4 and 5 must know
 
+- Nested followers no longer each pay: inside a follower `--part-owed-*` is 0, so a reader placed in one that needs the follower's inset must be handed it (DataTable's `--dt-row-pad-start`).
+- A nested section's guides read the protocol. No reader of task 3's families reads a rail variable.
 - Bleeds, bands and the control panel still read the rail. DataTable's grid still publishes `--rail-owed-*` for them (it goes with task 10).
 - `rail-follow` and `part-at-text` are the same declarations. A feature file that leaves `rail-follow` needs a surface, not the new class.
 - A scroll pin reads out-edge on the pinned child itself, not on its parent. A `Part.Full` resets out-edge for its children only, so `parts.css` pins a `Full` at 0 itself.

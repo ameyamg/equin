@@ -141,9 +141,9 @@ primitives off the rail one family at a time):
 | --- | --- |
 | `Part.Full`, `Part.State` | out-edge, owed |
 | the `text` placement, `part-at-text` (below): DataView's bands, a table's rows, `Loading`'s skeletons, the sidebar's menus | owed |
-| DataTable: its box steps out by out-edge and hands `out-edge + owed` to its rows; an outline pill's and a soft box's margin; the closing rule under the last row | out-edge, owed, `--part-end` |
+| DataTable: its box steps out by out-edge and hands `out-edge + owed` to its rows; an outline pill's and a soft box's margin; a nested section's guides; the closing rule under the last row | out-edge, owed, `--part-end` |
 | a box pinned beside a sideways-scrolling table (`scroll.css`) | out-edge |
-| still on the rail: a nested section's guides (DataView), bleeds and rules (`rail-bleed`, `rail-band`: task 4), the control panel's classes (task 5), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant | |
+| still on the rail: bleeds and rules (`rail-bleed`, `rail-band`: task 4), the control panel's classes (task 5), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant | |
 
 **The placements.** A primitive or a declared local part that must stand on an
 edge writes a placement class; feature code never does (lint
@@ -151,9 +151,9 @@ edge writes a placement class; feature code never does (lint
 
 - `part-at-text` (an `@utility` in ui-kit's `app.css`, in the `px` merge
   group): pays what is still owed (`padding-inline: --part-owed-*`), opens no
-  region. In a region that paid it pays nothing. It does not yet clear the
-  debt for its children: a follower inside a follower pays twice (the child
-  rule is the plan's next step). A box that hands a slot to feature code pays
+  region. In a region that paid it pays nothing. It clears the debt for
+  everything inside it (a zero-specificity child rule sets `--part-owed-*` to
+  0), so a follower inside a follower pays nothing. A box that hands a slot to feature code pays
   for it this way, so the slot takes bare content (DataView's toolbar band and
   `notice`).
 - `part-at-edge` (`parts.css`): what `Part.Full` wears.

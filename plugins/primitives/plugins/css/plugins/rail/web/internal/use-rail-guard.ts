@@ -33,8 +33,6 @@ const EPSILON = 0.5;
  * alignment check below reports.
  */
 const BLEED_SELECTOR = '[class~="rail-bleed"]';
-// A follower: the surface parts' `text` placement, or its legacy rail name.
-const FOLLOW_SELECTOR = '[class~="part-at-text"], [class~="rail-follow"]';
 
 /**
  * Resolve a rail custom property to PIXELS as `host` sees it, **by laying it
@@ -104,8 +102,8 @@ function nearestPadder(from: Element, root: HTMLElement): HTMLElement | null {
 }
 
 /**
- * Dev-only structural guard for a box that **opens a rail region**. Three
- * independent readings of one contract, because the three ways it breaks are
+ * Dev-only structural guard for a box that **opens a rail region**. Two
+ * independent readings of one contract, because the two ways it breaks are
  * invisible to each other:
  *
  * **1. Alignment — every child starts on the rail.** The contract says a box
@@ -125,13 +123,9 @@ function nearestPadder(from: Element, root: HTMLElement): HTMLElement | null {
  * a region (`rail-x-<step>`) rather than pad silently — never a compensating
  * number on the bleeder.
  *
- * **3. Nested followers — nobody pays twice.** `rail-follow` cannot clear the
- * debt for its own descendants: reading `--rail-owed-start` while declaring it
- * on the same element resolves against that element's own declaration, so a
- * follower inside a follower pays the rail again. Always wrong, in every
- * context, which is what makes flagging it free of judgement calls. (It is also
- * the one of the three a class-token match can settle outright, no geometry
- * involved.)
+ * A follower inside a follower is NOT a trap any more: a follower sets what is
+ * owed to 0 for everything inside it (`part-at-text`'s child rule), so the
+ * inner one pays nothing. The nesting check that used to report it is gone.
  *
  * What it deliberately does not check, and why each is a real distinction rather
  * than a tolerance:
@@ -192,7 +186,6 @@ export function useRailGuard<T extends HTMLElement = HTMLElement>(
       const owed = resolveLength(root, RAIL_OWED_START_VAR);
       const ownerPaid = owed === null || owed <= EPSILON;
 
-      checkNesting(root, label);
       checkBleeds(root, label, published);
       if (!ownerPaid) return;
       checkAlignment(root, label, rootStyle, railStart, published);
@@ -312,30 +305,5 @@ function checkBleeds(
       `which pads and publishes in one declaration) instead of padding silently. Never ` +
       `compensate on the bleeder — a hand-tuned number there is correct for exactly one ` +
       `ancestor and wrong the moment the row is reused.`,
-  );
-}
-
-/** Check 3 — no `rail-follow` sits inside another `rail-follow`. */
-function checkNesting(root: HTMLElement, label: string): void {
-  const offenders: string[] = [];
-  for (const follower of root.querySelectorAll(FOLLOW_SELECTOR)) {
-    const outer = follower.parentElement?.closest(FOLLOW_SELECTOR);
-    // Bounded to this region: an outer follower ABOVE the root means the root
-    // itself sits in one, which is that region's report to make, not ours.
-    if (!outer || !root.contains(outer)) continue;
-    offenders.push(`${describe(follower)} inside ${describe(outer)}`);
-  }
-  if (offenders.length === 0) return;
-  console.error(
-    `[rail ${label}] ${offenders.length} \`rail-follow\` box${offenders.length === 1 ? "" : "es"} ` +
-      `nested inside another, so the rail is paid twice:\n` +
-      offenders.map((o) => `  • ${o}`).join("\n") +
-      `\nA follower cannot clear the debt for its descendants — reading ` +
-      `\`--rail-owed-start\` while declaring it on the same element resolves against its ` +
-      `own declaration — so every nested follower re-applies the full inset. Followers ` +
-      `are siblings, never ancestors of one another: hoist the inner one out, or drop ` +
-      `its \`rail-follow\` and let it inherit the band it already lives in. The commonest ` +
-      `way in is a sub-region \`<Loading>\` (its skeleton bands follow the rail) rendered ` +
-      `INSIDE an already-following body rather than in place of it.`,
   );
 }

@@ -242,16 +242,13 @@ And the rule that keeps the rail private:
 whether the outer payer is a follower, an `Inset`, or any plain `px-*`. All three
 are silent: the layout is plausible, no rule is broken anywhere you can point at,
 and the only evidence is an inset applied twice or a box escaping its parent.
-`useRailGuard` (`web/`) reports all three off the live DOM.
+`useRailGuard` (`web/`) reports the two that remain off the live DOM.
 
-- **Nested followers each pay.** A follower (`part-at-text`) cannot clear the debt for its
-  descendants: reading `--part-owed-start` while declaring it on the same element
-  resolves against its own declaration, so an inner follower re-applies the full
-  inset. Followers are siblings, never ancestors of one another. The commonest
-  accidental route in is a sub-region `<Loading>` — its skeleton bands follow the
-  rail — rendered **inside** an already-following body instead of in place of it.
-  (data-view is clean today only because it renders `Loading` as a ternary
-  *against* the view child, so the two never coexist.)
+- **A follower inside a follower paid nothing more** (since the plan's task 3
+  child rule): a follower (`part-at-text`) sets what is owed to 0 for its
+  children, so a `<Loading>` or a band rendered inside an already-following
+  body no longer pays a second time. This trap is closed; the two below are
+  not.
 - **A bleed is only correct inside the box that published the rail it bleeds
   by.** `rail-bleed` cancels the nearest *published* rail, and an `Inset` /
   `px-*` pads without publishing — so a bleeder under one is sized for a rail
@@ -308,14 +305,12 @@ now zero: approximately right in a screenshot, wrong in the DOM. Enforced by
     - `primitives/css/layout-harness`
     - `primitives/css/ui-kit`
     - `primitives/data-table`
-    - `primitives/data-view`
     - `primitives/detail-sections`
 - Exemptions:
   - Exempts itself from: `rail:tokens-only-shrink` — `.` (sanctioned)
   - Exempted by:
     - `apps/deploy` (1 debt)
     - `apps/file-explorer` (1 debt)
-    - `apps/mail` (1 debt)
     - `apps/pages` (2 debt)
     - `apps/plugin-studio` (1 debt)
     - `apps/sonata` (2 debt)

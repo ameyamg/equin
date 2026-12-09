@@ -22,9 +22,7 @@ provider (the threads list draws the provider's connect surface through
 
 - Description: Mail (rebuild) — umbrella for the new Mail app: the provider-neutral mail contract, its providers (Gmail first), the cache, the shell and the threads list.
 - Exemptions:
-  - Exempts itself from:
-    - `surface-parts/no-spacing-in-feature` — `.` (debt)
-    - `rail/no-rail-in-feature` — `plugins/threads/web/components/mail-toolbar.tsx` (debt)
+  - Exempts itself from: `surface-parts/no-spacing-in-feature` — `.` (debt)
 - Sub-plugins:
   - **`avatars`** — Mail's sender pictures, web half: SenderAvatar — a sender's Google contact photo or their domain's BIMI brand logo in the caller's round box, the initials in its place while not known, when there is…
   - **`cache`** [exempt] — The Mail cache, browser half: the Mail app's step of the health report's Email row (absent until Mail has been opened with an account; its callout reconnects a lost account) — attention while the…
