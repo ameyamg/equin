@@ -34,11 +34,12 @@ export function dayWord(at: Date, now: Date, fmt: DateFormatter): string {
   return fmt.date(at, { weekday: "short", now });
 }
 
-/** The row's lead: a date tile, or a glyph where a date says nothing. */
+/** The row's lead: a date tile, or a glyph where a date says nothing (or a suspicious sender's warning). */
 export type ParcelLead =
   | { kind: "date"; at: Date }
   | { kind: "late" }
   | { kind: "delivered" }
+  | { kind: "suspicious" }
   | { kind: "undated" };
 
 /** One cell of the four-step bar: reached, the current one (pulsing), or still to come. */
@@ -127,6 +128,13 @@ export function parcelLine(
       etaSub = `was due ${fmt.date(p.eta!, { weekday: "short", now })}`;
       break;
     }
+    case "check":
+      // Only mails from senders Mail could not confirm tell of it: what is
+      // next is the user's check, not the parcel's ETA.
+      lead = { kind: "suspicious" };
+      eta = "Check sender";
+      etaSub = fmt.date(lastAt, { weekday: "short", now });
+      break;
     case "gone":
       lead = { kind: "delivered" };
       eta = steps[3];

@@ -33,6 +33,7 @@ function parcel(
       step: d.step ?? 2,
       status: null,
       from: "Amazon",
+      suspicious: false,
     },
   ];
   return {
@@ -46,6 +47,7 @@ function parcel(
     lastAt: new Date(events[events.length - 1]!.at),
     detail: {
       keys: [],
+      suspicious: false,
       step: 2,
       relay: false,
       pickup: null,
@@ -74,6 +76,7 @@ describe("parcelLine", () => {
           step: 1,
           status: null,
           from: null,
+          suspicious: false,
         },
         {
           messageId: "b",
@@ -82,6 +85,7 @@ describe("parcelLine", () => {
           step: 2,
           status: null,
           from: null,
+          suspicious: false,
         },
         {
           messageId: "c",
@@ -90,6 +94,7 @@ describe("parcelLine", () => {
           step: 3,
           status: "arrives by 20:00",
           from: null,
+          suspicious: false,
         },
       ],
     });
@@ -121,6 +126,14 @@ describe("parcelLine", () => {
     expect(l.status).toBe("At Tabac du Marché");
   });
 
+  test("only suspicious mails: a warning glyph and Check sender, never an ETA", () => {
+    const l = line(
+      parcel({ suspicious: true, step: 3, eta: new Date(2026, 10, 30, 20) }),
+    );
+    expect(l.lead).toEqual({ kind: "suspicious" });
+    expect(l.eta).toBe("Check sender");
+  });
+
   test("running late: no bar pulse, days late and since the last news", () => {
     const l = line(
       parcel({
@@ -134,6 +147,7 @@ describe("parcelLine", () => {
             step: 2,
             status: null,
             from: null,
+            suspicious: false,
           },
         ],
       }),

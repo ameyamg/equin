@@ -20,6 +20,7 @@ import { PARCEL_COLOR, TONE_BG, type ParcelTone } from "./parcel-timeline";
 const lateIcon = symbol("schedule");
 const deliveredIcon = symbol("check");
 const boxIcon = symbol("deployed-code");
+const suspiciousIcon = symbol("warning");
 const chevronIcon = symbol("chevron-right");
 
 /** The row's tone: late in the warning colour, delivered in the success one, else the delivery colour. */
@@ -53,6 +54,8 @@ function Lead({ lead, now }: { lead: ParcelLead; now: Date }): ReactNode {
       return <Glyph icon={deliveredIcon} tone="var(--success)" />;
     case "undated":
       return <Glyph icon={boxIcon} tone={PARCEL_COLOR} />;
+    case "suspicious":
+      return <Glyph icon={suspiciousIcon} tone="var(--destructive)" />;
     case "date": {
       const today = lead.at.toDateString() === now.toDateString();
       return (
@@ -82,7 +85,7 @@ function Lead({ lead, now }: { lead: ParcelLead; now: Date }): ReactNode {
  */
 export const PARCEL_LEAD_WIDTH = "w-8.5";
 
-/** The row's lead (the prototype's `pLead`): a date tile, or a glyph for late, delivered or undated. */
+/** The row's lead (the prototype's `pLead`): a date tile, or a glyph for late, delivered, suspicious or undated. */
 export function ParcelLeadTile({
   parcel,
   now,
@@ -179,6 +182,7 @@ export function ParcelRow({
             className={cn(
               "font-semibold whitespace-nowrap",
               state.section === "late" && "text-warning",
+              state.section === "check" && "text-destructive",
               state.section === "need" && "text-primary-text",
             )}
           >

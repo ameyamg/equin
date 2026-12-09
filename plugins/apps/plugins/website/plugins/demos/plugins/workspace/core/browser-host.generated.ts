@@ -1192,7 +1192,7 @@ export const hostReads: readonly {
   { key: "mail.contacts", needsMachine: false },
   { key: "mail.correspondents", needsMachine: false },
   { key: "mail.coverage", needsMachine: false },
-  { key: "mail.deliveries-untracked", needsMachine: false },
+  { key: "mail.deliveries-suspicious", needsMachine: false },
   { key: "mail.draft", needsMachine: false },
   { key: "mail.inline-images", needsMachine: false },
   { key: "mail.mailboxes", needsMachine: false },

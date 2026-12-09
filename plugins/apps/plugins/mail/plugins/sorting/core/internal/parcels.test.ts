@@ -4,7 +4,7 @@ import {
   parcelDue,
   parcelInProgress,
   parcelState,
-  untrackedDeliveries,
+  suspiciousDeliveries,
   type MailDeliveryFact,
   type MailParcelRow,
   type ParcelMail,
@@ -91,19 +91,33 @@ describe("groupParcels", () => {
     expect(parcels).toHaveLength(2);
   });
 
-  test("an impostor's mail is never a parcel: it is untracked", () => {
+  test("an impostor's mail joins the parcel it names, giving it no link, to-do or pickup", () => {
     const mails = [
       mail("real", 2, { step: 2, tracking: "6A24019883021" }),
-      mail("fake", 3, {
-        step: 3,
-        tracking: "6A24019883021",
-        impostor: true,
-      }),
+      mail(
+        "fake",
+        1,
+        {
+          step: 3,
+          tracking: "6A24019883021",
+          impostor: true,
+          todo: { kind: "pay" },
+          pickup: { place: "Relais", code: "9999" },
+        },
+        [{ action: "track", url: "https://phish.example/track" }],
+      ),
     ];
     const parcels = groupParcels(mails);
     expect(parcels).toHaveLength(1);
-    expect(parcels[0]!.detail.events).toHaveLength(1);
-    expect(untrackedDeliveries(mails)).toEqual([
+    const p = parcels[0]!;
+    expect(p.detail.suspicious).toBe(false);
+    expect(p.detail.step).toBe(3);
+    expect(p.item).toBe("Item real");
+    expect(p.detail.events.map((e) => e.suspicious)).toEqual([true, false]);
+    expect(p.detail.trackUrl).toBeNull();
+    expect(p.detail.todo).toBeNull();
+    expect(p.detail.pickup).toBeNull();
+    expect(suspiciousDeliveries(mails)).toEqual([
       {
         messageId: "fake",
         threadId: "t-fake",
@@ -112,9 +126,21 @@ describe("groupParcels", () => {
         subject: "Your order fake",
         item: "Item fake",
         claims: null,
-        at: new Date(2026, 11, 3, 9, 0).toISOString(),
+        at: new Date(2026, 11, 1, 9, 0).toISOString(),
       },
     ]);
+  });
+
+  test("a parcel only impostors' mails make is flagged and sits in check", () => {
+    const [p] = groupParcels([
+      mail("a", 3, { step: 2, tracking: "CE031756214DE", impostor: true }),
+      mail("b", 5, { step: 4, tracking: "CE031756214DE", impostor: true }),
+    ]);
+    expect(p!.detail.suspicious).toBe(true);
+    expect(p!.detail.events).toHaveLength(2);
+    expect(parcelState(p!, NOW)).toEqual({ section: "check", todo: null });
+    expect(parcelInProgress(p!, NOW)).toBe(false);
+    expect(parcelDue(p!, parcelState(p!, NOW))).toEqual(p!.lastAt);
   });
 
   test("an impostor's mail whose sender the user trusts joins its parcel", () => {
@@ -133,7 +159,7 @@ describe("groupParcels", () => {
     const parcels = groupParcels(mails);
     expect(parcels).toHaveLength(1);
     expect(parcels[0]!.detail.step).toBe(4);
-    expect(untrackedDeliveries(mails)).toEqual([]);
+    expect(suspiciousDeliveries(mails)).toEqual([]);
   });
 
   test("a pickup point makes it a relay parcel, its code from whichever mail gave it", () => {
@@ -167,6 +193,7 @@ function parcel(
     lastAt: new Date(2026, 11, 8),
     detail: {
       keys: [],
+      suspicious: false,
       step: 2,
       relay: false,
       pickup: null,

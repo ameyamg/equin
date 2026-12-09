@@ -35,8 +35,10 @@ export type ParcelMail = {
   subject: string | null;
   fact: MailDeliveryFact;
   /**
-   * Not tracked: the model marked it an impostor (`fact.impostor`) and the
-   * user has not said its sender is genuine (`mail_trusted_senders`).
+   * Its sender is not confirmed: the model marked it an impostor
+   * (`fact.impostor`) and the user has not said its sender is genuine
+   * (`mail_trusted_senders`). It still joins its parcel, but never gives it
+   * a link, a to-do or a pickup point.
    */
   suspicious: boolean;
   /** The card's links the model picked from this message. */
@@ -76,6 +78,8 @@ const ParcelEventSchema = z.object({
   step: z.number().int().min(1).max(4),
   status: z.string().nullable(),
   from: z.string().nullable(),
+  /** Its sender is not confirmed (see {@link ParcelMail.suspicious}). */
+  suspicious: z.boolean(),
 });
 export type ParcelEvent = z.infer<typeof ParcelEventSchema>;
 
@@ -89,6 +93,12 @@ export const ParcelDetailSchema = z.object({
    * cleared whichever of its mails defines it.
    */
   keys: cappedList(z.string(), { max: PARCEL_EVENTS_MAX + 2 }),
+  /**
+   * Every one of its mails is from a sender Mail could not confirm: the
+   * parcel sits in its own section (Check the sender) until the user says a
+   * sender is genuine, or a confirmed mail names the same number.
+   */
+  suspicious: z.boolean(),
   /** The furthest step any of its mails reached. */
   step: z.number().int().min(1).max(4),
   /** Left at a pickup point or locker: its steps are Ordered, Shipped, At pickup point, Picked up. */
@@ -115,7 +125,7 @@ export type ParcelDetail = z.infer<typeof ParcelDetailSchema>;
 
 /**
  * `mail.parcels`: the parcels in the account's sorted mail, merged from
- * their mails (an impostor's mail never: `mail.deliveries-untracked`). Served
+ * their mails (a suspicious one's too, flagged). Served
  * external by `mail/sorting`, re-read on every change the Mail cache
  * announces and on a Clear.
  */
@@ -175,16 +185,24 @@ function firstDefined<T>(
   return undefined;
 }
 
-/** One parcel from its mails, oldest first. */
+/**
+ * One parcel from its mails, oldest first. A suspicious mail tells where the
+ * parcel is (its item, step, ETA, status) but never what to do: its links,
+ * to-do and pickup point are left out — what a fake carrier mail asks for
+ * (a fee, a link) is the scam.
+ */
 function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
   const first = mails[0]!;
+  const confirmed = mails.filter((m) => !m.suspicious);
+  // What the parcel is called: a confirmed mail's word when one says it.
+  const naming = confirmed.length > 0 ? confirmed : mails;
   const keys = new Set<string>();
   for (const m of mails) for (const k of parcelKeysOf(m.fact)) keys.add(k);
   for (const m of mails) keys.add(`m:${m.messageId}`);
-  const pickupMail = lastDefined(mails, (m) =>
+  const pickupMail = lastDefined(confirmed, (m) =>
     m.fact.pickup === undefined ? undefined : m,
   );
-  const todoMail = lastDefined(mails, (m) =>
+  const todoMail = lastDefined(confirmed, (m) =>
     m.fact.todo === undefined ? undefined : m,
   );
   const eta = lastDefined(mails, (m) => m.fact.eta);
@@ -198,8 +216,8 @@ function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
   };
   return {
     id: `p:${first.messageId}`,
-    item: first.fact.item,
-    shop: firstDefined(mails, (m) => m.fact.shop) ?? null,
+    item: naming[0]!.fact.item,
+    shop: firstDefined(naming, (m) => m.fact.shop) ?? null,
     carrier: lastDefined(mails, (m) => m.fact.carrier) ?? null,
     tracking: lastDefined(mails, (m) => m.fact.tracking) ?? null,
     order: firstDefined(mails, (m) => m.fact.order) ?? null,
@@ -207,6 +225,7 @@ function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
     lastAt: mails[mails.length - 1]!.sentAt,
     detail: {
       keys: [...keys].slice(0, PARCEL_EVENTS_MAX + 2),
+      suspicious: confirmed.length === 0,
       step: Math.max(...mails.map((m) => m.fact.step)),
       relay: pickupMail !== undefined,
       pickup:
@@ -214,7 +233,7 @@ function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
           ? null
           : {
               place: pickupMail.fact.pickup!.place,
-              code: lastDefined(mails, (m) => m.fact.pickup?.code) ?? null,
+              code: lastDefined(confirmed, (m) => m.fact.pickup?.code) ?? null,
               until: pickupMail.fact.pickup!.until ?? null,
             },
       todo:
@@ -225,7 +244,7 @@ function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
               by: todoMail.fact.todo!.by ?? null,
             },
       note: lastDefined(mails, (m) => m.fact.note) ?? null,
-      trackUrl: lastDefined(mails, (m) => link(m, "track")) ?? null,
+      trackUrl: lastDefined(confirmed, (m) => link(m, "track")) ?? null,
       todoUrl: link(todoMail, "manage", "open") ?? null,
       events: mails.slice(-PARCEL_EVENTS_MAX).map((m) => ({
         messageId: m.messageId,
@@ -234,6 +253,7 @@ function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
         step: m.fact.step,
         status: m.fact.status ?? null,
         from: m.from,
+        suspicious: m.suspicious,
       })),
     },
   };
@@ -248,13 +268,14 @@ const byDate = (a: ParcelMail, b: ParcelMail) =>
  * (directly or through another mail — an order confirmation names the order,
  * the shipping notice the order and the tracking number, the carrier the
  * tracking number) are one parcel; a mail naming neither is a parcel of its
- * own. Never by subject or sender. A suspicious mail (`suspicious`) is
- * left out: it is listed by {@link untrackedDeliveries}. Newest first. Pure.
+ * own. Never by subject or sender. A suspicious mail (`suspicious`) joins
+ * its parcel like any other — sharing a number with a confirmed mail is a
+ * good sign it is genuine — and a parcel only suspicious mails make is
+ * flagged (`detail.suspicious`). Newest first. Pure.
  */
 export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
-  const tracked = mails.filter((m) => !m.suspicious);
   // Union-find over the mails, joined through the keys they share.
-  const parent = tracked.map((_, i) => i);
+  const parent = mails.map((_, i) => i);
   const root = (i: number): number => {
     while (parent[i] !== i) {
       parent[i] = parent[parent[i]!]!;
@@ -263,7 +284,7 @@ export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
     return i;
   };
   const owner = new Map<string, number>();
-  tracked.forEach((m, i) => {
+  mails.forEach((m, i) => {
     for (const k of parcelKeysOf(m.fact)) {
       const seen = owner.get(k);
       if (seen === undefined) owner.set(k, i);
@@ -271,7 +292,7 @@ export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
     }
   });
   const groups = new Map<number, ParcelMail[]>();
-  tracked.forEach((m, i) => {
+  mails.forEach((m, i) => {
     const r = root(i);
     const g = groups.get(r);
     if (g === undefined) groups.set(r, [m]);
@@ -287,11 +308,11 @@ export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
 }
 
 /**
- * A delivery mail not tracked: the model found its sender's address is not
- * the own domain of the shop or carrier it claims, and the user has not said
- * the sender is genuine.
+ * A delivery mail whose sender is not confirmed: the model found its
+ * sender's address is not the own domain of the shop or carrier it claims,
+ * and the user has not said the sender is genuine.
  */
-export const UntrackedDeliverySchema = z.object({
+export const SuspiciousDeliverySchema = z.object({
   messageId: z.string(),
   threadId: z.string(),
   /** Who sent it (a name, else the address); null: not known. */
@@ -307,18 +328,18 @@ export const UntrackedDeliverySchema = z.object({
   /** When it came. */
   at: InstantText,
 });
-export type UntrackedDelivery = z.infer<typeof UntrackedDeliverySchema>;
+export type SuspiciousDelivery = z.infer<typeof SuspiciousDeliverySchema>;
 
-export const UNTRACKED_DELIVERIES_MAX = 20;
+export const SUSPICIOUS_DELIVERIES_MAX = 20;
 
-/** The suspicious delivery mails, newest first (at most {@link UNTRACKED_DELIVERIES_MAX}). Pure. */
-export function untrackedDeliveries(
+/** The suspicious delivery mails, newest first (at most {@link SUSPICIOUS_DELIVERIES_MAX}). Pure. */
+export function suspiciousDeliveries(
   mails: readonly ParcelMail[],
-): UntrackedDelivery[] {
+): SuspiciousDelivery[] {
   return mails
     .filter((m) => m.suspicious)
     .sort((a, b) => byDate(b, a))
-    .slice(0, UNTRACKED_DELIVERIES_MAX)
+    .slice(0, SUSPICIOUS_DELIVERIES_MAX)
     .map((m) => ({
       messageId: m.messageId,
       threadId: m.threadId,
@@ -332,18 +353,21 @@ export function untrackedDeliveries(
 }
 
 /**
- * `mail.deliveries-untracked`: the suspicious delivery mails (the model says
- * the sender is not who it claims, and the user has not said otherwise) —
- * never a parcel; Deliveries lists them under its list, each with Open and
- * Sender is genuine.
+ * `mail.deliveries-suspicious`: the suspicious delivery mails (the model
+ * says the sender is not who it claims, and the user has not said
+ * otherwise) — who sent each and who it claims to be, for the warning its
+ * reader card and its open parcel show beside Sender is genuine.
  */
-export const mailUntrackedDeliveries = liveValue("mail.deliveries-untracked", {
-  schema: z.object({
-    mails: cappedList(UntrackedDeliverySchema, {
-      max: UNTRACKED_DELIVERIES_MAX,
+export const mailSuspiciousDeliveries = liveValue(
+  "mail.deliveries-suspicious",
+  {
+    schema: z.object({
+      mails: cappedList(SuspiciousDeliverySchema, {
+        max: SUSPICIOUS_DELIVERIES_MAX,
+      }),
     }),
-  }),
-});
+  },
+);
 
 /** What a Clear wrote: the parcel's keys, cleared for its account. */
 export const ParcelClearUndoSchema = z.object({
@@ -394,12 +418,13 @@ export const undoTrustMailSender = defineEndpoint({
 
 // ── what a parcel asks now: decided against the clock, in the browser ──
 
-/** Deliveries' sections, in order (the prototype's `PSEC`). */
+/** Deliveries' sections, in order (the prototype's `PSEC`, and `check`: only suspicious mails). */
 export const PARCEL_SECTIONS = [
   "need",
   "today",
   "way",
   "late",
+  "check",
   "gone",
 ] as const;
 export type ParcelSection = (typeof PARCEL_SECTIONS)[number];
@@ -445,15 +470,16 @@ function openTodo(
 }
 
 /**
- * Where a parcel stands at `now` (the browser's day): it needs the user (a
- * pickup, a slot, a fee, a receipt to confirm); delivered; due today (its
- * ETA, or out for delivery); late (its ETA's day is past with no delivery);
- * on its way. Pure.
+ * Where a parcel stands at `now` (the browser's day): only suspicious mails
+ * tell of it (check the sender); it needs the user (a pickup, a slot, a fee,
+ * a receipt to confirm); delivered; due today (its ETA, or out for
+ * delivery); late (its ETA's day is past with no delivery); on its way. Pure.
  */
 export function parcelState(
   p: Pick<MailParcelRow, "detail" | "eta">,
   now: Date,
 ): ParcelState {
+  if (p.detail.suspicious) return { section: "check", todo: null };
   const todo = openTodo(p, now);
   if (todo !== null) return { section: "need", todo };
   if (p.detail.step === 4) return { section: "gone", todo: null };
@@ -468,23 +494,27 @@ export function parcelState(
   return { section: "way", todo: null };
 }
 
-/** In progress (counted beside Deliveries): not delivered, or delivered and still needing the user. */
+/**
+ * In progress (counted beside Deliveries): not delivered, or delivered and
+ * still needing the user — and not only told of by suspicious mails.
+ */
 export function parcelInProgress(
   p: Pick<MailParcelRow, "detail" | "eta">,
   now: Date,
 ): boolean {
-  return parcelState(p, now).section !== "gone";
+  const { section } = parcelState(p, now);
+  return section !== "gone" && section !== "check";
 }
 
 /**
  * What orders a parcel within its section: the day its to-do is due, else
- * its ETA, else (none) last; a delivered one by when it came.
+ * its ETA, else (none) last; a delivered or suspicious one by when it came.
  */
 export function parcelDue(
   p: Pick<MailParcelRow, "detail" | "eta" | "lastAt">,
   state: ParcelState,
 ): Date | null {
-  if (state.section === "gone") return p.lastAt;
+  if (state.section === "gone" || state.section === "check") return p.lastAt;
   return state.todo?.by ?? p.eta;
 }
 

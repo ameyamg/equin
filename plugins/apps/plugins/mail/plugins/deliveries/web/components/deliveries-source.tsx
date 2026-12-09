@@ -23,17 +23,17 @@ import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/w
 import { useDeliveriesNow } from "../internal/use-today";
 import { ParcelLeadTile, ParcelRow } from "./parcel-row";
 import { ParcelDetail } from "./parcel-detail";
-import { UntrackedNote } from "./untracked";
 
 const NO_ROWS: readonly MailParcelRow[] = [];
 const truckIcon = symbol("local-shipping");
 
-/** The sections, in the order Deliveries shows them (the prototype's `PSEC`). */
+/** The sections, in the order Deliveries shows them (the prototype's `PSEC`, and Check the sender). */
 const SECTION_LABEL: Record<ParcelSection, string> = {
   need: "Needs you",
   today: "Today",
   way: "On the way",
   late: "Running late",
+  check: "Check the sender",
   gone: "Delivered",
 };
 
@@ -79,7 +79,8 @@ const OVERRIDES = fieldOverrides(mailParcels, {
 /**
  * Deliveries as a source of the Mail surface: `mail.parcels` read whole (a
  * few a week), one row per parcel, grouped by what it needs (Needs you,
- * Today, On the way, Running late, Delivered) and sorted by when it is due.
+ * Today, On the way, Running late, Check the sender, Delivered) and sorted
+ * by when it is due.
  * A row opens in place onto its detail and timeline.
  */
 export function DeliveriesSource({
@@ -127,12 +128,7 @@ export function DeliveriesSource({
     extraFields,
     viewOptions,
     emptyState: <NoParcelsSortedYet />,
-    footnote: (
-      <Stack gap="none">
-        <UntrackedNote threadLink={threadLink} />
-        <SortedMailCoverage found="its parcels" />
-      </Stack>
-    ),
+    footnote: <SortedMailCoverage found="its parcels" />,
   });
 }
 

@@ -14,18 +14,18 @@ import { roleMailboxId } from "@plugins/apps/plugins/mail/plugins/provider/core"
 import {
   groupParcels,
   mailParcels,
-  mailUntrackedDeliveries,
+  mailSuspiciousDeliveries,
   PARCEL_KEEP_DELIVERED_MS,
   PARCEL_KEEP_MS,
   parcelState,
-  untrackedDeliveries,
+  suspiciousDeliveries,
   type MailFact,
   type MailFactLink,
   type MailParcelRow,
   type MailSenderTrustUndo,
   type ParcelClearUndo,
   type ParcelMail,
-  type UntrackedDelivery,
+  type SuspiciousDelivery,
 } from "../../core";
 import {
   _mailMessageSorts,
@@ -33,7 +33,7 @@ import {
   _mailTrustedSenders,
 } from "./tables";
 
-// Deliveries' data (`mail.parcels`, `mail.deliveries-untracked`): local data
+// Deliveries' data (`mail.parcels`, `mail.deliveries-suspicious`): local data
 // only — the sorts whose fact is a delivery, each with what the cached thread
 // knows of its message, merged into parcels (`groupParcels`, pure). Read
 // whole (a few parcels a week) and re-read on every change the Mail cache
@@ -219,7 +219,7 @@ const clearListeners = new Set<() => void>();
 /** A write of the user's (a Clear, a trust and their undos): both reads re-read. */
 function userChanged(): void {
   for (const listener of clearListeners) listener();
-  mailUntrackedDeliveriesServed.notify();
+  mailSuspiciousDeliveriesServed.notify();
 }
 
 export const mailParcelsServed = serveCollection(mailParcels, {
@@ -258,8 +258,8 @@ export const mailParcelsServed = serveCollection(mailParcels, {
   throttleMs: 500,
 });
 
-export const mailUntrackedDeliveriesServed = serveValue(
-  mailUntrackedDeliveries,
+export const mailSuspiciousDeliveriesServed = serveValue(
+  mailSuspiciousDeliveries,
   {
     source: "external",
     changes: "notified",
@@ -278,15 +278,15 @@ export const mailUntrackedDeliveriesServed = serveValue(
           "a fact is written only by stage 2, which notifies its threads; the cache announces every thread it writes; a Sender is genuine notifies it (userChanged)",
       },
     },
-    loader: async (): Promise<{ mails: UntrackedDelivery[] }> => {
+    loader: async (): Promise<{ mails: SuspiciousDelivery[] }> => {
       const all = [...(await loadParcelMails()).values()].flat();
-      return { mails: untrackedDeliveries(all) };
+      return { mails: suspiciousDeliveries(all) };
     },
     throttleMs: 1000,
   },
 );
 
-onMailThreadsChanged(() => mailUntrackedDeliveriesServed.notify());
+onMailThreadsChanged(() => mailSuspiciousDeliveriesServed.notify());
 
 /**
  * Clears a parcel off Deliveries for good: every key it is known by is

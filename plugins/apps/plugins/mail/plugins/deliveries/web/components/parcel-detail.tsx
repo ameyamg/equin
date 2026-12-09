@@ -21,6 +21,7 @@ import {
 import { CopyCode } from "@plugins/apps/plugins/mail/plugins/facts/web";
 import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
 import { ParcelMails } from "./parcel-mails";
+import { ParcelSuspiciousSenders } from "./suspicious";
 import { PARCEL_LEAD_WIDTH, parcelTone } from "./parcel-row";
 
 const mapIcon = symbol("map");
@@ -94,7 +95,8 @@ function TodoButton({
  * A parcel opened in place (the prototype's `parcelDetail`): its pickup
  * place, its pickup code with Copy, what it waits on the user for, Track on
  * the carrier's site with the tracking number and Copy, Clear (any
- * parcel, delivered or not), its note; then its mails, each the row an open bundle shows
+ * parcel, delivered or not), its note — and first, each sender Mail could
+ * not confirm with Sender is genuine; then its mails, each the row an open bundle shows
  * with the step it told (`ParcelMails`), opening in the reader.
  */
 export function ParcelDetail({
@@ -170,6 +172,7 @@ export function ParcelDetail({
           <Rigid className={PARCEL_LEAD_WIDTH} />
           <Fill>
             <Stack gap="md">
+              <ParcelSuspiciousSenders parcel={parcel} />
               {pickup !== null ? (
                 <Line className="gap-sm">
                   <Icon
