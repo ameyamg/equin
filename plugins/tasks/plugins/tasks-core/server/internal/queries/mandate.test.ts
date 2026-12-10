@@ -273,3 +273,62 @@ describe("effective mandate", () => {
     expect(got.toRoot).toEqual([NESTED.id, NESTED.id]);
   });
 });
+
+describe("mandate chain", () => {
+  test("every task stating a mandate from the top down, through a nested one and a re-file", async () => {
+    const got = await worktreeDbScenario(async (tx) => {
+      const root = await createTask(
+        { filing: TEST_FILING, title: "root", mandate: ROOT },
+        tx,
+      );
+      const lead = await createTask(
+        {
+          filing: TEST_FILING,
+          folderId: root.id,
+          title: "lead",
+          mandate: NESTED,
+        },
+        tx,
+      );
+      const worker = await createTask(
+        { filing: TEST_FILING, folderId: lead.id, title: "w" },
+        tx,
+      );
+      const sibling = await createTask(
+        { filing: TEST_FILING, folderId: root.id, title: "s" },
+        tx,
+      );
+      const read = async (id: string) => {
+        const row = await tasksMandate.get(id, tx);
+        return { chain: row?.chain ?? null, stated: row?.stated ?? null };
+      };
+      const nested = {
+        root: await read(root.id),
+        lead: await read(lead.id),
+        worker: await read(worker.id),
+        sibling: await read(sibling.id),
+      };
+      // Re-filing the lead (and its worker) under the sibling moves the chain
+      // only: the sibling states nothing.
+      await updateTask(lead.id, { folderId: sibling.id }, tx);
+      const refiled = await read(worker.id);
+      await clearMandate(lead.id, tx);
+      const cleared = await read(worker.id);
+      return {
+        ids: { root: root.id, lead: lead.id },
+        nested,
+        refiled,
+        cleared,
+      };
+    });
+    const { root, lead } = got.ids;
+    expect(got.nested).toEqual({
+      root: { chain: [root], stated: true },
+      lead: { chain: [root, lead], stated: true },
+      worker: { chain: [root, lead], stated: false },
+      sibling: { chain: [root], stated: false },
+    });
+    expect(got.refiled).toEqual({ chain: [root, lead], stated: false });
+    expect(got.cleared).toEqual({ chain: [root], stated: false });
+  });
+});

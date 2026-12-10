@@ -714,7 +714,7 @@ serves them.
     - `tasks.v3:groups` (push)
     - `tasks.v3:rows` (keyed, point)
 - Core:
-  - Uses: 44 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 45 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra/git/commit-trailers` ×5
     - `conversations/model-provider` ×3
     - `conversations/workspace` ×3
@@ -731,6 +731,7 @@ serves them.
     - `fields/int/config.intField`
     - `fields/json/config.jsonField`
     - `fields/string-list/config.stringListField`
+    - `fields/tags/config.tagsField`
     - `infra/entities.entityRef`
     - `infra/entity-extensions.defineExtensionShape`
     - `network/live/query-resource.compositeKey`

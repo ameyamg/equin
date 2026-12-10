@@ -53,9 +53,9 @@ async function run(
 
 async function mandate(taskId: string, mandateId: string, source: string) {
   await t.db.execute(sql`
-    INSERT INTO tasks_ext_mandate (parent_id, mandate_id, source_task_id)
-    VALUES (${taskId}, ${mandateId}, ${source})
-    ON CONFLICT (parent_id) DO UPDATE SET mandate_id = excluded.mandate_id, source_task_id = excluded.source_task_id`);
+    INSERT INTO tasks_ext_mandate (parent_id, mandate_id, source_task_id, chain, stated)
+    VALUES (${taskId}, ${mandateId}, ${source}, jsonb_build_array(${source}::text), ${taskId === source})
+    ON CONFLICT (parent_id) DO UPDATE SET mandate_id = excluded.mandate_id, source_task_id = excluded.source_task_id, chain = excluded.chain, stated = excluded.stated`);
 }
 
 /** `cost` dollars of input tokens at $1 per million (the one price version, below). */

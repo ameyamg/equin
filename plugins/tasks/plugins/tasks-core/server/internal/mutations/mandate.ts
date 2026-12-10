@@ -9,7 +9,7 @@ import { tasksMandate } from "../tables-mandate";
 import type { DbExecutor } from "../status-batch";
 
 /**
- * Re-derive `tasks_ext_mandate` for the subtrees rooted at `taskIds` (each
+ * Re-derive `tasks_ext_mandate` (mandate, source, chain) for the subtrees rooted at `taskIds` (each
  * task and everything filed under it): a task's effective mandate is its own
  * `mandate_ref`, else its nearest ancestor's. Writes only rows that change, so
  * a refresh that moves nothing sends no row diff. Called on the caller's
@@ -48,11 +48,16 @@ export async function reconcileEffectiveMandates(
   );
 }
 
-const MovedRowSchema = z.object({ id: z.string(), inserted: z.boolean() });
+const MovedRowSchema = z.object({
+  id: z.string(),
+  inserted: z.boolean(),
+  moved: z.boolean(),
+});
 
 /** `starts`: a query selecting `id` — the tops of the subtrees to write. Each
- * top's effective mandate (and the task stating it) is read up its chain,
- * then carried down. */
+ * top's ancestors are read up to the tree's top: its effective mandate (and
+ * the task stating it) is the nearest stated one, its chain every task stating
+ * one, outermost first. Both are then carried down. */
 async function writeEffective(
   starts: SQL,
   exec: DbExecutor,
@@ -71,34 +76,59 @@ async function writeEffective(
         UNION ALL
         SELECT u.start_id, p.id, p.folder_id, p.mandate_ref, u.depth + 1
           FROM ${_tasks} p JOIN up u ON p.id = u.folder_id
-         WHERE u.mandate_ref IS NULL
       ),
-      top AS (
+      nearest AS (
         SELECT DISTINCT ON (start_id) start_id AS id, mandate_ref AS eff,
                up.id AS src
           FROM up
          WHERE mandate_ref IS NOT NULL
          ORDER BY start_id, depth
       ),
-      down(id, eff, src) AS (
-        SELECT id, eff, src FROM top
+      top AS (
+        SELECT n.id, n.eff, n.src,
+               (SELECT jsonb_agg(u.id ORDER BY u.depth DESC)
+                  FROM up u
+                 WHERE u.start_id = n.id AND u.mandate_ref IS NOT NULL) AS chain
+          FROM nearest n
+      ),
+      down(id, eff, src, chain) AS (
+        SELECT id, eff, src, chain FROM top
         UNION ALL
         SELECT c.id,
                COALESCE(c.mandate_ref, d.eff),
-               CASE WHEN c.mandate_ref IS NULL THEN d.src ELSE c.id END
+               CASE WHEN c.mandate_ref IS NULL THEN d.src ELSE c.id END,
+               CASE WHEN c.mandate_ref IS NULL THEN d.chain
+                    ELSE d.chain || jsonb_build_array(c.id) END
           FROM ${_tasks} c JOIN down d ON c.folder_id = d.id
+      ),
+      next AS (SELECT DISTINCT ON (id) id, eff, src, chain FROM down),
+      -- The rows as they were (the statement's snapshot): a write that moves
+      -- only the chain is not a mandate change.
+      prev AS (
+        SELECT e.parent_id, e.mandate_id, e.source_task_id
+          FROM ${ext} e JOIN next n ON n.id = e.parent_id
+      ),
+      written AS (
+        INSERT INTO ${ext} (parent_id, mandate_id, source_task_id, chain, stated)
+        SELECT id, eff, src, chain, src = id FROM next
+        ON CONFLICT (parent_id) DO UPDATE
+           SET mandate_id = EXCLUDED.mandate_id,
+               source_task_id = EXCLUDED.source_task_id,
+               chain = EXCLUDED.chain,
+               stated = EXCLUDED.stated
+         WHERE (${ext}.mandate_id, ${ext}.source_task_id, ${ext}.chain, ${ext}.stated)
+               IS DISTINCT FROM
+               (EXCLUDED.mandate_id, EXCLUDED.source_task_id, EXCLUDED.chain, EXCLUDED.stated)
+        RETURNING parent_id AS id, mandate_id, source_task_id, (xmax = 0) AS inserted
       )
-    INSERT INTO ${ext} (parent_id, mandate_id, source_task_id)
-    SELECT DISTINCT ON (id) id, eff, src FROM down
-    ON CONFLICT (parent_id) DO UPDATE
-       SET mandate_id = EXCLUDED.mandate_id,
-           source_task_id = EXCLUDED.source_task_id
-     WHERE (${ext}.mandate_id, ${ext}.source_task_id)
-           IS DISTINCT FROM (EXCLUDED.mandate_id, EXCLUDED.source_task_id)
-    RETURNING parent_id AS id, (xmax = 0) AS inserted
+    SELECT w.id, w.inserted,
+           (p.parent_id IS NULL
+             OR (w.mandate_id, w.source_task_id)
+                IS DISTINCT FROM (p.mandate_id, p.source_task_id)) AS moved
+      FROM written w LEFT JOIN prev p ON p.parent_id = w.id
   `,
   });
   // The existing tasks it moved: a row it inserted is a task just created,
   // which no agent runs on yet.
-  return rows.filter((r) => !r.inserted).map((r) => r.id);
+  return rows.filter((r) => !r.inserted && r.moved).map((r) => r.id);
 }

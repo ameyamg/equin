@@ -8,6 +8,13 @@ export const tasksMandate = defineExtension(
   _tasks,
   "mandate",
   taskMandateShape,
+  {
+    columns: { stated: { default: false } },
+    // `mandateChain` hasAny (`chain @> '["id"]'`): a supervisor's whole tree.
+    indexes: (t, b) => [
+      b.index("chain").using("gin", t.chain.op("jsonb_path_ops")),
+    ],
+  },
 );
 // Re-exported so drizzle-kit discovers the underlying pgTable.
 export const _tasksMandateExt = tasksMandate.table;

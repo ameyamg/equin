@@ -32,9 +32,14 @@ function useMandateOptions(): LiveFieldOptionsRead {
 /**
  * The exposed `mandate` field (tasks-core's `tasks_ext_mandate`: every task's
  * effective mandate) in every list whose rows reach a task, labelled by the
- * mandate definitions.
+ * mandate definitions. Its `chain` and `stated` are what a supervisor's
+ * counts read by, never a column a list shows.
  */
 export const mandatePresentation = FieldPresentation.Register({
   owner: taskMandateShape.exposure,
-  fields: { mandateId: { useOptions: useMandateOptions } },
+  fields: {
+    mandateId: { useOptions: useMandateOptions },
+    chain: { visible: false },
+    stated: { visible: false },
+  },
 });

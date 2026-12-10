@@ -38209,6 +38209,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/places/places-core`
               - `page/tags`
               - `plugin-meta/composition`
+              - `tasks/tasks-core`
         - **`filter`** — Tags (multi-value) field type: data-view filter operator set (contains / contains-any-of …).
           - Web:
             - Contributes: `DataViewSlots.Filter` "tags"
@@ -76932,7 +76933,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks.v3:groups` (push)
           - `tasks.v3:rows` (keyed, point)
       - Core:
-        - Uses: 44 symbols — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Uses: 45 symbols — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `infra/git/commit-trailers` ×5
           - `conversations/model-provider` ×3
           - `conversations/workspace` ×3
@@ -76949,6 +76950,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `fields/int/config.intField`
           - `fields/json/config.jsonField`
           - `fields/string-list/config.stringListField`
+          - `fields/tags/config.tagsField`
           - `infra/entities.entityRef`
           - `infra/entity-extensions.defineExtensionShape`
           - `network/live/query-resource.compositeKey`

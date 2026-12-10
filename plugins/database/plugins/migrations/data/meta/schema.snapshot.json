@@ -1,6 +1,6 @@
 {
-  "id": "f73b143e-0eee-42a3-8b7e-8d97e722b2ae",
-  "prevId": "64408a88-5c86-4b24-a83d-bfae11067de0",
+  "id": "98f2197a-78db-4b4a-a5df-5bc3dfc0a94f",
+  "prevId": "f73b143e-0eee-42a3-8b7e-8d97e722b2ae",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -27921,6 +27921,19 @@
           "primaryKey": false,
           "notNull": true
         },
+        "chain": {
+          "name": "chain",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stated": {
+          "name": "stated",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -27936,7 +27949,24 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "tasks_ext_mandate_chain_idx": {
+          "name": "tasks_ext_mandate_chain_idx",
+          "columns": [
+            {
+              "expression": "chain",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "jsonb_path_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "tasks_ext_mandate_parent_id_tasks_id_fk": {
           "name": "tasks_ext_mandate_parent_id_tasks_id_fk",
