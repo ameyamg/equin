@@ -1,6 +1,6 @@
 # Vision
 
-equin is a self-evolving app for the agentic era: one app that can replace all others, customized for each user, at the boundary of an application and an operating system.
+equin is a self-evolving app: one app that can replace all others, customized for each user, at the boundary of an application and an operating system.
 
 It grows in three steps, and we are at the beginning of the third.
 

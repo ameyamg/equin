@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://equin.ai">
-<img alt="equin — a self-evolving, personal operating system for the agentic era" src="docs/readme/hero.svg" width="100%" />
+<img alt="equin — a self-evolving, personal operating system" src="docs/readme/hero.svg" width="100%" />
 </a>
 
 <p>

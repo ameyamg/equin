@@ -194,10 +194,7 @@ function network(seed: number): { svg: string; css: string } {
 /** The README's banner: the logo drawing itself in, the name, the tagline, the living network. */
 export function heroSvg(): string {
   const net = network(11);
-  const tagline = [
-    "A self-evolving, personal operating system",
-    "for the agentic era.",
-  ];
+  const tagline = "A self-evolving, personal operating system.";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs>
   <linearGradient id="hero-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BLUE}"/><stop offset="1" stop-color="${VIOLET}"/></linearGradient>
@@ -228,7 +225,7 @@ export function heroSvg(): string {
 <rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="16" fill="none" stroke="${INK.border}"/>
 <g transform="translate(70 120) scale(2)">${logoMarkSvg({ master: "full", paint: "gradient", draw: { delayS: 0.2 }, idPrefix: "hero-logo-" })}</g>
 <g class="rise" style="animation-delay:.9s"><text x="300" y="206" class="word">equin</text></g>
-<g class="rise" style="animation-delay:1.3s"><text x="304" y="256" class="tag">${esc(tagline[0]!)}</text><text x="304" y="290" class="tag">${esc(tagline[1]!)}</text></g>
+<g class="rise" style="animation-delay:1.3s"><text x="304" y="256" class="tag">${esc(tagline)}</text></g>
 </svg>
 `;
 }
