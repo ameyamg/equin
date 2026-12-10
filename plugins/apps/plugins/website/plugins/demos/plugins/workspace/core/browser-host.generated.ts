@@ -263,6 +263,7 @@ export const browserHost = {
     "conversations.conversation-view.code",
     "conversations.conversation-view.code.file-pane",
     "conversations.conversation-view.commits-graph",
+    "conversations.conversation-view.copy-id",
     "conversations.conversation-view.dependencies",
     "conversations.conversation-view.dependent-count",
     "conversations.conversation-view.drop-and-exit",

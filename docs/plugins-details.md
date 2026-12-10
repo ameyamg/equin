@@ -23526,6 +23526,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversationPane.Actions` ← `conversations.agents`
           - `conversationPane.Actions` ← `conversations.conversation-preprompt`
           - `conversationPane.Actions` ← `conversations.conversation-progress`
+          - `conversationPane.Actions` ← `conversations.conversation-view.copy-id`
           - `conversationPane.Actions` ← `conversations.conversation-view.dependencies`
           - `conversationPane.Actions` ← `conversations.conversation-view.model`
           - `conversationPane.Actions` ← `conversations.conversation-view.pin`
@@ -23574,8 +23575,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xl`
           - `ui/tokens/density --space-xs`
           - `ui/tokens/type-scale --measure-reading`
-        - Imported by: 60 plugins — full list in [`plugins/conversations/plugins/conversation-view/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/REFERENCE.md)
-          - `conversations` ×45
+        - Imported by: 61 plugins — full list in [`plugins/conversations/plugins/conversation-view/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/REFERENCE.md)
+          - `conversations` ×46
           - `tasks` ×6
           - `active-data` ×4
           - `debug/profiling/ops`
@@ -23967,6 +23968,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-control`
               - `ui/tokens/type-scale --line-height-caption`
+        - **`copy-id`** — Copy-id button beside the conversation title in the pane header: copies the conversation's `conv-…` id, shown while the header row is hovered.
+          - Web:
+            - Contributes: `conversationPane.Actions` "copy-id" → `CopyIdButton`
+            - Uses:
+              - `conversations/conversation-view.conversationPane`
+              - `primitives/copy-to-clipboard.CopyButton`
+              - `primitives/hover-reveal.hoverRevealTargetInAnchor`
         - **`dependencies`** — The task's links in the conversation header: ↑ open blockers · ↓ open dependents (shown only on header hover when none is open: a faint ↕ when all are resolved, a link icon when there are none), one popover listing and editing every link of both directions.
           - Web:
             - Contributes: `conversationPane.Actions` "dependencies" → `DependenciesButton`
@@ -59095,9 +59103,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CopyButton`
           - `useCopyToClipboard`
       - Cross-plugin:
-        - Imported by: 45 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
+        - Imported by: 46 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
           - `apps` ×15
-          - `conversations` ×6
+          - `conversations` ×7
           - `primitives` ×6
           - `page` ×4
           - `debug` ×3
@@ -64474,13 +64482,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hoverRevealTargetWithGroupFocus`
           - `useHoverReveal`
       - Cross-plugin:
-        - Imported by: 45 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
+        - Imported by: 46 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
           - `apps` ×14
           - `page` ×9
           - `primitives` ×9
           - `ui` ×4
+          - `conversations` ×3
           - `fields` ×3
-          - `conversations` ×2
           - `integrations/youtube`
           - `layouts/miller`
           - `plugin-meta/exhibits`

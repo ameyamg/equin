@@ -5,7 +5,7 @@
 // config/ tree, the plugin-move ledger, every config migration and the merge
 // engine; its user layer is `<namespace>/gens/<id>/` — and the move ledger its
 // derive replays (config_v2#machine).
-export const CONFIG_GENERATION = "03ca3e9474413389";
+export const CONFIG_GENERATION = "26cd3dd506652b47";
 
 export const CONFIG_PLUGIN_MOVES: readonly {
   key: string;

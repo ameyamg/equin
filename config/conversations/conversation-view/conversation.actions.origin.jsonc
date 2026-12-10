@@ -1,4 +1,4 @@
-// @hash be3cb8a9eff2
+// @hash 9b13170cb94c
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -10,6 +10,7 @@
     "conversations.agents:agent-avatar",
     "conversations.conversation-preprompt:preprompt",
     "conversations.conversation-progress:progress",
+    "conversations.conversation-view.copy-id:copy-id",
     "conversations.conversation-view.dependencies:dependencies",
     "conversations.conversation-view.model:model",
     "conversations.conversation-view.pin:pin",

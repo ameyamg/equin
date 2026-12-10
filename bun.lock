@@ -2321,6 +2321,10 @@
       "name": "@equin/plugin-conversations-conversation-view-commits-graph",
       "version": "0.0.1",
     },
+    "plugins/conversations/plugins/conversation-view/plugins/copy-id": {
+      "name": "@equin/plugin-conversations-conversation-view-copy-id",
+      "version": "0.0.1",
+    },
     "plugins/conversations/plugins/conversation-view/plugins/dependencies": {
       "name": "@equin/plugin-conversations-conversation-view-dependencies",
       "version": "0.0.1",
@@ -10138,6 +10142,8 @@
     "@equin/plugin-conversations-conversation-view-code-file-pane": ["@equin/plugin-conversations-conversation-view-code-file-pane@workspace:plugins/conversations/plugins/conversation-view/plugins/code/plugins/file-pane"],
 
     "@equin/plugin-conversations-conversation-view-commits-graph": ["@equin/plugin-conversations-conversation-view-commits-graph@workspace:plugins/conversations/plugins/conversation-view/plugins/commits-graph"],
+
+    "@equin/plugin-conversations-conversation-view-copy-id": ["@equin/plugin-conversations-conversation-view-copy-id@workspace:plugins/conversations/plugins/conversation-view/plugins/copy-id"],
 
     "@equin/plugin-conversations-conversation-view-dependencies": ["@equin/plugin-conversations-conversation-view-dependencies@workspace:plugins/conversations/plugins/conversation-view/plugins/dependencies"],
 

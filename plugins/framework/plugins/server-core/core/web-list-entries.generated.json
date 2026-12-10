@@ -832,6 +832,7 @@
   {"list":"conversations.conversation-view.conversation.actions","plugin":"conversations.agents","fact":{"component":{"$code":true},"id":"agent-avatar"}},
   {"list":"conversations.conversation-view.conversation.actions","plugin":"conversations.conversation-preprompt","fact":{"component":{"$code":true},"id":"preprompt"}},
   {"list":"conversations.conversation-view.conversation.actions","plugin":"conversations.conversation-progress","fact":{"component":{"$code":true},"id":"progress"}},
+  {"list":"conversations.conversation-view.conversation.actions","plugin":"conversations.conversation-view.copy-id","fact":{"component":{"$code":true},"id":"copy-id"}},
   {"list":"conversations.conversation-view.conversation.actions","plugin":"conversations.conversation-view.dependencies","fact":{"component":{"$code":true},"id":"dependencies"}},
   {"list":"conversations.conversation-view.conversation.actions","plugin":"conversations.conversation-view.model","fact":{"component":{"$code":true},"id":"model"}},
   {"list":"conversations.conversation-view.conversation.actions","plugin":"conversations.conversation-view.pin","fact":{"component":{"$code":true},"id":"pin"}},

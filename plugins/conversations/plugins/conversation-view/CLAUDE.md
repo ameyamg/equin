@@ -23,6 +23,7 @@
     - `conversationPane.Actions` ← `conversations.agents`
     - `conversationPane.Actions` ← `conversations.conversation-preprompt`
     - `conversationPane.Actions` ← `conversations.conversation-progress`
+    - `conversationPane.Actions` ← `conversations.conversation-view.copy-id`
     - `conversationPane.Actions` ← `conversations.conversation-view.dependencies`
     - `conversationPane.Actions` ← `conversations.conversation-view.model`
     - `conversationPane.Actions` ← `conversations.conversation-view.pin`
@@ -71,8 +72,8 @@
     - `ui/tokens/density --space-xl`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/type-scale --measure-reading`
-  - Imported by: 60 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×45
+  - Imported by: 61 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×46
     - `tasks` ×6
     - `active-data` ×4
     - `debug/profiling/ops`
@@ -85,6 +86,7 @@
   - **`artifacts`** [5 sub-plugins] — Conversation toolbar button listing everything the conversation made, changed or looked at. Owns the ConversationArtifacts.Kind registry each kind of artifact contributes to (its own section; its…
   - **`code`** [exempt] [1 sub-plugin] — Meta plugin hosting code-related contributions for a conversation (edited files, viewer, etc.). Tracks edited files in the conversation's worktree via the live-state primitive: the git reads…
   - **`commits-graph`** — Toolbar chip showing commits ahead/behind main; opens a side pane with the chain of commits between merge-base and HEAD.
+  - **`copy-id`** — Copy-id button beside the conversation title in the pane header: copies the conversation's `conv-…` id, shown while the header row is hovered.
   - **`dependencies`** [exempt] — The task's links in the conversation header: ↑ open blockers · ↓ open dependents (shown only on header hover when none is open: a faint ↕ when all are resolved, a link icon when there are none), one…
   - **`dependent-count`** — Per-row "N blocked" chip on a conversation item: how many tasks are transitively blocked by that conversation's task. The conversation toolbar shows the same count inside its Tasks button instead of…
   - **`drop-and-exit`** — Exit-menu entry that marks the top task as dropped and closes the conversation; droppedNotification, the Conversation dropped notification every drop surface sends; useDropAndExit, the one way the…
