@@ -259,10 +259,21 @@ describe("workspaceRootFrom", () => {
         {
           worktreePath: base,
           filesPending: false,
-          workspace: { kind: "scratch" },
+          workspace: { kind: "scratch", profile: "p", input: null },
         },
       ]),
     ).toEqual({ path: base, git: false });
+    // A repo workspace is a git checkout (of its project), not an equin one:
+    // its files read at a ref and diff like any checkout's.
+    expect(
+      await workspaceRootFrom("att-1", [
+        {
+          worktreePath: repo,
+          filesPending: false,
+          workspace: { kind: "repo", project: "game" },
+        },
+      ]),
+    ).toEqual({ path: repo, git: true });
     // No row (not inserted yet, or deleted): no workspace.
     expect(await workspaceRootFrom("att-1", [])).toBeNull();
     // Its files not written yet (the spawn's flip re-runs the value): no root,

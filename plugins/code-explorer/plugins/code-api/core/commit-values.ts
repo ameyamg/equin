@@ -12,8 +12,9 @@ import { CODE_MACHINE } from "./endpoints";
  *   one, garbage-collected since, or not a sha at all). A determinate answer
  *   about the repository, not a failed read: the reader shows "no such commit",
  *   while a transport or git failure stays an error.
- * - `no-checkout` — an absolute-path `worktree` that is not a checkout's
- *   toplevel, so there is no object store to ask.
+ * - `no-checkout` — no object store to ask: an absolute-path `worktree` that
+ *   is not a checkout's toplevel, a scratch workspace's attempt, or a repo
+ *   workspace's whose project is unregistered and checkout gone.
  */
 const COMMIT_REFUSALS = ["missing", "no-checkout"] as const;
 
@@ -35,13 +36,17 @@ export type CommitDetail = z.infer<typeof CommitDetailSchema>;
 /**
  * One commit's metadata (subject, body, author, dates, trailers), by `(worktree, sha)`.
  *
- * `worktree` names the REPOSITORY whose object store holds the sha: `main`,
- * `self` or an attempt id all name this repository — every `git worktree add`
- * checkout shares one object database, so the sha resolves the same from any of
- * them, including an attempt whose worktree has since been reaped — and an
+ * `worktree` names the REPOSITORY whose object store holds the sha, decided by
+ * the server (code-explorer's `objectStoreRoot`): `main`, `self`, an equin
+ * worktree's attempt id (or one with no row here) all name this repository —
+ * every `git worktree add` checkout shares one object database, so the sha
+ * resolves the same from any of them, including an attempt whose worktree has
+ * since been reaped; a repo workspace's attempt id names its registered
+ * project's repository; a scratch workspace's is refused `no-checkout`; an
  * absolute path names the checkout at that toplevel. Served external,
- * `immutable`: a commit's content is addressed by its sha. Two answers do not
- * heal while a tuple is subscribed (a remount re-asks): a refusal (`no-checkout`
+ * notified only by the attempt row it follows (its workspace kind picks the
+ * store) — a commit's content is addressed by its sha. Two answers do not heal
+ * while a tuple is subscribed (a remount re-asks): a refusal (`no-checkout`
  * for a path that later becomes a checkout, `missing` for a sha that arrives
  * later), and an abbreviated `sha`, whose resolution depends on the object
  * store's contents. `commitFiles` answers with the full sha it resolved.

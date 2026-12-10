@@ -43,6 +43,18 @@ checkout file system's (`fileUrl({ fs: "checkout", … })`).
   notifies once it is open, so a change between a re-point's load and its
   watch is heard. `resolveWorkspaceRoot(id)` (server-internal) reads the row
   itself, for the raw route only.
+- **Which repository a workspace is a checkout of is its kind's**
+  (`WORKSPACE_KINDS[kind].repository`, workspace/core): `equin`, `project`
+  (a repo workspace — its registered project) or none (scratch). A git read of
+  its files (`code.file` at a ref, `code.file-diff`, `code.dir` at a ref,
+  `files.checkout.*`, `code.resolve-file`) needs only `isGitCheckout(kind)`
+  (`WorkspaceRoot.git`) — never the `git` CAPABILITY, which means an equin
+  checkout. The sha-addressed reads (`code.commit-info`, `code.commit-files`,
+  `code.push-files`) follow the attempt row too and ask
+  `objectStoreRoot(worktree, followed.ws, refuse)` (server-internal): equin's
+  one shared store for `main` / `self` / an equin attempt (or one with no row
+  here), the registered project's checkout for a repo attempt, `no-checkout`
+  for a scratch one.
 - **Refusals** (each value declares the ones it gives): `no-workspace`,
   `not-a-checkout` (a git read of a scratch workspace), `invalid-path`,
   `invalid-ref`, `missing`, and per read `too-large` / `binary` / `denied` /
@@ -73,6 +85,7 @@ checkout file system's (`fileUrl({ fs: "checkout", … })`).
     - `resource.declare` "files.checkout.bytes"
     - `resource.declare` "files.checkout.text"
   - Uses:
+    - `config_v2.getConfig`
     - `database.db`
     - `infra/endpoints.HttpError`
     - `infra/host-fs.inertHeaders`
@@ -84,6 +97,7 @@ checkout file system's (`fileUrl({ fs: "checkout", … })`).
     - `primitives/commit-list.parseDiffNameStatusZ`
     - `primitives/commit-list.parseDiffNumstatZ`
     - `primitives/commit-list.tryRunGit`
+    - `tasks/tasks-core.attemptWorkspacesServed`
     - `tasks/tasks-core.getAttemptRow`
     - `tasks/tasks-core.pushes`
   - Exports (types): `PushRange`
@@ -92,8 +106,8 @@ checkout file system's (`fileUrl({ fs: "checkout", … })`).
     - `pushRangeReads`
     - `resolvePushRange`
   - Resources:
-    - `code.commit-files` (push, immutable, capped: COMMIT_FILES_MAX)
-    - `code.commit-info` (push, immutable)
+    - `code.commit-files` (push, notified, capped: COMMIT_FILES_MAX)
+    - `code.commit-info` (push, notified)
     - `code.dir` (keyed, window, notified)
     - `code.dir:meta` (push, notified)
     - `code.file` (invalidate, notified)

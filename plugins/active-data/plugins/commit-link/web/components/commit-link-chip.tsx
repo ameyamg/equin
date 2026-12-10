@@ -5,7 +5,7 @@ import { PaneChip } from "@plugins/primitives/plugins/pane/plugins/pane-chip/web
 import { formatRelativeTime } from "@plugins/primitives/plugins/relative-time/web";
 import { WithHoverCard } from "@plugins/primitives/plugins/overlay/plugins/hover-card/web";
 import type { CommitRow } from "@plugins/primitives/plugins/commit-list/core";
-import { COMMIT_WORKTREE } from "../internal/commit-worktree";
+import { useCommitWorktree } from "../internal/commit-worktree";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 
@@ -29,6 +29,11 @@ export function CommitLinkChip({
   content: string;
   value: CommitRow;
 }) {
+  // Reached only on a claim, which needed the checkout known: the same one.
+  const worktree = useCommitWorktree();
+  if (worktree === null) {
+    throw new Error("commit-link: a claimed chip rendered with no checkout");
+  }
   return (
     <WithHoverCard
       card={{
@@ -44,7 +49,7 @@ export function CommitLinkChip({
         // The FULL sha, not the abbreviation the author typed — the pane's
         // route param should name the object unambiguously.
         target={paneTarget(commitDetailPane, {
-          worktree: COMMIT_WORKTREE,
+          worktree,
           sha: value.sha,
         })}
         leading={<Icon icon={commitIcon} className="text-muted-foreground" />}

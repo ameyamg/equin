@@ -7,6 +7,7 @@ export {
   WORKSPACE_CAPABILITIES,
   DEFAULT_WORKSPACE,
   hasCapability,
+  isGitCheckout,
   missingCapability,
   satisfiesCapabilities,
   workspaceAllows,
@@ -17,6 +18,7 @@ export type {
   WorkspaceSpec,
   WorkspaceKindState,
   WorkspaceLanding,
+  WorkspaceRepository,
 } from "./workspace";
 export {
   WorkspaceChoiceSchema,

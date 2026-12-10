@@ -3,8 +3,8 @@ import { HttpError } from "@plugins/infra/plugins/endpoints/server";
 import { getAttemptRow } from "@plugins/tasks/plugins/tasks-core/server";
 import { attemptCheckoutOf } from "@plugins/tasks/plugins/tasks-core/core";
 import {
-  hasCapability,
-  type WorkspaceKind,
+  isGitCheckout,
+  type WorkspaceSpec,
 } from "@plugins/conversations/plugins/workspace/core";
 import { ensureMainWorktreeRoot } from "@plugins/infra/plugins/worktree/server";
 import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
@@ -18,11 +18,11 @@ export const SELF_WORKTREE = "self";
 /** A workspace's root on disk, and whether it is a git checkout. */
 export type WorkspaceRoot = { path: string; git: boolean };
 
-/** What an attempt row says of its workspace's root: its checkout path, whether its files exist yet, and its kind. */
+/** What an attempt row says of its workspace's root: its checkout path, whether its files exist yet, and its spec. */
 export interface WorkspaceAttempt {
   worktreePath: string;
   filesPending: boolean;
-  workspace: { kind: WorkspaceKind };
+  workspace: WorkspaceSpec;
 }
 
 /**
@@ -69,7 +69,9 @@ export async function workspaceRootFrom(
   // the value then, where a read of the path now would answer it gone.
   const path = attemptCheckoutOf(attempt);
   if (path === null) return null;
-  return { path, git: hasCapability(attempt.workspace.kind, "git") };
+  // A git checkout of equin OR of a registered project: a git read of its
+  // files is the same read either way (the workspace kind says which).
+  return { path, git: isGitCheckout(attempt.workspace.kind) };
 }
 
 /**

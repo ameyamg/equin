@@ -3,7 +3,8 @@
 The live values the code reads have moved onto,
 served by `code-explorer` (see its *Live reads*): `commit-values.ts`
 (`code.commit-info` / `code.commit-files` / `code.push-files`, sha-addressed,
-immutable), `code-values.ts` (`code.file`, `code.file-diff`, the paged
+notified only by the worktree's attempt row, whose workspace kind picks the
+repository), `code-values.ts` (`code.file`, `code.file-diff`, the paged
 `code.dir`; `needsMachine: CODE_MACHINE`).
 
 These contracts live in their own leaf library plugin (no contributions) so both

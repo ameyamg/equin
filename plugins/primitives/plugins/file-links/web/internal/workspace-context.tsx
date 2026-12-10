@@ -11,9 +11,11 @@ export interface FileLinksWorkspace {
   root?: string;
 }
 
-const FileLinksWorkspaceContext = createContext<FileLinksWorkspace | undefined>(
-  undefined,
-);
+// `undefined`: outside every provider. `null`: inside one whose host does not
+// know its checkout yet.
+const FileLinksWorkspaceContext = createContext<
+  FileLinksWorkspace | null | undefined
+>(undefined);
 
 /**
  * Declares the checkout file paths below it belong to. SUPPLIED by whoever
@@ -35,8 +37,8 @@ export function FileLinksWorkspaceProvider({
   root?: string | undefined;
   children: ReactNode;
 }) {
-  const value = useMemo((): FileLinksWorkspace | undefined => {
-    if (workspace === undefined) return undefined;
+  const value = useMemo((): FileLinksWorkspace | null => {
+    if (workspace === undefined) return null;
     return root !== undefined ? { workspace, root } : { workspace };
   }, [workspace, root]);
   return (
@@ -52,5 +54,24 @@ export function FileLinksWorkspaceProvider({
  * which checkout the text is about, so its paths stay plain text.
  */
 export function useFileLinksWorkspace(): FileLinksWorkspace | undefined {
-  return useContext(FileLinksWorkspaceContext);
+  return useContext(FileLinksWorkspaceContext) ?? undefined;
+}
+
+/**
+ * The checkout the content below a provider is about, as a state: `outside`
+ * every provider (no host said — the caller picks its own default), `pending`
+ * inside one whose host does not know it yet (a conversation row still
+ * loading), or `known`. For a reader that must not answer from the wrong
+ * checkout meanwhile (a commit sha resolves in ONE repository).
+ */
+export type ContentCheckout =
+  | { state: "outside" }
+  | { state: "pending" }
+  | { state: "known"; workspace: FileLinksWorkspace };
+
+export function useContentCheckout(): ContentCheckout {
+  const value = useContext(FileLinksWorkspaceContext);
+  if (value === undefined) return { state: "outside" };
+  if (value === null) return { state: "pending" };
+  return { state: "known", workspace: value };
 }

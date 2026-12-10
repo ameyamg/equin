@@ -9,7 +9,7 @@ import { COMMIT_SHA_RE } from "./internal/pattern";
 
 export default {
   description:
-    "Renders commit shas in backtick-wrapped inline code as clickable chips that open the commit-detail pane, with the subject, author and date on hover. Resolves the sha against the main checkout's object database and declines when it names no commit.",
+    "Renders commit shas in backtick-wrapped inline code as clickable chips that open the commit-detail pane, with the subject, author and date on hover. Resolves the sha in the repository the hosting content is about (the checkout its FileLinksWorkspaceProvider declares — a conversation's attempt, whose workspace kind the server maps to equin's or a registered project's object store — or main outside any) and declines when it names no commit.",
   contributions: [
     ActiveData.Tag(
       codeTag({

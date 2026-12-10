@@ -19,11 +19,15 @@ export { linkifyChildren } from "./internal/linkify-children";
 export {
   FileLinksWorkspaceProvider,
   useFileLinksWorkspace,
+  useContentCheckout,
 } from "./internal/workspace-context";
-export type { FileLinksWorkspace } from "./internal/workspace-context";
+export type {
+  ContentCheckout,
+  FileLinksWorkspace,
+} from "./internal/workspace-context";
 
 export default {
   description:
-    "Parses inline file paths (e.g. `research/foo.md`) in plain text and renders them as clickable chips activating fileTarget(path, line) (a LinkTarget, so ⌘/middle-click opens a browser tab). Exposes <FileLinkText/>, parseFileLinks(), and linkifyChildren() for use inside ReactMarkdown component overrides, and <FileLinksWorkspaceProvider/> / useFileLinksWorkspace(): the checkout a subtree's paths name, supplied by whoever hosts the content (outside every provider, paths stay plain).",
+    "Parses inline file paths (e.g. `research/foo.md`) in plain text and renders them as clickable chips activating fileTarget(path, line) (a LinkTarget, so ⌘/middle-click opens a browser tab). Exposes <FileLinkText/>, parseFileLinks(), and linkifyChildren() for use inside ReactMarkdown component overrides, and <FileLinksWorkspaceProvider/> / useFileLinksWorkspace(): the checkout a subtree's paths name, supplied by whoever hosts the content (outside every provider, paths stay plain), and useContentCheckout(): the same as a state (outside / pending / known), for a reader that must not answer from the wrong checkout meanwhile (commit-link).",
   contributions: [],
 } satisfies PluginDefinition;

@@ -225,7 +225,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `BUILD_RUN_CHIP_SURFACES`
           - `buildRunTitle`
-    - **`commit-link`** — Renders commit shas in backtick-wrapped inline code as clickable chips that open the commit-detail pane, with the subject, author and date on hover. Resolves the sha against the main checkout's object database and declines when it names no commit.
+    - **`commit-link`** — Renders commit shas in backtick-wrapped inline code as clickable chips that open the commit-detail pane, with the subject, author and date on hover. Resolves the sha in the repository the hosting content is about (the checkout its FileLinksWorkspaceProvider declares — a conversation's attempt, whose workspace kind the server maps to equin's or a registered project's object store — or main outside any) and declines when it names no commit.
       - Web:
         - Contributes: `ActiveData.Tag` "commit-link"
         - Uses:
@@ -238,6 +238,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `code-explorer/commit-detail.commitDetailPane`
           - `code-explorer/commit-detail.useCommitInfo`
           - `primitives/css/link-chip.LinkChip`
+          - `primitives/file-links.useContentCheckout`
           - `primitives/overlay/hover-card.WithHoverCard`
           - `primitives/pane.paneTarget`
           - `primitives/pane/pane-chip.PaneChip`
@@ -20774,6 +20775,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `resource.declare` "files.checkout.bytes"
       - `resource.declare` "files.checkout.text"
     - Uses:
+      - `config_v2.getConfig`
       - `database.db`
       - `infra/endpoints.HttpError`
       - `infra/host-fs.inertHeaders`
@@ -20785,6 +20787,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `primitives/commit-list.parseDiffNameStatusZ`
       - `primitives/commit-list.parseDiffNumstatZ`
       - `primitives/commit-list.tryRunGit`
+      - `tasks/tasks-core.attemptWorkspacesServed`
       - `tasks/tasks-core.getAttemptRow`
       - `tasks/tasks-core.pushes`
     - Exports (types): `PushRange`
@@ -20793,8 +20796,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `pushRangeReads`
       - `resolvePushRange`
     - Resources:
-      - `code.commit-files` (push, immutable, capped: COMMIT_FILES_MAX)
-      - `code.commit-info` (push, immutable)
+      - `code.commit-files` (push, notified, capped: COMMIT_FILES_MAX)
+      - `code.commit-info` (push, notified)
       - `code.dir` (keyed, window, notified)
       - `code.dir:meta` (push, notified)
       - `code.file` (invalidate, notified)
@@ -21828,7 +21831,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 181 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 182 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×54
       - `conversations` ×18
       - `debug` ×18
@@ -21847,6 +21850,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `shell` ×2
       - `stats` ×2
       - `audience`
+      - `code-explorer`
       - `companions/browser-extension/recorder`
       - `hints/ask`
       - `map/google`
@@ -29780,12 +29784,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WorkspaceKind`
           - `WorkspaceKindState`
           - `WorkspaceLanding`
+          - `WorkspaceRepository`
           - `WorkspaceSpec`
         - Exports (values):
           - `choiceKeyOf`
           - `DEFAULT_WORKSPACE`
           - `findProject`
           - `hasCapability`
+          - `isGitCheckout`
           - `missingCapability`
           - `ProjectIdSchema`
           - `projectsConfig`
@@ -64262,12 +64268,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `code-explorer/commit-detail`
           - `conversations/conversation-view/jsonl-viewer/user-text`
-    - **`file-links`** — Parses inline file paths (e.g. `research/foo.md`) in plain text and renders them as clickable chips activating fileTarget(path, line) (a LinkTarget, so ⌘/middle-click opens a browser tab). Exposes <FileLinkText/>, parseFileLinks(), and linkifyChildren() for use inside ReactMarkdown component overrides, and <FileLinksWorkspaceProvider/> / useFileLinksWorkspace(): the checkout a subtree's paths name, supplied by whoever hosts the content (outside every provider, paths stay plain).
+    - **`file-links`** — Parses inline file paths (e.g. `research/foo.md`) in plain text and renders them as clickable chips activating fileTarget(path, line) (a LinkTarget, so ⌘/middle-click opens a browser tab). Exposes <FileLinkText/>, parseFileLinks(), and linkifyChildren() for use inside ReactMarkdown component overrides, and <FileLinksWorkspaceProvider/> / useFileLinksWorkspace(): the checkout a subtree's paths name, supplied by whoever hosts the content (outside every provider, paths stay plain), and useContentCheckout(): the same as a state (outside / pending / known), for a reader that must not answer from the wrong checkout meanwhile (commit-link).
       - Web:
         - Uses:
           - `primitives/css/badge.Badge`
           - `primitives/css/link-chip.LinkChip`
         - Exports (types):
+          - `ContentCheckout`
           - `FileLinkSegment`
           - `FileLinksWorkspace`
           - `FileLinkTextProps`
@@ -64283,6 +64290,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ROOTED_FILE_PATH_RE`
           - `ROOTED_SEGMENT`
           - `URL_RE`
+          - `useContentCheckout`
           - `useFileLinksWorkspace`
       - Cross-plugin:
         - Uses tokens:
@@ -64290,6 +64298,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --primary-text`
           - `ui/tokens/font-family --font-mono`
         - Imported by:
+          - `active-data/commit-link`
           - `active-data/folder-link`
           - `conversations`
           - `conversations/conversation-view`

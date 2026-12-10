@@ -20,11 +20,19 @@ export type CommitInfoState =
   | { kind: "unavailable"; message: string };
 
 /**
- * One commit's metadata and message body, read live from `code.commit-info` — immutable per
- * `(worktree, sha)`, so every consumer of a tuple shares one read.
+ * One commit's metadata and message body, read live from `code.commit-info` —
+ * fixed per `(worktree, sha)`, so every consumer of a tuple shares one read.
+ * `worktree: null` (the caller does not know its checkout yet) reads nothing
+ * and stays `loading`.
  */
-export function useCommitInfo(worktree: string, sha: string): CommitInfoState {
-  const result = useLive(commitInfo, { worktree, sha });
+export function useCommitInfo(
+  worktree: string | null,
+  sha: string,
+): CommitInfoState {
+  const result = useLive(
+    commitInfo,
+    worktree === null ? null : { worktree, sha },
+  );
   switch (result.status) {
     case "loading":
       return { kind: "loading" };

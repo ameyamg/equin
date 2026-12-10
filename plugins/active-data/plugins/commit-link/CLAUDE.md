@@ -11,14 +11,18 @@ becoming an HTTP lookup per code span. It costs the ~3.4% of 7-char shas that ar
 all digits: deliberate, since a false negative is invisible and a false positive
 is a request.
 
-**The worktree is always the literal `"main"`** (`internal/commit-worktree.ts`).
-Worktrees share one object database, so `git log -1 <sha>` resolves a commit from
-any branch or attempt, unpushed; and `"main"` goes through the self-healing
-`ensureMainWorktreeRoot()`, unlike an attempt's `worktreePath`, which dies with
-`worktree-cleanup`. The payoff is zero conversation-awareness — identical
-behaviour on surfaces with no conversation in scope (task descriptions, Debug →
-Memory, the story renderer). A conversation lookup here re-introduces the
-degraded path.
+**The worktree is the hosting content's checkout** (`internal/commit-worktree.ts`,
+`useCommitWorktree`): the one `FileLinksWorkspaceProvider` declares (a
+conversation's attempt id — `ConversationFileLinks`), `"main"` outside every
+provider (task descriptions, Debug → Memory, the story renderer), and pending
+while the host does not know it yet (nothing is read meanwhile). The claim and
+the pane it opens name the same one. Which REPOSITORY that is the server
+decides from the attempt's workspace kind (code-explorer's `objectStoreRoot`):
+an equin worktree resolves in equin's one shared object store — exactly as
+`"main"` does, unpushed commits and reaped checkouts included — and a repo
+workspace in its registered project's. So the chip needs no workspace-kind
+awareness, and a commit link in an external-repo conversation opens that
+repository's commit.
 
 **It declines; it never renders a fallback.** `useCommitClaim` maps `useCommitInfo`
 onto the claim protocol, with `not-found` AND `error` both *settled* declines: a
@@ -30,7 +34,7 @@ plugin name). What an unresolvable sha renders as is the host's call.
 
 ## Plugin reference
 
-- Description: Renders commit shas in backtick-wrapped inline code as clickable chips that open the commit-detail pane, with the subject, author and date on hover. Resolves the sha against the main checkout's object database and declines when it names no commit.
+- Description: Renders commit shas in backtick-wrapped inline code as clickable chips that open the commit-detail pane, with the subject, author and date on hover. Resolves the sha in the repository the hosting content is about (the checkout its FileLinksWorkspaceProvider declares — a conversation's attempt, whose workspace kind the server maps to equin's or a registered project's object store — or main outside any) and declines when it names no commit.
 - Web:
   - Contributes: `ActiveData.Tag` "commit-link"
   - Uses:
@@ -43,6 +47,7 @@ plugin name). What an unresolvable sha renders as is the host's call.
     - `code-explorer/commit-detail.commitDetailPane`
     - `code-explorer/commit-detail.useCommitInfo`
     - `primitives/css/link-chip.LinkChip`
+    - `primitives/file-links.useContentCheckout`
     - `primitives/overlay/hover-card.WithHoverCard`
     - `primitives/pane.paneTarget`
     - `primitives/pane/pane-chip.PaneChip`

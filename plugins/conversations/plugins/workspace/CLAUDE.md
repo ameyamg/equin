@@ -11,7 +11,10 @@ repo: [`research/2026-12-09-global-external-repo-supervisors.md`](../../../../re
 
 - `core/` — the closed set as data: `WorkspaceKind`, `WorkspaceCapability`,
   `WORKSPACE_KINDS` (what each kind offers, and whether a task's subtasks
-  follow it — `followsSubtasks`: a stated repo or worktree row is followed down the tree, a scratch one is skipped), `WorkspaceSpecSchema`,
+  follow it — `followsSubtasks`: a stated repo or worktree row is followed down the tree, a scratch one is skipped — and which git repository
+  it is a checkout of — `repository`: `equin`, `project` or `null`, read by
+  `isGitCheckout(kind)` and code-explorer's `objectStoreRoot`; NOT the `git`
+  capability, which means an equin checkout), `WorkspaceSpecSchema`,
   and the capability reads (`hasCapability`, `missingCapability` — the reason a
   server git read answers as its typed unresolved state for a workspace
   without it, never a throw, `workspaceAllows` for a web slot host).
@@ -80,8 +83,11 @@ WorkspaceCapability[]` (required); the hosts render one only where
 the C39 old-bundle check pins. A server git read is reachable for any workspace (a file
 link names any checkout, a pane opens by URL), so a missing capability is an
 answer, never a throw: edited-files and commits-graph answer
-`unresolved(missingCapability(kind, "git"))`, code-explorer refuses
-`not-a-checkout`, attempt-work answers `unresolved`.
+`unresolved(missingCapability(kind, "git"))`, attempt-work answers
+`unresolved`. code-explorer's generic git reads (a file at a ref, a diff, a
+commit) are not equin's: they serve a repo workspace from its own repository
+(by `repository`) and refuse only a scratch one (`not-a-checkout` /
+`no-checkout`).
 
 **No cycle with tasks-core.** tasks-core's field record imports this `core`, so
 `server/` reads the attempt's workspace with raw SQL (`workspace-of.ts`) rather
@@ -152,12 +158,14 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `WorkspaceKind`
     - `WorkspaceKindState`
     - `WorkspaceLanding`
+    - `WorkspaceRepository`
     - `WorkspaceSpec`
   - Exports (values):
     - `choiceKeyOf`
     - `DEFAULT_WORKSPACE`
     - `findProject`
     - `hasCapability`
+    - `isGitCheckout`
     - `missingCapability`
     - `ProjectIdSchema`
     - `projectsConfig`

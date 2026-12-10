@@ -17,10 +17,13 @@ re-breaks every conversation-less surface.
 `not-found` (the read refused `missing` — a determinate answer about the
 repository) and `error` (we could not ask) must not collapse — only `not-found`
 suppresses the diff body. Both reads are live values declared in `code-api`
-(`code.commit-info`, `code.commit-files`), served external and `immutable` by
-`code-explorer`: a commit's content is addressed by its sha. Every linked
-worktree shares one object store, so any non-path `worktree` resolves the sha in
-this repository — a reaped attempt's commits stay readable.
+(`code.commit-info`, `code.commit-files`), served external by `code-explorer`
+and notified only by the `worktree`'s attempt row: a commit's content is
+addressed by its sha, and the attempt's workspace kind decides which
+repository's object store answers (`objectStoreRoot`). Every equin worktree
+shares one object store, so `main`, `self` and an equin attempt id resolve the
+sha in this repository — a reaped attempt's commits stay readable — while a repo
+workspace's attempt id resolves it in its registered project's.
 
 **The pane is one scroll** (PaneChrome's): `CommitMessage` heads it and
 scrolls away; the changed files are a `<DataView>` (`CommitDiffView`,

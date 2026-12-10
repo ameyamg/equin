@@ -6,12 +6,12 @@ import {
 } from "@plugins/active-data/web";
 import { useCommitInfo } from "@plugins/code-explorer/plugins/commit-detail/web";
 import type { CommitRow } from "@plugins/primitives/plugins/commit-list/core";
-import { COMMIT_WORKTREE } from "./commit-worktree";
+import { useCommitWorktree } from "./commit-worktree";
 
 /**
  * The semantic gate for `` `862de5c72` ``: resolve the backticked token against
- * the repository's object database (see {@link COMMIT_WORKTREE} for why that is
- * always the main checkout).
+ * the object database of the repository the hosting content is about (see
+ * {@link useCommitWorktree}); pending while that checkout is not known yet.
  *
  * `error` maps to a SETTLED decline, not `pending`: pending stops the arbitration
  * chain by design (see `CodeClaim`), so treating a dead backend as pending would
@@ -19,7 +19,7 @@ import { COMMIT_WORKTREE } from "./commit-worktree";
  * answer, move on" is the honest claim.
  */
 export function useCommitClaim(sha: string): CodeClaim<CommitRow> {
-  const state = useCommitInfo(COMMIT_WORKTREE, sha);
+  const state = useCommitInfo(useCommitWorktree(), sha);
 
   switch (state.kind) {
     case "loading":
