@@ -1,3 +1,4 @@
+import type { MailGivenFact } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import type {
   MailFixture,
   MailFixtureMessage,
@@ -70,6 +71,34 @@ const thread = (
 });
 const msgId = (n: number, part: string) =>
   `mmsg-demo${String(n).padStart(2, "0")}${part}`;
+
+/**
+ * One mail on a parcel's way (a shop's order confirmation, its "preparing"
+ * and "shipped" notices, a carrier's update), a thread of its own as shops
+ * send them. It names the parcel's order or tracking number, so Deliveries
+ * merges it into that parcel's timeline.
+ */
+const parcelMail = (
+  n: number,
+  mail: Pick<MailFixtureMessage, "ago" | "from" | "subject" | "text">,
+  fact: Omit<Extract<MailGivenFact, { kind: "delivery" }>, "kind">,
+  trackUrl?: string,
+): MailFixtureThread =>
+  thread(n, [
+    {
+      id: msgId(n, "a"),
+      ...mail,
+      to: [DEMO],
+      sort: {
+        bundle: "purchases",
+        needsYou: false,
+        fact: { kind: "delivery", ...fact },
+        ...(trackUrl === undefined
+          ? {}
+          : { links: [{ action: "track", url: trackUrl }] }),
+      },
+    },
+  ]);
 
 // ── HTML helpers: simple, inline-styled, no remote images ──
 
@@ -335,7 +364,8 @@ const PHOTO_BOOK_HTML = card({
 ${rows([
   ["Title", "Rome & New York"],
   ["Format", "Large landscape, 48 pages, matte"],
-  ["Carrier", "Colis Rapide, tracking CR 4471 0932"],
+  ["Order", "AL-1186"],
+  ["Carrier", "Colis Rapide, tracking CR 3920 5518"],
   ["Expected", "Wednesday 25 November"],
 ])}
 <p style="margin:16px 0 0">We hope you love it.</p>`,
@@ -349,6 +379,46 @@ const forgeList = {
   listId: "demo/practice-timer <practice-timer.demo.gitforge.example>",
   unsubscribe: "<mailto:unsubscribe@gitforge.example?subject=practice-timer>",
   precedence: "list",
+};
+
+// ── The shops and carriers parcels come from ──
+
+const ATELIER_LUMIERE = {
+  name: "Atelier Lumière",
+  address: "orders@atelier-lumiere.example",
+};
+const COLIS_RAPIDE = {
+  name: "Colis Rapide",
+  address: "suivi@colis-rapide.example",
+};
+const POSTE_EXPRESS = {
+  name: "Poste Express",
+  address: "suivi@poste-express.example",
+};
+const FOULEE = { name: "Foulée", address: "commandes@foulee.example" };
+const MAISON_LIN = {
+  name: "Maison Lin",
+  address: "atelier@maison-lin.example",
+};
+const BROCANTE = {
+  name: "Brocante en ligne",
+  address: "commandes@brocante-en-ligne.example",
+};
+const LUMEN_STUDIO = {
+  name: "Lumen Studio",
+  address: "hello@lumen-studio.example",
+};
+const MAISON_DU_THE = {
+  name: "Maison du Thé",
+  address: "commandes@maison-du-the.example",
+};
+const BON_VOYAGEUR = {
+  name: "Le Bon Voyageur",
+  address: "shop@bon-voyageur.example",
+};
+const ATELIER_YOGA = {
+  name: "Atelier Yoga",
+  address: "boutique@atelier-yoga.example",
 };
 
 // ── The mailbox ──
@@ -848,7 +918,9 @@ const THREADS: MailFixtureThread[] = [
           item: "Photo book: Rome & New York",
           shop: "Atelier Lumière",
           carrier: "Colis Rapide",
-          step: 4,
+          order: "AL-1186",
+          tracking: "CR39205518",
+          step: 2,
         },
       },
       ago: { days: 7, hours: 6 },
@@ -1410,7 +1482,7 @@ const THREADS: MailFixtureThread[] = [
       from: { name: "Le Bon Voyageur", address: "shop@bon-voyageur.example" },
       to: [DEMO],
       subject: "Shipped: cabin bag, 40 L",
-      text: "Good news: your cabin bag has shipped. It should reach you on Friday.",
+      text: "Good news: your cabin bag (order BV-30412) has shipped. It should reach you on Friday.",
       sort: {
         bundle: "purchases",
         needsYou: false,
@@ -1419,6 +1491,7 @@ const THREADS: MailFixtureThread[] = [
           item: "Cabin bag, 40 L",
           shop: "Le Bon Voyageur",
           carrier: "Poste Express",
+          order: "BV-30412",
           tracking: "PX9921",
           step: 2,
           eta: { days: 3 },
@@ -1769,7 +1842,7 @@ const THREADS: MailFixtureThread[] = [
       },
       to: [DEMO],
       subject: "Did your record player arrive?",
-      text: "The seller marked your Dual CS 505 record player as delivered on Tuesday. Check it and confirm receipt so they get paid — or report a problem before Sunday.",
+      text: "Order BL-55091: the seller marked your Dual CS 505 record player as delivered on Tuesday. Check it and confirm receipt so they get paid — or report a problem before Sunday.",
       sort: {
         bundle: "purchases",
         needsYou: false,
@@ -1778,6 +1851,7 @@ const THREADS: MailFixtureThread[] = [
           item: "Dual CS 505 record player",
           shop: "Brocante en ligne",
           carrier: "Poste Express",
+          order: "BL-55091",
           step: 4,
           todo: { kind: "confirm", by: { days: 5 } },
         },
@@ -1797,7 +1871,7 @@ const THREADS: MailFixtureThread[] = [
       from: { name: "Lumen Studio", address: "hello@lumen-studio.example" },
       to: [DEMO],
       subject: "Order LS-3392: we're preparing your lamp",
-      text: "Thanks for your order LS-3392. Your brass desk lamp is made to order and should reach you in about ten days; we'll send tracking once it ships.",
+      text: "Good news: our workshop has started on your brass desk lamp (order LS-3392). It is made to order and should reach you in about ten days; we'll send tracking once it ships.",
       sort: {
         bundle: "purchases",
         needsYou: false,
@@ -1823,7 +1897,7 @@ const THREADS: MailFixtureThread[] = [
       },
       to: [DEMO],
       subject: "Your cast-iron teapot is on its way",
-      text: "Your order has shipped with Poste Express (PX7734). Expected within three days.",
+      text: "Your order MT-2291 has shipped with Poste Express (PX7734). Expected within three days.",
       sort: {
         bundle: "purchases",
         needsYou: false,
@@ -1832,6 +1906,7 @@ const THREADS: MailFixtureThread[] = [
           item: "Cast-iron teapot",
           shop: "Maison du Thé",
           carrier: "Poste Express",
+          order: "MT-2291",
           tracking: "PX7734",
           step: 2,
           eta: { days: 3 },
@@ -1898,6 +1973,271 @@ const THREADS: MailFixtureThread[] = [
       },
     },
   ]),
+  // The rest of each parcel's way: its order confirmation, the shop
+  // preparing it, its shipping notice and the carrier's word, so a parcel's
+  // timeline reads as a real one does (the metronome's is above).
+  parcelMail(
+    62,
+    {
+      ago: { days: 13, hours: 2 },
+      from: ATELIER_LUMIERE,
+      subject: "Order AL-1186 confirmed: your photo book",
+      text: 'Thank you for your order AL-1186: one large landscape photo book, "Rome & New York", 48 pages, €39. We\'ll start printing it within two days.',
+    },
+    {
+      item: "Photo book: Rome & New York",
+      shop: "Atelier Lumière",
+      order: "AL-1186",
+      step: 1,
+    },
+  ),
+  parcelMail(
+    63,
+    {
+      ago: { days: 10, hours: 5 },
+      from: ATELIER_LUMIERE,
+      subject: "We're printing your photo book",
+      text: 'Your photo book "Rome & New York" (order AL-1186) is at the press. We\'ll let you know as soon as it ships.',
+    },
+    {
+      item: "Photo book: Rome & New York",
+      shop: "Atelier Lumière",
+      order: "AL-1186",
+      step: 1,
+      status: "Printing",
+    },
+  ),
+  parcelMail(
+    64,
+    {
+      ago: { days: 5, hours: 3 },
+      from: COLIS_RAPIDE,
+      subject: "Delivered: parcel CR39205518",
+      text: "Your Atelier Lumière parcel CR39205518 (order AL-1186) was delivered today at 10:15, in your letterbox.",
+    },
+    {
+      item: "Parcel",
+      shop: "Atelier Lumière",
+      carrier: "Colis Rapide",
+      order: "AL-1186",
+      tracking: "CR39205518",
+      step: 4,
+      status: "In the letterbox",
+    },
+    "https://colis-rapide.example/track/CR39205518",
+  ),
+  parcelMail(
+    65,
+    {
+      ago: { days: 6, hours: 1 },
+      from: FOULEE,
+      subject: "Order FL-6604 confirmed",
+      text: "Thanks for your order FL-6604: one pair of trail running shoes, size 42, €119. Delivery to Tabac du Marché pickup point.",
+    },
+    {
+      item: "Trail running shoes",
+      shop: "Foulée",
+      order: "FL-6604",
+      step: 1,
+    },
+  ),
+  parcelMail(
+    66,
+    {
+      ago: { days: 3, hours: 4 },
+      from: FOULEE,
+      subject: "Your order FL-6604 has shipped",
+      text: "Your trail running shoes are on their way to Tabac du Marché with Point Relais, tracking number PR88213045. We'll tell you when they're ready to collect.",
+    },
+    {
+      item: "Trail running shoes",
+      shop: "Foulée",
+      carrier: "Point Relais",
+      order: "FL-6604",
+      tracking: "PR88213045",
+      step: 2,
+      eta: { days: 2 },
+    },
+    "https://point-relais.example/suivi/PR88213045",
+  ),
+  parcelMail(
+    67,
+    {
+      ago: { days: 16, hours: 3 },
+      from: MAISON_LIN,
+      subject: "Order ML-77120 confirmed: linen armchair",
+      text: "Thank you for your order ML-77120: one linen armchair, natural, €640. Each piece is upholstered by hand; we'll write when it leaves our workshop.",
+    },
+    {
+      item: "Linen armchair",
+      shop: "Maison Lin",
+      order: "ML-77120",
+      step: 1,
+    },
+  ),
+  parcelMail(
+    68,
+    {
+      ago: { days: 11, hours: 6 },
+      from: MAISON_LIN,
+      subject: "We're preparing your armchair",
+      text: "Your linen armchair (order ML-77120) is in the workshop: the frame is done and the upholstery starts this week.",
+    },
+    {
+      item: "Linen armchair",
+      shop: "Maison Lin",
+      order: "ML-77120",
+      step: 1,
+      status: "In the workshop",
+    },
+  ),
+  parcelMail(
+    69,
+    {
+      ago: { days: 4, hours: 2 },
+      from: MAISON_LIN,
+      subject: "Your armchair has left our workshop",
+      text: "Your linen armchair (order ML-77120) is on its way with Transports Durand. They'll get in touch to book a delivery slot.",
+    },
+    {
+      item: "Linen armchair",
+      shop: "Maison Lin",
+      carrier: "Transports Durand",
+      order: "ML-77120",
+      step: 2,
+      status: "Handed to Transports Durand",
+    },
+  ),
+  parcelMail(
+    70,
+    {
+      ago: { days: 8, hours: 4 },
+      from: BROCANTE,
+      subject: "Order BL-55091: you bought a Dual CS 505",
+      text: "You bought a Dual CS 505 record player for €85 (order BL-55091). The seller has three days to ship it.",
+    },
+    {
+      item: "Dual CS 505 record player",
+      shop: "Brocante en ligne",
+      order: "BL-55091",
+      step: 1,
+    },
+  ),
+  parcelMail(
+    71,
+    {
+      ago: { days: 5, hours: 8 },
+      from: BROCANTE,
+      subject: "Order BL-55091 has shipped",
+      text: "The seller shipped your Dual CS 505 record player with Poste Express, tracking number PX6650.",
+    },
+    {
+      item: "Dual CS 505 record player",
+      shop: "Brocante en ligne",
+      carrier: "Poste Express",
+      order: "BL-55091",
+      tracking: "PX6650",
+      step: 2,
+      eta: { days: 3 },
+    },
+    "https://poste-express.example/suivi/PX6650",
+  ),
+  parcelMail(
+    72,
+    {
+      ago: { days: 2, hours: 9 },
+      from: POSTE_EXPRESS,
+      subject: "Delivered: your parcel PX6650",
+      text: "Your parcel PX6650 was delivered on Tuesday at 14:05, handed to you.",
+    },
+    {
+      item: "Parcel",
+      carrier: "Poste Express",
+      tracking: "PX6650",
+      step: 4,
+      status: "Handed to you",
+    },
+    "https://poste-express.example/suivi/PX6650",
+  ),
+  parcelMail(
+    73,
+    {
+      ago: { days: 5, hours: 6 },
+      from: LUMEN_STUDIO,
+      subject: "Order LS-3392 confirmed",
+      text: "Thanks for your order LS-3392: one brass desk lamp, €180. We'll let you know when our workshop starts on it.",
+    },
+    {
+      item: "Brass desk lamp",
+      shop: "Lumen Studio",
+      order: "LS-3392",
+      step: 1,
+    },
+  ),
+  parcelMail(
+    74,
+    {
+      ago: { days: 11, hours: 7 },
+      from: MAISON_DU_THE,
+      subject: "Order MT-2291 confirmed",
+      text: "Thank you for your order MT-2291: one cast-iron teapot, 0.8 L, €48. It ships within two days.",
+    },
+    {
+      item: "Cast-iron teapot",
+      shop: "Maison du Thé",
+      order: "MT-2291",
+      step: 1,
+    },
+  ),
+  parcelMail(
+    75,
+    {
+      ago: { days: 2, hours: 5 },
+      from: BON_VOYAGEUR,
+      subject: "Order BV-30412 confirmed",
+      text: "Thanks for your order BV-30412: one cabin bag, 40 L, graphite, €95. It ships tomorrow.",
+    },
+    {
+      item: "Cabin bag, 40 L",
+      shop: "Le Bon Voyageur",
+      order: "BV-30412",
+      step: 1,
+    },
+  ),
+  parcelMail(
+    76,
+    {
+      ago: { days: 8, hours: 2 },
+      from: ATELIER_YOGA,
+      subject: "Order AY-7781 confirmed",
+      text: "Thank you for your order AY-7781: one cork yoga mat, 4 mm, €69.",
+    },
+    {
+      item: "Cork yoga mat",
+      shop: "Atelier Yoga",
+      order: "AY-7781",
+      step: 1,
+    },
+  ),
+  parcelMail(
+    77,
+    {
+      ago: { days: 6, hours: 5 },
+      from: ATELIER_YOGA,
+      subject: "Your order AY-7781 is on its way",
+      text: "Your cork yoga mat has shipped with Poste Express, tracking number PX5108. Expected within two days.",
+    },
+    {
+      item: "Cork yoga mat",
+      shop: "Atelier Yoga",
+      carrier: "Poste Express",
+      order: "AY-7781",
+      tracking: "PX5108",
+      step: 2,
+      eta: { days: 2 },
+    },
+    "https://poste-express.example/suivi/PX5108",
+  ),
 ];
 
 export const DEMO_MAIL: MailFixture = {
