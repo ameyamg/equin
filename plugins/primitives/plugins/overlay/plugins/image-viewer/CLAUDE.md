@@ -76,8 +76,8 @@ image's actions do depends on the caller's own records):
 - **`actions(ctx)`** → `ViewerImageAction[]` (`{ id, label, icon, emphasis?:
 "primary", shortcut?, run(ctx) }`) for the image on screen (`ctx` = `{ image,
 index, close }`; `image.key` is the caller's own id for it, if given). Data, drawn by the viewer in the top bar after the counter
-  and before open / copy / download: labelled buttons, icon buttons in the
-  compact layout, the primary one in the accent fill; a `run` promise keeps
+  and before open / copy / download: icon buttons (the label is the tooltip
+  and accessible name), the primary one in the accent fill; a `run` promise keeps
   its button pending. A `shortcut` is one printable key with no modifier,
   listed in the `?` sheet, and pressing it clicks the action's button (one
   path: pending, no second run meanwhile). A shortcut the viewer answers

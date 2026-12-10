@@ -15,8 +15,7 @@ export interface ViewerImageContext {
 /**
  * One action a caller adds to the viewer's top bar for the image on screen
  * (the Image Studio's Iterate, Remix). Data, not a component: the viewer draws
- * it in its own chrome — a labelled button, or an icon button in the compact
- * layout — lists its key in the `?` sheet, and runs it.
+ * it in its own chrome as an icon button (its label the tooltip) — lists its key in the `?` sheet, and runs it.
  */
 export interface ViewerImageAction {
   /** Stable among this image's actions (React key, shortcut ownership). */

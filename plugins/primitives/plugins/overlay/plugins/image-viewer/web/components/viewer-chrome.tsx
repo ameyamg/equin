@@ -182,12 +182,7 @@ export function TopBar({
             {actions.length > 0 && (
               <>
                 {actions.map((a) => (
-                  <ExtraAction
-                    key={a.id}
-                    action={a}
-                    compact={compact}
-                    onRun={onAction}
-                  />
+                  <ExtraAction key={a.id} action={a} onRun={onAction} />
                 ))}
                 <Separator orientation="vertical" className="h-4" />
               </>
@@ -262,41 +257,27 @@ export function TopBar({
 }
 
 /**
- * One caller action in the top bar: a labelled button, or an icon button in
- * the compact layout. The primary one wears the accent fill. Its run's promise
- * keeps the button pending.
+ * One caller action in the top bar: an icon button, its label in the tooltip
+ * and accessible name, so the bar stays one row of glyphs at every width. The
+ * primary one wears the accent fill. Its run's promise keeps the button
+ * pending.
  */
 function ExtraAction({
   action,
-  compact,
   onRun,
 }: {
   action: ViewerImageAction;
-  compact: boolean;
   onRun(action: ViewerImageAction): void | Promise<void>;
 }) {
-  const variant = action.emphasis === "primary" ? "default" : "ghost";
-  const tooltip = actionTooltip(action.label, action.shortcut);
-  const marker = { [ACTION_ATTR]: action.id };
-  return compact ? (
+  return (
     <IconButton
-      {...marker}
+      {...{ [ACTION_ATTR]: action.id }}
       icon={action.icon}
       label={action.label}
-      tooltip={tooltip}
-      variant={variant}
+      tooltip={actionTooltip(action.label, action.shortcut)}
+      variant={action.emphasis === "primary" ? "default" : "ghost"}
       onClick={() => onRun(action)}
     />
-  ) : (
-    <Button
-      {...marker}
-      variant={variant}
-      tooltip={tooltip}
-      onClick={() => onRun(action)}
-    >
-      <Icon icon={action.icon} />
-      {action.label}
-    </Button>
   );
 }
 
