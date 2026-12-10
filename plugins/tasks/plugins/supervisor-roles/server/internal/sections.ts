@@ -8,7 +8,9 @@ import { tasksFile } from "@plugins/tasks/plugins/tasks-core/core";
 import { decisionsOpen } from "@plugins/tasks/plugins/decisions/plugins/capability/core";
 import { mandateIsKindOf } from "@plugins/tasks/plugins/orchestration/plugins/mandate/plugins/definitions/server";
 import { supervisorMandate } from "@plugins/tasks/plugins/mandate-presets/core";
+import { workspaceOfConversation } from "@plugins/conversations/plugins/workspace/server";
 import {
+  roleSharesProject,
   supervisorPromptConfig,
   supervisorRoleMandate,
   type SupervisorRole,
@@ -27,8 +29,10 @@ import {
 } from "./roles";
 
 /**
- * The listed roles, for an agent whose mandate lets it file into a backlog
- * (`tasks.file` with `backlog`). Nothing when no role is listed.
+ * The listed roles working on the conversation's project, for an agent whose
+ * mandate lets it file into a backlog (`tasks.file` with `backlog`): an agent
+ * in an external repository sees only that project's roles, an equin agent
+ * none of theirs. Nothing when no such role is listed.
  */
 export async function renderSupervisorRoles(
   conversationId: string,
@@ -36,9 +40,10 @@ export async function renderSupervisorRoles(
   const grant = await grantOf(tasksFile, conversationId);
   if (grant?.backlog !== true) return null;
   const roles = await listSupervisorRoles();
+  const { spec } = await workspaceOfConversation(conversationId);
   return supervisorRolesBody(
     getConfig(supervisorPromptConfig),
-    roles.filter((r) => r.listed),
+    roles.filter((r) => r.listed && roleSharesProject(r.id, spec, roles)),
   );
 }
 

@@ -14,6 +14,7 @@ export {
   roleActsFor,
   roleAncestors,
   topmostRoleWithWorkspace,
+  roleSharesProject,
 } from "./internal/role-tree";
 export {
   taskSupervisors,

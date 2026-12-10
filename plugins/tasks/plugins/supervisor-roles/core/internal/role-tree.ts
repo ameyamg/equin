@@ -95,3 +95,29 @@ export function topmostRoleWithWorkspace<
   }
   return best?.role ?? null;
 }
+
+/**
+ * The project a workspace works on: a `repo` workspace's registered project,
+ * else `null` — equin itself (a worktree, or a scratch dir run by equin).
+ */
+function projectOfWorkspace(spec: WorkspaceSpec | null): string | null {
+  return spec?.kind === "repo" ? spec.project : null;
+}
+
+/**
+ * Whether role `roleId` works on the same project as a conversation running
+ * in `workspace`: its effective workspace ({@link effectiveRoleWorkspace})
+ * names the same `repo` project, or neither is a `repo` (both are equin's).
+ * An agent in another project's repository is listed only that project's
+ * roles — equin's bug watchers and harness are not its business.
+ */
+export function roleSharesProject(
+  roleId: string,
+  workspace: WorkspaceSpec,
+  roles: readonly Pick<SupervisorRole, "id" | "parentRoleId" | "workspace">[],
+): boolean {
+  return (
+    projectOfWorkspace(effectiveRoleWorkspace(roleId, roles)) ===
+    projectOfWorkspace(workspace)
+  );
+}

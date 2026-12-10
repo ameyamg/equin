@@ -74531,12 +74531,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `trigger` "supervisor-roles.icon"
           - `trigger` "supervisor-roles.listing-notice"
           - `trigger` "watch.ingest"
-        - Uses: 39 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/REFERENCE.md)
+        - Uses: 40 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/REFERENCE.md)
           - `tasks/tasks-core` ×9
           - `tasks/orchestration/mandate` ×4
           - `config_v2` ×2
           - `conversations/conversations-view/queue` ×2
           - `conversations/workspace/launch-option` ×2
+          - `conversations/workspace` ×2
           - `database` ×2
           - `infra/endpoints` ×2
           - `infra/entities` ×2
@@ -74544,7 +74545,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live` ×2
           - `tasks/orchestration/mandate/definitions` ×2
           - `conversations/system-prompt.SystemPrompt`
-          - `conversations/workspace.parseWorkspaceSpec`
           - `ids.IdKinds`
           - `infra/entity-extensions.defineExtension`
           - `infra/events.defineTriggerEvent`
@@ -74649,6 +74649,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `roleAncestors`
           - `roleBacklogWhere`
           - `roleSessionsWhere`
+          - `roleSharesProject`
           - `setTaskSupervisor`
           - `SetTaskSupervisorBodySchema`
           - `SUPERVISOR_ROLES_MAX`

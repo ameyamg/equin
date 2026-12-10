@@ -7,6 +7,7 @@ import {
   roleActsFor,
   roleAncestors,
   topmostRoleWithWorkspace,
+  roleSharesProject,
 } from "./role-tree";
 
 const id = (s: string) => supervisorRoleIdKind.parse(`srole-1795600000-${s}`);
@@ -64,6 +65,15 @@ describe("role tree", () => {
       ),
     ).toBeNull();
     expect(topmostRoleWithWorkspace(roles, isProject("none"))).toBeNull();
+  });
+
+  test("a conversation shares a project only with roles of its own project", () => {
+    const worktree: WorkspaceSpec = { kind: "worktree" };
+    expect(roleSharesProject(id("vfx001"), game, roles)).toBe(true);
+    expect(roleSharesProject(id("ovrwl1"), game, roles)).toBe(false);
+    expect(roleSharesProject(id("misc01"), game, roles)).toBe(false);
+    expect(roleSharesProject(id("misc01"), worktree, roles)).toBe(true);
+    expect(roleSharesProject(id("game01"), worktree, roles)).toBe(false);
   });
 
   test("a cycle is refused loudly", () => {

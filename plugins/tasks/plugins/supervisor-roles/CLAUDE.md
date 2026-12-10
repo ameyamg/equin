@@ -126,7 +126,10 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
   session reads its backlog). The filing agent never hears its own filing.
 - **System prompt** — `supervisor-roles` section: the listed roles (name, id,
   description; a sub-role nested under its listed parent) and how to file, for a conversation whose grant has
-  `backlog`. Rendered at each spawn, so a running agent would keep the list
+  `backlog`. Only the roles of the conversation's own project
+  (`roleSharesProject`: the role's effective workspace and the conversation's
+  name the same `repo` project, or neither is a `repo`) — an agent in an
+  external repository never sees equin's roles, nor an equin agent theirs. Rendered at each spawn, so a running agent would keep the list
   it started with (2026-11: long-lived supervisor sessions never saw roles
   listed after they started and ran that work themselves): a write that
   changes what it lists (`listingChanged`: a listed role created, deleted,
@@ -207,12 +210,13 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `trigger` "supervisor-roles.icon"
     - `trigger` "supervisor-roles.listing-notice"
     - `trigger` "watch.ingest"
-  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 40 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `tasks/tasks-core` ×9
     - `tasks/orchestration/mandate` ×4
     - `config_v2` ×2
     - `conversations/conversations-view/queue` ×2
     - `conversations/workspace/launch-option` ×2
+    - `conversations/workspace` ×2
     - `database` ×2
     - `infra/endpoints` ×2
     - `infra/entities` ×2
@@ -220,7 +224,6 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `network/live` ×2
     - `tasks/orchestration/mandate/definitions` ×2
     - `conversations/system-prompt.SystemPrompt`
-    - `conversations/workspace.parseWorkspaceSpec`
     - `ids.IdKinds`
     - `infra/entity-extensions.defineExtension`
     - `infra/events.defineTriggerEvent`
@@ -325,6 +328,7 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `roleAncestors`
     - `roleBacklogWhere`
     - `roleSessionsWhere`
+    - `roleSharesProject`
     - `setTaskSupervisor`
     - `SetTaskSupervisorBodySchema`
     - `SUPERVISOR_ROLES_MAX`
