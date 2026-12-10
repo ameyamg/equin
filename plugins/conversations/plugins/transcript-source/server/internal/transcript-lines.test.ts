@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { decodeImageKey, inlineImageAt } from "./image-key";
 import { buildJsonlEvents } from "./parse-jsonl";
 import {
   mergeChainLines,
@@ -170,7 +171,7 @@ describe("TranscriptLines image sizes", () => {
     });
   });
 
-  test("a tool result's dropped image leaves its size on the result", async () => {
+  test("a tool result's image rides by reference, its size on the result", async () => {
     const events = await eventsOf([
       {
         type: "assistant",
@@ -211,6 +212,32 @@ describe("TranscriptLines image sizes", () => {
       width: 1400,
       height: 900,
     });
+    const images = call?.kind === "tool-call" ? call.result?.images : undefined;
+    expect(images).toHaveLength(1);
+    expect(images?.[0]).toMatchObject({
+      mime: "image/png",
+      width: 1400,
+      height: 900,
+    });
+    // The key names the result's image, counted after the line's own images.
+    const locator = decodeImageKey(images![0]!.key);
+    expect(locator).toMatchObject({ kind: "line", uuid: "u1", n: 0 });
+  });
+
+  test("a tool image counts after the line's own image blocks", () => {
+    const line = {
+      message: {
+        content: [
+          {
+            type: "tool_result",
+            content: [{ type: "image", source: { ...image, data: "tool" } }],
+          },
+          { type: "image", source: { ...image, data: "own" } },
+        ],
+      },
+    };
+    expect(inlineImageAt(line, 0)?.base64).toBe("own");
+    expect(inlineImageAt(line, 1)?.base64).toBe("tool");
   });
 });
 

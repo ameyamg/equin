@@ -194,8 +194,8 @@ const ToolCallResultSchema = z.object({
   }).optional(),
   /**
    * The natural size of the result's first image (a Read of a picture, a
-   * screenshot tool's capture), read from its bytes' header — the result's
-   * images themselves are never shipped. Lets a renderer reserve the picture's
+   * screenshot tool's capture), read from its bytes' header (the images
+   * themselves ride by reference in `images`). Lets a renderer reserve the picture's
    * box before it loads. Absent when the result has no image, or its header
    * could not be read.
    */
@@ -205,6 +205,15 @@ const ToolCallResultSchema = z.object({
       height: z.number().int().positive(),
     })
     .optional(),
+  /**
+   * The images the result returned (an MCP browser tool's screenshot), by
+   * reference — the page loads each from its own URL, as a user image. Absent
+   * when the result has none, or when they did not survive (a transcript
+   * restored from a backup, whose tool images were left out).
+   */
+  images: wholeList(TranscriptImageSchema, {
+    reason: "one tool result's images — a screenshot or two",
+  }).optional(),
 });
 export type ToolCallResult = z.infer<typeof ToolCallResultSchema>;
 

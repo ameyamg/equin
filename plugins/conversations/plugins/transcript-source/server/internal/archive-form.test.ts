@@ -131,9 +131,10 @@ describe("archiveTranscriptJsonl", () => {
     ).toBe(true);
   });
 
-  test("a restored transcript renders as the original, but for the note", async () => {
+  test("a restored transcript renders as the original, but for the note and the tool images", async () => {
     // Image keys name the line's byte offset, which moves; the note is the one
-    // thing the archive says that the original did not.
+    // thing the archive says that the original did not, and the tool images
+    // (`result.images`) the one thing it left out.
     const comparable = (events: unknown) =>
       JSON.parse(
         JSON.stringify(events)
@@ -143,6 +144,18 @@ describe("archiveTranscriptJsonl", () => {
       ) as unknown;
     const restored = await eventsOf(archived.jsonl);
     expect(JSON.stringify(restored)).toContain(ARCHIVED_IMAGE_TEXT);
-    expect(comparable(restored)).toEqual(comparable(await eventsOf(jsonl)));
+    const original = await eventsOf(jsonl);
+    const toolImages = (events: typeof original) =>
+      events.flatMap((e) =>
+        e.kind === "tool-call" ? (e.result?.images ?? []) : [],
+      );
+    expect(toolImages(original).length).toBeGreaterThan(0);
+    expect(toolImages(restored)).toEqual([]);
+    const withoutToolImages = original.map((e) =>
+      e.kind === "tool-call" && e.result
+        ? { ...e, result: { ...e.result, images: undefined } }
+        : e,
+    );
+    expect(comparable(restored)).toEqual(comparable(withoutToolImages));
   });
 });

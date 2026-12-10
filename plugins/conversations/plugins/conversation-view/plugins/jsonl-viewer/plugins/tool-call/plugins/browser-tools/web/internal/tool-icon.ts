@@ -1,9 +1,24 @@
 import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
 import type { ToolCall } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/core";
+import { browserToolOf } from "./describe";
 
-/** The glyph of a browser_* call's timeline node, by which browser tool it is. */
+/** Chrome's tool names spelled as equin's, where the two are the same act. */
+const CHROME_AS_EQUIN: Record<string, string> = {
+  computer: "act",
+  javascript_tool: "javascript",
+  read_console_messages: "console",
+  read_network_requests: "network",
+  resize_window: "viewport",
+  browser_batch: "batch",
+  tabs_context_mcp: "tabs",
+  tabs_create_mcp: "tabs",
+  tabs_close_mcp: "tabs",
+};
+
+/** The glyph of a browser call's timeline node, by which browser tool it is. */
 export function browserToolIcon(event: ToolCall): IconRef {
-  const tool = event.name.replace(/^.*browser_/, "");
+  const { family, tool: name } = browserToolOf(event.name);
+  const tool = family === "chrome" ? (CHROME_AS_EQUIN[name] ?? name) : name;
   switch (tool) {
     case "navigate":
       return symbol("language");

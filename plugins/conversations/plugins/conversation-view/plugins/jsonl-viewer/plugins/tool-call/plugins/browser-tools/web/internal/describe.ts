@@ -1,32 +1,50 @@
-import { z } from "zod";
+import { describeChromeCall } from "./chrome";
+import {
+  firstLine,
+  num,
+  pair,
+  str,
+  webUrl,
+  type BrowserCallInput,
+  type BrowserCallView,
+} from "./fields";
 
 /**
- * What a browser_* call shows: a one-line summary and, for the tools that carry
- * code or a list of actions, a body of its own. One table over the tool's short
- * name (`mcp__equin__browser_<x>` -> `<x>`), so a tool is a row, not a view.
+ * What a browser call shows: a one-line summary and, for the tools that carry
+ * code or a list of actions, a body of its own. Two families draw through it —
+ * equin's own agent browser (`mcp__equin__browser_<x>`) and the Claude in
+ * Chrome extension (`mcp__claude-in-chrome__<x>`, acting in the user's Chrome)
+ * — each one table over the tool's short name, so a tool is a row, not a view.
  *
  * Reads each field of the input object for itself (`str`, `num`, …), so it
  * draws a still-streaming input too: any field may be missing, the wrong type,
  * or a string cut short.
  */
 
-export interface BrowserCallBody {
-  code: string;
-  lang: "javascript" | null;
+/** Which family a browser tool belongs to, and its short name. */
+export interface BrowserTool {
+  family: "equin" | "chrome";
+  tool: string;
 }
 
-export interface BrowserCallView {
-  summary: string;
-  body?: BrowserCallBody;
-}
+const CHROME = /^mcp__claude-in-chrome__([a-z_]+)$/;
 
 /**
- * A browser_* call's input, as its card reads it: an object, every field read
- * for itself by the tool's row below — one schema for the finished and the
- * still-streaming input alike.
+ * The renderer's match: every Claude in Chrome tool, and equin's browser_*
+ * tools by name (their server prefix may vary). Checked in `browserToolOf`'s
+ * order, so Chrome's own `browser_batch` is Chrome's.
  */
-export const BrowserCallInputSchema = z.record(z.string(), z.unknown());
-export type BrowserCallInput = z.infer<typeof BrowserCallInputSchema>;
+export const BROWSER_TOOL_MATCH =
+  /(?:^mcp__claude-in-chrome__[a-z_]+|browser_(?:javascript|navigate|screenshot|act|find|get_page_text|console|close|viewport|tabs|attach|read_page|network|batch))$/;
+
+export function browserToolOf(toolName: string): BrowserTool {
+  const chrome = CHROME.exec(toolName);
+  if (chrome) return { family: "chrome", tool: chrome[1]! };
+  return { family: "equin", tool: browserToolShortName(toolName) };
+}
+
+export type { BrowserCallInput, BrowserCallView } from "./fields";
+export { BrowserCallInputSchema } from "./fields";
 type Input = BrowserCallInput;
 
 const SUFFIX = /browser_([a-z_]+)$/;
@@ -35,27 +53,6 @@ export function browserToolShortName(toolName: string): string {
   const m = SUFFIX.exec(toolName);
   if (!m) throw new Error(`not a browser_* tool: ${toolName}`);
   return m[1]!;
-}
-
-function str(v: unknown): string | undefined {
-  return typeof v === "string" && v !== "" ? v : undefined;
-}
-
-function num(v: unknown): number | undefined {
-  return typeof v === "number" ? v : undefined;
-}
-
-function firstLine(text: string): string {
-  return (
-    text
-      .split("\n")
-      .find((l) => l.trim() !== "")
-      ?.trim() ?? ""
-  );
-}
-
-function pair(v: unknown): string | undefined {
-  return Array.isArray(v) && v.length === 2 ? `${v[0]}, ${v[1]}` : undefined;
 }
 
 /** The target an action acts on: ref, selector or coordinate. */
@@ -109,7 +106,7 @@ const TABLE: Record<string, (i: Input) => BrowserCallView> = {
       body: code ? { code, lang: "javascript" } : undefined,
     };
   },
-  navigate: (i) => ({ summary: str(i.url) ?? "navigate" }),
+  navigate: (i) => ({ summary: str(i.url) ?? "navigate", url: webUrl(i.url) }),
   screenshot: (i) => ({
     summary:
       [str(i.ref), i.fullPage === true ? "full page" : undefined]
@@ -162,8 +159,9 @@ export function describeBrowserCall(
   toolName: string,
   input: Input,
 ): BrowserCallView {
-  const short = browserToolShortName(toolName);
-  const row = TABLE[short];
+  const tool = browserToolOf(toolName);
+  if (tool.family === "chrome") return describeChromeCall(tool.tool, input);
+  const row = TABLE[tool.tool];
   if (!row) throw new Error(`no browser tool row for ${toolName}`);
   return row(input);
 }

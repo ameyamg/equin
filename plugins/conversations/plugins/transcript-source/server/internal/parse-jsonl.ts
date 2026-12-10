@@ -381,6 +381,10 @@ function toolResultImageSize(block: RawBlock): ToolCallResult["imageSize"] {
     return { width: held.width, height: held.height };
   }
   if (!Array.isArray(block.content)) return undefined;
+  const ref = extractToolImages(block.content)?.[0];
+  if (ref?.width !== undefined && ref.height !== undefined) {
+    return { width: ref.width, height: ref.height };
+  }
   const first = (block.content as (RawBlock | null)[]).find(
     (part) =>
       part?.type === "image" &&
@@ -392,6 +396,34 @@ function toolResultImageSize(block: RawBlock): ToolCallResult["imageSize"] {
   return size.width !== undefined && size.height !== undefined
     ? { width: size.width, height: size.height }
     : undefined;
+}
+
+/**
+ * The images a tool result returned (a screenshot), as the references
+ * `TranscriptLines` put where their bytes were — undefined when it has none,
+ * or when its lines were read without that step (their bytes are dropped).
+ */
+function extractToolImages(content: unknown): TranscriptImage[] | undefined {
+  if (!Array.isArray(content)) return undefined;
+  const images: TranscriptImage[] = [];
+  for (const block of content as (RawBlock | null)[]) {
+    if (
+      block?.type === "image" &&
+      block.source?.type === "ref" &&
+      typeof block.source.data === "string"
+    ) {
+      images.push({
+        key: block.source.data,
+        mime:
+          typeof block.source.media_type === "string"
+            ? block.source.media_type
+            : "image/jpeg",
+        width: positiveInt(block.source.width),
+        height: positiveInt(block.source.height),
+      });
+    }
+  }
+  return images.length > 0 ? images : undefined;
 }
 
 function extractText(content: unknown): string {
@@ -901,6 +933,7 @@ export class JsonlEventBuilder {
                 outcomeUnknown: sessionEnded ? true : undefined,
                 toolReferences: extractToolReferences(block.content),
                 imageSize: toolResultImageSize(block),
+                images: extractToolImages(block.content),
                 questionAnswer,
                 answerUuid,
               };

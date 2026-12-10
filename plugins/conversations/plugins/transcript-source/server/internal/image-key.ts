@@ -129,10 +129,43 @@ interface RawImageBlock {
   content?: unknown;
 }
 
+/** A base64 image block's visit: its bytes, and how to put a ref in their place. */
+function visitBlock(
+  block: RawImageBlock,
+  visit: (image: InlineImage) => void,
+): void {
+  const source = block.source;
+  if (
+    block.type !== "image" ||
+    source?.type !== "base64" ||
+    typeof source.data !== "string"
+  ) {
+    return;
+  }
+  const mime =
+    typeof source.media_type === "string" ? source.media_type : "image/jpeg";
+  visit({
+    mime,
+    base64: source.data,
+    replace: (image) => {
+      block.source = {
+        type: "ref",
+        media_type: mime,
+        data: image.key,
+        width: image.width,
+        height: image.height,
+      };
+    },
+  });
+}
+
 /**
  * Every inline image of a transcript line, in one fixed order — the order an
  * image's `n` counts in, so the reader of a key walks the line the same way the
- * writer did: a user message's image blocks, then an attached file's image.
+ * writer did: a user message's image blocks, then an attached file's image,
+ * then the images tool results returned (a screenshot), block by block. Tool
+ * images come last so the keys minted before they were visited still count the
+ * same.
  */
 export function visitInlineImages(
   line: Record<string, unknown>,
@@ -141,30 +174,7 @@ export function visitInlineImages(
   const message = line.message as { content?: unknown } | undefined;
   if (Array.isArray(message?.content)) {
     for (const block of message.content as (RawImageBlock | null)[]) {
-      const source = block?.source;
-      if (
-        block?.type === "image" &&
-        source?.type === "base64" &&
-        typeof source.data === "string"
-      ) {
-        const mime =
-          typeof source.media_type === "string"
-            ? source.media_type
-            : "image/jpeg";
-        visit({
-          mime,
-          base64: source.data,
-          replace: (image) => {
-            block.source = {
-              type: "ref",
-              media_type: mime,
-              data: image.key,
-              width: image.width,
-              height: image.height,
-            };
-          },
-        });
-      }
+      if (block) visitBlock(block, visit);
     }
   }
   const attachment = line.attachment as
@@ -185,6 +195,16 @@ export function visitInlineImages(
         file.image = image;
       },
     });
+  }
+  if (Array.isArray(message?.content)) {
+    for (const block of message.content as (RawImageBlock | null)[]) {
+      if (block?.type !== "tool_result" || !Array.isArray(block.content)) {
+        continue;
+      }
+      for (const part of block.content as (RawImageBlock | null)[]) {
+        if (part) visitBlock(part, visit);
+      }
+    }
   }
 }
 

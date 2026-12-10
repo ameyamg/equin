@@ -237,11 +237,12 @@ function decodeLine(text: string): Record<string, unknown> | null {
 }
 
 /**
- * Drop what the event builder never reads: a tool result's image blocks
- * (`extractText` keeps text only — the first one's size is kept, as the
- * block's `image_size`, for `ToolCallResult.imageSize`) and `toolUseResult`,
- * but for the answer an answered AskUserQuestion carries in it
- * (`extractQuestionAnswer`).
+ * Drop what the event builder never reads: a tool result's image BYTES — by
+ * now each image the line held is a reference (`visitInlineImages` ran first),
+ * which `ToolCallResult.images` reads; any base64 left (a block the visit does
+ * not know) is dropped, its size kept as the block's `image_size` when it is
+ * the first — and `toolUseResult`, but for the answer an answered
+ * AskUserQuestion carries in it (`extractQuestionAnswer`).
  */
 function dropUnreadPayloads(line: Record<string, unknown>): void {
   const message = line.message as { content?: unknown } | undefined;
@@ -256,17 +257,16 @@ function dropUnreadPayloads(line: Record<string, unknown>): void {
           type?: unknown;
           source?: { type?: unknown; data?: unknown };
         } | null)[];
-        const first = parts.find(
-          (part) =>
-            part?.type === "image" &&
-            part.source?.type === "base64" &&
-            typeof part.source.data === "string",
-        );
+        const isBase64 = (part: (typeof parts)[number]) =>
+          part?.type === "image" &&
+          part.source?.type === "base64" &&
+          typeof part.source.data === "string";
+        const first = parts.find(isBase64);
         if (first) {
           const size = base64ImageSize(first.source!.data as string);
           if (size.width !== undefined) block.image_size = size;
         }
-        block.content = parts.filter((part) => part?.type !== "image");
+        block.content = parts.filter((part) => !isBase64(part));
       }
     }
   }

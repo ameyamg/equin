@@ -7,8 +7,8 @@
 - Description: Renders attachment JSONL events with subtype dispatch to per-attachment renderer plugins.
 - Web:
   - Slots: `JsonlViewerAttachment.Renderer`
-  - Slot contributors: 27 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `JsonlViewerAttachment.Renderer` ×27
+  - Slot contributors: 28 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `JsonlViewerAttachment.Renderer` ×28
   - Contributes:
     - `JsonlViewer.EventRenderer` "attachment" → `AttachmentRow`
     - `JsonlViewer.ContextRole` "attachment:unrendered"
@@ -29,8 +29,8 @@
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/font-family --font-mono`
     - `ui/tokens/shape --spacing`
-  - Imported by: 27 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×27
+  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×28
 - Core:
   - Exports (types):
     - `AttachmentEvent`
@@ -39,6 +39,7 @@
   - **`agent-listing-delta`** [exempt] — Renders agent-listing-delta attachment events showing which agent types are available (or added/removed) for the Agent tool.
   - **`attached-file`** — Renders a file the user attached to their message: a pasted image shown inline at its own aspect with a small/large toggle, a text file as a syntax-highlighted listing behind its path, or a PDF /…
   - **`command-permissions`** — Renders command-permissions attachment events showing permission grants for the session.
+  - **`credential-org`** — Renders the credential_org attachment — which organization the session's credential belongs to — as one quiet line in the session context, naming the organization by the start of its uuid.
   - **`date`** — Renders the harness calendar-date attachments — the routine date stamp and the mid-conversation date change — across both the current `date` spelling and the legacy `date_change` one.
   - **`deferred-tools`** — Renders both spellings of the deferred-tool roster: the full deferred_tools_record listing and the deferred_tools_delta showing tools becoming available or removed mid-session.
   - **`directory-listing`** — Renders the directory listings the harness hands the agent: the directory and its entry count on the collapsed line, the entry names in the body.

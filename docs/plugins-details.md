@@ -24197,8 +24197,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `JsonlViewer.ContextRole`
               - `JsonlViewer.Overlay`
               - `JsonlViewer.TranscriptEnd`
-            - Slot contributors: 58 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
-              - `JsonlViewer.ContextRole` ×31
+            - Slot contributors: 59 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
+              - `JsonlViewer.ContextRole` ×32
               - `JsonlViewer.EventRenderer` ×18
               - `JsonlViewer.Overlay` ×4
               - `JsonlViewer.EventFilter` ×2
@@ -24350,8 +24350,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
               - `ui/tokens/type-scale --measure-reading`
-            - Imported by: 53 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
-              - `conversations` ×49
+            - Imported by: 55 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
+              - `conversations` ×51
               - `active-data/plugin-link`
               - `apps/places/places-map`
               - `network/live`
@@ -24441,8 +24441,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - **`attachment`** — Renders attachment JSONL events with subtype dispatch to per-attachment renderer plugins.
               - Web:
                 - Slots: `JsonlViewerAttachment.Renderer`
-                - Slot contributors: 27 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/attachment/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/attachment/REFERENCE.md)
-                  - `JsonlViewerAttachment.Renderer` ×27
+                - Slot contributors: 28 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/attachment/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/attachment/REFERENCE.md)
+                  - `JsonlViewerAttachment.Renderer` ×28
                 - Contributes:
                   - `JsonlViewer.EventRenderer` "attachment" → `AttachmentRow`
                   - `JsonlViewer.ContextRole` "attachment:unrendered"
@@ -24463,8 +24463,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/color-palette --muted-foreground`
                   - `ui/tokens/font-family --font-mono`
                   - `ui/tokens/shape --spacing`
-                - Imported by: 27 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/attachment/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/attachment/REFERENCE.md)
-                  - `conversations` ×27
+                - Imported by: 28 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/attachment/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/attachment/REFERENCE.md)
+                  - `conversations` ×28
               - Core:
                 - Exports (types):
                   - `AttachmentEvent`
@@ -24519,6 +24519,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - Cross-plugin:
                     - Uses tokens:
                       - `ui/tokens/color-palette --muted-foreground`
+                      - `ui/tokens/font-family --font-mono`
+                      - `ui/tokens/shape --spacing`
+                - **`credential-org`** — Renders the credential_org attachment — which organization the session's credential belongs to — as one quiet line in the session context, naming the organization by the start of its uuid.
+                  - Web:
+                    - Contributes:
+                      - `JsonlViewerAttachment.Renderer` "credential_org" → `CredentialOrgView`
+                      - `JsonlViewer.ContextRole` "attachment:credential_org"
+                    - Uses:
+                      - `conversations/conversation-view/jsonl-viewer.EventLine`
+                      - `conversations/conversation-view/jsonl-viewer/attachment.attachmentRenderer`
+                      - `ui/icons.Icon`
+                  - Cross-plugin:
+                    - Uses tokens:
                       - `ui/tokens/font-family --font-mono`
                       - `ui/tokens/shape --spacing`
                 - **`date`** — Renders the harness calendar-date attachments — the routine date stamp and the mid-conversation date change — across both the current `date` spelling and the legacy `date_change` one.
@@ -25869,17 +25882,29 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `primitives/pane.useOpenPane`
                   - Cross-plugin:
                     - Uses tokens: `ui/tokens/density --space-md`
-                - **`browser-tools`** — Renders the agent browser's browser_* MCP calls as the salient input (URL, first line of the script, action and target, query, viewport) with the call's code or action list and its result text folded beneath; a screenshot's frame is the browser-recording footer's.
+                - **`browser-tools`** — Renders browser calls — the agent browser's browser_* MCP tools and the Claude in Chrome extension's tools (computer, navigate, tabs, read_page, …, any of them) — as the salient input (URL with an Open link, first line of the script, action and target with what the agent said it is for, query, viewport) with the call's code or action list and its result text folded beneath; a returned screenshot shows as a thumbnail opening the image viewer, a Chrome tab listing as its tabs. An equin screenshot's frame is the browser-recording footer's.
                   - Web:
-                    - Contributes: `renderer` "browser_(javascript|navigate|screenshot|act|find|get_page_text|console|close|viewport|tabs|attach|read_page|network|batch)$" → `ParsedToolView`
+                    - Contributes: `renderer` "(?:^mcp__claude-in-chrome__[a-z_]+|browser_(?:javascript|navigate|screenshot|act|find|get_page_text|console|close|viewport|tabs|attach|read_page|network|batch))$" → `ParsedToolView`
                     - Uses:
                       - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolOutput`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolSection`
+                      - `primitives/css/cluster.Cluster`
+                      - `primitives/css/line.Line`
+                      - `primitives/css/spacing.Stack`
+                      - `primitives/css/text.Text`
+                      - `primitives/overlay/image-viewer.AssetThumbnail`
                       - `primitives/syntax-highlight.HighlightedCode`
                   - Cross-plugin:
-                    - Uses tokens: `ui/tokens/font-family --font-mono`
+                    - Uses tokens:
+                      - `ui/tokens/color-palette --muted-foreground`
+                      - `ui/tokens/color-palette --primary-text`
+                      - `ui/tokens/font-family --font-mono`
+                      - `ui/tokens/type-scale --font-scale`
+                      - `ui/tokens/type-scale --font-size-caption`
+                      - `ui/tokens/type-scale --font-weight-normal`
+                      - `ui/tokens/type-scale --line-height-caption`
                 - **`edit`** — Renders Edit and MultiEdit tool calls as side-by-side syntax-highlighted diffs.
                   - Web:
                     - Contributes:
@@ -59291,10 +59316,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 78 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+            - Imported by: 79 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
               - `apps` ×35
               - `debug` ×12
-              - `conversations` ×8
+              - `conversations` ×9
               - `primitives` ×7
               - `plugin-meta` ×6
               - `page` ×2
@@ -59741,10 +59766,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `LineProps`
             - Exports (values): `Line`
           - Cross-plugin:
-            - Imported by: 159 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
+            - Imported by: 160 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
               - `apps` ×54
               - `primitives` ×24
-              - `conversations` ×20
+              - `conversations` ×21
               - `debug` ×10
               - `tasks` ×9
               - `page` ×6
@@ -60364,9 +60389,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 510 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 511 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×131
-              - `conversations` ×82
+              - `conversations` ×83
               - `primitives` ×61
               - `debug` ×38
               - `ui` ×33
@@ -60732,9 +60757,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 486 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 487 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×132
-              - `conversations` ×88
+              - `conversations` ×89
               - `primitives` ×52
               - `debug` ×39
               - `page` ×26
@@ -66017,8 +66042,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shadow` ×2
               - `ui/tokens/shape` ×2
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 27 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
-              - `conversations` ×8
+            - Imported by: 28 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/image-viewer/REFERENCE.md)
+              - `conversations` ×9
               - `apps` ×7
               - `primitives` ×5
               - `page` ×3
@@ -76953,9 +76978,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 652 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 653 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×174
-          - `conversations` ×128
+          - `conversations` ×129
           - `primitives` ×61
           - `page` ×51
           - `fields` ×45
@@ -78306,9 +78331,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 596 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 597 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×137
-              - `conversations` ×94
+              - `conversations` ×95
               - `primitives` ×89
               - `debug` ×44
               - `page` ×34
@@ -78563,8 +78588,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `FontFamilyTokenValues`
             - Exports (values): `fontFamilyGroup`
           - Cross-plugin:
-            - Tokens used by: 170 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
-              - `conversations` ×39
+            - Tokens used by: 171 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
+              - `conversations` ×40
               - `apps` ×30
               - `plugin-meta` ×23
               - `debug` ×20
@@ -78935,8 +78960,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 440 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
-              - `conversations` ×94
+            - Tokens used by: 441 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+              - `conversations` ×95
               - `apps` ×90
               - `primitives` ×65
               - `page` ×36
@@ -79176,10 +79201,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `TypeScaleTokenValues`
             - Exports (values): `typeScaleGroup`
           - Cross-plugin:
-            - Tokens used by: 257 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
+            - Tokens used by: 258 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
               - `apps` ×74
+              - `conversations` ×40
               - `primitives` ×40
-              - `conversations` ×39
               - `debug` ×15
               - `plugin-meta` ×14
               - `page` ×11

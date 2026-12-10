@@ -15,12 +15,11 @@ export interface ArchivedTranscript {
  * tool result the model saw and in the line's `toolUseResult` copy of it —
  * and everything else byte-for-byte.
  *
- * Those images are most of a long agent transcript (97 MB of a 106 MB one) and
- * no surface shows them: the transcript reader drops them on the way in
- * (`dropUnreadPayloads`), and the screenshot artifact reads the picture's FILE.
- * So a restored transcript renders as the original did — each stripped result
- * keeps its first image's `image_size`, the reader's `ToolCallResult.imageSize`
- * — but for a note where each image was: a stripped image becomes a text block
+ * Those images are most of a long agent transcript (97 MB of a 106 MB one).
+ * The live transcript shows them as thumbnails (`ToolCallResult.images`); a
+ * restored one shows none — each stripped result keeps its first image's
+ * `image_size`, the reader's `ToolCallResult.imageSize` — and a note where
+ * each image was: a stripped image becomes a text block
  * saying so, never an empty result, so the transcript still resumes and neither
  * the model nor a reader takes the result for having held nothing. What
  * resuming loses is the model seeing those images again.
