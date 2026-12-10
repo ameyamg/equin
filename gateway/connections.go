@@ -68,6 +68,9 @@ type openConn struct {
 	lastByteNs atomic.Int64
 	// reported: a backend-held entry already names it (connections_report.go).
 	reported atomic.Bool
+	// closedNs: when an HTTP request's handler returned, as nanoseconds after
+	// connClock (0 while open) — how long a drain waited on it (drain_note.go).
+	closedNs atomic.Int64
 
 	// HTTP only. cut cancels the proxied request (set before the request is
 	// recorded, never changed); standing: the backend marked its response

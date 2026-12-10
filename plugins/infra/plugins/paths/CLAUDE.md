@@ -471,6 +471,7 @@ reaped namespaces' gateway logs were each found by accident, months in.
     - `defineAppDataDir`
     - `defineDataDir`
     - `deploysForCheckoutSync`
+    - `DRAIN_NOTES_DIR`
     - `getDataDirs`
     - `isCompositionNamespace`
     - `isCompositionNamespaceSync`

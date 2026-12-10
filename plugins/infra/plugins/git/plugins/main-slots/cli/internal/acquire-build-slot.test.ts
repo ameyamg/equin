@@ -34,6 +34,7 @@ import {
   type AppPath,
 } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
 import { spawnExpectOk } from "@plugins/infra/plugins/spawn/core";
+import { REPO_ROOT } from "@plugins/infra/plugins/paths/plugins/repo-root/core";
 import {
   checkoutAdminDir,
   checkoutRef,
@@ -698,6 +699,82 @@ describe("slow drains", () => {
     ]);
     expect(readdirSync(drainLog)).toEqual([]);
     await stuck.release();
+  });
+
+  test("a backend's drain record carries what the gateway's drain waited on, and the note goes with it", async () => {
+    const { root, first } = await repo("repo");
+    const a = await slotAt(root, first);
+    const backend = await acquireSharedLease(a, "backend", "website");
+    await stampUnserved(a, {
+      at: wallAt(new Date(Date.now() - 20_000)),
+      reportAfterMs: THRESHOLD_MS,
+    });
+    const note = worktreeArtifacts.drainNote(
+      asNamespace("website"),
+      process.pid,
+    );
+    mkdirSync(dirname(note), { recursive: true });
+    writeFileSync(
+      note,
+      readFileSync(join(REPO_ROOT, "gateway/testdata/drain-note.json"), "utf8")
+        .replace('"pid": 98028', `"pid": ${process.pid}`)
+        .replace(/"startedAt": \d+/, `"startedAt": ${Date.now()}`),
+    );
+    // Still holding: the note is attached and kept for the record to come.
+    let reports = collector();
+    await reclaimSlots({
+      drainReportAfterMs: THRESHOLD_MS,
+      fileDrainSlow: reports.file,
+    });
+    expect(reports.filed).toHaveLength(1);
+    expect(reports.filed[0]!.stillHolding).toBe(true);
+    expect(reports.filed[0]!.gatewayDrain?.held[0]?.path).toBe(
+      "/api/mcp/conv-1796876211-hu5ktd",
+    );
+    expect(existsSync(note)).toBe(true);
+
+    await backend.release();
+    reports = collector();
+    await reclaimSlots({
+      drainReportAfterMs: THRESHOLD_MS,
+      fileDrainSlow: reports.file,
+    });
+    expect(reports.filed).toHaveLength(1);
+    expect(reports.filed[0]!.stillHolding).toBe(false);
+    expect(drainSlowMessage(reports.filed[0]!)).toEndWith(
+      "; the gateway's drain waited on POST /api/mcp/conv-1796876211-hu5ktd (30 s, cut at the drain timeout)",
+    );
+    expect(existsSync(note)).toBe(false);
+  });
+
+  test("a drain note from before the backend took its lease is another backend's (a reused pid): not attached, and deleted", async () => {
+    const { root, first } = await repo("repo");
+    const a = await slotAt(root, first);
+    const note = worktreeArtifacts.drainNote(
+      asNamespace("website"),
+      process.pid,
+    );
+    mkdirSync(dirname(note), { recursive: true });
+    writeFileSync(
+      note,
+      readFileSync(join(REPO_ROOT, "gateway/testdata/drain-note.json"), "utf8")
+        .replace('"pid": 98028', `"pid": ${process.pid}`)
+        .replace(/"startedAt": \d+/, `"startedAt": ${Date.now() - 3_600_000}`),
+    );
+    const backend = await acquireSharedLease(a, "backend", "website");
+    await stampUnserved(a, {
+      at: wallAt(new Date(Date.now() - 20_000)),
+      reportAfterMs: THRESHOLD_MS,
+    });
+    await backend.release();
+    const reports = collector();
+    await reclaimSlots({
+      drainReportAfterMs: THRESHOLD_MS,
+      fileDrainSlow: reports.file,
+    });
+    expect(reports.filed).toHaveLength(1);
+    expect(reports.filed[0]!.gatewayDrain).toBeNull();
+    expect(existsSync(note)).toBe(false);
   });
 
   test("a hold that started after the switch says so", async () => {

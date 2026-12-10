@@ -27,6 +27,10 @@ import {
 import { readDrainReportAfterMs } from "./config-read";
 import { fileDrainSlow } from "./file-reports";
 import {
+  consumeGatewayDrainNote,
+  readGatewayDrainNote,
+} from "./gateway-drain-note";
+import {
   claimTrash,
   discardDebris,
   removeTreeDefault,
@@ -146,8 +150,12 @@ async function reclaimLocked(
       if (!(await file(report.payload))) continue;
       filed.push(report.payload);
       await unlink(report.file);
+      if (report.noteFile !== null)
+        await consumeGatewayDrainNote(report.noteFile);
     }
-    for (const report of stillHolding(s, now)) {
+    // A note is kept for a holder still holding: its drain record, filed
+    // once it lets go, takes it then.
+    for (const report of await stillHolding(s, now)) {
       if (await file(report)) filed.push(report);
     }
   }
@@ -167,7 +175,9 @@ async function reclaimLocked(
 
 async function drainRecordsOf(
   s: SlotState,
-): Promise<{ file: AppPath; payload: DrainSlowPayload }[]> {
+): Promise<
+  { file: AppPath; noteFile: AppPath | null; payload: DrainSlowPayload }[]
+> {
   const admin = await checkoutAdminDir(s.path);
   if (admin === null) return [];
   const dir = joinAppPath(admin, SLOT_DRAIN_LOG_DIR);
@@ -178,14 +188,20 @@ async function drainRecordsOf(
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw err;
   }
-  const out: { file: AppPath; payload: DrainSlowPayload }[] = [];
+  const out: {
+    file: AppPath;
+    noteFile: AppPath | null;
+    payload: DrainSlowPayload;
+  }[] = [];
   for (const name of names.filter((n) => n.endsWith(".json")).sort()) {
     const file = joinAppPath(dir, name);
     const record = parseDrainRecord(file, await readFile(file, "utf8"));
     // The switch is the release less the span (both on the wall clock).
     const switchMs = Date.parse(record.releasedAt) - record.heldPastSwitchMs;
+    const gateway = await readGatewayDrainNote(record);
     out.push({
       file,
+      noteFile: gateway?.file ?? null,
       payload: {
         kind: record.kind,
         label: record.label,
@@ -201,6 +217,7 @@ async function drainRecordsOf(
           record.acquiredAt === null
             ? null
             : Date.parse(record.acquiredAt) - switchMs,
+        gatewayDrain: gateway?.note ?? null,
       },
     });
   }
@@ -208,13 +225,16 @@ async function drainRecordsOf(
 }
 
 /** The holders of a draining slot past its threshold of awake time, as reports. */
-function stillHolding(s: SlotState, now: ClockStamp): DrainSlowPayload[] {
+async function stillHolding(
+  s: SlotState,
+  now: ClockStamp,
+): Promise<DrainSlowPayload[]> {
   if (s.state !== "draining" || s.unserved === null) return [];
   const held = heldPastSwitch(s.unserved, now);
   if (held.awakeMs <= s.unserved.reportAfterMs) return [];
-  return s.holders
-    .filter((h) => holderRole(h) === "drains")
-    .map((h) => ({
+  const out: DrainSlowPayload[] = [];
+  for (const h of s.holders.filter((h) => holderRole(h) === "drains"))
+    out.push({
       kind: h.kind,
       label: h.label,
       pid: h.pid,
@@ -227,7 +247,9 @@ function stillHolding(s: SlotState, now: ClockStamp): DrainSlowPayload[] {
       foundDead: false,
       startedAfterSwitchMs:
         Date.parse(h.acquiredAt) - Date.parse(s.unserved!.at),
-    }));
+      gatewayDrain: (await readGatewayDrainNote(h))?.note ?? null,
+    });
+  return out;
 }
 
 /**

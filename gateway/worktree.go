@@ -293,6 +293,7 @@ func (b *backend) openHTTP(c *openConn) bool {
 }
 
 func (b *backend) closeHTTP(c *openConn) {
+	c.closedNs.Store(max(int64(time.Since(connClock)), 1))
 	b.connMu.Lock()
 	delete(b.httpConns, c)
 	b.signalIdleLocked()
@@ -1009,14 +1010,13 @@ func (w *Worktree) drainAfterPredecessor(bk *backend) {
 // adopted from a predecessor generation) are cut here, before the process
 // stops. Runs in a goroutine kicked off by Restart(); never modifies w.phase.
 func (w *Worktree) drainAndStop(bk *backend) {
-	deadline := time.Now().Add(drainTimeout)
+	start := time.Now()
+	waitedOn := bk.drainedConns()
+	deadline := start.Add(drainTimeout)
 	for bk.httpCount() > 0 && time.Now().Before(deadline) {
 		time.Sleep(50 * time.Millisecond)
 	}
-	if n := bk.httpCount(); n > 0 {
-		slog.Warn("drain timeout; forcing stop with in-flight HTTP requests",
-			"worktree", w.Name, "httpConns", n)
-	}
+	w.noteDrain(bk, start, waitedOn, bk.httpCount())
 	if n := bk.retire(); n.ws+n.standing > 0 {
 		slog.Info("hot restart: cutting WebSocket connections and standing responses; clients will reconnect",
 			"worktree", w.Name, "wsConns", n.ws, "standing", n.standing)

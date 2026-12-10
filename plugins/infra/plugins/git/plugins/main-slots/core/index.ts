@@ -47,11 +47,15 @@ export {
   DrainSlowPayloadSchema,
   drainSlowFingerprint,
   drainSlowMessage,
+  GatewayDrainNoteSchema,
   heldSpan,
+  HeldRequestSchema,
   SLOTS_EXHAUSTED_REPORT_KIND,
   SlotsExhaustedPayloadSchema,
 } from "./internal/reports";
 export type {
   DrainSlowPayload,
+  GatewayDrainNote,
+  HeldRequest,
   SlotsExhaustedPayload,
 } from "./internal/reports";

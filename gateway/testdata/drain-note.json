@@ -1,0 +1,21 @@
+{
+  "pid": 98028,
+  "worktree": "website",
+  "startedAt": 1796876255897,
+  "waitedMs": 30004,
+  "timedOut": true,
+  "requests": 1,
+  "held": [
+    {
+      "method": "POST",
+      "path": "/api/mcp/conv-1796876211-hu5ktd",
+      "userAgent": "claude-code/2.1.0",
+      "principal": "owner",
+      "remoteAddr": "127.0.0.1:61234",
+      "openedAt": 1796876217099,
+      "openBeforeMs": 38798,
+      "heldMs": 30004,
+      "stillOpen": true
+    }
+  ]
+}

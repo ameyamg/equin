@@ -378,6 +378,13 @@ export const WORKTREE_SPEC_FILE = "spec.json";
 export const COMPOSITION_MARKER_FILE = "composition.json";
 
 /**
+ * The dir, in a namespace's data dir, where the gateway notes what each slow
+ * drain of one of its backends waited on (`gateway/drain_note.go`,
+ * `drainNotesSubdir`; pinned by `main-slots:drain-notes-in-sync`).
+ */
+export const DRAIN_NOTES_DIR = "drain-notes";
+
+/**
  * Canonical on-disk paths for the per-worktree files: the namespace's
  * registration record and its build/release artifacts.
  *
@@ -436,6 +443,14 @@ export const worktreeArtifacts = {
     joinAppPath(worktreeDataDir(name), COMPOSITION_MARKER_FILE),
   documentHead: (name: Namespace): AppPath =>
     joinAppPath(worktreeDataDir(name), "document-head.json"),
+  /**
+   * What the gateway's drain of one backend (by pid) waited on:
+   * `<DRAIN_NOTES_DIR>/<pid>.json`, written by the gateway when a hot
+   * restart's drain waits ≥ 1 s, read (and deleted) by main-slots' reclaim
+   * into the `main-slot-drain-slow` report of that backend.
+   */
+  drainNote: (name: Namespace, pid: number): AppPath =>
+    joinAppPath(worktreeDataDir(name), DRAIN_NOTES_DIR, `${pid}.json`),
   /**
    * The Bun the gateway starts this namespace's backend with, cloned under
    * the process's name (`bin/equin · server · <name>`, packages/process-name) —

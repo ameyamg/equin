@@ -1,4 +1,5 @@
 import { ReportKind, type ReportRow } from "@plugins/reports/server";
+import type { DrainSlowPayload } from "../../core";
 import {
   DRAIN_SLOW_REPORT_KIND,
   DrainSlowPayloadSchema,
@@ -37,6 +38,7 @@ export const drainSlowKind = ReportKind({
         `- Slot: \`${d.slot}\`${d.commit === null ? "" : ` at \`${d.commit.slice(0, 9)}\``}`,
         `- Held past the switch: ${heldSpan(d)}${d.stillHolding ? " (still holding when reclaim ran)" : d.foundDead ? " at least (last seen alive then; killed while holding)" : ""}`,
         `- Pid: ${d.pid}`,
+        ...gatewayDrainLines(d),
         "",
         `**Occurrences:** ${row.count}`,
         `**First seen:** ${row.firstSeenAt.toISOString()}`,
@@ -45,3 +47,21 @@ export const drainSlowKind = ReportKind({
     };
   },
 });
+
+/**
+ * A backend's drain as the gateway saw it: each request it waited on, with
+ * its caller where the path names one (`/api/mcp/<conv-…>`: that
+ * conversation's tool call at that time).
+ */
+function gatewayDrainLines(d: DrainSlowPayload): string[] {
+  const g = d.gatewayDrain;
+  if (g === null) return [];
+  return [
+    "",
+    `The gateway's drain of it began ${new Date(g.startedAt).toISOString()} and waited ${(g.waitedMs / 1000).toFixed(1)} s${g.timedOut ? " (ran out: stopped with requests in flight)" : ""} on ${g.requests} request${g.requests === 1 ? "" : "s"}${g.held.length < g.requests ? ` (the ${g.held.length} longest held below)` : ""}:`,
+    ...g.held.map(
+      (h) =>
+        `- \`${h.method} ${h.path}\` held ${(h.heldMs / 1000).toFixed(1)} s${h.stillOpen ? " (still open: cut by the stop)" : ""}, open ${(h.openBeforeMs / 1000).toFixed(1)} s before the drain — User-Agent \`${h.userAgent || "-"}\`, principal ${h.principal || "-"}, client ${h.remoteAddr || "-"}`,
+    ),
+  ];
+}

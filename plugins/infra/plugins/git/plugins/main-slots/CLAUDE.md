@@ -260,6 +260,14 @@ a normal wait:
   draining slot still holding past the threshold ("still holding").
   Fingerprint `(kind, label)`: one row per job, its occurrences counted. The
   report names the job — what to make faster, or stop from outliving its app.
+- **A backend's report names the requests its drain waited on**
+  (`gatewayDrain`): its own record cannot — they ended before it was
+  stopped — so the gateway, which waited on them, leaves a note per backend
+  pid (`worktreeArtifacts.drainNote`, `gateway/drain_note.go`) for every
+  drain of ≥ 1 s. Reclaim attaches it (`cli/internal/gateway-drain-note.ts`)
+  and deletes it with the drain record; a holder still holding gets it too,
+  and keeps it for its record. The message ends `; the gateway's drain waited
+  on POST /api/mcp/<conv-…> (30 s, cut at the drain timeout)`.
 - **Work started after the switch says so** (`startedAfterSwitchMs`, from
   the record's `acquiredAt`): its span still counts from the switch, so a
   `./equin url` living half a second reads "held 43 s … (started 42 s after
@@ -349,7 +357,9 @@ a normal wait:
     - `packages/sleep-clock.clockStampNow`
   - Exports (types):
     - `DrainSlowPayload`
+    - `GatewayDrainNote`
     - `HandedBuildSlot`
+    - `HeldRequest`
     - `MainSlot`
     - `SlotHanded`
     - `SlotHandoffHold`
@@ -373,6 +383,8 @@ a normal wait:
     - `drainSlowMessage`
     - `DrainSlowPayloadSchema`
     - `durableCheckoutRoot`
+    - `GatewayDrainNoteSchema`
+    - `HeldRequestSchema`
     - `heldSpan`
     - `holdSlotForLife`
     - `isInSlotPool`

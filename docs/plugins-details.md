@@ -45108,7 +45108,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `packages/sleep-clock.clockStampNow`
             - Exports (types):
               - `DrainSlowPayload`
+              - `GatewayDrainNote`
               - `HandedBuildSlot`
+              - `HeldRequest`
               - `MainSlot`
               - `SlotHanded`
               - `SlotHandoffHold`
@@ -45132,6 +45134,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `drainSlowMessage`
               - `DrainSlowPayloadSchema`
               - `durableCheckoutRoot`
+              - `GatewayDrainNoteSchema`
+              - `HeldRequestSchema`
               - `heldSpan`
               - `holdSlotForLife`
               - `isInSlotPool`
@@ -47470,6 +47474,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `defineAppDataDir`
           - `defineDataDir`
           - `deploysForCheckoutSync`
+          - `DRAIN_NOTES_DIR`
           - `getDataDirs`
           - `isCompositionNamespace`
           - `isCompositionNamespaceSync`
