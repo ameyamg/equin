@@ -2,6 +2,8 @@ export {
   formatTreeHeader,
   formatTreeLine,
   readTree,
+  statusOfWord,
+  statusWord,
   type ReadTree,
   type ReadTreeLine,
   type TreeLine,

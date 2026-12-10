@@ -21,3 +21,25 @@ export const {
     taskId: text("task_id"),
   },
 });
+
+export interface OutcomeReportRestingOnUserPayload {
+  taskId: string;
+  conversationId: string;
+  /** What the agent said it waits on the user for (its `turn_for` `awaiting`). */
+  awaiting: string;
+  [key: string]: unknown;
+}
+
+// Emitted once per turn an agent ends on `turn_for({ to: "user" })`
+// (machine/internal/handback.ts): the run is not handed back, and whoever
+// watches its task is told it now rests on the user — every time, not only
+// when its subtree happens to go quiet.
+export const {
+  event: outcomeReportRestingOnUser,
+  table: _outcomeReportRestingOnUserTriggers,
+} = defineTriggerEvent<OutcomeReportRestingOnUserPayload>({
+  name: "outcomeReport.restingOnUser",
+  filters: {
+    taskId: text("task_id"),
+  },
+});

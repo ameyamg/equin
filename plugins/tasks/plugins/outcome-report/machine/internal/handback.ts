@@ -11,8 +11,11 @@ import { grantOf } from "@plugins/tasks/plugins/orchestration/plugins/mandate/se
 import { reportRequired } from "@plugins/tasks/plugins/outcome-report/plugins/capability/core";
 import { wakeReasons } from "@plugins/conversations/plugins/stop-gate/server";
 import { _handBacks, _turnAddressees } from "../../server/internal/tables";
-import { outcomeReportHandedBack } from "../../server/internal/tables-events";
-import { readRunState, runEnd } from "./run-state";
+import {
+  outcomeReportHandedBack,
+  outcomeReportRestingOnUser,
+} from "../../server/internal/tables-events";
+import { readRunState, runEnd, userInRun } from "./run-state";
 
 /** One finished turn of an agent: its last message and when it ended. */
 export interface EndedTurn {
@@ -32,8 +35,9 @@ const handBackLock = createKeyedMutex("outcome-report.hand-back");
  * whether this end is the run's; the turn's `turn_for`, if any, is used up
  * either way, so the next turn says again. Then the marker (which message,
  * when) and the event whoever waits on the run hears (a watcher's `reported`,
- * an automation's slot). A message already handed back is not handed back
- * again.
+ * an automation's slot) — or, a turn the agent said is for the user, the
+ * event telling its watcher it rests on the user. A message already handed
+ * back is not handed back again.
  */
 export function handBackTurn(
   conversationId: string,
@@ -64,7 +68,15 @@ export function handBackTurn(
         conversationId,
         body: turn.text,
       });
-    }
+    } else if (userInRun(state) && state.addressee === "user")
+      // The turn rests on the user: its watcher hears so once — this
+      // declaration is used up below, so the backstop judging the same turn
+      // again reads no addressee and stays silent.
+      await outcomeReportRestingOnUser.emit({
+        taskId: conversation.taskId,
+        conversationId,
+        awaiting: state.awaiting ?? "",
+      });
     // Used up, not deleted: a used `user` row is the turn's recorded verdict
     // (it rests on the user), read by the digest's `waiting on the user`.
     if (state.declaredAt !== undefined)

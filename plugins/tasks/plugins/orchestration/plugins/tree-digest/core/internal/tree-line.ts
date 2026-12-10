@@ -20,6 +20,31 @@ export interface TreeLine {
 }
 
 const SELF_WORD = "your task";
+
+/**
+ * A task status as a tree line says it, where its name misleads an agent:
+ * `need_action` means only that the task's agent is open and idle, yet read
+ * as "someone must act" — a supervisor woken with a worker resting on the
+ * user answered the worker's question itself (conv-1796866859-wx47uy,
+ * 2026-12-10). The words after it (`waiting on the user: …`, `handed back`)
+ * say why it is idle.
+ */
+const STATUS_WORDS: Readonly<Record<string, string>> = {
+  need_action: "agent idle",
+};
+
+/** The word a tree line says for a task's status. */
+export function statusWord(status: string): string {
+  return STATUS_WORDS[status] ?? status;
+}
+
+/** The task status a line's first word names — its own word, or the raw
+ *  status a line written before {@link STATUS_WORDS} said. */
+export function statusOfWord(word: string): string {
+  for (const [status, w] of Object.entries(STATUS_WORDS))
+    if (w === word) return status;
+  return word;
+}
 const INDENT = "  ";
 
 export function formatTreeLine(line: TreeLine): string {

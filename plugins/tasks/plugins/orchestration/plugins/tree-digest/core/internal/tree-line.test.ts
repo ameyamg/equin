@@ -3,6 +3,8 @@ import {
   formatTreeHeader,
   formatTreeLine,
   readTree,
+  statusOfWord,
+  statusWord,
   type TreeLine,
 } from "./tree-line";
 
@@ -61,5 +63,13 @@ describe("tree lines", () => {
         { kind: "text", text: "+3 more" },
       ],
     });
+  });
+
+  test("an idle agent's task reads `agent idle`, and reads back as its status", () => {
+    expect(statusWord("need_action")).toBe("agent idle");
+    expect(statusOfWord("agent idle")).toBe("need_action");
+    // Other statuses, and lines written before the rename, stay as they are.
+    expect(statusWord("in_progress")).toBe("in_progress");
+    expect(statusOfWord("need_action")).toBe("need_action");
   });
 });

@@ -10,7 +10,7 @@
  * report knows how to say it); a test passes its own.
  */
 
-import { formatTreeHeader, formatTreeLine } from "../../core";
+import { formatTreeHeader, formatTreeLine, statusWord } from "../../core";
 
 /** One task of the digested subtree. */
 export interface DigestTask {
@@ -99,7 +99,7 @@ async function renderLines(
       depth,
       taskId: task.id,
       title: task.title,
-      words: [task.status, ...(notes.get(task.id) ?? [])],
+      words: [statusWord(task.status), ...(notes.get(task.id) ?? [])],
       self: task.id === opts.selfTaskId,
     });
   });

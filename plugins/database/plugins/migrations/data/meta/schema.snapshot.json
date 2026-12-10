@@ -1,6 +1,6 @@
 {
-  "id": "98f2197a-78db-4b4a-a5df-5bc3dfc0a94f",
-  "prevId": "f73b143e-0eee-42a3-8b7e-8d97e722b2ae",
+  "id": "e10d671c-44f5-4ac3-9dba-bb9556355e8c",
+  "prevId": "98f2197a-78db-4b4a-a5df-5bc3dfc0a94f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -27034,6 +27034,89 @@
       "indexes": {
         "outcomeReport_handedBack_triggers_taskId_idx": {
           "name": "outcomeReport_handedBack_triggers_taskId_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "enabled",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.outcomeReport_restingOnUser_triggers": {
+      "name": "outcomeReport_restingOnUser_triggers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "job_name": {
+          "name": "job_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "job_with": {
+          "name": "job_with",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "one_shot": {
+          "name": "one_shot",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "declared": {
+          "name": "declared",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "outcomeReport_restingOnUser_triggers_taskId_idx": {
+          "name": "outcomeReport_restingOnUser_triggers_taskId_idx",
           "columns": [
             {
               "expression": "task_id",

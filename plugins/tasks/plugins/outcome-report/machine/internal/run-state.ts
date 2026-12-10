@@ -20,6 +20,8 @@ export interface RunState {
   handedBackAt: Date | null;
   addressee: TurnAddressee | null;
   declaredAt?: Date;
+  /** With a `user` addressee: what it waits on the user for. */
+  awaiting?: string | null;
 }
 
 /** The user has talked to the agent since its run was last handed back:
@@ -87,6 +89,7 @@ export async function readRunState(
         handedBackAt,
         addressee: declared.to,
         declaredAt: declared.declaredAt,
+        awaiting: declared.awaiting,
       }
     : { userSpokeAt, handedBackAt, addressee: null };
 }

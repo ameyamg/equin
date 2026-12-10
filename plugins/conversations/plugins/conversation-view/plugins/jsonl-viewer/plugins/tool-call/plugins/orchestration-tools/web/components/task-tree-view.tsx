@@ -16,6 +16,7 @@ import { taskDetailPane } from "@plugins/tasks/plugins/task-detail/web";
 import { StatusIcon } from "@plugins/tasks/plugins/task-status/web";
 import {
   readTree,
+  statusOfWord,
   type ReadTreeLine,
 } from "@plugins/tasks/plugins/orchestration/plugins/tree-digest/core";
 import { TaskStatusSchema } from "@plugins/tasks/plugins/tasks-core/core";
@@ -91,7 +92,7 @@ function TreeRow({
   // A line's first word is its task's status; one this build does not know
   // stays a word.
   const [first = "", ...rest] = line.words;
-  const status = TaskStatusSchema.safeParse(first);
+  const status = TaskStatusSchema.safeParse(statusOfWord(first));
   const words = status.success ? rest : line.words;
   return (
     <Row

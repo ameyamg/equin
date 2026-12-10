@@ -60,8 +60,15 @@ Decisions (`tasks/decisions`) are the supervisor root's, not a worker's.
   agent has not said whom the turn is for.
 - `question-bell.ts` — the bell when such an agent starts waiting on its
   AskUserQuestion (`agent-question:<conversationId>`, re-alerting).
-- `watch-source.ts` — `reported` (a hand-back) and `asking` (waiting on an
-  AskUserQuestion). The automations' slot watcher releases on either.
+- `watch-source.ts` — `reported` (a hand-back), `asking` (waiting on an
+  AskUserQuestion) and `waiting-on-user` (a turn ended on `turn_for` user —
+  `outcomeReport.restingOnUser`, emitted by the hand-back once per such turn,
+  naming its `awaiting`). The automations' slot watcher releases on
+  `reported` or `asking`. `asking` and `waiting-on-user` tell the watcher the
+  user answers it, not them (`USER_OWNS_IT`): before, a supervisor heard of a
+  worker resting on the user only through a `quiet` event and the digest —
+  and only when nothing else in its tree ran — and answered the question
+  itself (conv-1796866859-wx47uy, 2026-12-10).
 - `annotation.ts` — the digest word on each task line: `waiting on the user:
   <awaiting>` (its latest conversation at rest, its latest `turn_for` said
   `user`, the user silent since) or `asking the user` (on its
@@ -89,7 +96,7 @@ and in the watcher's `reported` event. No UI draws it separately.
 
 ## Plugin reference
 
-- Description: Outcome reports, web half: registers the report.required Mandate line (a prompt config) for Settings → Config. Nothing is drawn: a handed-back run's report is its agent's last message, already the transcript's last line. Outcome reports — how an agent nobody watches hands its run back: owns outcome_report_handbacks (each conversation's latest hand-back: which message, when) and outcome_report_turn_addressees (whom an agent said its latest turn is for, `user` or `supervisor`), registers the report.required Mandate line (a prompt config, Settings → Config), and declares the outcomeReport.handedBack event a hand-back emits (the agent's last message); latestHandBackAt reads a conversation's latest hand-back. The hand-back at the turn's end, the turn_for MCP tool and its stop gate, the question bell and the watch sources are the machine half.
+- Description: Outcome reports, web half: registers the report.required Mandate line (a prompt config) for Settings → Config. Nothing is drawn: a handed-back run's report is its agent's last message, already the transcript's last line. Outcome reports — how an agent nobody watches hands its run back: owns outcome_report_handbacks (each conversation's latest hand-back: which message, when) and outcome_report_turn_addressees (whom an agent said its latest turn is for, `user` or `supervisor`), registers the report.required Mandate line (a prompt config, Settings → Config), and declares the outcomeReport.handedBack event a hand-back emits (the agent's last message) and the outcomeReport.restingOnUser event a turn ended on `turn_for` user emits (what it waits on the user for); latestHandBackAt reads a conversation's latest hand-back. The hand-back at the turn's end, the turn_for MCP tool and its stop gate, the question bell and the watch sources are the machine half.
 - Web:
   - Contributes: `ConfigV2.WebRegister` "agent-instructions"
   - Uses: `config_v2.ConfigV2`
@@ -103,8 +110,10 @@ and in the watcher's `reported` event. No UI draws it separately.
     - `trigger` "outcome-report.question-bell"
     - `trigger` "watch.ingest"
     - `trigger` "watch.ingest"
+    - `trigger` "watch.ingest"
     - `watchSource` "outcome-report"
     - `watchSource` "outcome-report.asking"
+    - `watchSource` "outcome-report.resting-on-user"
     - `treeDigestAnnotation` "outcome-report"
   - Uses:
     - `config_v2.ConfigV2`
@@ -115,12 +124,18 @@ and in the watcher's `reported` event. No UI draws it separately.
   - DB schema:
     - `plugins/tasks/plugins/outcome-report/server/internal/tables-events.ts`
     - `plugins/tasks/plugins/outcome-report/server/internal/tables.ts`
-  - Exports (types): `OutcomeReportHandedBackPayload`
+  - Exports (types):
+    - `OutcomeReportHandedBackPayload`
+    - `OutcomeReportRestingOnUserPayload`
   - Exports (values):
     - `_outcomeReportHandedBackTriggers`
+    - `_outcomeReportRestingOnUserTriggers`
     - `latestHandBackAt`
     - `outcomeReportHandedBack`
-  - Register: `defineTriggerEvent('outcomeReport.handedBack')`
+    - `outcomeReportRestingOnUser`
+  - Register:
+    - `defineTriggerEvent('outcomeReport.handedBack')`
+    - `defineTriggerEvent('outcomeReport.restingOnUser')`
 - Machine:
   - Uses: `tasks/orchestration/watch.watchSource`
   - Register:

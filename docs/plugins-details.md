@@ -75153,6 +75153,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatTreeHeader`
               - `formatTreeLine`
               - `readTree`
+              - `statusOfWord`
+              - `statusWord`
         - **`watch`** — Watch, web half: registers the watch and watch-event id kinds, so their ids are recognised in the browser as on the server; presents the exposed `managedBy` field (Agent / You — whether another task's agent watches the task) and `managerTaskId` (the watching agent's task, hidden by default) in every list whose rows reach a task; registers the Watch instructions config (Settings → Config). Watch, every host's half: task_watches (who watches which task's subtree; live while not ended and its conversation not done) and watch_inbox (routed, not yet delivered events), with their id kinds; watchTask / endWatch / retargetWatch / watchesOf; the WatchSource and WatchHandler contribution kinds; tasks_ext_manager (which task's agent watches each task, exposed as the `managedBy` field — Agent / You — of every list whose rows reach a task); the routing, quiet and delivery policy over the tables; and the stop waiver (a watcher whose subtree still has work running may stop — the next event wakes it); and the Watch instructions config (the Mandate lines a watcher is told, as editable prompts). Names no source, handler or workflow.
           - Web:
             - Contributes:
@@ -75264,7 +75266,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `tasks/background-supervisors/sessions`
                   - `tasks/mandate-presets`
                   - `tasks/orchestration/watch`
-    - **`outcome-report`** — Outcome reports, web half: registers the report.required Mandate line (a prompt config) for Settings → Config. Nothing is drawn: a handed-back run's report is its agent's last message, already the transcript's last line. Outcome reports — how an agent nobody watches hands its run back: owns outcome_report_handbacks (each conversation's latest hand-back: which message, when) and outcome_report_turn_addressees (whom an agent said its latest turn is for, `user` or `supervisor`), registers the report.required Mandate line (a prompt config, Settings → Config), and declares the outcomeReport.handedBack event a hand-back emits (the agent's last message); latestHandBackAt reads a conversation's latest hand-back. The hand-back at the turn's end, the turn_for MCP tool and its stop gate, the question bell and the watch sources are the machine half.
+    - **`outcome-report`** — Outcome reports, web half: registers the report.required Mandate line (a prompt config) for Settings → Config. Nothing is drawn: a handed-back run's report is its agent's last message, already the transcript's last line. Outcome reports — how an agent nobody watches hands its run back: owns outcome_report_handbacks (each conversation's latest hand-back: which message, when) and outcome_report_turn_addressees (whom an agent said its latest turn is for, `user` or `supervisor`), registers the report.required Mandate line (a prompt config, Settings → Config), and declares the outcomeReport.handedBack event a hand-back emits (the agent's last message) and the outcomeReport.restingOnUser event a turn ended on `turn_for` user emits (what it waits on the user for); latestHandBackAt reads a conversation's latest hand-back. The hand-back at the turn's end, the turn_for MCP tool and its stop gate, the question bell and the watch sources are the machine half.
       - Web:
         - Contributes: `ConfigV2.WebRegister` "agent-instructions"
         - Uses: `config_v2.ConfigV2`
@@ -75278,8 +75280,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `trigger` "outcome-report.question-bell"
           - `trigger` "watch.ingest"
           - `trigger` "watch.ingest"
+          - `trigger` "watch.ingest"
           - `watchSource` "outcome-report"
           - `watchSource` "outcome-report.asking"
+          - `watchSource` "outcome-report.resting-on-user"
           - `treeDigestAnnotation` "outcome-report"
         - Uses:
           - `config_v2.ConfigV2`
@@ -75290,12 +75294,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - DB schema:
           - `plugins/tasks/plugins/outcome-report/server/internal/tables-events.ts`
           - `plugins/tasks/plugins/outcome-report/server/internal/tables.ts`
-        - Exports (types): `OutcomeReportHandedBackPayload`
+        - Exports (types):
+          - `OutcomeReportHandedBackPayload`
+          - `OutcomeReportRestingOnUserPayload`
         - Exports (values):
           - `_outcomeReportHandedBackTriggers`
+          - `_outcomeReportRestingOnUserTriggers`
           - `latestHandBackAt`
           - `outcomeReportHandedBack`
-        - Register: `defineTriggerEvent('outcomeReport.handedBack')`
+          - `outcomeReportRestingOnUser`
+        - Register:
+          - `defineTriggerEvent('outcomeReport.handedBack')`
+          - `defineTriggerEvent('outcomeReport.restingOnUser')`
       - Machine:
         - Uses: `tasks/orchestration/watch.watchSource`
         - Register:
