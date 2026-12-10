@@ -163,7 +163,7 @@ async function probe(page: Page): Promise<Report> {
 
     // A box that pads or resets without being a region.
     const NO_REGION =
-      /^(p[xlrse]?-(?!none)[\w-]+|rail-(follow|band|text-indent)|part-(reset|bar|full|at-text)|cp-(row|rule|setting|form-box|band|field)|menu-field)$/;
+      /^(p[xlrse]?-(?!none)[\w-]+|rail-(follow|band|text-indent)|part-(reset|bar|full|at-text)|cp-(form-box|band|field)|menu-field)$/;
     const REGION =
       /^(rail-(x-|owe-)?(none|2xs|xs|xsm|sm|smd|md|lg|xl|2xl|panel|document|pane|sidebar)|rail-band-region|cp-panel|cp-group|part-region)$/;
     const describe = (el: Element) => {
@@ -210,6 +210,15 @@ async function probe(page: Page): Promise<Report> {
             topDiff[0] === "0px" &&
             !classes.some((c) => REGION.test(c)) &&
             (classes.some((c) => NO_REGION.test(c)) || underFull)) ||
+          // A control panel's row reads the distance on itself and its
+          // children reset it (plan task 5): the origin is a child of the row.
+          (stepOut &&
+            topDiff[0] === "0px" &&
+            !classes.some((c) => REGION.test(c)) &&
+            parent !== null &&
+            ["cp-row", "cp-rule", "cp-setting"].some((c) =>
+              parent.classList.contains(c),
+            )) ||
           // A Full's own box: the rail changes on the Full, the parts on its
           // children (the Full itself steps out by its region's distance).
           (classes.includes("part-full") && key !== "--part-end") ||

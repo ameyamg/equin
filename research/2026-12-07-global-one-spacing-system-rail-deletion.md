@@ -597,3 +597,81 @@ Proof, on the build rebased over main:
 - An independent review of the diff, the first part's `inherit` lines and the `edge-parity.ts` kind included: no moving or behaviour finding; stale comments fixed, the `edge-parity.ts` kind narrowed (never a region) and `rail-bleed` taken off its list of boxes that reset. Left open: the `padders-reset` check's third answer judges one block, so a nested rule or a border in the same utility could move the content edge unseen (none does).
 
 Not covered, beside the first part's list: the tag picker's popovers were not opened by hand (the crawl measures the bleeds it meets); the action menu's separator shows only when the Pages header overflows, which no state forced.
+
+## 2026-12-10: task 5 built (task-1796751720-s6eyz3)
+
+### Answer in short
+
+The control panel's cancellers no longer read the rail's inline pair. No pixel moved on any screen opened. Rail tokens in `app.css` went from 722 to 703; the `rail:tokens-only-shrink` total stays 127, because that check leaves `app.css` out whole and every read removed here was in it. Decisions 3 and 4 are a separate push (below, when done).
+
+### What reads what now
+
+| Reader | Before | Now |
+|---|---|---|
+| `cp-row`, `cp-rule`, `cp-setting`: the margin that hangs the row's box back out, `--cp-panel-pad` short of the edge | `min(pad, --rail-start) − --rail-start`, each side | the same arithmetic on `--part-out-edge-*`, read on the row's own box |
+| `menu-field` inside a control panel | the same | the same |
+| `cp-band`'s rule (`::before`) | `inset-inline: −--rail-start / −--rail-end` | `−--part-out-edge-*`, read on the band |
+| `menu-field` outside a control panel: its room at the sides | `max(0, sm − --rail-start)` for both sides, and no room where no rail is published | `max(0, sm − --part-out-edge-<side>)`, each side its own |
+| `menu-field`'s room above itself | `--rail-block-start` | unchanged: the protocol has no block distance. It goes with the overlay hosts (task 6) |
+| `cp-panel`, an inline `cp-group` | publish the rail and the protocol, pad by the rail | unchanged: they are publishers (tasks 7 and 10) |
+
+Two things had to be built for it:
+
+- **A row reads the distance on its own box, so it cannot reset it there.** Until now `cp-row`, `cp-rule` and `cp-setting` reset the step-out distances on themselves (they are padders). They now say `inherit`, and a child rule (`:where(.cp-row, .cp-rule, .cp-setting) > *`, base layer, zero specificity) resets the distances for what is inside. The `padders-reset` check has a fourth answer for that shape: a block that says `inherit` on a side it pads must be named in such a rule, written at the top level of the stylesheet.
+- **A row inside a form's box.** `cp-form-box` is a padder, so a row inside it reads 0 and would stop hanging: found on two Settings config forms (conversation categories, code review: list items drawn as rows in a box), where the rows hung 8px each side because the rail carried the panel's number through the box (the rail's second trap, looking right by accident). The box now states that hang itself (`--cp-bleed-*` for the rows in it: the icon rail at the start, the row pad at the end). Same numbers, no rail.
+
+### Proof
+
+All on the final build, against main's stylesheet at `d85b30bb26`.
+
+| What | Result |
+|---|---|
+| `css-swap.ts --css-from` main, resting, forced and exhibit states (every control panel exhibit, the palette, three config forms) | 149 states: 139 same, 0 moved, 10 not opened (forced reads that need a parameter) |
+| `css-swap.ts`, popup states (one per trigger label per app, 54 screens) | 187 states: 163 same, 0 moved, 24 not opened (click timeouts; the global action bar's seven among them) |
+| `rail-readers.ts`, 15 app roots with their popups (on the build before the form-box rule) | 496 states, 2,573 control panel readers: 0 differ. The global action bar's popups were opened here |
+| Every Settings config form (122), each reader's drawn margin against the old formula evaluated at the same element, in the page | 321 readers, 21 of them rows in a form box: 0 differ. Before the form-box rule: 21 differed, on two forms |
+| `edge-parity.ts` | 149 states, 0 unexpected origin. Known kind added: the child of a row |
+| `keyboard-scroll.ts`, 85 paths | 51 pass, 29 have nothing to scroll, 5 fail (`/agents`, a conversation, Debug's recovery and events test, `/mail`): the same five as task 4, which fail the same way on main |
+| By eye, an independent agent: 233 screenshot pairs by pixel compare, 43 looked at | no layout change. 160 identical; 73 differ by colour only (spinners, skeleton pulses, photos, a toast). Two it marked unsure, neither a move: a search field's corner pixels 1 to 5 levels darker on Tasks, and the edge pixels of dash glyphs on Settings' config list |
+| Independent review of the diff | no moving site on the screens it read from source, except the form-box row (found by it, then measured and fixed); a loophole in the check's new answer (a scoped or nested child rule passed), fixed; stale comments, fixed |
+| `layout-geometry`, `padders-reset`, `rail:tokens-only-shrink` | pass |
+
+No behaviour change (focus, keys, scroll, Ctrl+A, typing in a search field): the change is stylesheet only.
+
+### What changed on purpose, with no site today
+
+Where the rail and the protocol disagree, these readers now follow the protocol. No screen opened holds one of these:
+
+- A row, a rule, a setting or a band under a box that pads or resets without being a region (a `px-*` wrapper, a row `Stack`, a `Scroll`) inside a panel: it no longer hangs out by the panel's number. A form's box is the one such padder found, and it states the hang itself.
+- A `menu-field` outside a control panel where nothing was applied (no region, an owing region like the sidebar, under a padder): it takes the whole `sm` room at each side, where it took none or the region's leftover. All 16 call sites sit in a region that paid, on equal sides.
+- A direct child of a row that itself says `inherit` (a `part-at-edge-pad` placed as a cell) would read the region's distance. A row's direct children are the cells its component draws.
+
+### Not covered
+
+- The 34 states the swap could not open. The global action bar's popups are covered by the reader crawl only.
+- The reader crawl did not reach Settings' config forms (which is how the form-box rows escaped it): the in-page comparison covered those. Other hosts of the form (an event source's settings, the add-source dialog, a proposal's review, Deploy's feed item editor, Keyboard Party's controls) were covered only where a state above opens them: the event source's settings and the field gallery exhibit were.
+- The palette was captured with no command rows. A hovered row was not captured (a row's box is measured whether or not it is hovered).
+- One window size, one colour scheme, Chromium. No phone sheet, no right-to-left.
+
+### What is left before the rail can be deleted
+
+Measured on this tree (`rail-tokens.ts`'s patterns, comments left out):
+
+| Where | Tokens | What they are |
+|---|---|---|
+| Primitives' source (the check's count, less feature code) | about 82 | `parts.css` 30 (the parts publishing the rail for the readers below: goes when they do); overlay hosts 18 (`popover-width.ts`'s padding map, `overlay-panel.tsx`, `sheet-form.tsx`: task 6); region openers 14 in 11 files (`Column`, `Band`, `section-card`, `detail-sections`, `diff-view`, `log-channels`, the sidebar, `PaneMessage`, `Placeholder`, `Loading`: task 7); exhibits and the layout harness 18; `data-table.tsx` 2 (it still publishes `--rail-owed-*` for the bands) |
+| Feature code | 37 in about 30 files | `rail-follow` 17, `rail-x-<step>` 12, `rail-bleed` 4, others 4 (task 9's debt list) |
+| `app.css` | 703 | 48 publishing utilities (the 44 region classes, `cp-panel`, `cp-group`, the band region) and 7 that only read |
+
+The 7 utilities in `app.css` that still read a rail variable without publishing one:
+
+| Utility | Reads | Goes with |
+|---|---|---|
+| `rail-band` (an overlay's header and footer, `Band`) | the text rail and the rail | tasks 6 and 7 |
+| `rail-text-indent` (`Placeholder`, `Loading`'s text variant) | the text rail | after task 6 |
+| `scroll-edge-fade` | the block pair, and the inline pair for its strips' reach | tasks 6 and 7 (the last padded scroller) |
+| `my-overlay-header`, `my-overlay-footer` | the block pair | task 6 |
+| `menu-field` | `--rail-block-start` | task 6 |
+| `part-owed-floor` | the rail's follower chain | task 10 |
+
+So every remaining reader is either an overlay host's (the text rail, the block pair) or waits for one. Tasks 3, 4 and 5 took the readers that could move alone; what is left is task 6 (large: every popover, menu, listbox, dialog and sheet host on a panel part), then task 7's nine region openers, then task 9's 37 feature tokens, then the delete. Task 2 measured task 6's reach: about 285 popups, of which 120 are control panels (now off the rail's inline pair), 113 menus whose text already stands where a panel part would put it, and 6 hosts that would move by 2 or 8px.

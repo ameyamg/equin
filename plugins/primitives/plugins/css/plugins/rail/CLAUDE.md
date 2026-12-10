@@ -42,6 +42,9 @@ without re-applying and the content moves; re-apply without cancelling and it
 moves twice. A canceller may deliberately stop short of the rail's origin, or
 re-apply something other than the rail — `cp-row` does both — but then it writes
 its own two terms and says why, rather than reaching for half of `rail-bleed`.
+The control panel's cancellers (`cp-row`, `cp-rule`, `cp-setting`, the band's
+rule, `menu-field`) read the edge protocol's step-out distance too, not the
+rail, since the plan's task 5.
 
 **Atomic in CSS is only half the invariant — it must be atomic in class strings
 too.** Fusing the declarations stops anyone *writing* half an escape; it does not
@@ -183,7 +186,8 @@ every contributed panel) — and because **the escape becomes portable**.
 
 `cp-row` used to cancel a panel-private inset var, so it bled correctly only
 inside a control panel and was undroppable anywhere else. Reading the ambient
-rail, the same row bleeds correctly in whatever region it actually landed in,
+distance (the rail at first; the edge protocol's `--part-out-edge-*` since the
+plan's task 5), the same row bleeds correctly in whatever region it actually landed in,
 and outside any region it is simply a row: nothing to cancel, nothing to
 restore.
 

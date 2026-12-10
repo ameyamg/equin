@@ -2248,7 +2248,7 @@
          class left to forget — the hanging `cp-rail-icon` a section label used
          to carry computed to zero the moment the rail BECAME the icon rail, so
          it was deleted rather than defaulted.
-       - cancels — `cp-row` / `cp-rule`, and only they (negative inline
+       - cancels — `cp-row` / `cp-rule` / `cp-setting`, and only they (negative inline
          margins, so the row BOX bleeds back out and its fill reads as a row).
          Each then re-inserts its own padding, landing its leading cell back on
          the rail. A canceller never also inherits, and an inheritor never pads.
@@ -2269,8 +2269,10 @@
      instead, and keep the end rail where it was.
 
      It publishes that inset as the SHARED rail (`--rail-start`/`--rail-end`,
-     see THE RAIL above) rather than a panel-private pair, so a row's escape
-     names no panel and a `ControlPanel.Row` is droppable anywhere. The values
+     see THE RAIL above) and as the edge protocol's step-out distance
+     (`--part-out-edge-*`, the first line of this block), rather than a
+     panel-private pair. The cancellers below read the protocol's pair, so a
+     row's escape names no panel and a `ControlPanel.Row` is droppable anywhere. The values
      are asymmetric — the start rail is the chrome pad plus the icon rail, the
      end rail the chrome pad plus the row's own pad — so this sets the vars
      directly instead of taking a step off the `rail-<step>` ramp; that is the
@@ -2464,27 +2466,31 @@
     content: "";
     position: absolute;
     top: calc(-1 * var(--cp-panel-pad));
-    /* Full-bleed: hang the rule OUT through the panel's whole rail — chrome pad
-       and content inset alike, which is the whole of what the panel published —
+    /* Full-bleed: hang the rule OUT through the panel's whole inset — chrome pad
+       and content inset alike, which is the whole of what the panel published
+       as the step-out distance (`--part-out-edge-*`, read on the band) —
        so it reaches the panel's inner edges. Unlike the border this replaced
        there is no padding to restore afterwards: the rule is its own empty box,
        not a wrapper around the band's content, so the pair of cancellations that
        had to "mirror `cp-panel` exactly" is now one term. */
-    inset-inline: calc(-1 * var(--rail-start, 0px))
-      calc(-1 * var(--rail-end, 0px));
+    inset-inline: calc(-1 * var(--part-out-edge-start))
+      calc(-1 * var(--part-out-edge-end));
     height: 1px;
     background: var(--border);
   }
 }
 
 @utility cp-row {
-  --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; /* a padder that is no surface region: see "PART RESET" */
+  --part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit; /* it reads the step-out distance on itself; what is inside it reads 0 (the child rule under `cp-setting`): see "PART RESET" */
   /* twmerge: standalone -- Composite row grid (display + tracks + gap + min-height + inline padding + radius); not a single-property utility another class should selectively override. */
   display: grid;
   grid-template-columns: var(--cp-gutter) var(--cp-icon-col) minmax(0, 1fr) auto;
   column-gap: var(--cp-icon-gap);
   align-items: center;
-  /* CANCEL the region's rail (the ownership rule at `cp-panel`). The row's BOX
+  /* CANCEL the region's inset (the ownership rule at `cp-panel`), read from
+     the edge protocol: `--part-out-edge-*`, how far out the region's edge is
+     from this box, which `cp-panel` and an inline `cp-group` publish each
+     side of (surface-parts, "The edge protocol"). The row's BOX
      bleeds back out toward the panel's inner edge — that full-width hover /
      selected fill is what makes a row read as a row — and the tracks below then
      land its label back on exactly the inset the panel applied, so a row label
@@ -2492,18 +2498,19 @@
      gave back: a `<button>` host sizes to its content, so `width: auto` would
      shrink the row rather than fill.
      This is NOT `rail-bleed`, on two counts, both deliberate:
-       - it stops `--cp-panel-pad` SHORT of the rail's origin. The chrome gap is
+       - it stops `--cp-panel-pad` SHORT of the region's edge. The chrome gap is
          the breathing room a row's fill keeps from the panel's edge; a full
          escape would paint the fill flush against it.
        - it re-applies its OWN `--cp-row-pad-x`, not the rail. A row's leading
          cell x comes from the grid tracks (pad + gutter + gap = the icon rail,
          and one icon column further on, the label's text rail), so re-applying
          the rail would push every row a whole icon rail further in.
-     `min()` is what keeps the row droppable OUTSIDE a panel: with no rail
-     published there is nothing to hang back out of, and the row must not
-     indent itself by a chrome gap it is not inside. */
-  --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--rail-start, 0px)) - var(--rail-start, 0px));
-  --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--rail-end, 0px)) - var(--rail-end, 0px));
+     `min()` is what keeps the row droppable OUTSIDE a panel: where nothing was
+     applied (no region, a region that owes, under a padder that is no region:
+     the distance is 0) there is nothing to hang back out of, and the row must
+     not indent itself by a chrome gap it is not inside. */
+  --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--part-out-edge-start)) - var(--part-out-edge-start));
+  --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--part-out-edge-end)) - var(--part-out-edge-end));
   margin-inline: var(--cp-bleed-start) var(--cp-bleed-end);
   width: calc(100% - var(--cp-bleed-start) - var(--cp-bleed-end));
   min-height: var(--cp-row-h);
@@ -2597,11 +2604,17 @@
      edge (nothing on a rail already that wide), and keeps an `xs` step under
      its box when a rule follows — the rule's own `xs` room completes the `sm`
      gap (a host that stacks it with a gap already spaces it). Margins are the
-     mechanism because the room depends on the rail it sits on, which only the
-     field can read. A control panel's rows bleed instead (below). */
-  /* Outside any published region the fallback is the step itself, so the room
-     is 0: a field nobody opened a region for keeps its old geometry. */
-  margin-inline: max(0px, calc(var(--space-sm) - var(--rail-start, var(--space-sm))));
+     mechanism because the room depends on the inset it sits on, which only the
+     field can read: the edge protocol's step-out distance
+     (`--part-out-edge-*`), each side its own. A control panel's rows bleed
+     instead (below). */
+  /* Where nothing was applied (no region, a region that owes, under a padder
+     that is no region) the distance is 0 and the room is the whole `sm` step.
+     The block half still reads the rail's block pair: the protocol carries no
+     block distance, and that read goes with the overlay hosts (the plan's
+     task 6). */
+  margin-inline: max(0px, calc(var(--space-sm) - var(--part-out-edge-start)))
+    max(0px, calc(var(--space-sm) - var(--part-out-edge-end)));
   &:first-child {
     margin-block-start: max(0px, calc(var(--space-sm) - var(--rail-block-start, var(--space-sm))));
   }
@@ -2610,8 +2623,8 @@
   }
   .cp-panel & {
     margin-block: 0;
-    --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--rail-start, 0px)) - var(--rail-start, 0px));
-    --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--rail-end, 0px)) - var(--rail-end, 0px));
+    --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--part-out-edge-start)) - var(--part-out-edge-start));
+    --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--part-out-edge-end)) - var(--part-out-edge-end));
     margin-inline: var(--cp-bleed-start) var(--cp-bleed-end);
     width: calc(100% - var(--cp-bleed-start) - var(--cp-bleed-end));
   }
@@ -2642,7 +2655,7 @@
 }
 
 @utility cp-rule {
-  --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; /* a padder that is no surface region: see "PART RESET" */
+  --part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit; /* it reads the step-out distance on itself; what is inside it reads 0 (the child rule under `cp-setting`): see "PART RESET" */
   /* twmerge: standalone -- Composite builder grid (display + 6 tracks + gap + min-height + inline padding + radius + the data-span collapse); not a single-property utility another class should selectively override. */
   display: grid;
   /* The gutter track carries the difference between the row's gap and the
@@ -2663,8 +2676,8 @@
   align-items: center;
   /* The same cancellation as `cp-row`, for the same reasons — see it there,
      including why this is not `rail-bleed` and why the clamp is there. */
-  --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--rail-start, 0px)) - var(--rail-start, 0px));
-  --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--rail-end, 0px)) - var(--rail-end, 0px));
+  --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--part-out-edge-start)) - var(--part-out-edge-start));
+  --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--part-out-edge-end)) - var(--part-out-edge-end));
   margin-inline: var(--cp-bleed-start) var(--cp-bleed-end);
   width: calc(100% - var(--cp-bleed-start) - var(--cp-bleed-end));
   min-height: var(--cp-rule-h);
@@ -2718,7 +2731,7 @@
 }
 
 @utility cp-setting {
-  --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; /* a padder that is no surface region: see "PART RESET" */
+  --part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit; /* it reads the step-out distance on itself; what is inside it reads 0 (the child rule under `cp-setting`): see "PART RESET" */
   /* twmerge: standalone -- Composite value-row grid (display + tracks + gap + min-height + the two-sided inline padding + radius); not a single-property utility another class should selectively override. */
   /* THE VALUE ROW — "Label ………… [ control ]", the shape the vocabulary had no
      way to say. A sibling of `cp-row`, not a mode of it: the row's BOX is a
@@ -2752,8 +2765,8 @@
     minmax(var(--cp-actions-col), auto);
   column-gap: var(--cp-icon-gap);
   align-items: center;
-  --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--rail-start, 0px)) - var(--rail-start, 0px));
-  --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--rail-end, 0px)) - var(--rail-end, 0px));
+  --cp-bleed-start: calc(min(var(--cp-panel-pad), var(--part-out-edge-start)) - var(--part-out-edge-start));
+  --cp-bleed-end: calc(min(var(--cp-panel-pad), var(--part-out-edge-end)) - var(--part-out-edge-end));
   margin-inline: var(--cp-bleed-start) var(--cp-bleed-end);
   width: calc(100% - var(--cp-bleed-start) - var(--cp-bleed-end));
   min-height: var(--cp-row-h);
@@ -2869,6 +2882,22 @@
   }
 }
 
+/* A row cancelled the panel's inset and re-applied its own padding: its content
+ * edge is not the region's, so nothing inside it may step out by the region's
+ * distance. The row cannot say so on its own box (it READS the distance there:
+ * an element cannot read a variable and redeclare it at once), so its children
+ * say it, as a follower's do for what is owed (`part-at-text`, below). Zero
+ * specificity and in the base layer: a child that is a region of its own
+ * wins. So does a direct child that says `inherit` (`part-at-edge-pad`, a row
+ * nested as a cell): it would read the region's distance. A row's direct
+ * children are the cells its component draws, never one of those. The `surface-parts:padders-reset` check holds the pair together (a
+ * block that says `inherit` on a side it pads must be named here). */
+@layer base {
+  :where(.cp-row, .cp-rule, .cp-setting) > * {
+    --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px;
+  }
+}
+
 @utility cp-group {
   /* twmerge: standalone -- Composite nested rail region (the deeper published rail + the inline padding that pays it + the region-relative row pad); no single-value built-in group to conflict with. */
   /* AN INLINE GROUP IS A NESTED RAIL REGION, not a margin and not a border-left
@@ -2890,9 +2919,10 @@
      re-apply THEIR OWN padding when they cancel a rail, so a deeper region has
      to say how much that is. It is redeclared here rather than read by name in
      `cp-row`, so neither grid names this utility.
-     `--rail-end` is deliberately left inherited. This region insets only its
-     start, and a nested row must still bleed by the PANEL's end rail or it would
-     stop short of where its ungrouped siblings end.
+     The end side is deliberately left inherited (`--rail-end`, and the step-out
+     distance `--part-out-edge-end` a nested row reads). This region insets only
+     its start, and a nested row must still bleed by the PANEL's end distance or
+     it would stop short of where its ungrouped siblings end.
      Publishing a different `--rail-start` is also what tells `useRailGuard` this
      is its own region: the guard compares the declaration, and a child that
      opened one answers to its own rail rather than to the panel's. */
@@ -3038,6 +3068,24 @@
   gap: var(--space-xs);
   & > [data-cp-box-rows] {
     display: contents;
+  }
+  /* A ROW IN A BOX HANGS INTO THE BOX'S PADDING (a list's items, a group past
+     the form's inline depth: `ControlPanel.Row`s drawn in the box). The box is
+     a padder, not a region, so the step-out distance a row reads is 0 here
+     and it would not hang at all: its label would start one row pad right of
+     the fields beside it. So the box states the hang itself: the row's own
+     leading inset (the icon rail) at the start and its row pad at the end,
+     which puts the row's leading cell on the box's content edge and its fill
+     one row pad into the box's padding. These are the numbers the rows had
+     when they read the panel's rail through the box (rail minus chrome pad),
+     so no row moved when they left the rail (plan task 5; measured on
+     Settings' config forms). Two classes of specificity: it must win over
+     the row's own declaration whatever the utilities' order. */
+  & .cp-row,
+  & .cp-rule,
+  & .cp-setting {
+    --cp-bleed-start: calc(-1 * var(--cp-rail-icon));
+    --cp-bleed-end: calc(-1 * var(--cp-row-pad-x));
   }
   & .cp-form-box {
     --cp-form-nest: calc(2 * var(--cp-form-box-inset));

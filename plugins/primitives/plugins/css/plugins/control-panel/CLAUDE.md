@@ -97,9 +97,21 @@ participant either inherits the rail or cancels it, never both.**
 - **Inherits** — raw `<Input>`, a contributed `FieldRenderer`, a section label, any
   JSX dropped in a `Section`. Lands on the rail by doing nothing (no wrapper, no
   class). Never add your own content inset inside a panel.
-- **Cancels** — only `cp-row` and `cp-rule` (deliberately not `rail-bleed`): they
+- **Cancels** — only `cp-row`, `cp-rule` and `cp-setting` (deliberately not `rail-bleed`): they
   bleed out by `--cp-panel-pad` so the hover/selected fill spans the panel's inner
   edge, then re-apply `--cp-row-pad-x`, landing the leading cell back on the rail.
+  What they cancel is read from the surface parts' edge protocol
+  (`--part-out-edge-*`: how far out the region's edge is), which `cp-panel` and
+  an inline `cp-group` publish beside the rail; so do `cp-setting`, a band's
+  rule and a `menu-field`. None reads a rail variable. A row reads the distance
+  on its own box, so it cannot reset it there: its children do (a child rule
+  under `cp-setting` in `app.css`), so nothing inside a row's cells steps out
+  (a cell that itself said `inherit`, a bleed placed directly as a cell, would:
+  the row components draw the cells, and none does). Under a
+  box that pads or resets without being a region (a `px-*` wrapper, a row
+  `Stack`, a `Scroll`) the distance is 0 and a row does not bleed. One padder states the hang
+  itself: a form's box (`cp-form-box`), whose rows (a list's items) hang one
+  row pad into its padding.
 - `cp-panel` publishes an **asymmetric** `--rail-start` / `--rail-end` directly
   (custom-value case) and pays its own rail, so `--rail-owed-*` is `0px`.
 

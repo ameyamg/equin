@@ -69,6 +69,41 @@ describe("paddersWithoutReset", () => {
     ).toEqual(["unstepped"]);
   });
 
+  test("a box whose children reset answers with inherit", () => {
+    const KEEP =
+      "--part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit;";
+    const ZERO =
+      "--part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px;";
+    const ROW = `@utility row { ${KEEP} margin-inline: calc(-1 * var(--part-out-edge-start)); padding-inline: 1rem; }`;
+    expect(
+      paddersWithoutReset(
+        `${ROW}\n@layer base { :where(.other, .row) > * { ${ZERO} } }`,
+      ),
+    ).toEqual([]);
+    // Says inherit, and no rule resets inside it.
+    expect(paddersWithoutReset(ROW)).toEqual(["row"]);
+    // The child rule names another class.
+    expect(
+      paddersWithoutReset(`${ROW}\n:where(.other) > * { ${ZERO} }`),
+    ).toEqual(["row"]);
+    // The child rule is scoped (a prefix, or nested in another rule): it
+    // does not reset everywhere the utility is worn.
+    expect(
+      paddersWithoutReset(`${ROW}\n.host :where(.row) > * { ${ZERO} }`),
+    ).toEqual(["row"]);
+    expect(
+      paddersWithoutReset(
+        `${ROW}\n@utility other { :where(.row) > * { ${ZERO} } }`,
+      ),
+    ).toEqual(["row"]);
+    // The child rule resets one side only: the other side is unanswered.
+    expect(
+      paddersWithoutReset(
+        `${ROW}\n:where(.row) > * { --part-out-fill-start: 0px; --part-out-edge-start: 0px; }`,
+      ),
+    ).toEqual(["row"]);
+  });
+
   test("a one-sided padder answers for its own side only", () => {
     expect(
       paddersWithoutReset(

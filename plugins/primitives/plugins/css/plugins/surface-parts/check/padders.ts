@@ -15,7 +15,13 @@
 //     so its content edge is where the region's was and the distances hold
 //     for what is inside: it declares both `inherit` (never a number: an
 //     element cannot redeclare what it reads, and `inherit` is what keeps a
-//     reset worn by the same box from being the value it reads).
+//     reset worn by the same box from being the value it reads);
+//   - its CHILDREN RESET (a control panel's row: it cancels the region's
+//     inset by a distance it reads on itself, then pads by its own number, so
+//     its content edge is not the region's and it cannot redeclare what it
+//     reads): it declares both `inherit`, and the stylesheet holds a child
+//     rule `:where(… .<name> …) > * { … }` that names the utility and resets
+//     both distances of that side to `0px`.
 
 type Side = "start" | "end";
 const SIDES: readonly Side[] = ["start", "end"];
@@ -163,16 +169,71 @@ function padsBackStepOut(block: Block, side: Side): boolean {
   );
 }
 
-/** Whether a block resets or publishes the step-out distances of a side, or
- *  leaves its content edge where the region's was. */
-function answersFor(block: Block, side: Side): boolean {
+/** Whether a position is outside every block but `@layer` ones. */
+function topLevel(css: string, at: number): boolean {
+  const open: string[] = [];
+  let head = "";
+  for (let i = 0; i <= at && i < css.length; i++) {
+    const ch = css[i]!;
+    if (ch === "{") {
+      open.push(head.trim());
+      head = "";
+    } else if (ch === "}") {
+      open.pop();
+      head = "";
+    } else if (ch === ";") head = "";
+    else head += ch;
+  }
+  return open.every((h) => /^@layer\b/.test(h));
+}
+
+/**
+ * The class names whose children reset a side's step-out distances: named in
+ * a `:where(.a, .b) > * { … }` rule that declares both distances `0px`.
+ */
+function childResets(css: string): Record<Side, Set<string>> {
+  const out: Record<Side, Set<string>> = { start: new Set(), end: new Set() };
+  // The whole selector, at the start of a rule: no prefix that would scope
+  // the reset to some hosts, and never nested under another selector.
+  const rule = /(?:^|[{};])\s*:where\(([^)]*)\)\s*>\s*\*\s*\{([^{}]*)\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = rule.exec(css)) !== null) {
+    // Inside an `@utility` (or any rule) it would apply under that class only.
+    if (!topLevel(css, m.index)) continue;
+    const names = m[1]!
+      .split(",")
+      .map((sel) => /^\s*\.([\w-]+)\s*$/.exec(sel)?.[1])
+      .filter((name): name is string => name !== undefined);
+    const block: Block = { declarations: m[2]! };
+    for (const side of SIDES) {
+      if (
+        declares(block, `--part-out-fill-${side}`, ["0px"]) &&
+        declares(block, `--part-out-edge-${side}`, ["0px"])
+      )
+        for (const name of names) out[side].add(name);
+    }
+  }
+  return out;
+}
+
+/** Whether a block resets or publishes the step-out distances of a side,
+ *  leaves its content edge where the region's was, or has its children
+ *  reset them (`resetByChildren`: the utility is named in such a rule). */
+function answersFor(
+  block: Block,
+  side: Side,
+  resetByChildren: boolean,
+): boolean {
   return (
     (declares(block, `--part-out-fill-${side}`, ["0px"]) &&
       declares(block, `--part-out-edge-${side}`, [
         "0px",
         `var(--rail-${side})`,
       ])) ||
-    padsBackStepOut(block, side)
+    padsBackStepOut(block, side) ||
+    (resetByChildren &&
+      declares(block, `--part-out-fill-${side}`, ["inherit"]) &&
+      declares(block, `--part-out-edge-${side}`, ["inherit"]))
   );
 }
 
@@ -188,12 +249,16 @@ function padsInline(block: Block): boolean {
  * applies.
  */
 export function paddersWithoutReset(css: string): string[] {
-  return utilities(withoutComments(css))
-    .filter(({ blocks }) =>
+  const code = withoutComments(css);
+  const byChildren = childResets(code);
+  return utilities(code)
+    .filter(({ name, blocks }) =>
       blocks.some((block) => {
         const padded = paddedSides(block);
         return SIDES.some(
-          (side) => padded.has(side) && !answersFor(block, side),
+          (side) =>
+            padded.has(side) &&
+            !answersFor(block, side, byChildren[side].has(name)),
         );
       }),
     )

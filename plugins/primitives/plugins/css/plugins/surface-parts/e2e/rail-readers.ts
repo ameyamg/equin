@@ -492,13 +492,15 @@ async function probe(page: Page): Promise<Report> {
         /^(cp-(row|rule|setting|band)|menu-field)$/.test(c),
       );
       if (cp !== undefined) {
-        const rail = pair(
-          el,
+        // Outside a control panel the rail's formula read the START rail
+        // for both sides of a search field's room.
+        const rail: [number, number] =
           cp === "menu-field" && el.closest(".cp-panel") === null
-            ? "--rr-field"
-            : "--rr-rail",
-        );
-        const proto = pair(parent, "--part-out-edge");
+            ? [read(el, "--rr-field-start"), read(el, "--rr-field-start")]
+            : pair(el, "--rr-rail");
+        // Each reads the distance on its own box (a row says `inherit`
+        // there and its children reset it).
+        const proto = pair(el, "--part-out-edge");
         push(el, {
           kind: "cp",
           task: "5",

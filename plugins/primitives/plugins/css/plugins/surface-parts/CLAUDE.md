@@ -144,7 +144,8 @@ primitives off the rail one family at a time):
 | DataTable: its box steps out by out-edge and hands `out-edge + owed` to its rows; an outline pill's and a soft box's margin; a nested section's guides; the closing rule under the last row | out-edge, owed, `--part-end` |
 | a box pinned beside a sideways-scrolling table (`scroll.css`) | out-edge |
 | the `edge` placement with its pad, `part-at-edge-pad` (below): a menu's separator, the strips of the command palette and of a listbox | out-edge |
-| still on the rail: bands (`rail-band`: its padding is the text rail, tasks 6 and 7), the control panel's classes (task 5), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant | |
+| the control panel's cancellers: `cp-row`, `cp-rule`, `cp-setting` (they step out to `--cp-panel-pad` short of the edge and pad by their own number; their children reset the distances, a child rule), a band's rule (`cp-band`), a menu's search field (`menu-field`: its room at the sides) | out-edge |
+| still on the rail: bands (`rail-band`: its padding is the text rail, tasks 6 and 7), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant; `menu-field`'s room above itself reads the rail's block pair (the protocol has no block distance: task 6) | |
 
 **The placements.** A primitive or a declared local part that must stand on an
 edge writes a placement class; feature code never does (lint
@@ -195,7 +196,8 @@ today:
 - every `@utility` in ui-kit's `app.css` that pads on the inline axis (the
   `surface-parts:padders-reset` check fails on one that does not, per side). A
   one-sided padder (`pl-*`) resets its own side; a zero padder (`p-none`)
-  resets nothing;
+  resets nothing. A control panel's row reads the distance on its own box, so
+  its children reset it (the check asks for the child rule that names it);
 - scrollers and clips: `Scroll`, `Clip`, `ScrollArea`'s viewport,
   `OverlayPanel`'s scrolling body, the sidebar's content (`part-reset`);
 - layout primitives whose cells do not span them: a row `Stack` (so `Cluster`
@@ -215,7 +217,7 @@ The two distances are the surface's skin: a panel is `space-xs` + `padRowX`
 **The parts sit on the rail; feature code does not.** A `flow` or `page`
 region publishes the rail's variables as a paid region, and a `fill` body or a
 `Full` publishes none (the pane-edge floor), so the primitives that still read
-the rail (bands, `Placeholder`, the control panel, overlay hosts) stand where
+the rail (bands, `Placeholder`, overlay hosts) stand where
 they did before the parts. That is the primitives' business: feature code states a
 surface and never a `rail-*` class.
 
