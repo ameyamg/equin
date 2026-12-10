@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import {
   KeepScrollScope,
@@ -66,9 +67,56 @@ describe("Scroll's default keep", () => {
     // A second instance: neither can be told apart across a reload.
     view.rerender(<Rows n={3} />);
     expect(keptKeys(view.container)).toEqual([null, null, null]);
-    // And it stays so for the document, even back to one.
+    // Back to one: the one left keeps again (a surface swapped for another
+    // of its call site with a cross-fade is two live for the fade only).
     view.rerender(<Rows n={1} />);
-    expect(keptKeys(view.container)).toEqual([null]);
+    expect(keptKeys(view.container)).toEqual(["pane-2#a.tsx#Rows#0"]);
+  });
+
+  it("a scroller swapped for another of its call site keeps once the old one is gone", () => {
+    // The old instance outlives the new one's mount (a cross-fade).
+    function Swap({ show }: { show: string[] }) {
+      return (
+        <KeepScrollScope scope="pane-swap">
+          {show.map((id) => (
+            <Scroll key={id} keep={site("a.tsx#Card#0")} data-id={id} />
+          ))}
+        </KeepScrollScope>
+      );
+    }
+    const view = render(<Swap show={["a"]} />);
+    view.rerender(<Swap show={["a", "b"]} />);
+    expect(keptKeys(view.container)).toEqual([null, null]);
+    view.rerender(<Swap show={["b"]} />);
+    expect(keptKeys(view.container)).toEqual(["pane-swap#a.tsx#Card#0"]);
+    // And again on the next swap.
+    view.rerender(<Swap show={["b", "c"]} />);
+    view.rerender(<Swap show={["c"]} />);
+    expect(keptKeys(view.container)).toEqual(["pane-swap#a.tsx#Card#0"]);
+  });
+
+  it("carriers of one call site never hand the key back and forth (StrictMode, a third arriving as one leaves)", () => {
+    function Swap({ show }: { show: string[] }) {
+      return (
+        <StrictMode>
+          <KeepScrollScope scope="pane-strict">
+            {show.map((id) => (
+              <Scroll key={id} keep={site("a.tsx#Card#0")} data-id={id} />
+            ))}
+          </KeepScrollScope>
+        </StrictMode>
+      );
+    }
+    // Exactly two, mounted together and one after the other.
+    const view = render(<Swap show={["a", "b"]} />);
+    expect(keptKeys(view.container)).toEqual([null, null]);
+    // One leaves in the commit a third arrives in: still two.
+    view.rerender(<Swap show={["b", "c"]} />);
+    expect(keptKeys(view.container)).toEqual([null, null]);
+    view.rerender(<Swap show={["c"]} />);
+    expect(keptKeys(view.container)).toEqual(["pane-strict#a.tsx#Card#0"]);
+    view.rerender(<Swap show={["c", "d"]} />);
+    expect(keptKeys(view.container)).toEqual([null, null]);
   });
 
   it("a call site in a popup keeps nothing; a written name still does", () => {

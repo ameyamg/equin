@@ -291,9 +291,10 @@ written name throw at the second's attach (`claimKeptKey`): they would
 overwrite each other's entry. A key shared by design — one call site rendered
 more than once — is claimed with `instances: "many"` (`claimSharedKey`): it
 keeps while one scroller holds it, and the moment a second live one claims it
-every holder stands down and drops its entry, for the rest of the document.
-Instances of one call site have no identity across a reload; numbering them
-by mount order put one's offset into another.
+the holder stands down and drops its entry; when the others are gone the one
+left is told to keep again (each stays a carrier of the key from its attach to
+its detach, whatever it keeps meanwhile). Instances of one call site have no identity across a
+reload; numbering them by mount order put one's offset into another.
 
 **A follower decides who keeps its scroller.** `useStickyScroll` marks the
 scroller a follower (`markFollows`, in a passive effect — after the keep
@@ -301,7 +302,8 @@ attached), and the reload keep hears it (`watchFollower`):
 
 - **A persisting follower** (`persist`) keeps the row being read itself: the
   reload keep stands down for good — it stops restoring and drops its mark,
-  claim and entry.
+  entry and (for a written name) its claim; under a call site's key it stays
+  a carrier, and stands down again whenever it is told to keep.
 - **A follower that does not persist** leaves the reload to the keep, so every
   follower drawn in a `<Scroll>` keeps a parked reader's place with nothing
   written at the call site. The keep saves the offset only while the follower

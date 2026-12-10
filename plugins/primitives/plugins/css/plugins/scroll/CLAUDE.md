@@ -74,9 +74,12 @@ name). So forgetting to keep a scroller cannot be written; opting out is
   row, a card per item) keeps nothing: its instances have nothing that tells
   them apart across a reload, and numbering them by mount order put one's
   offset into another once anything mounted, unmounted or moved. It keeps
-  while one instance is live; a second makes every instance stand down for the
-  rest of the document (`instances: "many"`, auto-scroll's `claimSharedKey`).
-  Such a scroller that needs keeping is given a name of its own per row.
+  while one instance is live; a second makes every instance stand down, and
+  the one left when the others are gone keeps again (`instances: "many"`,
+  auto-scroll's `claimSharedKey`) — so a surface swapped for another of its
+  call site with a cross-fade (a Places card) keeps after the fade. Such a
+  scroller that needs keeping while several are live is given a name of its
+  own per row.
 - **Inside a popup** (ui-kit's `OverlayPanel` and sheet provide
   `PopupSurface`) a call site keeps nothing: a reload never reopens a popup,
   and a picker's list restored to an old offset fought its search box. A

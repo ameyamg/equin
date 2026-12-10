@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { z } from "zod";
 import {
   defineStore,
@@ -20,8 +20,9 @@ import {
 /**
  * How many live scrollers may carry one key. `one` (a name written for one
  * scroller): a second throws at its attach. `many` (a key shared by design, a
- * call site's — `<Scroll>`'s default keep): it keeps while one scroller holds
- * it, and nothing once a second does (`claimSharedKey`).
+ * call site's — `<Scroll>`'s default keep): it keeps while one live scroller
+ * carries it, nothing while a second does, and again once one is left
+ * (`claimSharedKey`).
  */
 export type KeptInstances = "one" | "many";
 
@@ -97,22 +98,40 @@ export function useScrollAcrossReload(
   const revival = useScrollRevival();
   const [el, setEl] = useState<HTMLElement | null>(null);
   const ref = useCallback((node: HTMLElement | null) => setEl(node), []);
+  // A shared key (`many`): whether this scroller is its only live carrier,
+  // so keeps under it. The carrying outlives the keeping (first effect); the
+  // keeping follows it (second effect, in the same commit at attach — a
+  // follower's mount restore counts on the keep being attached by then — and
+  // again on each `turn`, bumped when the answer changes later).
+  const aloneRef = useRef(false);
+  const [turn, setTurn] = useState(0);
+  // How the keeping stops at once when another carrier comes.
+  const yieldKeyRef = useRef<(() => void) | null>(null);
+
+  useLayoutEffect(() => {
+    if (!el || key === undefined || instances === "one") return;
+    const claim = claimSharedKey(el, key, (now) => {
+      aloneRef.current = now;
+      if (now) setTurn((n) => n + 1);
+      else yieldKeyRef.current?.();
+    });
+    aloneRef.current = claim.keeps;
+    // Rendered more than once at a time: no instance can be told apart, and
+    // what was kept under the key describes none of them.
+    if (!claim.keeps) store.remove(key);
+    return () => {
+      claim.release();
+      aloneRef.current = false;
+    };
+  }, [el, key, instances, store]);
 
   useLayoutEffect(() => {
     if (!el || key === undefined) return;
+    if (instances === "many" && !aloneRef.current) return;
     // `one`: throws when another live scroller keeps under this key (see
-    // claimKeptKey). `many`: kept only while no other live scroller carries it.
-    let standDown = () => {};
-    const release =
-      instances === "one"
-        ? claimKeptKey(el, key)
-        : claimSharedKey(el, key, () => standDown());
-    if (release === null) {
-      // Rendered more than once at a time: no instance can be told apart, and
-      // what was kept under it describes none of them.
-      store.remove(key);
-      return;
-    }
+    // claimKeptKey). `many`: kept only while no other live scroller carries
+    // it (the effect above).
+    const release = instances === "one" ? claimKeptKey(el, key) : () => {};
     const unmark = markKept(el, key);
     const saved = store.read(key);
     // The follower on this scroller, once it marked it (see watchFollower).
@@ -244,15 +263,18 @@ export function useScrollAcrossReload(
     window.addEventListener("keydown", onKeyDown);
     // A reload unmounts nothing: the page hiding is the last chance to save.
     window.addEventListener("pagehide", flush);
-    // Standing down for good: this keep no longer owns the scroller's offset,
-    // and what it kept no longer describes it.
-    standDown = () => {
+    // Standing down: this keep no longer owns the scroller's offset, and
+    // what it kept no longer describes it. For good when a persisting
+    // follower took the scroller; while another live scroller carries the
+    // same shared key, until this one is alone again.
+    const standDown = () => {
       if (saveTimer !== null) clearTimeout(saveTimer);
       saveTimer = null;
       stopRestoring("abandoned");
       detach();
       store.remove(key);
     };
+    yieldKeyRef.current = standDown;
     const stopWatchingFollows = watchFollower(el, (f) => {
       if (detached) return;
       // A persisting follower took the scroller: its offset is the
@@ -269,10 +291,11 @@ export function useScrollAcrossReload(
     });
     return () => {
       stopWatchingFollows();
+      if (yieldKeyRef.current === standDown) yieldKeyRef.current = null;
       if (!detached) flush();
       detach();
     };
-  }, [el, key, instances, store, revival]);
+  }, [el, key, instances, store, revival, turn]);
 
   return ref;
 }

@@ -199,47 +199,78 @@ export function claimKeptKey(el: HTMLElement, key: string): () => void {
   };
 }
 
-/**
- * Live scrollers keeping under a key shared by design — a call site's — each
- * with how it stands down; and the keys found rendered more than once at a
- * time in this document.
- */
-const sharedHolders = new Map<string, Map<HTMLElement, () => void>>();
-const ambiguousKeys = new Set<string>();
+/** One live scroller carrying a key shared by design, keeping or not. */
+interface SharedClaim {
+  /** It holds the key's entry now (it is the only live one). */
+  keeping: boolean;
+  /** Told when that changes: another carrier came, or it is alone again. */
+  onChange: (keeps: boolean) => void;
+}
 
 /**
- * Claim `key` for `el` when several scrollers may carry it by design (one
+ * Every live scroller carrying a key shared by design — a call site's —
+ * whether it keeps under it now or not.
+ */
+const sharedClaims = new Map<string, Map<HTMLElement, SharedClaim>>();
+
+/**
+ * Carry `key` for `el` when several scrollers may carry it by design (one
  * call site rendered more than once in a scope: a code block per row, a card
  * per item). Those instances have nothing that tells them apart across a
  * reload — numbering them by mount order puts one's offset into another once
  * anything mounted, unmounted or moved — so the key keeps only while ONE
- * scroller holds it. The moment a second live scroller claims it, every holder
- * stands down (`standDown`: it drops its mark and its entry) and the key keeps
- * nothing for the rest of this document.
+ * live scroller carries it. The moment a second carries it, the holder is
+ * told to stop keeping (`onChange(false)`) and neither keeps.
  *
- * Returns the release, or `null` when `el` keeps nothing under it.
+ * That lasts as long as the overlap, not longer: when the others let go and
+ * one scroller is left, it is told to keep (`onChange(true)`). A surface
+ * swapped for another of the same call site with a cross-fade (two live for
+ * the length of the fade) otherwise kept nothing for the rest of the document
+ * (report-1796909829-3ch5b5: a Places card, after a second place was opened).
+ *
+ * A carrier is held from its attach to its detach, whatever it keeps
+ * meanwhile: letting go and carrying again to start keeping would itself look
+ * like a carrier leaving, and two carriers would hand the key back and forth.
+ *
+ * Returns whether `el` keeps under the key now, and the release.
  */
 export function claimSharedKey(
   el: HTMLElement,
   key: string,
-  standDown: () => void,
-): (() => void) | null {
-  if (ambiguousKeys.has(key)) return null;
-  const live = sharedHolders.get(key) ?? new Map<HTMLElement, () => void>();
+  onChange: (keeps: boolean) => void,
+): { keeps: boolean; release: () => void } {
+  const live = sharedClaims.get(key) ?? new Map<HTMLElement, SharedClaim>();
+  sharedClaims.set(key, live);
   for (const other of [...live.keys()])
     if (other !== el && !other.isConnected) live.delete(other);
-  if ([...live.keys()].some((other) => other !== el)) {
-    ambiguousKeys.add(key);
-    sharedHolders.delete(key);
-    for (const down of live.values()) down();
-    return null;
-  }
-  live.set(el, standDown);
-  sharedHolders.set(key, live);
-  return () => {
-    if (live.get(el) !== standDown) return;
-    live.delete(el);
-    if (live.size === 0 && sharedHolders.get(key) === live)
-      sharedHolders.delete(key);
+  const claim: SharedClaim = { keeping: false, onChange };
+  live.set(el, claim);
+  const others = [...live.values()].filter((c) => c !== claim);
+  if (others.length === 0) claim.keeping = true;
+  else
+    for (const other of others) {
+      if (!other.keeping) continue;
+      other.keeping = false;
+      other.onChange(false);
+    }
+  return {
+    keeps: claim.keeping,
+    release: () => {
+      if (live.get(el) !== claim) return;
+      live.delete(el);
+      // A node that left the document without its release must not keep the
+      // one left from keeping.
+      for (const other of [...live.keys()])
+        if (!other.isConnected) live.delete(other);
+      if (live.size === 0) {
+        if (sharedClaims.get(key) === live) sharedClaims.delete(key);
+        return;
+      }
+      if (live.size !== 1) return;
+      const [last] = live.values();
+      if (last === undefined || last.keeping) return;
+      last.keeping = true;
+      last.onChange(true);
+    },
   };
 }

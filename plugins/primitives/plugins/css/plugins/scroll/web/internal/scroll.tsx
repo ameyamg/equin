@@ -33,7 +33,7 @@ export type ScrollKeep = string | ScrollSite | Transient;
  * The name a scroller keeps under, and whether other scrollers of its scope
  * may share it. A call site is shared by design (one `<Scroll>` rendered once
  * per row) and then has no identity to tell its instances apart, so it keeps
- * while it is the only one in its scope (`instances: "many"`). A written name
+ * while it is the only live one in its scope (`instances: "many"`). A written name
  * is one scroller's: a second throws. The call site keeps nothing in a popup
  * (a reload never reopens one) or on a sideways scroller (only the vertical
  * offset is kept); a written name still does.
