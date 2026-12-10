@@ -221,7 +221,7 @@ function RoleDetailBody({
 
 /**
  * The shared prompt, folded under the role's own: it is sent first to every
- * session, so it reads here; it is edited in Shared prompts.
+ * session, so it reads here; it is edited in Supervisor instructions.
  */
 function SharedPromptPeek({
   linkToShared,
@@ -258,7 +258,7 @@ function SharedPromptPeek({
             </Text>
           )}
           <Button variant="link" {...linkProps(linkToShared())}>
-            Edit in Shared prompts
+            Edit in Supervisor instructions
           </Button>
         </Stack>
       </CollapsibleContent>

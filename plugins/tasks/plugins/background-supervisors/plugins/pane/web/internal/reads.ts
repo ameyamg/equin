@@ -27,7 +27,7 @@ import {
   type BackgroundSupervisor,
 } from "@plugins/tasks/plugins/background-supervisors/core";
 
-// Every read of the Background supervisors pane is a bounded read of the tasks tree
+// Every read of the Supervisors pane is a bounded read of the tasks tree
 // (`taskWindow`) through the ONE definition of a backlog and a session
 // (`roleBacklogWhere` / `roleSessionsWhere`, background-supervisors core), so the
 // pane and the server's backlog tool / one-live-session rule cannot disagree.

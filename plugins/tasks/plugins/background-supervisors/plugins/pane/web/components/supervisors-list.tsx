@@ -107,7 +107,7 @@ export const supervisorsListActions = [
   AdhocActions({ id: "open", component: OpenAdhocAction }),
 ];
 
-/** The Background supervisors pane's list: the shared prompt, the roles, the ad hoc. */
+/** The Supervisors pane's list: the shared prompt, the roles, the ad hoc. */
 export function SupervisorsList({
   selected,
   linkToRole,
@@ -136,7 +136,7 @@ export function SupervisorsList({
 }
 
 /**
- * The pinned "Shared prompts" entry — not a record but the door to the
+ * The pinned "Supervisor instructions" entry — not a record but the door to the
  * prompts every supervisor shares, so a single Row ahead of the list.
  */
 function SharedEntry({
@@ -153,7 +153,7 @@ function SharedEntry({
       {...linkProps(linkToShared())}
     >
       <Stack gap="none">
-        <Text variant="label">Shared prompts</Text>
+        <Text variant="label">Supervisor instructions</Text>
         <Text variant="caption" tone="muted">
           What every supervisor is told
         </Text>

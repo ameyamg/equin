@@ -21,7 +21,7 @@ import { EventRoutingSection } from "./event-routing-section";
 const sharedIcon = symbol("stacks");
 
 /**
- * The pinned "Shared prompts" entry: the prompts every supervisor session is
+ * The pinned "Supervisor instructions" entry: the prompts every supervisor session is
  * launched with — ad-hoc ones and every role's — ahead of the role's own: the
  * shared prompt, the decisions prompt (how it records what needs the user),
  * the role session prompt (what a role's session is told about its role), and
@@ -37,7 +37,7 @@ export function SharedDetail(): ReactElement {
         </Card>
         <Stack gap="none">
           <Text as="h2" variant="title">
-            Shared prompts
+            Supervisor instructions
           </Text>
           <Counts />
         </Stack>

@@ -24,7 +24,7 @@ import { SharedDetail } from "./components/shared-detail";
 // bodies reference them (the bodies are hoisted function declarations).
 
 export const supervisorsPane = Pane.define({
-  title: "Background supervisors",
+  title: "Supervisors",
   route: supervisorsRoute,
   app: agentManagerApp,
   component: SupervisorsBody,
@@ -55,7 +55,7 @@ export const backgroundSupervisorPane = Pane.define({
   component: BackgroundSupervisorBody,
 });
 
-// The pinned "Shared prompts" entry: the prompts every supervisor shares.
+// The pinned "Supervisor instructions" entry: the prompts every supervisor shares.
 export const supervisorsSharedPane = Pane.define({
   title: "Shared supervisor prompts",
   route: supervisorsSharedRoute,

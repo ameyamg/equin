@@ -174,7 +174,7 @@ events child's `supervisor-events.*` ids, jobs and routes. A transcript's old
   session's role line plus the shared supervisor prompt and, for a root
   granted `decisions.open`, the decisions prompt
   (`supervisorPromptConfig` in `core/`, so the pane edits it too — Settings
-  → Config → Supervisors, or the pane's Shared prompts entry). The bodies
+  → Config → Supervisors, or the pane's Supervisor instructions entry). The bodies
   are built by the pure `server/internal/prompt-bodies.ts` from the config's
   values; the composer writes each section's `## {heading}`. Order seen by a
   role session: its system prompt (preprompt, then these sections), then its
@@ -187,7 +187,7 @@ events child's `supervisor-events.*` ids, jobs and routes. A transcript's old
   a model hears nobody.
 - **Every instruction a supervisor reads is a prompt field** of
   `supervisorPromptConfig` (`config_v2/prompts`' `promptField`): the shared
-  prompt, the decisions prompt, the role session line and the background supervisors listing's words — edited in the Background supervisors pane (Shared prompts) or
+  prompt, the decisions prompt, the role session line and the background supervisors listing's words — edited in the Supervisors pane (Supervisor instructions) or
   Settings → Config → Supervisors. Code supplies only whether a part applies
   and the data it is filled with (role name and id, the listed roles, the root
   task id). Never write supervisor guidance in code (0b44ce62fa did, reverted
@@ -391,7 +391,7 @@ events child's `supervisor-events.*` ids, jobs and routes. A transcript's old
   - Exempts itself from: `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
 - Sub-plugins:
   - **`events`** [1 sub-plugin] — Supervisor event streams, web half: registers the supervisor event message and gathered event id kinds, so their ids are recognised in the browser as on the server. Supervisor event streams, data…
-  - **`pane`** — The Background supervisors pane, in the agent manager: one sidebar entry (live sessions and the tasks waiting in every backlog at its edge) opening the list — the pinned Shared prompts entry (the…
+  - **`pane`** — The Supervisors pane, in the agent manager: one sidebar entry (live sessions and the tasks waiting in every backlog at its edge) opening the list — the pinned Supervisor instructions entry (the…
   - **`sessions`** [1 sub-plugin] — Background supervisor sessions: POST /api/background-supervisors/:id/sessions opens the role's live session or launches one (one live session per role — a root task stating the supervisor-role…
   - **`spend`** [exempt] — The supervisors spend breakdown, web half: the Spent this week glance atop the Supervisors list (the total, the categories as a thin bar and a legend; a segment or an entry opens its category) and…
 

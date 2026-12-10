@@ -1,6 +1,6 @@
 import { defineRoute } from "@plugins/primitives/plugins/pane/core";
 
-/** The Background supervisors pane, in the agent manager: every role and ad-hoc supervisor. */
+/** The Supervisors pane, in the agent manager: every role and ad-hoc supervisor. */
 export const supervisorsRoute = defineRoute({
   id: "supervisors",
   segment: "supervisors",
@@ -13,7 +13,7 @@ export const backgroundSupervisorRoute = defineRoute({
   parent: supervisorsRoute,
 });
 
-/** The pinned "Shared prompts" entry: the prompts every supervisor shares. */
+/** The pinned "Supervisor instructions" entry: the prompts every supervisor shares. */
 export const supervisorsSharedRoute = defineRoute({
   id: "supervisors-shared",
   segment: "all",

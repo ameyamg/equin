@@ -11,7 +11,7 @@ import {
   Textarea,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 
-// The Background supervisors pane edits every setting in place — no dialog, no Save.
+// The Supervisors pane edits every setting in place — no dialog, no Save.
 // Both fields autosave through `useEditableField` (debounced, flushed on
 // blur), and its `keep` (the caller's: which field of which record) keeps
 // text not saved yet across a reload or a tab switch.
