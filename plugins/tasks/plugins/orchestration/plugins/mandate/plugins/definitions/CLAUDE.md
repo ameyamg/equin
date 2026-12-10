@@ -32,12 +32,12 @@
     - `conversations/conversation-view/supervisor-done-count`
     - `tasks`
     - `tasks/automations`
+    - `tasks/background-supervisors`
+    - `tasks/background-supervisors/pane`
     - `tasks/mandate-presets`
     - `tasks/orchestration/handoff`
     - `tasks/orchestration/mandate`
     - `tasks/orchestration/mandate/change-notice`
-    - `tasks/supervisor-roles`
-    - `tasks/supervisor-roles/pane`
     - `tasks/task-mandate`
     - `tasks/tasks-core`
 

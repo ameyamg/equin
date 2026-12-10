@@ -19,7 +19,7 @@
     - `primitives/markdown.Markdown`
     - `primitives/pane.paneTarget`
     - `primitives/pane/pane-chip.PaneChip`
-    - `tasks/supervisor-roles/pane.SupervisorRoleBadge`
+    - `tasks/background-supervisors/pane.BackgroundSupervisorBadge`
     - `tasks/task-detail.taskDetailPane`
     - `tasks/task-status.StatusIcon`
 - Cross-plugin:

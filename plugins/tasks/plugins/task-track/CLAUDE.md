@@ -140,8 +140,8 @@ sidequest's ops at low host-admission priority, behind the main track.
     - `conversations/workspace/repo/project-runs`
     - `framework/cli/op-runtime`
     - `tasks`
-    - `tasks/supervisor-roles`
-    - `tasks/supervisor-roles/sessions`
+    - `tasks/background-supervisors`
+    - `tasks/background-supervisors/sessions`
     - `tasks/task-header`
     - `tasks/task-triage`
 - Exemptions:

@@ -49,7 +49,7 @@ describe("renderOpenSidequests", () => {
     const text = renderOpenSidequests([mine], false);
     expect(text).toContain("- task-a — Flaky retry");
     expect(text).toContain("drop_task");
-    expect(text).toContain('supervisor: "<role id>"');
+    expect(text).toContain('background_supervisor: "<id>"');
     expect(text).not.toContain("and more");
     expect(renderOpenSidequests([mine], true)).toContain("…and more");
   });

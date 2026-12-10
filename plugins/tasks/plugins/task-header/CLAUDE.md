@@ -19,7 +19,7 @@
     - `primitives/css/spacing.Stack`
     - `primitives/editable-field.useEditableField`
     - `primitives/relative-time.RelativeTime`
-    - `tasks/supervisor-roles/pane.TaskSupervisorControl`
+    - `tasks/background-supervisors/pane.TaskSupervisorControl`
     - `tasks/task-mandate/manage-grant.TaskManageGrantControl`
     - `tasks/task-mandate.TaskMandateControl`
     - `tasks/task-source-url.TaskSourceUrlRow`

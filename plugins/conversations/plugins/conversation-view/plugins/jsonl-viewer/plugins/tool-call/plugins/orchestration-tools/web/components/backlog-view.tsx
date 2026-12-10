@@ -14,7 +14,7 @@ import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { taskDetailPane } from "@plugins/tasks/plugins/task-detail/web";
 import { StatusIcon } from "@plugins/tasks/plugins/task-status/web";
 import { TaskStatusSchema } from "@plugins/tasks/plugins/tasks-core/core";
-import { readBacklog } from "@plugins/tasks/plugins/supervisor-roles/plugins/sessions/core";
+import { readBacklog } from "@plugins/tasks/plugins/background-supervisors/plugins/sessions/core";
 
 /** `backlog`'s input: it takes none, and its card draws from the result. */
 export const BacklogInputSchema = z.looseObject({});

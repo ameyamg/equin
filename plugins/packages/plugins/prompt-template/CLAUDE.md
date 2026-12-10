@@ -11,8 +11,8 @@
     - `config_v2/prompts`
     - `hints/ask`
     - `tasks/automations`
+    - `tasks/background-supervisors/pane`
     - `tasks/decisions/ask`
-    - `tasks/supervisor-roles/pane`
     - `tasks/task-triage`
     - `upstream`
 - Core:

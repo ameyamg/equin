@@ -743,8 +743,8 @@ Gotchas the spike hit:
     - `apps/places/places-core`
     - `conversations/conversation-view/jsonl-viewer/api-error`
     - `infra/paths/root-migration`
-    - `tasks/supervisor-roles`
-    - `tasks/supervisor-roles/spend`
+    - `tasks/background-supervisors`
+    - `tasks/background-supervisors/spend`
     - `tasks/task-title`
 - Exemptions:
   - Exempts itself from:

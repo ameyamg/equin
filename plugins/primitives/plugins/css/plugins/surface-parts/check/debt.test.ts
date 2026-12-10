@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { ResolvedExemption } from "@plugins/framework/plugins/tooling/plugins/exempt/core";
-import { addedExemptions, heldExemptions } from "./debt";
+import { asPluginId } from "@plugins/framework/plugins/plugin-id/core";
+import {
+  addedExemptions,
+  followMoves,
+  heldExemptions,
+  pathBeforeMoves,
+} from "./debt";
 import { manifestsAbove } from "./debt-only-shrinks";
 
 const RULE = "surface-parts/no-spacing-in-feature";
@@ -79,5 +85,35 @@ describe("manifestsAbove", () => {
     expect(
       heldExemptions([railPart], new Set(["rail/no-rail-in-feature"])),
     ).toEqual([railPart]);
+  });
+});
+
+describe("the ratchet across plugin moves", () => {
+  // A fake top-level plugin `old` moved to `new`.
+  const MOVE = { from: asPluginId("old"), to: asPluginId("new") };
+  const before = debt("old", "web/x.tsx");
+  const after = debt("new", "web/x.tsx");
+
+  test("an entry carried by a move is not added", () => {
+    expect(addedExemptions([after], [before])).toEqual([after]);
+    expect(addedExemptions([after], followMoves([before], [MOVE]))).toEqual([]);
+  });
+
+  test("a move does not widen: a new entry in the moved plugin is still added", () => {
+    const other = debt("new", "web/y.tsx");
+    expect(addedExemptions([other], followMoves([before], [MOVE]))).toEqual([
+      other,
+    ]);
+  });
+
+  test("a path of today maps back to where it was at the base", () => {
+    expect(pathBeforeMoves(after.target, [MOVE])).toBe(before.target);
+    const elsewhere = debt("a", "web/z.tsx").target;
+    expect(pathBeforeMoves(elsewhere, [MOVE])).toBe(elsewhere);
+  });
+
+  test("a sibling sharing the old name's prefix is not moved", () => {
+    const sibling = debt("older", "web/a.tsx");
+    expect(followMoves([sibling], [MOVE])).toEqual([sibling]);
   });
 });

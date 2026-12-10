@@ -1,9 +1,11 @@
-// @hash d213cb852934
+// @hash bd77cbe1daf6
 {
   // The Mandate line of an agent whose mandate lets it file tasks (the tasks.file grant). Filled at each use: {{grant}} (what the grant allows: its tracks and start modes (`track "main": start "after"`), then the clauses below that apply, joined by "; ").
   "mandateLine": "You may file tasks into this subtree with `add_task` — {{grant}}. Any other track or start mode is refused.",
   // Added to the grant's description when a task filed with no `after` depends on nothing (a supervisor's root). It is filled with no variable.
   "defaultAfterNone": "with no `after`, an \"after\" / \"manual\" task depends on nothing (not on your own task, which stays in progress while the tasks you file run)",
-  // Added to the grant's description when it may also file into a supervisor role's backlog. It is filled with no variable.
-  "backlog": "or, with `supervisor`, into a supervisor role's backlog"
+  // Added to the grant's description when it may also file into a background supervisor's backlog. It is filled with no variable.
+  "backlog": "or, with `background_supervisor`, into a background supervisor's backlog (it leaves your tree; not a sub-supervisor)",
+  // Added to the grant's description when it may file a task that runs as a supervisor of its own (add_task's `supervise`). It is filled with no variable.
+  "supervise": "with `supervise: true`, the task runs as a sub-supervisor: it leads that part of your work with its own workers (files, starts and manages them, may file sub-supervisors in turn), takes no decisions to the user (it brings them to you), and reports back to you once done. Use it for a lead whose part is too big for one agent; give it the brief a supervisor needs"
 }

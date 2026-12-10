@@ -91,7 +91,7 @@ export function renderProjectRunFailedTask(
   lines.push(
     `**Its output:** \`${d.logPath}\` (the run dir beside it holds run.json — what ran — outcome.json and result.json).`,
     "",
-    "**What to do:** fix it in the project's repository (a task in its workspace — its own supervisor role's work), then run the command on main again (Debug → Runs, the run's Run again): a passing run closes this report.",
+    "**What to do:** fix it in the project's repository (a task in its workspace — its own background supervisor's work), then run the command on main again (Debug → Runs, the run's Run again): a passing run closes this report.",
     "",
     `**Occurrences:** ${row.count}`,
     `**First seen:** ${row.firstSeenAt.toISOString()}`,

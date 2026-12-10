@@ -43,9 +43,12 @@ export type DefaultAfter = z.infer<typeof DefaultAfterSchema>;
  * import: task-track imports tasks-core) — `tasks`' describe pins them equal
  * at compile time. `defaultAfter` (absent = `caller`) is what a task filed
  * with no `after` waits on. `backlog` (absent = no) lets the agent file into
- * a supervisor role's backlog instead of its own subtree (`add_task`'s
+ * a background supervisor's backlog instead of its own subtree (`add_task`'s
  * `supervisor`): the task waits there, unlaunched, until a session of that
- * role adopts it — whatever the track grants say.
+ * role adopts it — whatever the track grants say. `supervise` (absent = no)
+ * lets the agent file a main-track task that runs as a supervisor of its own
+ * (`add_task`'s `supervise`): the sub-supervisor mandate, a root of its own
+ * subtree, which reports back to the caller when done.
  */
 export const TasksFileGrantSchema = z
   .object({
@@ -53,6 +56,7 @@ export const TasksFileGrantSchema = z
     sidequest: TrackFilingGrantSchema.optional(),
     defaultAfter: DefaultAfterSchema.optional(),
     backlog: z.literal(true).optional(),
+    supervise: z.literal(true).optional(),
   })
   .strict();
 export type TasksFileGrant = z.infer<typeof TasksFileGrantSchema>;

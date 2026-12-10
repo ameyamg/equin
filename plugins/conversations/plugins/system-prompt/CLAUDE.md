@@ -83,7 +83,7 @@ right place for instructions to the agent rather than about a server's tools.
   the `## Mandate` lines — naming those its process carried that no longer
   apply. A section that depends on other state sends its own notice through
   the same path (change-notice's `sendSectionNotice`, picking its own id):
-  e.g. `tasks/supervisor-roles` re-sends the Supervisor roles list when a
+  e.g. `tasks/background-supervisors` re-sends the Background supervisors list when a
   listed role is created, edited or deleted.
 - **Which version an agent follows** (composer's `held`, per section). A
   notice says its `<equin-context>` replaces the system prompt's section of
@@ -142,8 +142,8 @@ Design: `research/2026-11-12-conversations-system-prompt-sections.md`.
     - `conversations/workspace/repo`
     - `page/annotations/agent-access`
     - `tasks`
+    - `tasks/background-supervisors`
     - `tasks/orchestration/mandate`
-    - `tasks/supervisor-roles`
     - `tasks/task-source-url`
 - Server:
   - Exports (types): `SystemPromptSection`

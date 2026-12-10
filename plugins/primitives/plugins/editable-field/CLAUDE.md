@@ -168,7 +168,7 @@ self-echo behavior that must keep holding.
     - `fields/text/config`
     - `primitives/side-note`
     - `tasks/automations`
-    - `tasks/supervisor-roles/pane`
+    - `tasks/background-supervisors/pane`
     - `tasks/task-description`
     - `tasks/task-header`
     - `tasks/task-triage`

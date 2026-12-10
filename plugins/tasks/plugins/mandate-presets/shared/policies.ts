@@ -55,14 +55,53 @@ export interface SupervisorExtraGrants {
 
 /**
  * What `supervisorMandate` (core) grants — its definition's body — plus, for
- * a mandate that inherits it (a supervisor role's), the grants `extra` adds.
+ * a mandate that inherits it (a background supervisor's), the grants `extra` adds.
  * A capability granted twice (in the preset and in `extra`) throws.
  */
 export function supervisorPolicy(
   extra: SupervisorExtraGrants = {},
 ): MandatePolicy {
+  return supervisorTree(
+    [
+      pushPolicy.grant("on-request"),
+      exitClean.grant("on-request"),
+      watchTree.grant(true),
+      // Decisions are the supervisor's: a worker (or a sub-supervisor) raises
+      // what needs the user to its supervisor (its report, a flag), which
+      // opens them.
+      decisionsOpen.grant(true),
+    ],
+    extra,
+  );
+}
+
+/**
+ * What `subSupervisorMandate` (core) grants. Its root is a supervisor of its
+ * own subtree with the parent's powers over it (file — sub-supervisors too —,
+ * manage, watch its children, message its tree), but it answers to the
+ * supervisor that filed it, the way a worker does: it reports and closes once
+ * done. No `decisions.open` (only the top supervisor talks to the user), no
+ * `push.policy` (the repo rule, as for a worker), and no `watch.tree`: taking
+ * over the tree watch would retarget the parent's watch on this very task.
+ */
+export function subSupervisorPolicy(): MandatePolicy {
+  return supervisorTree([
+    reportRequired.grant(true),
+    exitClean.grant("when-done"),
+  ]);
+}
+
+/**
+ * The shape both supervisor presets share: the whole-tree powers, the root's
+ * filing and management, the workers below — `rootOwn` being what differs at
+ * the root (how it closes, whom it answers to).
+ */
+function supervisorTree(
+  rootOwn: readonly Grant[],
+  extra: SupervisorExtraGrants = {},
+): MandatePolicy {
   // Granted the root and the workers alike; only what a task filed with no
-  // `after` waits on differs.
+  // `after` waits on, and whether it may file a supervisor, differ.
   const filing: TasksFileGrant = {
     main: { start: ["now", "after", "manual"] },
     sidequest: { start: ["manual"] },
@@ -79,18 +118,14 @@ export function supervisorPolicy(
     {
       root: [
         // The root stays in progress all session: a task it files waiting on
-        // it could never launch while it orchestrates.
-        tasksFile.grant({ ...filing, defaultAfter: "none" }),
-        pushPolicy.grant("on-request"),
-        exitClean.grant("on-request"),
-        watchTree.grant(true),
+        // it could never launch while it orchestrates. It may file a
+        // sub-supervisor to lead a part of its work.
+        tasksFile.grant({ ...filing, defaultAfter: "none", supervise: true }),
         tasksManage.grant(true),
-        // Decisions are the supervisor's: a worker raises what needs the
-        // user to its supervisor (its report, a flag), which opens them.
-        decisionsOpen.grant(true),
         // A long-lived supervisor whose context filled hands its work to a
         // fresh conversation (`handoff`) instead of losing it.
         sessionHandoff.grant(true),
+        ...rootOwn,
         ...(extra.root ?? []),
       ],
       below: [

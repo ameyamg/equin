@@ -511,7 +511,7 @@ describe("an agent manages what it filed", () => {
   });
 });
 
-describe("edit_task supervisor: the hand-off", () => {
+describe("edit_task background_supervisor: the hand-off", () => {
   test("hands a task to a role with new context, in one edit", async () => {
     const s = store();
     expect(
@@ -519,7 +519,7 @@ describe("edit_task supervisor: the hand-off", () => {
         {
           task_id: "S",
           description: "What I learned",
-          supervisor: "srole-follow-ups",
+          background_supervisor: "srole-follow-ups",
         },
         AGENT,
         s.ports,
@@ -547,38 +547,44 @@ describe("edit_task supervisor: the hand-off", () => {
   test("refused: not its own, armed or wired after something, the backlog refusing, no grant", async () => {
     const s = store();
     expect(
-      await editTask({ task_id: "H", supervisor: "srole-x" }, AGENT, s.ports),
+      await editTask(
+        { task_id: "H", background_supervisor: "srole-x" },
+        AGENT,
+        s.ports,
+      ),
     ).toMatchObject({ reason: "not-owner" });
     expect(
       await editTask(
-        { task_id: "S", supervisor: "srole-x", add_after: ["T"] },
+        { task_id: "S", background_supervisor: "srole-x", add_after: ["T"] },
         AGENT,
         s.ports,
       ),
     ).toMatchObject({ reason: "conflict" });
     expect(
       await editTask(
-        { task_id: "A", supervisor: "srole-x", start: "armed" },
+        { task_id: "A", background_supervisor: "srole-x", start: "armed" },
         SUP,
         s.ports,
       ),
     ).toMatchObject({ reason: "conflict" });
-    const refusing = store({ handOffRefused: "No listed supervisor role" });
+    const refusing = store({
+      handOffRefused: "No listed background supervisor",
+    });
     expect(
       await editTask(
-        { task_id: "S", supervisor: "srole-x" },
+        { task_id: "S", background_supervisor: "srole-x" },
         AGENT,
         refusing.ports,
       ),
     ).toMatchObject({
       reason: "conflict",
-      message: "No listed supervisor role",
+      message: "No listed background supervisor",
     });
     const noGrant = store();
     noGrant.ports.canHandOff = async () => false;
     expect(
       await editTask(
-        { task_id: "S", supervisor: "srole-x" },
+        { task_id: "S", background_supervisor: "srole-x" },
         AGENT,
         noGrant.ports,
       ),
@@ -636,7 +642,11 @@ describe("a person's grant on the caller's task", () => {
     const cases = await Promise.all([
       editTask({ task_id: "H", start: "manual" }, GRANTED, s.ports),
       editTask({ task_id: "H", track: "sidequest" }, GRANTED, s.ports),
-      editTask({ task_id: "H", supervisor: "srole-x" }, GRANTED, s.ports),
+      editTask(
+        { task_id: "H", background_supervisor: "srole-x" },
+        GRANTED,
+        s.ports,
+      ),
       editTask({ task_id: "X", remove_after: ["Y"] }, GRANTED, s.ports),
       dropTask({ task_id: "H" }, GRANTED, s.ports),
     ]);

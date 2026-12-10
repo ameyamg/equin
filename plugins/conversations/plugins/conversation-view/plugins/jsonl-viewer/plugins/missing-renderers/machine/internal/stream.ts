@@ -1,7 +1,7 @@
 import { implementMachine } from "@plugins/infra/plugins/endpoints/machine";
 import { parseSavedSymbolName } from "@plugins/ui/plugins/icons/plugins/saved-names/core";
-import { SupervisorEventStream } from "@plugins/tasks/plugins/supervisor-roles/plugins/events/server";
-import { publishSupervisorEvent } from "@plugins/tasks/plugins/supervisor-roles/plugins/events/machine";
+import { SupervisorEventStream } from "@plugins/tasks/plugins/background-supervisors/plugins/events/server";
+import { publishSupervisorEvent } from "@plugins/tasks/plugins/background-supervisors/plugins/events/machine";
 import {
   MISSING_RENDERER_KINDS,
   MISSING_RENDERERS_STREAM,

@@ -38,7 +38,7 @@ version in force at its hour. Design:
 
 **The one system.** Every Claude cost surface reads this ledger through the
 priced view — the Cost column and per-conversation cost, account spend and
-supervisors spend (conversations/usage, tasks/supervisor-roles/spend), Stats →
+supervisors spend (conversations/usage, tasks/background-supervisors/spend), Stats →
 Cost (stats/cost's rollups). The writers: the transcript scanner
 (conversations/usage machine — `conv:` and `session:`, every transcript on the
 host), the CLI call recorder (`cli:`, from the result's `modelUsage`) and the
@@ -78,7 +78,7 @@ backup covers it. The legacy dollar ledger (`claude_spend_hours`) is gone; its
     - `infra/claude-cli`
     - `infra/claude-cli/usage-ledger/pricing`
     - `stats/cost`
-    - `tasks/supervisor-roles/spend`
+    - `tasks/background-supervisors/spend`
 - Core:
   - Exports (types):
     - `CountedUsage`

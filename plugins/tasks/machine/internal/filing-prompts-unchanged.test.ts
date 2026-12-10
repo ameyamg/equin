@@ -19,7 +19,7 @@ describe("task filing prompts render as the hard-coded text did", () => {
         backlog: true,
       }),
     ).toBe(
-      'You may file tasks into this subtree with `add_task` — track "main": start "after"; track "sidequest": start "manual"; or, with `supervisor`, into a supervisor role\'s backlog. Any other track or start mode is refused.',
+      'You may file tasks into this subtree with `add_task` — track "main": start "after"; track "sidequest": start "manual"; or, with `background_supervisor`, into a background supervisor\'s backlog (it leaves your tree; not a sub-supervisor). Any other track or start mode is refused.',
     );
   });
 

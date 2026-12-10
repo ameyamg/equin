@@ -76,7 +76,7 @@ badge.
     - `reorder`
     - `screenshot`
     - `search/find-in-surface`
-    - `tasks/supervisor-roles/spend`
+    - `tasks/background-supervisors/spend`
     - `ui/icons/sprites`
 - Exemptions:
   - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/latest-ref.ts` (debt)

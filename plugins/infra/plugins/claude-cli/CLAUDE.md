@@ -288,7 +288,7 @@ block keep taking a plain `ClaudeCliCall`.
     - `conversations/runtime-sdk`
     - `debug/claude-cli-calls`
     - `debug/read-set`
-    - `tasks/supervisor-roles`
+    - `tasks/background-supervisors`
     - `tasks/task-title`
 - Exemptions:
   - Exempts itself from:

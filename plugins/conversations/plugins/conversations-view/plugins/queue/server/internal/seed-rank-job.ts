@@ -46,7 +46,7 @@ export const seedRankJob = defineJob({
         return;
       }
       // A fresh group: at the top, in the section a contributor files the
-      // task's group into (a supervisor role's session), else the Queue.
+      // task's group into (a background supervisor's session), else the Queue.
       const section = taskId ? await launchSectionFor(taskId, tx) : null;
       await upsertRank(
         conversationId,

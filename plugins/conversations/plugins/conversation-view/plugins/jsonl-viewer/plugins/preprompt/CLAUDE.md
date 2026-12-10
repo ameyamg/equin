@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: Renders everything equin appended to the agent's system prompt — the launch special instructions (preprompt) and every contributed section (mandate, page instructions, supervisor roles, task tree…) — as one Instructions card in the JSONL viewer, each part folding on its own.
+- Description: Renders everything equin appended to the agent's system prompt — the launch special instructions (preprompt) and every contributed section (mandate, page instructions, background supervisors, task tree…) — as one Instructions card in the JSONL viewer, each part folding on its own.
 - Web:
   - Contributes: `JsonlViewer.EventRenderer` "preprompt" → `PrepromptRow`
   - Uses:

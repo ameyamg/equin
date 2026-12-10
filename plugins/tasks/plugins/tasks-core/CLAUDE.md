@@ -893,7 +893,7 @@ serves them.
     - `tasks/task-title` (table `tasks_ext_short_title`)
     - `tasks/task-source-url` (table `tasks_ext_source_url`)
     - `tasks/task-subject` (table `tasks_ext_subject`)
-    - `tasks/supervisor-roles` (table `tasks_ext_supervisor`)
+    - `tasks/background-supervisors` (table `tasks_ext_supervisor`)
     - `conversations/agent-thread/thread-host` (table `tasks_ext_thread_host`)
     - `tasks/task-track` (table `tasks_ext_track`)
     - `tasks/task-triage` (table `tasks_ext_triage`)

@@ -15,8 +15,8 @@ supervisor:
   task has ended (`attempted` / `done` / `dropped`) with a pending note, and
   launches its successor with the note's `model`:
   - a `Handoff.Successor({ id, claim(fromTaskId) → { open } })` that claims
-    the task (at most one; two claims throw) — a supervisor role's next
-    session (`supervisor-roles/sessions/handoff`);
+    the task (at most one; two claims throw) — a background supervisor's next
+    session (`background-supervisors/sessions/handoff`);
   - else the **default continuation** (`openContinuation`): a new task
     beside the old one (same folder; a root stays a root) with its title and
     mandate, briefed with the FIRST task's description of the hand-off chain
@@ -43,7 +43,7 @@ Design: `research/2026-11-30-tasks-unified-handoff-new-task.md`.
 
 ## Plugin reference
 
-- Description: A task's hand-off to the task that continues its work in a fresh context: task_handoffs holds the ending conversation's note (recordHandoff — written by push-and-exit's handoff tool), and once that task has ended the handoff.launch job launches its successor — the claiming Handoff.Successor's (a supervisor role's next session), else the default continuation: a new task beside the old one with its title and mandate (an owned mandate needs its owner's successor), briefed with its hand-off chain's first task's description then the note, its tree empty unless the hand-off moved the open tasks, its carried launch options copied (carryLaunchOptions), then armed. The take (pendingHandoffOf + consumeHandoff, on the launch's transaction) runs every Handoff.Carry — what else a successor takes over (the open decisions).
+- Description: A task's hand-off to the task that continues its work in a fresh context: task_handoffs holds the ending conversation's note (recordHandoff — written by push-and-exit's handoff tool), and once that task has ended the handoff.launch job launches its successor — the claiming Handoff.Successor's (a background supervisor's next session), else the default continuation: a new task beside the old one with its title and mandate (an owned mandate needs its owner's successor), briefed with its hand-off chain's first task's description then the note, its tree empty unless the hand-off moved the open tasks, its carried launch options copied (carryLaunchOptions), then armed. The take (pendingHandoffOf + consumeHandoff, on the launch's transaction) runs every Handoff.Carry — what else a successor takes over (the open decisions).
 - Server:
   - Contributes: `trigger` "handoff.launch"
   - Uses:
@@ -82,9 +82,9 @@ Design: `research/2026-11-30-tasks-unified-handoff-new-task.md`.
 - Cross-plugin:
   - Imported by:
     - `conversations/conversation-view/push-and-exit/handoff`
+    - `tasks/background-supervisors/sessions`
+    - `tasks/background-supervisors/sessions/handoff`
     - `tasks/orchestration/handoff/decisions`
-    - `tasks/supervisor-roles/sessions`
-    - `tasks/supervisor-roles/sessions/handoff`
 - Sub-plugins:
   - **`decisions`** — A hand-off's decisions carry (Handoff.Carry): every open decision of the task that handed off moves to its successor (decisions' handOverDecisions), so the user's answers reach the agent now doing…
 

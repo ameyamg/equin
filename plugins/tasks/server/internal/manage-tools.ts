@@ -20,7 +20,7 @@ import {
   recordUnownedAction,
 } from "@plugins/tasks/plugins/task-mandate/plugins/manage-grant/server";
 import { isSettled } from "@plugins/tasks/plugins/tasks-core/core";
-import { handOffToBacklog } from "@plugins/tasks/plugins/supervisor-roles/server";
+import { handOffToBacklog } from "@plugins/tasks/plugins/background-supervisors/server";
 import {
   getTaskTrack,
   setTaskTrack,
@@ -256,9 +256,9 @@ const ports: ManageTasksPorts = {
  */
 export const taskOwnerAnswer = ports.ownerOf;
 
-const SCOPE = `Only the tasks you OWN: the tasks you filed (\`add_task\`, from this task's conversations) — or, as a supervisor, every task of your tree, plus your role's backlog and earlier sessions. Never a task a person or another agent filed, nor your own task itself; anything else is refused, naming its owner, unless your Mandate says a person granted you leave to manage tasks you do not own (it says what that allows). A task you handed to a supervisor is the supervisor's.`;
+const SCOPE = `Only the tasks you OWN: the tasks you filed (\`add_task\`, from this task's conversations) — or, as a supervisor, every task of your tree, plus, as a background supervisor's session, its backlog and earlier sessions. Never a task a person or another agent filed, nor your own task itself; anything else is refused, naming its owner, unless your Mandate says a person granted you leave to manage tasks you do not own (it says what that allows). A task you handed to a background supervisor is that background supervisor's.`;
 
-const EXIT = `**Before you exit**, every sidequest you filed that is still waiting must be resolved — \`exit_clean\` is refused until it is: drop it (\`drop_task\`) when it is not worth doing — ask yourself what it actually gains — or hand it to a supervisor (\`edit_task\` with \`supervisor\`), adding what you learned since filing it.`;
+const EXIT = `**Before you exit**, every sidequest you filed that is still waiting must be resolved — \`exit_clean\` is refused until it is: drop it (\`drop_task\`) when it is not worth doing — ask yourself what it actually gains — or hand it to a background supervisor (\`edit_task\` with \`background_supervisor\`), adding what you learned since filing it.`;
 
 /** Whoever may file tasks manages what it filed; a supervisor (`tasks.manage`)
  * its tree; a conversation a person granted leave (`tasks.manage-unowned`)
@@ -273,7 +273,7 @@ export const editTaskTool = Mcp.tool({
   when: canFileOrManage,
   description: `Edit a task you own: its title, its description (the problem it states — the prompt its agent launches with), the tasks it runs after, who owns it — and, as a supervisor, its track and how it starts.
 
-\`supervisor: "<role id>"\` hands the task to a listed supervisor role's backlog (your system prompt's Supervisor roles): it leaves your tree for the backlog — depending on nothing, never armed — and is the role's from then on. Pass a new \`description\` in the same call to give the role what you learned since filing it. Refused for a task that already ran, or that other tasks run after.
+\`background_supervisor: "<id>"\` hands the task to a listed background supervisor's backlog (your system prompt's Background supervisors — long-lived owners of one area each, not a sub-supervisor you file with add_task's \`supervise\`): it leaves your tree for the backlog — depending on nothing, never armed — and is that background supervisor's from then on. Pass a new \`description\` in the same call to give it what you learned since filing it. Refused for a task that already ran, or that other tasks run after.
 
 \`start\` and \`track\` are a supervisor's (granted \`tasks.manage\`); anyone else is refused. \`start: "armed"\` queues it to launch on its own once every task it runs after is done (at once when none is pending) — on any track, but only a task of your own tree. \`start: "manual"\` disarms it: a person starts it. Arming a dropped task, or one whose agent already launched and is still open, is refused. Arming does not change the track: when you turn a sidequest into work on the critical path, also pass \`track: "main"\` (and \`track: "sidequest"\` for the reverse).
 
@@ -315,12 +315,12 @@ Editing a task whose agent already launched does not reach that agent — messag
       .describe(
         '"main": on the critical path. "sidequest": off it. Absent = unchanged.',
       ),
-    supervisor: z
+    background_supervisor: z
       .string()
       .min(1)
       .optional()
       .describe(
-        "Hand the task to this listed supervisor role's backlog (a role id from your system prompt's Supervisor roles). No `start: \"armed\"` / `add_after` with it.",
+        "Hand the task to this listed background supervisor's backlog (an `srole-…` id from your system prompt's Background supervisors). No `start: \"armed\"` / `add_after` with it.",
       ),
   },
   async handler(input, { conversationId }) {

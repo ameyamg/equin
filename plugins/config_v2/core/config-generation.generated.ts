@@ -5,7 +5,7 @@
 // config/ tree, the plugin-move ledger, every config migration and the merge
 // engine; its user layer is `<namespace>/gens/<id>/` — and the move ledger its
 // derive replays (config_v2#machine).
-export const CONFIG_GENERATION = "24ee5e1e27b9f550";
+export const CONFIG_GENERATION = "3fe5f66c17491b8f";
 
 export const CONFIG_PLUGIN_MOVES: readonly {
   key: string;
@@ -185,6 +185,12 @@ export const CONFIG_PLUGIN_MOVES: readonly {
     "key": "2026-11-24T20:32:08.576Z framework.cli.foreground-handoff framework.cli.call-handoff",
     "from": "framework.cli.foreground-handoff",
     "to": "framework.cli.call-handoff",
+    "fromIsPlugin": false
+  },
+  {
+    "key": "2026-12-10T02:22:00.822Z tasks.supervisor-roles tasks.background-supervisors",
+    "from": "tasks.supervisor-roles",
+    "to": "tasks.background-supervisors",
     "fromIsPlugin": false
   }
 ];

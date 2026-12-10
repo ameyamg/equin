@@ -31,3 +31,19 @@ export const supervisorMandate = defineMandate({
   id: "supervisor",
   label: "Supervisor",
 });
+
+/**
+ * The mandate of a sub-supervisor: a task a supervisor filed with `add_task`'s
+ * `supervise`. It leads one part of its parent's effort as a supervisor of its
+ * own subtree — it files, starts, watches and manages its workers (and may file
+ * sub-supervisors in turn) — but answers to its parent, not the user: no
+ * decisions of its own (what needs the user goes up in its report or a flag),
+ * no push policy (the repo rule, as for a worker), and it ends like a worker,
+ * with a report to its parent, then closes. A kind of supervisor (`extends`),
+ * so whatever asks "is this a supervisor?" counts it.
+ */
+export const subSupervisorMandate = defineMandate({
+  id: "sub-supervisor",
+  label: "Sub-supervisor",
+  extends: supervisorMandate,
+});

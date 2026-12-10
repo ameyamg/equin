@@ -18,7 +18,7 @@ const ENDED_STATUSES: readonly TaskStatus[] = ["attempted", "done", "dropped"];
 
 /**
  * A task ended: launch its successor when it handed off — the claiming
- * successor's (a supervisor role's next session), else the default
+ * successor's (a background supervisor's next session), else the default
  * continuation. The launch itself takes the hand-off, so a successor another
  * path launched first (a role session opened from the pane) received it
  * already and this does nothing.

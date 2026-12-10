@@ -7,9 +7,9 @@ import {
 } from "@plugins/conversations/plugins/workspace/core";
 import { syncStandingReports } from "@plugins/reports/plugins/engine/server";
 import { reportIdKind } from "@plugins/reports/core";
-import { topmostRoleWithWorkspace } from "@plugins/tasks/plugins/supervisor-roles/core";
-import { listSupervisorRoles } from "@plugins/tasks/plugins/supervisor-roles/server";
-import { publishSupervisorEvent } from "@plugins/tasks/plugins/supervisor-roles/plugins/events/machine";
+import { roleWithWorkspace } from "@plugins/tasks/plugins/background-supervisors/core";
+import { listBackgroundSupervisors } from "@plugins/tasks/plugins/background-supervisors/server";
+import { publishSupervisorEvent } from "@plugins/tasks/plugins/background-supervisors/plugins/events/machine";
 import { createKeyedMutex } from "@plugins/packages/plugins/keyed-mutex/core";
 import { _projectRuns } from "../../server";
 import {
@@ -39,10 +39,10 @@ async function latestMainRuns() {
     );
 }
 
-/** The project's role: the topmost whose own workspace is its repository. */
+/** The project's role: the one whose workspace is its repository. */
 async function roleOfProject(projectId: string): Promise<string | null> {
-  const role = topmostRoleWithWorkspace(
-    await listSupervisorRoles(),
+  const role = roleWithWorkspace(
+    await listBackgroundSupervisors(),
     (ws) => ws.kind === "repo" && ws.project === projectId,
   );
   return role?.id ?? null;

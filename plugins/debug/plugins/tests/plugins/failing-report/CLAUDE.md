@@ -46,7 +46,7 @@ closed by its fix (the fix ledger), not by the problem going quiet.
 ## Who hears about it
 
 The kind's category is `test`, so the **Broken tests** supervisor stream
-(`tasks/supervisor-roles/events/report-streams`) announces it to the role it
+(`tasks/background-supervisors/events/report-streams`) announces it to the role it
 is routed to, like any other report stream: that role decides what to do. No
 task is filed per report (tried and removed on user feedback, 11-23); a report
 has a task only when someone takes it up (Investigate).

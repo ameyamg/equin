@@ -18,7 +18,7 @@ import { StatusSignal } from "@plugins/tasks/plugins/task-status/web";
 import { TaskTrackControl } from "@plugins/tasks/plugins/task-track/web";
 import { TaskMandateControl } from "@plugins/tasks/plugins/task-mandate/web";
 import { TaskManageGrantControl } from "@plugins/tasks/plugins/task-mandate/plugins/manage-grant/web";
-import { TaskSupervisorControl } from "@plugins/tasks/plugins/supervisor-roles/plugins/pane/web";
+import { TaskSupervisorControl } from "@plugins/tasks/plugins/background-supervisors/plugins/pane/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { TaskSourceUrlRow } from "@plugins/tasks/plugins/task-source-url/web";

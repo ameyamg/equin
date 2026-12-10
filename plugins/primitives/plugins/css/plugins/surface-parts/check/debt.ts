@@ -2,6 +2,10 @@ import {
   covers,
   type ResolvedExemption,
 } from "@plugins/framework/plugins/tooling/plugins/exempt/core";
+import {
+  asFsPath,
+  type PluginId,
+} from "@plugins/framework/plugins/plugin-id/core";
 import { RAIL_COUNT_RULE, RAIL_RULE } from "./rules";
 
 // The spacing rules' exemptions, compared between two sets of manifests. Pure.
@@ -40,4 +44,43 @@ export function addedExemptions(
   return now.filter(
     (e) => !base.some((b) => b.rule === e.rule && covers(b.target, e.target)),
   );
+}
+
+/**
+ * The base exemptions as they read after the plugin moves made since the base
+ * (relocate's ledger entries the base lacks, in the order they were made): a
+ * target under a moved plugin's old directory is rewritten to the new one. A
+ * move carries its exemptions along — it adds or widens nothing — so the
+ * ratchet compares like with like.
+ */
+export function followMoves(
+  base: readonly ResolvedExemption[],
+  moves: readonly { from: PluginId; to: PluginId }[],
+): ResolvedExemption[] {
+  return base.map((e) => {
+    let target = e.target;
+    for (const m of moves) {
+      const from = `plugins/${asFsPath(m.from)}`;
+      if (covers(from, target))
+        target = `plugins/${asFsPath(m.to)}${target.slice(from.length)}`;
+    }
+    return target === e.target ? e : { ...e, target };
+  });
+}
+
+/**
+ * Where a path of today was before `moves` (the inverse of
+ * {@link followMoves}, applied newest first): what to look up at the base.
+ */
+export function pathBeforeMoves(
+  path: string,
+  moves: readonly { from: PluginId; to: PluginId }[],
+): string {
+  let out = path;
+  for (const m of [...moves].reverse()) {
+    const to = `plugins/${asFsPath(m.to)}`;
+    if (covers(to, out))
+      out = `plugins/${asFsPath(m.from)}${out.slice(to.length)}`;
+  }
+  return out;
 }

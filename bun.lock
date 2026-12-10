@@ -8268,6 +8268,34 @@
       "name": "@equin/plugin-tasks-automations",
       "version": "0.0.1",
     },
+    "plugins/tasks/plugins/background-supervisors": {
+      "name": "@equin/plugin-tasks-background-supervisors",
+      "version": "0.0.1",
+    },
+    "plugins/tasks/plugins/background-supervisors/plugins/events": {
+      "name": "@equin/plugin-tasks-background-supervisors-events",
+      "version": "0.0.1",
+    },
+    "plugins/tasks/plugins/background-supervisors/plugins/events/plugins/report-streams": {
+      "name": "@equin/plugin-tasks-background-supervisors-events-report-streams",
+      "version": "0.0.1",
+    },
+    "plugins/tasks/plugins/background-supervisors/plugins/pane": {
+      "name": "@equin/plugin-tasks-background-supervisors-pane",
+      "version": "0.0.1",
+    },
+    "plugins/tasks/plugins/background-supervisors/plugins/sessions": {
+      "name": "@equin/plugin-tasks-background-supervisors-sessions",
+      "version": "0.0.1",
+    },
+    "plugins/tasks/plugins/background-supervisors/plugins/sessions/plugins/handoff": {
+      "name": "@equin/plugin-tasks-background-supervisors-sessions-handoff",
+      "version": "0.0.1",
+    },
+    "plugins/tasks/plugins/background-supervisors/plugins/spend": {
+      "name": "@equin/plugin-tasks-background-supervisors-spend",
+      "version": "0.0.1",
+    },
     "plugins/tasks/plugins/decisions": {
       "name": "@equin/plugin-tasks-decisions",
       "version": "0.0.1",
@@ -8374,34 +8402,6 @@
     },
     "plugins/tasks/plugins/reports-investigation": {
       "name": "@equin/plugin-tasks-reports-investigation",
-      "version": "0.0.1",
-    },
-    "plugins/tasks/plugins/supervisor-roles": {
-      "name": "@equin/plugin-tasks-supervisor-roles",
-      "version": "0.0.1",
-    },
-    "plugins/tasks/plugins/supervisor-roles/plugins/events": {
-      "name": "@equin/plugin-tasks-supervisor-roles-events",
-      "version": "0.0.1",
-    },
-    "plugins/tasks/plugins/supervisor-roles/plugins/events/plugins/report-streams": {
-      "name": "@equin/plugin-tasks-supervisor-roles-events-report-streams",
-      "version": "0.0.1",
-    },
-    "plugins/tasks/plugins/supervisor-roles/plugins/pane": {
-      "name": "@equin/plugin-tasks-supervisor-roles-pane",
-      "version": "0.0.1",
-    },
-    "plugins/tasks/plugins/supervisor-roles/plugins/sessions": {
-      "name": "@equin/plugin-tasks-supervisor-roles-sessions",
-      "version": "0.0.1",
-    },
-    "plugins/tasks/plugins/supervisor-roles/plugins/sessions/plugins/handoff": {
-      "name": "@equin/plugin-tasks-supervisor-roles-sessions-handoff",
-      "version": "0.0.1",
-    },
-    "plugins/tasks/plugins/supervisor-roles/plugins/spend": {
-      "name": "@equin/plugin-tasks-supervisor-roles-spend",
       "version": "0.0.1",
     },
     "plugins/tasks/plugins/supervisor-run": {
@@ -12979,6 +12979,20 @@
 
     "@equin/plugin-tasks-automations": ["@equin/plugin-tasks-automations@workspace:plugins/tasks/plugins/automations"],
 
+    "@equin/plugin-tasks-background-supervisors": ["@equin/plugin-tasks-background-supervisors@workspace:plugins/tasks/plugins/background-supervisors"],
+
+    "@equin/plugin-tasks-background-supervisors-events": ["@equin/plugin-tasks-background-supervisors-events@workspace:plugins/tasks/plugins/background-supervisors/plugins/events"],
+
+    "@equin/plugin-tasks-background-supervisors-events-report-streams": ["@equin/plugin-tasks-background-supervisors-events-report-streams@workspace:plugins/tasks/plugins/background-supervisors/plugins/events/plugins/report-streams"],
+
+    "@equin/plugin-tasks-background-supervisors-pane": ["@equin/plugin-tasks-background-supervisors-pane@workspace:plugins/tasks/plugins/background-supervisors/plugins/pane"],
+
+    "@equin/plugin-tasks-background-supervisors-sessions": ["@equin/plugin-tasks-background-supervisors-sessions@workspace:plugins/tasks/plugins/background-supervisors/plugins/sessions"],
+
+    "@equin/plugin-tasks-background-supervisors-sessions-handoff": ["@equin/plugin-tasks-background-supervisors-sessions-handoff@workspace:plugins/tasks/plugins/background-supervisors/plugins/sessions/plugins/handoff"],
+
+    "@equin/plugin-tasks-background-supervisors-spend": ["@equin/plugin-tasks-background-supervisors-spend@workspace:plugins/tasks/plugins/background-supervisors/plugins/spend"],
+
     "@equin/plugin-tasks-decisions": ["@equin/plugin-tasks-decisions@workspace:plugins/tasks/plugins/decisions"],
 
     "@equin/plugin-tasks-decisions-answer-echo": ["@equin/plugin-tasks-decisions-answer-echo@workspace:plugins/tasks/plugins/decisions/plugins/answer-echo"],
@@ -13032,20 +13046,6 @@
     "@equin/plugin-tasks-proposals": ["@equin/plugin-tasks-proposals@workspace:plugins/tasks/plugins/proposals"],
 
     "@equin/plugin-tasks-reports-investigation": ["@equin/plugin-tasks-reports-investigation@workspace:plugins/tasks/plugins/reports-investigation"],
-
-    "@equin/plugin-tasks-supervisor-roles": ["@equin/plugin-tasks-supervisor-roles@workspace:plugins/tasks/plugins/supervisor-roles"],
-
-    "@equin/plugin-tasks-supervisor-roles-events": ["@equin/plugin-tasks-supervisor-roles-events@workspace:plugins/tasks/plugins/supervisor-roles/plugins/events"],
-
-    "@equin/plugin-tasks-supervisor-roles-events-report-streams": ["@equin/plugin-tasks-supervisor-roles-events-report-streams@workspace:plugins/tasks/plugins/supervisor-roles/plugins/events/plugins/report-streams"],
-
-    "@equin/plugin-tasks-supervisor-roles-pane": ["@equin/plugin-tasks-supervisor-roles-pane@workspace:plugins/tasks/plugins/supervisor-roles/plugins/pane"],
-
-    "@equin/plugin-tasks-supervisor-roles-sessions": ["@equin/plugin-tasks-supervisor-roles-sessions@workspace:plugins/tasks/plugins/supervisor-roles/plugins/sessions"],
-
-    "@equin/plugin-tasks-supervisor-roles-sessions-handoff": ["@equin/plugin-tasks-supervisor-roles-sessions-handoff@workspace:plugins/tasks/plugins/supervisor-roles/plugins/sessions/plugins/handoff"],
-
-    "@equin/plugin-tasks-supervisor-roles-spend": ["@equin/plugin-tasks-supervisor-roles-spend@workspace:plugins/tasks/plugins/supervisor-roles/plugins/spend"],
 
     "@equin/plugin-tasks-supervisor-run": ["@equin/plugin-tasks-supervisor-run@workspace:plugins/tasks/plugins/supervisor-run"],
 

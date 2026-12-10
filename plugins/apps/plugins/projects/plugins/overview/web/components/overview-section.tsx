@@ -5,11 +5,11 @@ import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { RelativeTime } from "@plugins/primitives/plugins/relative-time/web";
-import { SupervisorRoleLink } from "@plugins/tasks/plugins/supervisor-roles/plugins/pane/web";
+import { BackgroundSupervisorLink } from "@plugins/tasks/plugins/background-supervisors/plugins/pane/web";
 import {
-  supervisorRoles,
-  topmostRoleWithWorkspace,
-} from "@plugins/tasks/plugins/supervisor-roles/core";
+  backgroundSupervisors,
+  roleWithWorkspace,
+} from "@plugins/tasks/plugins/background-supervisors/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { RegisteredProjectView } from "@plugins/apps/plugins/projects/plugins/shell/web";
@@ -17,7 +17,7 @@ import type { RegisteredProjectView } from "@plugins/apps/plugins/projects/plugi
 const repositoryIcon = symbol("folder-code");
 
 /**
- * The repository at a glance: the tip of its `main`, the supervisor role
+ * The repository at a glance: the tip of its `main`, the background supervisor
  * that works in it (the one its failures on main are sent to), and what its
  * manifest declares — a missing or broken manifest is said here, never
  * hidden.
@@ -54,35 +54,35 @@ function MainHead({ project }: { project: RegisteredProjectView }) {
 }
 
 /**
- * The project's role: the topmost supervisor role whose own workspace is
+ * The project's role: the background supervisor whose own workspace is
  * this repository — the same rule that routes its failure reports
  * (project-runs' `roleOfProject`).
  */
 function ProjectRole({ project }: { project: string }) {
-  const roles = useLive(supervisorRoles);
+  const roles = useLive(backgroundSupervisors);
   if (roles.status === "loading")
     return <Loading variant="block" className="h-5 w-40" />;
   if (roles.status === "error")
     return (
       <ResourceErrorInline
         variant="inline"
-        subject="the supervisor roles"
+        subject="the background supervisors"
         error={roles.error}
         refetch={roles.refetch}
       />
     );
-  const role = topmostRoleWithWorkspace(
+  const role = roleWithWorkspace(
     roles.data,
     (ws) => ws.kind === "repo" && ws.project === project,
   );
   return role === null ? (
     <Text tone="muted">
-      No supervisor role works in this repository: a command failing on its main
-      stays in Reports.
+      No background supervisor works in this repository: a command failing on
+      its main stays in Reports.
     </Text>
   ) : (
     <Text>
-      Supervised by <SupervisorRoleLink roleId={role.id} />
+      Supervised by <BackgroundSupervisorLink roleId={role.id} />
     </Text>
   );
 }

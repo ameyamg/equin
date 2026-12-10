@@ -11,9 +11,9 @@ export default [
       "plugins/decisions/plugins/page-block/web/components/task-decisions-block.tsx",
       "plugins/decisions/web/components/submit-bar.tsx",
       "plugins/decisions/web/components/task-decisions-panel.tsx",
-      "plugins/supervisor-roles/plugins/pane/web/components/events-section.tsx",
-      "plugins/supervisor-roles/plugins/pane/web/components/role-detail.tsx",
-      "plugins/supervisor-roles/plugins/pane/web/components/setting-row.tsx",
+      "plugins/background-supervisors/plugins/pane/web/components/events-section.tsx",
+      "plugins/background-supervisors/plugins/pane/web/components/role-detail.tsx",
+      "plugins/background-supervisors/plugins/pane/web/components/setting-row.tsx",
       "plugins/task-description/web/components/description-view.tsx",
       "plugins/task-draft-form/web/components/chain-connector.tsx",
       "plugins/task-draft-form/web/components/task-draft-form.tsx",
@@ -28,7 +28,9 @@ export default [
   },
   {
     rule: "surface-parts:no-spacing-in-feature-css",
-    paths: ["plugins/supervisor-roles/plugins/spend/web/components/spend.css"],
+    paths: [
+      "plugins/background-supervisors/plugins/spend/web/components/spend.css",
+    ],
     kind: "debt",
     task: "task-1795999952-4462c1",
     reason:

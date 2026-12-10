@@ -26,7 +26,7 @@ const filedFrom = asPluginId("tasks.orchestration.handoff");
 /**
  * The mandate `taskId` states itself — what its continuation states too. A
  * hand-off is granted only on the root of a mandate (the task stating it), so
- * anything else is a broken invariant. An OWNED mandate (a supervisor role's)
+ * anything else is a broken invariant. An OWNED mandate (a background supervisor's)
  * needs its owner's state beside the id, so only its owner's successor may
  * continue it: refused here, loudly.
  */

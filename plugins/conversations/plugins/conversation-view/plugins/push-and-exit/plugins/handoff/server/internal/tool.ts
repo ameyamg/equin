@@ -26,7 +26,7 @@ export const handoffTool = Mcp.tool({
   when: granted(sessionHandoff),
   description: `Hand your work over to a new task and close this conversation — like \`exit_clean\`, but the work carries on in a fresh context. Use it when this conversation has grown long (its context is full of finished work) and there is still work to watch. Unlike \`compact_context\` (a summary, in this same conversation), the next one starts empty, with its system prompt rebuilt, and knows only what you write.
 
-Once this turn ends, this conversation closes, your task settles, and its successor launches: a new task with your task's prompt then your \`handoff\` (on a supervisor role's session, the role's next session, with the role's prompt). Your open decisions move to it, so the user's answers reach it. Its task tree starts empty: your tasks stay in your tree unless you pass \`move_open_tasks: true\` — only when the user asked for it.
+Once this turn ends, this conversation closes, your task settles, and its successor launches: a new task with your task's prompt then your \`handoff\` (on a background supervisor's session, the role's next session, with the role's prompt). Your open decisions move to it, so the user's answers reach it. Its task tree starts empty: your tasks stay in your tree unless you pass \`move_open_tasks: true\` — only when the user asked for it.
 
 Write \`handoff\` for a reader who knows the task but none of this conversation: what is in flight and why, what you are waiting on, decisions taken and their reasons, what to do next. Never restate the task's or the role's prompt.
 

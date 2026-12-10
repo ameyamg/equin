@@ -7,7 +7,7 @@ import { sectionExists } from "./sections";
  * Where a task group is filed before it has a seat: asked by the seed job for
  * the FIRST live conversation of a task (a conversation joining an existing
  * group takes that group's section instead). A contributor answers for the
- * tasks it knows — a supervisor role's new session lands in the role's
+ * tasks it knows — a background supervisor's new session lands in the role's
  * section — and `null` for every other one.
  *
  * The section is a user section's id; the contributor keeps it valid (a

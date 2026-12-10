@@ -4,7 +4,7 @@ import { promptField } from "@plugins/config_v2/plugins/prompts/core";
 /**
  * What an agent is told along with a tool's refusal, edited in Settings →
  * Config. Empty by default: the code knows no place to send a wrong refusal
- * (supervisor roles are the user's own), so whoever has one — a harness
+ * (background supervisors are the user's own), so whoever has one — a harness
  * supervisor, say — names it here.
  */
 export const mcpPromptsConfig = defineConfig({

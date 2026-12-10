@@ -229,7 +229,7 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
   would only be kept) — close it, or `flag_raise`. Not for a hand-over
   (`CleanExitKind.handedOver`: a supervisor's `handoff`), which moves the
   task's open decisions to the successor session's root
-  (`handOverDecisions`, run by supervisor-roles/sessions/handoff's carry). Both hold only an agent
+  (`handOverDecisions`, run by background-supervisors/sessions/handoff's carry). Both hold only an agent
   granted `decisions.open`: one without the tools (a task that opened
   decisions before its mandate stopped granting them) cannot settle them,
   so it owes nothing.

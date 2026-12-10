@@ -28,8 +28,8 @@
  * the main track and the sidequests; arming never changes it (when both are
  * given, the default model of an arm is the NEW track's).
  *
- * **Hand-off** (`supervisor`, needs the `tasks.file` grant's `backlog`):
- * passes the task to a listed supervisor role's backlog, in the same
+ * **Hand-off** (`background_supervisor`, needs the `tasks.file` grant's `backlog`):
+ * passes the task to a listed background supervisor's backlog, in the same
  * transaction as the rest of the edit (so new context and the hand-off are one
  * call) — ending as an `add_task` backlog filing would: a root depending on
  * nothing, never armed, the role's. The caller owns it no more.
@@ -68,8 +68,8 @@ export interface EditTaskInput {
   model?: ModelChoice;
   /** Move the task to this track; absent = its track is unchanged. */
   track?: TaskTrack;
-  /** Hand the task to this listed supervisor role's backlog. */
-  supervisor?: string;
+  /** Hand the task to this listed background supervisor's backlog. */
+  background_supervisor?: string;
 }
 
 export interface DropTaskInput {
@@ -307,8 +307,8 @@ export async function editTask(
     ...(removeAfter.length > 0 ? ["remove_after"] : []),
     ...(input.track !== undefined ? [`track ${input.track}`] : []),
     ...(input.start !== undefined ? [`start ${input.start}`] : []),
-    ...(input.supervisor !== undefined
-      ? [`handed to ${input.supervisor}`]
+    ...(input.background_supervisor !== undefined
+      ? [`handed to ${input.background_supervisor}`]
       : []),
   ];
   if (input.model !== undefined && input.start !== "armed")
@@ -319,7 +319,7 @@ export async function editTask(
   if (changed.length === 0)
     return refused(
       "empty",
-      "Nothing to change: pass title, description, add_after, remove_after, track, start or supervisor.",
+      "Nothing to change: pass title, description, add_after, remove_after, track, start or background_supervisor.",
     );
   const both = addAfter.filter((id) => removeAfter.includes(id));
   if (both.length > 0)
@@ -329,16 +329,16 @@ export async function editTask(
     );
   if (addAfter.includes(taskId))
     return refused("conflict", "A task cannot run after itself.");
-  if (input.supervisor !== undefined) {
+  if (input.background_supervisor !== undefined) {
     if (input.start === "armed" || addAfter.length > 0)
       return refused(
         "conflict",
-        'A task handed to a supervisor waits in its backlog, depending on nothing and never armed: `supervisor` goes with no `start: "armed"` and no `add_after`.',
+        'A task handed to a background supervisor waits in its backlog, depending on nothing and never armed: `background_supervisor` goes with no `start: "armed"` and no `add_after`.',
       );
     if (!(await ports.canHandOff(conversationId)))
       return refused(
         "not-permitted",
-        "Your mandate does not let you file into a supervisor's backlog.",
+        "Your mandate does not let you file into a background supervisor's backlog.",
       );
   }
 
@@ -359,9 +359,9 @@ export async function editTask(
       return grantLimit(
         `${taskId} is not yours: \`start\` and \`track\` stay its owner's.`,
       );
-    if (input.supervisor !== undefined)
+    if (input.background_supervisor !== undefined)
       return grantLimit(
-        `${taskId} is not yours: handing it to a supervisor would make it the role's.`,
+        `${taskId} is not yours: handing it to a background supervisor would make it that background supervisor's.`,
       );
     if (removeAfter.length > 0 && (await ports.armed(taskId)))
       return grantLimit(
@@ -430,7 +430,7 @@ export async function editTask(
     if (!(of.kind === "found" && of.rootTaskId === root))
       return refused(
         "not-in-tree",
-        `${taskId} is outside your task tree: only a task of your tree can be armed (a supervisor role adopts a backlog task with \`adopt_task\`).`,
+        `${taskId} is outside your task tree: only a task of your tree can be armed (a background supervisor adopts a backlog task with \`adopt_task\`).`,
       );
     const why = await ports.unarmable(taskId);
     if (why !== null) return refused("not-armable", why);
@@ -464,10 +464,10 @@ export async function editTask(
     unowned,
     ...(start ? { start } : {}),
     ...(input.track !== undefined ? { track: input.track } : {}),
-    ...(input.supervisor !== undefined
+    ...(input.background_supervisor !== undefined
       ? {
           handOff: {
-            supervisor: input.supervisor,
+            supervisor: input.background_supervisor,
             conversationId,
             fromTaskId: scope.callerTask,
           },

@@ -54,8 +54,8 @@ export const upstreamMergeAutomation = defineAutomation({
   mandate: (settings) =>
     mandatePolicy([
       // Work it meets that is not this merge's goes to add_task, off the
-      // critical path: sidequests waiting for the user, or a supervisor role's
-      // backlog (the Supervisor roles prompt section lists them), where it
+      // critical path: sidequests waiting for the user, or a background supervisor's
+      // backlog (the Background supervisors prompt section lists them), where it
       // waits unlaunched until a session of that role adopts it.
       tasksFile.grant({ sidequest: { start: ["manual"] }, backlog: true }),
       pushPolicy.grant(settings.push),

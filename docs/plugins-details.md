@@ -12209,7 +12209,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/text.Text`
               - `primitives/loading.Loading`
               - `primitives/relative-time.RelativeTime`
-              - `tasks/supervisor-roles/pane.SupervisorRoleLink`
+              - `tasks/background-supervisors/pane.BackgroundSupervisorLink`
               - `ui/icons.Icon`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
@@ -22210,12 +22210,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/mcp`
           - `page/annotations/agent-access`
           - `tasks`
+          - `tasks/background-supervisors`
           - `tasks/decisions/ask`
           - `tasks/orchestration/mandate`
           - `tasks/orchestration/mandate/change-notice`
           - `tasks/orchestration/watch`
           - `tasks/outcome-report`
-          - `tasks/supervisor-roles`
           - `tasks/task-mandate/manage-grant`
           - `tasks/task-source-url`
     - **`settings`** — Settings UI for config_v2: two-pane nav + detail surface for viewing and editing typed config fields. Surfaced inside the Settings app. HTTP endpoints for setting and resetting config_v2 field values, and the Config task category the conflict-resolution agent files under.
@@ -25478,7 +25478,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Machine:
                 - Uses:
                   - `infra/endpoints.implementMachine`
-                  - `tasks/supervisor-roles/events.publishSupervisorEvent`
+                  - `tasks/background-supervisors/events.publishSupervisorEvent`
                 - Routes: `POST /api/missing-renderers`
               - Core:
                 - Uses: `infra/endpoints.defineEndpoint`
@@ -25526,7 +25526,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `userTurnsOf`
               - Cross-plugin:
                 - Imported by: `network/live`
-            - **`preprompt`** — Renders everything equin appended to the agent's system prompt — the launch special instructions (preprompt) and every contributed section (mandate, page instructions, supervisor roles, task tree…) — as one Instructions card in the JSONL viewer, each part folding on its own.
+            - **`preprompt`** — Renders everything equin appended to the agent's system prompt — the launch special instructions (preprompt) and every contributed section (mandate, page instructions, background supervisors, task tree…) — as one Instructions card in the JSONL viewer, each part folding on its own.
               - Web:
                 - Contributes: `JsonlViewer.EventRenderer` "preprompt" → `PrepromptRow`
                 - Uses:
@@ -25944,7 +25944,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `primitives/markdown.Markdown`
                       - `primitives/pane.paneTarget`
                       - `primitives/pane/pane-chip.PaneChip`
-                      - `tasks/supervisor-roles/pane.SupervisorRoleBadge`
+                      - `tasks/background-supervisors/pane.BackgroundSupervisorBadge`
                       - `tasks/task-detail.taskDetailPane`
                       - `tasks/task-status.StatusIcon`
                   - Cross-plugin:
@@ -26212,7 +26212,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
                       - `primitives/css/text.Text`
-                - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a supervisor role's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body) and update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text). A refusal turns the card to its error tone and shows the tool's reason.
+                - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a background supervisor's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body) and update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text). A refusal turns the card to its error tone and shows the tool's reason.
                   - Web:
                     - Contributes:
                       - `renderer` "edit_task$" → `ParsedToolView`
@@ -28158,8 +28158,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/promo-film/seed`
               - `conversations/conversation-view/pin`
               - `conversations/conversations-view/data-view/queue`
-              - `tasks/supervisor-roles`
-              - `tasks/supervisor-roles/pane`
+              - `tasks/background-supervisors`
+              - `tasks/background-supervisors/pane`
     - **`effort-provider`** — Registry mapping thinking-mode (effort) levels to Claude CLI delivery (--effort flag / --settings ultracode) and display metadata. Reusable EffortSelect picker.
       - Web:
         - Uses:
@@ -28455,7 +28455,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/claude-cli`
               - `tasks`
               - `tasks/auto-start/launch-option`
-              - `tasks/supervisor-roles/sessions`
+              - `tasks/background-supervisors/sessions`
               - `tasks/task-triage`
           - Machine:
             - Register:
@@ -28981,8 +28981,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/places/places-core`
           - `conversations/conversation-view/jsonl-viewer/api-error`
           - `infra/paths/root-migration`
-          - `tasks/supervisor-roles`
-          - `tasks/supervisor-roles/spend`
+          - `tasks/background-supervisors`
+          - `tasks/background-supervisors/spend`
           - `tasks/task-title`
       - Exemptions:
         - Exempts itself from:
@@ -29271,8 +29271,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/workspace/repo`
           - `page/annotations/agent-access`
           - `tasks`
+          - `tasks/background-supervisors`
           - `tasks/orchestration/mandate`
-          - `tasks/supervisor-roles`
           - `tasks/task-source-url`
       - Server:
         - Exports (types): `SystemPromptSection`
@@ -29807,9 +29807,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WorkspaceLandingSchema`
           - `WorkspaceSpecSchema`
       - Cross-plugin:
-        - Imported by: 30 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
+        - Imported by: 29 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
           - `conversations` ×12
-          - `tasks` ×7
+          - `tasks` ×6
           - `apps` ×5
           - `debug` ×3
           - `code-explorer`
@@ -29895,7 +29895,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/sonata/transcription`
               - `conversations`
               - `conversations/agent-thread`
-              - `tasks/supervisor-roles`
+              - `tasks/background-supervisors`
           - Shared:
             - Exports (types): `ResolvedTaskWorkspace`
             - Exports (values):
@@ -29973,7 +29973,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `reports.ReportKind`
                   - `reports.ReportRow`
                   - `runs.runsServed`
-                  - `tasks/supervisor-roles/events.SupervisorEventStream`
+                  - `tasks/background-supervisors/events.SupervisorEventStream`
                 - DB schema: `plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/server/internal/tables.ts`
                 - Exports (values): `_projectRuns`
                 - Register:
@@ -29982,7 +29982,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Machine:
                 - Uses:
                   - `infra/endpoints.implementMachine`
-                  - `tasks/supervisor-roles/events.publishSupervisorEvent`
+                  - `tasks/background-supervisors/events.publishSupervisorEvent`
                 - Exports (types):
                   - `ProjectFileRead`
                   - `StartProjectRun`
@@ -43017,7 +43017,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/runtime-sdk`
           - `debug/claude-cli-calls`
           - `debug/read-set`
-          - `tasks/supervisor-roles`
+          - `tasks/background-supervisors`
           - `tasks/task-title`
       - Exemptions:
         - Exempts itself from:
@@ -43089,7 +43089,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/claude-cli/availability`
               - `infra/claude-cli/sdk`
               - `infra/claude-cli/sign-in`
-              - `tasks/supervisor-roles/spend`
+              - `tasks/background-supervisors/spend`
         - **`availability`** — Claude Code availability, shown: the pieces of the health report's Claude Code row (useClaudeCodeHealth — critical while the computer is signed out — ClaudeCodeDetail with Claude Code's own note, ClaudeCodeActions' Check again; the row itself is the sdk runtime's, which adds the in-app sign-in, the Agent SDK and the running agents), useClaudeCodeLaunchBlock() for launch controls to disable themselves with where to sign in, and a re-check when the user returns to the window while it is blocked. Claude Code availability: probes whether the computer is signed in to Claude Code (the build the Agent SDK ships — one session on the computer's own login reading its initialize answer: version and account, no turn; the machine half serves the answer as the claude-code-status push value and POST /api/claude-code/recheck) and gives every launch path checkLaunchReadiness() / assertClaudeCodeReady() — asked about the account the launch runs on (the computer's login is checked only for the system account; an added API key brings its own credential) — so an agent that cannot run is refused up front, pointing at the in-app sign-in. onClaudeCodeProbed hands every fresh answer to work keyed off the Claude Code version (which moves only with an SDK upgrade).
           - Web:
             - Contributes: `Core.Root` → `RecheckOnReturn`
@@ -43300,7 +43300,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/claude-cli`
               - `infra/claude-cli/usage-ledger/pricing`
               - `stats/cost`
-              - `tasks/supervisor-roles/spend`
+              - `tasks/background-supervisors/spend`
           - Core:
             - Exports (types):
               - `CountedUsage`
@@ -43383,7 +43383,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `infra/claude-cli`
                   - `infra/claude-cli/usage-ledger/pricing/price-table`
                   - `stats/cost`
-                  - `tasks/supervisor-roles/spend`
+                  - `tasks/background-supervisors/spend`
               - Test helpers:
                 - Server: `@plugins/infra/plugins/claude-cli/plugins/usage-ledger/plugins/pricing/server/testing`
                   - `spendHoursLayer` — The priced view (`claude_spend_hours_v`) as a test database's derived layer: `createMigratedTestDb({ derived: spendHoursLayer })`.
@@ -52997,8 +52997,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2/prompts`
           - `hints/ask`
           - `tasks/automations`
+          - `tasks/background-supervisors/pane`
           - `tasks/decisions/ask`
-          - `tasks/supervisor-roles/pane`
           - `tasks/task-triage`
           - `upstream`
       - Core:
@@ -59114,7 +59114,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/filepath-breadcrumb`
           - `primitives/path-bar`
           - `primitives/path-bar/folder-places`
-          - `tasks/supervisor-roles/spend`
+          - `tasks/background-supervisors/spend`
           - `ui/breadcrumb-separator`
       - Core:
         - Exports (types): `BreadcrumbSeparatorProps`
@@ -59807,7 +59807,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/before-after`
               - `map`
               - `search/find-in-surface`
-              - `tasks/supervisor-roles/spend`
+              - `tasks/background-supervisors/spend`
         - **`fill`** — Flexible-cell layout primitive: <Fill axis> is the single grow+shrink cell of a Line/Row (min-w-0 flex-1). The one home for the slack-absorbing, truncation-enabling cell, so a stray flex-1 never strands the grow slot.
           - Web:
             - Uses:
@@ -60841,7 +60841,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `search/find-in-surface`
               - `shell/notifications`
               - `stats`
-              - `tasks/supervisor-roles/spend`
+              - `tasks/background-supervisors/spend`
           - Exemptions:
             - Exempted by: `primitives/css/ui-kit` (0 debt)
         - **`surface-parts`** — The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is the app's own, written by the app; there are no shared content parts. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
@@ -60993,7 +60993,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/control-panel`
               - `primitives/launch`
               - `shell/notifications/native`
-              - `tasks/supervisor-roles/pane`
+              - `tasks/background-supervisors/pane`
               - `tasks/task-mandate/manage-grant`
         - **`text`** — Semantic typography primitive: <Text variant tone as> (or <Text pick> — a role the theme picks per part through three tokens, applied by one CSS if() class) picks a frozen size/line-height/weight role from the typography token group (incl. the eyebrow/section-label role). The single sanctioned home for text hierarchy; raw text-size/leading-* is banned by no-adhoc-typography.
           - Web:
@@ -61491,7 +61491,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `reports/viewport-escape`
               - `screenshot/draw-on-app`
               - `shell/toast`
-              - `tasks/supervisor-roles/spend`
+              - `tasks/background-supervisors/spend`
           - Exemptions:
             - Exempted by: `primitives/css/ui-kit` (0 debt)
         - **`working-dots`** — Three-dot working indicator with organic motion: <WorkingDots> varies each pass (duration, amplitude, lag) through smooth noise, carries the dots on springs with a faint overshoot and stretch, holds between passes with a breath, and cycles through every style (gooey, wave, leap, orbit, ring, glow). Alive to the pointer: the nearest dot reaches toward a pointer at the row, and a poke draws a varied reaction (scatter, hop, gulp, shiver, bolt, spin). Sized from the ambient ControlSize; pauses off screen; still under reduced motion. <WorkingText> is the label beside it: a highlight sweeping across the words, each new label sliding in.
@@ -64091,7 +64091,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `fields/text/config`
           - `primitives/side-note`
           - `tasks/automations`
-          - `tasks/supervisor-roles/pane`
+          - `tasks/background-supervisors/pane`
           - `tasks/task-description`
           - `tasks/task-header`
           - `tasks/task-triage`
@@ -64847,7 +64847,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `page/callout`
           - `primitives/avatar`
           - `tag-tree/picker`
-          - `tasks/supervisor-roles/pane`
+          - `tasks/background-supervisors/pane`
       - Exemptions:
         - Exempts itself from: `boundaries/no-platform-api` — `shared/symbols-metadata.ts` (debt)
     - **`kept-state`** — Kept state: what a reload, a tab switch or an upgrade must give back. defineKept declares a piece of it in one of two tiers — work (what the user made and the server does not have yet: its own local store, refused when full, one entry per subject) or view (where the user was looking: one pooled session store, keyed by the ambient KeepScope — the pane instance, else the tab — and dropped when that place closes, forgetKeepScope; usePlaceClosed(fn) runs fn as the place of its caller closes, for what it holds outside the page) — and useKept reads it as a useState drop-in. useDraft is the same over a store the caller declared (defineStore). Writes are batched to the end of the frame and flushed on pagehide (flushKept). submitKept clears work only once its send is taken, so a reload between the click and the ack keeps it. readDraft/writeDraft are the render-free twin for callers writing at input frequency; onDraftWritten(scope, listener) observes every write and clear in one composition scope; legacyDraftKeys carries drafts written before web-storage into a store. core/ holds the required `keep` prop of every text-input primitive (TextKeep: a kept binding, a part projected from one — keptPart / keptField / keptItem, so plain state has no spelling as kept — or transient("<why>")), and lint/ bans raw text fields (kept-state/no-raw-text-input).
@@ -65000,7 +65000,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `reorder`
           - `screenshot`
           - `search/find-in-surface`
-          - `tasks/supervisor-roles/spend`
+          - `tasks/background-supervisors/spend`
           - `ui/icons/sprites`
       - Exemptions:
         - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/latest-ref.ts` (debt)
@@ -71723,8 +71723,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Shell.Sidebar` ← `conversations.runtime-sdk`
       - `Shell.Sidebar` ← `stats`
       - `Shell.Sidebar` ← `tasks.automations`
+      - `Shell.Sidebar` ← `tasks.background-supervisors.pane`
       - `Shell.Sidebar` ← `tasks.decisions.inbox`
-      - `Shell.Sidebar` ← `tasks.supervisor-roles.pane`
       - `Shell.Sidebar` ← `tasks.task-detail`
     - Uses: `primitives/slot-render.defineRenderSlot`
     - Exports (values): `Shell`
@@ -71738,8 +71738,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `conversations/runtime-sdk`
       - `stats`
       - `tasks/automations`
+      - `tasks/background-supervisors/pane`
       - `tasks/decisions/inbox`
-      - `tasks/supervisor-roles/pane`
       - `tasks/task-detail`
   - Exemptions:
     - Exempts itself from:
@@ -72959,8 +72959,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `conversations/model-provider/catalog.getModelCatalog`
       - `infra/attachments.getAttachment`
       - `infra/mcp.Mcp`
+      - `tasks/background-supervisors.handOffToBacklog`
       - `tasks/launch-options.resolveLaunchOptions`
-      - `tasks/supervisor-roles.handOffToBacklog`
       - `tasks/task-category.setTaskCategory`
       - `tasks/task-source-url.setTaskSourceUrl`
       - `tasks/task-title.scheduleTaskTitleUpdate`
@@ -73064,12 +73064,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `hints/ask`
       - `primitives/launch`
     - Endpoint callers:
-      - `supervisor-roles`
+      - `background-supervisors`
       - `task-mandate`
   - Exemptions:
     - Exempts itself from:
-      - `surface-parts/no-spacing-in-feature` — `plugins/attempt-view/web/components/attempt-pane.tsx`, `plugins/automations/web/components/prompt-section.tsx`, `plugins/decisions/plugins/page-block/web/components/task-decisions-block.tsx`, `plugins/decisions/web/components/submit-bar.tsx`, `plugins/decisions/web/components/task-decisions-panel.tsx`, `plugins/supervisor-roles/plugins/pane/web/components/events-section.tsx`, `plugins/supervisor-roles/plugins/pane/web/components/role-detail.tsx`, `plugins/supervisor-roles/plugins/pane/web/components/setting-row.tsx`, `plugins/task-description/web/components/description-view.tsx`, `plugins/task-draft-form/web/components/chain-connector.tsx`, `plugins/task-draft-form/web/components/task-draft-form.tsx`, `plugins/task-events/web/components/task-events.tsx`, `plugins/task-preprompt/web/components/preprompt-pill.tsx`, `plugins/task-triage/web/components/triage-card.tsx` (debt)
-      - `surface-parts:no-spacing-in-feature-css` — `plugins/supervisor-roles/plugins/spend/web/components/spend.css` (debt)
+      - `surface-parts/no-spacing-in-feature` — `plugins/attempt-view/web/components/attempt-pane.tsx`, `plugins/automations/web/components/prompt-section.tsx`, `plugins/decisions/plugins/page-block/web/components/task-decisions-block.tsx`, `plugins/decisions/web/components/submit-bar.tsx`, `plugins/decisions/web/components/task-decisions-panel.tsx`, `plugins/background-supervisors/plugins/pane/web/components/events-section.tsx`, `plugins/background-supervisors/plugins/pane/web/components/role-detail.tsx`, `plugins/background-supervisors/plugins/pane/web/components/setting-row.tsx`, `plugins/task-description/web/components/description-view.tsx`, `plugins/task-draft-form/web/components/chain-connector.tsx`, `plugins/task-draft-form/web/components/task-draft-form.tsx`, `plugins/task-events/web/components/task-events.tsx`, `plugins/task-preprompt/web/components/preprompt-pill.tsx`, `plugins/task-triage/web/components/triage-card.tsx` (debt)
+      - `surface-parts:no-spacing-in-feature-css` — `plugins/background-supervisors/plugins/spend/web/components/spend.css` (debt)
       - `rail/no-rail-in-feature` — `plugins/attempt-view/web/components/attempt-pane.tsx` (debt)
       - `rail/no-rail-in-feature` — `plugins/decisions/web/components/submit-bar.tsx`, `plugins/decisions/web/components/task-decisions-panel.tsx` (debt)
   - Plugins:
@@ -73500,8 +73500,598 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --line-height-caption`
         - Imported by:
           - `infra/deps/updates`
-          - `tasks/supervisor-roles/spend`
+          - `tasks/background-supervisors/spend`
           - `upstream`
+    - **`background-supervisors`** — Background supervisors, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Background supervisors, data half: the background_supervisors table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection, and its workspace, given to its session roots and backlog filings) served whole as background-supervisors.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a background supervisor's id, exposed as the `supervisor` field — labelled Background supervisor — of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a background supervisor's backlog (fileToBacklog — a root task it owns, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the background-supervisor mandate (the supervisor preset plus the background supervisor powers on the root) and its ownership claim (a background supervisor owns its backlog and session trees, so its session manages them); the system-prompt sections listing the listed background supervisors to agents that may file into a backlog (a write that changes the listing emits the listing-changed event; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
+      - Web:
+        - Contributes:
+          - `IdKinds.Kind` "srole"
+          - `ConfigV2.WebRegister` "Supervisors"
+          - `FieldPresentation.Register` "exposure:tasks_ext_supervisor"
+        - Uses:
+          - `config_v2.ConfigV2`
+          - `ids.IdKinds`
+          - `network/live.FieldPresentation`
+          - `network/live.LiveFieldOption`
+          - `network/live.LiveFieldOptionsRead`
+          - `network/live.useLive`
+          - `network/live/live-state.mapResource`
+      - Server:
+        - Contributes:
+          - `ids.kind` "srole"
+          - `ConfigV2.Register` "Supervisors"
+          - `resource.declare` "background-supervisors.all"
+          - `resource.declare` "background-supervisors.all:rows"
+          - `resource.declare` "task-supervisors.by-id:rows"
+          - `live.columns.expose` "tasks ← tasks_ext_supervisor"
+          - `mandateDefinition` "supervisor-role"
+          - `conversations.conversations-view.queue.launch-section` "background-supervisor-session"
+          - `mandateCapability` "supervisor-roles.role"
+          - `taskOwnerClaim` "background-supervisors"
+          - `conversations.system-prompt.section` "supervisor-prompt"
+          - `conversations.system-prompt.section` "supervisor-roles"
+          - `watchSource` "background-supervisors.backlog"
+          - `trigger` "supervisor-roles.icon"
+          - `trigger` "supervisor-roles.listing-notice"
+          - `trigger` "watch.ingest"
+        - Uses: 41 symbols — full list in [`plugins/tasks/plugins/background-supervisors/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/REFERENCE.md)
+          - `tasks/tasks-core` ×10
+          - `tasks/orchestration/mandate` ×4
+          - `config_v2` ×2
+          - `conversations/conversations-view/queue` ×2
+          - `conversations/workspace/launch-option` ×2
+          - `conversations/workspace` ×2
+          - `database` ×2
+          - `infra/endpoints` ×2
+          - `infra/entities` ×2
+          - `network/live/filter` ×2
+          - `network/live` ×2
+          - `tasks/orchestration/mandate/definitions` ×2
+          - `conversations/system-prompt.SystemPrompt`
+          - `ids.IdKinds`
+          - `infra/entity-extensions.defineExtension`
+          - `infra/events.defineTriggerEvent`
+          - `tasks/mandate-presets.supervisorPolicy`
+          - `tasks/task-track.setTaskTrack`
+          - `ui/icons/saved-sources.defineSavedIconSource`
+        - DB schema:
+          - `plugins/tasks/plugins/background-supervisors/server/internal/tables-events.ts`
+          - `plugins/tasks/plugins/background-supervisors/server/internal/tables.ts`
+        - Entity extension of: `tasks/tasks-core` (table `tasks_ext_supervisor`)
+        - Exports (types):
+          - `BackgroundSupervisorBacklogArrivedPayload`
+          - `BackgroundSupervisorIconStalePayload`
+          - `BacklogFiling`
+          - `CreateRoleInput`
+          - `RoleTaskRow`
+          - `RouteRefusal`
+        - Exports (values):
+          - `_backgroundSupervisors`
+          - `BACKGROUND_SUPERVISORS_SECTION_ID`
+          - `backgroundSupervisorBacklogArrived`
+          - `backgroundSupervisorIconStale`
+          - `backgroundSupervisorsListingChanged`
+          - `BACKLOG_READ_LIMIT`
+          - `createRole`
+          - `fileSystemBacklogTask`
+          - `fileToBacklog`
+          - `getBackgroundSupervisor`
+          - `handOffToBacklog`
+          - `isInRoleBacklog`
+          - `isSessionRoot`
+          - `listBackgroundSupervisors`
+          - `liveSessionOf`
+          - `lockRoleSessions`
+          - `newestEndedSessionOf`
+          - `roleBacklog`
+          - `roleBacklogSql`
+          - `roleOfConversation`
+          - `routeRefusal`
+          - `setTaskBackgroundSupervisor`
+          - `supervisorOfTask`
+          - `tasksSupervisor`
+          - `unknownRoleMessage`
+        - Register:
+          - `defineTriggerEvent('supervisorRoles.iconStale')`
+          - `defineTriggerEvent('supervisorRoles.backlogArrived')`
+          - `defineTriggerEvent('supervisorRoles.listingChanged')`
+        - Resources:
+          - `background-supervisors.all` (keyed)
+          - `background-supervisors.all:rows` (keyed, point)
+          - `task-supervisors.by-id:rows` (keyed, point)
+        - Routes:
+          - `POST /api/background-supervisors`
+          - `PATCH /api/background-supervisors/:id`
+          - `DELETE /api/background-supervisors/:id`
+          - `PUT /api/tasks/:taskId/supervisor`
+      - Machine:
+        - Uses:
+          - `conversations/runtime-sdk.heldAtClaudeLimit`
+          - `tasks/orchestration/watch.watchSource`
+        - Register:
+          - `defineJob('supervisor-roles.icon')`
+          - `defineJob('supervisor-roles.listing-notice')`
+      - Core:
+        - Uses: 30 symbols — full list in [`plugins/tasks/plugins/background-supervisors/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/REFERENCE.md)
+          - `tasks/tasks-core` ×4
+          - `fields` ×3
+          - `ids` ×3
+          - `network/live` ×3
+          - `fields/text/config` ×2
+          - `tasks/orchestration/mandate/policy` ×2
+          - `ui/icons/saved-names` ×2
+          - `config_v2/prompts.promptField`
+          - `config_v2.defineConfig`
+          - `conversations/conversations-view/queue.conversationSectionIdKind`
+          - `conversations/workspace.WorkspaceSpecSchema`
+          - `fields/bool/config.boolField`
+          - `fields/date/config.dateField`
+          - `fields/json/config.jsonField`
+          - `infra/endpoints.defineEndpoint`
+          - `infra/entities.entityRef`
+          - `infra/entity-extensions.defineExtensionShape`
+          - `tasks/mandate-presets.supervisorMandate`
+        - Exports (types):
+          - `BackgroundSupervisor`
+          - `BackgroundSupervisorId`
+          - `CreateBackgroundSupervisorBody`
+          - `SetTaskSupervisorBody`
+          - `TaskSupervisorRow`
+          - `UpdateBackgroundSupervisorBody`
+        - Exports (values):
+          - `BACKGROUND_SUPERVISORS_MAX`
+          - `backgroundSupervisor`
+          - `backgroundSupervisorFields`
+          - `backgroundSupervisorIdKind`
+          - `backgroundSupervisorMandate`
+          - `backgroundSupervisors`
+          - `BackgroundSupervisorSchema`
+          - `backgroundSupervisorsEntityRef`
+          - `BACKLOG_STATUSES`
+          - `createBackgroundSupervisor`
+          - `CreateBackgroundSupervisorBodySchema`
+          - `deleteBackgroundSupervisor`
+          - `ENDED_SESSION_STATUSES`
+          - `isLiveSessionStatus`
+          - `LEGACY_CAPABILITY_ID`
+          - `LEGACY_ICON_CALL_SOURCE`
+          - `LEGACY_ICON_JOB_NAME`
+          - `LEGACY_ICONS_SOURCE_ID`
+          - `LEGACY_ID_PREFIX`
+          - `LEGACY_KEEP_FIELDS`
+          - `LEGACY_LISTING_NOTICE_JOB_NAME`
+          - `LEGACY_LISTING_SECTION_ID`
+          - `LEGACY_MANDATE_ID`
+          - `LEGACY_PROMPT_NAMESPACES`
+          - `LEGACY_TRIGGER_EVENT_NAMES`
+          - `roleBacklogWhere`
+          - `roleSessionsWhere`
+          - `roleSharesProject`
+          - `roleWithWorkspace`
+          - `setTaskSupervisor`
+          - `SetTaskSupervisorBodySchema`
+          - `supervisorPromptConfig`
+          - `TaskSupervisorRowSchema`
+          - `taskSupervisors`
+          - `taskSupervisorShape`
+          - `updateBackgroundSupervisor`
+          - `UpdateBackgroundSupervisorBodySchema`
+      - Cross-plugin:
+        - Imported by:
+          - `apps/projects/overview`
+          - `conversations/workspace/repo/project-runs`
+          - `tasks`
+          - `tasks/background-supervisors/events`
+          - `tasks/background-supervisors/pane`
+          - `tasks/background-supervisors/sessions`
+          - `tasks/background-supervisors/sessions/handoff`
+          - `tasks/background-supervisors/spend`
+        - Endpoint callers:
+          - `events`
+          - `sessions`
+      - Exemptions:
+        - Exempts itself from: `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
+      - Plugins:
+        - **`events`** — Supervisor event streams, web half: registers the supervisor event message and gathered event id kinds, so their ids are recognised in the browser as on the server. Supervisor event streams, data half: a SupervisorEventStream contribution names a stream of events (error reports, slow ops…), fed by its plugin through the desktop's publishSupervisorEvent; each stream is routed to at most one role (PUT /api/supervisor-events/streams/:streamId, optionally narrowed to some kinds), and each role sets how its messages are spaced (gapMinutes, default 10; the first event after a quiet period waits 5 s for the rest of its burst) and what happens with no live session — drop (default), file in backlog, launch a session (PATCH /api/background-supervisors/:id/events). Served live: the streams, the routes, each role's settings, what it is gathering and its last 50 messages. The read_event_message MCP tool (gated on the role powers) reads every line of one of the caller's role's messages.
+          - Web:
+            - Contributes:
+              - `IdKinds.Kind` "sevmsg"
+              - `IdKinds.Kind` "sevt"
+            - Uses: `ids.IdKinds`
+          - Server:
+            - Contributes:
+              - `ids.kind` "sevmsg"
+              - `ids.kind` "sevt"
+              - `resource.declare` "supervisor-events.messages"
+              - `resource.declare` "supervisor-events.messages:rows"
+              - `resource.declare` "supervisor-events.pending"
+              - `resource.declare` "supervisor-events.pending:rows"
+              - `resource.declare` "supervisor-events.routes"
+              - `resource.declare` "supervisor-events.routes:rows"
+              - `resource.declare` "supervisor-events.settings:rows"
+              - `resource.declare` "supervisor-events.streams"
+            - Uses:
+              - `database.db`
+              - `ids.IdKinds`
+              - `infra/endpoints.HttpError`
+              - `infra/endpoints.implement`
+              - `infra/entities.defaultNow`
+              - `infra/entities.defineEntity`
+              - `infra/mcp.Mcp`
+              - `network/live.serveCollection`
+              - `network/live.serveValue`
+              - `tasks/background-supervisors._backgroundSupervisors`
+              - `tasks/background-supervisors.getBackgroundSupervisor`
+              - `tasks/background-supervisors.roleOfConversation`
+              - `tasks/orchestration/mandate.granted`
+            - DB schema: `plugins/tasks/plugins/background-supervisors/plugins/events/server/internal/tables.ts`
+            - Exports (types): `SupervisorEventStreamSpec`
+            - Exports (values):
+              - `_supervisorEventMessages`
+              - `_supervisorEventPending`
+              - `_supervisorEventRoutes`
+              - `_supervisorEventSettings`
+              - `streamLabel`
+              - `streamSpec`
+              - `SupervisorEventStream`
+            - Register: `mcpTool('read_event_message')`
+            - Resources:
+              - `supervisor-events.messages` (keyed)
+              - `supervisor-events.messages:rows` (keyed, point)
+              - `supervisor-events.pending` (keyed)
+              - `supervisor-events.pending:rows` (keyed, point)
+              - `supervisor-events.routes` (keyed)
+              - `supervisor-events.routes:rows` (keyed, point)
+              - `supervisor-events.settings:rows` (keyed, point)
+              - `supervisor-events.streams` (push, fixed, whole: the streams plugins contribute — a handful, declared in code, capped: ROUTE_KINDS_MAX)
+            - Routes:
+              - `PUT /api/supervisor-events/streams/:streamId`
+              - `PATCH /api/background-supervisors/:id/events`
+          - Machine:
+            - Uses: `infra/endpoints.implementMachine`
+            - Exports (types): `SupervisorEvent`
+            - Exports (values): `publishSupervisorEvent`
+            - Register: `defineJob('supervisor-events.flush')`
+            - Routes: `POST /api/background-supervisors/:id/events/flush`
+          - Core:
+            - Uses:
+              - `fields.FieldsRecord`
+              - `fields.fieldsToZodObject`
+              - `fields.nullable`
+              - `fields/bool/config.boolField`
+              - `fields/date/config.dateField`
+              - `fields/int/config.intField`
+              - `fields/json/config.jsonField`
+              - `fields/text/config.enumTextField`
+              - `fields/text/config.textField`
+              - `ids.defineIdKind`
+              - `ids.idKindField`
+              - `ids.IdOf`
+              - `infra/endpoints.defineEndpoint`
+              - `infra/entities.entityRef`
+              - `network/live.liveCollection`
+              - `network/live.liveValue`
+              - `packages/list-bound.cappedList`
+              - `packages/list-bound.wholeList`
+              - `ui/icons/saved-names.SavedSymbolNameSchema`
+            - Exports (types):
+              - `EventLine`
+              - `EventMessageId`
+              - `EventRoute`
+              - `EventSettings`
+              - `EventStreamInfo`
+              - `IdlePolicy`
+              - `MessageOutcome`
+              - `PendingEventId`
+              - `RouteEventStreamBody`
+              - `UpdateEventSettingsBody`
+            - Exports (values):
+              - `DEFAULT_GAP_MINUTES`
+              - `DEFAULT_IDLE_POLICY`
+              - `EVENT_ROUTES_MAX`
+              - `EventLineSchema`
+              - `eventMessageIdKind`
+              - `eventMessages`
+              - `eventMessagesEntityRef`
+              - `eventPending`
+              - `eventPendingEntityRef`
+              - `eventRoutes`
+              - `EventRouteSchema`
+              - `eventRoutesEntityRef`
+              - `eventSettings`
+              - `eventSettingsEntityRef`
+              - `EventSettingsSchema`
+              - `EventStreamInfoSchema`
+              - `eventStreams`
+              - `flushRoleEvents`
+              - `GAP_MINUTES_MAX`
+              - `IDLE_POLICIES`
+              - `MESSAGE_LINES_SHOWN`
+              - `MESSAGE_OUTCOMES`
+              - `MESSAGES_KEPT_PER_ROLE`
+              - `nextMessageAt`
+              - `PENDING_PER_ROLE_MAX`
+              - `pendingEventIdKind`
+              - `renderEventLine`
+              - `renderEventMessage`
+              - `ROUTE_KINDS_MAX`
+              - `routeEventStream`
+              - `RouteEventStreamBodySchema`
+              - `updateEventSettings`
+              - `UpdateEventSettingsBodySchema`
+          - Cross-plugin:
+            - Imported by:
+              - `conversations/conversation-view/jsonl-viewer/missing-renderers`
+              - `conversations/workspace/repo/project-runs`
+              - `tasks/background-supervisors/events/report-streams`
+              - `tasks/background-supervisors/pane`
+          - Plugins:
+            - **`report-streams`** — The report event streams: Error reports, Slow-op reports and Broken tests (the kinds whose `category` is error / slow-op / test), each fed every recorded report of its category — one event per occurrence, keyed by the report so its occurrences fold into one line of the supervisor's next message. A broken test is announced like any other report: the role decides what to do, no task is filed for it. Each role's `backlog` read also lists the reports its kept messages delivered that still need someone (open or regressed, not noise, no live task) — waited-on first — so a report the role was told about but never filed is found by the same read as a filed task.
+              - Server:
+                - Contributes:
+                  - `supervisor-event-stream` "broken-tests"
+                  - `supervisor-event-stream` "error-reports"
+                  - `supervisor-event-stream` "slow-op-reports"
+                  - `report-recorded` "tasks.background-supervisors.events.report-streams"
+                  - `supervisor-backlog-section` "delivered-reports"
+              - Machine:
+                - Uses: `tasks/background-supervisors/events.publishSupervisorEvent`
+                - Register: `defineJob('supervisor-events.report')`
+        - **`pane`** — The Background supervisors pane, in the agent manager: one sidebar entry (live sessions and the tasks waiting in every backlog at its edge) opening the list — the pinned Shared prompts entry (the shared prompt and the decisions prompt, each edited inline), every background supervisor (session state, backlog and its oldest age, Launch / Open session) and the ad-hoc supervisors at work — and a role's page: its name and icon (picked automatically, overridable) and every setting edited in place (listed to agents, the description agents get, the supervisor prompt), the Launch / Open session band, the backlog (Adopt — into the live session, launching one when none is live — and Drop) and the session history. Also the task detail's Supervisor pill (TaskSupervisorControl: picking another role re-routes the task, None removes its role; InheritedTaskSupervisor: a nested task's role, read from its tree's root and naming it), SupervisorPill and BackgroundSupervisorBadge (a role by id, read live — the add_task card's backlog badge).
+          - Web:
+            - Slots:
+              - `supervisors.actions`
+              - `supervisor-role.actions`
+              - `supervisors-shared.actions`
+              - `role-actions`
+              - `adhoc-actions`
+              - `backlog-actions`
+              - `SupervisorsList.Head`
+            - Slot contributors:
+              - `supervisors.actions` ← `primitives.pane`
+              - `supervisor-role.actions` ← `primitives.pane`
+              - `supervisors-shared.actions` ← `primitives.pane`
+              - `role-actions` ← `tasks.background-supervisors.pane`
+              - `adhoc-actions` ← `tasks.background-supervisors.pane`
+              - `backlog-actions` ← `tasks.background-supervisors.pane`
+              - `SupervisorsList.Head` ← `tasks.background-supervisors.spend`
+            - Contributes:
+              - `Pane.Register` "supervisor-role"
+              - `Pane.Register` "supervisors"
+              - `Pane.Register` "supervisors-shared"
+              - `Shell.Sidebar` "Background supervisors"
+              - `role-actions` "session" → `SessionAction`
+              - `adhoc-actions` "open" → `OpenAdhocAction`
+              - `backlog-actions` "adopt" → `AdoptAction`
+              - `backlog-actions` "drop" → `DropAction`
+            - Uses: 79 symbols — full list in [`plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md)
+              - `primitives/css/ui-kit` ×9
+              - `network/live/live-state` ×5
+              - `primitives/data-view` ×5
+              - `primitives/pane` ×5
+              - `network/live` ×3
+              - `primitives/collapsible` ×3
+              - `config_v2` ×2
+              - `infra/endpoints` ×2
+              - `primitives/css/badge` ×2
+              - `primitives/css/control-panel` ×2
+              - `primitives/css/rigid` ×2
+              - `primitives/css/status-dot` ×2
+              - `primitives/editable-field` ×2
+              - `primitives/link-gesture` ×2
+              - `tasks/task-detail` ×2
+              - `tasks` ×2
+              - `conversations/conversation-view.useConversationOpener`
+              - `conversations.useConversationById`
+              - `fields/date/format.useDateFormatter`
+              - `primitives/app-shell.opensPane`
+              - `primitives/css/card.Card`
+              - `primitives/css/center.Center`
+              - `primitives/css/clip.Clip`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/inline.Inline`
+              - `primitives/css/pin.Pin`
+              - `primitives/css/placeholder.Placeholder`
+              - `primitives/css/row.Row`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/css/switch.Switch`
+              - `primitives/css/text.Text`
+              - `primitives/css/toggle-chip.SegmentedControl`
+              - `primitives/css/yield.yieldClass`
+              - `primitives/icon-button.IconButton`
+              - `primitives/icon-picker.IconPicker`
+              - `primitives/loading.Loading`
+              - `primitives/markdown.Markdown`
+              - `primitives/relative-time.formatRelativeTime`
+              - `primitives/slot-render.defineRenderSlot`
+              - `primitives/text-editor.TextEditor`
+              - `shell/notifications.useToast`
+              - `shell.Shell`
+              - `tasks/tasks-core.useTaskConversations`
+              - `ui/icons.Icon`
+            - Exports (values):
+              - `BackgroundSupervisorBadge`
+              - `BackgroundSupervisorLink`
+              - `InheritedTaskSupervisor`
+              - `SupervisorPill`
+              - `SupervisorsList`
+              - `TaskSupervisorControl`
+          - Core:
+            - Uses: `primitives/pane.defineRoute`
+            - Exports (values):
+              - `backgroundSupervisorRoute`
+              - `supervisorsRoute`
+              - `supervisorsSharedRoute`
+          - Cross-plugin:
+            - Uses tokens: 23 vars — full list in [`plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/plugins/pane/REFERENCE.md)
+              - `ui/tokens/type-scale` ×9
+              - `ui/tokens/color-palette` ×8
+              - `ui/tokens/density` ×3
+              - `ui/tokens/shape` ×2
+              - `ui/tokens/font-family --font-mono`
+            - Imported by:
+              - `apps/projects/overview`
+              - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
+              - `tasks/background-supervisors/spend`
+              - `tasks/task-header`
+        - **`sessions`** — Background supervisor sessions: POST /api/background-supervisors/:id/sessions opens the role's live session or launches one (one live session per role — a root task stating the supervisor-role mandate, owned by the role, its brief the role's prompt, its workspace the role's, armed at once), POST …/:id/backlog/:taskId/adopt (the Background supervisors pane's Adopt: into the live session, launching one when none is live), and the role powers' MCP tools, gated on the role capability: backlog (list the role's backlog), adopt_task (move a backlog task under the live session's root, wired after any `after` tasks in the same transaction, then armed unless start is manual) and route_task (hand a task the role owns to another role). Hand-offs (tasks/orchestration/handoff's task_handoffs; the handoff child's successor claims a role session's root, so handoff.launch opens the role's next session): the role's next launch, whichever path launches it, takes the newest ended session's pending note (pendingHandoffOf + consumeHandoff on its transaction) — the role's prompt then the note as its brief, the carries (the open decisions) run, the ended session's open tasks moved under the new root only when the hand-off asked for it.
+          - Server:
+            - Uses: 37 symbols — full list in [`plugins/tasks/plugins/background-supervisors/plugins/sessions/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/plugins/sessions/REFERENCE.md)
+              - `tasks/background-supervisors` ×13
+              - `tasks/tasks-core` ×10
+              - `tasks/orchestration/handoff` ×4
+              - `infra/endpoints` ×2
+              - `tasks/orchestration/mandate` ×2
+              - `conversations/model-provider/catalog.getModelCatalog`
+              - `database.db`
+              - `infra/mcp.Mcp`
+              - `tasks/orchestration/watch.watchTask`
+              - `tasks/task-track.getTaskTrack`
+              - `tasks.armTaskAutoStart`
+            - Exports (types): `BacklogSectionSpec`
+            - Exports (values):
+              - `BacklogSection`
+              - `openRoleSession`
+            - Register:
+              - `mcpTool('backlog')`
+              - `mcpTool('adopt_task')`
+              - `mcpTool('route_task')`
+            - Routes:
+              - `POST /api/background-supervisors/:id/sessions`
+              - `POST /api/background-supervisors/:id/backlog/:taskId/adopt`
+          - Core:
+            - Uses:
+              - `conversations/model-provider.ModelChoiceSchema`
+              - `infra/endpoints.defineEndpoint`
+            - Exports (types):
+              - `AdoptBacklogTaskBody`
+              - `AdoptBacklogTaskResponse`
+              - `BacklogLine`
+              - `LaunchRoleSessionBody`
+              - `LaunchRoleSessionResponse`
+              - `ReadBacklog`
+              - `ReadBacklogLine`
+            - Exports (values):
+              - `adoptBacklogTask`
+              - `AdoptBacklogTaskBodySchema`
+              - `AdoptBacklogTaskResponseSchema`
+              - `formatBacklog`
+              - `launchRoleSession`
+              - `LaunchRoleSessionBodySchema`
+              - `LaunchRoleSessionResponseSchema`
+              - `readBacklog`
+          - Cross-plugin:
+            - Imported by:
+              - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
+              - `tasks/background-supervisors/events`
+              - `tasks/background-supervisors/events/report-streams`
+              - `tasks/background-supervisors/pane`
+              - `tasks/background-supervisors/sessions/handoff`
+          - Plugins:
+            - **`handoff`** — A background supervisor session's hand-off (push-and-exit's handoff tool): its Handoff.Successor claims a role session's root, so once it ends handoff's launch job opens the role's next session (openRoleSession — a new task with the role's prompt, which takes the note and runs the carries) instead of the default continuation.
+              - Server:
+                - Contributes: `handoffSuccessor` "background-supervisor"
+                - Uses:
+                  - `tasks/background-supervisors.getBackgroundSupervisor`
+                  - `tasks/background-supervisors.isSessionRoot`
+                  - `tasks/background-supervisors.supervisorOfTask`
+                  - `tasks/background-supervisors/sessions.openRoleSession`
+                  - `tasks/orchestration/handoff.Handoff`
+        - **`spend`** — The supervisors spend breakdown, web half: the Spent this week glance atop the Supervisors list (the total, the categories as a thin bar and a legend; a segment or an entry opens its category) and the breakdown pane (/agents/supervisors/spend/<path>): one level at a time, the title its path, the total counting to each level's, the bar zooming into the picked part, the rows (a DataView) cross-fading, Esc going up; a conversation's row opens it in a new pane. Each account counts from its own weekly reset (an API-key account, or one with no usage reading, over the last 7 days); usage counted under no account, from the earliest of them. The supervisors spend breakdown, server half: serves supervisors.spend — this week's Claude spend (each account over its own window, the browser's) as one drill tree: Background supervisors (a role's sessions and workers), Supervisors (a task launched with the Supervisor option, and its workers), Background (automations, background calls and system conversations such as triage), You (Claude Code sessions outside equin included) and Unknown (usage counted under no account, from the earliest window), each level its five biggest parts and a rest. One aggregate over the spend ledger joined to the conversation → attempt → task → mandate root → role / automation, recomputed on every ledger write.
+          - Web:
+            - Slots:
+              - `supervisors-spend.actions`
+              - `row-actions`
+            - Slot contributors:
+              - `supervisors-spend.actions` ← `primitives.pane`
+              - `row-actions` ← `tasks.background-supervisors.spend`
+            - Contributes:
+              - `Pane.Register` "supervisors-spend"
+              - `SupervisorsList.Head` "Spent this week" → `SpendGlance`
+              - `row-actions` "open" → `OpenConversationAction`
+            - Uses: 35 symbols — full list in [`plugins/tasks/plugins/background-supervisors/plugins/spend/REFERENCE.md`](../plugins/tasks/plugins/background-supervisors/plugins/spend/REFERENCE.md)
+              - `primitives/data-view` ×7
+              - `network/live/live-state` ×3
+              - `primitives/breadcrumb` ×3
+              - `primitives/link-gesture` ×3
+              - `primitives/pane` ×3
+              - `conversations/conversation-view.conversationPane`
+              - `fields/date/format.useDateFormatter`
+              - `network/live.useLive`
+              - `primitives/css/coords.Placed`
+              - `primitives/css/placeholder.Placeholder`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/css/surface.Surface`
+              - `primitives/css/ui-kit.cn`
+              - `primitives/css/viewport-overlay.ViewportOverlay`
+              - `primitives/icon-button.IconButton`
+              - `primitives/latest-ref.useLatestRef`
+              - `primitives/loading.Loading`
+              - `primitives/relative-time.useNow`
+              - `primitives/shortcuts.useSurfaceShortcuts`
+              - `tasks/background-supervisors/pane.SupervisorsList`
+              - `ui/icons.Icon`
+          - Server:
+            - Contributes: `resource.declare` "supervisors.spend"
+            - Uses:
+              - `database.db`
+              - `infra/claude-cli/usage-ledger._claudeUsageSources`
+              - `infra/claude-cli/usage-ledger/pricing.claudeSpendHoursView`
+              - `network/live.serveValue`
+              - `tasks/automations.tasksOrigin`
+              - `tasks/background-supervisors._backgroundSupervisors`
+              - `tasks/background-supervisors.tasksSupervisor`
+              - `tasks/tasks-core._attempts`
+              - `tasks/tasks-core._conversations`
+              - `tasks/tasks-core._tasks`
+              - `tasks/tasks-core.tasksMandate`
+            - Resources: `supervisors.spend` (push, notified, capped: SPEND_WINDOWS_MAX, capped: SPEND_TOP_PARTS + 1)
+          - Core:
+            - Uses:
+              - `network/live.liveValue`
+              - `packages/list-bound.cappedList`
+              - `primitives/pane.defineRoute`
+              - `tasks/background-supervisors/pane.supervisorsRoute`
+            - Exports (types):
+              - `SpendBreakdown`
+              - `SpendCategoryId`
+              - `SpendNode`
+              - `SpendNodeKind`
+              - `SpendQuery`
+              - `SpendWindow`
+            - Exports (values):
+              - `SPEND_CATEGORIES`
+              - `SPEND_NODE_KINDS`
+              - `SPEND_ROOT_ID`
+              - `SPEND_TOP_PARTS`
+              - `SPEND_WINDOWS_MAX`
+              - `SpendBreakdownSchema`
+              - `SpendQuerySchema`
+              - `SpendWindowSchema`
+              - `supervisorsSpend`
+              - `supervisorsSpendRoute`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --faint-foreground`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --strong-foreground`
+              - `ui/tokens/color-palette --success`
+              - `ui/tokens/shape --radius`
+              - `ui/tokens/shape --spacing`
+              - `ui/tokens/type-scale --font-scale`
+              - `ui/tokens/type-scale --font-size-caption`
+              - `ui/tokens/type-scale --font-size-label`
+              - `ui/tokens/type-scale --font-size-title`
+              - `ui/tokens/type-scale --font-weight-label`
+              - `ui/tokens/type-scale --font-weight-normal`
+              - `ui/tokens/type-scale --font-weight-semibold`
+              - `ui/tokens/type-scale --line-height-caption`
+              - `ui/tokens/type-scale --line-height-label`
+              - `ui/tokens/type-scale --line-height-title`
+          - Exemptions:
+            - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/spend-detail.tsx` (debt)
     - **`decisions`** — Agent decisions, web half: registers the dec and dex id kinds, and the pieces every decision surface shares — DecisionCard (one decision in full: label, state pill, new mark, lineage, question, outcome or Split into, markdown body, one-sentence options with a muted Recommended, the latest exchange with earlier ones folded), decisionPresentation (the pill a state wears) and useMarkDecisionSeen; answering — the drafted answers (decisionDrafts: one browser-only kept work entry keyed by decision, shared by every surface; useDecisionDrafts' part(id) and submit), each agent's section sent on its own the moment all its open decisions are answered (useSendAnsweredSection: a pick, Enter in the note, Got it), DecisionCard answered in place given a draft (options pick, a note or a question, Got it on an FYI, Close on a finished agent's decision, which says its answer will be kept, not sent), SubmitBar — the one sticky Submit (⌘↵) sending every drafted answer, N of M answered, how many go to agents and how many are only kept — and TaskDecisionsPanel, one task's decisions as the conversation tray and the page block draw them (a header folding it, open rows expanding inline into their card, a collapsed N closed row, the Submit scoped to the task; given a side pane's toggle, an icon opening the decisions beside, the panel folding to its header while they are) and TaskDecisions, the same decisions unframed for a pane; the row fields every decision list shares (the state dot, the drafted answer). The surfaces (the inbox, the conversation tray, the page block) are its sub-plugins. Agent decisions, the record: the decisions table (one per question an agent asks the user, owned by its task, labelled D<n>, in state decision / action / fyi / other / closed with an outcome) and its append-only thread (decision_exchanges: answers, questions and the agent's replies, notes); each decision's thread facts materialized per decision (decision_exchange_facts), from which the decisions.list window derives the inbox tab (needs / answered / fyi / closed) and the new mark; decisions.exchanges, one decision's thread; the decision history source (every edit a version, the closed version pinned before a reopen); and the open_decision / update_decision / list_decisions MCP tools, granted by decisions.open — a supervisor's root only (update_decision edits a decision's question, body and option texts with Edit-style old_string/new_string edits, or rewrites a field whole; a closed decision accepts only notes and replies unless the call reopens it), and read_decision (any agent: one decision of any task in full — body, options, thread — by its id, or a label of the caller's task; what a page's <task-decisions> excerpt points to and what an agent reads before editing); POST /api/decisions/:decisionId/seen stamps seen_at when the user opens one; the decision.closed trigger event, emitted in the transaction of every close (update_decision's, and an answer's).
       - Web:
         - Slots:
@@ -73833,9 +74423,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `decisionsOpen`
           - Cross-plugin:
             - Imported by:
+              - `tasks/background-supervisors`
               - `tasks/decisions`
               - `tasks/mandate-presets`
-              - `tasks/supervisor-roles`
         - **`inbox`** — The Decisions inbox in the agent manager: the Decisions sidebar entry with the count of decisions waiting on the user (Needs you and FYI, a grouping of the derived tab), the decisions pane — one source (the decisions.list window) and a view bar of filters over its derived tab: Inbox / Answered / Closed (Inbox holds Needs you and FYI together, Needs you first in each agent's group — each view chip counting its own, live), grouped by the agent waiting on it (its task, labelled by the task's title), each row the state dot, question, new mark, label and the drafted answer, with the SubmitBar at its foot — and the decision detail beside it (the agent, then DecisionCard answered in place, 1–9 picking an option; opening it marks it seen). A `dec-…` id in a transcript is a chip opening that pane. The decision id chip's server half (idChipServer): resolves a `dec-…` to its label and question for the id registry and for model-read text.
           - Web:
             - Slots:
@@ -74094,10 +74684,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `defineLaunchOption`
           - `launchOptionSetting`
-    - **`mandate-presets`** — Defines the named presets: what the interactive and supervisor mandates grant (MandateDefinitions.Definition), computed at every resolution — so a capability added here reaches every tree under them, running ones included. Exports supervisorPolicy(extra) for a mandate that inherits the supervisor preset (a supervisor role's).
+    - **`mandate-presets`** — Defines the named presets: what the interactive, supervisor and sub-supervisor mandates grant (MandateDefinitions.Definition), computed at every resolution — so a capability added here reaches every tree under them, running ones included. Exports supervisorPolicy(extra) for a mandate that inherits the supervisor preset (a background supervisor's).
       - Server:
         - Contributes:
           - `mandateDefinition` "interactive"
+          - `mandateDefinition` "sub-supervisor"
           - `mandateDefinition` "supervisor"
         - Uses: `tasks/orchestration/mandate/definitions.MandateDefinitions`
         - Exports (types): `SupervisorExtraGrants`
@@ -74106,6 +74697,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses: `tasks/orchestration/mandate/policy.defineMandate`
         - Exports (values):
           - `interactiveMandate`
+          - `subSupervisorMandate`
           - `supervisorMandate`
       - Cross-plugin:
         - Imported by:
@@ -74119,15 +74711,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `page/annotations/todo/task-link`
           - `page/prompt/link`
           - `tasks`
+          - `tasks/background-supervisors`
+          - `tasks/background-supervisors/pane`
+          - `tasks/background-supervisors/spend`
           - `tasks/reports-investigation`
-          - `tasks/supervisor-roles`
-          - `tasks/supervisor-roles/pane`
-          - `tasks/supervisor-roles/spend`
           - `tasks/supervisor-run`
           - `tasks/task-triage`
     - **`orchestration`** — Umbrella for the workflow-agnostic building blocks agents are orchestrated by inside a task subtree: the mandate (what an agent may do, resolved nearest-wins up the folder tree), the tree digest and watchers. Names no workflow, automation or track.
       - Plugins:
-        - **`handoff`** — A task's hand-off to the task that continues its work in a fresh context: task_handoffs holds the ending conversation's note (recordHandoff — written by push-and-exit's handoff tool), and once that task has ended the handoff.launch job launches its successor — the claiming Handoff.Successor's (a supervisor role's next session), else the default continuation: a new task beside the old one with its title and mandate (an owned mandate needs its owner's successor), briefed with its hand-off chain's first task's description then the note, its tree empty unless the hand-off moved the open tasks, its carried launch options copied (carryLaunchOptions), then armed. The take (pendingHandoffOf + consumeHandoff, on the launch's transaction) runs every Handoff.Carry — what else a successor takes over (the open decisions).
+        - **`handoff`** — A task's hand-off to the task that continues its work in a fresh context: task_handoffs holds the ending conversation's note (recordHandoff — written by push-and-exit's handoff tool), and once that task has ended the handoff.launch job launches its successor — the claiming Handoff.Successor's (a background supervisor's next session), else the default continuation: a new task beside the old one with its title and mandate (an owned mandate needs its owner's successor), briefed with its hand-off chain's first task's description then the note, its tree empty unless the hand-off moved the open tasks, its carried launch options copied (carryLaunchOptions), then armed. The take (pendingHandoffOf + consumeHandoff, on the launch's transaction) runs every Handoff.Carry — what else a successor takes over (the open decisions).
           - Server:
             - Contributes: `trigger` "handoff.launch"
             - Uses:
@@ -74166,9 +74758,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `conversations/conversation-view/push-and-exit/handoff`
+              - `tasks/background-supervisors/sessions`
+              - `tasks/background-supervisors/sessions/handoff`
               - `tasks/orchestration/handoff/decisions`
-              - `tasks/supervisor-roles/sessions`
-              - `tasks/supervisor-roles/sessions/handoff`
           - Plugins:
             - **`decisions`** — A hand-off's decisions carry (Handoff.Carry): every open decision of the task that handed off moves to its successor (decisions' handOverDecisions), so the user's answers reach the agent now doing the work; closed ones stay.
               - Server:
@@ -74176,7 +74768,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses:
                   - `tasks/decisions.handOverDecisions`
                   - `tasks/orchestration/handoff.Handoff`
-        - **`mandate`** — The mandate's server half: the Mandate.Capability registry (each owner contributes how its granted value reads), mandateOf (the named mandate nearest-wins up the folder tree, resolved to its definition's current policy through mandate/definitions) and grantOf (per conversation, collapsed per request burst), granted(cap) for Mcp.tool.when, the `## Mandate` system-prompt section (only the lines no tool already says), the mandate.capabilities catalog value, and TaskOwnerClaim (a plugin's claim on who owns a task — a supervisor role its backlog and session trees — read first by the tasks plugin's ownership rule through claimedOwnerOf), and MandateOverlay (grants a plugin adds to ONE task's own conversation on top of its mandate — never a side chat, a worker or a subtask).
+        - **`mandate`** — The mandate's server half: the Mandate.Capability registry (each owner contributes how its granted value reads), mandateOf (the named mandate nearest-wins up the folder tree, resolved to its definition's current policy through mandate/definitions) and grantOf (per conversation, collapsed per request burst), granted(cap) for Mcp.tool.when, the `## Mandate` system-prompt section (only the lines no tool already says), the mandate.capabilities catalog value, and TaskOwnerClaim (a plugin's claim on who owns a task — a background supervisor its backlog and session trees — read first by the tasks plugin's ownership rule through claimedOwnerOf), and MandateOverlay (grants a plugin adds to ONE task's own conversation on top of its mandate — never a side chat, a worker or a subtask).
           - Server:
             - Contributes:
               - `resource.declare` "mandate.capabilities"
@@ -74223,6 +74815,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/self-compact`
               - `conversations/workspace/repo`
               - `tasks`
+              - `tasks/background-supervisors`
+              - `tasks/background-supervisors/events`
+              - `tasks/background-supervisors/sessions`
               - `tasks/decisions`
               - `tasks/orchestration/handoff`
               - `tasks/orchestration/mandate/change-notice`
@@ -74230,13 +74825,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/orchestration/tree-digest`
               - `tasks/orchestration/watch`
               - `tasks/outcome-report`
-              - `tasks/supervisor-roles`
-              - `tasks/supervisor-roles/events`
-              - `tasks/supervisor-roles/sessions`
               - `tasks/supervisor-run`
               - `tasks/task-mandate/manage-grant`
           - Plugins:
-            - **`change-notice`** — A running agent follows a change of its task's mandate without a restart: on tasks.mandateChanged each live agent on those tasks reconnects the equin MCP server (its tools are the new mandate's at once), then is sent every system-prompt section that follows the mandate (Mandate, Supervisor prompt, Task tree…), rendered again — and those that no longer apply named — as an event turn (a side chat opened beside the agent running the task keeps its own mandate and is only told nothing changed for it; on conversation.runHandedOver, a side chat that takes over running its task once that agent closed gets the same refresh) — its system prompt is fixed for the life of its process. The notice is typed now, the way a user message is (a working agent reads it at its next step), and says it is information only, not a request to act; an agent this backend does not run gets none. The delivery is sendSectionNotice, which the owner of any other state a section renders (e.g. the supervisor roles list) calls with its own lead and its own section. Every notice records the version of each prompt-written section it carried (composer's held), so the agent gets each version once: a settled edit (10 s quiet) of any config holding a prompt field sends each running agent the prompt-written sections whose current version it does not follow; a restart under an earlier notice carrying another version than its new system prompt (conversations.system-prompt.notice-stale) sends the current one again, since that notice would keep replacing it; and a compaction, which folds the notices away, sends what the system prompt carries in an older version.
+            - **`change-notice`** — A running agent follows a change of its task's mandate without a restart: on tasks.mandateChanged each live agent on those tasks reconnects the equin MCP server (its tools are the new mandate's at once), then is sent every system-prompt section that follows the mandate (Mandate, Supervisor prompt, Task tree…), rendered again — and those that no longer apply named — as an event turn (a side chat opened beside the agent running the task keeps its own mandate and is only told nothing changed for it; on conversation.runHandedOver, a side chat that takes over running its task once that agent closed gets the same refresh) — its system prompt is fixed for the life of its process. The notice is typed now, the way a user message is (a working agent reads it at its next step), and says it is information only, not a request to act; an agent this backend does not run gets none. The delivery is sendSectionNotice, which the owner of any other state a section renders (e.g. the background supervisors list) calls with its own lead and its own section. Every notice records the version of each prompt-written section it carried (composer's held), so the agent gets each version once: a settled edit (10 s quiet) of any config holding a prompt field sends each running agent the prompt-written sections whose current version it does not follow; a restart under an earlier notice carrying another version than its new system prompt (conversations.system-prompt.notice-stale) sends the current one again, since that notice would keep replacing it; and a compaction, which folds the notices away, sends what the system prompt carries in an older version.
               - Server:
                 - Contributes:
                   - `trigger` "change-notice.respawn"
@@ -74270,7 +74862,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `defineJob('change-notice.respawn')`
                   - `defineJob('change-notice.after-compaction')`
               - Cross-plugin:
-                - Imported by: `tasks/supervisor-roles`
+                - Imported by: `tasks/background-supervisors`
             - **`definitions`** — The named-mandate registry's web presence: eagerly registers the boot-preloaded mandate.definitions live value (every named mandate's id, label and the mandates it is a kind of) so boot-snapshot hydrates it before first paint. The named-mandate registry: MandateDefinitions.Definition (what one named mandate grants) and MandateDefinitions.Source (a runtime family of them — one per automation), read at every resolution through mandateDefinitionEntries, mandateIsKindOf (is a stored mandate id a kind of a base mandate — its lineage, declared by defineMandate extends), and the mandate.definitions value (every named mandate's id, label, the mandates it is a kind of and whether a person may state it — an owned mandate is stated only by its owner's writes, and a re-file to the root states its `refiledAs` instead).
               - Server:
                 - Contributes: `resource.declare` "mandate.definitions"
@@ -74299,12 +74891,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/supervisor-done-count`
                   - `tasks`
                   - `tasks/automations`
+                  - `tasks/background-supervisors`
+                  - `tasks/background-supervisors/pane`
                   - `tasks/mandate-presets`
                   - `tasks/orchestration/handoff`
                   - `tasks/orchestration/mandate`
                   - `tasks/orchestration/mandate/change-notice`
-                  - `tasks/supervisor-roles`
-                  - `tasks/supervisor-roles/pane`
                   - `tasks/task-mandate`
                   - `tasks/tasks-core`
             - **`policy`** — The mandate's value types, as a leaf: defineCapability (a capability's id, schema and label, and grant(value)), the branded MandatePolicy built only by mandatePolicy(grants) — a capability granted twice throws — and MandatePolicySchema, the tasks.mandate column decoder. Imports nothing from tasks, so tasks-core can store a policy and the mandate server can read tasks-core.
@@ -74315,6 +74907,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/self-compact/capability`
                   - `infra/deps/updates`
                   - `tasks/automations`
+                  - `tasks/background-supervisors`
                   - `tasks/decisions/capability`
                   - `tasks/mandate-presets`
                   - `tasks/orchestration/mandate`
@@ -74322,7 +74915,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `tasks/orchestration/message/capability`
                   - `tasks/orchestration/watch/capabilities`
                   - `tasks/outcome-report/capability`
-                  - `tasks/supervisor-roles`
                   - `tasks/supervisor-run/capability`
                   - `tasks/task-mandate/manage-grant`
                   - `tasks/tasks-core`
@@ -74528,9 +75120,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversations-view/data-view/queue`
               - `tasks`
               - `tasks/automations`
+              - `tasks/background-supervisors`
+              - `tasks/background-supervisors/sessions`
               - `tasks/outcome-report`
-              - `tasks/supervisor-roles`
-              - `tasks/supervisor-roles/sessions`
           - Machine:
             - Exports (values): `watchSource`
             - Register:
@@ -74554,9 +75146,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Cross-plugin:
                 - Imported by:
                   - `tasks`
+                  - `tasks/background-supervisors/sessions`
                   - `tasks/mandate-presets`
                   - `tasks/orchestration/watch`
-                  - `tasks/supervisor-roles/sessions`
     - **`outcome-report`** — Outcome reports, web half: registers the report.required Mandate line (a prompt config) for Settings → Config. Nothing is drawn: a handed-back run's report is its agent's last message, already the transcript's last line. Outcome reports — how an agent nobody watches hands its run back: owns outcome_report_handbacks (each conversation's latest hand-back: which message, when) and outcome_report_turn_addressees (whom an agent said its latest turn is for, `user` or `supervisor`), registers the report.required Mandate line (a prompt config, Settings → Config), and declares the outcomeReport.handedBack event a hand-back emits (the agent's last message); latestHandBackAt reads a conversation's latest hand-back. The hand-back at the turn's end, the turn_for MCP tool and its stop gate, the question bell and the watch sources are the machine half.
       - Web:
         - Contributes: `ConfigV2.WebRegister` "agent-instructions"
@@ -74771,592 +75363,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/task-category.TaskCategory`
           - `tasks/tasks-core.createTask`
           - `tasks/tasks-core.getTask`
-    - **`supervisor-roles`** — Supervisor roles, web half: registers the srole id kind, the shared supervisor prompt config (Settings → Config) and the exposed `supervisor` field of every task list, its options the live roles by name. Supervisor roles, data half: the supervisor_roles table (name, Haiku-picked icon with a person's override, listed, description, prompt, the queue section its sessions land in — contributed as Queue.LaunchSection, its parent role — a sub-role a supervisor created with createRole — and its workspace, inherited down the role tree and given to its session roots and backlog filings) served whole as supervisor-roles.all with its create / edit / delete endpoints; the per-task owner (tasks_ext_supervisor, a role id, exposed as the `supervisor` field of every task list, routed by PUT /api/tasks/:taskId/supervisor); filing into a role's backlog (fileToBacklog — a root task owned by the role, never armed) and handing an existing task to one (handOffToBacklog — the same end state); the supervisor-role mandate (the supervisor preset plus the role powers on the root) and its ownership claim (a role owns its backlog and session trees, and an ancestor role its sub-roles', so its session manages them); the system-prompt sections listing the listed roles to agents that may file into a backlog (a write that changes the listing emits supervisorRoles.listingChanged; the desktop half re-sends the section to running agents), and the shared supervisor prompt (a config) for every supervisor root.
-      - Web:
-        - Contributes:
-          - `IdKinds.Kind` "srole"
-          - `ConfigV2.WebRegister` "Supervisors"
-          - `FieldPresentation.Register` "exposure:tasks_ext_supervisor"
-        - Uses:
-          - `config_v2.ConfigV2`
-          - `ids.IdKinds`
-          - `network/live.FieldPresentation`
-          - `network/live.LiveFieldOption`
-          - `network/live.LiveFieldOptionsRead`
-          - `network/live.useLive`
-          - `network/live/live-state.mapResource`
-      - Server:
-        - Contributes:
-          - `ids.kind` "srole"
-          - `ConfigV2.Register` "Supervisors"
-          - `resource.declare` "supervisor-roles.all"
-          - `resource.declare` "supervisor-roles.all:rows"
-          - `resource.declare` "task-supervisors.by-id:rows"
-          - `live.columns.expose` "tasks ← tasks_ext_supervisor"
-          - `mandateDefinition` "supervisor-role"
-          - `conversations.conversations-view.queue.launch-section` "supervisor-role-session"
-          - `mandateCapability` "supervisor-roles.role"
-          - `taskOwnerClaim` "supervisor-roles"
-          - `conversations.system-prompt.section` "supervisor-prompt"
-          - `conversations.system-prompt.section` "supervisor-roles"
-          - `watchSource` "supervisor-roles.backlog"
-          - `trigger` "supervisor-roles.icon"
-          - `trigger` "supervisor-roles.listing-notice"
-          - `trigger` "watch.ingest"
-        - Uses: 40 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/REFERENCE.md)
-          - `tasks/tasks-core` ×9
-          - `tasks/orchestration/mandate` ×4
-          - `config_v2` ×2
-          - `conversations/conversations-view/queue` ×2
-          - `conversations/workspace/launch-option` ×2
-          - `conversations/workspace` ×2
-          - `database` ×2
-          - `infra/endpoints` ×2
-          - `infra/entities` ×2
-          - `network/live/filter` ×2
-          - `network/live` ×2
-          - `tasks/orchestration/mandate/definitions` ×2
-          - `conversations/system-prompt.SystemPrompt`
-          - `ids.IdKinds`
-          - `infra/entity-extensions.defineExtension`
-          - `infra/events.defineTriggerEvent`
-          - `tasks/mandate-presets.supervisorPolicy`
-          - `tasks/task-track.setTaskTrack`
-          - `ui/icons/saved-sources.defineSavedIconSource`
-        - DB schema:
-          - `plugins/tasks/plugins/supervisor-roles/server/internal/tables-events.ts`
-          - `plugins/tasks/plugins/supervisor-roles/server/internal/tables.ts`
-        - Entity extension of: `tasks/tasks-core` (table `tasks_ext_supervisor`)
-        - Exports (types):
-          - `BacklogFiling`
-          - `CreateRoleInput`
-          - `RoleTaskRow`
-          - `RouteRefusal`
-          - `SupervisorRoleBacklogArrivedPayload`
-          - `SupervisorRoleIconStalePayload`
-        - Exports (values):
-          - `_supervisorRoles`
-          - `BACKLOG_READ_LIMIT`
-          - `createRole`
-          - `fileSystemBacklogTask`
-          - `fileToBacklog`
-          - `getSupervisorRole`
-          - `handOffToBacklog`
-          - `isInRoleBacklog`
-          - `isSessionRoot`
-          - `listSupervisorRoles`
-          - `liveSessionOf`
-          - `lockRoleSessions`
-          - `newestEndedSessionOf`
-          - `roleBacklog`
-          - `roleBacklogSql`
-          - `roleOfConversation`
-          - `roleWorkspace`
-          - `routeRefusal`
-          - `setTaskSupervisorRole`
-          - `SUPERVISOR_ROLES_SECTION_ID`
-          - `supervisorOfTask`
-          - `supervisorRoleBacklogArrived`
-          - `supervisorRoleIconStale`
-          - `supervisorRolesListingChanged`
-          - `tasksSupervisor`
-          - `unknownRoleMessage`
-        - Register:
-          - `defineTriggerEvent('supervisorRoles.iconStale')`
-          - `defineTriggerEvent('supervisorRoles.backlogArrived')`
-          - `defineTriggerEvent('supervisorRoles.listingChanged')`
-        - Resources:
-          - `supervisor-roles.all` (keyed)
-          - `supervisor-roles.all:rows` (keyed, point)
-          - `task-supervisors.by-id:rows` (keyed, point)
-        - Routes:
-          - `POST /api/supervisor-roles`
-          - `PATCH /api/supervisor-roles/:id`
-          - `DELETE /api/supervisor-roles/:id`
-          - `PUT /api/tasks/:taskId/supervisor`
-      - Machine:
-        - Uses:
-          - `conversations/runtime-sdk.heldAtClaudeLimit`
-          - `tasks/orchestration/watch.watchSource`
-        - Register:
-          - `defineJob('supervisor-roles.icon')`
-          - `defineJob('supervisor-roles.listing-notice')`
-      - Core:
-        - Uses: 30 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/REFERENCE.md)
-          - `tasks/tasks-core` ×4
-          - `fields` ×3
-          - `ids` ×3
-          - `network/live` ×3
-          - `fields/text/config` ×2
-          - `tasks/orchestration/mandate/policy` ×2
-          - `ui/icons/saved-names` ×2
-          - `config_v2/prompts.promptField`
-          - `config_v2.defineConfig`
-          - `conversations/conversations-view/queue.conversationSectionIdKind`
-          - `conversations/workspace.WorkspaceSpecSchema`
-          - `fields/bool/config.boolField`
-          - `fields/date/config.dateField`
-          - `fields/json/config.jsonField`
-          - `infra/endpoints.defineEndpoint`
-          - `infra/entities.entityRef`
-          - `infra/entity-extensions.defineExtensionShape`
-          - `tasks/mandate-presets.supervisorMandate`
-        - Exports (types):
-          - `CreateSupervisorRoleBody`
-          - `SetTaskSupervisorBody`
-          - `SupervisorRole`
-          - `SupervisorRoleId`
-          - `TaskSupervisorRow`
-          - `UpdateSupervisorRoleBody`
-        - Exports (values):
-          - `BACKLOG_STATUSES`
-          - `createSupervisorRole`
-          - `CreateSupervisorRoleBodySchema`
-          - `deleteSupervisorRole`
-          - `effectiveRoleWorkspace`
-          - `ENDED_SESSION_STATUSES`
-          - `isLiveSessionStatus`
-          - `isRoleAncestor`
-          - `roleActsFor`
-          - `roleAncestors`
-          - `roleBacklogWhere`
-          - `roleSessionsWhere`
-          - `roleSharesProject`
-          - `setTaskSupervisor`
-          - `SetTaskSupervisorBodySchema`
-          - `SUPERVISOR_ROLES_MAX`
-          - `supervisorPromptConfig`
-          - `supervisorRole`
-          - `supervisorRoleFields`
-          - `supervisorRoleIdKind`
-          - `supervisorRoleMandate`
-          - `supervisorRoles`
-          - `SupervisorRoleSchema`
-          - `supervisorRolesEntityRef`
-          - `TaskSupervisorRowSchema`
-          - `taskSupervisors`
-          - `taskSupervisorShape`
-          - `topmostRoleWithWorkspace`
-          - `updateSupervisorRole`
-          - `UpdateSupervisorRoleBodySchema`
-      - Cross-plugin:
-        - Imported by:
-          - `apps/projects/overview`
-          - `conversations/workspace/repo/project-runs`
-          - `tasks`
-          - `tasks/supervisor-roles/events`
-          - `tasks/supervisor-roles/pane`
-          - `tasks/supervisor-roles/sessions`
-          - `tasks/supervisor-roles/sessions/handoff`
-          - `tasks/supervisor-roles/spend`
-        - Endpoint callers:
-          - `events`
-          - `sessions`
-      - Exemptions:
-        - Exempts itself from: `ids:pk-declared` — `server/internal/tables-events.ts` (debt)
-      - Plugins:
-        - **`events`** — Supervisor event streams, web half: registers the supervisor event message and gathered event id kinds, so their ids are recognised in the browser as on the server. Supervisor event streams, data half: a SupervisorEventStream contribution names a stream of events (error reports, slow ops…), fed by its plugin through the desktop's publishSupervisorEvent; each stream is routed to at most one role (PUT /api/supervisor-events/streams/:streamId, optionally narrowed to some kinds), and each role sets how its messages are spaced (gapMinutes, default 10; the first event after a quiet period waits 5 s for the rest of its burst) and what happens with no live session — drop (default), file in backlog, launch a session (PATCH /api/supervisor-roles/:id/events). Served live: the streams, the routes, each role's settings, what it is gathering and its last 50 messages. The read_event_message MCP tool (gated on the role powers) reads every line of one of the caller's role's messages.
-          - Web:
-            - Contributes:
-              - `IdKinds.Kind` "sevmsg"
-              - `IdKinds.Kind` "sevt"
-            - Uses: `ids.IdKinds`
-          - Server:
-            - Contributes:
-              - `ids.kind` "sevmsg"
-              - `ids.kind` "sevt"
-              - `resource.declare` "supervisor-events.messages"
-              - `resource.declare` "supervisor-events.messages:rows"
-              - `resource.declare` "supervisor-events.pending"
-              - `resource.declare` "supervisor-events.pending:rows"
-              - `resource.declare` "supervisor-events.routes"
-              - `resource.declare` "supervisor-events.routes:rows"
-              - `resource.declare` "supervisor-events.settings:rows"
-              - `resource.declare` "supervisor-events.streams"
-            - Uses:
-              - `database.db`
-              - `ids.IdKinds`
-              - `infra/endpoints.HttpError`
-              - `infra/endpoints.implement`
-              - `infra/entities.defaultNow`
-              - `infra/entities.defineEntity`
-              - `infra/mcp.Mcp`
-              - `network/live.serveCollection`
-              - `network/live.serveValue`
-              - `tasks/orchestration/mandate.granted`
-              - `tasks/supervisor-roles._supervisorRoles`
-              - `tasks/supervisor-roles.getSupervisorRole`
-              - `tasks/supervisor-roles.roleOfConversation`
-            - DB schema: `plugins/tasks/plugins/supervisor-roles/plugins/events/server/internal/tables.ts`
-            - Exports (types): `SupervisorEventStreamSpec`
-            - Exports (values):
-              - `_supervisorEventMessages`
-              - `_supervisorEventPending`
-              - `_supervisorEventRoutes`
-              - `_supervisorEventSettings`
-              - `streamLabel`
-              - `streamSpec`
-              - `SupervisorEventStream`
-            - Register: `mcpTool('read_event_message')`
-            - Resources:
-              - `supervisor-events.messages` (keyed)
-              - `supervisor-events.messages:rows` (keyed, point)
-              - `supervisor-events.pending` (keyed)
-              - `supervisor-events.pending:rows` (keyed, point)
-              - `supervisor-events.routes` (keyed)
-              - `supervisor-events.routes:rows` (keyed, point)
-              - `supervisor-events.settings:rows` (keyed, point)
-              - `supervisor-events.streams` (push, fixed, whole: the streams plugins contribute — a handful, declared in code, capped: ROUTE_KINDS_MAX)
-            - Routes:
-              - `PUT /api/supervisor-events/streams/:streamId`
-              - `PATCH /api/supervisor-roles/:id/events`
-          - Machine:
-            - Uses: `infra/endpoints.implementMachine`
-            - Exports (types): `SupervisorEvent`
-            - Exports (values): `publishSupervisorEvent`
-            - Register: `defineJob('supervisor-events.flush')`
-            - Routes: `POST /api/supervisor-roles/:id/events/flush`
-          - Core:
-            - Uses:
-              - `fields.FieldsRecord`
-              - `fields.fieldsToZodObject`
-              - `fields.nullable`
-              - `fields/bool/config.boolField`
-              - `fields/date/config.dateField`
-              - `fields/int/config.intField`
-              - `fields/json/config.jsonField`
-              - `fields/text/config.enumTextField`
-              - `fields/text/config.textField`
-              - `ids.defineIdKind`
-              - `ids.idKindField`
-              - `ids.IdOf`
-              - `infra/endpoints.defineEndpoint`
-              - `infra/entities.entityRef`
-              - `network/live.liveCollection`
-              - `network/live.liveValue`
-              - `packages/list-bound.cappedList`
-              - `packages/list-bound.wholeList`
-              - `ui/icons/saved-names.SavedSymbolNameSchema`
-            - Exports (types):
-              - `EventLine`
-              - `EventMessageId`
-              - `EventRoute`
-              - `EventSettings`
-              - `EventStreamInfo`
-              - `IdlePolicy`
-              - `MessageOutcome`
-              - `PendingEventId`
-              - `RouteEventStreamBody`
-              - `UpdateEventSettingsBody`
-            - Exports (values):
-              - `DEFAULT_GAP_MINUTES`
-              - `DEFAULT_IDLE_POLICY`
-              - `EVENT_ROUTES_MAX`
-              - `EventLineSchema`
-              - `eventMessageIdKind`
-              - `eventMessages`
-              - `eventMessagesEntityRef`
-              - `eventPending`
-              - `eventPendingEntityRef`
-              - `eventRoutes`
-              - `EventRouteSchema`
-              - `eventRoutesEntityRef`
-              - `eventSettings`
-              - `eventSettingsEntityRef`
-              - `EventSettingsSchema`
-              - `EventStreamInfoSchema`
-              - `eventStreams`
-              - `flushRoleEvents`
-              - `GAP_MINUTES_MAX`
-              - `IDLE_POLICIES`
-              - `MESSAGE_LINES_SHOWN`
-              - `MESSAGE_OUTCOMES`
-              - `MESSAGES_KEPT_PER_ROLE`
-              - `nextMessageAt`
-              - `PENDING_PER_ROLE_MAX`
-              - `pendingEventIdKind`
-              - `renderEventLine`
-              - `renderEventMessage`
-              - `ROUTE_KINDS_MAX`
-              - `routeEventStream`
-              - `RouteEventStreamBodySchema`
-              - `updateEventSettings`
-              - `UpdateEventSettingsBodySchema`
-          - Cross-plugin:
-            - Imported by:
-              - `conversations/conversation-view/jsonl-viewer/missing-renderers`
-              - `conversations/workspace/repo/project-runs`
-              - `tasks/supervisor-roles/events/report-streams`
-              - `tasks/supervisor-roles/pane`
-          - Plugins:
-            - **`report-streams`** — The report event streams: Error reports, Slow-op reports and Broken tests (the kinds whose `category` is error / slow-op / test), each fed every recorded report of its category — one event per occurrence, keyed by the report so its occurrences fold into one line of the supervisor's next message. A broken test is announced like any other report: the role decides what to do, no task is filed for it. Each role's `backlog` read also lists the reports its kept messages delivered that still need someone (open or regressed, not noise, no live task) — waited-on first — so a report the role was told about but never filed is found by the same read as a filed task.
-              - Server:
-                - Contributes:
-                  - `supervisor-event-stream` "broken-tests"
-                  - `supervisor-event-stream` "error-reports"
-                  - `supervisor-event-stream` "slow-op-reports"
-                  - `report-recorded` "tasks.supervisor-roles.events.report-streams"
-                  - `supervisor-backlog-section` "delivered-reports"
-              - Machine:
-                - Uses: `tasks/supervisor-roles/events.publishSupervisorEvent`
-                - Register: `defineJob('supervisor-events.report')`
-        - **`pane`** — The Supervisors pane, in the agent manager: one sidebar entry (live sessions and the tasks waiting in every backlog at its edge) opening the list — the pinned All supervisors entry (the shared prompt and the decisions prompt, each edited inline), every role (session state, backlog and its oldest age, Launch / Open session) and the ad-hoc supervisors at work — and a role's page: its name and icon (picked automatically, overridable) and every setting edited in place (listed to agents, the description agents get, the supervisor prompt), the Launch / Open session band, the backlog (Adopt — into the live session, launching one when none is live — and Drop) and the session history. Also the task detail's Supervisor pill (TaskSupervisorControl: picking another role re-routes the task, None removes its role; InheritedTaskSupervisor: a nested task's role, read from its tree's root and naming it), SupervisorPill and SupervisorRoleBadge (a role by id, read live — the add_task card's backlog badge).
-          - Web:
-            - Slots:
-              - `supervisors.actions`
-              - `supervisor-role.actions`
-              - `supervisors-shared.actions`
-              - `role-actions`
-              - `adhoc-actions`
-              - `backlog-actions`
-              - `SupervisorsList.Head`
-            - Slot contributors:
-              - `supervisors.actions` ← `primitives.pane`
-              - `supervisor-role.actions` ← `primitives.pane`
-              - `supervisors-shared.actions` ← `primitives.pane`
-              - `role-actions` ← `tasks.supervisor-roles.pane`
-              - `adhoc-actions` ← `tasks.supervisor-roles.pane`
-              - `backlog-actions` ← `tasks.supervisor-roles.pane`
-              - `SupervisorsList.Head` ← `tasks.supervisor-roles.spend`
-            - Contributes:
-              - `Pane.Register` "supervisor-role"
-              - `Pane.Register` "supervisors"
-              - `Pane.Register` "supervisors-shared"
-              - `Shell.Sidebar` "Supervisors"
-              - `role-actions` "session" → `SessionAction`
-              - `adhoc-actions` "open" → `OpenAdhocAction`
-              - `backlog-actions` "adopt" → `AdoptAction`
-              - `backlog-actions` "drop" → `DropAction`
-            - Uses: 79 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/plugins/pane/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/plugins/pane/REFERENCE.md)
-              - `primitives/css/ui-kit` ×9
-              - `network/live/live-state` ×5
-              - `primitives/data-view` ×5
-              - `primitives/pane` ×5
-              - `network/live` ×3
-              - `primitives/collapsible` ×3
-              - `config_v2` ×2
-              - `infra/endpoints` ×2
-              - `primitives/css/badge` ×2
-              - `primitives/css/control-panel` ×2
-              - `primitives/css/rigid` ×2
-              - `primitives/css/status-dot` ×2
-              - `primitives/editable-field` ×2
-              - `primitives/link-gesture` ×2
-              - `tasks/task-detail` ×2
-              - `tasks` ×2
-              - `conversations/conversation-view.useConversationOpener`
-              - `conversations.useConversationById`
-              - `fields/date/format.useDateFormatter`
-              - `primitives/app-shell.opensPane`
-              - `primitives/css/card.Card`
-              - `primitives/css/center.Center`
-              - `primitives/css/clip.Clip`
-              - `primitives/css/fill.Fill`
-              - `primitives/css/inline.Inline`
-              - `primitives/css/pin.Pin`
-              - `primitives/css/placeholder.Placeholder`
-              - `primitives/css/row.Row`
-              - `primitives/css/spacing.Stack`
-              - `primitives/css/surface-parts.Part`
-              - `primitives/css/switch.Switch`
-              - `primitives/css/text.Text`
-              - `primitives/css/toggle-chip.SegmentedControl`
-              - `primitives/css/yield.yieldClass`
-              - `primitives/icon-button.IconButton`
-              - `primitives/icon-picker.IconPicker`
-              - `primitives/loading.Loading`
-              - `primitives/markdown.Markdown`
-              - `primitives/relative-time.formatRelativeTime`
-              - `primitives/slot-render.defineRenderSlot`
-              - `primitives/text-editor.TextEditor`
-              - `shell/notifications.useToast`
-              - `shell.Shell`
-              - `tasks/tasks-core.useTaskConversations`
-              - `ui/icons.Icon`
-            - Exports (values):
-              - `InheritedTaskSupervisor`
-              - `SupervisorPill`
-              - `SupervisorRoleBadge`
-              - `SupervisorRoleLink`
-              - `SupervisorsList`
-              - `TaskSupervisorControl`
-          - Core:
-            - Uses: `primitives/pane.defineRoute`
-            - Exports (values):
-              - `supervisorRoleRoute`
-              - `supervisorsRoute`
-              - `supervisorsSharedRoute`
-          - Cross-plugin:
-            - Uses tokens: 23 vars — full list in [`plugins/tasks/plugins/supervisor-roles/plugins/pane/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/plugins/pane/REFERENCE.md)
-              - `ui/tokens/type-scale` ×9
-              - `ui/tokens/color-palette` ×8
-              - `ui/tokens/density` ×3
-              - `ui/tokens/shape` ×2
-              - `ui/tokens/font-family --font-mono`
-            - Imported by:
-              - `apps/projects/overview`
-              - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
-              - `tasks/supervisor-roles/spend`
-              - `tasks/task-header`
-        - **`sessions`** — Supervisor role sessions: POST /api/supervisor-roles/:id/sessions opens the role's live session or launches one (one live session per role — a root task stating the supervisor-role mandate, owned by the role, its brief the role's prompt, its workspace the role's effective one, armed at once), POST …/:id/backlog/:taskId/adopt (the Supervisors pane's Adopt: into the live session, launching one when none is live), and the role powers' MCP tools, gated on the role capability: backlog (list the role's backlog), adopt_task (move a backlog task under the live session's root, wired after any `after` tasks in the same transaction, then armed unless start is manual) and route_task (hand a task the role or a sub-role owns to another role), create_role (a sub-role of the caller's role, listed, its workspace inherited unless given) and launch_role_session (open a session of a sub-role, at any depth, through openRoleSession). Hand-offs (tasks/orchestration/handoff's task_handoffs; the handoff child's successor claims a role session's root, so handoff.launch opens the role's next session): the role's next launch, whichever path launches it, takes the newest ended session's pending note (pendingHandoffOf + consumeHandoff on its transaction) — the role's prompt then the note as its brief, the carries (the open decisions) run, the ended session's open tasks moved under the new root only when the hand-off asked for it.
-          - Server:
-            - Uses: 39 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/plugins/sessions/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/plugins/sessions/REFERENCE.md)
-              - `tasks/supervisor-roles` ×15
-              - `tasks/tasks-core` ×10
-              - `tasks/orchestration/handoff` ×4
-              - `infra/endpoints` ×2
-              - `tasks/orchestration/mandate` ×2
-              - `conversations/model-provider/catalog.getModelCatalog`
-              - `database.db`
-              - `infra/mcp.Mcp`
-              - `tasks/orchestration/watch.watchTask`
-              - `tasks/task-track.getTaskTrack`
-              - `tasks.armTaskAutoStart`
-            - Exports (types): `BacklogSectionSpec`
-            - Exports (values):
-              - `BacklogSection`
-              - `openRoleSession`
-            - Register:
-              - `mcpTool('backlog')`
-              - `mcpTool('adopt_task')`
-              - `mcpTool('route_task')`
-              - `mcpTool('create_role')`
-              - `mcpTool('launch_role_session')`
-            - Routes:
-              - `POST /api/supervisor-roles/:id/sessions`
-              - `POST /api/supervisor-roles/:id/backlog/:taskId/adopt`
-          - Core:
-            - Uses:
-              - `conversations/model-provider.ModelChoiceSchema`
-              - `infra/endpoints.defineEndpoint`
-            - Exports (types):
-              - `AdoptBacklogTaskBody`
-              - `AdoptBacklogTaskResponse`
-              - `BacklogLine`
-              - `LaunchRoleSessionBody`
-              - `LaunchRoleSessionResponse`
-              - `ReadBacklog`
-              - `ReadBacklogLine`
-            - Exports (values):
-              - `adoptBacklogTask`
-              - `AdoptBacklogTaskBodySchema`
-              - `AdoptBacklogTaskResponseSchema`
-              - `formatBacklog`
-              - `launchRoleSession`
-              - `LaunchRoleSessionBodySchema`
-              - `LaunchRoleSessionResponseSchema`
-              - `readBacklog`
-          - Cross-plugin:
-            - Imported by:
-              - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
-              - `tasks/supervisor-roles/events`
-              - `tasks/supervisor-roles/events/report-streams`
-              - `tasks/supervisor-roles/pane`
-              - `tasks/supervisor-roles/sessions/handoff`
-          - Plugins:
-            - **`handoff`** — A supervisor role session's hand-off (push-and-exit's handoff tool): its Handoff.Successor claims a role session's root, so once it ends handoff's launch job opens the role's next session (openRoleSession — a new task with the role's prompt, which takes the note and runs the carries) instead of the default continuation.
-              - Server:
-                - Contributes: `handoffSuccessor` "supervisor-role"
-                - Uses:
-                  - `tasks/orchestration/handoff.Handoff`
-                  - `tasks/supervisor-roles.getSupervisorRole`
-                  - `tasks/supervisor-roles.isSessionRoot`
-                  - `tasks/supervisor-roles.supervisorOfTask`
-                  - `tasks/supervisor-roles/sessions.openRoleSession`
-        - **`spend`** — The supervisors spend breakdown, web half: the Spent this week glance atop the Supervisors list (the total, the categories as a thin bar and a legend; a segment or an entry opens its category) and the breakdown pane (/agents/supervisors/spend/<path>): one level at a time, the title its path, the total counting to each level's, the bar zooming into the picked part, the rows (a DataView) cross-fading, Esc going up; a conversation's row opens it in a new pane. Each account counts from its own weekly reset (an API-key account, or one with no usage reading, over the last 7 days); usage counted under no account, from the earliest of them. The supervisors spend breakdown, server half: serves supervisors.spend — this week's Claude spend (each account over its own window, the browser's) as one drill tree: Background supervisors (a role's sessions and workers), Supervisors (a task launched with the Supervisor option, and its workers), Background (automations, background calls and system conversations such as triage), You (Claude Code sessions outside equin included) and Unknown (usage counted under no account, from the earliest window), each level its five biggest parts and a rest. One aggregate over the spend ledger joined to the conversation → attempt → task → mandate root → role / automation, recomputed on every ledger write.
-          - Web:
-            - Slots:
-              - `supervisors-spend.actions`
-              - `row-actions`
-            - Slot contributors:
-              - `supervisors-spend.actions` ← `primitives.pane`
-              - `row-actions` ← `tasks.supervisor-roles.spend`
-            - Contributes:
-              - `Pane.Register` "supervisors-spend"
-              - `SupervisorsList.Head` "Spent this week" → `SpendGlance`
-              - `row-actions` "open" → `OpenConversationAction`
-            - Uses: 35 symbols — full list in [`plugins/tasks/plugins/supervisor-roles/plugins/spend/REFERENCE.md`](../plugins/tasks/plugins/supervisor-roles/plugins/spend/REFERENCE.md)
-              - `primitives/data-view` ×7
-              - `network/live/live-state` ×3
-              - `primitives/breadcrumb` ×3
-              - `primitives/link-gesture` ×3
-              - `primitives/pane` ×3
-              - `conversations/conversation-view.conversationPane`
-              - `fields/date/format.useDateFormatter`
-              - `network/live.useLive`
-              - `primitives/css/coords.Placed`
-              - `primitives/css/placeholder.Placeholder`
-              - `primitives/css/surface-parts.Part`
-              - `primitives/css/surface.Surface`
-              - `primitives/css/ui-kit.cn`
-              - `primitives/css/viewport-overlay.ViewportOverlay`
-              - `primitives/icon-button.IconButton`
-              - `primitives/latest-ref.useLatestRef`
-              - `primitives/loading.Loading`
-              - `primitives/relative-time.useNow`
-              - `primitives/shortcuts.useSurfaceShortcuts`
-              - `tasks/supervisor-roles/pane.SupervisorsList`
-              - `ui/icons.Icon`
-          - Server:
-            - Contributes: `resource.declare` "supervisors.spend"
-            - Uses:
-              - `database.db`
-              - `infra/claude-cli/usage-ledger._claudeUsageSources`
-              - `infra/claude-cli/usage-ledger/pricing.claudeSpendHoursView`
-              - `network/live.serveValue`
-              - `tasks/automations.tasksOrigin`
-              - `tasks/supervisor-roles._supervisorRoles`
-              - `tasks/supervisor-roles.tasksSupervisor`
-              - `tasks/tasks-core._attempts`
-              - `tasks/tasks-core._conversations`
-              - `tasks/tasks-core._tasks`
-              - `tasks/tasks-core.tasksMandate`
-            - Resources: `supervisors.spend` (push, notified, capped: SPEND_WINDOWS_MAX, capped: SPEND_TOP_PARTS + 1)
-          - Core:
-            - Uses:
-              - `network/live.liveValue`
-              - `packages/list-bound.cappedList`
-              - `primitives/pane.defineRoute`
-              - `tasks/supervisor-roles/pane.supervisorsRoute`
-            - Exports (types):
-              - `SpendBreakdown`
-              - `SpendCategoryId`
-              - `SpendNode`
-              - `SpendNodeKind`
-              - `SpendQuery`
-              - `SpendWindow`
-            - Exports (values):
-              - `SPEND_CATEGORIES`
-              - `SPEND_NODE_KINDS`
-              - `SPEND_ROOT_ID`
-              - `SPEND_TOP_PARTS`
-              - `SPEND_WINDOWS_MAX`
-              - `SpendBreakdownSchema`
-              - `SpendQuerySchema`
-              - `SpendWindowSchema`
-              - `supervisorsSpend`
-              - `supervisorsSpendRoute`
-          - Cross-plugin:
-            - Uses tokens:
-              - `ui/tokens/color-palette --faint-foreground`
-              - `ui/tokens/color-palette --foreground`
-              - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/color-palette --strong-foreground`
-              - `ui/tokens/color-palette --success`
-              - `ui/tokens/shape --radius`
-              - `ui/tokens/shape --spacing`
-              - `ui/tokens/type-scale --font-scale`
-              - `ui/tokens/type-scale --font-size-caption`
-              - `ui/tokens/type-scale --font-size-label`
-              - `ui/tokens/type-scale --font-size-title`
-              - `ui/tokens/type-scale --font-weight-label`
-              - `ui/tokens/type-scale --font-weight-normal`
-              - `ui/tokens/type-scale --font-weight-semibold`
-              - `ui/tokens/type-scale --line-height-caption`
-              - `ui/tokens/type-scale --line-height-label`
-              - `ui/tokens/type-scale --line-height-title`
-          - Exemptions:
-            - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/spend-detail.tsx` (debt)
     - **`supervisor-run`** — The Supervisor launch option on every new-task composer (Home prompt, Make a wish, menu bar): Interactive (unset — the pill rests as its icon) or Supervisor. Draft-only — it decides how a task's tree runs when it is filed. The Supervisor launch option's server half: a task filed with it states the supervisor mandate (supervisorMandate) as its own — its conversation an ordinary one with more powers, the tasks it files workers that report. Not inherited: the tasks its agents file are covered by the mandate already (nearest wins). The become_supervisor MCP tool (granted by mandate.escalate, interactive only): the agent running an interactive task switches that task to the supervisor mandate itself, when its scope is too big for one context — change-notice then hands it the supervisor's tools and sections, and the user is notified with its reason.
       - Web:
         - Contributes: `TaskLaunch.Option` "Supervisor" → `SupervisorLaunchControl`
@@ -75847,7 +75853,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/spacing.Stack`
           - `primitives/editable-field.useEditableField`
           - `primitives/relative-time.RelativeTime`
-          - `tasks/supervisor-roles/pane.TaskSupervisorControl`
+          - `tasks/background-supervisors/pane.TaskSupervisorControl`
           - `tasks/task-mandate/manage-grant.TaskManageGrantControl`
           - `tasks/task-mandate.TaskMandateControl`
           - `tasks/task-source-url.TaskSourceUrlRow`
@@ -76421,8 +76427,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/workspace/repo/project-runs`
           - `framework/cli/op-runtime`
           - `tasks`
-          - `tasks/supervisor-roles`
-          - `tasks/supervisor-roles/sessions`
+          - `tasks/background-supervisors`
+          - `tasks/background-supervisors/sessions`
           - `tasks/task-header`
           - `tasks/task-triage`
       - Exemptions:
@@ -77051,7 +77057,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/task-title` (table `tasks_ext_short_title`)
           - `tasks/task-source-url` (table `tasks_ext_source_url`)
           - `tasks/task-subject` (table `tasks_ext_subject`)
-          - `tasks/supervisor-roles` (table `tasks_ext_supervisor`)
+          - `tasks/background-supervisors` (table `tasks_ext_supervisor`)
           - `conversations/agent-thread/thread-host` (table `tasks_ext_thread_host`)
           - `tasks/task-track` (table `tasks_ext_track`)
           - `tasks/task-triage` (table `tasks_ext_triage`)
@@ -77502,9 +77508,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/avatar`
               - `primitives/icon-picker`
               - `tag-tree/engine`
-              - `tasks/supervisor-roles`
-              - `tasks/supervisor-roles/events`
-              - `tasks/supervisor-roles/events/report-streams`
+              - `tasks/background-supervisors`
+              - `tasks/background-supervisors/events`
+              - `tasks/background-supervisors/events/report-streams`
               - `ui/icons/sprites`
         - **`saved-sources`** — The saved-icon source registry: defineSavedIconSource registers a place that stores user-picked icons (its tables, its names, a watch for a non-DB store), and savedIconSources lists them for the sprites plugin's saved-sprite asset (every saved name, drawn for the first paint). Pure and portable, so a plugin whose server half runs in the browser host can register its source without reaching the sprites builder.
           - Cross-plugin:
@@ -77517,7 +77523,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `page/callout`
               - `primitives/data-view`
               - `tag-tree/engine`
-              - `tasks/supervisor-roles`
+              - `tasks/background-supervisors`
               - `ui/icons/sprites`
           - Server:
             - Exports (types):
@@ -79397,7 +79403,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `spendTokenFill`
           - Cross-plugin:
             - Imported by:
-              - `tasks/supervisor-roles/spend`
+              - `tasks/background-supervisors/spend`
               - `ui/tokens/spend-palette/customizer`
           - Plugins:
             - **`customizer`** — Customizer section for the spend colour token group (--spend-1…5, --spend-rest).

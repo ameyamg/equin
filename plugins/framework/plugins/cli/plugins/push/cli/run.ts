@@ -245,7 +245,7 @@ async function assertNoMainCollision(
       "These changes were not made by this push. Agents must not edit or clean the",
       "main checkout. If they are generated files, main's last auto-build is the likely",
       "writer — its failed run names the stray input. Either way it is an environment",
-      "problem, not a decision for the user: stop and file it to the Harness supervisor (add_task with the Harness role id from your Supervisor roles),",
+      "problem, not a decision for the user: stop and file it to the Harness background supervisor (add_task with background_supervisor set to its id, from your Background supervisors section),",
       "naming these paths and your conversation id so it wakes you once main is clean.",
     ].join("\n"),
   );

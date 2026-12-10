@@ -98,7 +98,7 @@ column, Stats → Cost) are re-aggregated by their triggers on
     - `infra/claude-cli`
     - `infra/claude-cli/usage-ledger/pricing/price-table`
     - `stats/cost`
-    - `tasks/supervisor-roles/spend`
+    - `tasks/background-supervisors/spend`
 - Test helpers:
   - Server: `@plugins/infra/plugins/claude-cli/plugins/usage-ledger/plugins/pricing/server/testing`
     - `spendHoursLayer` — The priced view (`claude_spend_hours_v`) as a test database's derived layer: `createMigratedTestDb({ derived: spendHoursLayer })`.

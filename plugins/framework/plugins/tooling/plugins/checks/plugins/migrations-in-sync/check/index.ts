@@ -36,7 +36,7 @@ const check: Check = {
             "questions; answer each yourself from your schema change with --migration-answers " +
             "and re-run until none is open (a normal step, not one for the user).\n\n" +
             "AGENT: If the build's questions never settle or the tool misbehaves, file it to the " +
-            "Harness supervisor (add_task with the Harness role id from your Supervisor roles) " +
+            "Harness background supervisor's backlog (add_task with background_supervisor: the Harness id) " +
             "rather than working around it.",
         };
       case "diverges":

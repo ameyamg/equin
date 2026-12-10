@@ -1,4 +1,4 @@
-// @hash aa6ddf088d18
+// @hash d063e6411edd
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -50,7 +50,7 @@
   "items": [
     "apps.agent-manager.welcome:new-conversation",
     "tasks.task-detail:tasks",
-    "tasks.supervisor-roles.pane:supervisors",
+    "tasks.background-supervisors.pane:supervisors",
     "tasks.decisions.inbox:decisions",
     {
       "type": "header",

@@ -57,6 +57,8 @@ function makeStore(
   const armed = new Map<string, ModelChoice>();
   const tracks = new Map<string, TaskTrack>();
   const titles = new Map<string, string>();
+  /** taskId → the mandate it states (a nested one: a sub-supervisor). */
+  const mandates = new Map<string, string>();
   /** Tasks that are done or dropped. */
   const settled = new Set<string>();
   let seq = 0;
@@ -92,6 +94,7 @@ function makeStore(
       const id = `new-${++seq}`;
       tasks.add(id);
       titles.set(input.title ?? "", id);
+      if (input.mandate) mandates.set(id, input.mandate.id);
       return { id };
     },
     inheritLaunchOptions: async () => {},
@@ -116,7 +119,9 @@ function makeStore(
     filingPrompts: () => taskFilingPromptsConfig.defaults,
     fileToBacklog: async (filing) => {
       if (filing.supervisor !== "srole-1")
-        throw new Error(`No listed supervisor role "${filing.supervisor}"`);
+        throw new Error(
+          `No listed background supervisor "${filing.supervisor}"`,
+        );
       const id = `backlog-${++seq}`;
       tasks.add(id);
       backlog.push({ id, ...filing });
@@ -147,6 +152,7 @@ function makeStore(
     watches,
     settled,
     backlog,
+    mandates,
     file,
     fileBacklog,
   };
@@ -513,19 +519,19 @@ describe("add_task filing: watch.children", () => {
   });
 });
 
-describe("add_task with supervisor", () => {
+describe("add_task with background_supervisor", () => {
   const BACKLOG: TasksFileGrant = { ...INTERACTIVE, backlog: true };
 
-  test("files a root task into the role's backlog: no edge, never armed, the filer kept", async () => {
+  test("files a root task into the background supervisor's backlog: no edge, never armed, the filer kept", async () => {
     const s = makeStore(BASELINE_MODELS, BACKLOG);
     const r = await s.fileBacklog({
       title: "Flaky build cache",
       track: "sidequest",
-      supervisor: "srole-1",
+      background_supervisor: "srole-1",
     });
     expect(r).toMatchObject({
       start: "manual",
-      supervisor: { id: "srole-1", name: "Harness" },
+      background_supervisor: { id: "srole-1", name: "Harness" },
     });
     expect(s.backlog).toEqual([
       expect.objectContaining({
@@ -541,7 +547,11 @@ describe("add_task with supervisor", () => {
   test("is refused without the backlog grant", () => {
     const s = makeStore(BASELINE_MODELS, INTERACTIVE);
     expect(
-      s.fileBacklog({ title: "X", track: "main", supervisor: "srole-1" }),
+      s.fileBacklog({
+        title: "X",
+        track: "main",
+        background_supervisor: "srole-1",
+      }),
     ).rejects.toThrow(/backlog/);
     expect(s.backlog).toEqual([]);
   });
@@ -552,7 +562,7 @@ describe("add_task with supervisor", () => {
       s.fileBacklog({
         title: "X",
         track: "main",
-        supervisor: "srole-1",
+        background_supervisor: "srole-1",
         start: "after",
       }),
     ).rejects.toThrow(/manual/);
@@ -560,7 +570,7 @@ describe("add_task with supervisor", () => {
       s.fileBacklog({
         title: "X",
         track: "main",
-        supervisor: "srole-1",
+        background_supervisor: "srole-1",
         after: [T],
       }),
     ).rejects.toThrow(/after/);
@@ -568,17 +578,59 @@ describe("add_task with supervisor", () => {
       s.fileBacklog({
         title: "X",
         track: "main",
-        supervisor: "srole-1",
+        background_supervisor: "srole-1",
         model: ModelChoiceSchema.parse("opus"),
       }),
     ).rejects.toThrow(/model/);
     expect(s.backlog).toEqual([]);
   });
 
-  test("an unknown role is refused by the filer", () => {
+  test("an unknown background supervisor is refused by the filer", () => {
     const s = makeStore(BASELINE_MODELS, BACKLOG);
     expect(
-      s.fileBacklog({ title: "X", track: "main", supervisor: "srole-nope" }),
-    ).rejects.toThrow(/No listed supervisor role/);
+      s.fileBacklog({
+        title: "X",
+        track: "main",
+        background_supervisor: "srole-nope",
+      }),
+    ).rejects.toThrow(/No listed background supervisor/);
+  });
+});
+
+describe("add_task with supervise", () => {
+  const SUPERVISING: TasksFileGrant = {
+    ...ALL,
+    defaultAfter: "none",
+    supervise: true,
+  };
+
+  test("files a sub-supervisor: the task states the sub-supervisor mandate, armed and watched like any child", async () => {
+    const s = makeStore(BASELINE_MODELS, SUPERVISING, true);
+    const r = await s.file({
+      title: "Narrative lead",
+      track: "main",
+      start: "now",
+      supervise: true,
+    });
+    expect(s.mandates.get(r.task_id)).toBe("sub-supervisor");
+    expect(r.mandate).toBe("sub-supervisor");
+    expect(s.armed.has(r.task_id)).toBe(true);
+    expect(s.watches).toEqual([[r.task_id, CONV]]);
+  });
+
+  test("without supervise the task states no mandate: a worker", async () => {
+    const s = makeStore(BASELINE_MODELS, SUPERVISING);
+    const r = await s.file({ title: "Worker", track: "main", start: "now" });
+    expect(s.mandates.has(r.task_id)).toBe(false);
+    expect(r).not.toHaveProperty("mandate");
+  });
+
+  test("is refused without the grant's supervise, before anything is written", async () => {
+    const s = makeStore(BASELINE_MODELS, ALL);
+    const before = s.tasks.size;
+    expect(
+      s.file({ title: "Lead", track: "main", start: "now", supervise: true }),
+    ).rejects.toThrow(/sub-supervisor/);
+    expect(s.tasks.size).toBe(before);
   });
 });

@@ -12,7 +12,14 @@ import { tasksFile, tasksManage } from "@plugins/tasks/plugins/tasks-core/core";
 import { decisionsOpen } from "@plugins/tasks/plugins/decisions/plugins/capability/core";
 import { contextCompact } from "@plugins/conversations/plugins/self-compact/plugins/capability/core";
 import { mandateEscalate } from "@plugins/tasks/plugins/supervisor-run/plugins/capability/core";
-import { interactivePolicy, supervisorPolicy } from "./policies";
+import {
+  interactivePolicy,
+  subSupervisorPolicy,
+  supervisorPolicy,
+} from "./policies";
+import { pushPolicy } from "@plugins/conversations/plugins/conversation-view/plugins/push-and-exit/plugins/capabilities/core";
+import { reportRequired } from "@plugins/tasks/plugins/outcome-report/plugins/capability/core";
+import { watchTree } from "@plugins/tasks/plugins/orchestration/plugins/watch/plugins/capabilities/core";
 
 describe("exit.clean in the presets", () => {
   test("an interactive agent closes when the user asks", () => {
@@ -126,5 +133,39 @@ describe("session.handoff in the presets", () => {
       [sessionHandoff.id]: true,
     });
     expect(policy[scopeKey("below")]).not.toHaveProperty(sessionHandoff.id);
+  });
+});
+
+describe("the sub-supervisor preset", () => {
+  const root = () =>
+    (subSupervisorPolicy() as Record<string, unknown>)[
+      scopeKey("root")
+    ] as Record<string, unknown>;
+
+  test("its root files (sub-supervisors too) and manages its subtree like a supervisor", () => {
+    expect(root()).toMatchObject({
+      [tasksFile.id]: { defaultAfter: "none", supervise: true },
+      [tasksManage.id]: true,
+    });
+  });
+
+  test("its root answers to its parent: reports and closes when done, no decisions, push policy or tree watch", () => {
+    expect(root()).toMatchObject({
+      [reportRequired.id]: true,
+      [exitClean.id]: "when-done",
+    });
+    expect(root()).not.toHaveProperty(decisionsOpen.id);
+    expect(root()).not.toHaveProperty(pushPolicy.id);
+    expect(root()).not.toHaveProperty(watchTree.id);
+  });
+
+  test("a supervisor's root may file sub-supervisors; its workers may not", () => {
+    const policy = supervisorPolicy() as Record<string, unknown>;
+    expect(policy[scopeKey("root")]).toMatchObject({
+      [tasksFile.id]: { supervise: true },
+    });
+    expect(
+      (policy[scopeKey("below")] as Record<string, unknown>)[tasksFile.id],
+    ).not.toHaveProperty("supervise");
   });
 });

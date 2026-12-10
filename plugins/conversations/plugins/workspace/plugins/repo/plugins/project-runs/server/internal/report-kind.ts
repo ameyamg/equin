@@ -1,5 +1,5 @@
 import { ReportKind, type ReportRow } from "@plugins/reports/server";
-import { SupervisorEventStream } from "@plugins/tasks/plugins/supervisor-roles/plugins/events/server";
+import { SupervisorEventStream } from "@plugins/tasks/plugins/background-supervisors/plugins/events/server";
 import { parseSavedSymbolName } from "@plugins/ui/plugins/icons/plugins/saved-names/core";
 import {
   PROJECT_RUN_FAILED_KIND,
@@ -33,7 +33,7 @@ export const projectRunFailedKind = ReportKind({
 
 /**
  * Registered projects' failures, each addressed to its project's role (the
- * topmost role whose own workspace is the project's repository) — never
+ * background supervisor whose own workspace is the project's repository) — never
  * routed: which role is the project's is the event's to say.
  */
 export const projectRunsStream = SupervisorEventStream({

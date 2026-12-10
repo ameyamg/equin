@@ -38,5 +38,5 @@ ${lines.join("\n")}${more ? "\n- …and more" : ""}
 
 Resolve each before closing:
 - Drop it (\`drop_task\`) if it is not worth doing — ask yourself what it actually gains, and whether anyone would miss it.
-- Or hand it to a supervisor (\`edit_task\` with \`supervisor: "<role id>"\`, from your system prompt's Supervisor roles), passing a \`description\` that adds whatever you learned since filing it.`;
+- Or hand it to a background supervisor (\`edit_task\` with \`background_supervisor: "<id>"\`, from your system prompt's Background supervisors), passing a \`description\` that adds whatever you learned since filing it.`;
 }

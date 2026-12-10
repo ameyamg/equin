@@ -193,7 +193,7 @@ export async function joinSnapshotTips(
       throw new SnapshotJoinError(
         `cannot join ${describe}: they have ${fold.nearest === 0 ? "no common ancestor" : `${fold.nearest} nearest common ancestors (a criss-cross history)`} — a 3-way snapshot merge needs exactly one.\n\n` +
           "AGENT: The snapshot join cannot handle this history — a harness limitation, not a\n" +
-          "decision for the user: stop and file it to the Harness supervisor (add_task with the Harness role id from your Supervisor roles),\n" +
+          "decision for the user: stop and file it to the Harness background supervisor (add_task with background_supervisor set to its id, from your Background supervisors section),\n" +
           "quoting this output. Never edit, delete or rename a published migration file.",
       );
     throw conflictError(

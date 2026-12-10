@@ -16,7 +16,7 @@ export interface HandoffSuccessor {
 /**
  * Where a hand-off goes when its successor is not the default continuation
  * (a new task beside the old one, same title, mandate and brief): a
- * supervisor role launches its next session. `claim` answers `null` for a
+ * background supervisor launches its next session. `claim` answers `null` for a
  * task it has nothing to do with. At most one successor may claim a task.
  */
 export interface HandoffSuccessorEntry {

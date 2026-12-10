@@ -12,7 +12,20 @@ import type {
   Check,
   CheckResult,
 } from "@plugins/framework/plugins/tooling/core";
-import { addedExemptions, heldExemptions } from "./debt";
+import {
+  addedExemptions,
+  followMoves,
+  heldExemptions,
+  pathBeforeMoves,
+} from "./debt";
+import {
+  PLUGIN_MOVES_FILE,
+  parsePluginMoves,
+  pluginMoveKey,
+  readPluginMovesSync,
+  type PluginMove,
+} from "@plugins/plugin-meta/plugins/relocate/core";
+import { asAppPath } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
 import { RATCHETED_RULES } from "./rules";
 
 // Wedge-breaker for metadata-only git reads; see format/core's
@@ -73,8 +86,18 @@ async function heldAtBase(
   base: string,
   dir: string,
   targets: readonly string[],
+  moves: readonly PluginMove[],
 ): Promise<{ held: ResolvedExemption[]; baselined: Set<string> }> {
-  const candidates = [...new Set(targets.flatMap(manifestsAbove))].sort();
+  // A target under a plugin moved since the base was declared by the
+  // manifests above where it lived then.
+  const candidates = [
+    ...new Set(
+      targets.flatMap((t) => [
+        ...manifestsAbove(t),
+        ...manifestsAbove(pathBeforeMoves(t, moves)),
+      ]),
+    ),
+  ].sort();
   // One listing: which of the candidates exist at the base.
   const manifests = (
     await git(root, ["ls-tree", "-r", "--name-only", base, "--", ...candidates])
@@ -98,14 +121,36 @@ async function heldAtBase(
     for (const e of entries) baselined.add(e.rule);
     held.push(...entries);
   }
-  return { held, baselined };
+  return { held: followMoves(held, moves), baselined };
+}
+
+/**
+ * The plugin moves made since `base`: the ledger's entries now that the
+ * base's ledger lacks, in the order they were made (`./equin plugin move`
+ * appends one in the same change as the move).
+ */
+async function movesSince(root: string, base: string): Promise<PluginMove[]> {
+  const listed = (
+    await git(root, ["ls-tree", "--name-only", base, "--", PLUGIN_MOVES_FILE])
+  ).trim();
+  const atBase =
+    listed.length === 0
+      ? []
+      : parsePluginMoves(
+          await git(root, ["show", `${base}:${PLUGIN_MOVES_FILE}`]),
+        );
+  const known = new Set(atBase.map(pluginMoveKey));
+  return readPluginMovesSync(asAppPath(root)).filter(
+    (m) => !known.has(pluginMoveKey(m)),
+  );
 }
 
 /**
  * `surface-parts:debt-only-shrinks` — an exemption from the spacing rules or
  * from `rail/no-rail-in-feature` (`kind: "debt"` or `"sanctioned"`) covers
  * nothing the merge base with `main` did not already exempt, rule by rule.
- * For the rail rule a `local-part` entry is held too.
+ * For the rail rule a `local-part` entry is held too. A plugin moved since the
+ * base (relocate's ledger) carries its base entries to its new path.
  *
  * The debt entries were generated once, one per app that hand-picks spacing
  * today; the sanctioned ones are the two umbrellas that own spacing. They are
@@ -163,6 +208,7 @@ export const debtOnlyShrinks: Check = {
         base,
         dir,
         now.map((e) => e.target),
+        await movesSince(root, base),
       );
       const added = addedExemptions(
         now.filter((e) => baselined.has(e.rule)),

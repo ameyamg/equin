@@ -8,7 +8,7 @@ import type { LoadedServerPlugin, Registration } from "../types";
 /**
  * The plugin halves a suite registers from, each keyed by its graph node — the
  * plugin path for its server half (`"conversations"`), `<path>#machine` for
- * its machine half (`"tasks/plugins/supervisor-roles#machine"`) — and valued
+ * its machine half (`"tasks/plugins/background-supervisors#machine"`) — and valued
  * by its barrel's loader, written as a literal `import()`:
  *
  *   { "page/plugins/inline-date": () => import("@plugins/page/plugins/inline-date/server") }

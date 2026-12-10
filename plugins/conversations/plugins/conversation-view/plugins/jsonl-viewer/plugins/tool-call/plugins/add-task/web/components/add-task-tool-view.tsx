@@ -21,7 +21,7 @@ import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
-import { SupervisorRoleBadge } from "@plugins/tasks/plugins/supervisor-roles/plugins/pane/web";
+import { BackgroundSupervisorBadge } from "@plugins/tasks/plugins/background-supervisors/plugins/pane/web";
 
 /** `add_task`'s input, as its card draws it. */
 export const AddTaskInputSchema = z.looseObject({
@@ -31,7 +31,9 @@ export const AddTaskInputSchema = z.looseObject({
   track: TaskTrackSchema.optional(),
   start: z.enum(["now", "after", "manual"]).optional(),
   model: z.string().optional(),
-  /** The supervisor role whose backlog the task was filed into. */
+  /** The background supervisor whose backlog the task was filed into. */
+  background_supervisor: z.string().optional(),
+  /** The same, in calls made before the param was renamed (2026-12). */
   supervisor: z.string().optional(),
   /** Calls made before start modes existed. */
   autostart: z.string().nullable().optional(),
@@ -70,6 +72,7 @@ export function AddTaskToolView({ event, input }: ToolViewProps<AddTaskInput>) {
       ? null
       : (input.model ?? input.autostart ?? null));
   const track = TRACK_META[input.track ?? DEFAULT_TASK_TRACK];
+  const backgroundSupervisor = input.background_supervisor ?? input.supervisor;
 
   // Loading shows the bare task id (known from the call, never revised); a
   // failed read keeps the task as last seen, else the same bare id.
@@ -81,11 +84,11 @@ export function AddTaskToolView({ event, input }: ToolViewProps<AddTaskInput>) {
       <Badge variant="muted" className={rigidClass()} tooltip={track.hint}>
         {track.label}
       </Badge>
-      {input.supervisor ? (
-        // A backlog task is never armed: the role's session adopts it.
-        <SupervisorRoleBadge
-          roleId={input.supervisor}
-          tooltip="Filed into this supervisor's backlog"
+      {backgroundSupervisor ? (
+        // A backlog task is never armed: one of its sessions adopts it.
+        <BackgroundSupervisorBadge
+          roleId={backgroundSupervisor}
+          tooltip="Filed into this background supervisor's backlog"
           className={rigidClass()}
         />
       ) : autostart ? (

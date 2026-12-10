@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "answers": [
+    {
+      "key": "table:background_supervisor_event_messages",
+      "entityType": "table",
+      "entityName": "background_supervisor_event_messages",
+      "action": "rename",
+      "from": "supervisor_event_messages"
+    },
+    {
+      "key": "table:background_supervisor_event_pending",
+      "entityType": "table",
+      "entityName": "background_supervisor_event_pending",
+      "action": "rename",
+      "from": "supervisor_event_pending"
+    },
+    {
+      "key": "table:background_supervisor_event_routes",
+      "entityType": "table",
+      "entityName": "background_supervisor_event_routes",
+      "action": "rename",
+      "from": "supervisor_event_routes"
+    },
+    {
+      "key": "table:background_supervisor_event_settings",
+      "entityType": "table",
+      "entityName": "background_supervisor_event_settings",
+      "action": "rename",
+      "from": "supervisor_event_settings"
+    },
+    {
+      "key": "table:background_supervisors",
+      "entityType": "table",
+      "entityName": "background_supervisors",
+      "action": "rename",
+      "from": "supervisor_roles"
+    }
+  ]
+}

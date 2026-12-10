@@ -3,7 +3,7 @@ import { promptField } from "@plugins/config_v2/plugins/prompts/core";
 
 /**
  * What an agent allowed to file tasks (`tasks.file`) is told about it: its
- * `## Mandate` line and the two clauses that describe a grant beyond its
+ * `## Mandate` line and the clauses that describe a grant beyond its
  * tracks — read by that line, by `add_task`'s description and by its
  * refusals alike. The tracks and start modes themselves are data, listed by
  * the code (`track "main": start "after"`).
@@ -35,11 +35,20 @@ export const taskFilingPromptsConfig = defineConfig({
       rows: 2,
     }),
     backlog: promptField({
-      label: "Clause: supervisor backlogs",
+      label: "Clause: background supervisor backlogs",
       description:
-        "Added to the grant's description when it may also file into a supervisor role's backlog.",
-      default: "or, with `supervisor`, into a supervisor role's backlog",
+        "Added to the grant's description when it may also file into a background supervisor's backlog.",
+      default:
+        "or, with `background_supervisor`, into a background supervisor's backlog (it leaves your tree; not a sub-supervisor)",
       rows: 2,
+    }),
+    supervise: promptField({
+      label: "Clause: sub-supervisors",
+      description:
+        "Added to the grant's description when it may file a task that runs as a supervisor of its own (add_task's `supervise`).",
+      default:
+        "with `supervise: true`, the task runs as a sub-supervisor: it leads that part of your work with its own workers (files, starts and manages them, may file sub-supervisors in turn), takes no decisions to the user (it brings them to you), and reports back to you once done. Use it for a lead whose part is too big for one agent; give it the brief a supervisor needs",
+      rows: 4,
     }),
   },
 });

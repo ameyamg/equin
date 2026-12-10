@@ -33,6 +33,7 @@ by `MandatePolicySchema`), and the mandate's server half resolves it through
     - `conversations/self-compact/capability`
     - `infra/deps/updates`
     - `tasks/automations`
+    - `tasks/background-supervisors`
     - `tasks/decisions/capability`
     - `tasks/mandate-presets`
     - `tasks/orchestration/mandate`
@@ -40,7 +41,6 @@ by `MandatePolicySchema`), and the mandate's server half resolves it through
     - `tasks/orchestration/message/capability`
     - `tasks/orchestration/watch/capabilities`
     - `tasks/outcome-report/capability`
-    - `tasks/supervisor-roles`
     - `tasks/supervisor-run/capability`
     - `tasks/task-mandate/manage-grant`
     - `tasks/tasks-core`

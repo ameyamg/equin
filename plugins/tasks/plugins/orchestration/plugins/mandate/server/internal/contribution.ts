@@ -76,7 +76,7 @@ export function capabilityEntries(): Map<
 
 /**
  * A claim on who owns a task, made by a plugin whose workflow gives tasks an
- * owner the folder tree does not show (a supervisor role owns its backlog and
+ * owner the folder tree does not show (a background supervisor owns its backlog and
  * its session trees). Ownership decides who may manage a task (`edit_task` /
  * `drop_task`) and whose leftovers block an exit: the tasks plugin resolves a
  * task's owner from these claims first, then from the tree and the task's
@@ -93,7 +93,7 @@ export interface TaskOwnerClaimEntry {
 /** An owner a claim names: who it is in words (a refusal names it), and
  * whether a conversation acts as it. */
 export interface ClaimedOwner {
-  /** "supervisor role Follow ups". */
+  /** "background supervisor Follow ups". */
   label: string;
   owns: (conversationId: string) => Promise<boolean>;
 }

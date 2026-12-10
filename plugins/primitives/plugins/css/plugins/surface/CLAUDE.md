@@ -170,7 +170,7 @@ never be clobbered.
     - `search/find-in-surface`
     - `shell/notifications`
     - `stats`
-    - `tasks/supervisor-roles/spend`
+    - `tasks/background-supervisors/spend`
 - Exemptions:
   - Exempted by: `primitives/css/ui-kit` (0 debt)
 

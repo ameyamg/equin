@@ -1,4 +1,4 @@
-// @hash aa6ddf088d18
+// @hash d063e6411edd
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -14,8 +14,8 @@
     "conversations.runtime-sdk:claude-account",
     "stats:stats",
     "tasks.automations:automations",
+    "tasks.background-supervisors.pane:supervisors",
     "tasks.decisions.inbox:decisions",
-    "tasks.supervisor-roles.pane:supervisors",
     "tasks.task-detail:tasks"
   ]
 }

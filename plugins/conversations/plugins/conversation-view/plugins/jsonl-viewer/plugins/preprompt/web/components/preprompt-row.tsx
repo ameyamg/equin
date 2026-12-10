@@ -59,7 +59,7 @@ function InstructionPartFold({ part }: { part: InstructionPart }) {
 
 /**
  * Everything equin appended to the agent's system prompt — its preprompt and
- * every contributed section (mandate, page instructions, supervisor roles,
+ * every contributed section (mandate, page instructions, background supervisors,
  * task tree, …) — as one Instructions card, each part folding on its own.
  */
 export function PrepromptRow({ event }: { event: JsonlEvent }) {

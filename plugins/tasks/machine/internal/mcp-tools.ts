@@ -36,7 +36,7 @@ import { digestFor } from "./tree-digest";
 import { describeFilingMandate } from "./tasks-file-capability";
 import { getConfig } from "@plugins/config_v2/server";
 import { taskFilingPromptsConfig } from "../../core";
-import { fileToBacklog } from "@plugins/tasks/plugins/supervisor-roles/server";
+import { fileToBacklog } from "@plugins/tasks/plugins/background-supervisors/server";
 import { watchTask } from "@plugins/tasks/plugins/orchestration/plugins/watch/server";
 import { watchChildren } from "@plugins/tasks/plugins/orchestration/plugins/watch/plugins/capabilities/core";
 
@@ -167,7 +167,10 @@ explicit \`after\`. A task already wired to wait on your task is freed with
 
 A task you file works under YOUR mandate, whatever its description says: filed
 by a supervisor, it runs as a worker — it reports to you and cannot ask the
-user for decisions. Never file a task to take over your own work: hand it to a
+user for decisions. A supervisor that wants a task to run as a supervisor
+itself files it with \`supervise: true\` (when its mandate grants it): a
+sub-supervisor, which leads that part with workers of its own and reports
+back. Never file a task to take over your own work: hand it to a
 fresh conversation with \`handoff\` (when your mandate grants it).
 
 ## Examples
@@ -260,12 +263,18 @@ nothing unless you name an \`after\`).`,
           "`followup` (default): new task depends on it, its dependents rewired (main) or left alone (sidequest). " +
           "`prerequisite` (main only): it depends on the new task, its deps transfer.",
       ),
-    supervisor: z
+    background_supervisor: z
       .string()
       .min(1)
       .optional()
       .describe(
-        "File into a supervisor role's backlog instead of under your task: a listed role's id (your system prompt's Supervisor roles). Needs start `manual`; no `after` / `relation` / `model`. Only when your mandate allows it.",
+        "File into a background supervisor's backlog instead of under your task: a listed background supervisor's id (`srole-…`, from your system prompt's Background supervisors) — a long-lived owner of one area that works its backlog in sessions of its own; the task leaves your tree and you do not hear back. Needs start `manual`; no `after` / `relation` / `model`. Only when your mandate allows it. Not `supervise`.",
+      ),
+    supervise: z
+      .boolean()
+      .optional()
+      .describe(
+        "true: the task runs as a sub-supervisor — a supervisor of its own subtree (it files, starts and manages its own workers, and may file sub-supervisors), which brings what needs the user to you and reports back to you once done. Absent: a worker under your mandate. Only when your mandate allows it; not with `background_supervisor`.",
       ),
     model: ModelChoiceSchema.optional().describe(
       `The model the task launches with (an error with start \`manual\`): a family (${FAMILIES}) runs that family's newest version ` +
@@ -275,12 +284,16 @@ nothing unless you name an \`after\`).`,
     ),
   },
   async handler(input, { conversationId }) {
-    const { supervisor, ...filing } = input;
+    const { background_supervisor, supervise, ...filing } = input;
+    if (background_supervisor !== undefined && supervise === true)
+      throw new Error(
+        "`supervise` files a sub-supervisor under your task (it reports back to you); `background_supervisor` files into a background supervisor's backlog (it leaves your tree) — pass one of them.",
+      );
     const result =
-      supervisor === undefined
-        ? await fileAddTask(filing, conversationId, ports)
+      background_supervisor === undefined
+        ? await fileAddTask({ ...filing, supervise }, conversationId, ports)
         : await fileIntoBacklog(
-            { ...filing, supervisor },
+            { ...filing, background_supervisor },
             conversationId,
             ports,
           );

@@ -15,7 +15,7 @@
 
 import { getConversation } from "@plugins/tasks/plugins/tasks-core/server";
 import { listSidequestTasks } from "@plugins/tasks/plugins/task-track/server";
-import { BACKLOG_STATUSES } from "@plugins/tasks/plugins/supervisor-roles/core";
+import { BACKLOG_STATUSES } from "@plugins/tasks/plugins/background-supervisors/core";
 import { ExitClean } from "@plugins/conversations/plugins/conversation-view/plugins/push-and-exit/plugins/exit-precondition/server";
 import { inSupervisorTree, taskOwnership } from "./task-ownership";
 import {

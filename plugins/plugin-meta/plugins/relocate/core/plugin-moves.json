@@ -143,5 +143,10 @@
     "at": "2026-11-24T20:32:08.576Z",
     "from": "framework.cli.foreground-handoff",
     "to": "framework.cli.call-handoff"
+  },
+  {
+    "at": "2026-12-10T02:22:00.822Z",
+    "from": "tasks.supervisor-roles",
+    "to": "tasks.background-supervisors"
   }
 ]

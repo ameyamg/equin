@@ -1,4 +1,4 @@
-// @hash d9341d78ddcd
+// @hash 719ec71ca370
 {
   "manifests": [
     {
@@ -233,8 +233,8 @@
         "!tasks.reports-investigation.**",
         "!tasks.outcome-report.**",
         "!tasks.task-triage",
-        "!tasks.supervisor-roles.spend",
-        "!tasks.supervisor-roles.sessions.handoff",
+        "!tasks.background-supervisors.spend",
+        "!tasks.background-supervisors.sessions.handoff",
         "!conversations.conversation-view.jsonl-viewer.tool-call.task-triage",
         "conversations.conversation-view.push-and-exit.capabilities",
         "conversations.conversation-view.push-and-exit.flag-categories",

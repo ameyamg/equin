@@ -26,6 +26,7 @@ import {
   type TaskTrack,
 } from "@plugins/tasks/plugins/task-track/core";
 import { checkAfterIds } from "../../core";
+import { subSupervisorMandate } from "@plugins/tasks/plugins/mandate-presets/core";
 import type { RewireOptions } from "../../server/internal/rewire-dependencies";
 
 export type AddTaskRelation = "followup" | "prerequisite";
@@ -43,13 +44,17 @@ export interface AddTaskInput {
   /** The model an armed task launches with; absent = the grant's model for the
    * track, else the default. An error with `manual`. */
   model?: ModelChoice;
+  /** The task runs as a sub-supervisor (`subSupervisorMandate`) — a
+   * supervisor of its own subtree that reports back to the caller. Needs the
+   * grant's `supervise`. */
+  supervise?: boolean;
 }
 
-/** `add_task` with `supervisor`: file into this supervisor role's backlog (a
- * listed role's id) instead of under the caller's task —
+/** `add_task` with `background_supervisor`: file into this background
+ * supervisor's backlog (a listed one's id) instead of under the caller's task —
  * needs the grant's `backlog`, and start `manual`. */
 export interface BacklogAddTaskInput extends AddTaskInput {
-  supervisor: string;
+  background_supervisor: string;
 }
 
 /**
@@ -83,7 +88,7 @@ export interface AddTaskPorts {
   modelCatalog(): ModelCatalog;
   /** The saved Task filing instructions a refusal describes the grant with. */
   filingPrompts(): FilingPrompts;
-  /** File a root task into a supervisor role's backlog (owned by the role,
+  /** File a root task into a background supervisor's backlog (owned by the role,
    * never armed); throws for a role the caller may not name. */
   fileToBacklog(filing: {
     title: string;
@@ -106,18 +111,20 @@ export interface AddTaskResult {
   group_id: string;
   /** The armed model, or null — a `manual` task is never armed. */
   model: ModelChoice | null;
+  /** Set for a sub-supervisor (`supervise`): the mandate it runs under. */
+  mandate?: string;
   /** Set when `after` was omitted: what the task was wired to instead, in
    * words — so the caller sees a dependency it did not name. */
   after_default?: string;
 }
 
-/** What `add_task` answers for a task filed into a role's backlog. */
+/** What `add_task` answers for a task filed into a background supervisor's backlog. */
 export interface BacklogFilingResult {
   task_id: string;
   track: TaskTrack;
   start: "manual";
-  /** The role whose backlog it waits in. */
-  supervisor: { id: string; name: string };
+  /** The background supervisor whose backlog it waits in. */
+  background_supervisor: { id: string; name: string };
   note: string;
 }
 
@@ -147,6 +154,9 @@ export function describeFilingGrant(
     grant.backlog === true
       ? fillPrompt(taskFilingPromptsConfig, prompts, "backlog", {})
       : null,
+    grant.supervise === true
+      ? fillPrompt(taskFilingPromptsConfig, prompts, "supervise", {})
+      : null,
   ].filter((c): c is PromptText => c !== null && c.trim() !== "");
   return [...tracks, ...clauses].join("; ");
 }
@@ -168,6 +178,10 @@ function checkFiling(
         `It allows: ${describeFilingGrant(grant, prompts)}.`,
     );
   }
+  if (input.supervise === true && grant.supervise !== true)
+    throw new Error(
+      "Your mandate does not allow filing a sub-supervisor (`tasks.file` without `supervise`): drop `supervise` — the task runs as a worker under you.",
+    );
   if (input.start === "now" && input.after !== undefined)
     throw new Error(
       '`after` is meaningless with start "now" (filed under your task, no dependency): drop it, or use start "after".',
@@ -214,9 +228,9 @@ function checkFiling(
 }
 
 /**
- * `add_task` with `supervisor`: the task goes to that role's backlog — a root
- * task the role owns, never armed, kept apart from the caller's tree — and
- * waits there until a session of the role adopts it. The track grants do not
+ * `add_task` with `background_supervisor`: the task goes to that background
+ * supervisor's backlog — a root task it owns, never armed, kept apart from the
+ * caller's tree — and waits there until one of its sessions adopts it. The track grants do not
  * apply (the `backlog` grant does); it never launches on its own, so `start`
  * must say `manual`, and nothing is wired to it.
  */
@@ -228,19 +242,19 @@ export async function fileIntoBacklog(
   const grant = await ports.grant(conversationId);
   if (grant?.backlog !== true)
     throw new Error(
-      "Your mandate does not allow filing into a supervisor role's backlog (`tasks.file` without `backlog`): drop `supervisor`.",
+      "Your mandate does not allow filing into a background supervisor's backlog (`tasks.file` without `backlog`): drop `background_supervisor`.",
     );
   if (input.start !== "manual")
     throw new Error(
-      'A task filed with `supervisor` waits in the role\'s backlog until a session adopts it: pass start "manual".',
+      'A task filed with `background_supervisor` waits in its backlog until one of its sessions adopts it: pass start "manual".',
     );
   if (input.after !== undefined || input.relation !== undefined)
     throw new Error(
-      "A task filed with `supervisor` sits in no tree, so it runs after nothing: drop `after` / `relation`.",
+      "A task filed with `background_supervisor` sits in no tree, so it runs after nothing: drop `after` / `relation`.",
     );
   if (input.model !== undefined)
     throw new Error(
-      "`model` is meaningless with `supervisor`: the session that adopts the task picks the model.",
+      "`model` is meaningless with `background_supervisor`: the session that adopts the task picks the model.",
     );
   const conv = await ports.getConversation(conversationId);
   if (!conv) throw new Error(`Unknown conversation "${conversationId}"`);
@@ -248,7 +262,7 @@ export async function fileIntoBacklog(
     title: input.title,
     description: input.description ?? null,
     track: input.track,
-    supervisor: input.supervisor,
+    supervisor: input.background_supervisor,
     conversationId,
     fromTaskId: conv.taskId,
   });
@@ -256,8 +270,8 @@ export async function fileIntoBacklog(
     task_id: taskId,
     track: input.track,
     start: "manual",
-    supervisor: role,
-    note: `Filed into ${role.name}'s backlog — not under your task, and not in your tree: a session of the role adopts it.`,
+    background_supervisor: role,
+    note: `Filed into ${role.name}'s backlog — not under your task, and not in your tree: one of its sessions adopts it.`,
   };
 }
 
@@ -310,6 +324,9 @@ export async function fileAddTask(
       author: { kind: "agent", conversationId },
       filedFrom: asPluginId("tasks"),
     },
+    // A sub-supervisor states its own mandate, with the row: it roots its
+    // subtree (nearest wins) and its agent never starts as a worker.
+    ...(input.supervise === true ? { mandate: subSupervisorMandate } : {}),
   });
 
   // A watching caller watches what it files — before anything can launch on
@@ -366,6 +383,7 @@ export async function fileAddTask(
     relation,
     group_id: currentTaskId,
     model,
+    ...(input.supervise === true ? { mandate: subSupervisorMandate.id } : {}),
     ...(afterOmitted
       ? {
           after_default:

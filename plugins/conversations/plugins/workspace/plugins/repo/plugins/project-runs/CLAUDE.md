@@ -73,8 +73,8 @@ protocol" (block-1d402271-d3b7-4b0d-94ee-448d83435a07), phase 1.
   task took it up; an unregistered project's clears too). Its category is
   `project` (`reports/core`): no equin stream carries it. A newly filed one
   is published on the addressed `project-runs` supervisor event stream to
-  the project's role — the topmost role whose OWN workspace is the project
-  (`topmostRoleWithWorkspace`, supervisor-roles core); no such role, it
+  the project's role — the role whose workspace is the project, the
+  smallest id when several (`roleWithWorkspace`, background-supervisors core); no such role, it
   stays in Reports. Addressed streams: `SupervisorEventStream({ addressed:
   true })`, each event naming its role (`publishSupervisorEvent`'s `to`,
   asserted against the stream), never routed. Only main's backend delivers
@@ -130,7 +130,7 @@ once empty.
     - `reports.ReportKind`
     - `reports.ReportRow`
     - `runs.runsServed`
-    - `tasks/supervisor-roles/events.SupervisorEventStream`
+    - `tasks/background-supervisors/events.SupervisorEventStream`
   - DB schema: `plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/server/internal/tables.ts`
   - Exports (values): `_projectRuns`
   - Register:
@@ -139,7 +139,7 @@ once empty.
 - Machine:
   - Uses:
     - `infra/endpoints.implementMachine`
-    - `tasks/supervisor-roles/events.publishSupervisorEvent`
+    - `tasks/background-supervisors/events.publishSupervisorEvent`
   - Exports (types):
     - `ProjectFileRead`
     - `StartProjectRun`

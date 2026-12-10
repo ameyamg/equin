@@ -94,7 +94,7 @@ export const depsUpgradesAutomation = defineAutomation({
     mandatePolicy([
       // Its prompt sends unrelated failures it meets to add_task, off the critical
       // path: sidequests only, waiting for the user — or into a supervisor
-      // role's backlog (the Supervisor roles prompt section lists them), where
+      // role's backlog (the Background supervisors prompt section lists them), where
       // it waits unlaunched until a session of that role adopts it.
       tasksFile.grant({ sidequest: { start: ["manual"] }, backlog: true }),
       pushPolicy.grant(settings.push),

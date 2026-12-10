@@ -87,7 +87,7 @@ automations define theirs through `defineAutomation({ mandate })`.
 
 ## Plugin reference
 
-- Description: The mandate's server half: the Mandate.Capability registry (each owner contributes how its granted value reads), mandateOf (the named mandate nearest-wins up the folder tree, resolved to its definition's current policy through mandate/definitions) and grantOf (per conversation, collapsed per request burst), granted(cap) for Mcp.tool.when, the `## Mandate` system-prompt section (only the lines no tool already says), the mandate.capabilities catalog value, and TaskOwnerClaim (a plugin's claim on who owns a task — a supervisor role its backlog and session trees — read first by the tasks plugin's ownership rule through claimedOwnerOf), and MandateOverlay (grants a plugin adds to ONE task's own conversation on top of its mandate — never a side chat, a worker or a subtask).
+- Description: The mandate's server half: the Mandate.Capability registry (each owner contributes how its granted value reads), mandateOf (the named mandate nearest-wins up the folder tree, resolved to its definition's current policy through mandate/definitions) and grantOf (per conversation, collapsed per request burst), granted(cap) for Mcp.tool.when, the `## Mandate` system-prompt section (only the lines no tool already says), the mandate.capabilities catalog value, and TaskOwnerClaim (a plugin's claim on who owns a task — a background supervisor its backlog and session trees — read first by the tasks plugin's ownership rule through claimedOwnerOf), and MandateOverlay (grants a plugin adds to ONE task's own conversation on top of its mandate — never a side chat, a worker or a subtask).
 - Server:
   - Contributes:
     - `resource.declare` "mandate.capabilities"
@@ -134,6 +134,9 @@ automations define theirs through `defineAutomation({ mandate })`.
     - `conversations/self-compact`
     - `conversations/workspace/repo`
     - `tasks`
+    - `tasks/background-supervisors`
+    - `tasks/background-supervisors/events`
+    - `tasks/background-supervisors/sessions`
     - `tasks/decisions`
     - `tasks/orchestration/handoff`
     - `tasks/orchestration/mandate/change-notice`
@@ -141,9 +144,6 @@ automations define theirs through `defineAutomation({ mandate })`.
     - `tasks/orchestration/tree-digest`
     - `tasks/orchestration/watch`
     - `tasks/outcome-report`
-    - `tasks/supervisor-roles`
-    - `tasks/supervisor-roles/events`
-    - `tasks/supervisor-roles/sessions`
     - `tasks/supervisor-run`
     - `tasks/task-mandate/manage-grant`
 - Sub-plugins:

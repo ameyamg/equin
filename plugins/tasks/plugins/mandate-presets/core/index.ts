@@ -1,1 +1,5 @@
-export { interactiveMandate, supervisorMandate } from "./internal/presets";
+export {
+  interactiveMandate,
+  subSupervisorMandate,
+  supervisorMandate,
+} from "./internal/presets";

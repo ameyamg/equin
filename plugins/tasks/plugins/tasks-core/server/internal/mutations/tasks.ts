@@ -55,11 +55,13 @@ interface CreateTaskFields {
  * and inherits that folder's mandate — or it is a root, and names its own
  * mandate (`defineMandate`): what an agent may do inside its subtree. There is
  * no root without one (tsc here, and the `tasks_root_has_mandate` CHECK
- * underneath).
+ * underneath). A nested task may name one too, overriding its folder's for
+ * its own subtree (nearest wins) — a supervisor filing a sub-supervisor; it
+ * lands with the row, so the task's agent never starts under the folder's.
  */
 export type CreateTaskInput = CreateTaskFields &
   (
-    | { folderId: string; mandate?: never }
+    | { folderId: string; mandate?: MandateRef }
     | { folderId?: null; mandate: MandateRef }
   );
 
@@ -108,7 +110,7 @@ async function createTaskOn(input: CreateTaskInput, exec: DbExecutor) {
       id,
       clusterId: id,
       folderId,
-      mandateRef: input.folderId == null ? input.mandate.id : null,
+      mandateRef: input.mandate?.id ?? null,
       groupId: input.groupId ?? null,
       title,
       titleAuto: input.titleAuto ?? true,

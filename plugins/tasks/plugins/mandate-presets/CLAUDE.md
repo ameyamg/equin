@@ -34,10 +34,11 @@ the orchestration umbrella never does.
 
 ## Plugin reference
 
-- Description: Defines the named presets: what the interactive and supervisor mandates grant (MandateDefinitions.Definition), computed at every resolution — so a capability added here reaches every tree under them, running ones included. Exports supervisorPolicy(extra) for a mandate that inherits the supervisor preset (a supervisor role's).
+- Description: Defines the named presets: what the interactive, supervisor and sub-supervisor mandates grant (MandateDefinitions.Definition), computed at every resolution — so a capability added here reaches every tree under them, running ones included. Exports supervisorPolicy(extra) for a mandate that inherits the supervisor preset (a background supervisor's).
 - Server:
   - Contributes:
     - `mandateDefinition` "interactive"
+    - `mandateDefinition` "sub-supervisor"
     - `mandateDefinition` "supervisor"
   - Uses: `tasks/orchestration/mandate/definitions.MandateDefinitions`
   - Exports (types): `SupervisorExtraGrants`
@@ -46,6 +47,7 @@ the orchestration umbrella never does.
   - Uses: `tasks/orchestration/mandate/policy.defineMandate`
   - Exports (values):
     - `interactiveMandate`
+    - `subSupervisorMandate`
     - `supervisorMandate`
 - Cross-plugin:
   - Imported by:
@@ -59,10 +61,10 @@ the orchestration umbrella never does.
     - `page/annotations/todo/task-link`
     - `page/prompt/link`
     - `tasks`
+    - `tasks/background-supervisors`
+    - `tasks/background-supervisors/pane`
+    - `tasks/background-supervisors/spend`
     - `tasks/reports-investigation`
-    - `tasks/supervisor-roles`
-    - `tasks/supervisor-roles/pane`
-    - `tasks/supervisor-roles/spend`
     - `tasks/supervisor-run`
     - `tasks/task-triage`
 

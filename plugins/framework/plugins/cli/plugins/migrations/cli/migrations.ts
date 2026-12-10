@@ -622,7 +622,7 @@ export async function generateMigration(opts: {
         "meta/*.json not starting with '_', including our *_answers.json sidecars.\n" +
         "The offending file is named in the output above.\n\n" +
         "AGENT: This is a harness bug, not a decision for the user: stop and\n" +
-        "file it to the Harness supervisor (add_task with the Harness role id from your Supervisor roles).\n" +
+        "file it to the Harness background supervisor (add_task with background_supervisor set to its id, from your Background supervisors section).\n" +
         "Do NOT delete the file to make the message go away — a malformed snapshot breaks\n" +
         "the chain for everyone.",
     );
@@ -710,7 +710,7 @@ export async function generateMigration(opts: {
       console.error(
         `\nError: drizzle-kit generated ${added.join(", ")} but no snapshot beside it — nothing to record as the new tip.\n` +
           "AGENT: This is a harness bug, not a decision for the user: stop and\n" +
-          "file it to the Harness supervisor (add_task with the Harness role id from your Supervisor roles).",
+          "file it to the Harness background supervisor (add_task with background_supervisor set to its id, from your Background supervisors section).",
       );
       process.exit(1);
     }
@@ -856,8 +856,8 @@ function exitOnUnansweredPrompts(opts: {
       "a migration with several renames may take a few rounds; each run lists every\n" +
       "question still open. Never hand-edit an answers sidecar or the generated SQL. Name\n" +
       "your choices in your summary. If the tool itself misbehaves (a question that never\n" +
-      "settles, an option that is not there), file it to the Harness supervisor with\n" +
-      "add_task rather than working around it.\n",
+      "settles, an option that is not there), file it into the Harness background supervisor's backlog\n" +
+      "(add_task with background_supervisor) rather than working around it.\n",
   );
   process.exit(2);
 }

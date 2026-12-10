@@ -24,7 +24,7 @@ with a comment saying why. The trails today:
   only). The root crumb is `null`.
 - **Plugins** (`plugin-meta/plugin-view`): the plugins beside each one, from
   the tree already loaded.
-- **Spend breakdown** (`tasks/supervisor-roles/spend`): the levels beside
+- **Spend breakdown** (`tasks/background-supervisors/spend`): the levels beside
   each one. The root ("Spent this week") is `null`.
 
 A folded crumb keeps its menu: the `…` overflow crumb opens on hover too, a
@@ -122,7 +122,7 @@ path showed `… › leaf` with hundreds of pixels standing empty.)
     - `primitives/filepath-breadcrumb`
     - `primitives/path-bar`
     - `primitives/path-bar/folder-places`
-    - `tasks/supervisor-roles/spend`
+    - `tasks/background-supervisors/spend`
     - `ui/breadcrumb-separator`
 - Core:
   - Exports (types): `BreadcrumbSeparatorProps`

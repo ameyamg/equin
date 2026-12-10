@@ -17,7 +17,7 @@
 - Machine:
   - Uses:
     - `infra/endpoints.implementMachine`
-    - `tasks/supervisor-roles/events.publishSupervisorEvent`
+    - `tasks/background-supervisors/events.publishSupervisorEvent`
   - Routes: `POST /api/missing-renderers`
 - Core:
   - Uses: `infra/endpoints.defineEndpoint`

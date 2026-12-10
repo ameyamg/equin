@@ -18,8 +18,8 @@
     - `Shell.Sidebar` ← `conversations.runtime-sdk`
     - `Shell.Sidebar` ← `stats`
     - `Shell.Sidebar` ← `tasks.automations`
+    - `Shell.Sidebar` ← `tasks.background-supervisors.pane`
     - `Shell.Sidebar` ← `tasks.decisions.inbox`
-    - `Shell.Sidebar` ← `tasks.supervisor-roles.pane`
     - `Shell.Sidebar` ← `tasks.task-detail`
   - Uses: `primitives/slot-render.defineRenderSlot`
   - Exports (values): `Shell`
@@ -33,8 +33,8 @@
     - `conversations/runtime-sdk`
     - `stats`
     - `tasks/automations`
+    - `tasks/background-supervisors/pane`
     - `tasks/decisions/inbox`
-    - `tasks/supervisor-roles/pane`
     - `tasks/task-detail`
 - Exemptions:
   - Exempts itself from:

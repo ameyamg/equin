@@ -17,7 +17,7 @@
     - `spendTokenFill`
 - Cross-plugin:
   - Imported by:
-    - `tasks/supervisor-roles/spend`
+    - `tasks/background-supervisors/spend`
     - `ui/tokens/spend-palette/customizer`
 - Sub-plugins:
   - **`customizer`** — Customizer section for the spend colour token group (--spend-1…5, --spend-rest).

@@ -29,8 +29,8 @@ default, stored as no row) or one registered scratch profile. Design:
   - `inherit` copies the RESOLVED spec onto an `add_task` child only when it
     `followsSubtasks` (so the child keeps it if re-filed to the root); a
     scratch task's child is not implicitly scratch.
-  - Roots get it explicitly: a supervisor role's session root and backlog
-    filings take the role's effective workspace (`supervisor-roles`).
+  - Roots get it explicitly: a background supervisor's session root and backlog
+    filings take the role's workspace (`background-supervisors`).
   - `task-workspaces.resolved` (live value, `{ taskId }`, `shared/`; the only read of the table — the old by-id `task-workspaces` lookup collection is gone) —
     `resolveTaskWorkspaceSource`: the resolved spec, the ancestor it is
     `inheritedFrom`, and the `followedAncestor` it would inherit with no row
@@ -129,7 +129,7 @@ default, stored as no row) or one registered scratch profile. Design:
     - `apps/sonata/transcription`
     - `conversations`
     - `conversations/agent-thread`
-    - `tasks/supervisor-roles`
+    - `tasks/background-supervisors`
 - Shared:
   - Exports (types): `ResolvedTaskWorkspace`
   - Exports (values):

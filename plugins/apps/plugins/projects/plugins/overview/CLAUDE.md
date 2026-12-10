@@ -16,7 +16,7 @@
     - `primitives/css/text.Text`
     - `primitives/loading.Loading`
     - `primitives/relative-time.RelativeTime`
-    - `tasks/supervisor-roles/pane.SupervisorRoleLink`
+    - `tasks/background-supervisors/pane.BackgroundSupervisorLink`
     - `ui/icons.Icon`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shape --spacing`

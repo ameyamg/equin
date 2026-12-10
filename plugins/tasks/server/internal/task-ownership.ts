@@ -4,7 +4,7 @@
  * (`open-sidequests-gate.ts`). First match wins:
  *
  * 1. **A claim** (`TaskOwnerClaim`, orchestration/mandate): a workflow that
- *    gives tasks an owner the tree does not show — a supervisor role owns its
+ *    gives tasks an owner the tree does not show — a background supervisor owns its
  *    backlog and its session trees.
  * 2. **A supervisor**: the task sits below the root of a tree whose mandate is
  *    a kind of `supervisor` — whatever its workers file is the supervisor's.

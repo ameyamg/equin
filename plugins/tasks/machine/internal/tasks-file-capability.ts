@@ -13,7 +13,7 @@ import { describeFilingGrant } from "./add-task-filing";
 // task-track): a track added to one side and not the other fails here.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const tracksMatch: Same<
-  Exclude<keyof TasksFileGrant, "defaultAfter" | "backlog">,
+  Exclude<keyof TasksFileGrant, "defaultAfter" | "backlog" | "supervise">,
   TaskTrack
 > = true;
 void tracksMatch;

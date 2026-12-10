@@ -204,9 +204,9 @@ it over the real tables with a fake agent.
     - `conversations/conversations-view/data-view/queue`
     - `tasks`
     - `tasks/automations`
+    - `tasks/background-supervisors`
+    - `tasks/background-supervisors/sessions`
     - `tasks/outcome-report`
-    - `tasks/supervisor-roles`
-    - `tasks/supervisor-roles/sessions`
 - Machine:
   - Exports (values): `watchSource`
   - Register:

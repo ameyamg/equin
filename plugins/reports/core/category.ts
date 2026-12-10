@@ -11,7 +11,7 @@
  *   checked, not run by a user: its own stream and owner.
  * - `project`: a registered external project's own command fails (its check
  *   on its main) — the project's problem, not equin's: its kind's plugin
- *   sends it to the project's own supervisor role, never to equin's streams.
+ *   sends it to the project's own background supervisor, never to equin's streams.
  */
 export const REPORT_CATEGORIES = [
   "error",
