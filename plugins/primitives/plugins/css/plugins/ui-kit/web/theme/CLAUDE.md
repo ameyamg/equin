@@ -76,8 +76,8 @@ inverted topology (data-view — the bands inset themselves, the container does
 not) a container that pads *and* publishes a non-zero rail is telling every band
 inside it to pay again, which doubles the inset. A follower (`part-at-text`)
 reads what is owed from the surface parts' edge protocol (`--part-owed-*`,
-which every rail class publishes beside the rail's pair); `rail-bleed` reads only the applied pair, which is what makes it
-land on the region edge under either topology.
+which every rail class publishes beside the rail's pair); a bleed (`part-at-edge-pad`, legacy name `rail-bleed`) reads the protocol's
+step-out distance (`--part-out-edge-*`): what was applied on its own box, 0 in an owing region.
 
 The block pair exists for `scroll-edge-fade`'s sticky edge strips: a sticky inset
 resolves against the **content** box, so a strip at `top: 0` parks the host's

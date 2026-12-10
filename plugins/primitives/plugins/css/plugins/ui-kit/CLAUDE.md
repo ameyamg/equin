@@ -536,7 +536,7 @@ centring/offset change must keep the popup hugging the visible panel.
     replacement for the old `padded={false}` and half-works, which is why it is
     worth naming: `rail-bleed` is `extend px`, so it *removes* the panel's own
     `rail-lg` — the panel loses its inset (the intended half) and simultaneously
-    bleeds itself against a rail that is now zero. Bleed the child, never the
+    bleeds itself by its parent's step-out distance. Bleed the child, never the
     panel.
 - A dialog is **centered, not anchored**, so no positioner publishes
   `--available-height` for it. The popup declares one **from its own offset**:

@@ -546,7 +546,7 @@ A menu's separator and the strips of the command palette and of a listbox no lon
 |---|---|---|
 | The `edge` placement with its pad, `part-at-edge-pad` (new `@utility`, `px` merge group): a menu's separator (`MENU_SEPARATOR`), a listbox's sticky header strip (`select.tsx`), the command palette's two strips | `rail-bleed`: `--rail-start` / `-end` | `--part-out-edge-*` alone |
 | The proofs exhibit's and the layout harness's bled rows | `rail-bleed` | `part-at-edge-pad` |
-| `Separator bleed` (3 call sites: the action menu, the tag picker twice) and four feature files (version history, quick find, the notifications panel twice) | `rail-bleed` | unchanged, held |
+| `Separator bleed` (3 call sites: the action menu, the tag picker twice) and three feature files, four call sites (version history, quick find, the notifications panel twice) | `rail-bleed` | unchanged, held |
 | `rail-band`, `rail-band-region` (an overlay's header and footer, `Band`) | the TEXT rail | unchanged: they go with tasks 6 and 7 |
 
 `part-at-edge-pad` steps out by the distance, widens by it and pads it back, as one class. It says `inherit` for the four distances rather than resetting them: its content edge is where the region's was, so a field or a second bleed inside it reads the same numbers. `inherit` is also what keeps a reset worn by the same box (`part-reset` on a `Scroll` that bleeds) from being the value the box reads. `rail-bleed` differs in two ways: it resets out-edge to 0 for what is inside, and it reads the rail, which in an owing region or under a padder that is no region is a number nobody applied on its box.
@@ -577,7 +577,23 @@ After the go: `separator.tsx` writes `part-at-edge-pad`, and `rail-bleed` takes 
 ### What task 5 must know
 
 - `part-at-edge-pad` does not reset out-edge. Inside the palette's strip `menu-field` will read the dialog's 16px on the protocol, as it reads the rail's 16px today: task 2's predicted 8px move for task 5 is now 0. Re-measure it.
-- `rail-bleed` still resets out-edge to 0 inside itself until the held part lands.
+- `rail-bleed` no longer resets out-edge inside itself (second part): what is inside a bleed reads the region's distance under either name. Quick find's strip holds a `menu-field` too, beside the palette's.
 - A box that reads a distance on itself and may also wear `part-reset` must say `inherit`, or it reads the reset.
 - `css-swap.ts --alias new=old` for a renamed class. `rail-readers.ts` finds a bleed by either class name.
 - The lints `rail/no-panel-bleed` and `rail/no-adhoc-band` and the rail guard know both names.
+
+### Second part (2026-12-10, the user's D26 = A, dec-1796835802-nluv7z)
+
+No bleed reads a rail variable any more. `Separator bleed` writes `part-at-edge-pad`; `rail-bleed` is its legacy name with the same declarations (the `inherit` lines included), kept for the three feature files that write it (four call sites, debt). Rail tokens in source: 128 to 127.
+
+One site moved, as approved: the rule above "New label" in Mail's sidebar is 8px shorter at its right end and now spans the rows' extent (ba-1796832886-ysmexu).
+
+Proof, on the build rebased over main:
+
+- `css-swap.ts` against main's stylesheet, 129 states: 125 same, 4 moved, all four Mail states, each on that one separator.
+- `rail-readers.ts`, 385 states with popups: 101 bleeds, 4 differ, all that separator. The notifications panel was opened by the crawl.
+- By hand, old formula against the drawn margin: the notifications chip strip (12 and 12), quick find's strip (16 and 16), version history's header (16 and 16), the two rules of Places' tag sidebar (8 and 8): none moves.
+- The case task 4's audit left open, the tag picker exhibit in a Prototypes canvas frame: every canvas and frame element reads a rail of 0 and an out-edge of 0, so a rule in a frame cannot move.
+- An independent review of the diff, the first part's `inherit` lines and the `edge-parity.ts` kind included: no moving or behaviour finding; stale comments fixed, the `edge-parity.ts` kind narrowed (never a region) and `rail-bleed` taken off its list of boxes that reset. Left open: the `padders-reset` check's third answer judges one block, so a nested rule or a border in the same utility could move the content edge unseen (none does).
+
+Not covered, beside the first part's list: the tag picker's popovers were not opened by hand (the crawl measures the bleeds it meets); the action menu's separator shows only when the Pages header overflows, which no state forced.

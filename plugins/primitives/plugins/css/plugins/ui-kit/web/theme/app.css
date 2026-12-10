@@ -1885,23 +1885,25 @@
  * The width term pays back what the negative margins gave away — a `<button>`
  * host sizes to its content, so `width: auto` would SHRINK the row instead of
  * filling it.
- * It reads the ambient rail rather than naming one, so the same class works in
- * whatever region the child actually landed in — which is what makes a bleeding
- * row portable. (`cp-row` used to name a panel-private inset var, so it bled
- * correctly only inside a control panel.) The `0px` fallbacks mean a child
- * outside any region is simply a child: nothing to cancel, nothing to restore.
+ * It reads the ambient distance rather than naming one, so the same class
+ * works in whatever region the child actually landed in — which is what makes
+ * a bleeding row portable. (`cp-row` used to name a panel-private inset var,
+ * so it bled correctly only inside a control panel.) Outside any region the
+ * distance is 0 and a child is simply a child: nothing to cancel, nothing to
+ * restore.
  *
- * It reads the APPLIED pair, never the owed one, and that is what makes it work
- * unchanged in both topologies — worth walking, because it is not obvious:
+ * It reads what was APPLIED on its own box (`--part-out-edge-*`; until the
+ * plan's task 4, the rail's applied pair), never what is owed:
  *   - inside `rail-lg`: the container paid lg, so cancelling lg lands on its
  *     padding box. The bleeder may be any depth down through non-padding
  *     wrappers; they all span the container's content box, so the same lg
  *     reaches the same edge.
- *   - inside a `rail-follow` band under `rail-owe-sm`: the BAND paid sm, and
- *     the rail reads sm, so cancelling sm lands on the band's own edge — which
- *     is the region's edge, the owner having padded nothing.
- * The one shape it cannot serve is a direct child of a publish-without-paying
- * owner: nothing has been applied there yet, so there is nothing to escape.
+ *   - under a box that pads without being a region (a padding utility, an
+ *     `Inset`, a follower): that box reset the distance, so the bleed steps
+ *     out by nothing. The rail's bleed cancelled its region's number there,
+ *     which that box never applied.
+ *   - a direct child of a publish-without-paying owner: nothing has been
+ *     applied, so it steps out by nothing.
  *
  * ATOMIC IN CSS IS ONLY HALF OF IT — it must be atomic in CLASS STRINGS too.
  * Fusing the three declarations means nobody can WRITE half an escape; it does
@@ -1929,13 +1931,21 @@
  * its own block padding (`py-row` on a data-table row is exactly that).
  * The one cost: `rail-lg rail-bleed` on ONE element now resolves to the bleed
  * alone. Escaping a region and opening a new one are two jobs; give them two
- * elements. */
+ * elements.
+ *
+ * SINCE THE PLAN'S TASK 4 (research/2026-12-07-global-one-spacing-system-rail-deletion.md)
+ * this is the legacy name of `part-at-edge-pad` (under "PART RESET" below):
+ * the same declarations, kept for the feature files that still write it (the
+ * debt list of `rail/no-rail-in-feature`) and deleted with the last of them.
+ * It reads the edge protocol (`--part-out-edge-*`), not the rail: no bleed
+ * reads a rail variable. Primitives write `part-at-edge-pad`. What is said
+ * above about class strings holds for both names. */
 @utility rail-bleed {
-  --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; /* a padder that is no surface region: see "PART RESET" */
   /* twmerge: extend px */
-  margin-inline: calc(-1 * var(--rail-start, 0px)) calc(-1 * var(--rail-end, 0px));
-  width: calc(100% + var(--rail-start, 0px) + var(--rail-end, 0px));
-  padding-inline: var(--rail-start, 0px) var(--rail-end, 0px);
+  --part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit;
+  margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end));
+  width: calc(100% + var(--part-out-edge-start) + var(--part-out-edge-end));
+  padding-inline: var(--part-out-edge-start) var(--part-out-edge-end);
 }
 
 /* FOLLOW — the legacy name of the surface parts' `text` placement

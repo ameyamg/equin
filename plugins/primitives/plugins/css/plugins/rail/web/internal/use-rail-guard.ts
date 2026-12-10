@@ -113,10 +113,12 @@ function nearestPadder(from: Element, root: HTMLElement): HTMLElement | null {
  * nothing anywhere looks wrong, each call site reads as reasonable, and the only
  * evidence is content indented twice.
  *
- * **2. Over-bleed — no escape leaves the box that paid for it.** `rail-bleed`
- * cancels `--rail-start`, i.e. the nearest *published* rail — but `Inset` and
- * every plain `px-*` pad WITHOUT publishing, so a bleeder under one cancels a
- * rail its actual container never applied and escapes by the difference. The
+ * **2. Over-bleed — no escape leaves the box that paid for it.** A bleed
+ * (`part-at-edge-pad`, legacy name `rail-bleed`) steps out by
+ * `--part-out-edge-*`, which `Inset` and every padding utility reset — but
+ * padding written in raw CSS or a style object pads WITHOUT resetting, so a
+ * bleeder under one steps out by a distance its actual container never
+ * applied and escapes by the difference. The
  * alignment check cannot see this: an over-bleed is not a misaligned content
  * edge (the re-apply puts the content back on the rail, correctly), it is a
  * *box* escaping its parent. The fix is always upstream — the padder should open
@@ -299,8 +301,8 @@ function checkBleeds(
       `reach past the box that actually padded them:\n` +
       offenders.map((o) => `  • ${o}`).join("\n") +
       `\nA bleed steps out by the distance its region published, but the box between it and ` +
-      `this region pads without saying so — for \`rail-bleed\` an \`Inset\` or a plain \`px-*\`; for ` +
-      `\`part-at-edge-pad\` (which those reset) padding in raw CSS or a style object — so the ` +
+      `this region pads without saying so — padding in raw CSS or a style object (an \`Inset\` or a ` +
+      `padding utility resets the distance, and the bleed then steps out by nothing) — so the ` +
       `bleed is sized for a rail that box never applied and overshoots by the ` +
       `difference. Fix it upstream: that padder should OPEN A REGION (\`rail-x-<step>\`, ` +
       `which pads and publishes in one declaration) instead of padding silently. Never ` +

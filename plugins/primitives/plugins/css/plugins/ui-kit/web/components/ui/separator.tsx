@@ -11,12 +11,12 @@ type PlainSeparatorProps =
   | (Omit<SeparatorPrimitive.Props, "orientation"> & {
       label?: undefined;
       /**
-       * Run the hairline through the region's rail to its edge (`rail-bleed`)
+       * Run the hairline to the region's edge (`part-at-edge-pad`)
        * — the rule between a menu's search and its rows, inside any padded
        * host — with a menu separator's room on both sides (`my-menu-separator`),
        * so a hovered row never touches it. Horizontal only (a vertical bleed is a type error), and it drops
-       * the plain rule's `w-full`: a width class beside `rail-bleed` would
-       * cancel its widening (the rail contract's known gap), stopping the line
+       * the plain rule's `w-full`: a width class beside the placement would
+       * cancel its widening (its known gap), stopping the line
        * one rail short of the edge it claims to reach.
        */
       bleed: true;
@@ -83,7 +83,7 @@ function Separator(props: SeparatorProps) {
       orientation={bleed ? "horizontal" : orientation}
       className={cn(
         bleed
-          ? "shrink-0 bg-border data-horizontal:h-px rail-bleed my-menu-separator"
+          ? "shrink-0 bg-border data-horizontal:h-px part-at-edge-pad my-menu-separator"
           : "shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch",
         className,
       )}

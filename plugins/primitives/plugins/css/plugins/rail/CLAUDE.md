@@ -36,7 +36,7 @@ it.
 
 **The only escape is cancel-and-reapply, as one act.** A child that must reach
 the region's inner edge — a row whose hover fill should read as a row, a
-hairline that spans the panel — cancels the rail and re-applies it. `rail-bleed`
+hairline that spans the panel — cancels the region's inset and re-applies it. `part-at-edge-pad` (legacy name `rail-bleed`; it reads the edge protocol's step-out distance, not the rail, since the plan's task 4)
 is both halves in one class, because half of it is the entire bug: cancel
 without re-applying and the content moves; re-apply without cancelling and it
 moves twice. A canceller may deliberately stop short of the rail's origin, or
@@ -120,8 +120,8 @@ is the model behind them.
 | `rail-x-pane` | an inline region on the pane's own text edge (`--pane-inset`, the pane edge its header pads by; `--document-pad-x` outside any pane), no block padding: `PaneMessage`, a message standing in for a pane's content, starts where the header title does |
 | `rail-owe-<step>` | open a region and hand the bill on: publish, pay nothing. The inverted topology; the app-shell sidebar is its live user |
 | `part-at-text` (legacy name in feature debt: `rail-follow`) | the follower: pay what is owed, publish nothing. **No longer a rail class**: it is the surface parts' `text` placement and reads the edge protocol (`--part-owed-*`), which every rail region and every floor publishes (the pane's inset, else the chrome pad). Since 2026-12-08 (plan task 3) no follower, table row or table bleed reads a rail variable |
-| `part-at-edge-pad` | the escape: step out and pad back, as one class. **No longer a rail class**: it is the surface parts' `edge` placement with its pad and reads the edge protocol (`--part-out-edge-*`), which every rail region publishes. Since 2026-12-09 (plan task 4) a menu's separator and the strips of the command palette and of a listbox read no rail variable |
-| `rail-bleed` | the same escape read from the rail (`--rail-start` / `-end`): what `Separator bleed` and four feature files (debt) still write. It differs from `part-at-edge-pad` in an owing region and under a padder that is no region, where it cancels a number nobody applied on its box |
+| `part-at-edge-pad` | the escape: step out and pad back, as one class. **No longer a rail class**: it is the surface parts' `edge` placement with its pad and reads the edge protocol (`--part-out-edge-*`), which every rail region publishes. Since plan task 4 (2026-12-10) no bleed reads a rail variable |
+| `rail-bleed` | the legacy name of `part-at-edge-pad`, with the same declarations: what three feature files (four call sites, debt) still write. Since 2026-12-10 it reads the protocol too, and `Separator bleed` writes `part-at-edge-pad`: no bleed reads a rail variable. In an owing region, and under a padder that is no region, it now steps out by nothing, where it used to cancel a number nobody applied on its box |
 | `rail-band` | the escape for a rule strip: cancel the rail, re-apply the TEXT rail (`Band`, an overlay panel's `header` / `footer`) |
 | `rail-rows` | declare a row host: the text rail is one row pad past the rail |
 | `rail-text-indent` | loose text (a `Placeholder`, a loading or empty state) onto the TEXT rail without paying the rail: pads text rail − rail (0 in a plain region, one row pad in a row host, 0 outside any region) |
@@ -198,11 +198,10 @@ budget.
 
 The applied/owed split is what lets both topologies coexist without either side
 knowing which it is in. A follower asks "what do I still owe?"; a bleeder asks
-"what has been applied?" — and a bleeder lands on the region edge either way:
-under `rail-lg` the container paid it, and inside a band under `rail-owe-sm` the
-band paid it and the band's own edge *is* the region edge. The one shape with no
-answer is a direct child of a `rail-owe-` owner reaching for `rail-bleed`:
-nothing has been applied there yet, so there is nothing to escape.
+"what has been applied on my box?" (the protocol's `--part-out-edge-*` since the
+plan's task 4): under `rail-lg` the container paid it and the bleed lands on the
+region edge; inside a follower, and as a direct child of a `rail-owe-` owner,
+nothing was applied on its box and it steps out by nothing.
 
 ## The region-owner rules (`lint/`)
 
@@ -250,11 +249,11 @@ and the only evidence is an inset applied twice or a box escaping its parent.
   children, so a `<Loading>` or a band rendered inside an already-following
   body no longer pays a second time. This trap is closed; the two below are
   not.
-- **A bleed is only correct inside the box that published the rail it bleeds
-  by.** `rail-bleed` cancels the nearest *published* rail, and an `Inset` /
-  `px-*` pads without publishing — so a bleeder under one is sized for a rail
-  that box never applied and overhangs by the difference (version-history's
-  288px pane, inside `Inset x="xs"`, inside a 16px panel region: 12px per side).
+- **A bleed under a padder that is no region steps out by nothing** (since the
+  plan's task 4: a bleed reads `--part-out-edge-*`, which an `Inset` / `px-*`
+  resets to 0). It used to overhang: the rail's bleed cancelled the nearest
+  *published* rail, a number that padder never applied. The bleed no longer
+  escapes its parent; it does not reach the region's edge either.
   The fix is always for the padder to open a region, never a compensating number
   on the bleeder.
 - **A bleed is only free directly under a box that hides `overflow-x`.**
@@ -265,8 +264,7 @@ and the only evidence is an inset applied twice or a box escaping its parent.
 
 **Never bleed a panel itself.** A panel *is* the region, so
 `<DialogContent className="rail-bleed">` strips its own `rail-lg` (same `px`
-tailwind-merge group, `className` last) and then bleeds against a rail that is
-now zero: approximately right in a screenshot, wrong in the DOM. Enforced by
+tailwind-merge group, `className` last) and then bleeds by its parent's step-out distance: approximately right in a screenshot, wrong in the DOM. Enforced by
 `lint/no-panel-bleed`; a *band inside* the panel bleeds, the panel never does.
 
 <!-- AUTOGENERATED:BEGIN — do not edit; regenerated by `./equin build` -->
