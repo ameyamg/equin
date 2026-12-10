@@ -296,6 +296,8 @@ describe("phaseGeneratedMigrations", () => {
     id: "22222222-2222-4222-8222-222222222222",
     parents: ["11111111-1111-4111-8111-111111111111"],
   };
+  // No index or constraint is dropped in these fixtures: nothing to pair.
+  const NO_DIFF = { prev: {}, next: {} };
 
   function withDataDir(run: (dir: AppPath) => void): void {
     const dir = asAppPath(mkdtempSync(join(tmpdir(), "sing-phase-")));
@@ -336,6 +338,7 @@ describe("phaseGeneratedMigrations", () => {
         new Set([`${MAIN_DATA}.sql`]),
         null,
         LINEAGE,
+        NO_DIFF,
       );
 
       expect(readFileSync(join(dir, "0NaN_swap_icons.sql"), "utf8")).toBe(
@@ -357,7 +360,7 @@ describe("phaseGeneratedMigrations", () => {
   test("leaves every already-named file untouched", () => {
     withDataDir((dir) => {
       writeFileSync(join(dir, `${NEW_DATA}.sql`), "UPDATE a SET b = 3;\n");
-      phaseGeneratedMigrations(dir, new Set(), null, LINEAGE);
+      phaseGeneratedMigrations(dir, new Set(), null, LINEAGE, NO_DIFF);
       expect(readFileSync(join(dir, `${NEW_DATA}.sql`), "utf8")).toBe(
         "UPDATE a SET b = 3;\n",
       );
@@ -369,7 +372,7 @@ describe("phaseGeneratedMigrations", () => {
       const fresh = 'DROP VIEW "public"."agents_v";';
       writeFileSync(join(dir, "0NaN_bad.sql"), fresh);
       expect(() =>
-        phaseGeneratedMigrations(dir, new Set(), null, LINEAGE),
+        phaseGeneratedMigrations(dir, new Set(), null, LINEAGE, NO_DIFF),
       ).toThrow(/DROP VIEW "public"\."agents_v"/);
       expect(readFileSync(join(dir, "0NaN_bad.sql"), "utf8")).toBe(fresh);
     });

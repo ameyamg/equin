@@ -123,9 +123,13 @@ export type { Statement } from "./internal/statements";
 // schema migration with, and the migration-phases-valid check re-runs.
 export {
   classifyStatement,
+  fitsPhase,
   phaseStatements,
   renderStatements,
+  UnplaceableStatementsError,
 } from "./internal/classify";
+// Index / constraint replacements planned from the generation's two snapshots.
+export type { SchemaSnapshot, SnapshotDiff } from "./internal/replacements";
 export type {
   ContractOp,
   ExpandOp,

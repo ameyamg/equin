@@ -3,7 +3,7 @@ import {
   snapshotLineage,
   type Supersession,
 } from "@plugins/database/plugins/migrations/plugins/phases/core";
-import { classifyStatement } from "../core/internal/classify";
+import { classifyStatement, fitsPhase } from "../core/internal/classify";
 import { splitStatements } from "../core/internal/statements";
 import {
   snapshotHeadsFold,
@@ -53,7 +53,7 @@ export function phaseFactsOf(sql: string): PhaseFacts {
   for (const phase of ["expand", "contract"] as const) {
     for (const stmt of splitStatements(parsed[phase])) {
       const cls = classifyStatement(stmt);
-      if (cls.kind !== phase) {
+      if (!fitsPhase(cls, phase)) {
         const oneLine = stmt.raw.replace(/\s+/g, " ").slice(0, 120);
         misclassified.push(
           `${phase} statement classifies as ${cls.kind}${"op" in cls ? ` (${cls.op})` : ""}: ${oneLine}`,

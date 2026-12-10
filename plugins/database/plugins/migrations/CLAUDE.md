@@ -268,7 +268,8 @@ judgement per migration:
   `ADD COLUMN` that is nullable or has a `DEFAULT`, `SET DEFAULT` /
   `DROP DEFAULT`, `DROP NOT NULL`, `DROP CONSTRAINT`, `DROP INDEX`,
   `ENABLE` / `DISABLE ROW LEVEL SECURITY`, and **renames** (`RENAME COLUMN`,
-  `RENAME TO`) — so a data migration reads and writes the NEW names.
+  `RENAME TO`, `ALTER INDEX … RENAME TO`, `RENAME CONSTRAINT`) — so a data
+  migration reads and writes the NEW names.
 - **contract** — restrictive or data-destroying: `DROP TABLE`, `DROP COLUMN`,
   `DROP SEQUENCE` / `TYPE`, `SET NOT NULL`, `SET DATA TYPE`, `ADD CONSTRAINT`
   (drizzle's `DO $$ … ADD CONSTRAINT … FOREIGN KEY … EXCEPTION … $$` form
@@ -276,6 +277,19 @@ judgement per migration:
 - **auto-split** — `ADD COLUMN c T NOT NULL` with no `DEFAULT` becomes expand
   `ADD COLUMN c T` plus contract `ALTER COLUMN c SET NOT NULL`. A new required
   column plus the backfill that fills it is therefore one push.
+- **replacements** — planned before the table, from the two snapshots
+  drizzle-kit diffed (`core/internal/replacements.ts`). drizzle cannot rename
+  an index or a constraint, so a table rename comes out as `DROP` + `CREATE`
+  of the same definition, which the table alone would split: drop in expand,
+  a unique index's or constraint's re-creation in contract — no unique key
+  (no `ON CONFLICT` arbiter, no uniqueness or FK rule) while the old backend
+  drains (2026-12-10, report-1796872590-xw5cme). So a drop and a create of the
+  same definition (the migration's own table and column renames applied) are
+  one `ALTER INDEX … RENAME TO` / `RENAME CONSTRAINT … TO` in expand, and a
+  unique key replaced by another on the same table and key columns is dropped
+  in contract right after its replacement (moved aside to `<name>_replaced` in
+  expand when the replacement takes its name). `fitsPhase` lets a `DROP INDEX`
+  / `DROP CONSTRAINT` sit in contract for that; nothing else crosses phases.
 - **rejected** — `CREATE` / `DROP VIEW` (views are derived code, see
   `derived-views`), `ALTER TYPE … ADD VALUE` (a new enum value is unusable in
   the transaction that adds it, and the boot schema layer is one transaction),
@@ -797,11 +811,13 @@ only agreement that matters.
     - `RejectOp`
     - `SchemaLoadFailure`
     - `SchemaProbe`
+    - `SchemaSnapshot`
     - `Snapshot`
     - `SnapshotBodies`
     - `SnapshotConflict`
     - `SnapshotDag`
     - `SnapshotDagProblem`
+    - `SnapshotDiff`
     - `SnapshotFacts`
     - `SnapshotHeads`
     - `SnapshotNode`
@@ -819,6 +835,7 @@ only agreement that matters.
     - `dryRunTarget`
     - `equivalentSnapshots`
     - `findPublishedMigrationViolations`
+    - `fitsPhase`
     - `foldMergeParents`
     - `formatPublishedMigrationViolations`
     - `formatSnapshotConflict`
@@ -878,6 +895,7 @@ only agreement that matters.
     - `splitStatements`
     - `stageDrizzleOut`
     - `UnjoinedSnapshotTipsError`
+    - `UnplaceableStatementsError`
 - Cross-plugin:
   - Imported by:
     - `database`

@@ -31164,11 +31164,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `RejectOp`
           - `SchemaLoadFailure`
           - `SchemaProbe`
+          - `SchemaSnapshot`
           - `Snapshot`
           - `SnapshotBodies`
           - `SnapshotConflict`
           - `SnapshotDag`
           - `SnapshotDagProblem`
+          - `SnapshotDiff`
           - `SnapshotFacts`
           - `SnapshotHeads`
           - `SnapshotNode`
@@ -31186,6 +31188,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `dryRunTarget`
           - `equivalentSnapshots`
           - `findPublishedMigrationViolations`
+          - `fitsPhase`
           - `foldMergeParents`
           - `formatPublishedMigrationViolations`
           - `formatSnapshotConflict`
@@ -31245,6 +31248,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `splitStatements`
           - `stageDrizzleOut`
           - `UnjoinedSnapshotTipsError`
+          - `UnplaceableStatementsError`
       - Cross-plugin:
         - Imported by:
           - `database`

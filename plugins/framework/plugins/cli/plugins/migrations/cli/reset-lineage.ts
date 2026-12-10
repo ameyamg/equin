@@ -54,16 +54,20 @@ import { spawnExpectOk } from "@plugins/infra/plugins/spawn/core";
 import { answersSidecarName } from "./answers-sidecar";
 import {
   analyzeSnapshotDag,
-  classifyStatement,
   equivalentSnapshots,
   mergeSnapshots,
   MissingSnapshotBodyError,
+  NULL_SNAPSHOT_ID,
+  phaseStatements,
   readSnapshotNodes,
+  type SchemaSnapshot,
   type Snapshot,
   snapshotAncestors,
   type SnapshotBodies,
+  type SnapshotDiff,
   type SnapshotNode,
   splitStatements,
+  UnplaceableStatementsError,
 } from "@plugins/database/plugins/migrations/core";
 import {
   parseMigration,
@@ -330,22 +334,22 @@ function statementsOf(section: string): string[] {
 
 /**
  * The phases drizzle's raw SQL lands in, the way `phaseGeneratedMigrations`
- * splits it — or null when a statement does not classify (generation then
- * refuses it with its own message; this proof simply does not hold).
+ * splits it (`phaseStatements`, over the same two snapshots) — or null when a
+ * statement does not classify (generation then refuses it with its own
+ * message; this proof simply does not hold).
  */
-function phasedDdl(sql: string): PhaseDdl | null {
-  const expand: string[] = [];
-  const contract: string[] = [];
-  for (const st of splitStatements(sql)) {
-    const cls = classifyStatement(st);
-    if (cls.kind === "expand") expand.push(normalizeStatement(st.raw));
-    else if (cls.kind === "contract") contract.push(normalizeStatement(st.raw));
-    else if (cls.kind === "split") {
-      expand.push(normalizeStatement(cls.expand));
-      contract.push(normalizeStatement(cls.contract));
-    } else return null;
+function phasedDdl(sql: string, diff: SnapshotDiff): PhaseDdl | null {
+  let phased: { expand: string[]; contract: string[] };
+  try {
+    phased = phaseStatements(sql, diff);
+  } catch (err) {
+    if (err instanceof UnplaceableStatementsError) return null;
+    throw err;
   }
-  return { expand, contract };
+  return {
+    expand: phased.expand.map(normalizeStatement),
+    contract: phased.contract.map(normalizeStatement),
+  };
 }
 
 const sameStatements = (a: readonly string[], b: readonly string[]) =>
@@ -386,7 +390,13 @@ export async function resetLineage(
   if (prior.schema.kind === "unknown")
     return { kind: "none", reason: prior.schema.reason };
   if (prior.schema.kind === "ddl") {
-    const ours = phasedDdl(freshSql);
+    const ours = phasedDdl(freshSql, {
+      prev:
+        fresh.prevId === NULL_SNAPSHOT_ID
+          ? {}
+          : ((await bodies.body(fresh.prevId as string)) as SchemaSnapshot),
+      next: fresh as SchemaSnapshot,
+    });
     if (
       ours !== null &&
       sameStatements(ours.expand, prior.schema.ddl.expand) &&

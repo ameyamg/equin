@@ -17,6 +17,9 @@ import { splitStatements } from "./statements";
 // nothing.
 const CREATE_TABLE = "CREATE" + " TABLE";
 
+// No snapshots: nothing is paired, every statement takes its table phase.
+const NO_DIFF = { prev: {}, next: {} };
+
 function classify(sql: string): StatementClass {
   const stmts = splitStatements(sql);
   expect(stmts).toHaveLength(1);
@@ -82,6 +85,17 @@ describe("classifyStatement — the closed table", () => {
     ],
     ['ALTER TABLE "t" RENAME COLUMN "a" TO "b"', "expand", "rename-column"],
     ['ALTER TABLE "crashes" RENAME TO "reports"', "expand", "rename-table"],
+    ['ALTER INDEX "a_idx" RENAME TO "b_idx"', "expand", "rename-index"],
+    [
+      'ALTER INDEX "public"."a_idx" RENAME TO "b_idx"',
+      "expand",
+      "rename-index",
+    ],
+    [
+      'ALTER TABLE "t" RENAME CONSTRAINT "a_fk" TO "b_fk"',
+      "expand",
+      "rename-constraint",
+    ],
     ['DROP TABLE "t" CASCADE', "contract", "drop-table"],
     ['ALTER TABLE "t" DROP COLUMN IF EXISTS "c"', "contract", "drop-column"],
     ['DROP SEQUENCE "s"', "contract", "drop-sequence"],
@@ -219,7 +233,7 @@ describe("phaseStatements", () => {
       'ALTER TABLE "agents" DROP COLUMN IF EXISTS "old"',
       'ALTER TABLE "agents" ADD COLUMN "icon" text NOT NULL',
     ].join(";\n--> statement-breakpoint\n");
-    expect(phaseStatements(sql)).toEqual({
+    expect(phaseStatements(sql, NO_DIFF)).toEqual({
       expand: [
         `${CREATE_TABLE} IF NOT EXISTS "n" ("id" text)`,
         'ALTER TABLE "agents" ADD COLUMN "icon" text',
@@ -234,7 +248,7 @@ describe("phaseStatements", () => {
   it("throws naming every statement it cannot place", () => {
     const sql =
       'DROP VIEW "public"."agents_v";\nCREATE EXTENSION pgcrypto;\nDROP INDEX "i";';
-    expect(() => phaseStatements(sql)).toThrow(
+    expect(() => phaseStatements(sql, NO_DIFF)).toThrow(
       /DROP VIEW "public"\."agents_v"[\s\S]*CREATE EXTENSION pgcrypto/,
     );
   });
@@ -298,7 +312,7 @@ describe("every schema migration on disk", () => {
           ? parsed.sql
           : `${parsed.expand}\n${parsed.contract}`;
       try {
-        phaseStatements(sql);
+        phaseStatements(sql, NO_DIFF);
       } catch (e) {
         throw new Error(`${f}: ${(e as Error).message}`);
       }

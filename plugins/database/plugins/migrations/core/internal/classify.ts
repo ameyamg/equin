@@ -16,6 +16,7 @@
 // is a `"…"` token whose contents are spaces and no keyword inside a name or a
 // literal can match. Pure: no DB, no git, no I/O.
 
+import { planReplacements, type SnapshotDiff } from "./replacements";
 import { splitStatements, type Statement } from "./statements";
 
 export type ExpandOp =
@@ -32,7 +33,9 @@ export type ExpandOp =
   | "drop-index"
   | "row-level-security"
   | "rename-column"
-  | "rename-table";
+  | "rename-table"
+  | "rename-index"
+  | "rename-constraint";
 
 export type ContractOp =
   | "drop-table"
@@ -137,6 +140,12 @@ const TOP_LEVEL: ReadonlyArray<{ re: RegExp; cls: StatementClass }> = [
     cls: { kind: "expand", op: "drop-index" },
   },
   {
+    re: re(
+      String.raw`^ALTER\s+INDEX\s+(?:IF\s+EXISTS\s+)?${QNAME}\s+RENAME\s+TO\s+${IDENT}$`,
+    ),
+    cls: { kind: "expand", op: "rename-index" },
+  },
+  {
     re: re(String.raw`^DROP\s+SEQUENCE\b`),
     cls: { kind: "contract", op: "drop-sequence" },
   },
@@ -194,6 +203,10 @@ const ALTER_ACTIONS: ReadonlyArray<{ re: RegExp; cls: StatementClass }> = [
   {
     re: re(String.raw`^RENAME\s+(?:COLUMN\s+)?${IDENT}\s+TO\s+${IDENT}$`),
     cls: { kind: "expand", op: "rename-column" },
+  },
+  {
+    re: re(String.raw`^RENAME\s+CONSTRAINT\s+${IDENT}\s+TO\s+${IDENT}$`),
+    cls: { kind: "expand", op: "rename-constraint" },
   },
   {
     re: re(String.raw`^RENAME\s+TO\s+${IDENT}$`),
@@ -320,15 +333,61 @@ function snippet(statement: string): string {
 }
 
 /**
- * Split a generated schema migration into its expand and contract statements.
- * Throws — naming every offending statement — when any is rejected or unknown:
- * a statement this table cannot place must stop generation, never land in a
- * guessed phase.
+ * Whether a statement of class `cls` may sit in `phase` of a phased migration
+ * — what the generator writes there, and what `migration-phases-valid`
+ * re-checks. Each class sits in its own phase, and one exception: a DROP INDEX
+ * or DROP CONSTRAINT may sit in contract, where the generator defers the drop
+ * of a unique key until its replacement exists (`./replacements.ts`). Dropping
+ * later is never less safe for the code still running: the old key stays
+ * enforced exactly as that code knew it.
  */
-export function phaseStatements(sql: string): PhasedStatements {
+export function fitsPhase(
+  cls: StatementClass,
+  phase: "expand" | "contract",
+): boolean {
+  if (cls.kind === phase) return true;
+  return (
+    phase === "contract" &&
+    cls.kind === "expand" &&
+    (cls.op === "drop-index" || cls.op === "drop-constraint")
+  );
+}
+
+/** A generated migration holds statements the table cannot place. */
+export class UnplaceableStatementsError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UnplaceableStatementsError";
+  }
+}
+
+/**
+ * Split a generated schema migration into its expand and contract statements.
+ * `diff` is the pair of snapshots drizzle-kit generated it from: an index or
+ * constraint drizzle dropped and re-created unchanged (a table rename) becomes
+ * a RENAME in expand, and a replaced unique key is dropped only after its
+ * replacement exists — so no phase leaves a table without the unique key its
+ * code conflicts on (`./replacements.ts`).
+ *
+ * Throws `UnplaceableStatementsError` — naming every offending statement —
+ * when any is rejected or unknown: a statement this table cannot place must
+ * stop generation, never land in a guessed phase.
+ */
+export function phaseStatements(
+  sql: string,
+  diff: SnapshotDiff,
+): PhasedStatements {
   const out: PhasedStatements = { expand: [], contract: [] };
   const errors: string[] = [];
-  for (const stmt of splitStatements(sql)) {
+  const stmts = splitStatements(sql);
+  const plan = planReplacements(stmts, diff);
+  stmts.forEach((stmt, at) => {
+    const rewritten = plan.rewrite.get(at);
+    if (rewritten !== undefined) {
+      out.expand.push(...rewritten);
+      return;
+    }
+    if (plan.removed.has(at)) return;
     const cls = classifyStatement(stmt);
     switch (cls.kind) {
       case "expand":
@@ -350,9 +409,11 @@ export function phaseStatements(sql: string): PhasedStatements {
         );
         break;
     }
-  }
+    // A drop deferred until this statement created its replacement.
+    out.contract.push(...(plan.deferAfter.get(at) ?? []));
+  });
   if (errors.length > 0) {
-    throw new Error(
+    throw new UnplaceableStatementsError(
       `schema migration holds statement(s) the phase classifier cannot place:\n${errors.join("\n")}`,
     );
   }

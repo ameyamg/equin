@@ -38,6 +38,7 @@ import {
   migrationContentHash,
   MIGRATIONS_DATA_DIR,
   MIGRATIONS_PLUGIN_DIR,
+  NULL_SNAPSHOT_ID,
   phaseStatements,
   publishedMigrationOrigins,
   renderStatements,
@@ -45,9 +46,11 @@ import {
   probeSchema,
   schemaMigrationFiles,
   schemaSnapshotPath,
+  type SchemaSnapshot,
   type Snapshot,
   snapshotBodies,
   type SnapshotBodies,
+  type SnapshotDiff,
   stageDrizzleOut,
 } from "@plugins/database/plugins/migrations/core";
 import {
@@ -739,11 +742,23 @@ export async function generateMigration(opts: {
         warnUnsuperseded(resetPrior, lineage.reason);
       }
     }
+    // The two snapshots drizzle-kit diffed: the phasing plans an index or
+    // constraint it dropped and re-created (a table rename) from them.
+    const diff: SnapshotDiff = {
+      prev:
+        emitted.prevId === NULL_SNAPSHOT_ID
+          ? {}
+          : ((await bodies.body(emitted.prevId)) as SchemaSnapshot),
+      next: JSON.parse(emitted.text) as SchemaSnapshot,
+    };
     try {
-      phaseGeneratedMigrations(migrationsDir, published, supersedes, {
-        id: emitted.id,
-        parents: [emitted.prevId],
-      });
+      phaseGeneratedMigrations(
+        migrationsDir,
+        published,
+        supersedes,
+        { id: emitted.id, parents: [emitted.prevId] },
+        diff,
+      );
     } catch (err) {
       discardGenerated(migrationsDir, added);
       console.error(`\nError: ${(err as Error).message}\n`);
@@ -1129,6 +1144,7 @@ export function phaseGeneratedMigrations(
   published: ReadonlySet<string>,
   supersedes: Supersession | null,
   lineage: SnapshotLineage,
+  diff: SnapshotDiff,
 ): void {
   const files = readdirSync(migrationsDir).sort();
   const fresh = freshSchemaMigration(migrationsDir);
@@ -1157,7 +1173,7 @@ export function phaseGeneratedMigrations(
     .filter((id) => !claimed.has(id));
 
   const sqlPath = join(migrationsDir, fresh);
-  const phased = phaseStatements(readFileSync(sqlPath, "utf8"));
+  const phased = phaseStatements(readFileSync(sqlPath, "utf8"), diff);
   writeFileSync(
     sqlPath,
     renderSnapshotHeader(lineage) +
