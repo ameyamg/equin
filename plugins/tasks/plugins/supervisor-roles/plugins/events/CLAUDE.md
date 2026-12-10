@@ -44,6 +44,7 @@
     - `_supervisorEventRoutes`
     - `_supervisorEventSettings`
     - `streamLabel`
+    - `streamSpec`
     - `SupervisorEventStream`
   - Register: `mcpTool('read_event_message')`
   - Resources:
@@ -133,6 +134,7 @@
 - Cross-plugin:
   - Imported by:
     - `conversations/conversation-view/jsonl-viewer/missing-renderers`
+    - `conversations/workspace/repo/project-runs`
     - `tasks/supervisor-roles/events/report-streams`
     - `tasks/supervisor-roles/pane`
 - Sub-plugins:

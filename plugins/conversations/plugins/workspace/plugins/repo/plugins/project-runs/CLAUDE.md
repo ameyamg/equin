@@ -54,6 +54,30 @@ protocol" (block-1d402271-d3b7-4b0d-94ee-448d83435a07), phase 1.
   <command>`; a row opens its log in a file preview). Rows kept 90 days, run
   dirs 30.
 
+- **A person's Run** — `POST /api/projects/:project/commands/:command/run`
+  (`machine/internal/run-endpoint.ts`): the command on the project's own
+  checkout (target `main`), interactive lane, purpose `manual`, joining one
+  already running there. Drawn as the Run on main row action on every project
+  run in every list of runs (`web/internal/run-again.tsx`); the project app
+  (layer A task 3) calls the same endpoint.
+- **Failures on main reach the project's role** — every run on a project's
+  main that closes (`closeRun`) calls `syncProjectFailures`
+  (`machine/internal/failures.ts`): each (project, command)'s latest finished
+  main run (canceled left out) that did not pass is a STANDING
+  `project-run-failed` report (`syncStandingReports`: filed when it starts
+  failing, not again while it keeps failing, closed by the next pass unless a
+  task took it up; an unregistered project's clears too). Its category is
+  `project` (`reports/core`): no equin stream carries it. A newly filed one
+  is published on the addressed `project-runs` supervisor event stream to
+  the project's role — the topmost role whose OWN workspace is the project
+  (`topmostRoleWithWorkspace`, supervisor-roles core); no such role, it
+  stays in Reports. Addressed streams: `SupervisorEventStream({ addressed:
+  true })`, each event naming its role (`publishSupervisorEvent`'s `to`,
+  asserted against the stream), never routed. Only main's backend delivers
+  (a worktree's roles are main's), as for every stream.
+- **Investigate** on a failed run files an equin task under System (it
+  launches in equin's worktree); the project's own fix is the role's work.
+
 The op slug is a namespace no backend, database or gateway entry ever has, so
 nothing that reads a slug as an equin checkout acts on it; the Gantt and
 timeline show it as an unnamed checkout. `cli/run.ts` removes its op dirs
@@ -63,101 +87,55 @@ once empty.
 
 ## Plugin reference
 
-- Description: Registered projects' command runs on the merged run surface: a row opens the run's log (its command's stdout and stderr) in a file preview, and the project / command / purpose / status / commit columns only a project run has (the landed commit shown by default). Registers the prun id kind and the Project protocol instructions config (Settings → Config). Registered projects' command runs, portable half: the project_runs ledger (one row per run of a project's declared command — project, command, who asked, checkout and commit, status, exit code, structured result, log, op, landed commit; one unfinished run per project, command and checkout; kept 90 days), its arm of the merged run space (label `<project> · <command>`, outcome from its status), the prun id kind and the Project protocol instructions config (Settings → Config).
+- Description: Registered projects' command runs on the merged run surface: a row opens the run's log (its command's stdout and stderr) in a file preview, and the project / command / purpose / status / commit columns only a project run has (the landed commit shown by default), and a Run on main action on each (the same command again on the project's own checkout, POST /api/projects/:project/commands/:command/run). Registers the prun id kind and the Project protocol instructions config (Settings → Config). Registered projects' command runs, portable half: the project_runs ledger (one row per run of a project's declared command — project, command, who asked, checkout and commit, status, exit code, structured result, log, op, landed commit; one unfinished run per project, command and checkout; kept 90 days), its arm of the merged run space (label `<project> · <command>`, outcome from its status), the prun id kind, the Project protocol instructions config (Settings → Config), the project-run-failed report kind (category project: a command failing on a project's main, one row per project and command, its task naming the run's result or output) and the addressed `project-runs` supervisor event stream it is sent to the project's role on.
 - Web:
   - Contributes:
     - `DataViewSlots.CollectionRowActivation` "runs:open"
     - `FieldPresentation.Register` "arm:runs:project"
+    - `DataViewSlots.CollectionItemAction` "runs:runs:run-on-main:project" → `RunOnMain`
     - `DataViewSlots.CollectionItemAction` "runs:investigate:project" → `CollectionInvestigate`
+    - `Reports.KindView` → `ProjectRunFailedSummary`
     - `IdKinds.Kind` "prun"
     - `ConfigV2.WebRegister` "agent-instructions"
   - Uses:
     - `apps/file-explorer/browser.filePreviewBesidePane`
     - `config_v2.ConfigV2`
     - `ids.IdKinds`
+    - `infra/endpoints.useFetchEndpoint`
+    - `infra/endpoints.useMachineAvailability`
     - `network/live.FieldPresentation`
     - `primitives/css/badge.Badge`
+    - `primitives/data-view.DataViewSlots`
+    - `primitives/data-view.ItemActionProps`
+    - `primitives/icon-button.IconButton`
+    - `reports.Reports`
     - `runs.investigateRuns`
     - `runs.runLinks`
 - Server:
   - Contributes:
     - `ids.kind` "prun"
     - `ConfigV2.Register` "agent-instructions"
+    - `report-kind` "project-run-failed"
+    - `supervisor-event-stream` "project-runs"
   - Uses:
     - `config_v2.ConfigV2`
     - `database/sql-projection.parsed`
     - `ids.IdKinds`
     - `infra/entities.defineEntity`
     - `infra/retention.defineRetention`
+    - `reports.ReportKind`
+    - `reports.ReportRow`
     - `runs.runsServed`
+    - `tasks/supervisor-roles/events.SupervisorEventStream`
   - DB schema: `plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/server/internal/tables.ts`
   - Exports (values): `_projectRuns`
   - Register:
     - `serveArm('runs:project')`
     - `defineJob('retention.project_runs')`
-- Core:
-  - Uses:
-    - `config_v2.defineConfig`
-    - `config_v2/prompts.promptField`
-    - `fields.FieldsRecord`
-    - `fields.fieldsToZodObject`
-    - `fields.nullable`
-    - `fields/date/config.dateField`
-    - `fields/int/config.intField`
-    - `fields/json/config.jsonField`
-    - `fields/text/config.enumTextField`
-    - `fields/text/config.textField`
-    - `ids.defineIdKind`
-    - `ids.idKindField`
-    - `ids.IdOf`
-    - `infra/entities.entityRef`
-    - `infra/launcher/env-names.envName`
-    - `network/live.liveArm`
-    - `packages/list-bound.cappedList`
-    - `runs.runs`
-  - Exports (types):
-    - `ProjectCommand`
-    - `ProjectFileParse`
-    - `ProjectManifest`
-    - `ProjectRun`
-    - `ProjectRunId`
-    - `ProjectRunOutcomeFile`
-    - `ProjectRunPurpose`
-    - `ProjectRunResult`
-    - `ProjectRunResultParse`
-    - `ProjectRunSpec`
-    - `ProjectRunStatus`
-    - `ProjectRunTarget`
-  - Exports (values):
-    - `commandLine`
-    - `describeProjectRunResult`
-    - `parseProjectFile`
-    - `parseProjectRunResult`
-    - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
-    - `PROJECT_COMMAND_MAX_UNITS`
-    - `PROJECT_FILE`
-    - `PROJECT_RUN_KIND`
-    - `PROJECT_RUN_PURPOSES`
-    - `PROJECT_RUN_STATUSES`
-    - `PROJECT_RUN_TARGETS`
-    - `ProjectCommandNameSchema`
-    - `ProjectFileSchema`
-    - `projectProtocolPromptsConfig`
-    - `projectRunArm`
-    - `projectRunFields`
-    - `projectRunIdKind`
-    - `ProjectRunOutcomeFileSchema`
-    - `ProjectRunResultSchema`
-    - `ProjectRunSchema`
-    - `projectRunsEntityRef`
-    - `ProjectRunSpecSchema`
-    - `RESULT_ENV`
-    - `RUN_FILES`
-- Cli:
-  - Uses: `framework/cli/op-runtime.withForeignOp`
-- Cross-plugin:
-  - Imported by: `conversations/workspace/repo`
 - Machine:
+  - Uses:
+    - `infra/endpoints.implementMachine`
+    - `tasks/supervisor-roles/events.publishSupervisorEvent`
   - Exports (types):
     - `ProjectFileRead`
     - `StartProjectRun`
@@ -175,5 +153,81 @@ once empty.
   - Register:
     - `defineSupervisedJob('workspace.project-run')`
     - `mcpTool('run_project_command')`
+  - Routes: `POST /api/projects/:project/commands/:command/run`
+- Core:
+  - Uses:
+    - `config_v2.defineConfig`
+    - `config_v2/prompts.promptField`
+    - `fields.FieldsRecord`
+    - `fields.fieldsToZodObject`
+    - `fields.nullable`
+    - `fields/date/config.dateField`
+    - `fields/int/config.intField`
+    - `fields/json/config.jsonField`
+    - `fields/text/config.enumTextField`
+    - `fields/text/config.textField`
+    - `ids.defineIdKind`
+    - `ids.idKindField`
+    - `ids.IdOf`
+    - `infra/endpoints.defineEndpoint`
+    - `infra/entities.entityRef`
+    - `infra/launcher/env-names.envName`
+    - `network/live.liveArm`
+    - `packages/list-bound.cappedList`
+    - `runs.runs`
+  - Exports (types):
+    - `ProjectCommand`
+    - `ProjectFileParse`
+    - `ProjectManifest`
+    - `ProjectRun`
+    - `ProjectRunFailedPayload`
+    - `ProjectRunId`
+    - `ProjectRunOutcomeFile`
+    - `ProjectRunPurpose`
+    - `ProjectRunResult`
+    - `ProjectRunResultParse`
+    - `ProjectRunSpec`
+    - `ProjectRunStatus`
+    - `ProjectRunTarget`
+    - `RunProjectCommandResponse`
+  - Exports (values):
+    - `commandLine`
+    - `describeProjectRunResult`
+    - `FAILING_STATUSES`
+    - `parseProjectFile`
+    - `parseProjectRunResult`
+    - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
+    - `PROJECT_COMMAND_MAX_UNITS`
+    - `PROJECT_FILE`
+    - `PROJECT_RUN_FAILED_KIND`
+    - `PROJECT_RUN_KIND`
+    - `PROJECT_RUN_PURPOSES`
+    - `PROJECT_RUN_STATUSES`
+    - `PROJECT_RUN_TARGETS`
+    - `PROJECT_RUNS_STREAM`
+    - `ProjectCommandNameSchema`
+    - `ProjectFileSchema`
+    - `projectProtocolPromptsConfig`
+    - `projectRunArm`
+    - `projectRunFailedFingerprint`
+    - `projectRunFailedMessage`
+    - `ProjectRunFailedPayloadSchema`
+    - `projectRunFields`
+    - `projectRunIdKind`
+    - `ProjectRunOutcomeFileSchema`
+    - `ProjectRunResultSchema`
+    - `ProjectRunSchema`
+    - `projectRunsEntityRef`
+    - `ProjectRunSpecSchema`
+    - `renderProjectRunFailedTask`
+    - `RESULT_ENV`
+    - `RUN_FILES`
+    - `runProjectCommandEndpoint`
+    - `RunProjectCommandResponseSchema`
+    - `standingFailures`
+- Cli:
+  - Uses: `framework/cli/op-runtime.withForeignOp`
+- Cross-plugin:
+  - Imported by: `conversations/workspace/repo`
 
 <!-- AUTOGENERATED:END -->

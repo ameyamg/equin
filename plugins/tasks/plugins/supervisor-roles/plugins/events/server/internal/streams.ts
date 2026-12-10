@@ -15,6 +15,13 @@ export interface SupervisorEventStreamSpec {
   description: string;
   /** Every kind this stream's events can have (read once per process). */
   kinds(): readonly string[];
+  /**
+   * Each event names the role it goes to (`publishSupervisorEvent`'s `to`),
+   * picked by the stream's plugin from the event itself — a project's run
+   * failure goes to that project's role. Such a stream has no route: no role
+   * subscribes to it, so it is never offered to one.
+   */
+  addressed?: true;
 }
 
 export const SupervisorEventStream =
@@ -38,6 +45,7 @@ function streamInfos(): EventStreamInfo[] {
     icon: s.icon,
     description: s.description,
     kinds: [...s.kinds()].sort(),
+    addressed: s.addressed === true,
   }));
 }
 

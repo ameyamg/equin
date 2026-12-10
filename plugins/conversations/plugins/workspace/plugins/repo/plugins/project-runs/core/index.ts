@@ -49,3 +49,19 @@ export type {
 } from "./internal/run-files";
 export { PROJECT_RUN_KIND, projectRunArm } from "./internal/arm";
 export { projectProtocolPromptsConfig } from "./internal/prompts";
+export {
+  FAILING_STATUSES,
+  PROJECT_RUN_FAILED_KIND,
+  PROJECT_RUNS_STREAM,
+  projectRunFailedFingerprint,
+  projectRunFailedMessage,
+  ProjectRunFailedPayloadSchema,
+  renderProjectRunFailedTask,
+} from "./internal/report";
+export type { ProjectRunFailedPayload } from "./internal/report";
+export { standingFailures } from "./internal/failing";
+export {
+  runProjectCommandEndpoint,
+  RunProjectCommandResponseSchema,
+} from "./internal/endpoints";
+export type { RunProjectCommandResponse } from "./internal/endpoints";

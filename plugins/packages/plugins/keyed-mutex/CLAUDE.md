@@ -47,10 +47,10 @@ keystrokes into one concatenated turn.
 
 - Description: Keyed FIFO mutex: createKeyedMutex(name).run(key, fn) runs fn once every earlier run for the same key has settled, in arrival order, while different keys run concurrently; a key's entry is dropped the moment its queue drains.
 - Cross-plugin:
-  - Imported by: 31 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 32 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×12
+    - `conversations` ×7
     - `apps` ×6
-    - `conversations` ×6
     - `companions/browser-extension/recorder`
     - `config_v2`
     - `debug/sentinel/status-file`

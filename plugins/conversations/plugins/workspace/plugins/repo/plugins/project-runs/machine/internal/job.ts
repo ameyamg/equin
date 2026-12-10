@@ -20,6 +20,7 @@ import {
   type ProjectRunStatus,
 } from "../../core";
 import { projectRunsDir } from "../../data-dirs";
+import { syncProjectFailures } from "./failures";
 
 const projectRunsLog = defineLogSink({
   id: "project-runs",
@@ -146,12 +147,16 @@ export async function readRunClose(
   };
 }
 
-/** Close `runId`'s row if it is still open, then wake its waiters. */
+/**
+ * Close `runId`'s row if it is still open, then wake its waiters. A run on a
+ * project's main that this call closed then brings the failure reports in
+ * line (`syncProjectFailures`): a failing one files, a passing one clears.
+ */
 export async function closeRun(
   runId: ProjectRunId,
   close: RunClose,
 ): Promise<void> {
-  await db
+  const closed = await db
     .update(_projectRuns)
     .set({
       status: close.status,
@@ -161,8 +166,10 @@ export async function closeRun(
       message: close.message,
       finishedAt: new Date(),
     })
-    .where(and(eq(_projectRuns.id, runId), isNull(_projectRuns.finishedAt)));
+    .where(and(eq(_projectRuns.id, runId), isNull(_projectRuns.finishedAt)))
+    .returning({ target: _projectRuns.target });
   wake(runId);
+  if (closed[0]?.target === "main") await syncProjectFailures();
 }
 
 /** `runId`'s row, or null when no such run is recorded. */

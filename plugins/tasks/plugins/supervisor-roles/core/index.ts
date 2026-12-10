@@ -13,6 +13,7 @@ export {
   isRoleAncestor,
   roleActsFor,
   roleAncestors,
+  topmostRoleWithWorkspace,
 } from "./internal/role-tree";
 export {
   taskSupervisors,

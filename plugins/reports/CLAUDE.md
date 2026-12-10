@@ -103,8 +103,8 @@ before it) beside the total, worded by `formatReportActivity`
 - Description: Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
 - Web:
   - Slots: `Reports.KindView`
-  - Slot contributors: 57 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Reports.KindView` ×57
+  - Slot contributors: 58 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Reports.KindView` ×58
   - Contributes:
     - `IdKinds.Kind` "report|crash"
     - `ConfigV2.WebRegister` "reports"
@@ -265,11 +265,11 @@ before it) beside the total, worded by `formatReportActivity`
     - `versionSkewExplains`
     - `withoutFitNote`
 - Cross-plugin:
-  - Imported by: 108 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 109 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `reports` ×37
     - `debug` ×25
     - `apps` ×8
-    - `conversations` ×7
+    - `conversations` ×8
     - `infra` ×7
     - `database` ×5
     - `build` ×4

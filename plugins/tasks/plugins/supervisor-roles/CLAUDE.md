@@ -339,10 +339,12 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `TaskSupervisorRowSchema`
     - `taskSupervisors`
     - `taskSupervisorShape`
+    - `topmostRoleWithWorkspace`
     - `updateSupervisorRole`
     - `UpdateSupervisorRoleBodySchema`
 - Cross-plugin:
   - Imported by:
+    - `conversations/workspace/repo/project-runs`
     - `tasks`
     - `tasks/supervisor-roles/events`
     - `tasks/supervisor-roles/pane`

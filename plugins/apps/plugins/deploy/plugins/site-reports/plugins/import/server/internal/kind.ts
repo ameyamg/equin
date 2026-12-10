@@ -180,12 +180,13 @@ function deliveryLines(e: WebsiteVisitorError): string[] {
 }
 
 /**
- * The visitor kinds' categories: a site runs no tests, so a `test` category a
- * site somehow stamped is imported as an error — shown, never dropped.
+ * The visitor kinds' categories: a site runs no tests and no registered
+ * project's commands, so a `test` or `project` category a site somehow
+ * stamped is imported as an error — shown, never dropped.
  */
-type VisitorCategory = Exclude<ReportCategory, "test">;
+type VisitorCategory = Exclude<ReportCategory, "test" | "project">;
 const visitorCategory = (c: ReportCategory): VisitorCategory =>
-  c === "test" ? "error" : c;
+  c === "test" || c === "project" ? "error" : c;
 
 /** How a filed task names what the visitor hit, per category. */
 const TASK_NOUN: Record<VisitorCategory, string> = {

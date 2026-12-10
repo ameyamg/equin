@@ -29668,101 +29668,55 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by: `conversations/workspace/launch-option`
           - Plugins:
-            - **`project-runs`** — Registered projects' command runs on the merged run surface: a row opens the run's log (its command's stdout and stderr) in a file preview, and the project / command / purpose / status / commit columns only a project run has (the landed commit shown by default). Registers the prun id kind and the Project protocol instructions config (Settings → Config). Registered projects' command runs, portable half: the project_runs ledger (one row per run of a project's declared command — project, command, who asked, checkout and commit, status, exit code, structured result, log, op, landed commit; one unfinished run per project, command and checkout; kept 90 days), its arm of the merged run space (label `<project> · <command>`, outcome from its status), the prun id kind and the Project protocol instructions config (Settings → Config).
+            - **`project-runs`** — Registered projects' command runs on the merged run surface: a row opens the run's log (its command's stdout and stderr) in a file preview, and the project / command / purpose / status / commit columns only a project run has (the landed commit shown by default), and a Run on main action on each (the same command again on the project's own checkout, POST /api/projects/:project/commands/:command/run). Registers the prun id kind and the Project protocol instructions config (Settings → Config). Registered projects' command runs, portable half: the project_runs ledger (one row per run of a project's declared command — project, command, who asked, checkout and commit, status, exit code, structured result, log, op, landed commit; one unfinished run per project, command and checkout; kept 90 days), its arm of the merged run space (label `<project> · <command>`, outcome from its status), the prun id kind, the Project protocol instructions config (Settings → Config), the project-run-failed report kind (category project: a command failing on a project's main, one row per project and command, its task naming the run's result or output) and the addressed `project-runs` supervisor event stream it is sent to the project's role on.
               - Web:
                 - Contributes:
                   - `DataViewSlots.CollectionRowActivation` "runs:open"
                   - `FieldPresentation.Register` "arm:runs:project"
+                  - `DataViewSlots.CollectionItemAction` "runs:runs:run-on-main:project" → `RunOnMain`
                   - `DataViewSlots.CollectionItemAction` "runs:investigate:project" → `CollectionInvestigate`
+                  - `Reports.KindView` → `ProjectRunFailedSummary`
                   - `IdKinds.Kind` "prun"
                   - `ConfigV2.WebRegister` "agent-instructions"
                 - Uses:
                   - `apps/file-explorer/browser.filePreviewBesidePane`
                   - `config_v2.ConfigV2`
                   - `ids.IdKinds`
+                  - `infra/endpoints.useFetchEndpoint`
+                  - `infra/endpoints.useMachineAvailability`
                   - `network/live.FieldPresentation`
                   - `primitives/css/badge.Badge`
+                  - `primitives/data-view.DataViewSlots`
+                  - `primitives/data-view.ItemActionProps`
+                  - `primitives/icon-button.IconButton`
+                  - `reports.Reports`
                   - `runs.investigateRuns`
                   - `runs.runLinks`
               - Server:
                 - Contributes:
                   - `ids.kind` "prun"
                   - `ConfigV2.Register` "agent-instructions"
+                  - `report-kind` "project-run-failed"
+                  - `supervisor-event-stream` "project-runs"
                 - Uses:
                   - `config_v2.ConfigV2`
                   - `database/sql-projection.parsed`
                   - `ids.IdKinds`
                   - `infra/entities.defineEntity`
                   - `infra/retention.defineRetention`
+                  - `reports.ReportKind`
+                  - `reports.ReportRow`
                   - `runs.runsServed`
+                  - `tasks/supervisor-roles/events.SupervisorEventStream`
                 - DB schema: `plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/server/internal/tables.ts`
                 - Exports (values): `_projectRuns`
                 - Register:
                   - `serveArm('runs:project')`
                   - `defineJob('retention.project_runs')`
-              - Core:
-                - Uses:
-                  - `config_v2.defineConfig`
-                  - `config_v2/prompts.promptField`
-                  - `fields.FieldsRecord`
-                  - `fields.fieldsToZodObject`
-                  - `fields.nullable`
-                  - `fields/date/config.dateField`
-                  - `fields/int/config.intField`
-                  - `fields/json/config.jsonField`
-                  - `fields/text/config.enumTextField`
-                  - `fields/text/config.textField`
-                  - `ids.defineIdKind`
-                  - `ids.idKindField`
-                  - `ids.IdOf`
-                  - `infra/entities.entityRef`
-                  - `infra/launcher/env-names.envName`
-                  - `network/live.liveArm`
-                  - `packages/list-bound.cappedList`
-                  - `runs.runs`
-                - Exports (types):
-                  - `ProjectCommand`
-                  - `ProjectFileParse`
-                  - `ProjectManifest`
-                  - `ProjectRun`
-                  - `ProjectRunId`
-                  - `ProjectRunOutcomeFile`
-                  - `ProjectRunPurpose`
-                  - `ProjectRunResult`
-                  - `ProjectRunResultParse`
-                  - `ProjectRunSpec`
-                  - `ProjectRunStatus`
-                  - `ProjectRunTarget`
-                - Exports (values):
-                  - `commandLine`
-                  - `describeProjectRunResult`
-                  - `parseProjectFile`
-                  - `parseProjectRunResult`
-                  - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
-                  - `PROJECT_COMMAND_MAX_UNITS`
-                  - `PROJECT_FILE`
-                  - `PROJECT_RUN_KIND`
-                  - `PROJECT_RUN_PURPOSES`
-                  - `PROJECT_RUN_STATUSES`
-                  - `PROJECT_RUN_TARGETS`
-                  - `ProjectCommandNameSchema`
-                  - `ProjectFileSchema`
-                  - `projectProtocolPromptsConfig`
-                  - `projectRunArm`
-                  - `projectRunFields`
-                  - `projectRunIdKind`
-                  - `ProjectRunOutcomeFileSchema`
-                  - `ProjectRunResultSchema`
-                  - `ProjectRunSchema`
-                  - `projectRunsEntityRef`
-                  - `ProjectRunSpecSchema`
-                  - `RESULT_ENV`
-                  - `RUN_FILES`
-              - Cli:
-                - Uses: `framework/cli/op-runtime.withForeignOp`
-              - Cross-plugin:
-                - Imported by: `conversations/workspace/repo`
               - Machine:
+                - Uses:
+                  - `infra/endpoints.implementMachine`
+                  - `tasks/supervisor-roles/events.publishSupervisorEvent`
                 - Exports (types):
                   - `ProjectFileRead`
                   - `StartProjectRun`
@@ -29780,6 +29734,82 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Register:
                   - `defineSupervisedJob('workspace.project-run')`
                   - `mcpTool('run_project_command')`
+                - Routes: `POST /api/projects/:project/commands/:command/run`
+              - Core:
+                - Uses:
+                  - `config_v2.defineConfig`
+                  - `config_v2/prompts.promptField`
+                  - `fields.FieldsRecord`
+                  - `fields.fieldsToZodObject`
+                  - `fields.nullable`
+                  - `fields/date/config.dateField`
+                  - `fields/int/config.intField`
+                  - `fields/json/config.jsonField`
+                  - `fields/text/config.enumTextField`
+                  - `fields/text/config.textField`
+                  - `ids.defineIdKind`
+                  - `ids.idKindField`
+                  - `ids.IdOf`
+                  - `infra/endpoints.defineEndpoint`
+                  - `infra/entities.entityRef`
+                  - `infra/launcher/env-names.envName`
+                  - `network/live.liveArm`
+                  - `packages/list-bound.cappedList`
+                  - `runs.runs`
+                - Exports (types):
+                  - `ProjectCommand`
+                  - `ProjectFileParse`
+                  - `ProjectManifest`
+                  - `ProjectRun`
+                  - `ProjectRunFailedPayload`
+                  - `ProjectRunId`
+                  - `ProjectRunOutcomeFile`
+                  - `ProjectRunPurpose`
+                  - `ProjectRunResult`
+                  - `ProjectRunResultParse`
+                  - `ProjectRunSpec`
+                  - `ProjectRunStatus`
+                  - `ProjectRunTarget`
+                  - `RunProjectCommandResponse`
+                - Exports (values):
+                  - `commandLine`
+                  - `describeProjectRunResult`
+                  - `FAILING_STATUSES`
+                  - `parseProjectFile`
+                  - `parseProjectRunResult`
+                  - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
+                  - `PROJECT_COMMAND_MAX_UNITS`
+                  - `PROJECT_FILE`
+                  - `PROJECT_RUN_FAILED_KIND`
+                  - `PROJECT_RUN_KIND`
+                  - `PROJECT_RUN_PURPOSES`
+                  - `PROJECT_RUN_STATUSES`
+                  - `PROJECT_RUN_TARGETS`
+                  - `PROJECT_RUNS_STREAM`
+                  - `ProjectCommandNameSchema`
+                  - `ProjectFileSchema`
+                  - `projectProtocolPromptsConfig`
+                  - `projectRunArm`
+                  - `projectRunFailedFingerprint`
+                  - `projectRunFailedMessage`
+                  - `ProjectRunFailedPayloadSchema`
+                  - `projectRunFields`
+                  - `projectRunIdKind`
+                  - `ProjectRunOutcomeFileSchema`
+                  - `ProjectRunResultSchema`
+                  - `ProjectRunSchema`
+                  - `projectRunsEntityRef`
+                  - `ProjectRunSpecSchema`
+                  - `renderProjectRunFailedTask`
+                  - `RESULT_ENV`
+                  - `RUN_FILES`
+                  - `runProjectCommandEndpoint`
+                  - `RunProjectCommandResponseSchema`
+                  - `standingFailures`
+              - Cli:
+                - Uses: `framework/cli/op-runtime.withForeignOp`
+              - Cross-plugin:
+                - Imported by: `conversations/workspace/repo`
         - **`scratch`** — The scratch workspace: a conversation runs in a plain directory (`state/workspaces/<attemptId>`) holding only its scratch profile's CLAUDE.md and inputs — no git, DB fork or build. Launched with the user's own settings, the app's MCP server scoped to the profile's tool allowlist, and the profile's permissions; reaped a week after its task is done or dropped.
           - Server:
             - Uses:
@@ -43894,9 +43924,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 319 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 320 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×106
-          - `conversations` ×39
+          - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
           - `debug` ×22
@@ -52391,10 +52421,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `installInflightJoinMeter`
     - **`keyed-mutex`** — Keyed FIFO mutex: createKeyedMutex(name).run(key, fn) runs fn once every earlier run for the same key has settled, in arrival order, while different keys run concurrently; a key's entry is dropped the moment its queue drains.
       - Cross-plugin:
-        - Imported by: 31 plugins — full list in [`plugins/packages/plugins/keyed-mutex/REFERENCE.md`](../plugins/packages/plugins/keyed-mutex/REFERENCE.md)
+        - Imported by: 32 plugins — full list in [`plugins/packages/plugins/keyed-mutex/REFERENCE.md`](../plugins/packages/plugins/keyed-mutex/REFERENCE.md)
           - `infra` ×12
+          - `conversations` ×7
           - `apps` ×6
-          - `conversations` ×6
           - `companions/browser-extension/recorder`
           - `config_v2`
           - `debug/sentinel/status-file`
@@ -61950,12 +61980,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 141 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Imported by: 142 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `fields` ×40
           - `apps` ×36
           - `debug` ×17
           - `primitives` ×11
-          - `conversations` ×9
+          - `conversations` ×10
           - `tasks` ×9
           - `infra` ×4
           - `auth` ×2
@@ -64446,10 +64476,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `IconButton`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 161 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+        - Imported by: 162 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
           - `apps` ×55
           - `primitives` ×26
-          - `conversations` ×20
+          - `conversations` ×21
           - `tasks` ×12
           - `page` ×7
           - `debug` ×6
@@ -69523,8 +69553,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`reports`** — Reports uncaught browser errors to the server, and registers the reports engine's fan-out ceiling config (per-window distinct-fingerprint budget, window, storm roster cap) for Settings → Config. The reports table and its live read (reports.list), the ReportKind / ReportNoiseRule slots every kind and rule contributes to, and the fan-out ceiling config; recording is the engine's (reports/plugins/engine).
   - Web:
     - Slots: `Reports.KindView`
-    - Slot contributors: 57 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
-      - `Reports.KindView` ×57
+    - Slot contributors: 58 contributors — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+      - `Reports.KindView` ×58
     - Contributes:
       - `IdKinds.Kind` "report|crash"
       - `ConfigV2.WebRegister` "reports"
@@ -69685,11 +69715,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 108 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+    - Imported by: 109 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
       - `reports` ×37
       - `debug` ×25
       - `apps` ×8
-      - `conversations` ×7
+      - `conversations` ×8
       - `infra` ×7
       - `database` ×5
       - `build` ×4
@@ -69959,10 +69989,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Machine:
         - Uses: `infra/endpoints.implementMachine`
       - Cross-plugin:
-        - Imported by: 43 plugins — full list in [`plugins/reports/plugins/engine/REFERENCE.md`](../plugins/reports/plugins/engine/REFERENCE.md)
+        - Imported by: 44 plugins — full list in [`plugins/reports/plugins/engine/REFERENCE.md`](../plugins/reports/plugins/engine/REFERENCE.md)
           - `debug` ×16
+          - `conversations` ×6
           - `apps` ×5
-          - `conversations` ×5
           - `infra` ×4
           - `reports` ×4
           - `database` ×3
@@ -74605,10 +74635,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TaskSupervisorRowSchema`
           - `taskSupervisors`
           - `taskSupervisorShape`
+          - `topmostRoleWithWorkspace`
           - `updateSupervisorRole`
           - `UpdateSupervisorRoleBodySchema`
       - Cross-plugin:
         - Imported by:
+          - `conversations/workspace/repo/project-runs`
           - `tasks`
           - `tasks/supervisor-roles/events`
           - `tasks/supervisor-roles/pane`
@@ -74661,6 +74693,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `_supervisorEventRoutes`
               - `_supervisorEventSettings`
               - `streamLabel`
+              - `streamSpec`
               - `SupervisorEventStream`
             - Register: `mcpTool('read_event_message')`
             - Resources:
@@ -74750,6 +74783,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `conversations/conversation-view/jsonl-viewer/missing-renderers`
+              - `conversations/workspace/repo/project-runs`
               - `tasks/supervisor-roles/events/report-streams`
               - `tasks/supervisor-roles/pane`
           - Plugins:
@@ -76916,9 +76950,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 651 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 652 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×174
-          - `conversations` ×127
+          - `conversations` ×128
           - `primitives` ×61
           - `page` ×51
           - `fields` ×45
@@ -77170,6 +77204,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-preprompt`
               - `conversations/conversation-view/jsonl-viewer/missing-renderers`
               - `conversations/prompt-snippets`
+              - `conversations/workspace/repo/project-runs`
               - `fields/avatar/config`
               - `fields/icon/config`
               - `page/callout`

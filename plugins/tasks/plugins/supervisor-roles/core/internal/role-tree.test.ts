@@ -6,6 +6,7 @@ import {
   isRoleAncestor,
   roleActsFor,
   roleAncestors,
+  topmostRoleWithWorkspace,
 } from "./role-tree";
 
 const id = (s: string) => supervisorRoleIdKind.parse(`srole-1795600000-${s}`);
@@ -43,6 +44,26 @@ describe("role tree", () => {
     expect(effectiveRoleWorkspace(id("vfx001"), roles)).toEqual(game);
     expect(effectiveRoleWorkspace(id("ovrwl1"), roles)).toEqual(art);
     expect(effectiveRoleWorkspace(id("misc01"), roles)).toBeNull();
+  });
+
+  test("a project's role: the topmost whose own workspace is that project", () => {
+    const isProject = (p: string) => (ws: WorkspaceSpec) =>
+      ws.kind === "repo" && ws.project === p;
+    expect(topmostRoleWithWorkspace(roles, isProject("game"))?.id).toBe(
+      id("game01"),
+    );
+    // A sub-role that sets the project itself, under a role of another one.
+    expect(topmostRoleWithWorkspace(roles, isProject("art"))?.id).toBe(
+      id("ovrwl1"),
+    );
+    // Inheriting it is not setting it.
+    expect(
+      topmostRoleWithWorkspace(
+        roles.filter((r) => r.id !== id("game01") && r.id !== id("ovrwl1")),
+        isProject("game"),
+      ),
+    ).toBeNull();
+    expect(topmostRoleWithWorkspace(roles, isProject("none"))).toBeNull();
   });
 
   test("a cycle is refused loudly", () => {

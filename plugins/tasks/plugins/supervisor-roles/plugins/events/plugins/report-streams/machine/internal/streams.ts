@@ -13,12 +13,23 @@ import { parseSavedSymbolName } from "@plugins/ui/plugins/icons/plugins/saved-na
 import { SupervisorEventStream } from "@plugins/tasks/plugins/supervisor-roles/plugins/events/server";
 import { publishSupervisorEvent } from "@plugins/tasks/plugins/supervisor-roles/plugins/events/machine";
 
-/** The stream each report category feeds. */
-export const STREAM_OF: Record<ReportCategory, string> = {
+/**
+ * The stream each report category feeds; `null` for a category no stream of
+ * equin's carries: `project` — a registered project's failure, which its
+ * kind's own plugin addresses to that project's role.
+ */
+export const STREAM_OF: Record<ReportCategory, string | null> = {
   error: "error-reports",
   "slow-op": "slow-op-reports",
   test: "broken-tests",
+  project: null,
 };
+
+function streamOf(category: Exclude<ReportCategory, "project">): string {
+  const id = STREAM_OF[category];
+  if (id === null) throw new Error(`No report stream for "${category}".`);
+  return id;
+}
 
 function kindsOf(category: ReportCategory): string[] {
   return ReportKind.getContributions()
@@ -27,7 +38,7 @@ function kindsOf(category: ReportCategory): string[] {
 }
 
 export const errorReportsStream = SupervisorEventStream({
-  id: STREAM_OF.error,
+  id: streamOf("error"),
   label: "Error reports",
   icon: parseSavedSymbolName("bug-report"),
   description: "Crashes, failed requests and broken invariants main records",
@@ -35,7 +46,7 @@ export const errorReportsStream = SupervisorEventStream({
 });
 
 export const slowOpReportsStream = SupervisorEventStream({
-  id: STREAM_OF["slow-op"],
+  id: streamOf("slow-op"),
   label: "Slow-op reports",
   icon: parseSavedSymbolName("speed"),
   description: "Stalls, slow interactions and blown budgets",
@@ -43,7 +54,7 @@ export const slowOpReportsStream = SupervisorEventStream({
 });
 
 export const brokenTestsStream = SupervisorEventStream({
-  id: STREAM_OF.test,
+  id: streamOf("test"),
   label: "Broken tests",
   icon: parseSavedSymbolName("science"),
   description: "Tests failing on main (one report per broken file)",
@@ -80,8 +91,11 @@ export const reportEventJob = defineJob({
     if (await reportHasLiveOwner(row.taskId)) return;
     const spec = ReportKind.getContributions().find((k) => k.kind === row.kind);
     if (!spec) throw new Error(`No report kind "${row.kind}" is registered.`);
+    const stream = STREAM_OF[spec.meta.category];
+    // A category no stream carries: its kind's plugin delivers it itself.
+    if (stream === null) return;
     await publishSupervisorEvent({
-      stream: STREAM_OF[spec.meta.category],
+      stream,
       key: row.id,
       kind: row.kind,
       title: row.message,

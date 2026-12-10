@@ -69,3 +69,29 @@ export function effectiveRoleWorkspace(
     if (r.workspace) return r.workspace;
   return null;
 }
+
+/**
+ * The topmost role whose OWN `workspace` is one `matches` accepts — a
+ * project's role (the role set to work in that project's repository, not a
+ * sub-role inheriting it): the fewest ancestors wins, ties broken by id so
+ * the answer never depends on the read's order. `null` when no role sets one.
+ */
+export function topmostRoleWithWorkspace<
+  R extends Pick<SupervisorRole, "id" | "parentRoleId" | "workspace">,
+>(
+  roles: readonly R[],
+  matches: (workspace: WorkspaceSpec) => boolean,
+): R | null {
+  let best: { role: R; depth: number } | null = null;
+  for (const r of roles) {
+    if (!r.workspace || !matches(r.workspace)) continue;
+    const depth = roleAncestors(r.id, roles).length;
+    if (
+      best === null ||
+      depth < best.depth ||
+      (depth === best.depth && r.id < best.role.id)
+    )
+      best = { role: r, depth };
+  }
+  return best?.role ?? null;
+}

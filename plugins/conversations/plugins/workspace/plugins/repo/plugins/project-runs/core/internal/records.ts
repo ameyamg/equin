@@ -48,7 +48,7 @@ export type ProjectRunStatus = (typeof PROJECT_RUN_STATUSES)[number];
 
 /**
  * One run of a registered project's command: the run record the Runs list,
- * the agent tool's answer and (task 2) a failure report read.
+ * the agent tool's answer and a failure report read.
  *
  * - `checkout` — the absolute path the command ran in (the project's own for
  *   `main`, the attempt's worktree otherwise); `headSha` its HEAD at start.

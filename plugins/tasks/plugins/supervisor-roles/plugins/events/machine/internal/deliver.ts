@@ -47,6 +47,7 @@ import {
   _supervisorEventRoutes,
   _supervisorEventSettings,
   streamLabel,
+  streamSpec,
 } from "../../server";
 
 const FILED_FROM = asPluginId("tasks.supervisor-roles.events");
@@ -79,6 +80,12 @@ export interface SupervisorEvent {
    * repeated background events.
    */
   waited: boolean;
+  /**
+   * The role it goes to — set exactly when its stream is `addressed` (each
+   * event names its role, picked by the stream's plugin), never otherwise
+   * (a routed stream's role is its route's). A mismatch throws.
+   */
+  to?: string;
 }
 
 /** Serialize a role's gathering and sending. */
@@ -136,7 +143,8 @@ async function dueAt(roleId: string, exec: DbExecutor): Promise<Date> {
 }
 
 /**
- * Send `event` to the role its stream is routed to: gathered with the role's
+ * Send `event` to the role its stream is routed to (an addressed stream's
+ * event: to the role it names, `to`): gathered with the role's
  * other events of this quiet period, then sent by the role's flush job — a
  * short gathering window after the first waiting event when the role's last
  * message is older than its gap (so a burst goes as one message), else when
@@ -158,17 +166,34 @@ async function dueAt(roleId: string, exec: DbExecutor): Promise<Date> {
 export async function publishSupervisorEvent(
   event: SupervisorEvent,
 ): Promise<void> {
+  const spec = streamSpec(event.stream);
+  if (!spec) throw new Error(`No supervisor event stream "${event.stream}".`);
+  if (spec.addressed === true && event.to === undefined)
+    throw new Error(
+      `Stream "${event.stream}" is addressed: its event "${event.key}" must name its role (\`to\`).`,
+    );
+  if (spec.addressed !== true && event.to !== undefined)
+    throw new Error(
+      `Stream "${event.stream}" is routed: its event "${event.key}" cannot name a role (\`to\`) — its route's role gets it.`,
+    );
   if (!isHostSingleton()) return;
   const due = await db.transaction(async (tx) => {
-    const [route] = await tx
-      .select()
-      .from(_supervisorEventRoutes)
-      .where(eq(_supervisorEventRoutes.streamId, event.stream));
-    if (!route) return null;
-    if (route.kinds !== null && !route.kinds.includes(event.kind)) return null;
-    await lockRoleEvents(route.roleId, tx);
-    await gather(route.roleId, event, tx);
-    return { roleId: route.roleId, at: await dueAt(route.roleId, tx) };
+    let roleId: string;
+    if (event.to !== undefined) {
+      roleId = event.to;
+    } else {
+      const [route] = await tx
+        .select()
+        .from(_supervisorEventRoutes)
+        .where(eq(_supervisorEventRoutes.streamId, event.stream));
+      if (!route) return null;
+      if (route.kinds !== null && !route.kinds.includes(event.kind))
+        return null;
+      roleId = route.roleId;
+    }
+    await lockRoleEvents(roleId, tx);
+    await gather(roleId, event, tx);
+    return { roleId, at: await dueAt(roleId, tx) };
   });
   if (due === null) return;
   await supervisorEventsFlushJob.enqueue(

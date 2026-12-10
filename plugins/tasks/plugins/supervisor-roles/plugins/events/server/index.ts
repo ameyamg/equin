@@ -19,7 +19,11 @@ import {
 import { eventStreamsServed } from "./internal/streams";
 import { readEventMessageTool } from "./internal/tools";
 
-export { SupervisorEventStream, streamLabel } from "./internal/streams";
+export {
+  streamLabel,
+  streamSpec,
+  SupervisorEventStream,
+} from "./internal/streams";
 export type { SupervisorEventStreamSpec } from "./internal/streams";
 export {
   _supervisorEventMessages,

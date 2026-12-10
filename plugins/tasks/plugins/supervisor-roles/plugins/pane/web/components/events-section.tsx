@@ -300,8 +300,9 @@ function EventsBody({
         )}
         <AddStream
           role={role}
+          // An addressed stream picks each event's role itself: never offered.
           streams={streams.filter(
-            (s) => !mine.some((r) => r.streamId === s.id),
+            (s) => !s.addressed && !mine.some((r) => r.streamId === s.id),
           )}
           routes={routes}
           onAdd={(s) => route(s.id, null, role.id)}

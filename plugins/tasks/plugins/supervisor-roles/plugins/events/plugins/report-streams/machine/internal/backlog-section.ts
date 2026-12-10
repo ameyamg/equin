@@ -11,7 +11,9 @@ import {
 } from "./delivered";
 import { STREAM_OF } from "./streams";
 
-const REPORT_STREAMS: ReadonlySet<string> = new Set(Object.values(STREAM_OF));
+const REPORT_STREAMS: ReadonlySet<string> = new Set(
+  Object.values(STREAM_OF).filter((s): s is string => s !== null),
+);
 
 /**
  * The reports a role's kept messages delivered (sent into its session, filed

@@ -22,6 +22,11 @@ export const handleRouteEventStream = implement(
     const stream = streamSpec(params.streamId);
     if (!stream)
       throw new HttpError(404, `No event stream "${params.streamId}".`);
+    if (stream.addressed)
+      throw new HttpError(
+        409,
+        `${stream.label} is addressed: each of its events names its own role, so it is never routed to one.`,
+      );
     if (body.roleId === null) {
       await db
         .delete(_supervisorEventRoutes)

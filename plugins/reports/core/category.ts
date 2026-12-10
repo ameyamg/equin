@@ -9,6 +9,14 @@
  *   interaction, a blown budget.
  * - `test`: a test of the app's own code fails on main — the code is
  *   checked, not run by a user: its own stream and owner.
+ * - `project`: a registered external project's own command fails (its check
+ *   on its main) — the project's problem, not equin's: its kind's plugin
+ *   sends it to the project's own supervisor role, never to equin's streams.
  */
-export const REPORT_CATEGORIES = ["error", "slow-op", "test"] as const;
+export const REPORT_CATEGORIES = [
+  "error",
+  "slow-op",
+  "test",
+  "project",
+] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];

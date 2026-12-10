@@ -21,6 +21,7 @@
     - `conversations/conversation-preprompt`
     - `conversations/conversation-view/jsonl-viewer/missing-renderers`
     - `conversations/prompt-snippets`
+    - `conversations/workspace/repo/project-runs`
     - `fields/avatar/config`
     - `fields/icon/config`
     - `page/callout`

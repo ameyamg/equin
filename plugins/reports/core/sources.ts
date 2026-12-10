@@ -92,6 +92,10 @@ export const SERVER_REPORT_SOURCES = [
   // main's backend from GitHub's own delivery (or the catch-up listing of a
   // forwarder start). Another system's verdict, not an error anyone caught.
   "server-github-events",
+  // A registered external project's declared command fails on its main
+  // (conversations/workspace/repo/project-runs): the project's own verdict,
+  // seen when its run on main closes. Not an error in equin's code.
+  "server-project-runs",
   // A deployed site's public URL failed main's once-a-minute probe through
   // Cloudflare (apps/deploy/box-link/link's public-path probe) for several
   // minutes running. A scheduled observation of the public path, not an

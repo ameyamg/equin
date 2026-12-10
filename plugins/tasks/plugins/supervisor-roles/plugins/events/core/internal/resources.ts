@@ -22,6 +22,8 @@ export const EventStreamInfoSchema = z.object({
   icon: SavedSymbolNameSchema,
   description: z.string(),
   kinds: cappedList(z.string(), { max: ROUTE_KINDS_MAX }),
+  /** Each event names its role: never routed (see `SupervisorEventStreamSpec`). */
+  addressed: z.boolean(),
 });
 export type EventStreamInfo = z.infer<typeof EventStreamInfoSchema>;
 
