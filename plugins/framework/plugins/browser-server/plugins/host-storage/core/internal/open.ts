@@ -88,9 +88,13 @@ import type {
   HostStoreOptions,
   HostStorage,
   HostStorageResource,
-  HostStore,
   BlobFree,
+  OnReadHostStore,
+  StoreBytes,
+  StoreOf,
+  StoredValue,
 } from "./host-storage";
+import { createBlobResolver } from "./blob-resolver";
 import {
   assertStoreValue,
   memoryHostStorage,
@@ -486,8 +490,24 @@ async function openPersistent(
     if (writeFailure !== null) throw writeFailure;
   };
 
-  const stores = new Map<string, HostStore<unknown>>();
+  const stores = new Map<string, OnReadHostStore<unknown>>();
   const resources: HostStorageResource[] = [];
+  // An on-read store's refs name blobs beside the snapshot the data started
+  // from: only this code's own snapshot is fetchable from here.
+  const resolveBlob = createBlobResolver(() => {
+    if (start === undefined)
+      return {
+        kind: "none",
+        why: `storage ${name} declares no snapshot to fetch them from`,
+      };
+    const from = current.snapshot?.version;
+    if (from !== start.snapshot.version)
+      return {
+        kind: "none",
+        why: `storage ${name}'s data started from ${from === undefined ? "no snapshot" : `snapshot ${from.slice(0, 12)}`}, and this code ships ${start.snapshot.version.slice(0, 12)}`,
+      };
+    return { kind: "snapshot", loadBlob: (h) => start.snapshot.loadBlob(h) };
+  });
 
   /**
    * Close everything adopted, settle the writes and close the stores, keeping
@@ -539,14 +559,15 @@ async function openPersistent(
     },
     watchConnection: (connection, connectionName) =>
       watchConnection(connection, connectionName, onLost),
-    store<V>(
+    store<V, B extends StoreBytes = "inline">(
       storeName: string,
-      options: HostStoreOptions<V>,
+      options: HostStoreOptions<V, B>,
       ..._blobFree: BlobFree<V>
-    ): HostStore<V> {
+    ): StoreOf<V, B> {
+      type S = StoredValue<V, B>;
       let store = stores.get(storeName);
       if (store === undefined) {
-        let values = (loaded.get(storeName) ?? new Map()) as Map<string, V>;
+        let values = (loaded.get(storeName) ?? new Map()) as Map<string, S>;
         const owed = current.owedShift?.[storeName];
         if (owed !== undefined) {
           // Loaded from the snapshot, not shifted yet: shift now, and record
@@ -572,10 +593,11 @@ async function openPersistent(
             write((s) => s.put(value, [storeName, key]));
           },
           delete: (key) => write((s) => s.delete([storeName, key])),
+          resolveBlob,
         };
         stores.set(storeName, store);
       }
-      return store as HostStore<V>;
+      return store as StoreOf<V, B>;
     },
     adopt(resource) {
       resources.push(resource);
@@ -658,8 +680,17 @@ async function openInMemory(
         );
   const shiftMs =
     snapshot === null ? 0 : wallNow("human-time") - snapshot.takenAt;
-  const stores = new Map<string, HostStore<unknown>>();
+  const stores = new Map<string, OnReadHostStore<unknown>>();
   const resources: HostStorageResource[] = [];
+  const start = spec.start;
+  const resolveBlob = createBlobResolver(() =>
+    start === undefined
+      ? {
+          kind: "none",
+          why: `storage ${spec.name} declares no snapshot to fetch them from`,
+        }
+      : { kind: "snapshot", loadBlob: (h) => start.snapshot.loadBlob(h) },
+  );
   const close = async (): Promise<void> => {
     for (const r of resources.splice(0)) await r.close();
   };
@@ -679,15 +710,16 @@ async function openInMemory(
     lost: NEVER_LOST,
     lostError: null,
     watchConnection: refuseConnection,
-    store<V>(
+    store<V, B extends StoreBytes = "inline">(
       storeName: string,
-      options: HostStoreOptions<V>,
+      options: HostStoreOptions<V, B>,
       ..._blobFree: BlobFree<V>
-    ): HostStore<V> {
+    ): StoreOf<V, B> {
+      type S = StoredValue<V, B>;
       let store = stores.get(storeName);
       if (store === undefined) {
         const entries = (snapshot?.stores[storeName] ?? []) as Array<
-          [string, V]
+          [string, S]
         >;
         store = {
           loaded: new Map(
@@ -696,10 +728,11 @@ async function openInMemory(
           // Checked as a persistent store checks them, kept nowhere.
           put: (key, value) => assertStoreValue(value, `${storeName}[${key}]`),
           delete() {},
+          resolveBlob,
         };
         stores.set(storeName, store);
       }
-      return store as HostStore<V>;
+      return store as StoreOf<V, B>;
     },
     adopt(resource) {
       resources.push(resource);

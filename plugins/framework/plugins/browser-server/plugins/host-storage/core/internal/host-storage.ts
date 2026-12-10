@@ -12,6 +12,9 @@
 // Design: the wiki page "Design: a browser host's data kept in browser storage"
 // (under the track "apps running in the browser").
 
+import { noBlobs } from "./blob-resolver";
+import type { SnapshotBlobRef } from "./snapshot";
+
 /**
  * One named store of a host's state outside its database: what it held when
  * the storage opened, and the writes that keep it current. A store keeps its
@@ -25,6 +28,55 @@ export interface HostStore<V> {
   put(key: string, value: V): void;
   delete(key: string): void;
 }
+
+/**
+ * A store whose bytes start `on-read` (`HostStoreOptions.bytes`): its values
+ * may hold `SnapshotBlobRef`s where a snapshot kept large bytes out of its
+ * file (`WithBlobRefs`), and it fetches them.
+ */
+export interface OnReadHostStore<V> extends HostStore<V> {
+  /**
+   * The bytes `ref` stands for (loaded from a snapshot): fetched the first
+   * time any store of the
+   * storage asks for that hash, checked against the ref, and answered; the
+   * owner then puts them back in place of the ref, so a persistent storage
+   * keeps them. Rejects `SnapshotBlobUnavailableError` when they cannot be
+   * had (offline, data from another snapshot) — never empty bytes.
+   */
+  resolveBlob(ref: SnapshotBlobRef): Promise<Uint8Array>;
+}
+
+/**
+ * How a store's bytes start from a snapshot: `inline` (the default) — in the
+ * snapshot file, loaded with it; `on-read` — large ones kept out of it and
+ * fetched the first time the owner reads them (`HostStore.resolveBlob`).
+ * What a store holding FILES declares (attachment bytes, data files): a
+ * first visit then downloads only what its first screen reads.
+ */
+export type StoreBytes = "inline" | "on-read";
+
+/**
+ * `V` with every `Uint8Array` in it possibly still a `SnapshotBlobRef`: what
+ * an on-read store holds, so its owner cannot read bytes without handling
+ * the ref (tsc refuses `.byteLength` on the union).
+ */
+export type WithBlobRefs<V> = V extends Uint8Array
+  ? V | SnapshotBlobRef
+  : V extends readonly unknown[]
+    ? { [K in keyof V]: WithBlobRefs<V[K]> }
+    : V extends object
+      ? { [K in keyof V]: WithBlobRefs<V[K]> }
+      : V;
+
+/** What a store of `V` holds, by how its bytes start (`StoreBytes`). */
+export type StoredValue<V, B extends StoreBytes> = B extends "on-read"
+  ? WithBlobRefs<V>
+  : V;
+
+/** The store of `V` a storage hands out, by how its bytes start (`StoreBytes`). */
+export type StoreOf<V, B extends StoreBytes> = B extends "on-read"
+  ? OnReadHostStore<WithBlobRefs<V>>
+  : HostStore<V>;
 
 /**
  * `true` when a `Blob` sits anywhere in `V` (any member of a union). A host
@@ -84,8 +136,10 @@ export function assertStoreValue(value: unknown, path: string): void {
  * instant it holds reads as long ago as it did then. Required: only the owner
  * knows which of its fields are instants (`(v) => v` when none is).
  */
-export interface HostStoreOptions<V> {
-  shiftTime: (value: V, ms: number) => V;
+export interface HostStoreOptions<V, B extends StoreBytes = "inline"> {
+  shiftTime: (value: StoredValue<V, B>, ms: number) => StoredValue<V, B>;
+  /** How its bytes start from a snapshot (`StoreBytes`): `inline` when absent. */
+  bytes?: B;
 }
 
 /**
@@ -119,11 +173,11 @@ export interface HostStorage {
   /** What the database opens with: what it holds, or a snapshot to load. */
   readonly databaseStart: DatabaseStart;
   /** The named store (one instance per name). */
-  store<V>(
+  store<V, B extends StoreBytes = "inline">(
     name: string,
-    options: HostStoreOptions<V>,
+    options: HostStoreOptions<V, B>,
     ...blobFree: BlobFree<V>
-  ): HostStore<V>;
+  ): StoreOf<V, B>;
   /** Close `resource` with the storage (before it is wiped or handed to another worker). */
   adopt(resource: HostStorageResource): void;
   /**
@@ -166,10 +220,13 @@ const noWrites = new Map<string, never>();
 
 // Its writes go nowhere, but are checked as a persistent store checks them: a
 // Blob refused in a test, not first on a visitor's WebKit.
-const noStore: HostStore<unknown> = {
+const noStore: OnReadHostStore<unknown> = {
   loaded: noWrites,
   put: (key, value) => assertStoreValue(value, key),
   delete() {},
+  resolveBlob: noBlobs(
+    "a storage kept in memory starts from no snapshot, so it holds no refs",
+  ),
 };
 
 // Stateless, so one instance serves every caller: a test process that boots
@@ -178,7 +235,7 @@ const MEMORY: HostStorage = {
   kind: "memory",
   databaseDir: undefined,
   databaseStart: { from: "stored-or-empty" },
-  store: <V>() => noStore as HostStore<V>,
+  store: <V, B extends StoreBytes = "inline">() => noStore as StoreOf<V, B>,
   adopt() {},
   watchConnection: refuseConnection,
 };

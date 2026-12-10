@@ -78,6 +78,12 @@ export const e2e = {
 } satisfies E2eScript;
 
 const PROFILE = arg("profile") ?? "fast4g";
+/**
+ * What the visitor clicks to enter: the homepage's Try it pill (Open the
+ * demo — the demo page, which starts the host at once), or the live-demo
+ * band's gate where a page still shows it.
+ */
+const ENTER = `${ENTER_DEMO}, a:has-text("Open the demo"), button:has-text("Open the demo")`;
 const RUNS = numArg("runs", 1);
 const TOP = numArg("top", 25);
 const OUT = arg("out") ?? "/tmp/enter-cost";
@@ -128,7 +134,7 @@ function recordHostReads() {
       if (m.t === "request" && m.request !== undefined) {
         const u = new URL(m.request.url, location.href);
         reads.push({
-          at: performance.now(),
+          at: performance.timeOrigin + performance.now(),
           kind: "request",
           what: `${m.request.method} ${u.pathname}`,
         });
@@ -145,13 +151,13 @@ function recordHostReads() {
             : (f.entries ?? []).map((e) => e.key);
         if (keys.length === 0)
           reads.push({
-            at: performance.now(),
+            at: performance.timeOrigin + performance.now(),
             kind: "frame",
             what: f.op ?? "?",
           });
         for (const key of keys)
           reads.push({
-            at: performance.now(),
+            at: performance.timeOrigin + performance.now(),
             kind: "frame",
             what: f.op ?? "?",
             key,
@@ -263,7 +269,7 @@ await withBrowser(async (h) => {
       bootLine = null;
       const navAt = Date.now();
       await page.goto(url, { waitUntil: "load" });
-      const gate = page.locator(ENTER_DEMO).first();
+      const gate = page.locator(ENTER).first();
       await gate.waitFor({ timeout: 120_000 });
       const gateAt = Date.now();
       // The visitor reads a moment, then clicks: what the homepage still
@@ -272,18 +278,38 @@ await withBrowser(async (h) => {
       const downAtClick = shaper?.downBytes() ?? 0;
       const backlogAtClick = shaper?.backlogMs() ?? 0;
       const clickAt = Date.now();
-      const clickAtPage = await page.evaluate(() => performance.now());
+      // Epoch ms: Open the demo moves to another page, whose
+      // `performance.now()` starts again (the reads are stamped the same way).
+      const clickAtPage = await page.evaluate(
+        () => performance.timeOrigin + performance.now(),
+      );
+      const urlAtClick = page.url();
+      // Open the demo is a link to the demo page; the band's gate is not.
+      const navigates = !(await gate.textContent())?.includes("Enter equin");
       await gate.click();
-      // Usable: the boot screen gone (the host ready, the app mounted in the
-      // embed), then no loader left on the page.
+      // Usable: the demo drawn — its boot screen (or, a host already up, its
+      // embed) on the page the click led to (Open the demo moves to the demo
+      // page; the band's gate stays) — then the boot screen gone (the host
+      // ready, the app mounted in the embed), then no loader left.
+      const bootScreen = page.locator("[data-demo-boot]").first();
+      if (navigates)
+        await page.waitForURL((u) => u.href !== urlAtClick, {
+          timeout: USABLE_TIMEOUT_MS,
+        });
       await page
-        .locator("[data-demo-boot]")
+        .locator("[data-demo-boot], [data-app-embed]")
         .first()
-        .waitFor({ state: "detached", timeout: USABLE_TIMEOUT_MS });
+        .waitFor({ state: "attached", timeout: USABLE_TIMEOUT_MS });
+      await bootScreen.waitFor({
+        state: "detached",
+        timeout: USABLE_TIMEOUT_MS,
+      });
       const bootGoneAt = Date.now();
       await waitForNotBusy(page, { timeoutMs: USABLE_TIMEOUT_MS });
       const usableAt = Date.now();
-      const usableAtPage = await page.evaluate(() => performance.now());
+      const usableAtPage = await page.evaluate(
+        () => performance.timeOrigin + performance.now(),
+      );
       const reads = READS
         ? ((await page.evaluate(() => (window as ReadsWindow).__hostReads)) ??
           [])

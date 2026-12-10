@@ -309,7 +309,11 @@ Key invariants:
   that can change its bytes** (`internal/host-snapshots.ts`). A host declaring
   `bin/browser-host.snapshot.ts` gets it run once per address in a fresh Bun
   process (stage `artifacts:host-snapshots`), its file published with an
-  `index.js` (`{ version, takenAt, load() }`, version = the file's hash) and
+  `index.js` (`{ version, takenAt, load(), loadBlob(hash) }`, version = the
+  file's hash), beside it the blobs its on-read stores' large bytes became
+  (`blobs/<sha256>.bin`, each distinct one once, fetched by the worker only
+  when first read — host-storage's "ships its bytes on read"; every blob the
+  file names is checked present and whole before publishing), and
   linked into the worker tree as `<plugin-id>.snapshot`, which
   `@browser-host-snapshot/<pluginPath>` resolves to (external to every build,
   like `@browser-host/*`). Its address: the script's Merkle key in the
@@ -659,7 +663,7 @@ Key invariants:
 
 - Description: Per-plugin web build artifacts: content-addressed vite lib-mode builds composed via an import map
 - Core:
-  - Uses: 59 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `packages/timed-fs` ×8
     - `framework/import-map-names` ×6
     - `framework/list-catalog` ×4
@@ -670,10 +674,10 @@ Key invariants:
     - `apps-core/app-preload` ×3
     - `framework/image-import` ×3
     - `plugin-meta/plugin-records` ×3
+    - `framework/browser-server/host-storage` ×2
     - `framework/tooling/web-artifacts/served-paths` ×2
     - `framework/tooling` ×2
     - `packages/owned-fd` ×2
-    - `framework/browser-server/host-storage.decodeHostSnapshot`
     - `framework/product-name.LEGACY_IDS`
     - `infra/deps/npm/lock-resolutions.lockfileNpmResolutions`
     - `infra/namespace.MAIN_COMPOSITION_ID`

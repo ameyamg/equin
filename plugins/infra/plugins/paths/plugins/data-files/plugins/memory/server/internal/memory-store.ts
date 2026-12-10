@@ -17,17 +17,38 @@ import {
 } from "@plugins/infra/plugins/paths/plugins/data-files/server";
 import {
   hostStorage,
+  isSnapshotBlobRef,
+  storedByteLength,
   type HostStore,
+  type OnReadHostStore,
+  type SnapshotBlobRef,
 } from "@plugins/framework/plugins/browser-server/plugins/host-storage/core";
 import { createCoalescer } from "@plugins/packages/plugins/coalesce/core";
 import { createKeyedMutex } from "@plugins/packages/plugins/keyed-mutex/core";
 import { browserLocationOf } from "./home-layout";
 
 // A file's content is bytes, never a Blob: the tree is written through to a
-// host store, and WebKit's IndexedDB cannot store a Blob.
+// host store, and WebKit's IndexedDB cannot store a Blob. Loaded from a
+// snapshot, a large file's bytes are a ref until it is first read (the store
+// is `on-read`): fetched then, and put back in its place.
 type Node =
-  | { kind: "file"; bytes: Uint8Array; mtimeMs: number; birthtimeMs: number }
+  | {
+      kind: "file";
+      bytes: Uint8Array | SnapshotBlobRef;
+      mtimeMs: number;
+      birthtimeMs: number;
+    }
   | { kind: "dir"; mtimeMs: number; birthtimeMs: number };
+
+/** A node as the host store is declared over: its bytes; the store adds the ref (`on-read`). */
+type StoredNode =
+  | Exclude<Node, { kind: "file" }>
+  | {
+      kind: "file";
+      bytes: Uint8Array;
+      mtimeMs: number;
+      birthtimeMs: number;
+    };
 
 /** One root's tree: every path to its node, the root itself at `""` once it exists. */
 type Tree = Map<RelPath, Node>;
@@ -90,7 +111,7 @@ async function toBytes(data: FileData): Promise<Uint8Array> {
  */
 export function createMemoryDataFiles(opts?: {
   /** Where the trees are kept: read lazily, on a root's first use. */
-  persist?: () => HostStore<Node>;
+  persist?: () => OnReadHostStore<Node>;
 }): DataFilesImpl {
   const trees = new Map<string, Tree>();
   const subscribers = new Map<string, Set<(paths: RelPath[]) => void>>();
@@ -113,7 +134,7 @@ export function createMemoryDataFiles(opts?: {
     return {
       name: path === "" ? "" : relName(path),
       kind: node.kind,
-      size: node.kind === "file" ? node.bytes.byteLength : 0,
+      size: node.kind === "file" ? storedByteLength(node.bytes) : 0,
       mtimeMs: node.mtimeMs,
       birthtimeMs: node.birthtimeMs,
     };
@@ -169,6 +190,27 @@ export function createMemoryDataFiles(opts?: {
 
   function open(spec: FileRootSpec): FileRootStore {
     const tree = (): Tree => treeOf(spec);
+    /**
+     * A file's bytes: a ref (loaded from a snapshot, never read) is fetched
+     * now and kept in its place — unless the file changed meanwhile. A
+     * fetch that fails throws: never an empty file.
+     */
+    const bytesOf = async (
+      path: RelPath,
+      node: Extract<Node, { kind: "file" }>,
+    ): Promise<Uint8Array> => {
+      if (!isSnapshotBlobRef(node.bytes)) return node.bytes;
+      const store = opts?.persist?.();
+      if (store === undefined)
+        throw new Error(
+          `[data-files] "${path}" in "${spec.id}" holds a snapshot ref, and this store keeps nothing to fetch it through`,
+        );
+      const bytes = await store.resolveBlob(node.bytes);
+      const t = tree();
+      // Same content, so no change to report and no mtime moved.
+      if (t.get(path) === node) t.set(path, { ...node, bytes });
+      return bytes;
+    };
     return {
       async list(dir) {
         const node = tree().get(dir);
@@ -199,7 +241,7 @@ export function createMemoryDataFiles(opts?: {
         }
         return {
           kind: "file",
-          blob: new Blob([node.bytes as BlobPart]),
+          blob: new Blob([(await bytesOf(path, node)) as BlobPart]),
           entry: entryOf(path, node),
         };
       },
@@ -320,7 +362,8 @@ export function createMemoryDataFiles(opts?: {
 export const memoryDataFiles = createMemoryDataFiles({
   // A snapshot taken earlier moves each node's times with it.
   persist: () =>
-    hostStorage().store<Node>("data-files", {
+    hostStorage().store<StoredNode, "on-read">("data-files", {
+      bytes: "on-read",
       shiftTime: (node, ms) => ({
         ...node,
         mtimeMs: node.mtimeMs + ms,

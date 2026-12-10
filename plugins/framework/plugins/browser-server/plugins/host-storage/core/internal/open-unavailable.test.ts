@@ -15,7 +15,7 @@ import { idbConnect, idbProbeOpen } from "./idb";
 const TAKEN_AT = 1_790_000_000_000;
 
 async function snapshotRef() {
-  const file = await encodeHostSnapshot({
+  const { file } = await encodeHostSnapshot({
     takenAt: TAKEN_AT,
     migrations: ["m1"],
     database: new Blob([new Uint8Array([1, 2, 3])]),
@@ -25,6 +25,8 @@ async function snapshotRef() {
     version: "v1",
     takenAt: TAKEN_AT,
     load: () => Promise.resolve(file),
+    loadBlob: (hash: string) =>
+      Promise.reject(new Error(`no blob ${hash} in this test`)),
   };
 }
 

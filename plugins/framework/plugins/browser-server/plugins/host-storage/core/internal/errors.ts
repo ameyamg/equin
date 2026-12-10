@@ -133,3 +133,24 @@ export class StorageUnavailableError extends Error {
     this.cause = cause;
   }
 }
+
+/**
+ * Bytes a store holds as a `SnapshotBlobRef` could not be had: the fetch
+ * failed (offline, the build's files gone), they were not the bytes the ref
+ * names (length or hash), or nothing can fetch them here (a storage with no
+ * snapshot, or data that started from another snapshot than this code
+ * ships). A reader shows it — it never reads as an empty file.
+ */
+export class SnapshotBlobUnavailableError extends Error {
+  constructor(
+    readonly hash: string,
+    detail: string,
+    cause?: unknown,
+  ) {
+    super(
+      `[host-storage] stored bytes ${hash.slice(0, 12)}… are not here yet and could not be fetched: ${detail}`,
+    );
+    this.name = "SnapshotBlobUnavailableError";
+    if (cause !== undefined) this.cause = cause;
+  }
+}

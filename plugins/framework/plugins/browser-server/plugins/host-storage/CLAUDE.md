@@ -27,7 +27,8 @@ serveBrowserHost({
   stores' entries, keyed [store, key], plus the lifecycle record). A local app
   starts empty; a demo declares a starting snapshot (`start`, below).
 - **A starting snapshot** (`core/internal/snapshot.ts`): the database's data
-  directory (PGlite's `dumpDataDir`) and every store's entries in one file,
+  directory (PGlite's `dumpDataDir`) and every store's entries in one file
+  (an on-read store's large bytes as blobs beside it, below),
   taken ONCE by the build (`takeHostSnapshot`, run by the host's
   `bin/browser-host.snapshot.ts` through web-artifacts' `host-snapshots.ts`,
   whose address covers everything that can change its bytes — every module
@@ -53,6 +54,29 @@ serveBrowserHost({
   data stays); `keep` (a user's data) never does. Data from a NEWER snapshot
   is refused, like data from newer migrations, and a claim from a worker with
   an older snapshot is refused by the holder.
+- **A store of files ships its bytes on read** (`store(name, { bytes:
+  "on-read", shiftTime })`, `core/internal/snapshot.ts` format 3): the take
+  writes each of that store's byte values of at least
+  `SNAPSHOT_BLOB_MIN_BYTES` (16 KB) out of the file, as a blob named by its
+  sha256 (each distinct hash once: duplicates ship once), and the value as a
+  `SnapshotBlobRef` (`{ $hostSnapshotBlob: { hash, length } }`). The build
+  writes the blobs beside `snapshot.bin` (`snapshotBlobPath`:
+  `blobs/<hash>.bin`, precompressed where that saves ≥ 5 %) and the generated
+  module's `loadBlob(hash)` fetches one. An on-read store is an
+  `OnReadHostStore<WithBlobRefs<V>>`: every `Uint8Array` in its values may be
+  a ref, so tsc refuses an owner reading bytes without handling it, and
+  `storedByteLength` sizes either (a listing or a stat never fetches). Its
+  `resolveBlob(ref)` fetches the bytes the first time any reader asks for
+  that hash (concurrent asks share one fetch, kept for the worker's life),
+  checks length and sha256, and answers them; the owner puts them back in
+  place of the ref (so a persistent storage keeps them). A fetch that fails,
+  or answers other bytes, or a storage whose data started from another
+  snapshot than this code ships (only a `keep` storage can), rejects
+  `SnapshotBlobUnavailableError` — never empty bytes — and is not kept, so a
+  later read asks again. The owners: `infra/attachments/memory-blobs` and
+  `infra/paths/data-files/memory`. Small values stay inline (a request per
+  tiny value costs more than it saves), and a store not declared on-read
+  (config, transcripts, icon symbols) ships whole as before.
 - **Declared at the entry, read lazily** (`declareHostStorage` /
   `hostStorage()`), like the runtime namespace: the providers read it on first
   use, never at module evaluation; reading it undeclared throws. A test that
@@ -233,7 +257,10 @@ serveBrowserHost({
     - `BlobFree`
     - `BrowserHostStorage`
     - `DatabaseStart`
+    - `DecodedHostSnapshot`
+    - `EncodedHostSnapshot`
     - `HostSnapshot`
+    - `HostSnapshotInput`
     - `HostSnapshotRef`
     - `HostStorage`
     - `HostStorageOrigin`
@@ -241,16 +268,26 @@ serveBrowserHost({
     - `HostStorageStart`
     - `HostStore`
     - `HostStoreOptions`
+    - `OnReadHostStore`
     - `OpenedHostStorage`
+    - `SnapshotBlobRef`
+    - `StoreBytes`
+    - `StoredValue`
+    - `StoreOf`
+    - `WithBlobRefs`
     - `WorkerScope`
   - Exports (values):
     - `declareInitializedMemoryStorage`
     - `decodeHostSnapshot`
     - `encodeHostSnapshot`
     - `hostStorage`
+    - `isSnapshotBlobRef`
     - `openHostStorage`
     - `serveBrowserHost`
+    - `SNAPSHOT_BLOB_MIN_BYTES`
+    - `snapshotBlobPath`
     - `StorageNewerThanCodeError`
+    - `storedByteLength`
     - `takeHostSnapshot`
 - Cross-plugin:
   - Imported by:

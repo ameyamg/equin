@@ -38574,7 +38574,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `BlobFree`
               - `BrowserHostStorage`
               - `DatabaseStart`
+              - `DecodedHostSnapshot`
+              - `EncodedHostSnapshot`
               - `HostSnapshot`
+              - `HostSnapshotInput`
               - `HostSnapshotRef`
               - `HostStorage`
               - `HostStorageOrigin`
@@ -38582,16 +38585,26 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `HostStorageStart`
               - `HostStore`
               - `HostStoreOptions`
+              - `OnReadHostStore`
               - `OpenedHostStorage`
+              - `SnapshotBlobRef`
+              - `StoreBytes`
+              - `StoredValue`
+              - `StoreOf`
+              - `WithBlobRefs`
               - `WorkerScope`
             - Exports (values):
               - `declareInitializedMemoryStorage`
               - `decodeHostSnapshot`
               - `encodeHostSnapshot`
               - `hostStorage`
+              - `isSnapshotBlobRef`
               - `openHostStorage`
               - `serveBrowserHost`
+              - `SNAPSHOT_BLOB_MIN_BYTES`
+              - `snapshotBlobPath`
               - `StorageNewerThanCodeError`
+              - `storedByteLength`
               - `takeHostSnapshot`
           - Cross-plugin:
             - Imported by:
@@ -41544,7 +41557,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - Types: `FixtureCheckout`
         - **`web-artifacts`** — Per-plugin web build artifacts: content-addressed vite lib-mode builds composed via an import map
           - Core:
-            - Uses: 59 symbols — full list in [`plugins/framework/plugins/tooling/plugins/web-artifacts/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/web-artifacts/REFERENCE.md)
+            - Uses: 60 symbols — full list in [`plugins/framework/plugins/tooling/plugins/web-artifacts/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/web-artifacts/REFERENCE.md)
               - `packages/timed-fs` ×8
               - `framework/import-map-names` ×6
               - `framework/list-catalog` ×4
@@ -41555,10 +41568,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core/app-preload` ×3
               - `framework/image-import` ×3
               - `plugin-meta/plugin-records` ×3
+              - `framework/browser-server/host-storage` ×2
               - `framework/tooling/web-artifacts/served-paths` ×2
               - `framework/tooling` ×2
               - `packages/owned-fd` ×2
-              - `framework/browser-server/host-storage.decodeHostSnapshot`
               - `framework/product-name.LEGACY_IDS`
               - `infra/deps/npm/lock-resolutions.lockfileNpmResolutions`
               - `infra/namespace.MAIN_COMPOSITION_ID`

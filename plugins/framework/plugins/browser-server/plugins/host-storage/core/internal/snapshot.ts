@@ -12,6 +12,24 @@
 // `Uint8Array`; a store never holds a `Blob` — `BlobFree`) replaced by `{ "$hostSnapshotPayload": <index> }`
 // pointing at one payload range. Plain data only — a value of any other kind
 // is refused when the snapshot is taken, not discovered when it is loaded.
+//
+// Bytes fetched on first read: a store whose owner declared `bytes:
+// "on-read"` (`HostStoreOptions`: the stores that hold FILES — attachment
+// bytes, data files) has each of its byte values of at least
+// `SNAPSHOT_BLOB_MIN_BYTES` written OUT of the file, as a blob of its own
+// named by the sha256 of its bytes (`EncodedHostSnapshot.blobs`, each
+// distinct hash once: two entries holding the same bytes ship them once),
+// and the value as a `SnapshotBlobRef` — what the loaded store holds until a
+// reader asks for the bytes (`HostStore.resolveBlob`, fetched through
+// `HostSnapshotRef.loadBlob`). So a first visit downloads only what its
+// first screen reads. Below the threshold a value stays inline: a request per
+// tiny value costs more than it saves.
+
+const PAYLOAD = "$hostSnapshotPayload";
+const BLOB = "$hostSnapshotBlob";
+// 2: store values hold bytes, never a Blob (1 decoded a store's Blob back).
+// 3: an on-read store's large bytes are blobs beside the file (`SnapshotBlobRef`).
+const FORMAT = 3;
 
 /** A host's whole state at one instant. */
 export interface HostSnapshot {
@@ -25,8 +43,80 @@ export interface HostSnapshot {
    * inside it would — 3.6 vs 4.2 MB brotli for the workspace demo's).
    */
   database: Blob;
-  /** Every host store's entries, by store name. */
+  /**
+   * Every host store's entries, by store name. Decoded, a value of a store
+   * whose bytes are fetched on read holds `SnapshotBlobRef`s where its large
+   * bytes were.
+   */
   stores: Record<string, Array<[key: string, value: unknown]>>;
+}
+
+/** What to encode: the snapshot, and which of its stores' bytes are fetched on read. */
+export interface HostSnapshotInput extends HostSnapshot {
+  /**
+   * The stores whose owner declared `bytes: "on-read"`: their byte values of
+   * at least `SNAPSHOT_BLOB_MIN_BYTES` become blobs beside the file.
+   */
+  bytesOnRead?: readonly string[];
+}
+
+/** A snapshot as the build ships it: the file, and the blobs it refers to by hash. */
+export interface EncodedHostSnapshot {
+  file: Uint8Array;
+  /** Every distinct blob the file's refs name, by its sha256 (hex). */
+  blobs: Map<string, Uint8Array>;
+}
+
+/**
+ * Store bytes kept out of the snapshot file: a blob beside it, named by the
+ * sha256 (hex) of its bytes, fetched the first time a reader asks for them
+ * (`HostStore.resolveBlob`). `length` is the bytes' size, so a listing or a
+ * stat answers without fetching them.
+ */
+export interface SnapshotBlobRef {
+  readonly $hostSnapshotBlob: {
+    readonly hash: string;
+    readonly length: number;
+  };
+}
+
+/** True when `value` is a `SnapshotBlobRef` (bytes not fetched yet). */
+export function isSnapshotBlobRef(value: unknown): value is SnapshotBlobRef {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !ArrayBuffer.isView(value) &&
+    BLOB in value
+  );
+}
+
+/** The size of bytes a store holds, fetched or not. */
+export function storedByteLength(bytes: Uint8Array | SnapshotBlobRef): number {
+  return isSnapshotBlobRef(bytes)
+    ? bytes.$hostSnapshotBlob.length
+    : bytes.byteLength;
+}
+
+/**
+ * Byte values of an on-read store at least this large are blobs of their
+ * own; smaller ones stay in the file. 16 KB: below it a request's own cost
+ * (headers, a round trip) is most of what it would save.
+ */
+export const SNAPSHOT_BLOB_MIN_BYTES = 16 * 1024;
+
+/** Where a blob sits, relative to the snapshot file's dir (the build writes it, the generated module fetches it). */
+export function snapshotBlobPath(hash: string): string {
+  if (!/^[0-9a-f]{64}$/.test(hash))
+    throw new Error(`[host-snapshot] ${JSON.stringify(hash)} is not a sha256`);
+  return `blobs/${hash}.bin`;
+}
+
+/** The sha256 of `bytes`, hex — what names a blob. */
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 /**
@@ -45,11 +135,13 @@ export interface HostSnapshotRef {
   load(
     onProgress?: (url: string, received: number, total: number) => void,
   ): Promise<Uint8Array>;
+  /**
+   * The bytes of the blob named `hash` (`snapshotBlobPath`, fetched from
+   * beside the module); throws when it cannot. Unchecked: the storage checks
+   * their length and hash (`HostStore.resolveBlob`).
+   */
+  loadBlob(hash: string): Promise<Uint8Array>;
 }
-
-const PAYLOAD = "$hostSnapshotPayload";
-// 2: store values hold bytes, never a Blob (1 decoded a store's Blob back).
-const FORMAT = 2;
 
 interface Header {
   format: number;
@@ -57,6 +149,8 @@ interface Header {
   migrations: string[];
   database: number;
   stores: Record<string, Array<[string, unknown]>>;
+  /** Every blob the refs name, each once. */
+  blobs: Array<{ hash: string; length: number }>;
   payloads: Array<{
     kind: "bytes" | "blob";
     type: string;
@@ -65,10 +159,20 @@ interface Header {
   }>;
 }
 
-/** The snapshot as one file. Throws on a store value that is not plain data. */
+/**
+ * The snapshot as one file and the blobs it refers to. Throws on a store
+ * value that is not plain data.
+ */
 export async function encodeHostSnapshot(
-  snapshot: HostSnapshot,
-): Promise<Uint8Array> {
+  snapshot: HostSnapshotInput,
+): Promise<EncodedHostSnapshot> {
+  const blobs = new Map<string, Uint8Array>();
+  const onRead = new Set(snapshot.bytesOnRead ?? []);
+  for (const name of onRead)
+    if (!(name in snapshot.stores))
+      throw new Error(
+        `[host-snapshot] bytesOnRead names store "${name}", which the snapshot does not hold`,
+      );
   const parts: Uint8Array[] = [];
   const payloads: Header["payloads"] = [];
   let offset = 0;
@@ -82,7 +186,11 @@ export async function encodeHostSnapshot(
     offset += bytes.byteLength;
     return payloads.length - 1;
   };
-  const encode = async (value: unknown, path: string): Promise<unknown> => {
+  const encode = async (
+    value: unknown,
+    path: string,
+    bytesOnRead: boolean,
+  ): Promise<unknown> => {
     if (
       value === null ||
       typeof value === "string" ||
@@ -90,21 +198,33 @@ export async function encodeHostSnapshot(
       (typeof value === "number" && Number.isFinite(value))
     )
       return value;
-    if (value instanceof Uint8Array)
-      return { [PAYLOAD]: add(value, "bytes", "") };
+    if (value instanceof Uint8Array) {
+      if (!bytesOnRead || value.byteLength < SNAPSHOT_BLOB_MIN_BYTES)
+        return { [PAYLOAD]: add(value, "bytes", "") };
+      const hash = await sha256Hex(value);
+      if (!blobs.has(hash)) blobs.set(hash, value);
+      const ref: SnapshotBlobRef = {
+        [BLOB]: { hash, length: value.byteLength },
+      };
+      return ref;
+    }
     if (Array.isArray(value))
-      return Promise.all(value.map((v, i) => encode(v, `${path}[${i}]`)));
+      return Promise.all(
+        value.map((v, i) => encode(v, `${path}[${i}]`, bytesOnRead)),
+      );
     if (
       typeof value === "object" &&
       Object.getPrototypeOf(value) === Object.prototype
     ) {
-      if (PAYLOAD in value)
-        throw new Error(
-          `[host-snapshot] ${path} holds the reserved key "${PAYLOAD}"`,
-        );
+      for (const reserved of [PAYLOAD, BLOB])
+        if (reserved in value)
+          throw new Error(
+            `[host-snapshot] ${path} holds the reserved key "${reserved}"`,
+          );
       const out: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(value))
-        if (v !== undefined) out[k] = await encode(v, `${path}.${k}`);
+        if (v !== undefined)
+          out[k] = await encode(v, `${path}.${k}`, bytesOnRead);
       return out;
     }
     throw new Error(
@@ -120,7 +240,10 @@ export async function encodeHostSnapshot(
   for (const [name, entries] of Object.entries(snapshot.stores)) {
     stores[name] = [];
     for (const [key, value] of entries)
-      stores[name].push([key, await encode(value, `${name}[${key}]`)]);
+      stores[name].push([
+        key,
+        await encode(value, `${name}[${key}]`, onRead.has(name)),
+      ]);
   }
   const header: Header = {
     format: FORMAT,
@@ -128,6 +251,10 @@ export async function encodeHostSnapshot(
     migrations: snapshot.migrations,
     database,
     stores,
+    blobs: [...blobs].map(([hash, bytes]) => ({
+      hash,
+      length: bytes.byteLength,
+    })),
     payloads,
   };
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
@@ -139,11 +266,16 @@ export async function encodeHostSnapshot(
     out.set(p, at);
     at += p.byteLength;
   }
-  return out;
+  return { file: out, blobs };
+}
+
+/** What a decoded file holds: the snapshot, and the blobs its refs name (fetched apart). */
+export interface DecodedHostSnapshot extends HostSnapshot {
+  blobs: ReadonlyArray<{ hash: string; length: number }>;
 }
 
 /** The snapshot a file holds. Throws on a file of another format. */
-export function decodeHostSnapshot(file: Uint8Array): HostSnapshot {
+export function decodeHostSnapshot(file: Uint8Array): DecodedHostSnapshot {
   const headerLength = new DataView(
     file.buffer,
     file.byteOffset,
@@ -171,12 +303,23 @@ export function decodeHostSnapshot(file: Uint8Array): HostSnapshot {
       bytes: file.slice(base + p.offset, base + p.offset + p.length),
     };
   };
+  const blobLengths = new Map(header.blobs.map((b) => [b.hash, b.length]));
   const decode = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(decode);
     if (value !== null && typeof value === "object") {
       if (PAYLOAD in value)
         return payload((value as Record<string, number>)[PAYLOAD]!, "bytes")
           .bytes;
+      // A blob's ref is kept as it is: the store's owner fetches it on read.
+      // It names a blob the header lists, or the file is broken.
+      if (BLOB in value) {
+        const ref = (value as SnapshotBlobRef)[BLOB];
+        if (blobLengths.get(ref.hash) !== ref.length)
+          throw new Error(
+            `[host-snapshot] a ref names blob ${String(ref.hash)} (${String(ref.length)} bytes), which the file's blob list does not hold`,
+          );
+        return value;
+      }
       return Object.fromEntries(
         Object.entries(value).map(([k, v]) => [k, decode(v)]),
       );
@@ -189,6 +332,7 @@ export function decodeHostSnapshot(file: Uint8Array): HostSnapshot {
     takenAt: header.takenAt,
     migrations: header.migrations,
     database,
+    blobs: header.blobs,
     stores: Object.fromEntries(
       Object.entries(header.stores).map(([name, entries]) => [
         name,

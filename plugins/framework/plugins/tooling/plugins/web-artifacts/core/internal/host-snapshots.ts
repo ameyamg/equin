@@ -4,8 +4,11 @@
 // `bin/browser-host.snapshot.ts` — a Bun script that boots the host's own
 // graph, fills it (a demo's seed) and writes its whole state to the file it is
 // given. The worker imports it as `@browser-host-snapshot/<pluginPath>`, which
-// the worker tree links to the snapshot's store dir: `snapshot.bin` and an
-// `index.js` exporting `{ version, takenAt, bytes, load }`.
+// the worker tree links to the snapshot's store dir: `snapshot.bin`, the blobs
+// its on-read stores' large bytes became (`blobs/<sha256>.bin`, each distinct
+// one once — host-storage's `snapshot.ts`), precompressed like the file where
+// that saves enough, and an `index.js` exporting `{ version, takenAt, bytes,
+// load, loadBlob }`. A blob is fetched only when the worker first reads it.
 //
 // The address covers everything that can change the snapshot's BYTES — what
 // runs while it is taken, and what that code reads:
@@ -57,7 +60,10 @@ import {
 } from "@plugins/infra/plugins/host-fs/plugins/user-path/core";
 import type { RepoSnapshot } from "@plugins/framework/plugins/tooling/core";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
-import { decodeHostSnapshot } from "@plugins/framework/plugins/browser-server/plugins/host-storage/core";
+import {
+  decodeHostSnapshot,
+  snapshotBlobPath,
+} from "@plugins/framework/plugins/browser-server/plugins/host-storage/core";
 import {
   buildModuleGraph,
   currentRecordStore,
@@ -85,12 +91,20 @@ export const HOST_SNAPSHOT_LINK_KIND = "snapshot";
 /** The snapshot file inside its store dir. */
 const SNAPSHOT_FILE = "snapshot.bin";
 
+// Where a blob sits beside it, as the generated module spells it: around the
+// hash in host-storage's `snapshotBlobPath`, the one spelling of the path.
+const HASH_SLOT = "0".repeat(64);
+const [BLOB_PATH_BEFORE, BLOB_PATH_AFTER] = snapshotBlobPath(HASH_SLOT).split(
+  HASH_SLOT,
+) as [string, string];
+
 /**
  * Bumped when what a snapshot dir holds, or how the script is run, changes
  * shape — the stage's own code is not in the address (see the header).
  */
 // 3: the snapshot file gets precompressed sidecars (`.br`, `.gz`).
-const SNAPSHOT_LAYOUT = "3";
+// 4: on-read stores' large bytes are blobs beside it (`blobs/<sha256>.bin`).
+const SNAPSHOT_LAYOUT = "4";
 
 /** How long taking one snapshot may run (a boot of the whole graph plus a seed). */
 const TAKE_TIMEOUT_MS = 10 * 60_000;
@@ -351,6 +365,13 @@ function snapshotModuleSource(facts: {
     '    if (received !== out.length) throw new Error("[host-snapshot] " + url + " ended at " + received + " of its " + out.length + " bytes");',
     "    return out;",
     "  },",
+    "  async loadBlob(hash) {",
+    '    if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error("[host-snapshot] " + JSON.stringify(hash) + " is not a blob\'s sha256");',
+    `    const blob = new URL(${JSON.stringify(`./${BLOB_PATH_BEFORE}`)} + hash + ${JSON.stringify(BLOB_PATH_AFTER)}, import.meta.url);`,
+    "    const res = await fetch(blob);",
+    '    if (!res.ok) throw new Error("[host-snapshot] fetching " + blob + " answered " + res.status);',
+    "    return new Uint8Array(await res.arrayBuffer());",
+    "  },",
     "};",
     "",
   ].join("\n");
@@ -451,7 +472,25 @@ export async function ensureHostSnapshot(opts: {
   }
   const bytes = readFileSync(out);
   const version = createHash("sha256").update(bytes).digest("hex");
-  const { takenAt } = decodeHostSnapshot(new Uint8Array(bytes));
+  const { takenAt, blobs } = decodeHostSnapshot(new Uint8Array(bytes));
+  // Every blob the file's refs name is beside it, whole: a ref with no blob
+  // would fail only in a visitor's browser, on first read.
+  let blobBytes = 0;
+  for (const { hash, length } of blobs) {
+    const path = joinAppPath(tmp, snapshotBlobPath(hash));
+    const blob = existsSync(path) ? readFileSync(path) : null;
+    if (
+      blob === null ||
+      blob.length !== length ||
+      createHash("sha256").update(blob).digest("hex") !== hash
+    ) {
+      rmSync(tmp, { recursive: true, force: true });
+      throw new Error(
+        `host snapshot ${opts.pluginPath}: ${HOST_SNAPSHOT_ENTRY_REL} wrote a snapshot naming blob ${hash} (${length} bytes), and ${blob === null ? "no such file beside it" : "the file beside it holds other bytes"} — the script writes every blob of takeHostSnapshot at snapshotBlobPath(hash) beside its out file`,
+      );
+    }
+    blobBytes += length;
+  }
   writeFileSync(
     joinAppPath(tmp, "index.js"),
     snapshotModuleSource({ version, takenAt, bytes: bytes.length }),
@@ -468,7 +507,7 @@ export async function ensureHostSnapshot(opts: {
   };
   await publishArtifact(dirName, tmp, meta);
   opts.log(
-    `host snapshot ${opts.pluginPath}: taken in ${Math.round(performance.now() - t0)} ms (${(bytes.byteLength / 1024).toFixed(0)} KB, version ${version.slice(0, 12)}) (${dirName})`,
+    `host snapshot ${opts.pluginPath}: taken in ${Math.round(performance.now() - t0)} ms (${(bytes.byteLength / 1024).toFixed(0)} KB, ${blobs.length} blobs fetched on read ${(blobBytes / 1024).toFixed(0)} KB, version ${version.slice(0, 12)}) (${dirName})`,
   );
   // What the script says about its own take (a host's boot split, …).
   for (const line of result.stdout.split("\n"))

@@ -4,6 +4,11 @@ export type {
   HostStore,
   HostStoreOptions,
   BlobFree,
+  OnReadHostStore,
+  StoreBytes,
+  StoreOf,
+  StoredValue,
+  WithBlobRefs,
 } from "./internal/host-storage";
 export { hostStorage } from "./internal/host-storage";
 export type {
@@ -12,8 +17,22 @@ export type {
   HostStorageStart,
   OpenedHostStorage,
 } from "./internal/open";
-export type { HostSnapshot, HostSnapshotRef } from "./internal/snapshot";
-export { decodeHostSnapshot, encodeHostSnapshot } from "./internal/snapshot";
+export type {
+  DecodedHostSnapshot,
+  EncodedHostSnapshot,
+  HostSnapshot,
+  HostSnapshotInput,
+  HostSnapshotRef,
+  SnapshotBlobRef,
+} from "./internal/snapshot";
+export {
+  decodeHostSnapshot,
+  encodeHostSnapshot,
+  isSnapshotBlobRef,
+  SNAPSHOT_BLOB_MIN_BYTES,
+  snapshotBlobPath,
+  storedByteLength,
+} from "./internal/snapshot";
 export { openHostStorage } from "./internal/open";
 export { StorageNewerThanCodeError } from "./internal/errors";
 export type { BrowserHostStorage, WorkerScope } from "./internal/serve";

@@ -4,14 +4,18 @@
 // process): the worker's own graph booted in Bun (`./bun-host.ts`), filled by
 // the real seed (`./seed.ts` — the apps' write paths, the page tools, the
 // transcript built from their results), settled, then its whole state written
-// to `<out>` (host-storage's `takeHostSnapshot`). The worker loads it on a
+// to `<out>` (host-storage's `takeHostSnapshot`), the blobs its on-read stores'
+// large bytes became beside it (`snapshotBlobPath`, fetched by the worker only
+// when something reads them). The worker loads it on a
 // fresh storage instead of seeding (`./browser-host.ts`), so no seed code runs
 // in a visitor's browser.
 import "./declare-namespace"; // MUST stay first: see the file.
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { readFileSync } from "@plugins/packages/plugins/timed-fs/core";
 import {
   decodeHostSnapshot,
+  snapshotBlobPath,
   takeHostSnapshot,
 } from "@plugins/framework/plugins/browser-server/plugins/host-storage/core";
 import { bootBrowserHost } from "@plugins/framework/plugins/server-core/core";
@@ -24,7 +28,7 @@ const [out, cluster] = process.argv.slice(2);
 if (out === undefined || cluster === undefined) {
   throw new Error("usage: browser-host.snapshot.ts <out-file> <cluster-file>");
 }
-const file = await takeHostSnapshot({
+const { file, blobs } = await takeHostSnapshot({
   migrations: diskMigrationHashes(),
   cluster: new Blob([readFileSync(cluster)]),
   boot: async () => {
@@ -44,6 +48,13 @@ const file = await takeHostSnapshot({
   },
 });
 writeFileSync(out, file);
+let blobBytes = 0;
+for (const [hash, bytes] of blobs) {
+  const path = join(dirname(out), snapshotBlobPath(hash));
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, bytes);
+  blobBytes += bytes.byteLength;
+}
 // What each host store ships with (the transcripts, the config, the saved
 // icons the warm-ups drew…): a store missing here is one a first visit fills
 // in the visitor's browser instead.
@@ -51,7 +62,7 @@ const stores = Object.entries(decodeHostSnapshot(file).stores)
   .map(([name, entries]) => `${name} ${entries.length}`)
   .join(", ");
 console.info(
-  `[workspace demo snapshot] wrote ${out} (${(file.byteLength / 1024).toFixed(0)} KB; stores: ${stores})`,
+  `[workspace demo snapshot] wrote ${out} (${(file.byteLength / 1024).toFixed(0)} KB; stores: ${stores}) and ${blobs.size} blobs fetched on read (${(blobBytes / 1024).toFixed(0)} KB)`,
 );
 // The booted host's watchers and job timers keep the event loop alive: this
 // process exists to write the file, and is done.

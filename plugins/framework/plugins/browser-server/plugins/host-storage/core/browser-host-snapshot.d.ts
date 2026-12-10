@@ -5,7 +5,7 @@
 // `@browser-host-snapshot/<pluginPath>`. Typed here rather than through a
 // tsconfig path: the module exists only in a built dist.
 declare module "@browser-host-snapshot/*" {
-  /** Which snapshot the build took (its file's hash), when, its size, and its bytes. */
+  /** Which snapshot the build took (its file's hash), when, its size, its bytes and its blobs' (fetched on read). */
   const snapshot: {
     readonly version: string;
     readonly takenAt: number;
@@ -14,6 +14,8 @@ declare module "@browser-host-snapshot/*" {
     load(
       onProgress?: (url: string, received: number, total: number) => void,
     ): Promise<Uint8Array>;
+    /** The bytes of the blob named `hash` (beside the file); throws when the fetch fails. Unchecked: host-storage checks them. */
+    loadBlob(hash: string): Promise<Uint8Array>;
   };
   export default snapshot;
 }

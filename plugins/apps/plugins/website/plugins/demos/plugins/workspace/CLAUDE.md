@@ -28,7 +28,11 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   `bin/browser-host.snapshot.ts` in a fresh Bun process (web-artifacts'
   `host-snapshots.ts`): the worker's own graph (`bin/bun-host.ts`: the bundled
   migrations and config read off disk), filled by the real `bin/seed.ts`,
-  settled, dumped with every host store into one file. `bin/browser-host.ts`
+  settled, dumped with every host store into one file — except the large
+  bytes of the stores of files (attachments: the before/after PNGs, Mail's
+  attachments; data files: Prototypes' files and thumbnails, Demo's home
+  folder), written beside it as blobs by hash and fetched only when something
+  first reads them (`host-storage`'s on-read stores). `bin/browser-host.ts`
   imports it as `@browser-host-snapshot/<this plugin>` and passes it as the
   storage's `start`: a fresh storage (first visit, Reset) loads it, its times
   shifted to now, and NO seed code runs in the browser. Then the data is the
