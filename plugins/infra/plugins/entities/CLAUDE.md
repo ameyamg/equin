@@ -271,6 +271,7 @@ so a stray `defineEntity(` outside a schema-glob file is flagged.
     - `EntityReference`
     - `EntityRow`
     - `EntityTable`
+    - `GeneratedKeys`
     - `ServerOnlyKeys`
     - `TouchedBy`
     - `UpdatedAtMeta`

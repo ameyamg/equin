@@ -27,6 +27,7 @@ import {
   type EntityColumns,
   type EntityMeta,
   type EntityMetaBase,
+  type GeneratedKeys,
   type TouchedBy,
 } from "@plugins/infra/plugins/entities/server";
 import type {
@@ -94,12 +95,24 @@ type ExtensionDefaultedKeys<
 // out of the table's insert model and every typed `.set()`, as in `defineEntity`.
 type Derived<F extends FieldsRecord> = "updatedAt" & keyof F;
 
-type ExtensionTable<F extends FieldsRecord, D extends keyof F> = Entity<
-  F,
-  D,
-  never,
-  Derived<F>
->["table"];
+// The columns the app never writes: the derived `updatedAt`, and the plugin's
+// own STORED generated columns (`meta.columns[k].generated`), which Postgres
+// refuses a value for. Derived from the meta (the same `GeneratedKeys`
+// `defineEntity` uses), so drizzle drops them from the insert model and every
+// typed `.set()` — and so from `upsert` / `upsertQuery` / `update`.
+type ExtensionUnwrittenKeys<
+  Sh extends AnyExtensionShape,
+  M extends ExtensionMeta<Sh>,
+> =
+  | Derived<Sh["fields"]>
+  | (GeneratedKeys<OwnFields<Sh>, { columns: M["columns"] }> &
+      keyof Sh["fields"]);
+
+type ExtensionTable<
+  F extends FieldsRecord,
+  D extends keyof F,
+  G extends keyof F,
+> = Entity<F, D, never, G>["table"];
 
 // The handle `defineExtension` returns: an `Entity` over the extension's full
 // field record `F` (key + own fields + timestamps), plus the 1:1 accessors.
@@ -115,7 +128,8 @@ export interface EntityExtension<
   D extends keyof F = never,
   S extends keyof F = never,
   E extends EntityExposure | null = EntityExposure | null,
-> extends Entity<F, D, S, Derived<F>> {
+  G extends keyof F = Derived<F>,
+> extends Entity<F, D, S, G> {
   // The parent key's name: the key column's JS property and the wire field.
   readonly key: K;
   // The fields this extension exposes to every list reaching its parent — the
@@ -130,15 +144,18 @@ export interface EntityExtension<
   get(
     id: string,
     exec?: DbExecutor,
-  ): Promise<ExtensionTable<F, D>["$inferSelect"] | undefined>;
+  ): Promise<ExtensionTable<F, D, G>["$inferSelect"] | undefined>;
   // Insert the row or overwrite it: every own column without a DB default is
   // required, since the INSERT half must stand on its own (Postgres checks
   // NOT NULL on the proposed row before resolving the conflict).
   upsert(
     id: string,
-    values: Omit<ExtensionTable<F, D>["$inferInsert"], K | ExtensionTimestamp>,
+    values: Omit<
+      ExtensionTable<F, D, G>["$inferInsert"],
+      K | ExtensionTimestamp
+    >,
     exec?: DbExecutor,
-  ): Promise<ExtensionTable<F, D>["$inferSelect"]>;
+  ): Promise<ExtensionTable<F, D, G>["$inferSelect"]>;
   // The same `INSERT … ON CONFLICT DO UPDATE`, built but not run (no
   // RETURNING): a caller writing several tables at once composes it into ONE
   // statement — a data-modifying CTE — instead of a transaction of round trips
@@ -154,7 +171,10 @@ export interface EntityExtension<
   // it: the derived `updatedAt` cannot be named.
   upsertQuery(
     id: string,
-    values: Omit<ExtensionTable<F, D>["$inferInsert"], K | ExtensionTimestamp>,
+    values: Omit<
+      ExtensionTable<F, D, G>["$inferInsert"],
+      K | ExtensionTimestamp
+    >,
     opts?: { readonly onlyIf?: SQL },
   ): SQL;
   // Change some columns of an EXISTING row; `undefined` when there is none
@@ -162,10 +182,10 @@ export interface EntityExtension<
   update(
     id: string,
     patch: Partial<
-      Omit<ExtensionTable<F, D>["$inferInsert"], K | ExtensionTimestamp>
+      Omit<ExtensionTable<F, D, G>["$inferInsert"], K | ExtensionTimestamp>
     >,
     exec?: DbExecutor,
-  ): Promise<ExtensionTable<F, D>["$inferSelect"] | undefined>;
+  ): Promise<ExtensionTable<F, D, G>["$inferSelect"] | undefined>;
   delete(id: string, exec?: DbExecutor): Promise<void>;
   // This side table as a join of its parent's collection
   // (`serveCollection(c, { from: parent, joins: [ext.join("playback")] })`):
@@ -183,7 +203,7 @@ export interface EntityExtension<
   join<A extends string>(
     alias: A,
     opts?: { on: ColumnRef },
-  ): ExtensionJoin<A, ExtensionTable<F, D>> & {
+  ): ExtensionJoin<A, ExtensionTable<F, D, G>> & {
     wireColumns: Entity<F, D, S>["wireColumns"];
   };
 }
@@ -197,7 +217,8 @@ type ExtensionOf<
   Sh["fields"],
   ExtensionDefaultedKeys<Sh, M>,
   Sh["serverOnly"][number],
-  Sh["exposure"]
+  Sh["exposure"],
+  ExtensionUnwrittenKeys<Sh, M>
 >;
 
 // Define a `<parent>_ext_<name>` 1:1 side-table from a shape

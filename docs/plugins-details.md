@@ -44298,6 +44298,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `EntityReference`
           - `EntityRow`
           - `EntityTable`
+          - `GeneratedKeys`
           - `ServerOnlyKeys`
           - `TouchedBy`
           - `UpdatedAtMeta`
@@ -44349,6 +44350,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/entities.EntityColumns`
           - `infra/entities.EntityMeta`
           - `infra/entities.EntityMetaBase`
+          - `infra/entities.GeneratedKeys`
           - `infra/entities.isDbDefault`
           - `infra/entities.TouchedBy`
         - Exports (types):

@@ -25,6 +25,7 @@ export type {
   EntityRow,
   EntityTable,
   DefaultedKeys,
+  GeneratedKeys,
   ServerOnlyKeys,
   ColumnDefault,
   DbDefault,

@@ -236,6 +236,7 @@ Never hand-edit the generated SQL to interleave the DML: the push-time hand-edit
     - `infra/entities.EntityColumns`
     - `infra/entities.EntityMeta`
     - `infra/entities.EntityMetaBase`
+    - `infra/entities.GeneratedKeys`
     - `infra/entities.isDbDefault`
     - `infra/entities.TouchedBy`
   - Exports (types):

@@ -496,3 +496,55 @@ type _Patch = Parameters<typeof thing.upsert>[1];
 export type _PatchOmitsPrimitiveKeys = Expect<
   Equal<Extract<keyof _Patch, "songId" | "createdAt" | "updatedAt">, never>
 >;
+
+// ── A STORED generated column is the database's, never the app's ────────────
+// `meta.columns[k].generated` makes it GENERATED ALWAYS AS, which Postgres
+// refuses a value for — so it is out of every typed write too.
+const derivedShape = defineExtensionShape({
+  key: "songId",
+  fields: {
+    spec: textField(),
+    project: nullable(textField()),
+  },
+});
+const derived = defineExtension(parent, "derived", derivedShape, {
+  columns: { project: { generated: () => sql`split_part(spec, ':', 1)` } },
+});
+
+describe("defineExtension generated columns", () => {
+  test("a generated column is GENERATED ALWAYS AS", () => {
+    const project = getTableConfig(derived.table).columns.find(
+      (c) => c.name === "project",
+    );
+    expect(project?.generated?.type).toBe("always");
+  });
+
+  test("upsert and update write only the given columns", async () => {
+    statements.length = 0;
+    await derived.upsert("s1", { spec: "game:x" }, recordingDb);
+    await derived.update("s1", { spec: "game:y" }, recordingDb);
+    // RETURNING reads every column; the write itself never names it.
+    for (const s of statements) {
+      expect(s.sql.split(" returning ")[0]).not.toContain(`"project"`);
+    }
+  });
+});
+
+async function _generatedTypeTests(): Promise<void> {
+  // @ts-expect-error — `project` is generated: Postgres refuses a value for it.
+  await derived.upsert("s1", { spec: "a", project: "a" }, recordingDb);
+  // @ts-expect-error — nor in the built-but-unrun upsert.
+  derived.upsertQuery("s1", { spec: "a", project: "a" });
+  // @ts-expect-error — nor in an update.
+  await derived.update("s1", { project: "a" }, recordingDb);
+  // Nor through the table's own insert model.
+  type Insert = typeof derived.table.$inferInsert;
+  const insert: Insert = { songId: "s1", spec: "a" };
+  // @ts-expect-error — `project` is not a key of it.
+  void insert.project;
+  // The row still reads it.
+  const row = await derived.get("s1", recordingDb);
+  const project: string | null | undefined = row?.project;
+  void project;
+}
+void _generatedTypeTests;
