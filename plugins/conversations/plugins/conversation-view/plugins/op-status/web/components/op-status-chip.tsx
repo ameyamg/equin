@@ -32,6 +32,7 @@ const OP_ICON: Record<OpKind, IconRef> = {
   test: checklistIcon,
   e2e: openInBrowserIcon,
   script: terminalIcon,
+  project: terminalIcon,
 };
 
 // The banner's state line, ticking. Mounted only while the tooltip is open, so

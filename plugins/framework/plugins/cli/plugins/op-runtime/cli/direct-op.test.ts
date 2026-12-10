@@ -13,7 +13,7 @@ import type {
 } from "@plugins/debug/plugins/profiling/plugins/op-log/core";
 import { createOpProfiler } from "@plugins/debug/plugins/profiling/plugins/op-log/cli";
 import type { FlightLeader } from "@plugins/packages/plugins/single-flight/core";
-import { withDirectOp, type DirectOpDeps } from "./direct-op";
+import { foreignOpDeps, withDirectOp, type DirectOpDeps } from "./direct-op";
 import { MAIN_WORKTREE_NAME } from "@plugins/infra/plugins/namespace/core";
 
 // Pure-logic tests of the direct-op lifecycle: every seam injected (no real
@@ -98,6 +98,8 @@ function makeHarness(
     },
     describeQueue: (pool) => `queue:${pool}`,
     identity: async () => ({ slug, branch: "feature" }),
+    isInteractiveOrigin: (s, opportunistic) =>
+      s === MAIN_WORKTREE_NAME && !opportunistic,
     priority: async () => opts.priority ?? "normal",
     opportunistic: () => opts.opportunistic ?? false,
     checkBroadcasts: async (kind) => {
@@ -438,6 +440,53 @@ describe("withDirectOp — top-level path", () => {
       },
       h2.deps,
     );
+  });
+});
+
+describe("foreignOpDeps — a project's command run (withForeignOp)", () => {
+  test("records under the project's slug and branch, at the lane and priority its caller resolved, on the cpu pool", async () => {
+    const h = makeHarness({ slug: MAIN_WORKTREE_NAME, opportunistic: true });
+    const deps = foreignOpDeps(
+      {
+        opSlug: asNamespace("repo-game-att-1-x"),
+        branch: "claude-web/att-1-x",
+        lane: "background",
+        priority: "low",
+      },
+      h.deps,
+    );
+    await withDirectOp(
+      "project",
+      { max: 2 },
+      async (_grant, ctx) => {
+        expect(ctx.slug).toBe(asNamespace("repo-game-att-1-x"));
+        expect(ctx.branch).toBe("claude-web/att-1-x");
+        // Not main's interactive origin, and never opportunistic, whatever
+        // the equin checkout running it is.
+        expect(ctx.lane).toBe("background");
+        expect(ctx.opportunistic).toBe(false);
+        return "success";
+      },
+      deps,
+    );
+    expect(h.events).toContain("lane:background");
+    expect(h.events).toContain("acquire:background:low:2");
+  });
+
+  test("an interactive foreign op takes the interactive lane", async () => {
+    const h = makeHarness();
+    const deps = foreignOpDeps(
+      {
+        opSlug: asNamespace("repo-game-main"),
+        branch: "main",
+        lane: "interactive",
+        priority: "normal",
+      },
+      h.deps,
+    );
+    await withDirectOp("project", { max: 1 }, async () => "success", deps);
+    expect(h.events).toContain("lane:interactive");
+    expect(h.events).toContain("acquire:interactive:normal:1");
   });
 });
 

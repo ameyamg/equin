@@ -137,6 +137,7 @@ sidequest's ops at low host-admission priority, behind the main track.
     - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
     - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
     - `conversations/conversation-view/track`
+    - `conversations/workspace/repo/project-runs`
     - `framework/cli/op-runtime`
     - `tasks`
     - `tasks/supervisor-roles`

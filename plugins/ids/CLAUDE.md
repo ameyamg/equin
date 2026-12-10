@@ -148,8 +148,8 @@ is reported by the schema file that exports it, which is where its plugin's
   - Slots:
     - `IdKinds.Kind`
     - `IdKinds.Presenter`
-  - Slot contributors: 61 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `IdKinds.Kind` ×47
+  - Slot contributors: 62 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `IdKinds.Kind` ×48
     - `IdKinds.Presenter` ×14
   - Exports (types):
     - `IdPresenter`
@@ -206,9 +206,9 @@ is reported by the schema file that exports it, which is where its plugin's
     - `storedIdSchema`
     - `UUID_BODY`
 - Cross-plugin:
-  - Imported by: 74 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 75 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×30
-    - `conversations` ×8
+    - `conversations` ×9
     - `tasks` ×8
     - `infra` ×4
     - `primitives` ×3

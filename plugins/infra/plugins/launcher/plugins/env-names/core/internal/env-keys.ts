@@ -146,6 +146,8 @@ export const RUNTIME_WITHHELD_ENV = {
     "the list file naming exactly the jsdom test files one vitest run executes, set by `./equin test` for the vitest it spawns and read by vitest.config.ts as its `include` — vitest has no exact-path argument (cli/test run.ts, test-layout core)",
   TEST_NO_STANDING:
     "marks a `./equin test` run whose caller judges each failure against main itself (`1`): the run skips printing each failing file's standing on main; set by the push test gate for the runs it spawns (cli/push test-gate), read by cli/test run.ts",
+  RESULT:
+    "the file a registered project's command MAY write its structured result to (JSON: summary, steps, tests, artifacts), set by `./equin project-exec` for the command it runs (conversations/workspace/repo/project-runs cli/run.ts) — part of the protocol a foreign repository's scripts read",
   TEST_ORIGIN:
     "who started one `./equin test` run (agent | run-now | idle | push), stamped into the run's harvest record; set by the backend for the run it supervises (debug/tests) and by the push test gate for its runs (cli/push test-gate), read by cli/test run.ts — unset means an agent typed it",
   OP_OPPORTUNISTIC:

@@ -47,6 +47,7 @@ Own plugin, not `runs/core`, so `runs/web` can import the chip without
     - `apps/deploy/deployments/runs-arm`
     - `backup/runs-arm`
     - `build/runs-arm`
+    - `conversations/workspace/repo/project-runs`
     - `integrations/github-events/runs-arm`
     - `release/runs-arm`
     - `runs`

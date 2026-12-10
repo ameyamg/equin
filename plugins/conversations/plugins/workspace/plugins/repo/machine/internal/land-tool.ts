@@ -9,10 +9,54 @@ import { grantOf } from "@plugins/tasks/plugins/orchestration/plugins/mandate/se
 import { pushPolicy } from "@plugins/conversations/plugins/conversation-view/plugins/push-and-exit/plugins/capabilities/core";
 import { landPolicyRefusal } from "./land-policy";
 import { repoLandLocksDir } from "../../data-dirs";
-import { land } from "./land";
-import { projectOf } from "./project-of";
+import type { Project } from "@plugins/conversations/plugins/workspace/core";
+import {
+  awaitProjectRun,
+  describeFinishedRun,
+  inflightRunsIn,
+  projectOf,
+  stampLandedSha,
+  startProjectRun,
+} from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/machine";
+import { land, type LandCheck } from "./land";
 
-const DESCRIPTION = `Land your work on the repository's main: everything in your checkout (committed or not) becomes ONE commit with this message, rebased onto main, checked with the repository's declared check (.equin/project.json), and main is fast-forwarded to it. Files the check writes (e.g. an engine's generated .uid / import files; gitignored ones stay out) are added to that commit: the tree the check verified is the tree that lands, and your checkout is clean afterwards. Your task then reads done.
+/**
+ * A land's check, through the project runner: a run of the project's `check`
+ * on the rebased checkout (a host CPU grant, a `project` op, a project run
+ * row), waited for to its end — a land is the agent's last act, so its call
+ * waits as long as the check does (its answer opened at once, `infra/mcp`).
+ */
+function runnerCheck(
+  project: Project,
+  attemptId: string,
+  conversationId: string,
+): (checkout: string) => Promise<LandCheck> {
+  return async (checkout) => {
+    const started = await startProjectRun(
+      {
+        project,
+        checkout,
+        target: "attempt",
+        purpose: "land",
+        command: "check",
+        attemptId,
+        conversationId,
+        lane: "background",
+      },
+      { join: false },
+    );
+    if (started.kind === "refused")
+      return { kind: "refused", reason: started.reason };
+    const run = await awaitProjectRun(started.run.id, null);
+    if (run.status === "passed") return { kind: "passed", runId: run.id };
+    return {
+      kind: "refused",
+      reason: `The check failed: ${await describeFinishedRun(run)}`,
+    };
+  };
+}
+
+const DESCRIPTION = `Land your work on the repository's main: everything in your checkout (committed or not) becomes ONE commit with this message, rebased onto main, checked with the \`check\` command the repository declares in .equin/project.json (run like run_project_command: under the machine's CPU grants, recorded as a project run), and main is fast-forwarded to it. Files the check writes (e.g. an engine's generated .uid / import files; gitignored ones stay out) are added to that commit: the tree the check verified is the tree that lands, and your checkout is clean afterwards. Your task then reads done.
 
 Nobody reviews it: land only work you consider finished and tested. Never weaken the check to make a land pass.
 
@@ -53,6 +97,12 @@ export const landTool = Mcp.tool({
         content: [{ type: "text", text: `Refused: ${policyRefusal}` }],
       };
     const project = projectOf(ws.spec.project);
+    // A command the agent started (run_project_command answers with a run id
+    // and returns) may still run in the checkout: the land rewrites its tree,
+    // so it waits that run out first.
+    for (const running of await inflightRunsIn(ws.path)) {
+      await awaitProjectRun(running.id, null);
+    }
     const outcome = await land({
       checkout: ws.path,
       projectPath: project.path,
@@ -60,12 +110,15 @@ export const landTool = Mcp.tool({
       conversationId,
       attemptId: ws.attemptId,
       lockFile: repoLandLocksDir.file(`${project.id}.lock`),
+      check: runnerCheck(project, ws.attemptId, conversationId),
     });
     if (outcome.kind === "refused") {
       return {
         content: [{ type: "text", text: `Refused: ${outcome.reason}` }],
       };
     }
+    if (outcome.checkRunId !== null)
+      await stampLandedSha(outcome.checkRunId, outcome.sha);
     await recordDelivery(conversationId, {
       basis: "landed",
       sha: outcome.sha,

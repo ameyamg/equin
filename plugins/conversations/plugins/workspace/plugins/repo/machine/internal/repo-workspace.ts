@@ -20,7 +20,7 @@ import { assertDirTrusted } from "@plugins/conversations/plugins/workspace/plugi
 import type { Project } from "@plugins/conversations/plugins/workspace/core";
 import { repoWorkspacesDir } from "../../data-dirs";
 import { repoLaunchFragment } from "./launch-fragment";
-import { projectOf } from "./project-of";
+import { projectOf } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/machine";
 
 const prepareLog = defineLogSink({
   id: "workspace-repo-prepare",

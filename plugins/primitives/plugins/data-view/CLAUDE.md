@@ -3128,13 +3128,13 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.ValueCodec`
     - `DataViewSlots.Grouping`
     - `DataViewSlots.ColumnConfig`
-  - Slot contributors: 73 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 75 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `DataViewSlots.Cell` ×17
-    - `DataViewSlots.CollectionItemAction` ×15
+    - `DataViewSlots.CollectionItemAction` ×16
     - `DataViewSlots.Filter` ×9
     - `DataViewSlots.View` ×7
     - `DataViewSlots.CellEditor` ×6
-    - `DataViewSlots.CollectionRowActivation` ×5
+    - `DataViewSlots.CollectionRowActivation` ×6
     - `DataViewSlots.Grouping` ×4
     - `DataViewSlots.Setting` ×3
     - `DataViewSlots.ValueCodec` ×3

@@ -64,12 +64,13 @@ export type { SignalOriginTapOptions } from "./signal-origin-tap";
 export { laneFor, publishLane } from "./lane";
 export { opPriority } from "./priority";
 
-export { withDirectOp } from "./direct-op";
+export { withDirectOp, withForeignOp } from "./direct-op";
 export type {
   DirectOpContext,
   DirectOpDeps,
   DirectOpFlight,
   DirectOpOptions,
+  ForeignOpIdentity,
   JoinedRun,
 } from "./direct-op";
 

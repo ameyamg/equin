@@ -286,6 +286,7 @@ const OP_POOL = {
   test: { pool: "cpu", work: "test" },
   e2e: { pool: "e2e" },
   script: { pool: "cpu", work: "script", optional: true },
+  project: { pool: "cpu", work: "project" },
 } as const satisfies Record<OpKind, OpAdmission>;
 
 /**
@@ -358,6 +359,12 @@ export interface DirectOpDeps {
   describeQueue: (pool: GrantPool, selfOpId: string) => string;
   identity: () => Promise<{ slug: Namespace; branch: string }>;
   /**
+   * Whether this op is human-blocking (the `interactive` lane). A direct op
+   * derives it from its checkout — the main checkout, not opportunistic; a
+   * foreign op (`withForeignOp`) is told by its caller.
+   */
+  isInteractiveOrigin: (slug: Namespace, opportunistic: boolean) => boolean;
+  /**
    * The admission priority a top-level op acquires at — `low` for a checkout
    * whose task is on the sidequest track (see ./priority.ts). Asked only when
    * the op actually acquires: a nested op or a single-flight joiner never does.
@@ -424,6 +431,8 @@ const realDeps: DirectOpDeps = {
   withE2eGrant,
   describeQueue: describeQueueFromOpLog,
   identity: getWorktreeIdentity,
+  isInteractiveOrigin: (slug, opportunistic) =>
+    slug === MAIN_WORKTREE_NAME && !opportunistic,
   priority: async (kind, isMainCheckout) =>
     opPriority(await getWorktreeRoot(), kind, isMainCheckout),
   opportunistic: () => readEnv("OP_OPPORTUNISTIC") === "1",
@@ -517,7 +526,7 @@ export async function withDirectOp<K extends OpKind>(
   // in — nobody waits on it, and it must yield to anyone who does: background
   // lane, low priority (below).
   const opportunistic = !nested && deps.opportunistic();
-  const isInteractiveOrigin = slug === MAIN_WORKTREE_NAME && !opportunistic;
+  const isInteractiveOrigin = deps.isInteractiveOrigin(slug, opportunistic);
   const lane: Lane = isInteractiveOrigin ? "interactive" : "background";
   deps.publishLane(isInteractiveOrigin);
 
@@ -741,6 +750,61 @@ export async function withDirectOp<K extends OpKind>(
   } finally {
     finish();
   }
+}
+
+/** Who a foreign op runs for: what `withDirectOp` derives from its own checkout. */
+export interface ForeignOpIdentity {
+  /**
+   * The op-marker slug: a namespace-shaped name for a checkout that is NOT an
+   * equin checkout (`repo-<project>-<attempt | main>`). Its markers live under
+   * `~/.equin/worktrees/<opSlug>/ops/`; nothing is written in the foreign
+   * checkout itself.
+   */
+  opSlug: Namespace;
+  /** The branch the op record carries (the foreign checkout's). */
+  branch: string;
+  /** Who waits: `interactive` for a person, `background` for an agent's run. */
+  lane: Lane;
+  /** The admission priority (the task track's: `low` for a sidequest). */
+  priority: Priority;
+}
+
+/**
+ * Run `body` as an op of `kind` for a checkout that is NOT this process's own
+ * equin checkout — a registered external project's command, run by
+ * `./equin project-exec` from equin's checkout. The same lifecycle as
+ * {@link withDirectOp} (marker, op-log record, fatal-signal exit, host grant),
+ * with the identity, lane and priority the caller states instead of derived
+ * from equin's git root: no broadcast banner and no interrupted-predecessor
+ * warning (both are about an equin checkout's builds).
+ */
+export async function withForeignOp<K extends OpKind>(
+  kind: K,
+  identity: ForeignOpIdentity,
+  opts: DirectOpOptions<K>,
+  body: (
+    grant: OpGrant<K>,
+    ctx: DirectOpContext<K>,
+  ) => Promise<OutcomeByKind[K]>,
+): Promise<OutcomeByKind[K]> {
+  return await withDirectOp(kind, opts, body, foreignOpDeps(identity));
+}
+
+/** The real deps with a foreign op's identity, lane and priority. */
+export function foreignOpDeps(
+  identity: ForeignOpIdentity,
+  base: DirectOpDeps = realDeps,
+): DirectOpDeps {
+  return {
+    ...base,
+    identity: async () => ({ slug: identity.opSlug, branch: identity.branch }),
+    isInteractiveOrigin: () => identity.lane === "interactive",
+    priority: async () => identity.priority,
+    // Nothing is EQUIN_OP_OPPORTUNISTIC about a project's run.
+    opportunistic: () => false,
+    checkBroadcasts: async () => {},
+    reportInterruptedPredecessor: () => {},
+  };
 }
 
 /** `12s ago` — how long ago an epoch-ms instant was. */

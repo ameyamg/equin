@@ -81,6 +81,8 @@ fillPrompt(descriptor, values, key, vars); // pure: tests (descriptor.defaults),
   - Imported by:
     - `apps/image-studio/thread`
     - `conversations/conversation-view/push-and-exit/capabilities`
+    - `conversations/workspace/repo`
+    - `conversations/workspace/repo/project-runs`
     - `hints/ask`
     - `infra/mcp`
     - `page/annotations/agent-access`

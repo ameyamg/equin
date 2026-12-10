@@ -37,18 +37,25 @@ there (`Workspace.define` — a machine barrel may import the parent's
   serializes them): stage everything, squash the branch to ONE commit on its
   merge-base (the message + `Equin-Conversation` / `Equin-Attempt` trailers;
   nothing to commit → refused), rebase onto `main` (a conflict is aborted and
-  returned — the squashed commit stays on the branch), run the check
-  `.equin/project.json` declares (`{ "check": "<shell command>" }`, zod-parsed,
-  from the checkout's root, 20 min bound; missing or failing → refused with its
+  returned — the squashed commit stays on the branch), run the `check`
+  `.equin/project.json` declares through the project runner
+  ([`project-runs`](plugins/project-runs/CLAUDE.md): a host CPU grant, a
+  `project` op, a run row; missing or failing → refused with its result or
   output), stage what the check wrote (a Godot import's `.uid` files for new
   scripts; gitignored files stay out) and amend the squashed commit with it —
   the tree the check verified is the tree that lands, and the checkout is clean
   after (else the exit gate would refuse) — then refuse unless the project's own checkout is on `main` with no
   uncommitted change to a tracked file, and `git merge --ff-only` it there.
   Squashing before the rebase (the design said after) replays one commit
-  instead of many. Landed → tasks-core's `recordDelivery(conv, { basis:
+  instead of many. A run the agent started that still runs in the checkout is
+  waited out first. Landed (the check's run stamped with the landed sha) → tasks-core's `recordDelivery(conv, { basis:
   "landed", sha })`, which completes the attempt. Every refusal reaches the
   agent as `Refused: …`; nothing is ever half-landed.
+- **Project protocol** — the `project-protocol` system-prompt section
+  (`protocol-section.ts`): what a repo conversation's agent is told about the
+  manifest, the commands its checkout declares, `run_project_command`, the
+  `$EQUIN_RESULT` contract and `land` (the prompt lives in project-runs'
+  config, editable in Settings → Config).
 - **Exit gate** — `workspace.repo-unlanded` (`ExitClean.Precondition`):
   `exit_clean` is refused while the checkout holds work `main` lacks — an
   uncommitted or untracked change, or a commit not on `main` (`unlanded.ts`).
@@ -66,11 +73,22 @@ there (`Workspace.define` — a machine barrel may import the parent's
 
 ## Plugin reference
 
-- Description: The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared check (.equin/project.json) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
+- Description: The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared `check` (.equin/project.json) through the project runner (project-runs) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery and stamping the check's run with the landed commit. The project-protocol system-prompt section tells a repo conversation's agent the manifest, its declared commands, run_project_command, the structured-result contract and land. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
 - Server:
-  - Contributes: `exitCleanPrecondition` "workspace.repo-unlanded"
+  - Contributes:
+    - `exitCleanPrecondition` "workspace.repo-unlanded"
+    - `conversations.system-prompt.section` "project-protocol"
 - Machine:
-  - Uses: `infra/endpoints.implementMachine`
+  - Uses:
+    - `conversations/workspace/repo/project-runs.awaitProjectRun`
+    - `conversations/workspace/repo/project-runs.describeFinishedRun`
+    - `conversations/workspace/repo/project-runs.inflightRunsIn`
+    - `conversations/workspace/repo/project-runs.projectOf`
+    - `conversations/workspace/repo/project-runs.readProjectFile`
+    - `conversations/workspace/repo/project-runs.runProjectCommandTool`
+    - `conversations/workspace/repo/project-runs.stampLandedSha`
+    - `conversations/workspace/repo/project-runs.startProjectRun`
+    - `infra/endpoints.implementMachine`
   - Register:
     - `mcpTool('land')`
     - `defineJob('workspace.repo-reap')`
@@ -86,5 +104,7 @@ there (`Workspace.define` — a machine barrel may import the parent's
     - `AddProjectResponseSchema`
 - Cross-plugin:
   - Imported by: `conversations/workspace/launch-option`
+- Sub-plugins:
+  - **`project-runs`** — Registered projects' command runs on the merged run surface: a row opens the run's log (its command's stdout and stderr) in a file preview, and the project / command / purpose / status / commit…
 
 <!-- AUTOGENERATED:END -->

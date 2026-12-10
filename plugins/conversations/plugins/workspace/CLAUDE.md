@@ -169,8 +169,8 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `WorkspaceLandingSchema`
     - `WorkspaceSpecSchema`
 - Cross-plugin:
-  - Imported by: 27 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×11
+  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×12
     - `tasks` ×7
     - `apps` ×3
     - `debug` ×3
@@ -184,7 +184,7 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `resetWorkspaceRegistry` — Clears the registry.
 - Sub-plugins:
   - **`launch-option`** — Workspace picker as a launch option: where the task's agent runs — the worktree, one of the registered scratch profiles, or one of the registered repositories — on the task-draft composer (a pill…
-  - **`repo`** — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no…
+  - **`repo`** [1 sub-plugin] — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no…
   - **`scratch`** [exempt] — The scratch workspace: a conversation runs in a plain directory (`state/workspaces/<attemptId>`) holding only its scratch profile's CLAUDE.md and inputs — no git, DB fork or build. Launched with the…
   - **`worktree`** [test helpers] [exempt] — The worktree workspace: a conversation runs in its attempt's git checkout of this repo (`.claude/worktrees/<id>`), with a forked DB and config dir — checked out by the supervised worktree.prepare…
 

@@ -256,8 +256,8 @@ and without it no tool set can be computed.
     - `mcpRequest`
     - `mcpStream`
 - Cross-plugin:
-  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×10
+  - Imported by: 38 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×11
     - `tasks` ×9
     - `debug` ×6
     - `apps` ×5

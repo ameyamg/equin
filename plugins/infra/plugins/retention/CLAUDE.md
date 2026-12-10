@@ -143,12 +143,12 @@ check would have been a patch on a footgun.
     - `getTableGrowthBounds`
     - `markCascadeBounded`
 - Cross-plugin:
-  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×10
     - `debug` ×9
     - `infra` ×4
+    - `conversations` ×3
     - `page` ×3
-    - `conversations` ×2
     - `apps-core/app-usage`
     - `auth/privileged-access`
     - `companions/browser-extension/recorder`

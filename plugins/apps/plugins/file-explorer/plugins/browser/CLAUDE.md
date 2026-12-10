@@ -184,6 +184,7 @@
     - `companions/browser-extension/recorder`
     - `conversations/conversation-view/code/file-pane`
     - `conversations/conversation-view/explorer`
+    - `conversations/workspace/repo/project-runs`
     - `plugin-meta/plugin-view/file-tree`
 - Exemptions:
   - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/lenses.tsx`, `web/internal/move-into.ts` (debt)

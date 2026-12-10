@@ -221,6 +221,7 @@ the shared Playwright harness.
     - `DirectOpOptions`
     - `FatalSignal`
     - `FatalSignalExitOptions`
+    - `ForeignOpIdentity`
     - `GateHold`
     - `GateMode`
     - `HoldResult`
@@ -261,6 +262,7 @@ the shared Playwright harness.
     - `signalOriginTap`
     - `valveGates`
     - `withDirectOp`
+    - `withForeignOp`
     - `writeBuildProfile`
     - `writeBuildReceiptSync`
 - Cross-plugin:
@@ -268,6 +270,7 @@ the shared Playwright harness.
     - `apps/desktop/fullscreen-budget`
     - `build/build-logs`
     - `build/failure-report`
+    - `conversations/workspace/repo/project-runs`
     - `database`
     - `framework/cli/await`
     - `framework/cli/build`

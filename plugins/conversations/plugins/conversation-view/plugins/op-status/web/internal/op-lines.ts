@@ -49,6 +49,7 @@ const OP_RANK: Record<OpKind, number> = {
   test: 1,
   e2e: 1,
   script: 1,
+  project: 1,
 };
 
 /** The worktree's in-flight ops, the one it shows first (by `OP_RANK`, then oldest). */

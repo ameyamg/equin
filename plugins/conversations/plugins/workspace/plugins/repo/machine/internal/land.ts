@@ -1,22 +1,25 @@
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { waitForFlock } from "@plugins/packages/plugins/flock/core";
-import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
 import { attemptBranchName } from "@plugins/infra/plugins/worktree/core";
 import {
   ATTEMPT_TRAILER,
   CONVERSATION_TRAILER,
   trailerArg,
 } from "@plugins/infra/plugins/git/plugins/commit-trailers/core";
+import type { ProjectRunId } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/core";
 import { gitIn, gitOut, MAIN_BRANCH } from "./git";
-import { PROJECT_FILE, readProjectFile } from "./project-file";
 
 /**
- * How long a project's declared check may run before the land is refused.
- * A bound, not a latency target: the check is the repository's own (a
- * headless engine import and a test suite), outside this app's control.
+ * The project's declared `check`, run on the rebased checkout: `passed` (with
+ * the project run that recorded it, if one did), or `refused` — the manifest
+ * cannot be read, declares no check, or the check failed — with the words the
+ * agent acts on. The land tool runs it through the project runner (a host CPU
+ * grant, a `project` op, a run row); a test hands a direct one.
  */
-export const LAND_CHECK_TIMEOUT_MS = 20 * 60_000;
+export type LandCheck =
+  | { kind: "passed"; runId: ProjectRunId | null }
+  | { kind: "refused"; reason: string };
 
 /** The most of a failing command's output a refusal quotes (its tail). */
 const OUTPUT_TAIL_CHARS = 6_000;
@@ -32,7 +35,8 @@ export interface LandRequest {
   attemptId: string;
   /** The project's land lock (one per project, host-wide). */
   lockFile: string;
-  checkTimeoutMs?: number;
+  /** Runs the project's check in `checkout` (see {@link LandCheck}). */
+  check: (checkout: string) => Promise<LandCheck>;
   signal?: AbortSignal;
 }
 
@@ -42,7 +46,13 @@ export interface LandRequest {
  * names why; nothing is ever half-landed.
  */
 export type LandOutcome =
-  | { kind: "landed"; sha: string; subject: string }
+  | {
+      kind: "landed";
+      sha: string;
+      subject: string;
+      /** The project run of the check this land passed, if one recorded it. */
+      checkRunId: ProjectRunId | null;
+    }
   | { kind: "refused"; reason: string };
 
 const refused = (reason: string): LandOutcome => ({ kind: "refused", reason });
@@ -57,7 +67,7 @@ const refused = (reason: string): LandOutcome => ({ kind: "refused", reason });
  *    is no change;
  * 2. rebase it onto `main` — a conflict aborts the rebase (the squashed
  *    commit stays on the branch) and is returned;
- * 3. run the check `.equin/project.json` declares, from the checkout, then
+ * 3. run the `check` `.equin/project.json` declares (`req.check`), then
  *    stage what it wrote (gitignored files stay out) and amend the squashed
  *    commit with it — the tree the check verified is the tree that lands;
  * 4. refuse unless the project's checkout is on `main` with no uncommitted
@@ -147,26 +157,9 @@ async function landHeld(req: LandRequest): Promise<LandOutcome> {
   }
 
   // 3. The project's declared check.
-  const projectFile = await readProjectFile(checkout);
-  if (projectFile.kind === "missing") {
-    return refused(
-      `The repository declares no check: add ${PROJECT_FILE} (\`{ "check": "<command>" }\`, run from the checkout's root) so a change is checked before it lands.`,
-    );
-  }
-  if (projectFile.kind === "invalid") {
-    return refused(`${PROJECT_FILE} is invalid: ${projectFile.reason}`);
-  }
-  const check = await spawnCaptured(["/bin/sh", "-c", projectFile.file.check], {
-    cwd: checkout,
-    timeoutMs: req.checkTimeoutMs ?? LAND_CHECK_TIMEOUT_MS,
-    ...(signal ? { signal } : {}),
-    mergeStderr: true,
-    wait: { layer: "repo:land-check" },
-  });
-  if (check.timedOut || check.exitCode !== 0) {
-    return refused(
-      `The check (\`${projectFile.file.check}\`) failed (${check.ended}); nothing landed. Its output (tail):\n${tail(check.stdout)}`,
-    );
+  const check = await req.check(checkout);
+  if (check.kind === "refused") {
+    return refused(`${check.reason}\nNothing landed.`);
   }
 
   // 3b. The tree the check verified is the tree that lands: what the check
@@ -224,7 +217,7 @@ async function landHeld(req: LandRequest): Promise<LandOutcome> {
     );
   }
   const subject = req.message.split("\n", 1)[0] ?? "";
-  return { kind: "landed", sha, subject };
+  return { kind: "landed", sha, subject, checkRunId: check.runId };
 }
 
 function tail(text: string): string {

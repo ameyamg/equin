@@ -43,6 +43,11 @@ export const HOLDER_WORK = [
    * holder states its own measured weight (`CpuHolderMarker.weightBytes`).
    */
   "script",
+  /**
+   * A registered external project's command (`./equin project-exec`): its
+   * check or build, whatever language it is written in.
+   */
+  "project",
 ] as const;
 export type HolderWork = (typeof HOLDER_WORK)[number];
 

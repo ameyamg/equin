@@ -107,10 +107,10 @@ string at compile time. See status-dot's CLAUDE.md.
     - `ui/tokens/type-scale` ×6
     - `ui/tokens/shape` ×3
     - `ui/tokens/font-family --font-mono`
-  - Imported by: 212 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 213 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×43
     - `debug` ×43
-    - `conversations` ×31
+    - `conversations` ×32
     - `reports` ×23
     - `tasks` ×14
     - `primitives` ×12

@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "bun";
-import { land, type LandRequest } from "./land";
+import { readProjectFile } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/machine";
+import { land, type LandCheck, type LandRequest } from "./land";
 import { readUnlanded } from "./unlanded";
 
 function git(cwd: string, ...args: string[]): string {
@@ -52,6 +53,29 @@ function checkout(attemptId: string): string {
   return wt;
 }
 
+/**
+ * The project's `check`, run directly in the checkout (the land tool runs it
+ * through the project runner, which needs a backend): the manifest read the
+ * runner reads, the command's output as a failure's reason.
+ */
+async function directCheck(wt: string): Promise<LandCheck> {
+  const file = await readProjectFile(wt);
+  if (file.kind !== "ok") return { kind: "refused", reason: file.kind };
+  const check = file.manifest.commands.check;
+  if (check === undefined) return { kind: "refused", reason: "no check" };
+  const r = spawnSync([...check.argv], {
+    cwd: wt,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return r.exitCode === 0
+    ? { kind: "passed", runId: null }
+    : {
+        kind: "refused",
+        reason: `check failed: ${r.stdout.toString()}${r.stderr.toString()}`,
+      };
+}
+
 function request(
   wt: string,
   attemptId: string,
@@ -64,6 +88,7 @@ function request(
     conversationId: `conv-${attemptId}`,
     attemptId,
     lockFile: join(dir, "locks", "project.lock"),
+    check: directCheck,
   };
 }
 

@@ -1,5 +1,5 @@
 // The closed set of ops a worktree runs that hold a live marker and land a
-// durable op-log record: build, push, check, test, e2e, script. Every kind but
+// durable op-log record: build, push, check, test, e2e, script, project. Every kind but
 // `script` always takes a host grant (op-runtime's `OP_POOL`; a `script` only
 // when it was measured heavy) and reads as the conversation working
 // (`readsAsWorking` below).
@@ -44,6 +44,16 @@ export const OP_KINDS = {
   script: {
     label: "Script",
     progressive: "Running a script",
+    readsAsWorking: false,
+  },
+  // A registered external project's command (its check, its build), run by
+  // `./equin project-exec` under a host grant (`conversations/workspace/repo/
+  // project-runs`). Its marker lives under a slug that names no equin
+  // checkout (`repo-<project>-<attempt | main>`), so it never reads as the
+  // equin conversation of that checkout working.
+  project: {
+    label: "Project command",
+    progressive: "Running a project command",
     readsAsWorking: false,
   },
 } as const satisfies Record<string, OpKindMeta>;

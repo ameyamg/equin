@@ -21,13 +21,14 @@ web bundle could not import the name from there.
     - `CLI_NAMES`
     - `isCliName`
 - Cross-plugin:
-  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `framework` ×12
     - `infra` ×10
     - `debug` ×4
     - `apps` ×2
     - `plugin-meta` ×2
     - `build`
+    - `conversations/workspace/repo/project-runs`
     - `database/admin`
     - `packages/source-digest/prune`
     - `primitives/css/layout-harness`

@@ -189,6 +189,13 @@ const TYPE_PAINT: Record<OpKind, { fill: PaintClass; tint: PaintClass }> = {
     fill: paintClass("bg-categorical-10"),
     tint: paintClass("bg-categorical-10/15"),
   },
+  // An external project's command (its check, its build): every categorical
+  // hue is spoken for, so it is the check's hue, lighter — it is a check of
+  // another repository.
+  project: {
+    fill: paintClass("bg-categorical-5/60"),
+    tint: paintClass("bg-categorical-5/10"),
+  },
 };
 
 // A warm severity ramp: benign self-inflicted queueing (amber → orange), then

@@ -179,6 +179,7 @@ export interface OutcomeByKind {
   test: "success" | "failed" | "error";
   e2e: "success" | "failed" | "error";
   script: "success" | "failed" | "error";
+  project: "success" | "failed" | "error";
 }
 
 /** Any outcome a writer may stamp on a terminal record. */

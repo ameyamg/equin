@@ -34,6 +34,7 @@ export const dataDirsEntries: CollectedEntry[] = [
   { pluginPath: "conversations/plugins/model-provider/plugins/catalog", id: "conversations.model-provider.catalog", loader: () => import("@plugins/conversations/plugins/model-provider/plugins/catalog/data-dirs"), dependsOn: [] },
   { pluginPath: "conversations/plugins/runtime-sdk", id: "conversations.runtime-sdk", loader: () => import("@plugins/conversations/plugins/runtime-sdk/data-dirs"), dependsOn: [] },
   { pluginPath: "conversations/plugins/workspace/plugins/repo", id: "conversations.workspace.repo", loader: () => import("@plugins/conversations/plugins/workspace/plugins/repo/data-dirs"), dependsOn: [] },
+  { pluginPath: "conversations/plugins/workspace/plugins/repo/plugins/project-runs", id: "conversations.workspace.repo.project-runs", loader: () => import("@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/data-dirs"), dependsOn: [] },
   { pluginPath: "conversations/plugins/workspace/plugins/scratch", id: "conversations.workspace.scratch", loader: () => import("@plugins/conversations/plugins/workspace/plugins/scratch/data-dirs"), dependsOn: [] },
   { pluginPath: "database", id: "database", loader: () => import("@plugins/database/data-dirs"), dependsOn: [] },
   { pluginPath: "database/plugins/embedded", id: "database.embedded", loader: () => import("@plugins/database/plugins/embedded/data-dirs"), dependsOn: [] },

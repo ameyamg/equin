@@ -227,6 +227,7 @@ row, or on a failed re-read the row as last seen).
     - `build`
     - `build/build-fix`
     - `build/runs-arm`
+    - `conversations/workspace/repo/project-runs`
     - `integrations/github-events/runs-arm`
     - `release/runs-arm`
 - Sub-plugins:

@@ -7197,6 +7197,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `companions/browser-extension/recorder`
               - `conversations/conversation-view/code/file-pane`
               - `conversations/conversation-view/explorer`
+              - `conversations/workspace/repo/project-runs`
               - `plugin-meta/plugin-view/file-tree`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/internal/lenses.tsx`, `web/internal/move-into.ts` (debt)
@@ -21337,8 +21338,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 120 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×120
+    - Slot contributors: 121 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×121
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -21612,10 +21613,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 178 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 179 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×52
+      - `conversations` ×18
       - `debug` ×18
-      - `conversations` ×17
       - `tasks` ×13
       - `backup` ×12
       - `ui` ×11
@@ -21984,6 +21985,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `apps/image-studio/thread`
           - `conversations/conversation-view/push-and-exit/capabilities`
+          - `conversations/workspace/repo`
+          - `conversations/workspace/repo/project-runs`
           - `hints/ask`
           - `infra/mcp`
           - `page/annotations/agent-access`
@@ -22343,8 +22346,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `SYSTEM_CATEGORY_ID`
       - `withdrawConversationTurn`
   - Cross-plugin:
-    - Imported by: 98 plugins — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
-      - `conversations` ×63
+    - Imported by: 99 plugins — full list in [`plugins/conversations/REFERENCE.md`](../plugins/conversations/REFERENCE.md)
+      - `conversations` ×64
       - `tasks` ×12
       - `apps` ×8
       - `infra` ×3
@@ -29013,6 +29016,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `conversations/conversation-view/jsonl-viewer/transcript-stats/context`
           - `conversations/system-prompt/composer`
+          - `conversations/workspace/repo`
           - `page/annotations/agent-access`
           - `tasks`
           - `tasks/orchestration/mandate`
@@ -29549,8 +29553,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WorkspaceLandingSchema`
           - `WorkspaceSpecSchema`
       - Cross-plugin:
-        - Imported by: 27 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
-          - `conversations` ×11
+        - Imported by: 28 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
+          - `conversations` ×12
           - `tasks` ×7
           - `apps` ×3
           - `debug` ×3
@@ -29630,11 +29634,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `putTaskWorkspace`
               - `resolvedTaskWorkspace`
               - `taskWorkspaceShape`
-        - **`repo`** — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared check (.equin/project.json) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
+        - **`repo`** — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared `check` (.equin/project.json) through the project runner (project-runs) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery and stamping the check's run with the landed commit. The project-protocol system-prompt section tells a repo conversation's agent the manifest, its declared commands, run_project_command, the structured-result contract and land. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
           - Server:
-            - Contributes: `exitCleanPrecondition` "workspace.repo-unlanded"
+            - Contributes:
+              - `exitCleanPrecondition` "workspace.repo-unlanded"
+              - `conversations.system-prompt.section` "project-protocol"
           - Machine:
-            - Uses: `infra/endpoints.implementMachine`
+            - Uses:
+              - `conversations/workspace/repo/project-runs.awaitProjectRun`
+              - `conversations/workspace/repo/project-runs.describeFinishedRun`
+              - `conversations/workspace/repo/project-runs.inflightRunsIn`
+              - `conversations/workspace/repo/project-runs.projectOf`
+              - `conversations/workspace/repo/project-runs.readProjectFile`
+              - `conversations/workspace/repo/project-runs.runProjectCommandTool`
+              - `conversations/workspace/repo/project-runs.stampLandedSha`
+              - `conversations/workspace/repo/project-runs.startProjectRun`
+              - `infra/endpoints.implementMachine`
             - Register:
               - `mcpTool('land')`
               - `defineJob('workspace.repo-reap')`
@@ -29650,6 +29665,119 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `AddProjectResponseSchema`
           - Cross-plugin:
             - Imported by: `conversations/workspace/launch-option`
+          - Plugins:
+            - **`project-runs`** — Registered projects' command runs on the merged run surface: a row opens the run's log (its command's stdout and stderr) in a file preview, and the project / command / purpose / status / commit columns only a project run has (the landed commit shown by default). Registers the prun id kind and the Project protocol instructions config (Settings → Config). Registered projects' command runs, portable half: the project_runs ledger (one row per run of a project's declared command — project, command, who asked, checkout and commit, status, exit code, structured result, log, op, landed commit; one unfinished run per project, command and checkout; kept 90 days), its arm of the merged run space (label `<project> · <command>`, outcome from its status), the prun id kind and the Project protocol instructions config (Settings → Config).
+              - Web:
+                - Contributes:
+                  - `DataViewSlots.CollectionRowActivation` "runs:open"
+                  - `FieldPresentation.Register` "arm:runs:project"
+                  - `DataViewSlots.CollectionItemAction` "runs:investigate:project" → `CollectionInvestigate`
+                  - `IdKinds.Kind` "prun"
+                  - `ConfigV2.WebRegister` "agent-instructions"
+                - Uses:
+                  - `apps/file-explorer/browser.filePreviewBesidePane`
+                  - `config_v2.ConfigV2`
+                  - `ids.IdKinds`
+                  - `network/live.FieldPresentation`
+                  - `primitives/css/badge.Badge`
+                  - `runs.investigateRuns`
+                  - `runs.runLinks`
+              - Server:
+                - Contributes:
+                  - `ids.kind` "prun"
+                  - `ConfigV2.Register` "agent-instructions"
+                - Uses:
+                  - `config_v2.ConfigV2`
+                  - `database/sql-projection.parsed`
+                  - `ids.IdKinds`
+                  - `infra/entities.defineEntity`
+                  - `infra/retention.defineRetention`
+                  - `runs.runsServed`
+                - DB schema: `plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/server/internal/tables.ts`
+                - Exports (values): `_projectRuns`
+                - Register:
+                  - `serveArm('runs:project')`
+                  - `defineJob('retention.project_runs')`
+              - Core:
+                - Uses:
+                  - `config_v2.defineConfig`
+                  - `config_v2/prompts.promptField`
+                  - `fields.FieldsRecord`
+                  - `fields.fieldsToZodObject`
+                  - `fields.nullable`
+                  - `fields/date/config.dateField`
+                  - `fields/int/config.intField`
+                  - `fields/json/config.jsonField`
+                  - `fields/text/config.enumTextField`
+                  - `fields/text/config.textField`
+                  - `ids.defineIdKind`
+                  - `ids.idKindField`
+                  - `ids.IdOf`
+                  - `infra/entities.entityRef`
+                  - `infra/launcher/env-names.envName`
+                  - `network/live.liveArm`
+                  - `packages/list-bound.cappedList`
+                  - `runs.runs`
+                - Exports (types):
+                  - `ProjectCommand`
+                  - `ProjectFileParse`
+                  - `ProjectManifest`
+                  - `ProjectRun`
+                  - `ProjectRunId`
+                  - `ProjectRunOutcomeFile`
+                  - `ProjectRunPurpose`
+                  - `ProjectRunResult`
+                  - `ProjectRunResultParse`
+                  - `ProjectRunSpec`
+                  - `ProjectRunStatus`
+                  - `ProjectRunTarget`
+                - Exports (values):
+                  - `commandLine`
+                  - `describeProjectRunResult`
+                  - `parseProjectFile`
+                  - `parseProjectRunResult`
+                  - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
+                  - `PROJECT_COMMAND_MAX_UNITS`
+                  - `PROJECT_FILE`
+                  - `PROJECT_RUN_KIND`
+                  - `PROJECT_RUN_PURPOSES`
+                  - `PROJECT_RUN_STATUSES`
+                  - `PROJECT_RUN_TARGETS`
+                  - `ProjectCommandNameSchema`
+                  - `ProjectFileSchema`
+                  - `projectProtocolPromptsConfig`
+                  - `projectRunArm`
+                  - `projectRunFields`
+                  - `projectRunIdKind`
+                  - `ProjectRunOutcomeFileSchema`
+                  - `ProjectRunResultSchema`
+                  - `ProjectRunSchema`
+                  - `projectRunsEntityRef`
+                  - `ProjectRunSpecSchema`
+                  - `RESULT_ENV`
+                  - `RUN_FILES`
+              - Cli:
+                - Uses: `framework/cli/op-runtime.withForeignOp`
+              - Cross-plugin:
+                - Imported by: `conversations/workspace/repo`
+              - Machine:
+                - Exports (types):
+                  - `ProjectFileRead`
+                  - `StartProjectRun`
+                  - `StartProjectRunRequest`
+                - Exports (values):
+                  - `awaitProjectRun`
+                  - `describeFinishedRun`
+                  - `inflightRunsIn`
+                  - `logTail`
+                  - `projectOf`
+                  - `readProjectFile`
+                  - `runProjectCommandTool`
+                  - `stampLandedSha`
+                  - `startProjectRun`
+                - Register:
+                  - `defineSupervisedJob('workspace.project-run')`
+                  - `mcpTool('run_project_command')`
         - **`scratch`** — The scratch workspace: a conversation runs in a plain directory (`state/workspaces/<attemptId>`) holding only its scratch profile's CLAUDE.md and inputs — no git, DB fork or build. Launched with the user's own settings, the app's MCP server scoped to the profile's tool allowlist, and the profile's permissions; reaped a week after its task is done or dropped.
           - Server:
             - Uses:
@@ -29815,10 +29943,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 227 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 228 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×66
       - `tasks` ×26
-      - `conversations` ×23
+      - `conversations` ×24
       - `infra` ×19
       - `debug` ×16
       - `page` ×14
@@ -31072,9 +31200,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SqlColumnError` — A column value that disagrees with the schema the column decodes through.
     - **`sql-projection`** — Mapped raw-SQL projections: `parsed` / `nullable` turn a schema or a column into the decoder drizzle's `.mapWith()` derives a projection's type from, so a `sql` expression selected as a value can no longer declare a type nothing produces.
       - Cross-plugin:
-        - Imported by: 22 plugins — full list in [`plugins/database/plugins/sql-projection/REFERENCE.md`](../plugins/database/plugins/sql-projection/REFERENCE.md)
+        - Imported by: 23 plugins — full list in [`plugins/database/plugins/sql-projection/REFERENCE.md`](../plugins/database/plugins/sql-projection/REFERENCE.md)
           - `apps` ×6
-          - `conversations` ×3
+          - `conversations` ×4
           - `infra` ×3
           - `tasks` ×2
           - `apps-core/app-usage`
@@ -35416,10 +35544,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 163 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 164 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
       - `apps` ×35
-      - `conversations` ×12
+      - `conversations` ×13
       - `tasks` ×10
       - `infra` ×6
       - `debug` ×5
@@ -35862,9 +35990,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `DateFieldDef`
             - Exports (values): `dateField`
           - Cross-plugin:
-            - Imported by: 83 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
+            - Imported by: 84 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
               - `apps` ×27
-              - `conversations` ×12
+              - `conversations` ×13
               - `tasks` ×9
               - `infra` ×7
               - `debug` ×5
@@ -36711,10 +36839,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `intField`
               - `intSample`
           - Cross-plugin:
-            - Imported by: 74 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
+            - Imported by: 75 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
               - `apps` ×24
               - `debug` ×14
-              - `conversations` ×9
+              - `conversations` ×10
               - `infra` ×6
               - `tasks` ×6
               - `backup` ×4
@@ -36797,9 +36925,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
-            - Imported by: 56 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
+            - Imported by: 57 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
               - `apps` ×16
-              - `conversations` ×8
+              - `conversations` ×9
               - `tasks` ×8
               - `debug` ×5
               - `infra` ×5
@@ -37843,9 +37971,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 134 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+            - Imported by: 135 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
               - `apps` ×42
-              - `conversations` ×24
+              - `conversations` ×25
               - `tasks` ×18
               - `infra` ×8
               - `page` ×8
@@ -38266,11 +38394,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `readMergeMarkers`
           - `resolveGitDir`
       - Cross-plugin:
-        - Imported by: 47 plugins — full list in [`plugins/framework/plugins/cli/REFERENCE.md`](../plugins/framework/plugins/cli/REFERENCE.md)
+        - Imported by: 48 plugins — full list in [`plugins/framework/plugins/cli/REFERENCE.md`](../plugins/framework/plugins/cli/REFERENCE.md)
           - `framework` ×30
           - `infra` ×8
           - `apps` ×3
           - `plugin-meta` ×2
+          - `conversations/workspace/repo/project-runs`
           - `installer/window`
           - `packages/source-digest/prune`
           - `tasks/proposals`
@@ -38475,13 +38604,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CLI_NAMES`
               - `isCliName`
           - Cross-plugin:
-            - Imported by: 36 plugins — full list in [`plugins/framework/plugins/cli/plugins/cli-name/REFERENCE.md`](../plugins/framework/plugins/cli/plugins/cli-name/REFERENCE.md)
+            - Imported by: 37 plugins — full list in [`plugins/framework/plugins/cli/plugins/cli-name/REFERENCE.md`](../plugins/framework/plugins/cli/plugins/cli-name/REFERENCE.md)
               - `framework` ×12
               - `infra` ×10
               - `debug` ×4
               - `apps` ×2
               - `plugin-meta` ×2
               - `build`
+              - `conversations/workspace/repo/project-runs`
               - `database/admin`
               - `packages/source-digest/prune`
               - `primitives/css/layout-harness`
@@ -38613,6 +38743,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DirectOpOptions`
               - `FatalSignal`
               - `FatalSignalExitOptions`
+              - `ForeignOpIdentity`
               - `GateHold`
               - `GateMode`
               - `HoldResult`
@@ -38653,6 +38784,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `signalOriginTap`
               - `valveGates`
               - `withDirectOp`
+              - `withForeignOp`
               - `writeBuildProfile`
               - `writeBuildReceiptSync`
           - Cross-plugin:
@@ -38660,6 +38792,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/desktop/fullscreen-budget`
               - `build/build-logs`
               - `build/failure-report`
+              - `conversations/workspace/repo/project-runs`
               - `database`
               - `framework/cli/await`
               - `framework/cli/build`
@@ -41924,8 +42057,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 61 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `IdKinds.Kind` ×47
+    - Slot contributors: 62 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `IdKinds.Kind` ×48
       - `IdKinds.Presenter` ×14
     - Exports (types):
       - `IdPresenter`
@@ -41982,9 +42115,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 74 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+    - Imported by: 75 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
       - `apps` ×30
-      - `conversations` ×8
+      - `conversations` ×9
       - `tasks` ×8
       - `infra` ×4
       - `primitives` ×3
@@ -43878,9 +44011,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `entityRef`
           - `wireSchema`
       - Cross-plugin:
-        - Imported by: 68 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
+        - Imported by: 69 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
           - `apps` ×18
-          - `conversations` ×9
+          - `conversations` ×10
           - `infra` ×7
           - `page` ×7
           - `tasks` ×6
@@ -45610,19 +45743,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `boundaries/no-platform-api` — `server/internal/sweep.ts` (debt)
         - **`user-path`** — Which host paths a synchronous fs call may touch: AppPath (a path the app owns — its data dirs, its checkout; the only kind a sync fs call in runtime code may take) and UserPath (one the user or their config chose), with the type-aware lint that refuses a sync fs call on any path not proven app-owned — so a macOS Files & Folders prompt can never freeze a backend's JS thread, whether or not anyone marked the user's path.
           - Cross-plugin:
-            - Imported by: 121 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
+            - Imported by: 122 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
               - `infra` ×47
               - `framework` ×23
               - `apps` ×8
               - `debug` ×7
               - `packages` ×6
               - `plugin-meta` ×6
+              - `conversations` ×3
               - `database` ×3
               - `release` ×3
               - `code-explorer` ×2
               - `companions` ×2
               - `config_v2` ×2
-              - `conversations` ×2
               - `fields` ×2
               - `primitives` ×2
               - `backup/sources/project-memory`
@@ -46173,15 +46306,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `takeRunErrorPath`
               - `writeRunErrorSync`
           - Cross-plugin:
-            - Imported by: 39 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
+            - Imported by: 40 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
               - `framework` ×12
               - `infra` ×8
               - `apps` ×5
               - `build` ×3
               - `debug` ×3
+              - `conversations` ×2
               - `plugin-meta` ×2
               - `backup`
-              - `conversations/workspace/worktree`
               - `database/fork`
               - `installer/window`
               - `packages/source-digest/prune`
@@ -46338,16 +46471,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `setEnvDefault`
               - `unsetEnv`
           - Cross-plugin:
-            - Imported by: 61 plugins — full list in [`plugins/infra/plugins/launcher/plugins/env-names/REFERENCE.md`](../plugins/infra/plugins/launcher/plugins/env-names/REFERENCE.md)
+            - Imported by: 62 plugins — full list in [`plugins/infra/plugins/launcher/plugins/env-names/REFERENCE.md`](../plugins/infra/plugins/launcher/plugins/env-names/REFERENCE.md)
               - `framework` ×21
               - `infra` ×16
               - `packages` ×6
               - `debug` ×5
               - `database` ×4
+              - `conversations` ×2
               - `installer` ×2
               - `auth`
               - `build`
-              - `conversations/agent-launch`
               - `plugin-meta/barrel-import`
               - `release`
               - `tasks/proposals`
@@ -46709,8 +46842,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `mcpRequest`
           - `mcpStream`
       - Cross-plugin:
-        - Imported by: 37 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
-          - `conversations` ×10
+        - Imported by: 38 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
+          - `conversations` ×11
           - `tasks` ×9
           - `debug` ×6
           - `apps` ×5
@@ -46881,12 +47014,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `namespaceUrl`
           - `resolveNamespaceAlias`
       - Cross-plugin:
-        - Imported by: 101 plugins — full list in [`plugins/infra/plugins/namespace/REFERENCE.md`](../plugins/infra/plugins/namespace/REFERENCE.md)
+        - Imported by: 102 plugins — full list in [`plugins/infra/plugins/namespace/REFERENCE.md`](../plugins/infra/plugins/namespace/REFERENCE.md)
           - `framework` ×20
           - `apps` ×15
           - `debug` ×12
           - `infra` ×12
-          - `conversations` ×9
+          - `conversations` ×10
           - `build` ×6
           - `database` ×5
           - `tasks` ×4
@@ -47034,12 +47167,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 163 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 164 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×40
           - `framework` ×29
           - `apps` ×23
           - `debug` ×15
-          - `conversations` ×9
+          - `conversations` ×10
           - `build` ×8
           - `backup` ×4
           - `primitives` ×4
@@ -47523,12 +47656,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `REPO_ROOT_MODULE`
               - `scriptPath`
           - Cross-plugin:
-            - Imported by: 70 plugins — full list in [`plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md`](../plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md)
+            - Imported by: 71 plugins — full list in [`plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md`](../plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md)
               - `framework` ×16
               - `infra` ×14
               - `apps` ×8
               - `build` ×6
-              - `conversations` ×4
+              - `conversations` ×5
               - `packages` ×4
               - `plugin-meta` ×4
               - `debug` ×3
@@ -47639,12 +47772,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `getTableGrowthBounds`
           - `markCascadeBounded`
       - Cross-plugin:
-        - Imported by: 35 plugins — full list in [`plugins/infra/plugins/retention/REFERENCE.md`](../plugins/infra/plugins/retention/REFERENCE.md)
+        - Imported by: 36 plugins — full list in [`plugins/infra/plugins/retention/REFERENCE.md`](../plugins/infra/plugins/retention/REFERENCE.md)
           - `apps` ×10
           - `debug` ×9
           - `infra` ×4
+          - `conversations` ×3
           - `page` ×3
-          - `conversations` ×2
           - `apps-core/app-usage`
           - `auth/privileged-access`
           - `companions/browser-extension/recorder`
@@ -48054,13 +48187,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 123 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+        - Imported by: 124 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
           - `infra` ×36
           - `framework` ×34
           - `apps` ×12
           - `database` ×7
           - `debug` ×5
-          - `conversations` ×3
+          - `conversations` ×4
           - `build` ×2
           - `code-explorer` ×2
           - `installer` ×2
@@ -50540,8 +50673,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `FieldPresentation.Register`
           - `ClientFields.Resolve`
-        - Slot contributors: 50 contributors — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `FieldPresentation.Register` ×46
+        - Slot contributors: 51 contributors — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `FieldPresentation.Register` ×47
           - `ClientFields.Resolve` ×4
         - Uses: 24 symbols — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `network/live/live-state` ×18
@@ -50946,9 +51079,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 406 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 407 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×113
-          - `conversations` ×76
+          - `conversations` ×77
           - `tasks` ×37
           - `debug` ×36
           - `infra` ×25
@@ -51689,11 +51822,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `liveSetOverBudgetSink`
               - `SQL_TYPE_RE`
           - Cross-plugin:
-            - Imported by: 38 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
+            - Imported by: 39 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
               - `apps` ×11
+              - `conversations` ×4
               - `infra` ×4
               - `page` ×4
-              - `conversations` ×3
               - `tasks` ×3
               - `network` ×2
               - `primitives` ×2
@@ -52036,12 +52169,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 109 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+        - Imported by: 110 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
           - `infra` ×27
           - `apps` ×19
           - `debug` ×15
           - `framework` ×14
-          - `conversations` ×6
+          - `conversations` ×7
           - `database` ×4
           - `packages` ×4
           - `auth` ×3
@@ -52294,10 +52427,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 159 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 160 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×42
           - `debug` ×21
-          - `conversations` ×18
+          - `conversations` ×19
           - `infra` ×17
           - `tasks` ×10
           - `build` ×5
@@ -52995,11 +53128,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withForegroundPriority`
     - **`string-hash`** — Portable string hashes in plain JS (no node:crypto, no Bun.hash), so every host — the Bun server, central and a browser page — computes the same value: hash53 (cyrb53, a 53-bit number, optionally seeded), hashHex (two seeded cyrb53s, ~106 bits as hex), hash64 (a 64-bit bigint), fnv1a32 (32-bit FNV-1a, for seeding), sha256Hex (a synchronous SHA-256, identical to node:crypto's hex digest), createSha256 (the same SHA-256, incremental over strings and bytes) and sha1Hex (SHA-1 for values already stored as one).
       - Cross-plugin:
-        - Imported by: 63 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
+        - Imported by: 64 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
           - `apps` ×18
           - `database` ×7
           - `network` ×5
           - `framework` ×4
+          - `conversations` ×3
           - `debug` ×3
           - `infra` ×3
           - `reports` ×3
@@ -53007,7 +53141,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui` ×3
           - `companions` ×2
           - `config_v2` ×2
-          - `conversations` ×2
           - `page` ×2
           - `plugin-meta` ×2
           - `auth/privileged-access`
@@ -53146,12 +53279,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withChangedFilesWork`
           - `withFsCallTally`
       - Cross-plugin:
-        - Imported by: 209 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
+        - Imported by: 210 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
           - `infra` ×60
           - `framework` ×34
           - `apps` ×20
           - `debug` ×17
-          - `conversations` ×14
+          - `conversations` ×15
           - `backup` ×11
           - `build` ×7
           - `database` ×7
@@ -58970,10 +59103,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 212 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 213 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×43
               - `debug` ×43
-              - `conversations` ×31
+              - `conversations` ×32
               - `reports` ×23
               - `tasks` ×14
               - `primitives` ×12
@@ -61232,13 +61365,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.ValueCodec`
           - `DataViewSlots.Grouping`
           - `DataViewSlots.ColumnConfig`
-        - Slot contributors: 73 contributors — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Slot contributors: 75 contributors — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `DataViewSlots.Cell` ×17
-          - `DataViewSlots.CollectionItemAction` ×15
+          - `DataViewSlots.CollectionItemAction` ×16
           - `DataViewSlots.Filter` ×9
           - `DataViewSlots.View` ×7
           - `DataViewSlots.CellEditor` ×6
-          - `DataViewSlots.CollectionRowActivation` ×5
+          - `DataViewSlots.CollectionRowActivation` ×6
           - `DataViewSlots.Grouping` ×4
           - `DataViewSlots.Setting` ×3
           - `DataViewSlots.ValueCodec` ×3
@@ -64883,11 +65016,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
-        - Imported by: 89 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
+        - Imported by: 90 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
           - `apps` ×15
           - `debug` ×15
           - `infra` ×13
-          - `conversations` ×7
+          - `conversations` ×8
           - `database` ×7
           - `framework` ×7
           - `network` ×4
@@ -70946,6 +71079,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `build`
       - `build/build-fix`
       - `build/runs-arm`
+      - `conversations/workspace/repo/project-runs`
       - `integrations/github-events/runs-arm`
       - `release/runs-arm`
   - Plugins:
@@ -70975,6 +71109,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/deploy/deployments/runs-arm`
           - `backup/runs-arm`
           - `build/runs-arm`
+          - `conversations/workspace/repo/project-runs`
           - `integrations/github-events/runs-arm`
           - `release/runs-arm`
           - `runs`
@@ -75951,6 +76086,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
           - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
           - `conversations/conversation-view/track`
+          - `conversations/workspace/repo/project-runs`
           - `framework/cli/op-runtime`
           - `tasks`
           - `tasks/supervisor-roles`
@@ -76538,8 +76674,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrantSchema`
           - `TRAILER_LOG_FORMAT`
       - Cross-plugin:
-        - Imported by: 141 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
-          - `conversations` ×55
+        - Imported by: 142 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+          - `conversations` ×56
           - `tasks` ×47
           - `debug` ×6
           - `active-data` ×5

@@ -412,6 +412,7 @@ export const browserHost = {
     "conversations.usage",
     "conversations.workspace",
     "conversations.workspace.launch-option",
+    "conversations.workspace.repo.project-runs",
     "debug.profiling",
     "debug.profiling.build",
     "debug.profiling.op-log.op-store",

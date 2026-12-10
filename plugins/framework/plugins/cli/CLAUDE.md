@@ -486,11 +486,12 @@ ui-kit's `theme/app.css` (JS-sets / CSS-styles split, as with `.dark`).
     - `readMergeMarkers`
     - `resolveGitDir`
 - Cross-plugin:
-  - Imported by: 47 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 48 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `framework` ×30
     - `infra` ×8
     - `apps` ×3
     - `plugin-meta` ×2
+    - `conversations/workspace/repo/project-runs`
     - `installer/window`
     - `packages/source-digest/prune`
     - `tasks/proposals`

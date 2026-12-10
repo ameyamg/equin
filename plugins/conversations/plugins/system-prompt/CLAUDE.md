@@ -139,6 +139,7 @@ Design: `research/2026-11-12-conversations-system-prompt-sections.md`.
   - Imported by:
     - `conversations/conversation-view/jsonl-viewer/transcript-stats/context`
     - `conversations/system-prompt/composer`
+    - `conversations/workspace/repo`
     - `page/annotations/agent-access`
     - `tasks`
     - `tasks/orchestration/mandate`
