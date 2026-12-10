@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  base64ToBytes,
+  bytesToBase64,
+} from "@plugins/packages/plugins/floor-compat/core";
 import { readImageSize } from "@plugins/packages/plugins/image-size/core";
 import type {
   ProviderError,
@@ -38,7 +42,7 @@ export function interactionBody(
       ...references.map((ref) => ({
         type: "image",
         mime_type: ref.mime,
-        data: Buffer.from(ref.bytes).toString("base64"),
+        data: bytesToBase64(ref.bytes),
       })),
     ],
     response_format: {
@@ -443,7 +447,7 @@ export function readInteraction(
       },
     };
   }
-  const bytes = new Uint8Array(Buffer.from(last.data, "base64"));
+  const bytes = base64ToBytes(last.data);
   const read = readImageSize(bytes);
   if (read.kind !== "size") {
     return {

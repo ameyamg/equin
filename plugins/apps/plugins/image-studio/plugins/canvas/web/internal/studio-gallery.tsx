@@ -65,7 +65,8 @@ export function useRegisterImage(row: GeneratedImageRow): void {
  * The Studio's image viewer around `children`: every Studio picture inside is
  * one ← / → set, and the viewer carries the image-generation extensions —
  * Iterate (primary: the image's canvas, focused on it), Remix (the same
- * prompt, model and settings as a new request), Copy id (the `img-…` an
+ * prompt, model and settings as a new request — disabled with why while the
+ * Studio cannot generate), Copy id (the `img-…` an
  * agent or a message can name it by), Move to trash (undoable) and the Info
  * panel (prompt, conversation, settings, lineage). A trashed image (opened
  * from a Trash tile) offers Restore (primary), Copy id and Delete
@@ -157,7 +158,9 @@ export function StudioGallery({
             label: "Remix",
             icon: remixIcon,
             shortcut: "r",
-            run: () => remix(row),
+            ...(remix.kind === "blocked"
+              ? { unavailable: remix.message }
+              : { run: () => remix.remix(row) }),
           },
           copyId,
           // A pending image cannot be trashed yet (the server refuses it).

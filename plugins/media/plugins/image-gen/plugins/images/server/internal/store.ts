@@ -140,6 +140,24 @@ export interface RequestInsert {
   conversationId: string | null;
   budgetUsd: number;
   now: Date;
+  /**
+   * The ids to insert under, given by the caller (a recorded send —
+   * {@link RecordedIds}); absent: minted here, as every live request is.
+   */
+  ids?: RecordedIds;
+}
+
+/**
+ * The ids of a send recorded from elsewhere (a fixture's): its comparison
+ * (`null` for one variant, else required) and, per variant in order, its
+ * request and its images' ids — one per image of its `count`.
+ */
+export interface RecordedIds {
+  comparisonId: ImageComparisonId | null;
+  requests: readonly {
+    requestId: ImageRequestId;
+    imageIds: readonly ImageId[];
+  }[];
 }
 
 /** One inserted request. */
@@ -176,15 +194,20 @@ export async function reserveAndInsert(
       (await conversationIsAboutImageRequest(tx, input.conversationId)))
       ? "studio"
       : "agent");
-  const comparisonId = input.variants.length > 1 ? igcIdKind.mint() : null;
+  const ids = input.ids;
+  if (ids !== undefined) assertRecordedIds(ids, input.variants);
+  const comparisonId =
+    input.variants.length > 1 ? (ids?.comparisonId ?? igcIdKind.mint()) : null;
   const requests: InsertedRequest[] = [];
   for (const [k, variant] of input.variants.entries()) {
     const comparisonIndex = comparisonId === null ? null : k;
-    const requestId = igrIdKind.mint();
+    const given = ids?.requests[k];
+    const requestId = given?.requestId ?? igrIdKind.mint();
     const size = modelPixels(variant.model, variant.settings.size);
-    const imageIds = Array.from({ length: variant.settings.count }, () =>
-      imgIdKind.mint(),
-    );
+    const imageIds =
+      given === undefined
+        ? Array.from({ length: variant.settings.count }, () => imgIdKind.mint())
+        : [...given.imageIds];
     await tx.insert(_imageGenRequests).values({
       id: requestId,
       prompt: input.prompt,
@@ -234,6 +257,35 @@ export async function reserveAndInsert(
     requests.push({ requestId, imageIds });
   }
   return { comparisonId, requests, origin };
+}
+
+/**
+ * Recorded ids that fit the send, or a throw naming the misfit: a comparison
+ * id exactly when there are several variants, one request per variant, one
+ * image id per image of its count.
+ */
+function assertRecordedIds(
+  ids: RecordedIds,
+  variants: readonly VariantInsert[],
+): void {
+  if ((ids.comparisonId !== null) !== variants.length > 1) {
+    throw new Error(
+      `a recorded send of ${variants.length} variant(s) ${variants.length > 1 ? "needs" : "takes no"} comparison id`,
+    );
+  }
+  if (ids.requests.length !== variants.length) {
+    throw new Error(
+      `a recorded send names ${ids.requests.length} request id(s) for ${variants.length} variant(s)`,
+    );
+  }
+  for (const [k, variant] of variants.entries()) {
+    const n = ids.requests[k]!.imageIds.length;
+    if (n !== variant.settings.count) {
+      throw new Error(
+        `recorded request ${ids.requests[k]!.requestId} names ${n} image id(s) for a count of ${variant.settings.count}`,
+      );
+    }
+  }
 }
 
 /**

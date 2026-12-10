@@ -1,7 +1,7 @@
 import { defineScratchProfile } from "@plugins/conversations/plugins/workspace/server";
 import { getConfig } from "@plugins/config_v2/server";
 import { renderPrompt } from "@plugins/packages/plugins/prompt-template/core";
-import { GENERATE_IMAGE_TOOL } from "@plugins/media/plugins/image-gen/plugins/images/machine";
+import { GENERATE_IMAGE_TOOL } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import {
   IMAGE_STUDIO_THREAD_PROFILE,
   StudioThreadInputSchema,

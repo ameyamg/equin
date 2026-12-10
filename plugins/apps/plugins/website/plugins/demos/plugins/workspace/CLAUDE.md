@@ -1,7 +1,7 @@
 # workspace
 
 The workspace demo — the website's live demo: the Agent Manager, Pages,
-Prototypes, Sonata, Keyboard Party, Isle, Places, Files and Mail on Demo's own equin, the story being what equin is for:
+Prototypes, Sonata, Keyboard Party, Isle, Places, Files, Mail and Image Studio on Demo's own equin, the story being what equin is for:
 a person shaping their apps with agents. Its
 scenario is `workspaceDemo` (`core`) — the app, the
 route it opens at (`/c/conv-1760000000-demo02`) and its browser host
@@ -83,13 +83,21 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   needs you, fact, card links: the demo has no model to ask, so Mail's
   `mail_given_sorts` take its place), newsletters their `List-Unsubscribe`
   by mail, every correspondent on a `.example` domain, attachments from
-  `data/home/`). How each app's data is written is that
+  `data/home/`), and Demo's Image Studio (`story`'s `core/internal/images.ts`,
+  `DEMO_IMAGES`, an image-gen fixture: eleven pictures on Google's two
+  models, their JPEGs committed in `data/images/` — Lisbon trip posters
+  iterated twice, a Paris café drawn by both models as one comparison, the
+  piano by the window, a Tokyo map, and the recipes agent's two
+  `generate_image` calls in its own conversation, whose transcript records
+  the tool's real answers). How each app's data is written is that
   app's fixture writer: `apps/pages/fixtures`' `writePageTree`,
   `apps/prototypes/fixtures`' `writePrototypeFixture`,
   `apps/sonata/fixtures`' `writeSongFixtures` and `apps/places/fixtures`'
   `writePlacesFixture` (its tags through the tag tree's endpoints on the
   seed's `host`), the browser file system's `writeBrowserHomeFiles`
-  (`infra/paths/data-files/memory`), and `apps/mail/fixtures`'
+  (`infra/paths/data-files/memory`), `media/image-gen/fixtures`'
+  `writeImageGenFixture` (through the images plugin's
+  `recordImageRequests`: rows, attachments, costs, each request settled), and `apps/mail/fixtures`'
   `writeMailFixture` (into the local mail provider: its labels through the
   provider's own mailbox writes, each message through its inbound `deliver`
   — never the Mail cache, which fills on the visitor's first open, against
@@ -136,7 +144,9 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   → the user decorating the page the agent minted with an icon (⏳), through
   the page header's own `PATCH` sent to the host's router (`seed`'s `host`
   argument) — an agent's tools cannot set an icon, a person can — → the
-  agents' before / after pairs → settle → the transcripts → the prototypes fixture → settle → the songs → settle →
+  agents' before / after pairs → settle → Demo's images (before the
+  transcripts: the recipes transcript records the image tool's answers) →
+  settle → the transcripts → the prototypes fixture → settle → the songs → settle →
   Places → settle → the home folder → settle → the mailbox → settle → Demo's app order (Mail
   right after Pages: the committed `apps-core/app` arrangement with Mail moved,
   written as Demo's own through `setConfigByPath` — the demo's only, the
@@ -211,7 +221,13 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   cache serves exactly one provider; sending stores the message in Sent and
   delivers it nowhere, and loading a body's remote images needs the computer
   and says so (the reader's `machine/`;
-  `research/2026-11-27-global-mail-in-browser-demo.md`).
+  `research/2026-11-27-global-mail-in-browser-demo.md`). Image Studio
+  (`apps.image-studio.**` with `media.image-gen.**`, Google's provider only)
+  shows Demo's images — the gallery, the viewer, Info, Trash; making new ones
+  needs an account on the computer (the generate endpoint is
+  `needsMachine`), so the dock draws the prompt bar disabled, its field saying why, and Remix and Use as reference say so
+  (`research/2026-12-10-global-image-studio-in-browser-demo.md`;
+  `landing/screenshot`'s `image-studio-in-demo.ts`).
   The third-party
   hosts the demo may reach are the scoped plugins' `ExternalHosts.Declare`s
   (`externalHosts`, exported from `core`), which `apps/demo`'s e2e hold every
@@ -314,7 +330,7 @@ data and seed; no app folder changes:
 
 ## Plugin reference
 
-- Description: The workspace demo — the website's live demo of the Agent Manager, Pages, Prototypes, Sonata and Keyboard Party on Demo's own equin (core: workspaceDemo — the app, the route /c/conv-1760000000-demo02 and its browser host: real server code in a Web Worker on PGlite, starting from a build-time snapshot of the demo's own data written through each app's fixture writer — agents at work on Demo's wishes, one waiting for review after adding a practice timer to Sonata, pages showing every block type, prototypes and songs, every id carrying `demo`) and its exhibit, the app rendered in-process on that host.
+- Description: The workspace demo — the website's live demo of the Agent Manager, Pages, Prototypes, Sonata, Keyboard Party, Isle, Places, Files, Mail and Image Studio on Demo's own equin (core: workspaceDemo — the app, the route /c/conv-1760000000-demo02 and its browser host: real server code in a Web Worker on PGlite, starting from a build-time snapshot of the demo's own data written through each app's fixture writer — agents at work on Demo's wishes, one waiting for review after adding a practice timer to Sonata, pages showing every block type, prototypes and songs, every id carrying `demo`) and its exhibit, the app rendered in-process on that host.
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shadow --shadow`
   - Imported by:
@@ -328,6 +344,6 @@ data and seed; no app folder changes:
 - Structure:
   - Non-standard folders: `data/`
 - Sub-plugins:
-  - **`story`** [test helpers] — The workspace demo's story, as data: the agents' stories and transcripts, Demo's pages, prototypes' tags, songs and places — what the demo's build-time seed writes through each app's fixture writer…
+  - **`story`** [test helpers] — The workspace demo's story, as data: the agents' stories and transcripts, Demo's pages, prototypes' tags, songs, places, mailbox and generated images — what the demo's build-time seed writes through…
 
 <!-- AUTOGENERATED:END -->

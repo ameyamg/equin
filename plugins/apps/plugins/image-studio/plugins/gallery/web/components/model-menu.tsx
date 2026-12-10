@@ -35,9 +35,10 @@ import {
   pairKey,
   qualityWord,
   selectionLabel,
+  type ModelAccess,
   type ModelPair,
+  type ProviderAccess,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
-import type { ModelAccess, ProviderAccess } from "../internal/model-access";
 import {
   menuStateOf,
   pairUsd,
@@ -165,7 +166,7 @@ export function ModelMenu({
             label={provider.entry.label}
             className="studio-mm-group"
           >
-            {provider.access === "connected" ? (
+            {provider.access !== "not-connected" ? (
               provider.entry.models.map((model) =>
                 modelQualities(model).length === 0 ? (
                   <ModelRow

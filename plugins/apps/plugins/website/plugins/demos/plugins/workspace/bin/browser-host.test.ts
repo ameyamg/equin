@@ -98,6 +98,7 @@ import {
   DEMO_AGENTS,
   DEMO_PAGE_IDS,
   DEMO_BEFORE_AFTERS,
+  DEMO_IMAGES,
   DEMO_MAIL,
   DEMO_PLACES,
   DEMO_RECIPES_BEFORE_AFTER,
@@ -126,6 +127,11 @@ import { compareMailThreadPlaces } from "@plugins/apps/plugins/mail/plugins/cach
 import { mailImageProxy } from "@plugins/apps/plugins/mail/plugins/reader/core";
 import { mailThread } from "@plugins/apps/plugins/mail/plugins/reader/core";
 import { clause } from "@plugins/network/plugins/live/plugins/filter/core";
+import {
+  createImageRequestEndpoint,
+  generatedImages,
+  readGenerateImageAnswer,
+} from "@plugins/media/plugins/image-gen/plugins/images/core";
 import { conversationTurns } from "@plugins/conversations/plugins/turn-ledger/core";
 import { DEMO_CONVERSATION_ID } from "../core/internal/scenario";
 import { bunHostEntries, diskDemoData } from "./bun-host";
@@ -1496,6 +1502,88 @@ describe.if(IN_CHILD)("the demo's browser host", () => {
         "http://demo.invalid/api/mail/image/sig?u=https%3A%2F%2Fx.example%2Fa.png",
       ),
     );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ reason: "unsupported" });
+  });
+
+  // ── Image Studio: Demo's images, recorded through the images plugin ──────
+  const demoImages = DEMO_IMAGES.sends.flatMap((send) =>
+    send.variants.flatMap((variant) =>
+      variant.images.map((image) => ({ send, variant, image })),
+    ),
+  );
+
+  test("the gallery's source serves DEMO_IMAGES, each ready with its request, origin and bytes", async () => {
+    const rows = (await loadResourceByKey(
+      generatedImages.rows.key,
+      generatedImages.rows.point.encode(demoImages.map((i) => i.image.id)),
+    )) as (Row & {
+      state: string;
+      prompt: string;
+      model: string;
+      origin: string;
+      conversationId: string | null;
+      requestId: string;
+      comparisonId: string | null;
+      attachmentId: string | null;
+      width: number;
+      height: number;
+    })[];
+    expect(rows.map((r) => r.id).sort()).toEqual(
+      demoImages.map((i) => i.image.id).sort(),
+    );
+    for (const { send, variant, image } of demoImages) {
+      const row = rows.find((r) => r.id === image.id)!;
+      expect(row).toMatchObject({
+        state: "ready",
+        prompt: send.prompt,
+        model: variant.model,
+        requestId: variant.requestId,
+        origin: send.by.kind === "agent" ? "agent" : "studio",
+        conversationId:
+          send.by.kind === "agent" ? send.by.conversationId : null,
+        comparisonId: send.comparisonId ?? null,
+      });
+      expect(row.width).toBeGreaterThan(0);
+      expect(row.height).toBeGreaterThan(0);
+      // The picture answers, as the viewer loads it.
+      const res = await host.request(
+        new Request(`http://demo.invalid/api/attachments/${row.attachmentId}`),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("image/jpeg");
+      expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(10_000);
+    }
+    // The comparison is one send of two models.
+    const compared = rows.filter((r) => r.comparisonId !== null);
+    expect(new Set(compared.map((r) => r.model)).size).toBe(2);
+  });
+
+  test("the recipes session's generate_image calls carry the tool's own answers", async () => {
+    // The agent's sends, in the order its session made them.
+    const agentRequests = DEMO_IMAGES.sends
+      .filter((send) => send.by.kind === "agent")
+      .sort((a, b) => b.sentAgoMs - a.sentAgoMs)
+      .flatMap((send) => send.variants.map((v) => v.requestId));
+    const events = await openConversationEvents(
+      demoConversationId(demoStoryByKey("recipes")),
+    );
+    const calls = events
+      .filter((e): e is ToolCallEvent => e.kind === "tool-call")
+      .filter((e) => e.name === "mcp__equin__generate_image");
+    expect(calls.length).toBe(agentRequests.length);
+    for (const [i, call] of calls.entries()) {
+      const answer = readGenerateImageAnswer(call.result?.content ?? "");
+      if (answer.kind !== "made")
+        throw new Error(`not an answer: ${answer.text}`);
+      expect(answer.answer.request).toBe(agentRequests[i]!);
+      expect(answer.answer.images.length).toBeGreaterThan(0);
+    }
+  });
+
+  test("generating needs the computer: declared needsMachine, refused here", async () => {
+    expect(createImageRequestEndpoint.needsMachine).toBeDefined();
+    const res = await request("POST", "/api/image-gen/requests", {});
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ reason: "unsupported" });
   });

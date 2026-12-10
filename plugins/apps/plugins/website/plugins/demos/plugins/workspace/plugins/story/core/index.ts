@@ -36,3 +36,4 @@ export type {
   BeforeAfterRegistrations as DemoBeforeAfterRegistrations,
   DemoBeforeAfter,
 } from "./internal/before-after";
+export { DEMO_IMAGES } from "./internal/images";

@@ -5747,6 +5747,10 @@
       "name": "@equin/plugin-media-image-gen",
       "version": "0.0.1",
     },
+    "plugins/media/plugins/image-gen/plugins/fixtures": {
+      "name": "@equin/plugin-media-image-gen-fixtures",
+      "version": "0.0.1",
+    },
     "plugins/media/plugins/image-gen/plugins/images": {
       "name": "@equin/plugin-media-image-gen-images",
       "version": "0.0.1",
@@ -11814,6 +11818,8 @@
     "@equin/plugin-media-film": ["@equin/plugin-media-film@workspace:plugins/media/plugins/film"],
 
     "@equin/plugin-media-image-gen": ["@equin/plugin-media-image-gen@workspace:plugins/media/plugins/image-gen"],
+
+    "@equin/plugin-media-image-gen-fixtures": ["@equin/plugin-media-image-gen-fixtures@workspace:plugins/media/plugins/image-gen/plugins/fixtures"],
 
     "@equin/plugin-media-image-gen-images": ["@equin/plugin-media-image-gen-images@workspace:plugins/media/plugins/image-gen/plugins/images"],
 

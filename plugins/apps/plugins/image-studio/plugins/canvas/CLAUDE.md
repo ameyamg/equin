@@ -7,6 +7,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
 - **Pairs** (`internal/pairs.ts`): `selectionLabel`, `pairLabel`, `pairColour` (the pair's place in its comparison — the selection's order, the requests' `comparisonIndex` — as a `--categorical-N` dot, so no two pairs of a comparison share one) — shared with the gallery's menu, feed and grid.
 - **History**: the thread's requests (its conversation's), oldest first; an agent's request (D6) leads the strip. A step added later is the thread's new request and takes the stage.
 - **Thread side**: `AgentThread` once the thread exists, else a first-message composer whose send starts it (D5). Esc (a surface shortcut) and ← Gallery go back.
+- **Generation access** (`useModelAccess`, `internal/model-access.ts`): the catalog beside auth's state and the default model, read once for every making surface (the gallery's dock and empty state, the prompt bar, Remix, Use as reference). Its `generation` is `createImageRequestEndpoint`'s availability here (`useMachineAvailability`): where it cannot run, the accounts are not read (they live on the computer) and every account-backed provider of the catalog is `listed` — its models offered for show, so the prompt bar is still drawn whole, disabled, with the endpoint's own message. `useGenerationBlocked` turns it into the why a disabled action shows. A send that still comes back `unavailable` is a toast, never a throw.
 - **StudioGallery**: wraps any Studio surface in the image viewer with Iterate (primary, `e`), Remix (`r`) and the Info panel (`ImageDetails`).
 - **A trashed image opened by id is viewable, marked.** By-id reads of `image-gen.images` resolve a trashed image (its `trashed` set): the peek pane and `ImageDetails` show it with an "In the trash" section; the viewer offers Restore (primary) and Delete permanently instead of Iterate / Remix / Move to trash (`useRestoreImage` / `usePurgeImage`, shared with the gallery's tiles). Where a trashed image is only referenced it reads as missing: the thread's focus (`;image` naming one falls back to the batch's first made image), a lineage `SmallPicture` (an empty box), the `img-…` chip; and the server refuses it as a new request's reference.
 
@@ -14,7 +15,7 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
 
 ## Plugin reference
 
-- Description: Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; a header button copies its id; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open — Move to trash, and an Info panel: prompt, conversation, settings, the account billed, lineage; a trashed image offers Restore and Delete permanently instead, its Info marked In the trash), useRestoreImage / usePurgeImage (the one restore and confirmed-purge paths of a trashed image, shared with the gallery's tiles), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix, and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag), and a model's mark at a glance (ModelMark: its catalog emoji and short word, 🍌 3).
+- Description: Image Studio's canvas and its image pieces: the image peek pane (/images/image/:imageId — one generated image beside whatever named it: the picture, opening the viewer, and its details; a header button copies its id; Expand is its canvas), the canvas pane (/images/canvas/:requestId;image;open — the request's images large on a stage, the focused one ringed — a comparison one column per (model, quality) pair, continued only from the result the user picks; its prompt and settings; the Studio thread's requests as a strip of steps, a new one taking the stage; the thread beside it, or an empty composer whose first send starts it about the request; ← Gallery and Esc back), StudioGallery (the image viewer every Studio picture opens — the open image held in the pane's `;open` (viewerParam), so it is a link — extended with Copy id, Iterate — the image's canvas, focused on it — Remix — the same prompt, model and settings as a new request, toasted with Open, drawn disabled with why while the Studio cannot generate — Move to trash, and an Info panel: prompt, conversation, settings, the account billed, lineage; a trashed image offers Restore and Delete permanently instead, its Info marked In the trash), useRestoreImage / usePurgeImage (the one restore and confirmed-purge paths of a trashed image, shared with the gallery's tiles), StudioPicture (one generated image: sheened while made, its bytes once ready, why in words when it failed), useRemix (blocked, with why, while the Studio cannot generate), the generation read every making surface shares — useModelAccess (the catalog beside auth's state and the default model, and whether this host can generate — not on a host without the computer, the generate endpoint being needsMachine, where the catalog's models are listed for show) and useGenerationBlocked (why a making action cannot run now: Remix and Use as reference, disabled with it) — and the (model, quality) pair helpers: the selection's wording (selectionLabel), each pair's colour dot (PairSwatch) and tile tag (PairTag), and a model's mark at a glance (ModelMark: its catalog emoji and short word, 🍌 3).
 - Web:
   - Slots:
     - `canvasPane.Actions`
@@ -29,16 +30,18 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `Pane.Register` "image-studio-image-peek"
     - `canvasPane.Actions` "back-to-gallery" → `BackToGallery`
     - `imagePeekPane.Actions` "copy-id" → `CopyImageIdAction`
-  - Uses: 55 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 61 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×8
     - `primitives/overlay/image-viewer` ×6
+    - `infra/endpoints` ×5
+    - `network/live/live-state` ×5
     - `apps/image-studio/thread` ×4
-    - `infra/endpoints` ×4
     - `network/live` ×4
     - `primitives/css/ui-kit` ×3
     - `primitives/kept-state` ×3
     - `conversations/agent-thread` ×2
-    - `network/live/live-state` ×2
+    - `auth.useAuthState`
+    - `config_v2.useConfigResult`
     - `conversations.useConversation`
     - `fields/date/format.useDateFormatter`
     - `infra/trash.useUndoableTrash`
@@ -62,9 +65,13 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `Billed`
     - `CatalogModel`
     - `GeneratedImageRow`
+    - `GenerationBlocked`
     - `ImageRequestRow`
+    - `ModelAccess`
     - `ModelPair`
     - `PairNames`
+    - `ProviderAccess`
+    - `Remix`
     - `StudioPictureProps`
   - Exports (values):
     - `billedOf`
@@ -91,6 +98,8 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `StudioGallery`
     - `StudioPicture`
     - `useComparisonBilled`
+    - `useGenerationBlocked`
+    - `useModelAccess`
     - `useModelLabel`
     - `usePairNames`
     - `usePurgeImage`

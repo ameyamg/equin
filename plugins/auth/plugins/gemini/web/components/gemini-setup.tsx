@@ -47,11 +47,16 @@ export function GeminiSetup() {
   async function save() {
     setSaveError(null);
     try {
-      await fetchEndpoint(
+      const saved = await fetchEndpoint(
         setApiKey,
         { provider: GEMINI_PROVIDER_ID },
         { body: { apiKey: key } },
       );
+      // Keys are stored by central, on the computer: a host without it says so.
+      if (saved.kind === "unavailable") {
+        setSaveError(saved.message);
+        return;
+      }
       setKey("");
     } catch (err) {
       // Central asks the Gemini API whether the key works before storing it,

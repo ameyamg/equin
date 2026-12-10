@@ -45,9 +45,15 @@ export const ImageVariantSchema = z.object({
  * (`comparisonId: null`). Two variants naming the same model and quality are
  * refused, as is a variant whose settings do not fit its model
  * (`requestMisfits`, core of `providers`) — 400; 402 past the budget.
+ *
+ * Needs the computer: a generation calls a provider with an account, and
+ * accounts live on the computer's central runtime — a host without it (the
+ * website's demo) answers it unavailable, in these words, and the Studio
+ * gates every making control on it.
  */
 export const createImageRequestEndpoint = defineEndpoint({
   route: "POST /api/image-gen/requests",
+  needsMachine: { feature: "Generating images" },
   body: z.object({
     prompt: ImagePromptSchema,
     variants: cappedList(ImageVariantSchema, {

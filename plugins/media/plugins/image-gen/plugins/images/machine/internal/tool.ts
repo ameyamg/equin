@@ -14,6 +14,7 @@ import {
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import { imageProviders } from "@plugins/media/plugins/image-gen/plugins/providers/server";
 import {
+  GENERATE_IMAGE_TOOL,
   MAX_IMAGE_REFERENCES,
   ImagePromptSchema,
   describeRequestError,
@@ -30,6 +31,7 @@ import {
   RequestNotSettledError,
   awaitRequestSettled,
   createImageRequest,
+  generateImageAnswerOf,
   monthSpendUsd,
   readImageRequest,
   settledOutcome,
@@ -37,12 +39,10 @@ import {
 } from "../../server";
 import { db } from "@plugins/database/server";
 import { modelListLines } from "./model-list";
+import { imageGenRunJob } from "./run-job";
 
 /** How long past a request's expiry a waiter allows for the expiry job's pickup. */
 const SETTLE_WAIT_GRACE_MS = 2 * 60_000;
-
-/** The tool's name — the one spelling. */
-export const GENERATE_IMAGE_TOOL = "generate_image";
 
 /** The largest file a reference may name — a photo or a render, not a stray archive. */
 const MAX_REFERENCE_FILE_BYTES = 20 * 1024 * 1024;
@@ -216,7 +216,6 @@ async function answerOf(
     );
   }
   const content: McpToolResult["content"] = [];
-  const summary = [];
   for (const image of outcome.images) {
     const preview = await resizeImageBytes(image.bytes, PREVIEW_EDGE);
     content.push({
@@ -224,38 +223,12 @@ async function answerOf(
       data: base64(new Uint8Array(preview.data)),
       mimeType: preview.type,
     });
-    const att = await getAttachment(image.attachmentId);
-    if (!att) throw new Error(`attachment ${image.attachmentId} vanished`);
-    summary.push({
-      id: image.id,
-      attachment: `/api/attachments/${image.attachmentId}`,
-      file: att.diskPath,
-      width: image.width,
-      height: image.height,
-      ...(image.revisedPrompt === null
-        ? {}
-        : { revisedPrompt: image.revisedPrompt }),
-    });
   }
   content.push({
     type: "text",
-    text: formatGenerateImageAnswer({
-      request: request.id,
-      images: summary,
-      ...(outcome.failures.length === 0
-        ? {}
-        : {
-            // A partial batch: these images were not made (each its own reason).
-            notMade: outcome.failures.map((f) => ({
-              id: f.id,
-              reason: describeRequestError(f.error, label),
-            })),
-          }),
-      model: request.model,
-      settings: request.settings,
-      costUsd: outcome.request.costUsd,
-      monthSpendUsd: await monthSpendUsd(db, spendMonthOf(new Date())),
-    }),
+    text: formatGenerateImageAnswer(
+      await generateImageAnswerOf(outcome, label),
+    ),
   });
   return content;
 }
@@ -281,18 +254,21 @@ export const generateImageTool = Mcp.runTool({
     const references: ImageReference[] = [];
     for (const r of args.references ?? [])
       references.push(await toReference(r));
-    const created = await createImageRequest({
-      prompt: args.prompt,
-      model: args.model ?? null,
-      settings: {
-        size: args.size,
-        quality: args.quality,
-        count: args.count,
-        transparent: args.transparent,
+    const created = await createImageRequest(
+      {
+        prompt: args.prompt,
+        model: args.model ?? null,
+        settings: {
+          size: args.size,
+          quality: args.quality,
+          count: args.count,
+          transparent: args.transparent,
+        },
+        references,
+        caller: { kind: "tool", conversationId: ctx.conversationId },
       },
-      references,
-      caller: { kind: "tool", conversationId: ctx.conversationId },
-    });
+      imageGenRunJob,
+    );
     return { kind: "run", runId: created.requestId };
   },
   async resume(runId, ctx) {

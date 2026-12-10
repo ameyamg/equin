@@ -4,11 +4,12 @@
 
 ## Plugin reference
 
-- Description: The workspace demo's story, as data: the agents' stories and transcripts, Demo's pages, prototypes' tags, songs and places — what the demo's build-time seed writes through each app's fixture writer, kept apart from the demo's scenario so the page that embeds the demo never bundles the apps this data names.
+- Description: The workspace demo's story, as data: the agents' stories and transcripts, Demo's pages, prototypes' tags, songs, places, mailbox and generated images — what the demo's build-time seed writes through each app's fixture writer, kept apart from the demo's scenario so the page that embeds the demo never bundles the apps this data names.
 - Core:
-  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 38 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra/namespace` ×5
     - `apps/prototypes/files` ×4
+    - `media/image-gen/images` ×4
     - `conversations/before-after` ×3
     - `page/place` ×3
     - `tasks/task-ids` ×3
@@ -37,6 +38,7 @@
   - Exports (values):
     - `DEMO_AGENTS`
     - `DEMO_BEFORE_AFTERS`
+    - `DEMO_IMAGES`
     - `DEMO_MAIL`
     - `DEMO_PAGE_IDS`
     - `DEMO_PLACES`

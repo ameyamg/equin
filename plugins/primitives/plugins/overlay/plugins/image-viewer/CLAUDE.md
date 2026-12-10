@@ -74,7 +74,7 @@ image's actions do depends on the caller's own records):
 `ViewerExtensions` (`web/internal/extensions.ts`). Omitted: the plain viewer.
 
 - **`actions(ctx)`** → `ViewerImageAction[]` (`{ id, label, icon, emphasis?:
-"primary", shortcut?, run(ctx) }`) for the image on screen (`ctx` = `{ image,
+"primary", shortcut?, run(ctx) }` or, in place of `run`, `unavailable`) for the image on screen (`ctx` = `{ image,
 index, close }`; `image.key` is the caller's own id for it, if given). Data, drawn by the viewer in the top bar after the counter
   and before open / copy / download: icon buttons (the label is the tooltip
   and accessible name), the primary one in the accent fill; a `run` promise keeps
@@ -82,7 +82,10 @@ index, close }`; `image.key` is the caller's own id for it, if given). Data, dra
   listed in the `?` sheet, and pressing it clicks the action's button (one
   path: pending, no second run meanwhile). A shortcut the viewer answers
   (`VIEWER_KEYS`) or another action holds, a repeated id or a second primary
-  action throws at render (`assertViewerActions`, `core/`).
+  action throws at render (`assertViewerActions`, `core/`). An action with
+  `unavailable` (a reason) and no `run` (the type allows one or the other) is drawn disabled with "<label>: <reason>" as its
+  tooltip, its shortcut doing nothing — an action that cannot run here (the
+  Studio's Remix where generating needs the computer), still shown.
 - **`details: { label, render(ctx) }`** — a panel beside the image. The
   viewer owns its toggle (an Info button, `I` — a `VIEWER_KEYS` row that
   `needs: "details"`, so it is matched and listed only on a viewer with a

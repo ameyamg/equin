@@ -25,6 +25,7 @@ import { hostEntries, hostProviders } from "./browser-host.generated";
 const HOME = "home/";
 const SONGS = "songs/";
 const BEFORE_AFTER = "before-after/";
+const IMAGES = "images/";
 
 /** The demo's `data/` folder off disk, as the seed reads it. */
 export function diskDemoData(): DemoSeedData {
@@ -33,6 +34,7 @@ export function diskDemoData(): DemoSeedData {
   const home: Record<string, Uint8Array> = {};
   const songs: Record<string, Uint8Array> = {};
   const beforeAfter: Record<string, Uint8Array> = {};
+  const images: Record<string, Uint8Array> = {};
   for (const rel of readdirSync(dir, { recursive: true }) as string[]) {
     if (!statSync(join(dir, rel)).isFile()) continue;
     const path = rel.split(sep).join("/");
@@ -41,6 +43,7 @@ export function diskDemoData(): DemoSeedData {
     else if (path.startsWith(SONGS)) songs[path.slice(SONGS.length)] = bytes;
     else if (path.startsWith(BEFORE_AFTER))
       beforeAfter[path.slice(BEFORE_AFTER.length)] = bytes;
+    else if (path.startsWith(IMAGES)) images[path.slice(IMAGES.length)] = bytes;
     else prototypes[path] = bytes;
   }
   return {
@@ -48,6 +51,7 @@ export function diskDemoData(): DemoSeedData {
     home,
     songs,
     beforeAfter,
+    images,
   };
 }
 

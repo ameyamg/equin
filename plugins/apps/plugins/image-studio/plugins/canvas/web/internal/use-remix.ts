@@ -16,22 +16,34 @@ import {
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import type { GeneratedImageRow } from "./types";
 import { canvasPane } from "../panes";
+import { useGenerationBlocked } from "./model-access";
+
+/**
+ * Remix, as a caller holds it: runnable, or blocked with why (generation
+ * unavailable on this host, nothing connected, the models still loading) — a
+ * caller cannot run it without first drawing the blocked arm.
+ */
+export type Remix =
+  | { kind: "ready"; remix: (row: GeneratedImageRow) => Promise<void> }
+  | { kind: "blocked"; message: string };
 
 /**
  * Remix: the image's prompt, model and settings as a new request with no
  * conversation (D5) — it lands in the gallery like any prompt-bar request,
  * and its toast opens its canvas. A refusal (a misfit, the budget) is a toast
- * in the endpoint's words; anything else is thrown.
+ * in the endpoint's words; anything else is thrown. Blocked while the Studio
+ * cannot generate ({@link useGenerationBlocked}).
  */
-export function useRemix(): (row: GeneratedImageRow) => Promise<void> {
+export function useRemix(): Remix {
   const fetchEndpoint = useFetchEndpoint();
   const toast = useToast();
   const openPane = useOpenPane();
-  return useCallback(
+  const blocked = useGenerationBlocked();
+  const remix = useCallback(
     async (row: GeneratedImageRow) => {
       let requests: readonly { requestId: ImageRequestId }[];
       try {
-        ({ requests } = await fetchEndpoint(
+        const sent = await fetchEndpoint(
           createImageRequestEndpoint,
           {},
           {
@@ -45,7 +57,21 @@ export function useRemix(): (row: GeneratedImageRow) => Promise<void> {
               ],
             },
           },
-        ));
+        );
+        // Remix is offered only where generating is available
+        // (`useGenerationBlocked`): a host that lost the computer since says
+        // so in the toast, never a throw.
+        if (sent.kind === "unavailable") {
+          toast({
+            type: "image-studio.remix-refused",
+            category: "other",
+            variant: "error",
+            title: "Remix refused",
+            description: sent.message,
+          });
+          return;
+        }
+        requests = sent.value.requests;
       } catch (err) {
         if (!(err instanceof EndpointError)) throw err;
         toast({
@@ -76,4 +102,7 @@ export function useRemix(): (row: GeneratedImageRow) => Promise<void> {
     },
     [fetchEndpoint, toast, openPane],
   );
+  return blocked === null
+    ? { kind: "ready", remix }
+    : { kind: "blocked", message: blocked };
 }

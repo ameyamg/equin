@@ -11,6 +11,8 @@ built-in does (`core/internal/*.test.ts` hold them equal), on every host:
 | `parseUrl(raw, base?)` | `URL.parse` | Safari 18, Chrome / Firefox 126 |
 | `jsonResponse(body, init?)` | `Response.json` | Safari 17 |
 | `promiseWithResolvers<T>()` | `Promise.withResolvers` | Safari 17.4, Chrome 119, Firefox 121 |
+| `anySignal(signals)` | `AbortSignal.any` | Safari 17.4, Chrome 116, Firefox 124 |
+| `bytesToBase64(bytes)` / `base64ToBytes(text)` | `Uint8Array` `toBase64` / `fromBase64` (and Node's `Buffer`, which no browser has) | Safari 18.2, Chrome 140, Firefox 133 |
 
 `browser-floor/no-api-above-floor` refuses the built-in in browser-built code
 and names the helper here when there is one. equin.ai's home page crashed on
@@ -27,13 +29,14 @@ throws on an invalid URL); anything else is rethrown.
 
 ## Plugin reference
 
-- Description: Floor-safe spellings of built-ins newer than the browser floor (framework/tooling/lint/browser-floor), each answering as the built-in does: canParseUrl (URL.canParse), parseUrl (URL.parse), jsonResponse (Response.json), promiseWithResolvers (Promise.withResolvers). Plain JS on every host.
+- Description: Floor-safe spellings of built-ins newer than the browser floor (framework/tooling/lint/browser-floor), each answering as the built-in does: canParseUrl (URL.canParse), parseUrl (URL.parse), jsonResponse (Response.json), promiseWithResolvers (Promise.withResolvers), anySignal (AbortSignal.any), bytesToBase64 / base64ToBytes (Uint8Array toBase64 / fromBase64, without Buffer). Plain JS on every host.
 - Cross-plugin:
-  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×8
     - `conversations` ×3
     - `framework` ×2
     - `infra` ×2
+    - `media` ×2
     - `auth`
     - `companions/browser-extension`
     - `database`
@@ -41,9 +44,14 @@ throws on an invalid URL); anything else is rethrown.
     - `network/live/resource-runtime`
     - `primitives/networking/request-guard`
     - `reports/main-thread-stall`
+- Exemptions:
+  - Exempts itself from: `cancellation/no-anonymous-abort` — `core/internal/compat.ts` (sanctioned)
 - Core:
   - Exports (types): `Resolvers`
   - Exports (values):
+    - `anySignal`
+    - `base64ToBytes`
+    - `bytesToBase64`
     - `canParseUrl`
     - `jsonResponse`
     - `parseUrl`

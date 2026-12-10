@@ -1,3 +1,4 @@
+import { anySignal } from "@plugins/packages/plugins/floor-compat/core";
 import { getTokenFromCentral } from "@plugins/auth/server";
 import { GEMINI_PROVIDER_ID } from "@plugins/auth/plugins/gemini/core";
 import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
@@ -52,7 +53,7 @@ async function oneImage(
         "x-goog-api-key": apiKey,
       },
       body: JSON.stringify(interactionBody(request, previousInteractionId)),
-      signal: AbortSignal.any([signal, deadline]),
+      signal: anySignal([signal, deadline]),
     });
     text = await res.text();
   } catch (err) {

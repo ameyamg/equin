@@ -65,6 +65,7 @@ must run after a cancelled await belongs in a `finally`.
     - `network/live/resource-runtime` (0 debt)
     - `packages/cancellation` (0 debt)
     - `packages/deadline` (0 debt)
+    - `packages/floor-compat` (0 debt)
 - Core:
   - Exports (types): `Cancellation`
   - Exports (values):

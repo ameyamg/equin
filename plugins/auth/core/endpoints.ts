@@ -100,6 +100,7 @@ export const setApiKey = defineEndpoint({
   route: "POST /api/auth/api-key/:provider",
   body: SetApiKeyBodySchema,
   response: z.object({ ok: z.literal(true), identity: AuthIdentitySchema }),
+  needsMachine: AUTH_NEEDS_MACHINE,
 });
 
 export const signIn = defineEndpoint({

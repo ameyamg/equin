@@ -42,8 +42,6 @@ A request's Studio thread — a task in the Image Studio category whose subject 
   - Uses:
     - `config_v2.ConfigV2`
     - `tasks/task-category.TaskCategory`
-- Machine:
-  - Uses: `media/image-gen/images.GENERATE_IMAGE_TOOL`
 - Core:
   - Uses:
     - `config_v2.defineConfig`

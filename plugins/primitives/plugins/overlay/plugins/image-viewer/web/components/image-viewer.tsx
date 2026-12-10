@@ -377,7 +377,15 @@ function ViewerFrame({
   const actions: readonly ViewerImageAction[] =
     extensions?.actions?.(context) ?? [];
   assertViewerActions(actions, offers);
-  const runAction = (action: ViewerImageAction) => action.run(context);
+  const runAction = (action: ViewerImageAction) => {
+    // A disabled button is never clicked; reaching here is a caller bug.
+    if (action.run === undefined) {
+      throw new Error(
+        `[image-viewer] action "${action.id}" ran while unavailable: ${action.unavailable}`,
+      );
+    }
+    return action.run(context);
+  };
 
   const goTo = useEventCallback((next: number) => {
     if (

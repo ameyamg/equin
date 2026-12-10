@@ -73,9 +73,9 @@ import {
   pairKey,
   pairLabel,
   SmallPicture,
+  type ModelAccess,
   type ModelPair,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
-import type { ModelAccess } from "../internal/model-access";
 import {
   attachmentReference,
   toImageReference,
@@ -111,7 +111,10 @@ interface SendVariant {
  * model menu (one list grouped by billing account; a send is a set of
  * (model, quality) pairs — several are a comparison, one request each, ×n
  * images each), the estimate (by account, with the month's spend, for
- * several pairs). A send opens its canvas.
+ * several pairs). A send opens its canvas. On a host that cannot generate
+ * (`access.generation`, the website's demo) it is drawn whole with the
+ * catalog's models, its field and send disabled and the field saying why —
+ * the conversation composer's unavailable send.
  */
 export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   const {
@@ -182,8 +185,14 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   const setShared = (patch: Partial<SharedSettings>) =>
     setPick({ ...pick, ...shared, pairs, ...patch });
 
+  // Nothing is typed or sent where generating is unavailable (the field
+  // says why); the pills and the model menu still show what is offered.
+  const unavailable = access.generation.available
+    ? null
+    : access.generation.message;
   // What the Generate button checks, so Enter cannot send what it would not.
   const blocked =
+    unavailable !== null ||
     prompt.trim() === "" ||
     variants.some((v) => !v.estimate.ok) ||
     misfits.length > 0;
@@ -240,8 +249,9 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
           ref={inputRef}
           keep={promptBinding}
           rows={1}
-          placeholder="Describe a new image…"
+          placeholder={unavailable ?? "Describe a new image…"}
           aria-label="Describe a new image"
+          disabled={unavailable !== null}
           className="studio-composer-input"
           onKeyDown={(e) => {
             if (
@@ -267,6 +277,7 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
                 ) - references.length
               }
               takesNone={models.some((m) => m.maxReferences === 0)}
+              unavailable={unavailable}
               onUploaded={addReference}
             />
             <Pill
@@ -344,12 +355,14 @@ async function postRequest(
   },
 ): Promise<{ ok: true; requestId: string } | { ok: false }> {
   try {
-    const { requests } = await fetchEndpoint(
-      createImageRequestEndpoint,
-      {},
-      { body },
-    );
-    const [first] = requests;
+    const sent = await fetchEndpoint(createImageRequestEndpoint, {}, { body });
+    // The bar sends only where generating is available, so this is a host
+    // that lost the computer since: said, never thrown.
+    if (sent.kind === "unavailable") {
+      setRefused(sent.message);
+      return { ok: false };
+    }
+    const [first] = sent.value.requests;
     if (first === undefined)
       throw new Error("the image endpoint answered a send with no request");
     return { ok: true, requestId: first.requestId };
@@ -421,18 +434,23 @@ function References({
 function ReferencePill({
   room,
   takesNone,
+  unavailable,
   onUploaded,
 }: {
   room: number;
   takesNone: boolean;
+  /** Why nothing can be sent from this host (an upload would be for nothing), or `null`. */
+  unavailable: string | null;
   onUploaded: (reference: DraftReference) => void;
 }): ReactNode {
   const [open, setOpen] = useState(false);
-  const label = takesNone
-    ? "This model takes no reference images"
-    : room <= 0
-      ? "No room for another reference image"
-      : "Add a reference image";
+  const label =
+    unavailable ??
+    (takesNone
+      ? "This model takes no reference images"
+      : room <= 0
+        ? "No room for another reference image"
+        : "Add a reference image");
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -442,7 +460,7 @@ function ReferencePill({
             aria-label={label}
             tooltip={label}
             tooltipSide="top"
-            disabled={takesNone || room <= 0}
+            disabled={unavailable !== null || takesNone || room <= 0}
             className="text-muted-foreground"
           />
         }

@@ -1545,6 +1545,13 @@ interface ToolbarParts {
   `⋯`) reads that one answer.
 - **`foldedControls`**: every control behind one trigger, for an arrangement short on
   room.
+- **`actions` render only inside the controls context**, so an action may
+  read `useDataViewControls()` (Image Studio's Grid / Feed toggle writes the
+  active view's type). The shell's stand-in toolbar — drawn while there is no
+  instance yet (the view types' layout or the views config loading, a failed
+  config, `unavailable`, no views) — draws the title and creators but never
+  `actions`; they appear with the real band. Pinned by
+  `web/__tests__/actions-context.test.tsx`.
 - **The host keeps**: the `<Sticky>` band (`mask`, `layer="nav"`), the fade, the
   measurement and `--dv-header-offset`, `hoverRevealGroup`, control
   applicability/order, and the **compact fold** (`density="compact"` or band under

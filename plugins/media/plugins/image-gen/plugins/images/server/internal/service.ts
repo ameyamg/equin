@@ -1,3 +1,4 @@
+import { anySignal } from "@plugins/packages/plugins/floor-compat/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@plugins/database/server";
@@ -11,9 +12,7 @@ import {
   getAttachment,
   readAttachmentBytes,
 } from "@plugins/infra/plugins/attachments/server";
-import { defineJob } from "@plugins/infra/plugins/jobs/server";
-import { defineSupervisedJob } from "@plugins/infra/plugins/jobs/plugins/supervised-job/server";
-import { defineLogSink } from "@plugins/primitives/plugins/log-channels/server";
+import { defineJob, type EnqueueTx } from "@plugins/infra/plugins/jobs/server";
 import {
   _conversations,
   conversationAttachments,
@@ -31,7 +30,6 @@ import {
   type AspectRatio,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
-  ImageProviderList,
   collectImages,
   generateImages,
   imageProviders,
@@ -45,7 +43,10 @@ import {
 import {
   MAX_COMPARISON_VARIANTS,
   MAX_IMAGES_PER_REQUEST,
+  describeRequestError,
   igrIdKind,
+  spendMonthOf,
+  type GenerateImageAnswer,
   imageGenConfig,
   resolvePreferredModel,
   type ImageComparisonId,
@@ -58,6 +59,7 @@ import {
 import {
   claimRequest,
   imagesByIds,
+  monthSpendUsd,
   recordLateCost,
   requestById,
   requestImages,
@@ -68,6 +70,7 @@ import {
   type FailedImage,
   type ImageRow,
   type ReadyImage,
+  type RecordedIds,
   type RequestRow,
   type VariantInsert,
 } from "./store";
@@ -282,13 +285,17 @@ function resolveVariants(
 /** One request — a tool call's: {@link createImageRequests} with one variant. */
 export async function createImageRequest(
   input: NewImageRequest,
+  runs: RunQueue,
 ): Promise<CreatedImageRequest> {
-  const { requests } = await createImageRequests({
-    prompt: input.prompt,
-    variants: [{ model: input.model, settings: input.settings }],
-    references: input.references,
-    caller: input.caller,
-  });
+  const { requests } = await createImageRequests(
+    {
+      prompt: input.prompt,
+      variants: [{ model: input.model, settings: input.settings }],
+      references: input.references,
+      caller: input.caller,
+    },
+    runs,
+  );
   const [only] = requests;
   if (only === undefined || requests.length !== 1) {
     throw new Error(
@@ -314,13 +321,44 @@ export async function createImageRequest(
  */
 export async function createImageRequests(
   input: NewImageRequests,
+  runs: RunQueue,
+): Promise<CreatedImageRequests> {
+  return insertSend(input, {
+    now: new Date(),
+    ids: undefined,
+    runs,
+  });
+}
+
+/**
+ * Where a made request's run is queued: the machine half's `image-gen.run`
+ * (a supervised job — a detached child on the computer, so this portable
+ * half never loads it). Required of every made send, so no request is made
+ * without its run; a recorded send's images already exist and it queues none.
+ */
+export interface RunQueue {
+  enqueue(
+    input: { requestId: ImageRequestId },
+    opts: { tx: EnqueueTx },
+  ): Promise<unknown>;
+}
+
+/**
+ * {@link createImageRequests}' steps, with what only a recorded send
+ * ({@link recordImageRequests}) sets otherwise: when it was sent, its ids, and
+ * where its runs are queued (`null`: none — a recorded send's images already
+ * exist).
+ */
+async function insertSend(
+  input: NewImageRequests,
+  opts: { now: Date; ids: RecordedIds | undefined; runs: RunQueue | null },
 ): Promise<CreatedImageRequests> {
   const variants = resolveVariants(input.variants, input.references.length);
   await assertReferencesExist(input.references);
   if (input.caller.conversationId !== null) {
     await assertConversationExists(input.caller.conversationId);
   }
-  const now = new Date();
+  const { now } = opts;
   const created = await db.transaction(async (tx) => {
     const inserted = await reserveAndInsert(tx, {
       prompt: input.prompt,
@@ -330,6 +368,7 @@ export async function createImageRequests(
       conversationId: input.caller.conversationId,
       budgetUsd: getConfig(imageGenConfig).monthlyBudgetUsd,
       now,
+      ...(opts.ids === undefined ? {} : { ids: opts.ids }),
     });
     // Enqueued with the requests: whatever happens next, a request never
     // stays queued past its deadline.
@@ -375,14 +414,17 @@ export async function createImageRequests(
   // a comparison is queued in one transaction: all of them run, or none does
   // and all fail here — never a part already charged behind a refusal the
   // user would resend.
-  try {
-    await db.transaction(async (tx) => {
-      for (const r of created.requests) {
-        await imageGenRunJob.enqueue({ requestId: r.requestId }, { tx });
-      }
-    });
-  } catch (err) {
-    return failUnstarted("its run could not be queued", err);
+  const runs = opts.runs;
+  if (runs !== null) {
+    try {
+      await db.transaction(async (tx) => {
+        for (const r of created.requests) {
+          await runs.enqueue({ requestId: r.requestId }, { tx });
+        }
+      });
+    } catch (err) {
+      return failUnstarted("its run could not be queued", err);
+    }
   }
   return {
     comparisonId: created.comparisonId,
@@ -597,7 +639,7 @@ async function runClaimed(
       references,
       continueFrom,
     },
-    AbortSignal.any([signal, timeout]),
+    anySignal([signal, timeout]),
   );
   if (answer.ok === "handoff") return handOff(request, answer);
   return settleProviderResult(
@@ -605,6 +647,7 @@ async function runClaimed(
     answer,
     Math.round(performance.now() - startedMs),
     progress,
+    () => new Date(),
   );
 }
 
@@ -647,6 +690,8 @@ async function settleProviderResult(
   result: GenerationResult,
   durationMs: number,
   progress: { stage: RunStage },
+  /** When it settles: now for a run; a recorded send's own finish. */
+  settledAt: () => Date,
 ): Promise<RunOutcome> {
   if (!result.ok) {
     // The whole request failed, no image made: what the provider billed for
@@ -659,7 +704,7 @@ async function settleProviderResult(
         { running: result.costUsd },
         {
           durationMs,
-          now: new Date(),
+          now: settledAt(),
         },
       ),
     );
@@ -730,7 +775,7 @@ async function settleProviderResult(
         failed: failures,
         costUsd: result.costUsd,
         durationMs,
-        now: new Date(),
+        now: settledAt(),
       }),
     );
   } catch (err) {
@@ -815,51 +860,6 @@ async function readReferences(refs: readonly ImageReference[]): Promise<{
 
 const RequestJobInput = z.object({ requestId: igrIdKind.schema });
 
-// The run's transcript, at `logs/image-gen.jsonl` of the backend that
-// supervises it (the child's own output, tailed).
-const imageGenLog = defineLogSink({
-  id: "image-gen",
-  description:
-    "Image generation runs: each request's provider call in its detached child (image-gen.run) — the request, its model and how it ended.",
-});
-
-/**
- * Runs a request — every request, the Studio's and a `generate_image` call's
- * (enqueued in the request's own transaction) — in a detached child
- * (`./equin supervised-exec image-gen.run`), so the provider call outlives
- * the backend that asked for it: a main switch mid-generation no longer cuts
- * a paid call (2026-12-09 19:20 UTC: a generate_image call held a switch's
- * drain 20 s, its answer lost). The tool only waits on the request's settle.
- *
- * One attempt, locked by request: a second claim finds the run open and does
- * nothing, and `runImageRequest`'s claim (`queued` → `running`) is the guard
- * that no request ever reaches its provider twice. A child that dies leaves
- * the request `running`; its expiry settles it.
- */
-export const imageGenRunJob = defineSupervisedJob({
-  name: "image-gen.run",
-  description:
-    "Generates the images a person or an agent asked for, calling the image provider and storing the results.",
-  input: RequestJobInput,
-  channel: imageGenLog,
-  acrossSwitch: {
-    finish:
-      "it settles one image request from its provider's answer: the rows are right whichever commit's code wrote them, and the images were paid for — cutting the run would lose them",
-  },
-  lock: (input) => input.requestId,
-  // Its child starts this plugin, what it imports, and every image provider:
-  // the run reaches its provider through `imageProviders()`.
-  async run(input, { log, read }) {
-    const providers = read(ImageProviderList);
-    log(`request ${input.requestId}: running (${providers.length} providers)`);
-    const outcome = await runImageRequest(
-      input.requestId,
-      new AbortController().signal,
-    );
-    log(`request ${input.requestId}: ${outcome.kind}`);
-  },
-});
-
 /**
  * Asks a handed-off request's provider about it once (`collectImages`): its
  * result settles it as a run's would; another handoff stores the new ticket
@@ -890,10 +890,16 @@ export async function collectImageRequest(
         settings: request.settings,
         ticket,
       },
-      AbortSignal.any([signal, timeout]),
+      anySignal([signal, timeout]),
     );
     if (answer.ok === "handoff") return await handOff(request, answer);
-    return await settleProviderResult(request, answer, durationMs(), progress);
+    return await settleProviderResult(
+      request,
+      answer,
+      durationMs(),
+      progress,
+      () => new Date(),
+    );
   } catch (err) {
     if (
       progress.stage.at === "provider" &&
@@ -1064,4 +1070,163 @@ async function withCleanup(
     );
   }
   throw err;
+}
+
+/** One image of a recorded send, as its provider made it. */
+export interface RecordedImage {
+  id: ImageId;
+  bytes: Uint8Array;
+  mime: string;
+  width: number;
+  height: number;
+  revisedPrompt: string | null;
+}
+
+/** One variant of a recorded send: its request and what it made and billed. */
+export interface RecordedVariant {
+  requestId: ImageRequestId;
+  /** `<provider>/<key>` — an installed model, or the send is refused. */
+  model: string;
+  /** The knobs set; the count is the images'. */
+  settings: Omit<SettingsInput, "count">;
+  /** At least one, in batch order. */
+  images: readonly RecordedImage[];
+  /** What the provider billed (`null`: unknown — the spend counts the estimate). */
+  costUsd: number | null;
+  /** How long the provider took. */
+  durationMs: number;
+}
+
+/**
+ * A send whose images were made elsewhere (a fixture's — the website demo's
+ * seed): its prompt, references and caller as a live send has them, when it
+ * was sent, its ids, and each variant's images.
+ */
+export interface RecordedImageSend {
+  prompt: string;
+  references: readonly ImageReference[];
+  caller: ImageRequestCaller;
+  sentAt: Date;
+  /** Several variants are one comparison, which needs its id. */
+  comparisonId: ImageComparisonId | null;
+  variants: readonly [RecordedVariant, ...RecordedVariant[]];
+}
+
+/**
+ * Records a send whose images were made elsewhere, through the very steps a
+ * live one takes — the model, settings and fit checks, the references and
+ * conversation, the budget reservation and origin rule, the pending rows and
+ * expiry ({@link createImageRequests}' path, at `sentAt`, under the given
+ * ids), then each request claimed and settled with its images as a provider
+ * answer (the run's own settle: attachments linked, rows ready, cost, the
+ * conversation's attachments) — so its rows are a ready request's, never
+ * hand-written. Answers each request's done outcome, in variant order.
+ */
+export async function recordImageRequests(
+  send: RecordedImageSend,
+): Promise<Extract<RunOutcome, { kind: "done" }>[]> {
+  const created = await insertSend(
+    {
+      prompt: send.prompt,
+      variants: send.variants.map((v) => ({
+        model: v.model,
+        settings: { ...v.settings, count: v.images.length },
+      })),
+      references: send.references,
+      caller: send.caller,
+    },
+    {
+      now: send.sentAt,
+      ids: {
+        comparisonId: send.comparisonId,
+        requests: send.variants.map((v) => ({
+          requestId: v.requestId,
+          imageIds: v.images.map((i) => i.id),
+        })),
+      },
+      runs: null,
+    },
+  );
+  const outcomes: Extract<RunOutcome, { kind: "done" }>[] = [];
+  for (const [k, variant] of send.variants.entries()) {
+    const requestId = created.requests[k]!.requestId;
+    const claimed = await claimRequest(db, requestId, send.sentAt);
+    if (claimed === null) {
+      throw new Error(`recorded request ${requestId} was not queued`);
+    }
+    const finishedAt = new Date(send.sentAt.getTime() + variant.durationMs);
+    const outcome = await settleProviderResult(
+      claimed,
+      {
+        ok: true,
+        costUsd: variant.costUsd,
+        slots: variant.images.map((image) => ({
+          ok: true as const,
+          image: {
+            bytes: image.bytes,
+            mime: image.mime,
+            width: image.width,
+            height: image.height,
+            revisedPrompt: image.revisedPrompt,
+            seed: null,
+            providerState: null,
+          },
+        })),
+      },
+      variant.durationMs,
+      { stage: { at: "provider" } },
+      () => finishedAt,
+    );
+    if (outcome.kind !== "done") {
+      throw new Error(
+        `recorded request ${requestId} did not settle done (${outcome.kind})`,
+      );
+    }
+    outcomes.push(outcome);
+  }
+  return outcomes;
+}
+
+/**
+ * The JSON summary `generate_image` answers after its image blocks, for a
+ * done run: each image's id, attachment route and file, the model, settings,
+ * what it billed and the month's spend after it. The tool's, and a recorded
+ * agent call's transcript (the demo's), from this one assembly.
+ */
+export async function generateImageAnswerOf(
+  outcome: Extract<RunOutcome, { kind: "done" }>,
+  modelLabel: string,
+): Promise<GenerateImageAnswer> {
+  const images = [];
+  for (const image of outcome.images) {
+    const att = await getAttachment(image.attachmentId);
+    if (!att) throw new Error(`attachment ${image.attachmentId} vanished`);
+    images.push({
+      id: image.id,
+      attachment: `/api/attachments/${image.attachmentId}`,
+      file: att.diskPath,
+      width: image.width,
+      height: image.height,
+      ...(image.revisedPrompt === null
+        ? {}
+        : { revisedPrompt: image.revisedPrompt }),
+    });
+  }
+  return {
+    request: outcome.request.id,
+    images,
+    ...(outcome.failures.length === 0
+      ? {}
+      : {
+          // A partial batch: these images were not made (each its own reason).
+          notMade: outcome.failures.map((f) => ({
+            id: f.id,
+            reason: describeRequestError(f.error, modelLabel),
+          })),
+        }),
+    model: outcome.request.model,
+    settings: outcome.request.settings,
+    costUsd: outcome.request.costUsd,
+    monthSpendUsd: await monthSpendUsd(db, spendMonthOf(new Date())),
+  };
 }

@@ -14,6 +14,8 @@ import {
 } from "@plugins/apps/plugins/prototypes/plugins/files/core";
 import { REGISTER_BEFORE_AFTER_TOOL } from "@plugins/conversations/plugins/before-after/core";
 import { agentToolName } from "@plugins/infra/plugins/mcp/core";
+import { GENERATE_IMAGE_TOOL } from "@plugins/media/plugins/image-gen/plugins/images/core";
+import { RECIPES_IMAGE_REQUESTS, recipesImageCall } from "./images";
 import {
   PRACTICE_TIMER_BEFORE_AFTER,
   RECIPES_BEFORE_AFTER,
@@ -102,6 +104,12 @@ export interface SessionContext {
   prototypes: ParsedPrototypeTree;
   /** The agents' before / after pairs, as the seed registered them (by pair id). */
   beforeAfters: BeforeAfterRegistrations;
+  /**
+   * The agents' `generate_image` answers, as the seed's image fixture write
+   * returned them (by request id): the summary text the tool answers, its
+   * attachments those of the rows written.
+   */
+  imageAnswers: ReadonlyMap<string, string>;
 }
 
 /**
@@ -701,6 +709,10 @@ function recipes(story: Story, _s: PageSession, ctx: SessionContext): Turn[] {
       "Fetch the recipe photos and inline them",
       `  ${photos.length} ${PHOTOS_FILE}`,
     ),
+    say(
+      "Two of your family recipes have no photo anywhere — the ratatouille and the lemon tart — so I'll make theirs.",
+    ),
+    ...RECIPES_IMAGE_REQUESTS.map((requestId) => generateImage(requestId, ctx)),
     // The page first, then anything else it loads.
     ...Object.entries(written)
       .sort(
@@ -714,6 +726,7 @@ function recipes(story: Story, _s: PageSession, ctx: SessionContext): Turn[] {
       "- **A recipe**: its story, ingredients scaled to the servings you set, the method, and photos you can add.",
       "- **Shopping list**: the week's ingredients merged and grouped by aisle; tick them off, add extras, copy it.",
       "- One option at the top: the **accent** colour (terracotta or olive).",
+      "- The ratatouille and lemon tart photos are made with the image tool: they're also in Image Studio, under From agents.",
       "",
       "Everything you do stays in this browser. What would you change?",
     ),
@@ -736,6 +749,25 @@ function recipes(story: Story, _s: PageSession, ctx: SessionContext): Turn[] {
       ];
     }),
   ];
+}
+
+/**
+ * A recipes-agent `generate_image` call: its input (the send's prompt, model,
+ * size and count, `./images`) and the tool's answer as the seed's image
+ * fixture write returned it — the text summary after the image blocks.
+ */
+function generateImage(requestId: string, ctx: SessionContext): Turn {
+  const answer = ctx.imageAnswers.get(requestId);
+  if (answer === undefined)
+    throw new Error(
+      `[demo] the seed wrote no generate_image answer for ${requestId}`,
+    );
+  return {
+    kind: "tool",
+    name: agentToolName(GENERATE_IMAGE_TOOL),
+    input: recipesImageCall(requestId),
+    result: answer,
+  };
 }
 
 /** The script an agent screenshots a page with. */

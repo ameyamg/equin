@@ -36,6 +36,11 @@ first (`auth/gemini` CLAUDE.md, "Billing").
   → `out-of-credit`; other 429 / 5xx → retryable `provider-failed`; other 4xx
   → `invalid-request`. A model that declines in words finishes without an
   image: its words are the (not retryable) message.
+- **Portable**: the server half uses no Node built-in (base64 through
+  `packages/floor-compat`'s `bytesToBase64` / `base64ToBytes`, signals
+  joined with its `anySignal`), so it joins a browser host's worker graph —
+  the website's live demo lists Google's models in its catalog (its seeded
+  images are theirs), though calling Google there needs the computer's key.
 
 Not yet seen live: the response handling is written against Google's
 published shapes (fixtures in `interactions.test.ts`).

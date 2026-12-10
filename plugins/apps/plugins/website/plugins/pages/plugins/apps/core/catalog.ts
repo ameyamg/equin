@@ -159,6 +159,17 @@ export const APPS: readonly CatalogEntry[] = [
       "An ear trainer that plays loops of real songs and asks you to name each chord.",
   },
   {
+    id: "images",
+    appId: "image-studio",
+    color: "yellow",
+    name: "Image Studio",
+    category: "leisure",
+    icon: symbol("imagesmode"),
+    summary: "Make pictures, compare models",
+    description:
+      "Make pictures with the image models you connect, compare them side by side, and keep every one your agents make too.",
+  },
+  {
     id: "party",
     appId: "keyboard-party",
     color: "fuchsia",

@@ -155,7 +155,7 @@ export const workerClosureCheck: Check = {
       message: `${violations.length} built-in(s) newer than the browser floor in code a browser host's worker loads:\n    ${violations
         .map((v) => `${v.file}:${v.line}:${v.column}  ${v.message}`)
         .join("\n    ")}`,
-      hint: "These server/ files run in a visitor's browser: the website demo's worker boots them (the closure of the host's bin/browser-host.ts). Use the floor-safe spelling from `@plugins/packages/plugins/floor-compat/core` (`jsonResponse`, `canParseUrl`, `parseUrl`, `promiseWithResolvers`), or feature-test the built-in and keep a fallback.",
+      hint: "These server/ files run in a visitor's browser: the website demo's worker boots them (the closure of the host's bin/browser-host.ts). Use the floor-safe spelling from `@plugins/packages/plugins/floor-compat/core` (`jsonResponse`, `canParseUrl`, `parseUrl`, `promiseWithResolvers`, `anySignal`), or feature-test the built-in and keep a fallback.",
     };
   },
 };

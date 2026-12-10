@@ -2,6 +2,9 @@ import { z } from "zod";
 import { wholeList } from "@plugins/packages/plugins/list-bound/core";
 import { GenerationSettingsSchema } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 
+/** The tool's name — the one spelling (the machine's tool, a profile's tool list, a transcript). */
+export const GENERATE_IMAGE_TOOL = "generate_image";
+
 /**
  * The JSON summary `generate_image` answers after its image blocks, written by
  * the tool (machine) and read back by its transcript card, from this one

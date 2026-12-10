@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-media-image-gen-fixtures",
+  "description": "Image generation fixtures: typed sends of generated images (ImageGenFixture — prompts, models, settings, costs, comparisons, references, Studio or agent made) and their writer through the images plugin's own record path, for demos and tests.",
+  "private": true,
+  "version": "0.0.1"
+}

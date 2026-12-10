@@ -260,7 +260,7 @@ export function TopBar({
  * One caller action in the top bar: an icon button, its label in the tooltip
  * and accessible name, so the bar stays one row of glyphs at every width. The
  * primary one wears the accent fill. Its run's promise keeps the button
- * pending.
+ * pending. An unavailable one is disabled, its reason the tooltip.
  */
 function ExtraAction({
   action,
@@ -274,8 +274,13 @@ function ExtraAction({
       {...{ [ACTION_ATTR]: action.id }}
       icon={action.icon}
       label={action.label}
-      tooltip={actionTooltip(action.label, action.shortcut)}
+      tooltip={
+        action.unavailable === undefined
+          ? actionTooltip(action.label, action.shortcut)
+          : `${action.label}: ${action.unavailable}`
+      }
       variant={action.emphasis === "primary" ? "default" : "ghost"}
+      disabled={action.unavailable !== undefined}
       onClick={() => onRun(action)}
     />
   );

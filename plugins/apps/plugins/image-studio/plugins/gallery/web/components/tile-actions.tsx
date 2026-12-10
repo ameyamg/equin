@@ -8,6 +8,7 @@ import {
   usePurgeImage,
   useRemix,
   useRestoreImage,
+  useGenerationBlocked,
   useTrashImage,
   type GeneratedImageRow,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
@@ -76,8 +77,19 @@ export function RemixTileAction({
 }: ItemActionProps<GeneratedImageRow>): ReactNode {
   const remix = useRemix();
   if (row.trashed) return null;
-  return (
-    <IconButton icon={remixIcon} label="Remix" onClick={() => remix(row)} />
+  return remix.kind === "blocked" ? (
+    <IconButton
+      icon={remixIcon}
+      label="Remix"
+      tooltip={`Remix: ${remix.message}`}
+      disabled
+    />
+  ) : (
+    <IconButton
+      icon={remixIcon}
+      label="Remix"
+      onClick={() => remix.remix(row)}
+    />
   );
 }
 
@@ -86,6 +98,9 @@ export function UseAsReferenceTileAction({
   row,
 }: ItemActionProps<GeneratedImageRow>): ReactNode {
   const { references, addReference } = usePromptReferences();
+  // A reference is for the prompt bar's next request: none while the Studio
+  // cannot generate (the dock says why).
+  const blocked = useGenerationBlocked();
   if (row.trashed) return null;
   const added = references.some((r) => r.id === row.id);
   const full = references.length >= MAX_IMAGE_REFERENCES;
@@ -95,15 +110,17 @@ export function UseAsReferenceTileAction({
     <IconButton
       icon={referenceIcon}
       label={
-        !ready
-          ? "Not made yet"
-          : added
-            ? "Already a reference"
-            : full
-              ? `At most ${MAX_IMAGE_REFERENCES} reference images`
-              : "Use as reference"
+        blocked !== null
+          ? `Use as reference: ${blocked}`
+          : !ready
+            ? "Not made yet"
+            : added
+              ? "Already a reference"
+              : full
+                ? `At most ${MAX_IMAGE_REFERENCES} reference images`
+                : "Use as reference"
       }
-      disabled={!ready || added || full}
+      disabled={blocked !== null || !ready || added || full}
       onClick={() => addReference({ kind: "image", id: row.id })}
     />
   );

@@ -45,11 +45,16 @@ export function CloudflareSetup() {
   async function save() {
     setSaveError(null);
     try {
-      await fetchEndpoint(
+      const saved = await fetchEndpoint(
         setApiKey,
         { provider: CLOUDFLARE_PROVIDER_ID },
         { body: { apiKey: token } },
       );
+      // Keys are stored by central, on the computer: a host without it says so.
+      if (saved.kind === "unavailable") {
+        setSaveError(saved.message);
+        return;
+      }
       setToken("");
     } catch (err) {
       // Central asks Cloudflare whether the token is live before storing it,

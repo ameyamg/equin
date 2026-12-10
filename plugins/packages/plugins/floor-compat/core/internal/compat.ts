@@ -57,3 +57,54 @@ export function promiseWithResolvers<T>(): Resolvers<T> {
   });
   return { promise, resolve, reject };
 }
+
+/**
+ * A signal that aborts as soon as any of `signals` does, with that signal's
+ * reason — `AbortSignal.any(signals)` (Safari 17.4 / Chrome 116 / Firefox
+ * 124), spelled for the floor. Already aborted: answers an aborted signal at
+ * once. Its listeners are removed once it aborts — unlike the built-in,
+ * which holds its sources weakly, a source that never aborts keeps one
+ * listener (and the result) alive as long as it lives: join a long-lived
+ * signal with a bounded one (a deadline), never with nothing that ends.
+ */
+export function anySignal(signals: Iterable<AbortSignal>): AbortSignal {
+  const list = [...signals];
+  const controller = new AbortController();
+  const aborted = list.find((s) => s.aborted);
+  if (aborted !== undefined) {
+    controller.abort(aborted.reason);
+    return controller.signal;
+  }
+  const onAbort = (event: Event): void => {
+    for (const s of list) s.removeEventListener("abort", onAbort);
+    controller.abort((event.target as AbortSignal).reason);
+  };
+  for (const s of list) s.addEventListener("abort", onAbort);
+  return controller.signal;
+}
+
+/**
+ * Bytes as base64, unfolded — `Uint8Array.prototype.toBase64()` (Safari 18.2 /
+ * Chrome 140 / Firefox 133), spelled for the floor without `Buffer`, which no
+ * browser host has. Built through `btoa` in slices, so a large image never
+ * makes one giant argument list.
+ */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Base64 as bytes — `Uint8Array.fromBase64(text)`, spelled for the floor
+ * without `Buffer`. Throws (`atob`'s `InvalidCharacterError`) on text that is
+ * not base64, never a partial decode.
+ */
+export function base64ToBytes(text: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}

@@ -6,7 +6,7 @@ import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
 import { useOpenPane } from "@plugins/primitives/plugins/pane/web";
 import { accountPane } from "@plugins/auth/web";
-import type { ModelAccess } from "../internal/model-access";
+import type { ModelAccess } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 
 /**
  * No image model can be used yet: the providers the catalog lists (each its

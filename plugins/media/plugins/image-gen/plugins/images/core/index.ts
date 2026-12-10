@@ -68,6 +68,7 @@ export {
 } from "./internal/words";
 export type { PreferredModel } from "./internal/words";
 export {
+  GENERATE_IMAGE_TOOL,
   GenerateImageAnswerSchema,
   formatGenerateImageAnswer,
   readGenerateImageAnswer,

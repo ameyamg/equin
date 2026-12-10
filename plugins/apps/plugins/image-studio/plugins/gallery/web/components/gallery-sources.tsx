@@ -29,7 +29,7 @@ import {
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 import { ImageTileActions, type GalleryHostProps } from "../slots";
 import type { ImageFeedOptions } from "./feed-view";
-import { SuggestionsEmptyState } from "./suggestions";
+import { MakeEmptyState } from "./suggestions";
 
 /** The gallery's one surface: its views are `config/apps/image-studio/gallery/image-studio.gallery.jsonc`. */
 export const GALLERY_VIEW = defineDataView("image-studio.gallery");
@@ -245,7 +245,7 @@ function emptyStateOf({ viewId }: { viewId: string }): ReactNode {
   switch (viewId) {
     case "all":
     case "mine":
-      return <SuggestionsEmptyState />;
+      return <MakeEmptyState />;
     case "agents":
       return "No image from an agent yet. An agent makes one with its image tool, and it lands here.";
     case "trash":
@@ -272,7 +272,8 @@ export function ImagesSource({
     viewOptions: { masonry, "image-feed": feed },
     emptyState: emptyStateOf,
     // The zoom as a slider in the toolbar itself (the setting's inline
-    // form), after Filter and Sort, next to Grid / Feed.
+    // form), after Filter and Sort, then Grid / Feed (the gallery's own
+    // setting, inline too).
     promotedSettings: ["data-view.masonry-zoom"],
     // Room under the last tiles for the floating prompt bar.
     footnote: <div className="studio-dock-room" aria-hidden />,

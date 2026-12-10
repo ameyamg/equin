@@ -45,6 +45,9 @@ export const APP_DEMO_PLACES: Readonly<Record<string, AppDemoPlace>> = {
   // The concert hall's newsletter open beside Demo's Inbox: an HTML body
   // with its inline picture, the Lisbon and Tokyo labels in the list.
   mail: { home: "/mail", shot: "/mail/thread/thread-0000000000000d01" },
+  // Demo's gallery: the Lisbon posters, the piano at the window, the Paris
+  // café compared across two models, the recipes agent's photos.
+  images: { home: "/images", shot: "/images" },
   // The two ways to use equin as a whole surface. The desktop is shot with
   // Sonata's window open on the nocturne (two more windows join it in the
   // screenshot script's setup); the island at its home, Start pressed by the

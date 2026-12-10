@@ -41,11 +41,16 @@ export function RunwareSetup() {
   async function save() {
     setSaveError(null);
     try {
-      await fetchEndpoint(
+      const saved = await fetchEndpoint(
         setApiKey,
         { provider: RUNWARE_PROVIDER_ID },
         { body: { apiKey: key } },
       );
+      // Keys are stored by central, on the computer: a host without it says so.
+      if (saved.kind === "unavailable") {
+        setSaveError(saved.message);
+        return;
+      }
       setKey("");
     } catch (err) {
       // Central asks Runware whether it knows the key before storing it, so a

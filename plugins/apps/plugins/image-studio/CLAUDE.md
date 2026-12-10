@@ -3,7 +3,7 @@
 Image Studio, at `/images`. Design: [`research/2026-12-08-global-image-generation-design.md`](../../../../research/2026-12-08-global-image-generation-design.md) Part 4; mockup `proto-1794402256-h6epb3`.
 
 - `shell` — the app, its frame (no sidebar, full-pane renderer) and its theme.
-- `gallery` — `/images`: every image as one DataView over one source (preset views All / Mine / From agents / Trash — filters over `image-gen.images` — each Grid or Feed), the floating prompt bar, the connect screen.
+- `gallery` — `/images`: every image as one DataView over one source (preset views All / Mine / From agents / Trash — filters over `image-gen.images` — each Grid or Feed), the floating dock (the prompt bar, or why it cannot make images here), the connect screen.
 - `canvas` — `/images/canvas/:requestId;image`: one request on a stage, the thread's history, the thread beside it; also the viewer every Studio picture opens (Iterate, Remix, Info).
 - `thread` — a request's Studio thread: finding it (`useStudioThreadOf`) and starting it (`useStartStudioThread`, D5/D6/D7).
 
@@ -11,6 +11,7 @@ Rules:
 
 - **No provider is named.** Models come from the live catalog (`image-gen.models`), connection from auth's state, and the connect screen links each catalog entry's Accounts row. A provider with no account (the fake test provider) is never offered in the Studio, to anyone — it stays for tests.
 - **The selection is a set of (model, quality) pairs.** Several are a comparison: one request per pair, linked by `comparisonId` (images plugin). The gallery's Feed draws it as one card with a lane per pair, the Grid tags each tile with its pair, the canvas draws a column per pair and continues only the result the user picks.
+- **Generation needs the computer; the images do not.** `POST /api/image-gen/requests` is `needsMachine`: on a host without the computer (the website's live demo, which carries the Studio with Demo's images) the gallery, the viewer, Info and Trash work, and every making surface reads the generate endpoint's availability through canvas's `useModelAccess` (`generation`) / `useGenerationBlocked` and says why: the dock draws the prompt bar whole with the catalog's models, its field and Generate disabled and the field saying why (the conversation composer's unavailable send); Remix and Use as reference are disabled with it.
 - **Generation is the images plugin's.** The prompt bar posts `POST /api/image-gen/requests` (D5) and opens the new request's canvas; the agent path is `generate_image` inside the thread. Images, cost and budget are never computed here.
 - **Unsent text is kept work** (`defineKept`, tier `work`): the prompt and a thread's first message survive a reload and clear only once the send is taken (`submitKept`).
 

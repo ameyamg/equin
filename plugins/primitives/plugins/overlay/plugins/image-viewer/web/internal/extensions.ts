@@ -17,7 +17,25 @@ export interface ViewerImageContext {
  * (the Image Studio's Iterate, Remix). Data, not a component: the viewer draws
  * it in its own chrome as an icon button (its label the tooltip) — lists its key in the `?` sheet, and runs it.
  */
-export interface ViewerImageAction {
+export type ViewerImageAction = ViewerImageActionBase &
+  (
+    | {
+        /** A promise keeps the button pending until it settles. */
+        run(ctx: ViewerImageContext): void | Promise<void>;
+        readonly unavailable?: never;
+      }
+    | {
+        /**
+         * Why the action cannot run now (the Image Studio's Remix on a host
+         * that cannot generate): drawn disabled with this as its tooltip, its
+         * shortcut doing nothing. Such an action has no `run`.
+         */
+        readonly unavailable: string;
+        readonly run?: never;
+      }
+  );
+
+interface ViewerImageActionBase {
   /** Stable among this image's actions (React key, shortcut ownership). */
   readonly id: string;
   readonly label: string;
@@ -27,8 +45,6 @@ export interface ViewerImageAction {
   /** One printable key, pressed without ⌘ / Ctrl / Alt. A key the viewer
    *  already answers (or another action's) is refused at render. */
   readonly shortcut?: string;
-  /** A promise keeps the button pending until it settles. */
-  run(ctx: ViewerImageContext): void | Promise<void>;
 }
 
 /**

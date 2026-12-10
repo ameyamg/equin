@@ -8,56 +8,13 @@ import { HttpError, implement } from "@plugins/infra/plugins/endpoints/server";
 import { conversationAttachments } from "@plugins/tasks/plugins/tasks-core/server";
 import {
   attachImageRequestEndpoint,
-  createImageRequestEndpoint,
   IMAGE_TRASH_SOURCE,
   imgIdKind,
   trashGeneratedImageEndpoint,
 } from "../../core";
 import { _imageGenImages } from "./tables";
-import {
-  ImageRequestRefusedError,
-  assertConversationExists,
-  createImageRequests,
-} from "./service";
-import {
-  ImageBudgetExceededError,
-  attachConversation,
-  requestImages,
-} from "./store";
-
-/** The Studio's direct generation (D5): rows now, the images through the run jobs. */
-export const handleCreateImageRequest = implement(
-  createImageRequestEndpoint,
-  async ({ body }) => {
-    let created;
-    try {
-      created = await createImageRequests({
-        prompt: body.prompt,
-        variants: body.variants.map((v) => ({
-          model: v.model ?? null,
-          settings: v.settings,
-        })),
-        references: body.references ?? [],
-        caller: { kind: "studio", conversationId: body.conversationId ?? null },
-      });
-    } catch (err) {
-      if (err instanceof ImageRequestRefusedError) {
-        throw new HttpError(400, err.message);
-      }
-      if (err instanceof ImageBudgetExceededError) {
-        throw new HttpError(402, err.message);
-      }
-      throw err;
-    }
-    return {
-      comparisonId: created.comparisonId,
-      requests: created.requests.map((r) => ({
-        requestId: r.requestId,
-        imageIds: r.imageIds,
-      })),
-    };
-  },
-);
+import { ImageRequestRefusedError, assertConversationExists } from "./service";
+import { attachConversation, requestImages } from "./store";
 
 /** A Studio thread takes a request (D5); its ready images join the thread's attachments. */
 export const handleAttachImageRequest = implement(

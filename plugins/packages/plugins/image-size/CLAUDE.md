@@ -12,6 +12,7 @@
     - `conversations/transcript-source`
     - `conversations/transcript-watcher`
     - `framework/image-import`
+    - `media/image-gen/fixtures`
     - `media/image-gen/images`
     - `media/image-gen/providers/google`
     - `media/image-gen/providers/runware`

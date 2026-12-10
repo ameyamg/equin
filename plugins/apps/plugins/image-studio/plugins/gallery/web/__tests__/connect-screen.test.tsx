@@ -19,7 +19,7 @@ vi.mock("@plugins/primitives/plugins/pane/web", async (importOriginal) => ({
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ImageProviderEntry } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import { ConnectScreen } from "../components/connect-screen";
-import type { ModelAccess } from "../internal/model-access";
+import type { ModelAccess } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
 
 afterEach(() => {
   cleanup();
@@ -55,6 +55,7 @@ const ACCESS: ModelAccess = {
   offered: [],
   anyConnected: false,
   defaultModel: null,
+  generation: { available: true },
 };
 
 /**

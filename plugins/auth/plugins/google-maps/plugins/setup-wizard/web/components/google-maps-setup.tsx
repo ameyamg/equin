@@ -80,11 +80,16 @@ export function GoogleMapsSetup() {
     setSaving(true);
     setSaveError(null);
     try {
-      await fetchEndpoint(
+      const saved = await fetchEndpoint(
         setApiKey,
         { provider: GOOGLE_MAPS_PROVIDER_ID },
         { body: { apiKey } },
       );
+      // Keys are stored by central, on the computer: a host without it says so.
+      if (saved.kind === "unavailable") {
+        setSaveError(saved.message);
+        return;
+      }
       setApiKeyInput("");
     } catch (err) {
       // Central runs the live Places probe before storing anything, so a wrong,

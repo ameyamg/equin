@@ -306,9 +306,9 @@ test("the demo profile is the agent manager and Pages minus machine-only surface
     "map.google",
   ]);
   // The agent manager's entries, all but its adapters into the apps the demo
-  // ships (Sonata's song chips, Prototypes' chips, Places' blocks and map):
-  // an adapter comes with its app. Events it does not ship, so its chips stay
-  // out.
+  // ships (Sonata's song chips, Prototypes' chips, Places' blocks and map,
+  // Image Studio's generate_image card): an adapter comes with its app.
+  // Events it does not ship, so its chips stay out.
   expect(
     agentManager.entryPoints.filter((e) => !demo.entryPoints.includes(e)),
   ).toEqual([
@@ -317,8 +317,18 @@ test("the demo profile is the agent manager and Pages minus machine-only surface
     "!page.place.**",
     "!page.map.**",
     "!primitives.data-view.map.**",
+    "!conversations.conversation-view.jsonl-viewer.tool-call.generate-image",
   ]);
   expect(demo.entryPoints).toContain("!active-data.event-source.**");
+  // Image Studio on Google's models only: the test provider and Runware out.
+  expect(demo.entryPoints).toEqual(
+    expect.arrayContaining([
+      "apps.image-studio.**",
+      "media.image-gen.**",
+      "!media.image-gen.providers.fake.**",
+      "!media.image-gen.providers.runware.**",
+    ]),
+  );
   // A browser host's scope: its closure follows no `machine/` import.
   expect(demo.hosts).toEqual(["browser"]);
   expect(demo.entryPoints).toContain(

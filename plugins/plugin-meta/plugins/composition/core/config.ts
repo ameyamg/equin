@@ -730,6 +730,19 @@ export const compositionsConfig = defineConfig({
               "apps.mail.**",
               "apps.mail.providers.local",
               "!apps.mail.providers.gmail.**",
+              // Image Studio, on Demo's own pictures: the gallery, the viewer
+              // and the details read the images the seed wrote through
+              // `media.image-gen.fixtures` (their bytes on-read blobs, fetched
+              // when a picture is viewed). Making new ones needs an account,
+              // which lives on the computer: the dock, Remix and Use as
+              // reference say so, the canvas's thread needs the computer to
+              // launch. Google's models only (the user's choice): the fake
+              // test provider and Runware stay out, so the catalog — and each
+              // seeded image's model — is Google's.
+              "apps.image-studio.**",
+              "media.image-gen.**",
+              "!media.image-gen.providers.fake.**",
+              "!media.image-gen.providers.runware.**",
               // The OS menu-bar panel and its sections: a page the native
               // helper opens on the computer, meaningless in a demo.
               "!companions.menu-bar.**",

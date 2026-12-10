@@ -6,6 +6,7 @@ import { chordApp } from "@plugins/apps/plugins/chord/plugins/shell/core";
 import { deployApp } from "@plugins/apps/plugins/deploy/plugins/shell/core";
 import { desktopApp } from "@plugins/apps/plugins/desktop/plugins/shell/core";
 import { eventsApp } from "@plugins/apps/plugins/events/plugins/shell/core";
+import { imageStudioApp } from "@plugins/apps/plugins/image-studio/plugins/shell/core";
 import { fileExplorerApp } from "@plugins/apps/plugins/file-explorer/plugins/shell/core";
 import { isleApp } from "@plugins/apps/plugins/isle/plugins/shell/core";
 import { keyboardPartyApp } from "@plugins/apps/plugins/keyboard-party/plugins/shell/core";
@@ -34,6 +35,7 @@ const SHELL_PLUGIN: Readonly<Record<string, string>> = {
   desktop: "apps.desktop.shell",
   events: "apps.events.shell",
   "file-explorer": "apps.file-explorer.shell",
+  "image-studio": "apps.image-studio.shell",
   isle: "apps.isle.shell",
   "keyboard-party": "apps.keyboard-party.shell",
   mail: "apps.mail.shell",
@@ -61,6 +63,7 @@ const DEFINITIONS: readonly AppRef[] = [
   desktopApp,
   eventsApp,
   fileExplorerApp,
+  imageStudioApp,
   isleApp,
   keyboardPartyApp,
   mailApp,

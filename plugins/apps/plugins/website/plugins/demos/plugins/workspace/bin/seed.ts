@@ -36,6 +36,7 @@ import { writePrototypeFixture } from "@plugins/apps/plugins/prototypes/plugins/
 import { writeSongFixtures } from "@plugins/apps/plugins/sonata/plugins/fixtures/server";
 import { writePlacesFixture } from "@plugins/apps/plugins/places/plugins/fixtures/server";
 import { writeMailFixture } from "@plugins/apps/plugins/mail/plugins/fixtures/server";
+import { writeImageGenFixture } from "@plugins/media/plugins/image-gen/plugins/fixtures/server";
 import { writeBrowserHomeFiles } from "@plugins/infra/plugins/paths/plugins/data-files/plugins/memory/server";
 import { systemOrigin } from "@plugins/infra/plugins/request-origin/core";
 import {
@@ -59,6 +60,7 @@ import {
   DEMO_AGENTS,
   DEMO_PAGE_IDS,
   demoPages,
+  DEMO_IMAGES,
   DEMO_MAIL,
   DEMO_PLACES,
   demoSongs,
@@ -106,30 +108,36 @@ import {
  *    overlay; Sonata's library before and after the practice timer — through
  *    before-after's own write, their PNGs the committed
  *    `../data/before-after/` ({@link registerBeforeAfters});
- * 5. each conversation's transcript, recording those runs;
- * 6. the Prototypes gallery, through Prototypes' fixture writer
+ * 5. Demo's Image Studio (`../core`'s `DEMO_IMAGES`), through image-gen's
+ *    fixture writer (`writeImageGenFixture`): each send recorded through
+ *    the images plugin's own path — rows, attachments (the committed
+ *    `../data/images/`), costs, a comparison, two iterations, and the
+ *    recipes agent's two calls in its conversation, whose answers its
+ *    transcript records (so before the transcripts) — then settled;
+ * 6. each conversation's transcript, recording those runs;
+ * 7. the Prototypes gallery, through Prototypes' fixture writer
  *    (`writePrototypeFixture`) from `prototypes` — the committed `../data/`,
  *    inlined into the worker's bundle or read off disk by the boot test — then
  *    settled;
- * 7. the Sonata library's songs (`../core`'s, the real pieces' files from
+ * 8. the Sonata library's songs (`../core`'s, the real pieces' files from
  *    `songs` — the committed `../data/songs/`), through Sonata's fixture writer
  *    (`writeSongFixtures`), beside the MIDI starters the MIDI source seeds;
- * 8. Demo's Places map (`../core`'s), through Places' fixture writer
+ * 9. Demo's Places map (`../core`'s), through Places' fixture writer
  *    (`writePlacesFixture`): its tags through the tag tree's endpoints on the
  *    host, its places through the app's one insert, icons given;
- * 9. Demo's home folder (`../data/home/`), at `~` of the browser's own file
+ * 10. Demo's home folder (`../data/home/`), at `~` of the browser's own file
  *    system — what Files opens on — through its own writes
  *    (`writeBrowserHomeFiles`): Documents (notes, code, a recipe page, the
  *    Lisbon trip's papers), Music (a recording, a MIDI piece, the practice
  *    log), Pictures, and a few loose files (a video clip, a note, a picture,
  *    a ticket, a Chopin nocturne);
- * 10. Demo's mailbox (`../core`'s `DEMO_MAIL`), through Mail's fixture writer
+ * 11. Demo's mailbox (`../core`'s `DEMO_MAIL`), through Mail's fixture writer
  *    (`writeMailFixture`) into the local mail provider: the account, its
  *    labels through the provider's own mailbox writes, each message through
  *    its inbound `deliver` (attachments read from `../data/`) — never the
  *    Mail cache, which fills on the visitor's first open. Each received
  *    message's sort is given with it (the demo has no model to ask);
- * 11. Demo's app order: Mail right after Pages ({@link arrangeDemoApps}).
+ * 12. Demo's app order: Mail right after Pages ({@link arrangeDemoApps}).
  */
 /** The seed's input: the demo's `data/` folder, split by what each writer takes. */
 export interface DemoSeedData {
@@ -141,6 +149,8 @@ export interface DemoSeedData {
   songs: Readonly<Record<string, Uint8Array>>;
   /** `data/before-after/`: the PNGs of the agents' before / after pairs, name → bytes. */
   beforeAfter: Readonly<Record<string, Uint8Array>>;
+  /** `data/images/`: Demo's generated images (Image Studio), name → bytes. */
+  images: Readonly<Record<string, Uint8Array>>;
 }
 
 const PRACTICE_TIMER = demoStoryByKey("practice-timer");
@@ -258,12 +268,18 @@ export async function seed(
   await decoratePlanPage(host, session.planId);
   const beforeAfters = await registerBeforeAfters(data.beforeAfter);
   await settleJobQueue();
+  const images = await writeImageGenFixture(DEMO_IMAGES, {
+    readData: (path) => demoDataFile(data, path),
+    now,
+  });
+  await settleJobQueue();
   for (const story of DEMO_STORIES)
     await writeTranscript(
       demoConversationId(story),
       demoTranscriptJsonl(story, now, session, {
         prototypes: parsePrototypeTree(prototypes.tree),
         beforeAfters,
+        imageAnswers: images.toolAnswers,
       }),
     );
 
@@ -295,7 +311,7 @@ const DEMO_APP_MOVES = [
 ] as const;
 
 /**
- * 11. Demo's app order: the committed arrangement with Mail right after
+ * 12. Demo's app order: the committed arrangement with Mail right after
  * Pages — Agent Manager, Pages, Mail first — written as Demo's own
  * (`setConfigByPath`, the user layer the Config pane's reorder field writes),
  * so the launcher, the Apps gallery and the rail all list it so. Only the
@@ -326,12 +342,15 @@ async function arrangeDemoApps(): Promise<void> {
 /** A file of the demo's `data/` folder by its path there, from what the seed was given. */
 function demoDataFile(data: DemoSeedData, path: string): Uint8Array {
   const HOME = "home/";
+  const IMAGES = "images/";
   const bytes = path.startsWith(HOME)
     ? data.home[path.slice(HOME.length)]
-    : undefined;
+    : path.startsWith(IMAGES)
+      ? data.images[path.slice(IMAGES.length)]
+      : undefined;
   if (bytes === undefined) {
     throw new Error(
-      `[demo seed] no data/${path}: a mail attachment reads a file of data/home/`,
+      `[demo seed] no data/${path}: a mail attachment reads a file of data/home/, a generated image one of data/images/`,
     );
   }
   return bytes;

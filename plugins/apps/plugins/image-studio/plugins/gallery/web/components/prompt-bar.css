@@ -203,3 +203,15 @@
   height: 16px;
   flex-shrink: 0;
 }
+
+/* The dock's pill in the prompt bar's place (gallery-dock.tsx): one line —
+   the generation read loading, unavailable on this host, or Connect. */
+.studio-dock-pill {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 46px;
+  padding-block: var(--space-sm);
+  padding-inline: var(--space-lg);
+  text-align: center;
+}

@@ -1,4 +1,4 @@
-// @hash 719ec71ca370
+// @hash c08b63fe45ef
 {
   "manifests": [
     {
@@ -260,12 +260,15 @@
         "apps.mail.**",
         "apps.mail.providers.local",
         "!apps.mail.providers.gmail.**",
+        "apps.image-studio.**",
+        "media.image-gen.**",
+        "!media.image-gen.providers.fake.**",
+        "!media.image-gen.providers.runware.**",
         "!companions.menu-bar.**",
         "companions.menu-bar.app-window",
         "!conversations.companion-status.**",
         "!shell.notifications.native.**",
-        "!active-data.event-source.**",
-        "!conversations.conversation-view.jsonl-viewer.tool-call.generate-image"
+        "!active-data.event-source.**"
       ],
       "selectedContributors": [
         "ui.theme-toggle",

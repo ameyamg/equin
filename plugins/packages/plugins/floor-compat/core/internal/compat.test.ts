@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { jsonResponse, parseUrl, promiseWithResolvers } from "./compat";
+import {
+  anySignal,
+  base64ToBytes,
+  bytesToBase64,
+  jsonResponse,
+  parseUrl,
+  promiseWithResolvers,
+} from "./compat";
 
 describe("floor-safe spellings answer as the built-ins do", () => {
   test("parseUrl ≡ URL.parse", () => {
@@ -34,5 +41,28 @@ describe("floor-safe spellings answer as the built-ins do", () => {
     const ko = promiseWithResolvers<number>();
     ko.reject(new Error("x"));
     expect(ko.promise).rejects.toThrow("x");
+  });
+
+  test("anySignal ≡ AbortSignal.any", () => {
+    for (const settle of ["before", "after"] as const) {
+      const a = new AbortController();
+      const b = new AbortController();
+      if (settle === "before") b.abort("b first");
+      const ours = anySignal([a.signal, b.signal]);
+      const theirs = AbortSignal.any([a.signal, b.signal]);
+      expect(ours.aborted).toBe(theirs.aborted);
+      if (settle === "after") b.abort("b later");
+      a.abort("a");
+      expect(ours.aborted).toBe(true);
+      expect(ours.reason).toBe(theirs.reason);
+    }
+  });
+
+  test("bytesToBase64 / base64ToBytes ≡ Buffer's base64, round-tripping", () => {
+    const bytes = new Uint8Array(70_000).map((_, i) => (i * 31) % 256);
+    const text = bytesToBase64(bytes);
+    expect(text).toBe(Buffer.from(bytes).toString("base64"));
+    expect(base64ToBytes(text)).toEqual(bytes);
+    expect(() => base64ToBytes("not base64!")).toThrow();
   });
 });

@@ -17,6 +17,7 @@ The closed list is `AUTH_PROVIDER_KINDS` in `core/internal/lib.ts`; everything t
 - **Auth runs on the central runtime.** The OAuth flow handlers, token store, refresh loop, provider registry, and `authStateServed` (the central `serveValue` of `core`'s `authState` live value, declared `origin: "central"`) all live under `plugins/auth/central/`. There is one auth process for the user, shared across every worktree.
 - **Tokens persist via the central secrets store.** Encrypted blob at `~/.equin/state/secrets/secrets.json.enc`, keyed `{ namespace: "auth-tokens", key: "blob-v1" }`. Auth/central calls into secrets/central directly (same process; no HTTP round-trip). See [`plugins/infra/plugins/secrets/CLAUDE.md`](../infra/plugins/secrets/CLAUDE.md).
 - **Browsers reach auth through the gateway's central-routes manifest.** `/api/auth/*` and the live-state WebSocket `/ws/central-notifications` are listed in `~/.equin/state/gateway/central-routes.json` and forwarded to the central backend regardless of which subdomain the request arrived on. The popup opens `/api/auth/start/<provider>` on the page's own origin (`connect.ts`), so the gateway reads it as the owner (same-origin) — `oauthStart` is owner-only like every route. The OAuth redirect URI stays at bare `http://localhost:<port>/api/auth/callback/<provider>` (host-independent; the manifest covers it); the provider's redirect there is a cross-site navigation, so `oauthCallback` declares `access: { public }` — it acts only on a state nonce an owner request minted — and is served through `rawEndpointHandler` so the declaration rides on its handler (`framework/principal`).
+- **Every auth write needs the computer** (`AUTH_NEEDS_MACHINE`: connect, disconnect, sign-in, `setApiKey`): central holds the tokens, so a host without it (the website's live demo) answers `unavailable`, and each setup form shows that message instead of saving.
 - **A provider added on a branch reads "Unavailable" in its own worktree's Accounts pane.** Central runs main's code, so it knows the provider only once the branch is merged; the row says so instead of offering a Connect that central would reject.
 - **Cross-worktree sync is automatic.** When central mutates auth state (connect, disconnect, refresh) it calls `authStateServed.notify()` and central pushes updates to every browser tab subscribed to `/ws/central-notifications`. No fanout, no `~/.equin/worktrees/*.json` enumeration.
 
@@ -399,9 +400,9 @@ See the Phase 3 plan in [research/2026-04-28-global-phase-3-auth-to-central.md](
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-caption`
-  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 29 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `auth` ×11
-    - `apps` ×6
+    - `apps` ×7
     - `integrations` ×5
     - `backup` ×2
     - `media` ×2

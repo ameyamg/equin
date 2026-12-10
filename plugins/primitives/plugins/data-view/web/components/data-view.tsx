@@ -401,7 +401,6 @@ export function DataViewShellFrame(props: {
       <Stack gap="none" ref={rootRef} className={rootClassName}>
         <ShellToolbar
           title={title}
-          actions={actions}
           creators={creators}
           createLabel={createLabel}
         />
@@ -598,17 +597,22 @@ export function DataViewShellFrame(props: {
 /**
  * The toolbar the shell paints while it has no active instance to render a body
  * for — shared by the loading and the confirmed-empty branches so the surface's
- * chrome (title, actions, create affordances) does not appear, disappear and
- * reappear as the config settles. The real toolbar (switcher + controls) lives
- * in `DataViewBody`, which only mounts once an instance exists.
+ * title and create affordances do not appear, disappear and reappear as the
+ * config settles. The real toolbar (switcher + controls) lives in
+ * `DataViewBody`, which only mounts once an instance exists.
+ *
+ * It never draws the surface's `actions`: an action may read the controls
+ * (`useDataViewControls` — a toggle over the active view), and there are none
+ * before an instance exists. So `actions` only ever render inside the
+ * controls context, wherever the band draws them; they appear with the real
+ * toolbar.
  */
 function ShellToolbar(props: {
   title?: ReactNode;
-  actions?: ReactNode;
   creators?: CreateOption[];
   createLabel?: string | undefined;
 }): ReactNode {
-  const { title, actions, creators, createLabel } = props;
+  const { title, creators, createLabel } = props;
   return (
     <Sticky
       edge="top"
@@ -620,9 +624,7 @@ function ShellToolbar(props: {
           {title}
         </Text>
       ) : null}
-      {/* eslint-disable-next-line row-actions/no-raw-actions-slot -- surface-level toolbar actions, one per DataView, not a per-row cluster */}
-      {actions ? <div className="ml-auto">{actions}</div> : null}
-      <div className={actions ? undefined : "ml-auto"}>
+      <div className="ml-auto">
         <CreatorsControl creators={creators} createLabel={createLabel} />
       </div>
     </Sticky>

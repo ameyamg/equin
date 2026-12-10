@@ -12,6 +12,6 @@ export const imageStudioApp = defineApp({
   name: "Image Studio",
   basePath: "/images",
   icon: symbol("imagesmode"),
-  category: ["Leisure", "Creative"],
+  category: ["Office", "Creative"],
   colorMode: "dark",
 });
