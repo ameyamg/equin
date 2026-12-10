@@ -18,12 +18,18 @@ an agent (one `event` turn per batch) or code (a `WatchHandler`). Plan:
   started / settled / stopped / held; `outcome-report` — reported / asking; `push-and-exit` —
   flagged). `kind` is an open string. This plugin names no source.
 - **Routing** (`watch.ingest`) — each event goes to the nearest live watch up
-  the folder chain (the task's own first), never one its actor owns, into
-  `watch_inbox`, and `watch.deliver` is enqueued on the same transaction. No
+  the folder chain (the task's own first), never one its actor owns and
+  never one an agent of the event's own task owns — the task's manager, by
+  the same rule `tasks_ext_manager` is derived by — into `watch_inbox`, and `watch.deliver` is enqueued on the same transaction. No
   live watch: dropped (the digest still shows ancestors what changed). An
   event may name `routeTaskId`: routed up THAT task's chain while still about
   its own `taskId` — how a fact about a task in no tree (a root waiting in
   a queue no tree holds) reaches the tree that should hear it.
+  An agent never hears its own task's status: a root's tree watch watches
+  the tree below it. Told, an agent whose task status follows its turns (a
+  delivered attempt reads `done` while its agent rests) was woken by every
+  turn it ended and moved the task back with the next — one turn a second
+  for 12+ min (conv-1796866859-wx47uy, 2026-12-10: ~12k job runs per 5 min).
 - **Quiet** (`watch.quiet`) — re-evaluated for every live watch on the chain
   on `tasks.statusChanged`, on a conversation being created, entering or
   leaving a busy state or changing while at rest, and after routing. Active =

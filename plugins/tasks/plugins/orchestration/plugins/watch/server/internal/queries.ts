@@ -91,25 +91,45 @@ async function watchesByIds(
 
 const IdRow = z.object({ id: watchIdKind.schema });
 
+/** Who must not get an event: its actor, and the agents of the task it is
+ * about. */
+export interface RouteExclusion {
+  /** The conversation whose action the event is: it never hears it. */
+  actorConversationId: string | null;
+  /** The task the event is about: its own agents never get it. */
+  aboutTaskId: string;
+}
+
 /**
- * The live watch an event about `taskId` goes to: the nearest up the folder
- * chain (the task itself first), never one `excludeConversationId` owns — an
- * actor never hears its own action. Several on one task: the oldest.
+ * The live watch an event goes to: the nearest up `chainTaskId`'s folder
+ * chain (the task itself first), never one the actor owns (an actor never
+ * hears its own action), and never one whose watcher is an agent of the task
+ * the event is about — the same rule {@link refreshTaskManagers} derives a
+ * task's manager by, so an event about a task reaches its manager. A root's
+ * own tree watch watches the tree below it, not the root: told its own
+ * task's status, an agent whose task status follows its turns (a delivered
+ * attempt reads `done` while its agent rests) was woken by every turn it
+ * ended, its next turn moving the task back — a loop of one turn a second
+ * (conv-1796866859-wx47uy, 2026-12-10: ~12k job runs per 5 min on main).
+ * Several on one task: the oldest.
  */
 export async function nearestLiveWatch(
   exec: DbExecutor,
-  taskId: string,
-  excludeConversationId: string | null,
+  chainTaskId: string,
+  exclude: RouteExclusion,
 ): Promise<WatchRow | null> {
   const rows = await executeRows(exec, {
     label: "watch nearest live",
-    query: sql`${chainSql(taskId)}
+    query: sql`${chainSql(chainTaskId)}
       SELECT w.id::text AS id
         FROM chain c
         JOIN ${_taskWatches} w ON w.task_id = c.id
+        LEFT JOIN ${_conversations} wc ON wc.id = w.watcher_conversation_id
+        LEFT JOIN ${_attempts} wa ON wa.id = wc.attempt_id
        WHERE ${liveWatchSql()}
-         AND (${excludeConversationId}::text IS NULL
-              OR w.watcher_conversation_id IS DISTINCT FROM ${excludeConversationId}::text)
+         AND (${exclude.actorConversationId}::text IS NULL
+              OR w.watcher_conversation_id IS DISTINCT FROM ${exclude.actorConversationId}::text)
+         AND wa.task_id IS DISTINCT FROM ${exclude.aboutTaskId}::text
        ORDER BY c.depth, w.created_at, w.id
        LIMIT 1`,
     row: IdRow,

@@ -208,11 +208,10 @@ export async function claimDelivery(
     const to = new Set<WatchId>();
     let dropped = 0;
     for (const row of rows) {
-      const target = await nearestLiveWatch(
-        exec,
-        row.taskId,
-        row.actorConversationId,
-      );
+      const target = await nearestLiveWatch(exec, row.taskId, {
+        actorConversationId: row.actorConversationId,
+        aboutTaskId: row.taskId,
+      });
       if (target === null) {
         await exec.delete(_watchInbox).where(eq(_watchInbox.id, row.id));
         dropped++;

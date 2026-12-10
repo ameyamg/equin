@@ -172,13 +172,31 @@ describe("routing", () => {
         tx,
       );
 
-      const nearest = (await nearestLiveWatch(tx, leaf, null))?.id;
+      const nearest = (
+        await nearestLiveWatch(tx, leaf, {
+          actorConversationId: null,
+          aboutTaskId: leaf,
+        })
+      )?.id;
       // The actor's own watch never hears its action.
-      const notOwn = (await nearestLiveWatch(tx, leaf, midConv))?.id;
+      const notOwn = (
+        await nearestLiveWatch(tx, leaf, {
+          actorConversationId: midConv,
+          aboutTaskId: leaf,
+        })
+      )?.id;
       await setStatus(tx, midConv, "done");
-      const afterDone = (await nearestLiveWatch(tx, leaf, null))?.id;
+      const afterDone = (
+        await nearestLiveWatch(tx, leaf, {
+          actorConversationId: null,
+          aboutTaskId: leaf,
+        })
+      )?.id;
       await endWatch(rootW.id, tx);
-      const afterEnd = await nearestLiveWatch(tx, leaf, null);
+      const afterEnd = await nearestLiveWatch(tx, leaf, {
+        actorConversationId: null,
+        aboutTaskId: leaf,
+      });
 
       // Routing writes one inbox row per event, to the nearest live watch.
       await setStatus(tx, midConv, "waiting");
@@ -208,6 +226,43 @@ describe("routing", () => {
     expect(got.afterEnd).toBeNull();
     expect(got.routed).toEqual([got.midW]);
     expect(got.midInbox).toEqual(["flagged", "reported"]);
+  });
+
+  test("an event about a task never reaches its own agent's watch: it goes to the task's manager", async () => {
+    const got = await worktreeDbScenario(async (tx) => {
+      const root = await task(tx, null);
+      const mid = await task(tx, root);
+      const rootConv = await conversation(tx, root, "waiting");
+      const midConv = await conversation(tx, mid, "waiting");
+      const rootW = await watchTask(
+        root,
+        { kind: "conversation", conversationId: rootConv },
+        tx,
+      );
+      const midW = await watchTask(
+        mid,
+        { kind: "conversation", conversationId: midConv },
+        tx,
+      );
+      // The sub-supervisor's own task settles while its agent rests (a
+      // delivered attempt): its manager hears it, not the agent itself —
+      // told, the agent took a turn that moved the task back, a loop
+      // (conv-1796866859-wx47uy, 2026-12-10).
+      const routed = await routeEvents(tx, [
+        { kind: "settled", taskId: mid, summary: "mid settled" },
+        { kind: "settled", taskId: root, summary: "root settled" },
+      ]);
+      return {
+        rootW: rootW.id,
+        routed: [...routed],
+        rootInbox: (await inbox(tx, rootW.id)).map((r) => r.summary),
+        midInbox: (await inbox(tx, midW.id)).map((r) => r.summary),
+      };
+    });
+    // The root's own settle has no watch above it: dropped.
+    expect(got.routed).toEqual([got.rootW]);
+    expect(got.rootInbox).toEqual(["mid settled"]);
+    expect(got.midInbox).toEqual([]);
   });
 
   test("an event naming routeTaskId goes up that task's chain, still about its own task", async () => {
@@ -521,13 +576,16 @@ describe("delivery", () => {
     const fake = fakePorts();
     const got = await worktreeDbScenario(async (tx) => {
       const root = await task(tx, null);
+      const watched = await task(tx, root);
       const conv = await conversation(tx, root, "waiting");
       const w = await watchTask(
         root,
         { kind: "conversation", conversationId: conv },
         tx,
       );
-      await routeEvents(tx, [{ kind: "flagged", taskId: root, summary: "x" }]);
+      await routeEvents(tx, [
+        { kind: "flagged", taskId: watched, summary: "x" },
+      ]);
       const claim = await claimDelivery(tx, w.id, fake.ports);
       return { claim: claim.kind, sentOnClaim: fake.turns.length };
     });
@@ -539,13 +597,16 @@ describe("delivery", () => {
     const fake = fakePorts();
     const got = await worktreeDbScenario(async (tx) => {
       const root = await task(tx, null);
+      const watched = await task(tx, root);
       const conv = await conversation(tx, root, "waiting");
       const w = await watchTask(
         root,
         { kind: "conversation", conversationId: conv },
         tx,
       );
-      await routeEvents(tx, [{ kind: "flagged", taskId: root, summary: "x" }]);
+      await routeEvents(tx, [
+        { kind: "flagged", taskId: watched, summary: "x" },
+      ]);
       const failing: DeliverPorts = {
         ...fake.ports,
         submit: async () => {
@@ -614,6 +675,7 @@ describe("delivery", () => {
     const fake = fakePorts();
     const got = await worktreeDbScenario(async (tx) => {
       const root = await task(tx, null);
+      const watched = await task(tx, root);
       const conv = await conversation(tx, root, "waiting");
       const w = await watchTask(
         root,
@@ -621,8 +683,8 @@ describe("delivery", () => {
         tx,
       );
       await routeEvents(tx, [
-        { kind: "flagged", taskId: root, summary: "a" },
-        { kind: "reported", taskId: root, summary: "b" },
+        { kind: "flagged", taskId: watched, summary: "a" },
+        { kind: "reported", taskId: watched, summary: "b" },
       ]);
       const claim = await claimDelivery(tx, w.id, fake.ports);
       if (claim.kind !== "claimed") throw new Error(claim.kind);
@@ -636,7 +698,9 @@ describe("delivery", () => {
       const recordedOnRace = fake.turns.length;
       const rest = await deliver(tx, w.id, fake.ports);
       // Two runs gathered the same rows: the second finds the turn recorded.
-      await routeEvents(tx, [{ kind: "settled", taskId: root, summary: "c" }]);
+      await routeEvents(tx, [
+        { kind: "settled", taskId: watched, summary: "c" },
+      ]);
       const a = await claimDelivery(tx, w.id, fake.ports);
       const b = await claimDelivery(tx, w.id, fake.ports);
       if (a.kind !== "claimed" || b.kind !== "claimed")
@@ -657,13 +721,16 @@ describe("delivery", () => {
     const fake = fakePorts();
     const got = await worktreeDbScenario(async (tx) => {
       const root = await task(tx, null);
+      const watched = await task(tx, root);
       const conv = await conversation(tx, root, "working");
       const w = await watchTask(
         root,
         { kind: "conversation", conversationId: conv },
         tx,
       );
-      await routeEvents(tx, [{ kind: "flagged", taskId: root, summary: "x" }]);
+      await routeEvents(tx, [
+        { kind: "flagged", taskId: watched, summary: "x" },
+      ]);
       fake.state.set(conv, { kind: "held", reason: "busy" });
       const busy = await deliver(tx, w.id, fake.ports);
       fake.state.set(conv, { kind: "held", reason: "waiting-for" });
@@ -700,6 +767,7 @@ describe("delivery", () => {
     const got = await worktreeDbScenario(async (tx) => {
       const root = await task(tx, null);
       const mid = await task(tx, root);
+      const leaf = await task(tx, mid);
       const rootConv = await conversation(tx, root, "waiting");
       const midConv = await conversation(tx, mid, "waiting");
       const rootW = await watchTask(
@@ -712,7 +780,7 @@ describe("delivery", () => {
         { kind: "conversation", conversationId: midConv },
         tx,
       );
-      await routeEvents(tx, [{ kind: "reported", taskId: mid, summary: "r" }]);
+      await routeEvents(tx, [{ kind: "reported", taskId: leaf, summary: "r" }]);
       await setStatus(tx, midConv, "done");
       const out = await deliver(tx, midW.id, fake.ports);
       return {
@@ -737,6 +805,7 @@ describe("delivery", () => {
       const got = await worktreeDbScenario(async (tx) => {
         const root = await task(tx, null);
         const mid = await task(tx, root);
+        const leaf = await task(tx, mid);
         const rootConv = await conversation(tx, root, "waiting");
         const midConv = await conversation(tx, mid, "waiting");
         const rootW = await watchTask(
@@ -750,7 +819,7 @@ describe("delivery", () => {
           tx,
         );
         await routeEvents(tx, [
-          { kind: "reported", taskId: mid, summary: "r" },
+          { kind: "reported", taskId: leaf, summary: "r" },
         ]);
         const stopping: DeliverPorts = {
           ...fake.ports,

@@ -9,7 +9,7 @@ import { _watchInbox } from "./tables";
 
 /**
  * Route each event to the nearest live watch above its task (the task's own
- * first; `routeTaskId`'s chain instead when the event names one), never to a watch its actor owns, and record it in that watch's
+ * first; `routeTaskId`'s chain instead when the event names one), never to a watch its actor or an agent of the event's own task owns, and record it in that watch's
  * inbox. An event no live watch covers is dropped — the ancestors still see
  * it in their digest. Returns the watches that got something.
  */
@@ -19,11 +19,10 @@ export async function routeEvents(
 ): Promise<Set<WatchId>> {
   const routed = new Set<WatchId>();
   for (const e of events) {
-    const watch = await nearestLiveWatch(
-      exec,
-      e.routeTaskId ?? e.taskId,
-      e.actorConversationId ?? null,
-    );
+    const watch = await nearestLiveWatch(exec, e.routeTaskId ?? e.taskId, {
+      actorConversationId: e.actorConversationId ?? null,
+      aboutTaskId: e.taskId,
+    });
     if (watch === null) continue;
     await exec.insert(_watchInbox).values({
       id: watchEventIdKind.mint(),
