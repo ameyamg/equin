@@ -129,10 +129,12 @@ The framework adds the `runId` parameter and owns the wait: at most 9 minutes
 `framework/http-router`'s `RETIRE_NOTICE_PATH`). Either way the answer says
 the run goes on and to call again with its `runId`; the new backend answers
 that call. A run tool's handler has no wait of its own to write, so it cannot
-hold a request past a switch. Users: `run_project_command`. Next: `land`
-(repo workspaces — its check waits inside the call) and `generate_image`,
-each of which held a main switch's drain (20 s and 18 s, 2026-12-09/10);
-their work must first become a run of its own.
+hold a request past a switch. `done` answers words (one text block) or the
+whole answer's blocks (`generate_image`'s images). Users: `run_project_command`
+and `generate_image` (its run: the image request's `image-gen.run`, a
+supervised child). Next: `land` (repo workspaces — its check waits inside the
+call), which held a main switch's drain 18 s (2026-12-10); its work must first
+become a run of its own.
 
 ## A listen stream is standing
 

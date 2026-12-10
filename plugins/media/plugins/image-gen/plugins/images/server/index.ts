@@ -41,7 +41,9 @@ export {
 export {
   RequestNotSettledError,
   awaitRequestSettled,
+  readImageRequest,
 } from "./internal/settle-wait";
+export type { RequestRow as ImageRequestRow } from "./internal/store";
 export type {
   CreatedImageRequest,
   CreatedImageRequests,

@@ -82,7 +82,7 @@ export const runProjectCommandTool = Mcp.runTool({
       throw new Error(`"${runId}" is not a project run id`);
     const run = await awaitProjectRun(runId, until);
     if (run.finishedAt !== null)
-      return { kind: "done", text: await describeFinishedRun(run) };
+      return { kind: "done", answer: await describeFinishedRun(run) };
     return {
       kind: "running",
       text: `\`${run.command}\` started ${run.startedAt.toISOString()}. Its output so far (tail):\n${await logTail(run)}`,

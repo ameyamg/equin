@@ -5,6 +5,7 @@ import { getConfig } from "@plugins/config_v2/server";
 import { randomUUID } from "node:crypto";
 import { getAttachment } from "@plugins/infra/plugins/attachments/server";
 import { importAttachmentFile } from "@plugins/infra/plugins/attachments/machine";
+import { wallNow } from "@plugins/packages/plugins/deadline/core";
 import { stat } from "@plugins/packages/plugins/timed-fs/core";
 import { resizeImageBytes } from "@plugins/infra/plugins/host-fs/plugins/image/machine";
 import {
@@ -18,6 +19,7 @@ import {
   describeRequestError,
   formatGenerateImageAnswer,
   imageGenConfig,
+  igrIdKind,
   imgIdKind,
   resolvePreferredModel,
   spendMonthOf,
@@ -25,16 +27,18 @@ import {
 } from "../../core";
 import {
   REQUEST_DEADLINE_MS,
+  RequestNotSettledError,
   awaitRequestSettled,
   createImageRequest,
-  runImageRequest,
   monthSpendUsd,
+  readImageRequest,
   settledOutcome,
+  type ImageRequestRow,
 } from "../../server";
 import { db } from "@plugins/database/server";
 import { modelListLines } from "./model-list";
 
-/** How long past a request's expiry the tool waits for it to settle (the expiry job's pickup). */
+/** How long past a request's expiry a waiter allows for the expiry job's pickup. */
 const SETTLE_WAIT_GRACE_MS = 2 * 60_000;
 
 /** The tool's name — the one spelling. */
@@ -58,6 +62,8 @@ The images are saved as records in the user's Image Studio gallery (linked to th
 - \`id\` (\`img-…\`) — pass it in \`references\` to edit or continue from it ("same, but at night"): pass the previous image's id to iterate on it.
 - \`attachment\` (\`/api/attachments/<uuid>\`) — embed it in a page or message as \`![](/api/attachments/<uuid>)\`.
 - \`file\` — the full-size file on disk: \`cp\` it into a repo when you need the image as an asset.
+
+The images take 5–60 s. If equin's backend switches to new code meanwhile (or after several minutes), the call answers with the request id (\`igr-…\`) at once: call again with \`runId\` set to it to get the images — the generation goes on, and is never started or paid for twice.
 
 Every call costs real money (see the models' prices below) and counts against the user's monthly image budget; past it the tool refuses. Generate only what you need: start with count 1.
 
@@ -191,20 +197,87 @@ function base64(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64");
 }
 
+/** The model's label for words about a request, its id when the catalog lost it. */
+function modelLabel(modelId: string): string {
+  for (const p of imageProviders())
+    for (const m of p.models) if (m.id === modelId) return m.label;
+  return modelId;
+}
+
+/** A settled request as the tool answers it: one image block each, then the summary. */
+async function answerOf(
+  request: ImageRequestRow,
+): Promise<McpToolResult["content"]> {
+  const outcome = await settledOutcome(request);
+  const label = modelLabel(request.model);
+  if (outcome.kind === "failed") {
+    throw new Error(
+      `${describeRequestError(outcome.error, label)} (request ${request.id})`,
+    );
+  }
+  const content: McpToolResult["content"] = [];
+  const summary = [];
+  for (const image of outcome.images) {
+    const preview = await resizeImageBytes(image.bytes, PREVIEW_EDGE);
+    content.push({
+      type: "image",
+      data: base64(new Uint8Array(preview.data)),
+      mimeType: preview.type,
+    });
+    const att = await getAttachment(image.attachmentId);
+    if (!att) throw new Error(`attachment ${image.attachmentId} vanished`);
+    summary.push({
+      id: image.id,
+      attachment: `/api/attachments/${image.attachmentId}`,
+      file: att.diskPath,
+      width: image.width,
+      height: image.height,
+      ...(image.revisedPrompt === null
+        ? {}
+        : { revisedPrompt: image.revisedPrompt }),
+    });
+  }
+  content.push({
+    type: "text",
+    text: formatGenerateImageAnswer({
+      request: request.id,
+      images: summary,
+      ...(outcome.failures.length === 0
+        ? {}
+        : {
+            // A partial batch: these images were not made (each its own reason).
+            notMade: outcome.failures.map((f) => ({
+              id: f.id,
+              reason: describeRequestError(f.error, label),
+            })),
+          }),
+      model: request.model,
+      settings: request.settings,
+      costUsd: outcome.request.costUsd,
+      monthSpendUsd: await monthSpendUsd(db, spendMonthOf(new Date())),
+    }),
+  });
+  return content;
+}
+
 /**
  * `generate_image`: makes the request (the tool's origin rule, this
- * conversation), runs it inline — the images take 5–60 s (a provider's long
- * run, handed off, is waited on until its collect settles it), the gallery shows
- * the pending rows meanwhile — and answers one image block per image (a
- * downscaled copy) and a JSON summary. Desktop-only: it reads the agent's
- * files and names the attachments' paths on disk.
+ * conversation) and waits on its run — `image-gen.run`, a detached child that
+ * outlives this backend, so a main switch mid-generation neither holds the
+ * old backend nor loses the paid images. The wait is `Mcp.runTool`'s: at most
+ * 9 minutes, and answered at once with the request id when the backend is
+ * swapped out; called again with that id it waits on, never asking the
+ * provider twice (the request's claim is the guard). Settled, it answers one
+ * image block per image (a downscaled copy) and a JSON summary.
+ * Desktop-only: it reads the agent's files and names the attachments' paths
+ * on disk.
  */
-export const generateImageTool = Mcp.tool({
+export const generateImageTool = Mcp.runTool({
   name: GENERATE_IMAGE_TOOL,
   description: DESCRIPTION,
   inputSchema: inputShape,
   liveDescription,
-  async handler(args, ctx): Promise<McpToolResult> {
+  async start(args, ctx) {
     const references: ImageReference[] = [];
     for (const r of args.references ?? [])
       references.push(await toReference(r));
@@ -220,74 +293,37 @@ export const generateImageTool = Mcp.tool({
       references,
       caller: { kind: "tool", conversationId: ctx.conversationId },
     });
-    const ran = await runImageRequest(
-      created.requestId,
-      new AbortController().signal,
-    );
-    // A provider still making the images handed the request off: its collect
-    // job settles it, and the tool waits for that settle — bounded past the
-    // request's own expiry, which settles it before then.
-    const outcome =
-      ran.kind === "handed-off"
-        ? await settledOutcome(
-            await awaitRequestSettled(
-              created.requestId,
-              REQUEST_DEADLINE_MS + SETTLE_WAIT_GRACE_MS,
-            ),
-          )
-        : ran;
-    if (outcome.kind === "not-claimed") {
-      throw new Error(
-        `image request ${created.requestId} was settled before it could run`,
-      );
-    }
-    if (outcome.kind === "failed") {
-      throw new Error(
-        `${describeRequestError(outcome.error, created.model.label)} (request ${created.requestId})`,
-      );
-    }
-    const content: McpToolResult["content"] = [];
-    const summary = [];
-    for (const image of outcome.images) {
-      const preview = await resizeImageBytes(image.bytes, PREVIEW_EDGE);
-      content.push({
-        type: "image",
-        data: base64(new Uint8Array(preview.data)),
-        mimeType: preview.type,
-      });
-      const att = await getAttachment(image.attachmentId);
-      if (!att) throw new Error(`attachment ${image.attachmentId} vanished`);
-      summary.push({
-        id: image.id,
-        attachment: `/api/attachments/${image.attachmentId}`,
-        file: att.diskPath,
-        width: image.width,
-        height: image.height,
-        ...(image.revisedPrompt === null
-          ? {}
-          : { revisedPrompt: image.revisedPrompt }),
-      });
-    }
-    content.push({
-      type: "text",
-      text: formatGenerateImageAnswer({
-        request: created.requestId,
-        images: summary,
-        ...(outcome.failures.length === 0
-          ? {}
-          : {
-              // A partial batch: these images were not made (each its own reason).
-              notMade: outcome.failures.map((f) => ({
-                id: f.id,
-                reason: describeRequestError(f.error, created.model.label),
-              })),
-            }),
-        model: created.model.id,
-        settings: created.settings,
-        costUsd: outcome.request.costUsd,
-        monthSpendUsd: await monthSpendUsd(db, spendMonthOf(new Date())),
-      }),
-    });
-    return { content };
+    return { kind: "run", runId: created.requestId };
+  },
+  async resume(runId, ctx) {
+    const request = igrIdKind.is(runId) ? await readImageRequest(runId) : null;
+    if (request === null || request.conversationId !== ctx.conversationId)
+      return {
+        kind: "answer",
+        text: `Refused: no image request ${runId} of this conversation.`,
+      };
+    return { kind: "run", runId: request.id };
+  },
+  async wait(runId, until) {
+    const request = await awaitRequestSettled(runId, until);
+    if (request.state === "done" || request.state === "failed")
+      return { kind: "done", answer: await answerOf(request) };
+    // The request's expiry (a wall-clock runAt) settles it by then: past it,
+    // the queue is down.
+    if (
+      wallNow("expiry") >
+      request.createdAt.getTime() + REQUEST_DEADLINE_MS + SETTLE_WAIT_GRACE_MS
+    )
+      throw new RequestNotSettledError(request.id, request.state);
+    const where =
+      request.state === "queued"
+        ? "queued, its run not started yet"
+        : request.ticket !== null
+          ? "running: its provider is still making the images and is asked again shortly"
+          : "running: its provider is making the images";
+    return {
+      kind: "running",
+      text: `Image request ${request.id} (${modelLabel(request.model)}) is ${where}. Its images show in the Image Studio gallery as they arrive.`,
+    };
   },
 });

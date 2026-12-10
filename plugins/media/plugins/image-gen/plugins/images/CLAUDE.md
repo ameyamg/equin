@@ -5,9 +5,11 @@ Image records and the one generation path. Design: [`research/2026-12-08-global-
 - **Records.** A request (`igr-…`, `image_gen_requests`) holds `count` images (`img-…`, `image_gen_images`). Each image's bytes are a linked attachment. The request's prompt, model, settings, origin and conversation are copied onto every image row, so the gallery filters one table.
 - **States.** A request goes `queued` → `running` → `done` | `failed`, and an image goes `pending` → `ready` | `failed`. Every write is conditional on the state it moves from. An `image-gen.expire` job (enqueued with the request) fails a request still unsettled after `REQUEST_DEADLINE_MS` as `interrupted`.
 - **Comparisons.** `createImageRequests` takes one prompt and up to `MAX_COMPARISON_VARIANTS` (model, settings) variants — no two of the same (model, quality) — and makes one request per variant. Several are linked as one comparison: the same `comparisonId` (`igc-…`) and their `comparisonIndex` (the order sent) on every request and image row; one variant has both `null`. The budget reserves the comparison's summed estimate in one transaction under the lock, so it is refused whole or taken whole. The Studio endpoint posts `variants`; each request runs on its own model and account.
-- **Generate only through** `createImageRequest(s)` (checks, budget reservation, pending rows) and then `runImageRequest` (claim, provider call, attachments, settle). The tool runs the request inline. `POST /api/image-gen/requests` (the Studio) enqueues `image-gen.run`.
+- **Generate only through** `createImageRequest(s)` (checks, budget reservation, pending rows, and the `image-gen.run` job, in one go) — the run then calls `runImageRequest` (claim, provider call, attachments, settle). Every request runs that way, the Studio's (`POST /api/image-gen/requests`) and the `generate_image` tool's.
+- **The run outlives the backend.** `image-gen.run` is a supervised job (`defineSupervisedJob`, a `run` body: its own `./equin supervised-exec` child, `acrossSwitch: finish`, locked by request), so a main switch or a restart mid-generation never cuts a paid provider call. The request's claim (`queued` → `running`) is the guard that a request reaches its provider once, however often it is enqueued or waited on. A child that dies leaves it `running`; its expiry settles it.
+- **The tool waits on the run** (`Mcp.runTool`, `infra/mcp`): `start` makes the request and answers its id; `wait` is `awaitRequestSettled(id, until)` — settled, the images (`settledOutcome`, as before); `until` aborted (9 minutes, or the gateway retiring this backend), the id and where the request stands; `resume` takes an `igr-…` of this conversation. So a call never holds an old backend's drain, and the agent calling again with `runId` gets the images the first call paid for (2026-12-09 19:20 UTC: a call held a main switch's drain 20 s and was cut).
 - **Handoff.** A provider still making the images with no way to be waited on (Runware past its 120 s window) hands the request off: its `ticket` is stored on the `running` row and an `image-gen.collect` job is enqueued after the provider's delay, in one transaction (`RunOutcome` `handed-off`). Each collect asks the provider once: a result settles the request as a run's would, another handoff stores the new ticket and enqueues the next collect, a collect cut short (its bound, a stopping server) asks again. The request's expiry bounds it all. Design: [`research/2026-12-09-global-image-gen-handoff.md`](../../../../../../research/2026-12-09-global-image-gen-handoff.md).
-- **Waiting for a settle.** Every settle (`settleBatch`, `settleFailed`) NOTIFYs `image_gen_request_settled` with the request id. `awaitRequestSettled(id, boundMs)` LISTENs on it (the `image-gen-settled` session) and re-reads the row on each wake — how the `generate_image` tool waits on a handed-off request and still answers its images (`settledOutcome`).
+- **Waiting for a settle.** Every settle (`settleBatch`, `settleFailed`) NOTIFYs `image_gen_request_settled` with the request id. `awaitRequestSettled(id, until)` LISTENs on it (the `image-gen-settled` session) and re-reads the row on each wake, answering the row once settled or once `until` aborts — how the `generate_image` tool waits on every request (`settledOutcome` reads the images back). Past the request's expiry (plus a grace) a still-unsettled row means the queue is down: the tool throws `RequestNotSettledError`.
 - **Budget.** `imageGenConfig.monthlyBudgetUsd` ($20 by default) is a reservation under an advisory lock: an unsettled request counts its estimate. Read the month's spend live from `image-gen.spend` (`{ month: "YYYY-MM" }`, UTC).
 - **Default model.** `imageGenConfig.preferredModels` is an ordered list of ids; the first one the catalog lists wins (`resolvePreferredModel`). The health report's "Image models" row flags a preferred id the catalog lacks.
 - **Origin.** A Studio request is `studio`. A tool call is `studio` when its conversation already holds a Studio request, or its task was launched about an image request (subject kind `IMAGE_REQUEST_SUBJECT_KIND`, a Studio thread — also one about an agent's image, D6), and `agent` otherwise.
@@ -56,8 +58,8 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `resource.declare` "image-gen.spend"
     - `attachments.link` "image_gen_images"
     - `attachments.link` "image_gen_requests"
-  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `media/image-gen/providers` ×9
+  - Uses: 37 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `media/image-gen/providers` ×10
     - `infra/attachments` ×4
     - `config_v2` ×3
     - `database` ×3
@@ -67,7 +69,9 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `infra/entities` ×2
     - `network/live` ×2
     - `ids.IdKinds`
+    - `infra/jobs/supervised-job.defineSupervisedJob`
     - `infra/jobs.defineJob`
+    - `primitives/log-channels.defineLogSink`
     - `tasks/task-subject.tasksSubject`
   - DB schema:
     - `plugins/media/plugins/image-gen/plugins/images/server/internal/schema-attachments.ts`
@@ -76,6 +80,7 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `CreatedImageRequest`
     - `CreatedImageRequests`
     - `ImageRequestCaller`
+    - `ImageRequestRow`
     - `ImageVariantInput`
     - `MadeImage`
     - `NewImageRequest`
@@ -95,6 +100,7 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `ImageRequestRefusedError`
     - `imageRequestsServed`
     - `monthSpendUsd`
+    - `readImageRequest`
     - `REQUEST_DEADLINE_MS`
     - `requestModel`
     - `RequestNotSettledError`
@@ -103,7 +109,7 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `runImageRequest`
     - `settledOutcome`
   - Register:
-    - `defineJob('image-gen.run')`
+    - `defineSupervisedJob('image-gen.run')`
     - `defineJob('image-gen.expire')`
     - `defineJob('image-gen.collect')`
     - `defineTrashSource('image-gen-images')`

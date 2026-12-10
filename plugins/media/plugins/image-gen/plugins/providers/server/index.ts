@@ -1,7 +1,7 @@
 import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-core/core";
 import { imageModelCatalogServed } from "./internal/catalog";
 
-export { ImageGen } from "./internal/contribution";
+export { ImageGen, ImageProviderList } from "./internal/contribution";
 export type {
   CollectRequest,
   ImageProvider,

@@ -46662,7 +46662,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `takeRunErrorPath`
               - `writeRunErrorSync`
           - Cross-plugin:
-            - Imported by: 40 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
+            - Imported by: 41 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
               - `framework` ×12
               - `infra` ×8
               - `apps` ×5
@@ -46673,6 +46673,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `backup`
               - `database/fork`
               - `installer/window`
+              - `media/image-gen/images`
               - `packages/source-digest/prune`
               - `release`
           - Exemptions:
@@ -50538,8 +50539,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "image-gen.spend"
               - `attachments.link` "image_gen_images"
               - `attachments.link` "image_gen_requests"
-            - Uses: 34 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
-              - `media/image-gen/providers` ×9
+            - Uses: 37 symbols — full list in [`plugins/media/plugins/image-gen/plugins/images/REFERENCE.md`](../plugins/media/plugins/image-gen/plugins/images/REFERENCE.md)
+              - `media/image-gen/providers` ×10
               - `infra/attachments` ×4
               - `config_v2` ×3
               - `database` ×3
@@ -50549,7 +50550,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/entities` ×2
               - `network/live` ×2
               - `ids.IdKinds`
+              - `infra/jobs/supervised-job.defineSupervisedJob`
               - `infra/jobs.defineJob`
+              - `primitives/log-channels.defineLogSink`
               - `tasks/task-subject.tasksSubject`
             - DB schema:
               - `plugins/media/plugins/image-gen/plugins/images/server/internal/schema-attachments.ts`
@@ -50558,6 +50561,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CreatedImageRequest`
               - `CreatedImageRequests`
               - `ImageRequestCaller`
+              - `ImageRequestRow`
               - `ImageVariantInput`
               - `MadeImage`
               - `NewImageRequest`
@@ -50577,6 +50581,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ImageRequestRefusedError`
               - `imageRequestsServed`
               - `monthSpendUsd`
+              - `readImageRequest`
               - `REQUEST_DEADLINE_MS`
               - `requestModel`
               - `RequestNotSettledError`
@@ -50585,7 +50590,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `runImageRequest`
               - `settledOutcome`
             - Register:
-              - `defineJob('image-gen.run')`
+              - `defineSupervisedJob('image-gen.run')`
               - `defineJob('image-gen.expire')`
               - `defineJob('image-gen.collect')`
               - `defineTrashSource('image-gen-images')`
@@ -50730,6 +50735,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `generateImages`
               - `ImageGen`
               - `ImageProviderContractError`
+              - `ImageProviderList`
               - `imageProviders`
               - `resolveImageModel`
               - `UnknownImageModelError`
@@ -65393,7 +65399,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
-        - Imported by: 90 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
+        - Imported by: 91 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
           - `apps` ×15
           - `debug` ×15
           - `infra` ×13
@@ -65410,6 +65416,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps-core/app-preload`
           - `backup`
           - `config_v2`
+          - `media/image-gen/images`
           - `packages/source-digest/prune`
           - `primitives/log-channels/memory-persistence`
           - `release`

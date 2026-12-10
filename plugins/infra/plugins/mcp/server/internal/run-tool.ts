@@ -28,7 +28,11 @@ export type McpRunStart =
 
 /** What `wait` answers: the run's outcome, or where it stands now. */
 export type McpRunWait =
-  | { kind: "done"; text: string }
+  /**
+   * The run's outcome: words (one text block), or the whole answer's blocks
+   * (images with their summary, as `generate_image` answers).
+   */
+  | { kind: "done"; answer: string | McpToolResult["content"] }
   /** Still going when `until` aborted — `text` says how far it got. */
   | { kind: "running"; text: string };
 
@@ -106,7 +110,10 @@ export async function waitOnRun(
   else opts.retired.addEventListener("abort", onRetired, { once: true });
   try {
     const outcome = await wait(runId, until.signal);
-    if (outcome.kind === "done") return text(outcome.text);
+    if (outcome.kind === "done")
+      return typeof outcome.answer === "string"
+        ? text(outcome.answer)
+        : { content: outcome.answer };
     const head =
       why === "retired"
         ? `Still running: run ${runId}. equin's backend is switching to new code, so this call answers now — the run itself goes on.`

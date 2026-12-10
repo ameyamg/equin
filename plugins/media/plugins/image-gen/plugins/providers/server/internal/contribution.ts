@@ -268,9 +268,18 @@ export function createProviderRegistration(): (
   };
 }
 
+/**
+ * The provider list by its own name: what a supervised job's `run` body
+ * hands `read` (`image-gen.run`), which the build resolves by import name.
+ */
+export const ImageProviderList = defineServerContribution<
+  ImageProvider,
+  ImageProviderInput
+>("image-gen.provider", {
+  project: createProviderRegistration(),
+  docLabel: (p) => p.id,
+});
+
 export const ImageGen = {
-  Provider: defineServerContribution<ImageProvider, ImageProviderInput>(
-    "image-gen.provider",
-    { project: createProviderRegistration(), docLabel: (p) => p.id },
-  ),
+  Provider: ImageProviderList,
 };

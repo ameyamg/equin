@@ -12,6 +12,8 @@ import {
   readAttachmentBytes,
 } from "@plugins/infra/plugins/attachments/server";
 import { defineJob } from "@plugins/infra/plugins/jobs/server";
+import { defineSupervisedJob } from "@plugins/infra/plugins/jobs/plugins/supervised-job/server";
+import { defineLogSink } from "@plugins/primitives/plugins/log-channels/server";
 import {
   _conversations,
   conversationAttachments,
@@ -29,6 +31,7 @@ import {
   type AspectRatio,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
+  ImageProviderList,
   collectImages,
   generateImages,
   imageProviders,
@@ -304,8 +307,8 @@ export async function createImageRequest(
  * budget reservation of every variant's estimate together (all fit, or none
  * is made), the origin rule, the rows (several variants linked as one
  * comparison) and each request's expiry job; then each request's reference
- * links and — for the Studio — its run job (either failing fails the
- * requests not yet started at once, charged nothing). Throws
+ * links and its run job (either failing fails the requests not yet started
+ * at once, charged nothing). Throws
  * {@link ImageRequestRefusedError} / `ImageBudgetExceededError` for a send
  * that cannot be made.
  */
@@ -367,20 +370,19 @@ export async function createImageRequests(
       return failUnstarted("its references could not be linked", err);
     }
   }
-  // The Studio's requests run as jobs; a tool call runs inline. Every run of
+  // Every request runs as its own `image-gen.run` (a detached child that
+  // outlives the backend), the Studio's and a tool call's alike. Every run of
   // a comparison is queued in one transaction: all of them run, or none does
   // and all fail here — never a part already charged behind a refusal the
   // user would resend.
-  if (input.caller.kind === "studio") {
-    try {
-      await db.transaction(async (tx) => {
-        for (const r of created.requests) {
-          await imageGenRunJob.enqueue({ requestId: r.requestId }, { tx });
-        }
-      });
-    } catch (err) {
-      return failUnstarted("its run could not be queued", err);
-    }
+  try {
+    await db.transaction(async (tx) => {
+      for (const r of created.requests) {
+        await imageGenRunJob.enqueue({ requestId: r.requestId }, { tx });
+      }
+    });
+  } catch (err) {
+    return failUnstarted("its run could not be queued", err);
   }
   return {
     comparisonId: created.comparisonId,
@@ -813,24 +815,48 @@ async function readReferences(refs: readonly ImageReference[]): Promise<{
 
 const RequestJobInput = z.object({ requestId: igrIdKind.schema });
 
+// The run's transcript, at `logs/image-gen.jsonl` of the backend that
+// supervises it (the child's own output, tailed).
+const imageGenLog = defineLogSink({
+  id: "image-gen",
+  description:
+    "Image generation runs: each request's provider call in its detached child (image-gen.run) — the request, its model and how it ended.",
+});
+
 /**
- * Runs a request the Studio's endpoint created (enqueued in the request's own
- * transaction). One attempt: a retry would find the request claimed and do
- * nothing — a run whose process died is settled by the request's expiry.
+ * Runs a request — every request, the Studio's and a `generate_image` call's
+ * (enqueued in the request's own transaction) — in a detached child
+ * (`./equin supervised-exec image-gen.run`), so the provider call outlives
+ * the backend that asked for it: a main switch mid-generation no longer cuts
+ * a paid call (2026-12-09 19:20 UTC: a generate_image call held a switch's
+ * drain 20 s, its answer lost). The tool only waits on the request's settle.
+ *
+ * One attempt, locked by request: a second claim finds the run open and does
+ * nothing, and `runImageRequest`'s claim (`queued` → `running`) is the guard
+ * that no request ever reaches its provider twice. A child that dies leaves
+ * the request `running`; its expiry settles it.
  */
-export const imageGenRunJob = defineJob({
+export const imageGenRunJob = defineSupervisedJob({
   name: "image-gen.run",
   description:
-    "Generates the images a person asked for in Image Studio, calling the image provider and storing the results.",
-  hold: "minutes",
-  inProcess:
-    "a restart mid-run loses only this run: the request's expiry job settles it interrupted, its cost counted at the estimate, and the user asks again",
+    "Generates the images a person or an agent asked for, calling the image provider and storing the results.",
   input: RequestJobInput,
-  event: z.never(),
-  dedup: { key: (input) => input.requestId },
-  maxAttempts: 1,
-  run: async ({ input, ctx }) => {
-    await runImageRequest(input.requestId, ctx.signal);
+  channel: imageGenLog,
+  acrossSwitch: {
+    finish:
+      "it settles one image request from its provider's answer: the rows are right whichever commit's code wrote them, and the images were paid for — cutting the run would lose them",
+  },
+  lock: (input) => input.requestId,
+  // Its child starts this plugin, what it imports, and every image provider:
+  // the run reaches its provider through `imageProviders()`.
+  async run(input, { log, read }) {
+    const providers = read(ImageProviderList);
+    log(`request ${input.requestId}: running (${providers.length} providers)`);
+    const outcome = await runImageRequest(
+      input.requestId,
+      new AbortController().signal,
+    );
+    log(`request ${input.requestId}: ${outcome.kind}`);
   },
 });
 

@@ -16,7 +16,7 @@ function pendingRun(): {
     wait: (_runId, until) =>
       new Promise<McpRunWait>((resolve) => {
         untils.push(until);
-        finish = (t) => resolve({ kind: "done", text: t });
+        finish = (t) => resolve({ kind: "done", answer: t });
         // The contract: `until` may already be aborted when wait is called.
         if (until.aborted) resolve({ kind: "running", text: "halfway" });
         until.addEventListener("abort", () =>

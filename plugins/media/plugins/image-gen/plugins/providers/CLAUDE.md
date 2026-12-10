@@ -42,6 +42,7 @@ The image-provider contract. Design: [`research/2026-12-08-global-image-generati
     - `generateImages`
     - `ImageGen`
     - `ImageProviderContractError`
+    - `ImageProviderList`
     - `imageProviders`
     - `resolveImageModel`
     - `UnknownImageModelError`

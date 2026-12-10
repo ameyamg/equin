@@ -985,7 +985,7 @@ construction, and the job and the body it spawns cannot drift apart.
     - `takeRunErrorPath`
     - `writeRunErrorSync`
 - Cross-plugin:
-  - Imported by: 40 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 41 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `framework` ×12
     - `infra` ×8
     - `apps` ×5
@@ -996,6 +996,7 @@ construction, and the job and the body it spawns cannot drift apart.
     - `backup`
     - `database/fork`
     - `installer/window`
+    - `media/image-gen/images`
     - `packages/source-digest/prune`
     - `release`
 - Exemptions:

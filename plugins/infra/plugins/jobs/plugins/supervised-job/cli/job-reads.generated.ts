@@ -14,6 +14,7 @@ export const jobReads: Readonly<Record<string, readonly string[]>> = {
   "database.fork": [],
   "deps.install": [],
   "events-test.detached-sleep": [],
+  "image-gen.run": ["image-gen.provider"],
   "sonata.ug-alignment.align": [],
   "worktree-cleanup.reap-stale": ["Workspace.Reclaimed"],
   "worktree.prepare": [],
