@@ -15,6 +15,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Popover,
   PopoverContent,
@@ -272,7 +275,10 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
               value={shared.size}
               current={shared.size}
               onPick={(size) => setShared({ size: size as AspectRatio })}
-              options={ASPECT_RATIOS.map((r) => ratioOption(models, r))}
+              options={STUDIO_FORMATS.map((r) => ratioOption(models, r))}
+              more={ASPECT_RATIOS.filter(
+                (r) => !STUDIO_FORMATS.includes(r),
+              ).map((r) => ratioOption(models, r))}
             />
             <Pill
               glyph={<Icon icon={countIcon} />}
@@ -481,6 +487,19 @@ function useSpendWords(): string | null {
 }
 
 /**
+ * The formats the Format menu lists first: Nano Banana's own picker's five,
+ * the ones people reach for. Every other ratio of ASPECT_RATIOS sits under
+ * its More submenu.
+ */
+const STUDIO_FORMATS: readonly AspectRatio[] = [
+  "1:1",
+  "9:16",
+  "3:4",
+  "4:3",
+  "16:9",
+];
+
+/**
  * An aspect ratio as the Format menu lists it: its shape and name, with its
  * pixels when every picked model makes the same — or disabled, naming a
  * picked model that does not offer it.
@@ -673,6 +692,7 @@ function Pill({
   value,
   current,
   options,
+  more = [],
   onPick,
 }: {
   /** The trigger's icon: an `<Icon>`, or a glyph drawn as one. */
@@ -681,8 +701,11 @@ function Pill({
   value: string;
   current: string;
   options: readonly PillOption[];
+  /** The less common options, under a More submenu (checked there when picked). */
+  more?: readonly PillOption[];
   onPick: (id: string) => void;
 }): ReactNode {
+  const pickedInMore = more.some((o) => o.id === current);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -702,26 +725,48 @@ function Pill({
           <DropdownMenuLabel>{title}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={current} onValueChange={onPick}>
             {options.map((o) => (
-              <DropdownMenuRadioItem
-                key={o.id}
-                value={o.id}
-                disabled={o.disabled}
-                closeOnClick
-              >
-                <Line className="studio-pill-option">
-                  {o.glyph}
-                  <Fill>{o.label}</Fill>
-                  {o.hint === undefined ? null : (
-                    <Text variant="caption" tone="faint" className="font-mono">
-                      {o.hint}
-                    </Text>
-                  )}
-                </Line>
-              </DropdownMenuRadioItem>
+              <PillItem key={o.id} option={o} />
             ))}
           </DropdownMenuRadioGroup>
+          {more.length === 0 ? null : (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Line className="studio-pill-option">
+                  <Fill>More</Fill>
+                  {pickedInMore ? (
+                    <Text variant="caption" tone="faint" className="font-mono">
+                      {value}
+                    </Text>
+                  ) : null}
+                </Line>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={current} onValueChange={onPick}>
+                  {more.map((o) => (
+                    <PillItem key={o.id} option={o} />
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function PillItem({ option: o }: { option: PillOption }): ReactNode {
+  return (
+    <DropdownMenuRadioItem value={o.id} disabled={o.disabled} closeOnClick>
+      <Line className="studio-pill-option">
+        {o.glyph}
+        <Fill>{o.label}</Fill>
+        {o.hint === undefined ? null : (
+          <Text variant="caption" tone="faint" className="font-mono">
+            {o.hint}
+          </Text>
+        )}
+      </Line>
+    </DropdownMenuRadioItem>
   );
 }
