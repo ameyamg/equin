@@ -7,7 +7,6 @@ export {
   WORKSPACE_CAPABILITIES,
   DEFAULT_WORKSPACE,
   hasCapability,
-  isGitCheckout,
   missingCapability,
   satisfiesCapabilities,
   workspaceAllows,

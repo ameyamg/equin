@@ -19,11 +19,12 @@ export type ExitSettled = "dropped" | "delivered" | "kept";
 export interface ExitSettlementResult {
   readonly settled: ExitSettled;
   /**
-   * `main`'s tip as git held it when the standing was measured: hand it to
+   * Equin's `main` tip as git held it when the standing was measured (absent
+   * when the attempt is not an equin checkout's): hand it to
    * `markConversationClosed`'s `mainSha`, so the close's ledger pull reads
    * no second tip.
    */
-  readonly mainSha: string;
+  readonly equinMainSha: string | undefined;
 }
 
 /**
@@ -74,11 +75,14 @@ export async function settleTaskOnExit(
   conversation: Conversation,
   close: ExitClose,
 ): Promise<ExitSettlementResult> {
-  const { decision, mainSha } = await decideOnStanding(
+  const { decision, equinMainSha } = await decideOnStanding(
     conversation.attemptId,
     (standing) => exitSettlement(standing, close),
   );
-  return { settled: await settle(conversation, close, decision), mainSha };
+  return {
+    settled: await settle(conversation, close, decision),
+    equinMainSha,
+  };
 }
 
 async function settle(

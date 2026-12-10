@@ -63,6 +63,7 @@ describe("attempt facts", () => {
     expect(contextFrom(ATTEMPT, fromFollows)).toEqual({
       kind: "ok",
       ctx: {
+        workspace: { kind: "worktree" },
         worktreePath: "/wt/a",
         branchRef: attemptBranchRef(ATTEMPT),
         landed: {
@@ -70,6 +71,7 @@ describe("attempt facts", () => {
           since: new Date(CREATED.getTime() - 60 * 60 * 1000),
         },
         ledgerPushes: 2,
+        delivered: false,
       },
     });
   });
@@ -90,7 +92,7 @@ describe("attempt facts", () => {
   test("a scratch attempt's standing is its delivery row", () => {
     const scratch = {
       ...followedAttempt,
-      workspace: { kind: "scratch" as const },
+      workspace: { kind: "scratch" as const, profile: "p", input: null },
       worktreePath: null,
     };
     const delivered = attemptFactsFrom({
@@ -115,10 +117,32 @@ describe("attempt facts", () => {
     });
   });
 
+  test("a repo attempt is measured from git, its land as corroboration", () => {
+    const repo = {
+      ...followedAttempt,
+      workspace: { kind: "repo" as const, project: "game" },
+    };
+    const landed = attemptFactsFrom({
+      attempt: [repo],
+      convIds: [{ id: "conv-a" }],
+      pushIds: [],
+      delivery: [{ basis: "landed" }],
+    });
+    expect(contextFrom(ATTEMPT, landed)).toMatchObject({
+      kind: "ok",
+      ctx: {
+        workspace: { kind: "repo", project: "game" },
+        worktreePath: "/wt/a",
+        ledgerPushes: 0,
+        delivered: true,
+      },
+    });
+  });
+
   test("a finished run with nothing to land is not landed work", () => {
     const scratch = {
       ...followedAttempt,
-      workspace: { kind: "scratch" as const },
+      workspace: { kind: "scratch" as const, profile: "p", input: null },
       worktreePath: null,
     };
     const finished = attemptFactsFrom({

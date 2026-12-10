@@ -13,6 +13,11 @@ import {
   attemptWorkSignature,
   evictAttemptWork,
 } from "../../server/internal/work";
+import {
+  followRepositoryRefs,
+  projectCheckoutOf,
+  repositoryRefsServed,
+} from "./repository-refs";
 
 // The facts of one load are the rows its follows just read — nothing else.
 // In particular the load does NOT pull the push ledger current first. It used
@@ -61,7 +66,10 @@ export const attemptWorkServed = serveValue(attemptWork, {
       ids: [attemptId],
     })),
   }),
-  recomputeOn: [refHeadServed],
+  // A project's refs (a repo workspace's) are not git-watcher's: they are
+  // heard through the checkout of each followed repo attempt
+  // (`whileFollowing`, below) as `repositoryRefsServed`.
+  recomputeOn: [refHeadServed, repositoryRefsServed],
   // A missing worktree is NOT automatically unresolved here, unlike
   // commits-graph's `onWorktree` collapse: `landed` is measurable from the main
   // repo even when the checkout is gone, and so is `pending` (the branch ref
@@ -86,4 +94,14 @@ export const attemptWorkServed = serveValue(attemptWork, {
     ({ attemptId }) =>
     () =>
       evictAttemptWork(attemptId),
+  // Hear a repo workspace's checkout's refs while its standing is watched —
+  // re-pointed when its checkout moves, nothing for an equin or scratch one.
+  whileFollowing: {
+    over: (followed) => {
+      const attempt = followed.attempt[0];
+      return attempt ? projectCheckoutOf(attempt) : null;
+    },
+    start: (_params, { over: checkout }) =>
+      checkout === null ? () => {} : followRepositoryRefs(checkout),
+  },
 });

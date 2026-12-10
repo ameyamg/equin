@@ -12,13 +12,20 @@ import {
 import { attemptCheckoutOf } from "@plugins/tasks/plugins/tasks-core/core";
 import {
   missingCapability,
-  type WorkspaceKind,
+  type WorkspaceSpec,
 } from "@plugins/conversations/plugins/workspace/core";
 import {
   evictLandedShas,
   landedShasFrom,
   probeHeadMain,
+  repositoryOf,
+  type AttemptRepository,
 } from "@plugins/tasks/plugins/attempt-work/server";
+import {
+  followRepositoryRefs,
+  projectCheckoutOf,
+  repositoryRefsServed,
+} from "@plugins/tasks/plugins/attempt-work/machine";
 import { commitsGraph } from "../../shared/resources";
 import { computeGraph, evictWorktree } from "./compute-graph";
 import { graphEtag } from "./etag";
@@ -29,7 +36,7 @@ interface GraphFollowed {
   readonly convIds: readonly { readonly id: string }[];
 }
 interface GraphAttempt {
-  readonly workspace: { readonly kind: WorkspaceKind };
+  readonly workspace: WorkspaceSpec;
   readonly worktreePath: string;
   readonly filesPending: boolean;
   readonly createdAt: Date;
@@ -41,14 +48,19 @@ interface GraphAttempt {
 // worktree at all" (or no attempt row) — not a failed read — so all collapse
 // onto the caller's `gone` value. Checked by catching, not by stat-then-run: a
 // reap racing the compute would slip past any pre-check. Every other git
-// failure propagates. An attempt whose workspace has no git (a scratch dir, an
-// external repo) has no graph to draw — the chip is gated on the git
-// capability, but the pane is reachable by URL — so it answers that reason,
-// its own determinate state, never a thrown 500.
+// failure propagates. An attempt whose workspace has no git (a scratch dir)
+// has no graph to draw — the chip is gated on the git capability, but the
+// pane is reachable by URL — so it answers that reason, its own determinate
+// state, never a thrown 500. A git checkout is drawn against its own
+// repository's `main` (equin's, or a registered project's).
 async function onWorktree<T>(
   followed: GraphFollowed,
   gone: (reason: string) => T,
-  compute: (worktreePath: string, attempt: GraphAttempt) => Promise<T>,
+  compute: (
+    worktreePath: string,
+    attempt: GraphAttempt,
+    repository: AttemptRepository,
+  ) => Promise<T>,
 ): Promise<T> {
   const attempt = followed.attempt[0];
   if (!attempt) return gone("worktree unavailable");
@@ -58,8 +70,10 @@ async function onWorktree<T>(
   // followed row's flip re-runs this then, so it is "not yet", not "gone".
   const wt = attemptCheckoutOf(attempt);
   if (wt === null) return gone("worktree unavailable");
+  const repo = await repositoryOf(attempt.workspace, wt);
+  if (repo.kind === "none") return gone(repo.reason);
   try {
-    return await compute(wt, attempt);
+    return await compute(wt, attempt, repo.repository);
   } catch (err) {
     if (!(err instanceof WorktreeGoneError)) throw err;
     evictWorktree(wt);
@@ -92,16 +106,25 @@ export const commitsGraphServed = serveValue(commitsGraph, {
   // ledger at all. git-watcher only tracks `main` + this worktree's own
   // branch, so a notify already implies a relevant ref moved — no need to
   // inspect the refName.
-  recomputeOn: [refHeadServed],
+  //
+  // A repo workspace's refs (its branch, its project's `main`) are not
+  // git-watcher's: they are heard through its checkout while followed
+  // (`whileFollowing`, below) as `repositoryRefsServed`.
+  recomputeOn: [refHeadServed, repositoryRefsServed],
   loader: ({ attemptId }, { followed }) =>
-    onWorktree(followed, unresolved, async (wt, attempt) =>
+    onWorktree(followed, unresolved, async (wt, attempt, repository) =>
       resolved(
         await computeGraph(
           wt,
-          await landedShasFrom(attemptId, {
-            createdAt: attempt.createdAt,
-            convIds: followed.convIds.map((c) => c.id),
-          }),
+          repository,
+          await landedShasFrom(
+            attemptId,
+            {
+              createdAt: attempt.createdAt,
+              convIds: followed.convIds.map((c) => c.id),
+            },
+            repository,
+          ),
         ),
       ),
     ),
@@ -121,8 +144,8 @@ export const commitsGraphServed = serveValue(commitsGraph, {
     onWorktree(
       followed,
       (reason) => `no-worktree:${reason}`,
-      async (wt) => {
-        const { headSha, mainSha } = await probeHeadMain(wt);
+      async (wt, _attempt, repository) => {
+        const { headSha, mainSha } = await probeHeadMain(wt, repository);
         return graphEtag(
           headSha,
           mainSha,
@@ -143,15 +166,25 @@ export const commitsGraphServed = serveValue(commitsGraph, {
   // start was handed (`over`, the attempt's path alone): a re-point (the
   // attempt's `worktree_path` moved) drops the old one, and a conversation
   // joining or leaving the attempt restarts nothing.
+  //
+  // A repo workspace's checkout is also where its refs are heard
+  // (`followRepositoryRefs`), for as long as the graph follows it.
   whileFollowing: {
     over: (followed) => {
       const attempt = followed.attempt[0];
-      return attempt ? attemptCheckoutOf(attempt) : null;
+      if (!attempt) return null;
+      const wt = attemptCheckoutOf(attempt);
+      return wt === null
+        ? null
+        : { wt, project: projectCheckoutOf(attempt) !== null };
     },
-    start:
-      (_params, { over: wt }) =>
-      () => {
-        if (wt) evictWorktree(wt);
-      },
+    start: async (_params, { over }) => {
+      const stopRefs =
+        over?.project === true ? await followRepositoryRefs(over.wt) : null;
+      return () => {
+        stopRefs?.();
+        if (over) evictWorktree(over.wt);
+      };
+    },
   },
 });

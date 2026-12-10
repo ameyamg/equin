@@ -8,7 +8,7 @@ import type {
 } from "@plugins/tasks/plugins/tasks-core/core";
 import { isTurnRunning } from "@plugins/conversations/core";
 import {
-  satisfiesCapabilities,
+  WORKSPACE_KINDS,
   type WorkspaceKindState,
 } from "@plugins/conversations/plugins/workspace/core";
 import type {
@@ -115,15 +115,18 @@ export type ExitModeInput = {
 };
 
 /**
- * Whether the conversation's workspace has git: `unknown` while its kind is
- * still loading. The button skips the edited-files read unless this is `git`,
- * so it never runs against a workspace with no git.
+ * Whether the conversation's work leaves by `./equin push` (`git`: the push
+ * flow over its edited files) or another way (`no-git`: a scratch delivery, a
+ * repo workspace's `land`): `unknown` while its kind is still loading. The
+ * button skips the edited-files read unless this is `git`.
  */
 export function exitWorkspace(
   workspace: WorkspaceKindState,
 ): "unknown" | "git" | "no-git" {
   if (!workspace.known) return "unknown";
-  return satisfiesCapabilities(workspace.kind, ["git"]) ? "git" : "no-git";
+  return WORKSPACE_KINDS[workspace.kind].lands === "equin-push"
+    ? "git"
+    : "no-git";
 }
 
 type ModeResult = { mode: Mode; provisional: boolean };

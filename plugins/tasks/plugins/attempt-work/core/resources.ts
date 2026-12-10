@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { liveValue } from "@plugins/network/plugins/live/core";
 import { AttemptWorkPayloadSchema } from "./protocol";
 
@@ -12,4 +13,16 @@ export const attemptWork = liveValue("attempt-work", {
   schema: AttemptWorkPayloadSchema,
   params: ["attemptId"],
   needsMachine: { feature: "Comparing the branch with main" },
+});
+
+// A ref of a registered PROJECT's repository moved — its `main`, or the
+// branch of a repo workspace's checkout someone is looking at. git-watcher
+// follows equin's refs only (`git-watcher.refHead`); this is the same signal
+// for the checkouts of other repositories, heard through their checkout
+// watches while an attempt's standing or commits graph is on screen.
+// Server-only: its readers are other values' `recomputeOn`. The value is the
+// number of moves this process has heard — a signal, never a count to read.
+export const repositoryRefs = liveValue("attempt-work.repository-refs", {
+  schema: z.object({ heard: z.number().int().nonnegative() }),
+  needsMachine: { feature: "Hearing a project's refs move" },
 });

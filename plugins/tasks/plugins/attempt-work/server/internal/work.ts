@@ -11,7 +11,6 @@
 import { withHeavyReadSlot } from "@plugins/infra/plugins/host/plugins/host-read-pool/server";
 import { createSignedMemo } from "@plugins/infra/plugins/git/plugins/git-read-cache/server";
 import { attemptBranchRef } from "@plugins/infra/plugins/worktree/core";
-import { ensureMainWorktreeRoot } from "@plugins/infra/plugins/worktree/server";
 import { WorktreeGoneError } from "@plugins/primitives/plugins/commit-list/server";
 import {
   resolved,
@@ -27,7 +26,7 @@ import {
 import { isLandedDeliveryBasis } from "@plugins/tasks/plugins/tasks-core/core";
 import {
   hasCapability,
-  type WorkspaceKind,
+  type WorkspaceSpec,
 } from "@plugins/conversations/plugins/workspace/core";
 import type { AttemptPending, AttemptWork } from "../../core/protocol";
 import { standingOf, type Standing } from "../../core/standing";
@@ -42,6 +41,7 @@ import {
   readUncommitted,
 } from "./measure";
 import { attemptWorkEtag } from "./etag";
+import { repositoryOf, type AttemptRepository } from "./repository";
 
 // A commit cannot predate the attempt that authored it, so the trailer grep is
 // bounded to the attempt's own lifetime. The one-hour pad absorbs clock
@@ -66,7 +66,7 @@ const SINCE_PAD_MS = 60 * 60 * 1000;
 export interface AttemptFacts {
   /** `null` once the attempt row is gone (its conversations went with it: FK cascade). */
   readonly attempt: {
-    readonly workspace: { readonly kind: WorkspaceKind };
+    readonly workspace: WorkspaceSpec;
     /** `null` once worktree-cleanup has reaped the checkout — the branch ref remains. */
     readonly worktreePath: string | null;
     readonly createdAt: Date;
@@ -75,7 +75,11 @@ export interface AttemptFacts {
   readonly convIds: readonly string[];
   /** The push ledger's row count for the attempt — corroboration only (I3). */
   readonly ledgerPushes: number;
-  /** Whether the attempt recorded a landed non-push delivery (the standing of a workspace with no equin git). */
+  /**
+   * Whether the attempt recorded a landed non-push delivery: a scratch
+   * workspace's whole standing, a repo workspace's `land` (corroboration
+   * beside its git-measured landed commit).
+   */
   readonly delivered: boolean;
 }
 
@@ -126,6 +130,8 @@ export async function readAttemptFacts(
 
 /** The measurement's inputs, all derived from the facts. */
 interface WorkContext {
+  /** The attempt's workspace: which repository it is a checkout of. */
+  workspace: WorkspaceSpec;
   /** `null` once worktree-cleanup has reaped the checkout — the branch ref remains. */
   worktreePath: string | null;
   /** `refs/heads/claude-web/<attemptId>` — derived from the ONE definition. */
@@ -133,6 +139,8 @@ interface WorkContext {
   /** What the landed grep reads (see `LandedInput`). */
   landed: LandedInput;
   ledgerPushes: number;
+  /** A recorded landed delivery (a repo workspace's `land`). */
+  delivered: boolean;
 }
 
 // Unmeasurable when the attempt row is gone. Its conversations went with it (FK
@@ -165,6 +173,7 @@ export function contextFrom(
   return {
     kind: "ok",
     ctx: {
+      workspace: attempt.workspace,
       worktreePath: attempt.worktreePath,
       branchRef: attemptBranchRef(attemptId),
       landed: landedInputOf({
@@ -172,6 +181,7 @@ export function contextFrom(
         convIds: facts.convIds,
       }),
       ledgerPushes: facts.ledgerPushes,
+      delivered: facts.delivered,
     },
   };
 }
@@ -238,6 +248,8 @@ interface LandedInput {
  * the snapshot the rest of the measurement reads too. */
 interface LandedRead extends LandedInput {
   readonly mainSha: string;
+  /** Where `main` and its commits are read, and what one landing is. */
+  readonly repository: AttemptRepository;
 }
 
 /** The facts the landed set derives from, as a follower holds them. */
@@ -264,17 +276,16 @@ const landedMemo = createSignedMemo<
     `${input.mainSha}|${input.since.toISOString()}|${input.convIds.join(",")}`,
   // Reentrant inside attempt-work's own slot (one heavy slot for its whole
   // job); commits-graph's loader enters it here.
-  compute: async (attemptId, input) => {
-    const mainRepoRoot = await ensureMainWorktreeRoot();
-    return withHeavyReadSlot(() =>
+  compute: async (attemptId, input) =>
+    withHeavyReadSlot(() =>
       readLanded(
-        mainRepoRoot,
+        input.repository.root,
         { attemptId, convIds: new Set(input.convIds) },
         input.since,
         input.mainSha,
+        input.repository.kind === "equin" ? "push" : "commit",
       ),
-    );
-  },
+    ),
 });
 
 /**
@@ -287,10 +298,11 @@ const landedMemo = createSignedMemo<
 export async function landedShasFrom(
   attemptId: string,
   facts: LandedFacts,
+  repository: AttemptRepository,
 ): Promise<string[]> {
-  const mainSha = await readMainSha(await ensureMainWorktreeRoot());
+  const mainSha = await readMainSha(repository);
   const landed = await landedMemo.get(attemptId, {
-    input: { ...landedInputOf(facts), mainSha },
+    input: { ...landedInputOf(facts), mainSha, repository },
   });
   return landed.shas;
 }
@@ -330,29 +342,58 @@ export function evictLandedShas(attemptId: string): void {
 // commit had landed 21 s earlier (task-1794176984-s6phxk). Over one sha, a
 // stale tip yields a stale but COHERENT answer: the attempt's commit is in
 // HEAD and not in that `main`, so it reads `pending`, never `none`.
-interface WorkRead {
-  readonly facts: AttemptFacts;
-  readonly mainSha: string;
+//
+// `main` is the attempt's own repository's (`repositoryOf`): equin's for an
+// equin worktree, the registered project's for a repo workspace.
+type WorkRead =
+  | Exclude<ContextRead, { kind: "ok" }>
+  | {
+      kind: "ok";
+      ctx: WorkContext;
+      repository: AttemptRepository;
+      mainSha: string;
+    };
+
+/**
+ * The context, its repository and that repository's `main` tip — `watched`
+ * for a live value (the watcher's copy where there is one), `git` for a
+ * decision (as git holds it now).
+ */
+async function workReadOf(
+  attemptId: string,
+  facts: AttemptFacts,
+  main: "watched" | "git",
+): Promise<WorkRead> {
+  const read = contextFrom(attemptId, facts);
+  if (read.kind !== "ok") return read;
+  const repo = await repositoryOf(read.ctx.workspace, read.ctx.worktreePath);
+  if (repo.kind === "none")
+    return { kind: "unmeasurable", reason: repo.reason };
+  const { repository } = repo;
+  const mainSha =
+    main === "watched"
+      ? await readMainSha(repository)
+      : await readMainShaFromGit(repository.root);
+  return { kind: "ok", ctx: read.ctx, repository, mainSha };
 }
 
 const workMemo = createSignedMemo<Resolvable<AttemptWork>, WorkRead>({
   name: "attempt-work",
-  signature: async (attemptId, { facts, mainSha }) => {
-    const read = contextFrom(attemptId, facts);
+  signature: async (_attemptId, read) => {
     if (read.kind === "unmeasurable") return `unmeasurable:${read.reason}`;
     if (read.kind === "no-git") return `no-git:${read.delivered}`;
-    const { ctx } = read;
-    const headSha = await probeHead(ctx, await ensureMainWorktreeRoot());
+    const { ctx, repository, mainSha } = read;
+    const headSha = await probeHead(ctx, repository.root);
     return attemptWorkEtag(
       headSha,
       mainSha,
       ctx.landed.convIds,
       ctx.ledgerPushes,
       ctx.worktreePath,
+      ctx.delivered,
     );
   },
-  compute: async (attemptId, { facts, mainSha }) => {
-    const read = contextFrom(attemptId, facts);
+  compute: async (attemptId, read) => {
     if (read.kind === "unmeasurable") return unresolved(read.reason);
     if (read.kind === "no-git") {
       return resolved({
@@ -363,41 +404,39 @@ const workMemo = createSignedMemo<Resolvable<AttemptWork>, WorkRead>({
         delivered: read.delivered,
       });
     }
-    const { ctx } = read;
-    const mainRepoRoot = await ensureMainWorktreeRoot();
+    const { ctx, repository, mainSha } = read;
     // ONE heavy slot for the whole logical job: the pending counts and the landed
     // grep together (the landed memo's own slot is reentrant inside it). The
     // probe above was fully ungated.
     return withHeavyReadSlot(async () => {
       const [pending, landed] = await Promise.all([
-        readPending(ctx, mainRepoRoot, mainSha),
-        landedMemo.get(attemptId, { input: { ...ctx.landed, mainSha } }),
+        readPending(ctx, repository.root, mainSha),
+        landedMemo.get(attemptId, {
+          input: { ...ctx.landed, mainSha, repository },
+        }),
       ]);
       return resolved({
         pending,
         landedCommits: landed.shas.length,
         landedPushes: landed.pushIds.length,
         ledgerPushes: ctx.ledgerPushes,
-        delivered: false,
+        delivered: ctx.delivered,
       });
     });
   },
 });
 
-// A live value reads `main` from git-watcher's in-memory sha: it is
-// recomputed on every advance the watcher hears (`recomputeOn: [refHeadServed]`),
-// so a late event costs latency, and — over one snapshot — never a wrong answer.
-async function watchedMainSha(): Promise<string> {
-  return readMainSha(await ensureMainWorktreeRoot());
-}
-
+// A live value reads equin's `main` from git-watcher's in-memory sha: it is
+// recomputed on every advance the watcher hears (`recomputeOn: [refHeadServed]`;
+// a project's refs through its checkout watch), so a late event costs latency,
+// and — over one snapshot — never a wrong answer.
 /** The resource's `revalidate`: the memo's own signature, not a twin of it. */
 export async function attemptWorkSignature(
   attemptId: string,
   facts: AttemptFacts,
 ): Promise<string> {
   return workMemo.signature(attemptId, {
-    input: { facts, mainSha: await watchedMainSha() },
+    input: await workReadOf(attemptId, facts, "watched"),
   });
 }
 
@@ -407,7 +446,7 @@ export async function attemptWorkFrom(
   facts: AttemptFacts,
 ): Promise<Resolvable<AttemptWork>> {
   return workMemo.get(attemptId, {
-    input: { facts, mainSha: await watchedMainSha() },
+    input: await workReadOf(attemptId, facts, "watched"),
   });
 }
 
@@ -416,20 +455,22 @@ export interface StandingDecision<D> {
   /** The caller's decision over the measured standing; unresolved when the standing could not be measured. */
   readonly decision: Resolvable<D>;
   /**
-   * `main`'s tip as git held it when the standing was measured — the one
-   * `rev-parse` of the decision, for the caller's next read of `main` (a close
+   * EQUIN's `main` tip as git held it when the standing was measured — the
+   * one `rev-parse` of the decision, for the caller's next read of it (a close
    * pulling the push ledger current: tasks-core's `markConversationClosed`
-   * `mainSha`), so one close reads `main` once.
+   * `mainSha`), so one close reads `main` once. `undefined` when the attempt
+   * was not measured against equin's `main` (a repo workspace's project, a
+   * scratch dir): the ledger pull reads its own.
    */
-  readonly mainSha: string;
+  readonly equinMainSha: string | undefined;
 }
 
 /**
  * A DECISION over the attempt's standing — the exit-drop guard — not a
- * display: measured against `main` as git holds it now (never the watcher's
- * copy, which may not have heard a push that landed seconds ago), through the
- * same memo, so a caller pays nothing extra when a subscriber already measured
- * the same tips.
+ * display: measured against its repository's `main` as git holds it now
+ * (never the watcher's copy, which may not have heard a push that landed
+ * seconds ago), through the same memo, so a caller pays nothing extra when a
+ * subscriber already measured the same tips.
  *
  * And one fact the live value does not carry: a checkout holding uncommitted
  * work. Agents do not commit — `./equin push` does — so an agent that held
@@ -453,19 +494,22 @@ export async function decideOnStanding<D>(
   decide: (standing: Standing) => D,
 ): Promise<StandingDecision<D>> {
   const facts = await readAttemptFacts(attemptId);
-  const mainSha = await readMainShaFromGit(await ensureMainWorktreeRoot());
-  const work = await workMemo.get(attemptId, { input: { facts, mainSha } });
-  if (!work.resolved) return { decision: work, mainSha };
+  const read = await workReadOf(attemptId, facts, "git");
+  const equinMainSha =
+    read.kind === "ok" && read.repository.kind === "equin"
+      ? read.mainSha
+      : undefined;
+  const work = await workMemo.get(attemptId, { input: read });
+  if (!work.resolved) return { decision: work, equinMainSha };
   // Only a git checkout has a tree to read (a scratch workspace's standing is
   // its delivery alone).
-  const read = contextFrom(attemptId, facts);
   const worktreePath = read.kind === "ok" ? read.ctx.worktreePath : null;
   const decision = await decideOverCommitted(
     standingOf(work.value),
     decide,
     async () => worktreePath !== null && (await hasUncommitted(worktreePath)),
   );
-  return { decision: resolved(decision), mainSha };
+  return { decision: resolved(decision), equinMainSha };
 }
 
 /**

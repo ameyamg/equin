@@ -3,7 +3,7 @@ import type { Conversation } from "../schema";
 import { db } from "@plugins/database/server";
 import { _attemptDeliveries, _attempts, _conversations } from "../tables";
 import { withTaskStatusChange } from "../status-scope";
-import { hasCapability } from "@plugins/conversations/plugins/workspace/core";
+import { WORKSPACE_KINDS } from "@plugins/conversations/plugins/workspace/core";
 
 /**
  * What a landed delivery is: a scratch workspace handing its work over (it
@@ -24,7 +24,7 @@ export type LandedDelivery =
  *
  * Idempotent per attempt: a second delivery replaces the summary (and sha)
  * and keeps the first instant. Throws for an unknown conversation, and for
- * one whose workspace has equin's `git` (a worktree delivers by pushing).
+ * one whose workspace lands by `./equin push` (a worktree delivers by pushing).
  */
 export async function recordDelivery(
   conversationId: string,
@@ -41,7 +41,7 @@ export async function recordDelivery(
     .where(eq(_conversations.id, conversationId))
     .limit(1);
   if (!row) throw new Error(`Unknown conversation "${conversationId}"`);
-  if (hasCapability(row.workspace.kind, "git")) {
+  if (WORKSPACE_KINDS[row.workspace.kind].lands === "equin-push") {
     throw new Error(
       `Conversation ${conversationId} runs in a ${row.workspace.kind} workspace, which delivers by pushing, not by a recorded delivery`,
     );

@@ -32,9 +32,9 @@ export async function endThread(
   ending: ThreadEnding,
 ): Promise<void> {
   const close: ThreadEnd = { kind: "thread-ended", ...ending };
-  const { mainSha } = await settleTaskOnExit(conversation, close);
+  const { equinMainSha } = await settleTaskOnExit(conversation, close);
   // The ledger pull covers the `main` the settlement just read from git.
-  await markConversationClosed(conversation.id, { mainSha });
+  await markConversationClosed(conversation.id, { mainSha: equinMainSha });
   await deleteConversation(conversation.id);
 }
 

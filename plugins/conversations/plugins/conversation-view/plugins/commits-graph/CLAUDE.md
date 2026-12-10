@@ -9,7 +9,7 @@ This plugin does not own "where does this attempt stand relative to `main`?" —
 - The **chip** subscribes the `attemptWork` live value and nothing else. `↑ahead ↓behind` come from `pending`'s `measured` arm; the push count is `landedPushes || ledgerPushes` (git-measured, with the ledger as corroboration — a `pushes` row proves a push happened, its absence proves nothing, and pre-trailer-era commits are visible only to the ledger).
 - The **pane** owns only the commit *rows*, behind the `commitsGraph` live value (`commits-graph.graph`, params `{ attemptId }`, db arm). It **follows** the attempt's row (`attemptWorkspaces { ids }`: its checkout and start) and its conversation set (`attemptConversationIds { where }`) — not attempt-work's value, whose wire payload drops the landed shas — so a write reaches only the attempts whose rows it moves. Its landed shas come from attempt-work's landed memo, `landedShasFrom(attemptId, { createdAt, convIds })`, over those rows — the same trailer grep the chip's count reads; the pending-side git helpers (`readBranch`, `readMergeBase`, `probeHeadMain`) are imported from `attempt-work/server`, not re-implemented.
 
-**The landed set is git-measured** — `main`'s commits carrying this attempt's conversation trailers — never read off the `pushes` ledger, which lags behind a background ingest job (`research/2026-08-17-global-attempt-work-git-derived-standing.md`). Two consequences worth keeping: the graph value recomputes on `refHeadServed` **alone** (a commit joins the landed set only by landing on `main`, so a ref advance is the complete refresh signal), and `graphEtag` folds in `(headSha, mainSha)` plus the conversation set and the checkout path — an adopted conversation moves the landed set with no ref moving, and without its ids the ETag would certify a stale graph (a 304). `recomputeOn: [refHeadServed]` recomputes every subscribed attempt, so a ref advance fans out only to the panes on screen; the `whileSubscribed` stop evicts the attempt's landed set (by attempt id: a moved row never restarts it), and the `whileFollowing` stop the git memo of the checkout its start was handed (a re-pointed `worktree_path` drops the old one).
+**The landed set is git-measured** — `main`'s commits carrying this attempt's conversation trailers — never read off the `pushes` ledger, which lags behind a background ingest job (`research/2026-08-17-global-attempt-work-git-derived-standing.md`). It reads the attempt's own repository (attempt-work's `repositoryOf`): equin's, or a repo workspace's registered project — its `main`, its lands one commit each. Two consequences worth keeping: the graph value recomputes on ref moves **alone** — equin's through `refHeadServed`, a project's through `repositoryRefsServed` (the repo attempt's checkout heard by `followRepositoryRefs` in the `whileFollowing` start) (a commit joins the landed set only by landing on `main`, so a ref advance is the complete refresh signal), and `graphEtag` folds in `(headSha, mainSha)` plus the conversation set and the checkout path — an adopted conversation moves the landed set with no ref moving, and without its ids the ETag would certify a stale graph (a 304). `recomputeOn: [refHeadServed]` recomputes every subscribed attempt, so a ref advance fans out only to the panes on screen; the `whileSubscribed` stop evicts the attempt's landed set (by attempt id: a moved row never restarts it), and the `whileFollowing` stop the git memo of the checkout its start was handed (a re-pointed `worktree_path` drops the old one).
 
 ## Unresolved payloads (worktree gone)
 
@@ -52,7 +52,11 @@ The chip renders a muted `—` (reason as tooltip) both for an unresolved payloa
   - Contributes: `resource.declare` "commits-graph.graph"
   - Resources: `commits-graph.graph` (push, whole: this attempt's own commits main already contains — one per push of one attempt, capped: COMMITS_GRAPH_MAX_COMMITS, capped: COMMITS_GRAPH_MAX_BEHIND)
 - Machine:
-  - Uses: `network/live.serveValue`
+  - Uses:
+    - `network/live.serveValue`
+    - `tasks/attempt-work.followRepositoryRefs`
+    - `tasks/attempt-work.projectCheckoutOf`
+    - `tasks/attempt-work.repositoryRefsServed`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --border`

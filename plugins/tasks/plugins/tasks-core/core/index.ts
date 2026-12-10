@@ -43,9 +43,10 @@ export type {
 export {
   TRAILER_LOG_FORMAT,
   attemptOfBranch,
+  parseAttributedLog,
   parseTrailerLog,
 } from "./internal/trailers";
-export type { TrailerCommit } from "./internal/trailers";
+export type { AttributedCommit, TrailerCommit } from "./internal/trailers";
 
 export {
   ConversationStatusSchema,

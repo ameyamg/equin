@@ -112,6 +112,7 @@ creation is heard; edits inside it are not until the watch reopens).
     - `conversations/conversation-progress`
     - `conversations/conversation-view/code`
     - `conversations/workspace/worktree`
+    - `tasks/attempt-work`
 - Exemptions:
   - Exempts itself from:
     - `boundaries/no-platform-api` — `server/internal/checkout-watch.ts` (debt)

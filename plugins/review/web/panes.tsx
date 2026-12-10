@@ -19,7 +19,7 @@ import { RowView, useLive } from "@plugins/network/plugins/live/web";
 import { Placeholder } from "@plugins/primitives/plugins/css/plugins/placeholder/web";
 import { useConversationById } from "@plugins/conversations/web";
 import { pushRows } from "@plugins/tasks/plugins/tasks-core/core";
-import { Review } from "./slots";
+import { ReviewSections } from "./components/review-sections";
 import { type Source, SourceTabs, groupPushes } from "./source";
 
 export const convReviewPane = Pane.define({
@@ -43,7 +43,7 @@ function ConvReviewBody() {
   const conversation = useConversationById(convId);
   const [source, setSource] = useState<Source>({ kind: "working" });
 
-  const body = <Review.Host conversationId={convId} source={source} />;
+  const body = <ReviewSections conversationId={convId} source={source} />;
   return (
     <PaneChrome pane={convReviewPane} layout="fill">
       <RowView

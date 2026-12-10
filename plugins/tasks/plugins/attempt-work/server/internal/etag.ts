@@ -17,7 +17,7 @@ export function deltaEtag(headSha: string, mainSha: string): string {
   return `${headSha}|${mainSha}`;
 }
 
-// The whole attempt-work value adds three inputs the tips do NOT determine:
+// The whole attempt-work value adds four inputs the tips do NOT determine:
 //
 // - `convIds` — the attempt's conversation set, which the landed grep filters on.
 //   It GROWS while an attempt runs (a fork, a resume), and a new conversation can
@@ -29,6 +29,8 @@ export function deltaEtag(headSha: string, mainSha: string): string {
 //   HEAD's branch) or, once cleanup reaped it (`null`), the branch ref. A path
 //   moving with the tips unchanged changes what `pending` says, so an entry
 //   computed from the other path is never a hit.
+// - `delivered` — a DB read: a repo workspace's recorded `land`, carried as
+//   corroboration beside the landed commit.
 //
 // The conversation ids are sorted so the signature is order-independent.
 //
@@ -42,6 +44,7 @@ export function attemptWorkEtag(
   convIds: readonly string[],
   ledgerPushes: number,
   worktreePath: string | null,
+  delivered: boolean,
 ): string {
-  return `${deltaEtag(headSha, mainSha)}|${[...convIds].sort().join(",")}|${ledgerPushes}|${worktreePath ?? ""}`;
+  return `${deltaEtag(headSha, mainSha)}|${[...convIds].sort().join(",")}|${ledgerPushes}|${worktreePath ?? ""}|${delivered ? "d" : ""}`;
 }

@@ -237,25 +237,37 @@ describe("unresolvable worktree — one determinate unresolved state", () => {
 
 describe("a workspace without git — a typed answer, never a throw", () => {
   // The one-file value is keyed by ANY checkout (the file pane, every file
-  // link), so a repo or scratch attempt reaches it: it answers why there is no
-  // edited set (report-1796867817-wtzip7), never a 500.
-  for (const workspace of [
-    { kind: "repo", project: "p" },
-    { kind: "scratch", profile: "p", input: null },
-  ] as const) {
-    test(`${workspace.kind}: unresolved with its reason`, async () => {
-      const files = await loadEditedFilesFor([
-        { worktreePath: "/nowhere", filesPending: false, workspace },
-      ]);
-      expect(files).toEqual({
-        resolved: false,
-        reason: expect.stringContaining(
-          `${workspace.kind === "repo" ? "repository" : "scratch"} workspace`,
-        ),
-      });
-      expect(editedFilesMetaOf(files).resolved).toBe(false);
+  // link), so a scratch attempt reaches it: it answers why there is no edited
+  // set (report-1796867817-wtzip7), never a 500.
+  test("scratch: unresolved with its reason", async () => {
+    const files = await loadEditedFilesFor([
+      {
+        worktreePath: "/nowhere",
+        filesPending: false,
+        workspace: { kind: "scratch", profile: "p", input: null },
+      },
+    ]);
+    expect(files).toEqual({
+      resolved: false,
+      reason: expect.stringContaining("scratch workspace"),
     });
-  }
+    expect(editedFilesMetaOf(files).resolved).toBe(false);
+  });
+
+  // A repo workspace is a git checkout (of its project): its edited set is
+  // read from that checkout, so a checkout that is gone answers as an equin
+  // worktree's does.
+  test("repo: read from its checkout — a gone one is unavailable", async () => {
+    const files = await loadEditedFilesFor([
+      {
+        worktreePath: "/nowhere",
+        filesPending: false,
+        workspace: { kind: "repo", project: "p" },
+      },
+    ]);
+    expect(files).toEqual({ resolved: false, reason: "worktree unavailable" });
+    expect(editedFilesMetaOf(files).resolved).toBe(false);
+  });
 });
 
 describe("edited-files pages and meta", () => {

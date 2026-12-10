@@ -3,7 +3,7 @@ import { HttpError } from "@plugins/infra/plugins/endpoints/server";
 import { getAttemptRow } from "@plugins/tasks/plugins/tasks-core/server";
 import { attemptCheckoutOf } from "@plugins/tasks/plugins/tasks-core/core";
 import {
-  isGitCheckout,
+  hasCapability,
   type WorkspaceSpec,
 } from "@plugins/conversations/plugins/workspace/core";
 import { ensureMainWorktreeRoot } from "@plugins/infra/plugins/worktree/server";
@@ -71,7 +71,7 @@ export async function workspaceRootFrom(
   if (path === null) return null;
   // A git checkout of equin OR of a registered project: a git read of its
   // files is the same read either way (the workspace kind says which).
-  return { path, git: isGitCheckout(attempt.workspace.kind) };
+  return { path, git: hasCapability(attempt.workspace.kind, "git") };
 }
 
 /**

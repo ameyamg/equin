@@ -8,12 +8,21 @@ import { symbol, type SymbolRef } from "@plugins/ui/plugins/icons/core";
 export const WorkspaceKindSchema = z.enum(["worktree", "scratch", "repo"]);
 export type WorkspaceKind = z.infer<typeof WorkspaceKindSchema>;
 
-/** What a workspace offers the agent and the surfaces around it. */
+/**
+ * What a workspace offers the agent and the surfaces around it:
+ *
+ * - `git` — a git checkout of some repository with a `main` (equin's or a
+ *   registered project's, as `repository` says): review, commits graph,
+ *   edited files, the explorer. Held exactly when `repository !== null`.
+ * - `equin-source` — the checkout is equin's own source: its plugin tree and
+ *   its push ledger (plugin-changes, pushes).
+ * - `db-fork`, `build` — equin's forked database and `./equin build`.
+ */
 export const WorkspaceCapabilitySchema = z.enum([
   "git",
+  "equin-source",
   "db-fork",
   "build",
-  "project-context",
 ]);
 export type WorkspaceCapability = z.infer<typeof WorkspaceCapabilitySchema>;
 
@@ -35,9 +44,9 @@ export const WorkspaceLandingSchema = z.enum([
 export type WorkspaceLanding = z.infer<typeof WorkspaceLandingSchema>;
 
 /**
- * Which git repository a workspace is a checkout of — orthogonal to the `git`
- * CAPABILITY (which means "an equin checkout": review, commits graph,
- * attempt-work read equin's main):
+ * Which git repository a workspace is a checkout of — what its git surfaces
+ * (review, commits graph, attempt-work) read `main` from. Non-null exactly
+ * when the kind has the `git` capability:
  *
  * - `equin` — this repository: every equin worktree shares its one object
  *   store, so a sha resolves from it even after the checkout is reaped;
@@ -80,7 +89,7 @@ export const WORKSPACE_KINDS: Record<
     description:
       "A git checkout of this repo, with its own forked database and deploy.",
     icon: symbol("call-split"),
-    capabilities: ["git", "db-fork", "build", "project-context"],
+    capabilities: ["git", "equin-source", "db-fork", "build"],
     lands: "equin-push",
     followsSubtasks: true,
     repository: "equin",
@@ -99,9 +108,9 @@ export const WORKSPACE_KINDS: Record<
     description:
       "A git worktree of a registered external repository (not equin): its own CLAUDE.md, no DB fork, no equin build. Work lands with the land tool.",
     icon: symbol("folder-code"),
-    // None of equin's: `git` means an equin checkout (review, commits graph,
-    // attempt-work read equin's main), so equin's git surfaces hide here.
-    capabilities: [],
+    // A git checkout of the project's repository (review, commits graph and
+    // edited files read ITS main), none of equin's own.
+    capabilities: ["git"],
     lands: "land-tool",
     followsSubtasks: true,
     repository: "project",
@@ -114,9 +123,9 @@ export const WORKSPACE_CAPABILITIES: readonly {
   label: string;
 }[] = [
   { id: "git", label: "git" },
+  { id: "equin-source", label: "equin source" },
   { id: "db-fork", label: "DB fork" },
   { id: "build", label: "build" },
-  { id: "project-context", label: "repo context" },
 ];
 
 /**
@@ -164,15 +173,6 @@ export function missingCapability(
     WORKSPACE_CAPABILITIES.find((c) => c.id === capability)?.label ??
     capability;
   return `not available in a ${WORKSPACE_KINDS[kind].label.toLowerCase()} workspace (no ${label})`;
-}
-
-/**
- * Whether a workspace of `kind` is a git checkout at all (of equin or of a
- * registered project) — what a generic git read of its files (a diff, a file
- * as of a ref, a commit) needs. Not the `git` capability, which is equin's.
- */
-export function isGitCheckout(kind: WorkspaceKind): boolean {
-  return WORKSPACE_KINDS[kind].repository !== null;
 }
 
 /** Whether a workspace of `kind` offers every one of `required`. */

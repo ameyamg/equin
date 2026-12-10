@@ -15,7 +15,9 @@ export default {
   contributions: [
     Conversation.AbovePromptInput({
       id: "op-status",
-      requires: ["build"],
+      // A checkout's ops: an equin worktree's builds and pushes, a repo
+      // workspace's project runs (`run_project_command`, land checks).
+      requires: ["git"],
       component: OpStatusBanner,
     }),
     Item.Chips({ id: "op-status", component: OpStatusChip }),

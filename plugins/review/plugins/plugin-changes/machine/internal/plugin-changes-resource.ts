@@ -8,6 +8,10 @@ import {
 } from "@plugins/conversations/plugins/conversation-view/plugins/code/server";
 import { conversationWorkspacesServed } from "@plugins/tasks/plugins/tasks-core/server";
 import { conversationWorkspaceOf } from "@plugins/tasks/plugins/tasks-core/core";
+import {
+  hasCapability,
+  type WorkspaceSpec,
+} from "@plugins/conversations/plugins/workspace/core";
 import type { PluginChangesResponse } from "../../core/protocol";
 import { pluginChanges } from "../../shared/resources";
 import { computePluginChanges } from "../../server/internal/compute-plugin-diff";
@@ -19,14 +23,20 @@ import {
 
 // The conversation's worktree, from its followed workspace row (`followed.ws`,
 // below) — null for a conversation with no row, no path yet, or its files not
-// written yet (the spawn's flip re-runs this then).
+// written yet (the spawn's flip re-runs this then), and for a workspace that
+// is no checkout of equin's source (a scratch dir, a registered project's
+// repository): it has no plugin tree, so nothing is read or watched.
 function worktreePathOf(
   ws: readonly {
     readonly worktreePath: string;
     readonly filesPending: boolean;
+    readonly workspace: WorkspaceSpec;
   }[],
 ): string | null {
-  return conversationWorkspaceOf(ws)?.worktreePath ?? null;
+  const row = conversationWorkspaceOf(ws);
+  if (row === null || !hasCapability(row.workspace.kind, "equin-source"))
+    return null;
+  return row.worktreePath;
 }
 
 async function computeWorktreePluginChanges(

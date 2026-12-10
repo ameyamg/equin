@@ -132,13 +132,40 @@ Everything that could make the standing merely *unknown* is kept out of that arm
   attempt row that no longer exists (no followed `attempt` row). Consumers route that to the non-destructive
   action, exactly as they already do for an errored or never-loaded resource.
 
+## Which repository
+
+An attempt is measured in the repository its workspace is a checkout of
+(`repositoryOf(spec, checkout)`, `server/internal/repository.ts`): equin's own
+for a worktree, the registered project's for a repo workspace (its checkout
+when the project is no longer registered), none for a scratch dir (its
+standing is its recorded delivery). Every `main`, branch-ref and trailer read
+runs there:
+
+- **`main`'s tip** — equin's may come from git-watcher's in-memory copy (a live
+  read); a project's is always `rev-parse`d (`readMainSha(repository)`):
+  git-watcher follows equin's refs only.
+- **The landed unit** — equin's is the push (distinct `Equin-Push` values); a
+  project's is the commit: `land` squashes to ONE commit carrying the
+  conversation and attempt trailers and no push trailer
+  (`readLanded(…, "commit")`, over tasks-core's `parseAttributedLog`). The
+  land's recorded `landed` delivery rides along as corroboration
+  (`delivered`), like the push ledger's count.
+- **Refreshed** — equin's refs through `refHeadServed`; a project's through
+  `attempt-work.repository-refs` (`machine/internal/repository-refs.ts`): the
+  value and commits-graph each hear a followed repo attempt's checkout
+  (`followRepositoryRefs`: its HEAD, own branch, `main`, `packed-refs`) while
+  they follow it, and every move recomputes their subscribed tuples.
+- **The decision read** (`decideOnStanding`) hands back `equinMainSha` — the
+  tip it read only when it is equin's, for the close's push-ledger pull.
+
 ## Shape
 
 - `core/protocol.ts` — the wire payload (`AttemptWork`, wrapped in `Resolvable`).
 - `core/standing.ts` — `standingOf`, the decision layer.
 - The reader half of the trailer grammar (key names, the `git log --format=`
   fragment, `parseTrailerLog`) lives in `tasks-core/core`, with the `pushes` table
-  it fills, and is imported from there — so the format string, its parse, and the
+  it fills, and is imported from there (`parseAttributedLog` too: every
+  attributed commit, a `land`'s included, with its push id or null) — so the format string, its parse, and the
   ledger's own projection have one home. The writer half (the shell hook, the push
   CLI) keeps its literals, bound to these readers by the `conversation-trailer`
   check.
@@ -182,8 +209,9 @@ Everything that could make the standing merely *unknown* is kept out of that arm
   attribution change on an unmoved tip, waits for the ledger's next pull (an
   advance, a conversation's end, a decision read, a boot). A push row inserted
   reaches this value through the `pushIds` follow as one more recompute — lag
-  on a positive-only count (I3), never a wrong answer. Refreshed by `recomputeOn: [refHeadServed]` (every subscribed
-  attempt) besides the follows. There is deliberately no `recomputeOn` edge from
+  on a positive-only count (I3), never a wrong answer. Refreshed by `recomputeOn: [refHeadServed, repositoryRefsServed]` (every subscribed
+  attempt) besides the follows; its `whileFollowing` hears a repo attempt's
+  checkout refs (see "Which repository"). There is deliberately no `recomputeOn` edge from
   the pushes ledger's resources: now that the landed set is git-measured, a ref
   advance is the complete refresh signal. `whileSubscribed` only evicts the
   attempt's memos (by attempt id) when its last subscriber leaves — it reads no
@@ -195,8 +223,11 @@ Everything that could make the standing merely *unknown* is kept out of that arm
 
 - Description: The attempt-work authority: where an attempt stands relative to `main`, measured from git (branch counts + conversation trailers on main) rather than from the lagging pushes ledger — the direct read for the server-side exit-drop guard and the git measurements commits-graph shares. The live value is served by the machine half.
 - Server:
-  - Contributes: `resource.declare` "attempt-work"
+  - Contributes:
+    - `resource.declare` "attempt-work"
+    - `resource.declare` "attempt-work.repository-refs"
   - Uses:
+    - `config_v2.getConfig`
     - `infra/git/git-read-cache.createSignedMemo`
     - `infra/git/git-watcher.lastKnownMainSha`
     - `infra/host/host-read-pool.withHeavyReadSlot`
@@ -209,7 +240,10 @@ Everything that could make the standing merely *unknown* is kept out of that arm
     - `tasks/tasks-core.hasAttemptDelivery`
     - `tasks/tasks-core.listConversationIdsForAttempt`
     - `tasks/tasks-core.listPushesForAttempt`
-  - Exports (types): `StandingDecision`
+  - Exports (types):
+    - `AttemptRepository`
+    - `RepositoryRead`
+    - `StandingDecision`
   - Exports (values):
     - `attemptWorkEtag`
     - `decideOnStanding`
@@ -224,9 +258,16 @@ Everything that could make the standing merely *unknown* is kept out of that arm
     - `readPendingFromBranchRef`
     - `readPendingInWorktree`
     - `refExists`
-  - Resources: `attempt-work` (push)
+    - `repositoryOf`
+  - Resources:
+    - `attempt-work` (push)
+    - `attempt-work.repository-refs` (push, notified)
 - Machine:
   - Uses: `network/live.serveValue`
+  - Exports (values):
+    - `followRepositoryRefs`
+    - `projectCheckoutOf`
+    - `repositoryRefsServed`
 - Core:
   - Uses:
     - `network/live.liveValue`
@@ -241,6 +282,7 @@ Everything that could make the standing merely *unknown* is kept out of that arm
     - `attemptWork`
     - `AttemptWorkPayloadSchema`
     - `AttemptWorkSchema`
+    - `repositoryRefs`
     - `standingOf`
 - Cross-plugin:
   - Imported by:

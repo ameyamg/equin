@@ -62,7 +62,8 @@ async function git(cwd: string, ...args: string[]): Promise<string> {
 interface Trailers {
   conv?: string;
   attempt?: string;
-  push: string;
+  /** Absent on a repo workspace's `land` commit. */
+  push?: string;
 }
 
 let fileSeq = 0;
@@ -83,7 +84,7 @@ async function commit(
       "-m",
       [
         trailers.conv && `${CONVERSATION_TRAILER.key}: ${trailers.conv}`,
-        `${PUSH_TRAILER.key}: ${trailers.push}`,
+        trailers.push && `${PUSH_TRAILER.key}: ${trailers.push}`,
         trailers.attempt && `${ATTEMPT_TRAILER.key}: ${trailers.attempt}`,
       ]
         .filter(Boolean)
@@ -434,7 +435,9 @@ test("a git failure throws — it never resolves to a confident zero", async () 
         "refs/heads/main",
       ),
     ).rejects.toBeInstanceOf(GitError);
-    expect(probeHeadMain(dir)).rejects.toBeInstanceOf(GitError);
+    expect(
+      probeHeadMain(dir, { kind: "project", root: dir }),
+    ).rejects.toBeInstanceOf(GitError);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -444,11 +447,39 @@ test("probeHeadMain reads both tips", async () => {
   await withRepo(async (repo) => {
     await git(repo, "checkout", "-b", "claude-web/att-6", "main");
     await commit(repo, "ahead of main", { conv: "conv-6", push: "push-6" });
-    const { headSha, mainSha } = await probeHeadMain(repo);
+    const { headSha, mainSha } = await probeHeadMain(repo, {
+      kind: "project",
+      root: repo,
+    });
     expect(headSha).toBe((await git(repo, "rev-parse", "HEAD")).trim());
-    // `mainSha` may come from git-watcher's in-memory sha, so only its shape is
-    // asserted here — the point is that neither read is ever an empty string.
-    expect(mainSha).toMatch(/^[0-9a-f]{40}$/);
+    // A project's `main` is never git-watcher's (equin's): it is read from
+    // the repository itself.
+    expect(mainSha).toBe((await git(repo, "rev-parse", "main")).trim());
     expect(headSha).not.toBe(mainSha);
+  });
+});
+
+test("a project's landed commits are its lands: one squashed commit each, no push trailer", async () => {
+  await withRepo(async (repo) => {
+    // What `land` writes: the conversation and attempt trailers, no push.
+    await commit(repo, "land 1", { conv: "conv-7", attempt: "att-7" });
+    await commit(repo, "land 2", { attempt: "att-7" });
+    await commit(repo, "someone else's land", { conv: "conv-other" });
+    const owner = { attemptId: "att-7", convIds: new Set(["conv-7"]) };
+
+    const asProject = await readLanded(
+      repo,
+      owner,
+      ALL_TIME,
+      "refs/heads/main",
+      "commit",
+    );
+    expect(asProject.shas).toHaveLength(2);
+    expect(asProject.pushIds).toEqual(asProject.shas);
+    // Read as equin's (push units), a land is no push: the ledger's grammar.
+    expect(await readLanded(repo, owner, ALL_TIME, "refs/heads/main")).toEqual({
+      shas: [],
+      pushIds: [],
+    });
   });
 });

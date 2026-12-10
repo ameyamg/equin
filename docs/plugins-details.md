@@ -21861,11 +21861,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 184 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 185 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×56
       - `conversations` ×18
       - `debug` ×18
-      - `tasks` ×13
+      - `tasks` ×14
       - `backup` ×12
       - `ui` ×11
       - `config_v2` ×9
@@ -24195,7 +24195,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes: `resource.declare` "commits-graph.graph"
             - Resources: `commits-graph.graph` (push, whole: this attempt's own commits main already contains — one per push of one attempt, capped: COMMITS_GRAPH_MAX_COMMITS, capped: COMMITS_GRAPH_MAX_BEHIND)
           - Machine:
-            - Uses: `network/live.serveValue`
+            - Uses:
+              - `network/live.serveValue`
+              - `tasks/attempt-work.followRepositoryRefs`
+              - `tasks/attempt-work.projectCheckoutOf`
+              - `tasks/attempt-work.repositoryRefsServed`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --border`
@@ -29852,7 +29856,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DEFAULT_WORKSPACE`
           - `findProject`
           - `hasCapability`
-          - `isGitCheckout`
           - `missingCapability`
           - `ProjectIdSchema`
           - `projectsConfig`
@@ -29868,11 +29871,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WorkspaceLandingSchema`
           - `WorkspaceSpecSchema`
       - Cross-plugin:
-        - Imported by: 31 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
+        - Imported by: 33 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
           - `conversations` ×12
           - `apps` ×7
           - `tasks` ×6
           - `debug` ×3
+          - `review` ×2
           - `code-explorer`
           - `hints/ask`
           - `primitives/prompt-editor`
@@ -44950,6 +44954,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-progress`
               - `conversations/conversation-view/code`
               - `conversations/workspace/worktree`
+              - `tasks/attempt-work`
           - Exemptions:
             - Exempts itself from:
               - `boundaries/no-platform-api` — `server/internal/checkout-watch.ts` (debt)
@@ -71198,12 +71203,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Contributes:
       - `Pane.Register` "conv-review"
       - `Conversation.ActionBar` → `ReviewButton`
-    - Uses: 23 symbols — full list in [`plugins/review/REFERENCE.md`](../plugins/review/REFERENCE.md)
+    - Uses: 25 symbols — full list in [`plugins/review/REFERENCE.md`](../plugins/review/REFERENCE.md)
       - `primitives/pane` ×6
-      - `network/live` ×2
+      - `network/live` ×3
+      - `conversations/conversation-view` ×2
       - `primitives/css/spacing` ×2
       - `conversations/conversation-view/action-bar.Conversation`
-      - `conversations/conversation-view.conversationPane`
       - `conversations.useConversationById`
       - `fields/date/format.useDateFormatter`
       - `network/live/live-state.ResourceErrorInline`
@@ -73249,8 +73254,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `debug/profiling/ops`
     - **`attempt-work`** — The attempt-work authority: where an attempt stands relative to `main`, measured from git (branch counts + conversation trailers on main) rather than from the lagging pushes ledger — the direct read for the server-side exit-drop guard and the git measurements commits-graph shares. The live value is served by the machine half.
       - Server:
-        - Contributes: `resource.declare` "attempt-work"
+        - Contributes:
+          - `resource.declare` "attempt-work"
+          - `resource.declare` "attempt-work.repository-refs"
         - Uses:
+          - `config_v2.getConfig`
           - `infra/git/git-read-cache.createSignedMemo`
           - `infra/git/git-watcher.lastKnownMainSha`
           - `infra/host/host-read-pool.withHeavyReadSlot`
@@ -73263,7 +73271,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/tasks-core.hasAttemptDelivery`
           - `tasks/tasks-core.listConversationIdsForAttempt`
           - `tasks/tasks-core.listPushesForAttempt`
-        - Exports (types): `StandingDecision`
+        - Exports (types):
+          - `AttemptRepository`
+          - `RepositoryRead`
+          - `StandingDecision`
         - Exports (values):
           - `attemptWorkEtag`
           - `decideOnStanding`
@@ -73278,9 +73289,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `readPendingFromBranchRef`
           - `readPendingInWorktree`
           - `refExists`
-        - Resources: `attempt-work` (push)
+          - `repositoryOf`
+        - Resources:
+          - `attempt-work` (push)
+          - `attempt-work.repository-refs` (push, notified)
       - Machine:
         - Uses: `network/live.serveValue`
+        - Exports (values):
+          - `followRepositoryRefs`
+          - `projectCheckoutOf`
+          - `repositoryRefsServed`
       - Core:
         - Uses:
           - `network/live.liveValue`
@@ -73295,6 +73313,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `attemptWork`
           - `AttemptWorkPayloadSchema`
           - `AttemptWorkSchema`
+          - `repositoryRefs`
           - `standingOf`
       - Cross-plugin:
         - Imported by:
@@ -77049,6 +77068,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Attempt`
           - `AttemptStatus`
           - `AttemptWithConversations`
+          - `AttributedCommit`
           - `AutoStartLaunchCause`
           - `Conversation`
           - `ConversationKind`
@@ -77114,6 +77134,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `isLandedDeliveryBasis`
           - `isSettled`
           - `LANDED_DELIVERY_BASES`
+          - `parseAttributedLog`
           - `parseTrailerLog`
           - `pushesEntityRef`
           - `pushRows`

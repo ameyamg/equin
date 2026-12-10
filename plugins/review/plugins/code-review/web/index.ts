@@ -12,6 +12,7 @@ export default {
     ReviewSlots.Section({
       id: "code-review",
       label: "Code Review",
+      requires: ["git"],
       component: CodeReviewSection,
       summary: CodeReviewSummary,
     }),

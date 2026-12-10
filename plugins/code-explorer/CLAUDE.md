@@ -47,9 +47,8 @@ checkout file system's (`fileUrl({ fs: "checkout", … })`).
   (`WORKSPACE_KINDS[kind].repository`, workspace/core): `equin`, `project`
   (a repo workspace — its registered project) or none (scratch). A git read of
   its files (`code.file` at a ref, `code.file-diff`, `code.dir` at a ref,
-  `files.checkout.*`, `code.resolve-file`) needs only `isGitCheckout(kind)`
-  (`WorkspaceRoot.git`) — never the `git` CAPABILITY, which means an equin
-  checkout. The sha-addressed reads (`code.commit-info`, `code.commit-files`,
+  `files.checkout.*`, `code.resolve-file`) needs the `git` capability
+  (`WorkspaceRoot.git`) — held by any git checkout, equin's or a project's. The sha-addressed reads (`code.commit-info`, `code.commit-files`,
   `code.push-files`) follow the attempt row too and ask
   `objectStoreRoot(worktree, followed.ws, refuse)` (server-internal): equin's
   one shared store for `main` / `self` / an equin attempt (or one with no row

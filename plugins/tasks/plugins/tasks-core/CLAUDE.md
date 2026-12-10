@@ -745,6 +745,7 @@ serves them.
     - `Attempt`
     - `AttemptStatus`
     - `AttemptWithConversations`
+    - `AttributedCommit`
     - `AutoStartLaunchCause`
     - `Conversation`
     - `ConversationKind`
@@ -810,6 +811,7 @@ serves them.
     - `isLandedDeliveryBasis`
     - `isSettled`
     - `LANDED_DELIVERY_BASES`
+    - `parseAttributedLog`
     - `parseTrailerLog`
     - `pushesEntityRef`
     - `pushRows`

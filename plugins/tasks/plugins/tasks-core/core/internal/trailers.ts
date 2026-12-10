@@ -63,28 +63,36 @@ export const TRAILER_LOG_FORMAT =
   "%s%x00";
 
 /**
- * One commit `./equin push` landed and attributed, as emitted by
- * {@link TRAILER_LOG_FORMAT}: it carries the push trailer and at least one of
- * the conversation and attempt trailers.
+ * One commit naming its conversation or its attempt, as emitted by
+ * {@link TRAILER_LOG_FORMAT} — landed by `./equin push` (with its push
+ * trailer) or by a repo workspace's `land` tool (no push: one land is one
+ * squashed commit).
  */
-export interface TrailerCommit {
+export interface AttributedCommit {
   sha: string;
   committedAt: Date;
   /** The conversation that wrote it; null when only the attempt is named. */
   conversationId: string | null;
-  /** The attempt the push credits; null on commits pushed before the trailer existed. */
+  /** The attempt the commit credits; null on commits pushed before the trailer existed. */
   attemptId: string | null;
-  pushId: string;
+  /** The push it landed with; null for a commit no push stamped (a `land`). */
+  pushId: string | null;
   subject: string;
 }
 
-// Commits naming neither a conversation nor an attempt get rejected: the
-// pushes table joins through the attempt graph, and such a commit (e.g. a
-// `--from-main` or `--unattributed` push) can't be attributed. The git-watcher
-// event still fires for those commits — auto-build runs regardless of trailers.
-export function parseTrailerLog(raw: string): TrailerCommit[] {
+/**
+ * One commit `./equin push` landed and attributed: it carries the push trailer
+ * and at least one of the conversation and attempt trailers.
+ */
+export interface TrailerCommit extends AttributedCommit {
+  pushId: string;
+}
+
+// Commits naming neither a conversation nor an attempt get rejected: nothing
+// can attribute them (e.g. a `--from-main` or `--unattributed` push).
+export function parseAttributedLog(raw: string): AttributedCommit[] {
   const records = raw.split("\0\n").filter((r) => r.length > 0);
-  const out: TrailerCommit[] = [];
+  const out: AttributedCommit[] = [];
   for (const record of records) {
     const fields = record.split("\0");
     if (fields.length < 6) continue;
@@ -93,7 +101,7 @@ export function parseTrailerLog(raw: string): TrailerCommit[] {
     const conversationId = firstTrailerValue(convRaw ?? "", VALUE_SEPARATOR);
     const attemptId = firstTrailerValue(attemptRaw ?? "", VALUE_SEPARATOR);
     const pushId = firstTrailerValue(pushRaw ?? "", VALUE_SEPARATOR);
-    if (!pushId || (!conversationId && !attemptId)) continue;
+    if (!conversationId && !attemptId) continue;
     out.push({
       sha,
       committedAt: new Date(cIso),
@@ -104,4 +112,14 @@ export function parseTrailerLog(raw: string): TrailerCommit[] {
     });
   }
   return out;
+}
+
+// The pushes ledger's read: only commits a push stamped. The pushes table
+// joins through the attempt graph, so an unattributed commit has no row. The
+// git-watcher event still fires for those commits — auto-build runs regardless
+// of trailers.
+export function parseTrailerLog(raw: string): TrailerCommit[] {
+  return parseAttributedLog(raw).filter(
+    (c): c is TrailerCommit => c.pushId !== null,
+  );
 }

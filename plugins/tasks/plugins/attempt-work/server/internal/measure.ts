@@ -21,8 +21,9 @@ import type { AttemptPending } from "../../core/protocol";
 // own projection and this git-measured landed set read one definition.
 import {
   TRAILER_LOG_FORMAT,
-  parseTrailerLog,
+  parseAttributedLog,
 } from "@plugins/tasks/plugins/tasks-core/core";
+import type { AttemptRepository } from "./repository";
 
 const MAIN = "main";
 
@@ -86,6 +87,7 @@ export async function readDeltaCounts(
 
 export async function probeHeadMain(
   worktreePath: string,
+  repository: AttemptRepository,
 ): Promise<{ headSha: string; mainSha: string }> {
   // Both reads are the thin ungated `runGit` (a rev-parse is microseconds);
   // `main` is read from git-watcher's in-memory sha when seeded, else an ungated
@@ -94,17 +96,21 @@ export async function probeHeadMain(
   // the cache signature (two different failures would collide on the same "|"
   // key). A throw here aborts the memo recompute, retaining the previous entry.
   const headSha = (await runGit(["rev-parse", "HEAD"], worktreePath)).trim();
-  const mainSha = await readMainSha(worktreePath);
+  const mainSha = await readMainSha(repository);
   return { headSha, mainSha };
 }
 
 /**
- * `main`'s tip: git-watcher's in-memory sha when seeded, else an ungated
- * `rev-parse main` in `cwd` (any checkout of the repo) — never trust a missing
- * watcher as "main unchanged". Throws on a failed read.
+ * `main`'s tip in `repository`: for equin, git-watcher's in-memory sha when
+ * seeded, else an ungated `rev-parse main` — never trust a missing watcher as
+ * "main unchanged". git-watcher follows equin's `main` only, so a project's
+ * is always read from git. Throws on a failed read.
  */
-export async function readMainSha(cwd: string): Promise<string> {
-  return lastKnownMainSha() ?? (await readMainShaFromGit(cwd));
+export async function readMainSha(
+  repository: AttemptRepository,
+): Promise<string> {
+  const watched = repository.kind === "equin" ? lastKnownMainSha() : null;
+  return watched ?? (await readMainShaFromGit(repository.root));
 }
 
 /**
@@ -246,15 +252,18 @@ export interface LandedOwner {
  * `main` is the tip to read (a sha, or a ref name in a test) — the same one
  * the measurement's pending half counts against.
  *
- * Returns the distinct push ids alongside the shas: one `./equin push`
- * stamps one push-trailer value across every commit it rebases, so the
- * distinct count is the true number of pushes.
+ * Returns the distinct landing units alongside the shas (`unit`): in equin,
+ * the push ids — one `./equin push` stamps one push-trailer value across every
+ * commit it rebases, so the distinct count is the true number of pushes; in a
+ * project, the shas themselves — a `land` squashes to ONE commit and stamps no
+ * push trailer.
  */
 export async function readLanded(
   mainRepoRoot: string,
   owner: LandedOwner,
   since: Date,
   main: string,
+  unit: "push" | "commit" = "push",
 ): Promise<{ shas: string[]; pushIds: string[] }> {
   // runGit throws on failure — a failed log must never be absorbed into "nothing
   // landed", which is the exact lie this whole plugin exists to remove.
@@ -268,13 +277,16 @@ export async function readLanded(
     ],
     mainRepoRoot,
   );
-  const mine = parseTrailerLog(raw).filter(
-    (c) =>
+  const mine: { sha: string; unit: string }[] = [];
+  for (const c of parseAttributedLog(raw)) {
+    const ours =
       c.attemptId === owner.attemptId ||
-      (c.conversationId !== null && owner.convIds.has(c.conversationId)),
-  );
+      (c.conversationId !== null && owner.convIds.has(c.conversationId));
+    const landedBy = unit === "commit" ? c.sha : c.pushId;
+    if (ours && landedBy !== null) mine.push({ sha: c.sha, unit: landedBy });
+  }
   return {
     shas: mine.map((c) => c.sha),
-    pushIds: [...new Set(mine.map((c) => c.pushId))],
+    pushIds: [...new Set(mine.map((c) => c.unit))],
   };
 }

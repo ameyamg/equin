@@ -13,8 +13,8 @@ repo: [`research/2026-12-09-global-external-repo-supervisors.md`](../../../../re
   `WORKSPACE_KINDS` (what each kind offers, and whether a task's subtasks
   follow it — `followsSubtasks`: a stated repo or worktree row is followed down the tree, a scratch one is skipped — and which git repository
   it is a checkout of — `repository`: `equin`, `project` or `null`, read by
-  `isGitCheckout(kind)` and code-explorer's `objectStoreRoot`; NOT the `git`
-  capability, which means an equin checkout), `WorkspaceSpecSchema`,
+  attempt-work's `repositoryOf` and code-explorer's `objectStoreRoot`),
+  `WorkspaceSpecSchema`,
   and the capability reads (`hasCapability`, `missingCapability` — the reason a
   server git read answers as its typed unresolved state for a workspace
   without it, never a throw, `workspaceAllows` for a web slot host).
@@ -76,17 +76,26 @@ and its inverse, so `basename(path) === attempt.id` holds for every kind. The
 attempt column holding it is still named `worktreePath` (renaming it touches
 ~90 files across web and server).
 
+**Capabilities.** `git` — a git checkout of some repository with a `main`
+(worktree and repo; held exactly when `repository !== null`, a test says so):
+review, commits graph, edited files, the explorer, op status. `equin-source`
+— equin's own source (worktree only): its plugin tree and push ledger
+(plugin-changes). `db-fork`, `build` — equin's forked database and build.
+How work LEAVES a workspace is `lands`, not a capability: the push-and-exit
+flow and `recordDelivery`'s refusal read `lands === "equin-push"`.
+
 **Gating.** Conversation-view slot contributions declare `requires:
 WorkspaceCapability[]` (required); the hosts render one only where
 `workspaceAllows`. The web reads the kind from tasks-core's
 `attemptWorkspaces` lookup collection — not a field of the `attempts` row, which
 the C39 old-bundle check pins. A server git read is reachable for any workspace (a file
 link names any checkout, a pane opens by URL), so a missing capability is an
-answer, never a throw: edited-files and commits-graph answer
-`unresolved(missingCapability(kind, "git"))`, attempt-work answers
-`unresolved`. code-explorer's generic git reads (a file at a ref, a diff, a
-commit) are not equin's: they serve a repo workspace from its own repository
-(by `repository`) and refuse only a scratch one (`not-a-checkout` /
+answer, never a throw: edited-files and commits-graph answer a scratch dir
+`unresolved(missingCapability(kind, "git"))`. Every git read serves a repo
+workspace from its own repository (by `repository`): attempt-work and the
+commits graph against the project's `main` (`repositoryOf`, its refs heard
+through the checkout as `attempt-work.repository-refs`), code-explorer's reads
+from its object store; a scratch one is refused (`not-a-checkout` /
 `no-checkout`).
 
 **No cycle with tasks-core.** tasks-core's field record imports this `core`, so
@@ -165,7 +174,6 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `DEFAULT_WORKSPACE`
     - `findProject`
     - `hasCapability`
-    - `isGitCheckout`
     - `missingCapability`
     - `ProjectIdSchema`
     - `projectsConfig`
@@ -181,11 +189,12 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `WorkspaceLandingSchema`
     - `WorkspaceSpecSchema`
 - Cross-plugin:
-  - Imported by: 31 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 33 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×12
     - `apps` ×7
     - `tasks` ×6
     - `debug` ×3
+    - `review` ×2
     - `code-explorer`
     - `hints/ask`
     - `primitives/prompt-editor`

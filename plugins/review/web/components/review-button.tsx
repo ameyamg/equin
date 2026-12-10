@@ -5,13 +5,18 @@ import { convReviewPane } from "../panes";
 import { Review } from "../slots";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { workspaceAllows } from "@plugins/conversations/plugins/workspace/core";
+import { useReviewWorkspace } from "../use-review-workspace";
 
 const differenceIcon = symbol("difference");
 
 export function ReviewButton() {
   const { convId } = conversationPane.useParams();
   const { isOpen, toggle } = convReviewPane.useToggle({ conv: convId });
-  const sections = Review.Section.useContributions();
+  const workspace = useReviewWorkspace(convId);
+  const sections = Review.Section.useContributions().filter((s) =>
+    workspaceAllows(workspace, s.requires),
+  );
 
   return (
     <Button

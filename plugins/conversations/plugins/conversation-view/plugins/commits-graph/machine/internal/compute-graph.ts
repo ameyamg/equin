@@ -14,6 +14,7 @@ import {
   probeHeadMain,
   readBranch,
   readMergeBase,
+  type AttemptRepository,
 } from "@plugins/tasks/plugins/attempt-work/server";
 import { createInflight } from "@plugins/packages/plugins/inflight/core";
 
@@ -89,8 +90,9 @@ const graphInflight = createInflight("commits-graph");
 
 async function probeGraphState(
   worktreePath: string,
+  repository: AttemptRepository,
 ): Promise<{ headSha: string; mainSha: string; mergeBase: string | null }> {
-  const { headSha, mainSha } = await probeHeadMain(worktreePath);
+  const { headSha, mainSha } = await probeHeadMain(worktreePath, repository);
   const mergeBase = await readMergeBase(worktreePath);
   return { headSha, mainSha, mergeBase };
 }
@@ -101,9 +103,13 @@ function landedShasKey(landedShas: string[]): string {
 
 export async function computeGraph(
   worktreePath: string,
+  repository: AttemptRepository,
   landedShas: string[] = [],
 ): Promise<CommitsGraph> {
-  const { headSha, mainSha, mergeBase } = await probeGraphState(worktreePath);
+  const { headSha, mainSha, mergeBase } = await probeGraphState(
+    worktreePath,
+    repository,
+  );
 
   if (mergeBase === null) {
     // No common ancestor with main → empty graph. `branch` is still meaningful;

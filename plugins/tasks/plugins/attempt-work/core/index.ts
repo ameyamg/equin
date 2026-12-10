@@ -10,4 +10,4 @@ export type {
 } from "./protocol";
 export { standingOf } from "./standing";
 export type { Standing } from "./standing";
-export { attemptWork } from "./resources";
+export { attemptWork, repositoryRefs } from "./resources";

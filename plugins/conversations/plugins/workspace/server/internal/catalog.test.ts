@@ -76,7 +76,7 @@ describe("listWorkspaceChoices — projects", () => {
       spec: { kind: "repo", project: "game" },
       kind: "repo",
       label: "Game",
-      capabilities: [],
+      capabilities: ["git"],
       project: { path: "/tmp/game" },
     });
     // Keys are unique across the list: every reader keys by them.

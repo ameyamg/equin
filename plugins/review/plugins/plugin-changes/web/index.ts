@@ -15,6 +15,7 @@ export default {
     ReviewSlots.Section({
       id: "plugin-changes",
       label: "Plugin Changes",
+      requires: ["equin-source"],
       component: PluginChangesSection,
       summary: PluginChangesSummary,
     }),

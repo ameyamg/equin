@@ -59,7 +59,7 @@ export const exitCleanFinalizeJob = defineJob({
 
       // The ledger pull covers the `main` the settlement just read from git.
       await markConversationClosed(conversationId, {
-        mainSha: settlement?.mainSha,
+        mainSha: settlement?.equinMainSha,
       });
       await deleteConversation(conversationId);
       // Server-side terminus of the clean push-and-exit flow: persist the
