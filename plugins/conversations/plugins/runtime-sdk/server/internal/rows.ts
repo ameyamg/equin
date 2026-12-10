@@ -7,6 +7,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lte,
   ne,
   sql,
 } from "drizzle-orm";
@@ -340,6 +341,30 @@ export async function resetAgentRow(
       .where(eq(sdkAgentStops.table.conversationId, id)),
   ]);
   return { ...checkpoint, ...NO_STOP };
+}
+
+/**
+ * Store a cursor move alone (agent-row-lease's held `advance`), only where it
+ * moves the stored cursor forward (or names the same line). During a main
+ * switch two backends follow the same agent for a while: a move one of them
+ * held must never land behind a later write of the other, or the stored
+ * cursor would sit behind its own projection and a restart would apply the
+ * lines between again over a state that already holds them (a `started`
+ * replayed over a working projection reads as a lost turn).
+ */
+export async function advanceAgentCursor(
+  id: string,
+  move: Pick<AgentRow, "cursorSeq" | "eventsPosition">,
+): Promise<void> {
+  await db
+    .update(sdkAgents.table)
+    .set({ cursorSeq: move.cursorSeq, eventsPosition: move.eventsPosition })
+    .where(
+      and(
+        eq(sdkAgents.table.conversationId, id),
+        lte(sdkAgents.table.cursorSeq, move.cursorSeq),
+      ),
+    );
 }
 
 /** The attempt conversation `id` belongs to. Throws for an unknown conversation. */

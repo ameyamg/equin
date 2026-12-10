@@ -115,6 +115,14 @@ agents without tmux, per-namespace paths, the Claude Code health row:
   Only writers hold; a catch-up of an agent no longer followed releases it.
   Sound because one backend per DB serves the runtime and nothing else writes
   the table.
+- **A batch that moved only the cursor is not written at once**
+  (`lease.advance`, typed to the cursor and read position). The reducer says
+  so (`cursorOnly`: no other projection field moved, no effect, gap,
+  malformed line or stall). The move is held and written with the row's next
+  write, by a one-shot flush within `CURSOR_FLUSH_MS` (10 s), or on release.
+  A restart finding the stored cursor behind re-reads at most 10 s of such
+  lines per agent — a no-op by construction. A batch that moves state is
+  written at once. ~92% of batches are cursor-only (one UPDATE each before).
 - **The per-batch checkpoint is out of the change feed; the stop is its own
   row** (`server/internal/tables.ts`, `rows.ts`). `conversations_ext_sdk_agent`
   (cursor, read position, the projection) moves on every batch an agent writes

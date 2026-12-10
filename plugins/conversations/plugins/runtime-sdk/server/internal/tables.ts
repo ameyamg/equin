@@ -13,10 +13,12 @@ import { ReadPositionSchema } from "./read-position";
 // agent's events.jsonl (the cursor) and the projection it keeps of them
 // (reducer.ts's `AgentProjection`), plus where the agent runs and where in its
 // events file the cursor was read up to (`eventsPosition`). Written only under
-// the agent's row lease (machine/internal/agent-row-lease.ts) — the consumer in
-// ONE update per batch of lines, so the cursor never moves past a line whose
-// projection was not written, and the position never disagrees with the
-// cursor; a launch preparing the row or naming its session.
+// the agent's row lease (machine/internal/agent-row-lease.ts) — the consumer
+// writes a batch's projection, cursor and position in ONE update, so the
+// cursor never moves past a line whose projection was not written and the
+// position never disagrees with the cursor (a batch that moved the cursor only
+// is held and written later, alone: those lines are safe to read again); a
+// launch preparing the row or naming its session.
 //
 // The consumer's private checkpoint, so it is OUT of the change feed (the server
 // barrel's `ExcludeFromChangeFeed`): it moves on every batch an agent writes —

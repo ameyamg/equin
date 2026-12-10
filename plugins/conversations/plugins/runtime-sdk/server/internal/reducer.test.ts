@@ -361,6 +361,70 @@ describe("reduceEvents", () => {
     );
   });
 
+  test("a batch that moves only the cursor says so; one that moves anything else does not", () => {
+    const opened = reduceEvents(EMPTY_PROJECTION, stream.slice(0, 4)).state;
+    expect(opened.turnReplied).toBe(true);
+    // A further reply and a tool result in the same turn: cursor only.
+    const quiet = reduceEvents(opened, [
+      assistant(5, "a-2"),
+      sdk(6, {
+        type: "user",
+        uuid: "u-1",
+        parent_tool_use_id: null,
+        message: { content: [{ type: "tool_result", tool_use_id: "t" }] },
+      }),
+    ]);
+    expect(quiet.cursorOnly).toBe(true);
+    expect(quiet.state.cursorSeq).toBe(6);
+    // Read again from the cursor before them, they change nothing more.
+    expect(reduceEvents(opened, [assistant(5, "a-2")]).state).toEqual({
+      ...opened,
+      cursorSeq: 5,
+    });
+    // The turn ending moves `working`.
+    expect(reduceEvents(quiet.state, [result(7)]).cursorOnly).toBe(false);
+    // A line with an effect (a new turn) is never cursor-only.
+    const turn = reduceEvents(quiet.state, [turnStarted(7, "x", "p-x")]);
+    expect(turn.effects.length).toBeGreaterThan(0);
+    expect(turn.cursorOnly).toBe(false);
+    // Nor is a gap, even when the lines past it move nothing else.
+    expect(reduceEvents(opened, [assistant(9, "a-9")]).cursorOnly).toBe(false);
+    // Nothing read: nothing moved.
+    expect(reduceEvents(opened, []).cursorOnly).toBe(true);
+  });
+
+  test("cursor-only batches held unwritten replay from the stored cursor to the same state, with nothing to do", () => {
+    // The stored row: the projection after the turn's first reply.
+    const stored = reduceEvents(EMPTY_PROJECTION, stream.slice(0, 4)).state;
+    const quietLines = [
+      assistant(5, "a-2"),
+      assistant(6, "a-3"),
+      sdk(7, {
+        type: "user",
+        uuid: "u-1",
+        parent_tool_use_id: null,
+        message: { content: [{ type: "tool_result", tool_use_id: "t" }] },
+      }),
+      assistant(8, "a-4"),
+    ];
+    // Applied live in three batches, each cursor-only, so none was written.
+    let live = stored;
+    for (const batch of [
+      quietLines.slice(0, 1),
+      quietLines.slice(1, 3),
+      quietLines.slice(3),
+    ]) {
+      const r = reduceEvents(live, batch);
+      expect(r.cursorOnly).toBe(true);
+      live = r.state;
+    }
+    // A restart reads them all again on top of the stored row, in one batch.
+    const replay = reduceEvents(stored, quietLines);
+    expect(replay.state).toEqual(live);
+    expect(replay.effects).toEqual([]);
+    expect(replay.cursorOnly).toBe(true);
+  });
+
   test("a seq jump past the cursor is reported as a gap, then applied", () => {
     const first = reduceEvents(EMPTY_PROJECTION, stream.slice(0, 2));
     // Lines 3–5 were rotated out of every kept generation before this read.

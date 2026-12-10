@@ -204,6 +204,14 @@ export interface ReduceResult {
   gaps: SeqGap[];
   malformed: MalformedEvent[];
   stalls: ExitStall[];
+  /**
+   * The lines moved the cursor and nothing else: no other projection field, no
+   * effect, gap, malformed line or stall. Applying them again from the cursor
+   * before them yields the same projection and does nothing else, so the
+   * consumer may hold that cursor move unwritten (agent-row-lease's
+   * `advance`): a restart that reads them again is a no-op.
+   */
+  cursorOnly: boolean;
 }
 
 /**
@@ -516,5 +524,32 @@ export function reduceEvents(
       }
     }
   }
-  return { state: s, effects, gaps, malformed, stalls };
+  return {
+    state: s,
+    effects,
+    gaps,
+    malformed,
+    stalls,
+    cursorOnly:
+      effects.length === 0 &&
+      gaps.length === 0 &&
+      malformed.length === 0 &&
+      stalls.length === 0 &&
+      sameBesidesCursor(state, s),
+  };
+}
+
+/**
+ * Whether two projections agree on every field but the cursor — every key, so
+ * a field added to the projection is compared without a word here.
+ */
+function sameBesidesCursor(a: AgentProjection, b: AgentProjection): boolean {
+  return (Object.keys(a) as (keyof AgentProjection)[]).every((key) => {
+    if (key === "cursorSeq") return true;
+    const x = a[key];
+    const y = b[key];
+    if (x instanceof Date && y instanceof Date)
+      return x.getTime() === y.getTime();
+    return x === y;
+  });
 }

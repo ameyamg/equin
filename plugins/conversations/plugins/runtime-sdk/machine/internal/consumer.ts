@@ -243,7 +243,7 @@ function catchUp(id: string, progress: CatchUpProgress): Promise<void> {
     } finally {
       // An agent no longer followed writes nothing more: its row is read
       // again by whatever catches it up next.
-      if (!followed.has(id)) lease.release();
+      if (!followed.has(id)) await lease.release();
     }
   });
 }
@@ -286,7 +286,7 @@ async function applyNewLines(
     eventsPosition,
   );
   bootTally?.read(id, read);
-  const { state, effects, gaps, malformed, stalls } = reduceEvents(
+  const { state, effects, gaps, malformed, stalls, cursorOnly } = reduceEvents(
     projection,
     read.events,
   );
@@ -340,12 +340,20 @@ async function applyNewLines(
   progress.stage = "write-projection";
   // Also when only the position moved: an idle agent's first read after this
   // column existed stores where its history ends, else every boot would read
-  // it all again until its next line.
+  // it all again until its next line. Lines that moved the cursor only (most
+  // of them: assistant text, tool calls and results) are safe to read again,
+  // so that move is held and written within seconds, not once per batch.
   if (
     state.cursorSeq !== row.cursorSeq ||
     !samePosition(read.position, eventsPosition)
-  )
-    await lease.update({ ...state, eventsPosition: read.position });
+  ) {
+    if (cursorOnly)
+      lease.advance({
+        cursorSeq: state.cursorSeq,
+        eventsPosition: read.position,
+      });
+    else await lease.update({ ...state, eventsPosition: read.position });
+  }
   // A usage limit stopped it (written first: the job reads the row).
   if (
     state.stopError === USAGE_LIMIT_ERROR &&
