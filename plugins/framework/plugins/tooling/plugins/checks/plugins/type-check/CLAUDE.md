@@ -126,6 +126,7 @@ The rules that follow:
 - **Generated registries need nothing special** (no `isolatedDeclarations` requirement): a program holds all its sources at once and a batch never splits a cycle.
 - Importers are served the RAW `.d.ts`; only the CANONICAL form is hashed.
   - `canonicalDeclarations`: properties and union members sorted, an import-binding type spelled as the import type, a type spelled by its declaring file.
+  - **Every way emit spells one type by the program's shape is canonicalized there, as a class**: a served `.d.ts` and the same file as source print one type differently (union order, import spelling, comments, parentheses, a union or intersection member spelled twice because a served `.d.ts` splits one type's identity). A spelling it misses makes `t` a function of which files a program held as source, and shows up as a prediction miss (`type-check-divergence`, kind `prediction`) or a backstop `signature` divergence on a name whose edges did not move. Reproduce one with `scripts/dual-check.ts` over an isolated `EQUIN_DIR`, replaying the trees in the order the host's runs wrote them (the variants a run reads decide its program's shape).
   - Serving canonical text changes tsc's printing in importers' diagnostics.
 - Requires `skipLibCheck`; throws without it.
 - **Every exported value must have a nameable type**: `TS2883` / `TS4023` declaration diagnostics are real errors here — fix with an annotation.

@@ -303,12 +303,45 @@ const NOT_ENGINE = new Set([
  * launcher-controls.ts and switcher-controls.ts). A parenthesised type is
  * unwrapped only in a position whose grammar takes any type, so the
  * parentheses cannot have meant anything there (`redundantParens`); a union,
- * intersection, array, type operator or indexed access keeps its own.
+ * intersection, array, type operator or indexed access keeps its own — unless
+ * what they hold is a primary type (a reference, a literal, a type literal,
+ * …), which no operator around it can split (`primaryType`).
+ *
+ * And with every union's and intersection's members spelled once: tsc merges
+ * them by type IDENTITY, and a type read from a served `.d.ts` is a new
+ * identity each time it is spelled there, so the same inferred type prints
+ * once from source and twice against the `.d.ts` (measured:
+ * `liveDataSource(generatedImages)`'s `F`, inferred from both copies of the
+ * filter columns `generatedImages`' `.d.ts` spells — `{…} & {…}` in program
+ * 2, `{…}` where `live.ts` was source; prediction miss
+ * report-1796865627-o8a87p). `X | X` and `X & X` are `X`, so a member
+ * spelled again is dropped (the first kept: an intersection's order stays).
+ * A merge can leave a lone member in parentheses only the whole needed, so
+ * the text is canonicalized again.
  */
 /** How `canonicalDeclarations` spells an import type: `import(spec).<path>`. */
 export interface DeclaringSpelling {
   spec: string;
   path: readonly string[];
+}
+
+/**
+ * A type no operator around it can split: a reference, a literal, a type
+ * literal, a tuple, a mapped type, a keyword, an import type that is not a
+ * `typeof`. Parentheses around one mean nothing in any position.
+ */
+function primaryType(t: ts.TypeNode): boolean {
+  return (
+    ts.isTypeReferenceNode(t) ||
+    ts.isLiteralTypeNode(t) ||
+    ts.isTypeLiteralNode(t) ||
+    ts.isTupleTypeNode(t) ||
+    ts.isMappedTypeNode(t) ||
+    ts.isThisTypeNode(t) ||
+    (ts.isImportTypeNode(t) && !t.isTypeOf) ||
+    (t.kind >= ts.SyntaxKind.FirstKeyword &&
+      t.kind <= ts.SyntaxKind.LastKeyword)
+  );
 }
 
 /**
@@ -322,6 +355,11 @@ export interface DeclaringSpelling {
  * `X<<T>…`). Reads the ORIGINAL tree's parents.
  */
 function redundantParens(n: ts.ParenthesizedTypeNode): boolean {
+  // Through nested parentheses: `((A))[]` is `A[]` (a merge can leave a
+  // member's own parentheses inside its union's).
+  let inner = n.type;
+  while (ts.isParenthesizedTypeNode(inner)) inner = inner.type;
+  if (primaryType(inner)) return true;
   for (let c: ts.Node = n; c.parent !== undefined; c = c.parent) {
     if (ts.isConditionalTypeNode(c.parent) && c.parent.extendsType === c) {
       return false;
@@ -526,18 +564,42 @@ export function canonicalDeclarations(
       return f.updateSourceFile(out, statements);
     };
   };
+  let merged = false;
+  /** A union's or intersection's members, each spelled once (first kept). */
+  const distinct = (
+    types: readonly ts.TypeNode[],
+  ): { t: ts.TypeNode; text: string }[] => {
+    const seen = new Set<string>();
+    const out: { t: ts.TypeNode; text: string }[] = [];
+    for (const t of types) {
+      const text = printer.printNode(ts.EmitHint.Unspecified, t, sf);
+      if (seen.has(text)) {
+        merged = true;
+        continue;
+      }
+      seen.add(text);
+      out.push({ t, text });
+    }
+    return out;
+  };
   const sortMembers: ts.TransformerFactory<ts.SourceFile> = (context) => {
     const visit = (node: ts.Node): ts.Node => {
       const visited = ts.visitEachChild(node, visit, context);
       if (ts.isUnionTypeNode(visited)) {
-        const types = visited.types
-          .map((t) => ({
-            t,
-            text: printer.printNode(ts.EmitHint.Unspecified, t, sf),
-          }))
+        const types = distinct(visited.types)
           .sort((x, y) => (x.text < y.text ? -1 : x.text > y.text ? 1 : 0))
           .map(({ t }) => t);
+        if (types.length === 1) return types[0]!;
         return context.factory.updateUnionTypeNode(
+          visited,
+          context.factory.createNodeArray(types),
+        );
+      }
+      if (ts.isIntersectionTypeNode(visited)) {
+        const types = distinct(visited.types).map(({ t }) => t);
+        if (types.length === visited.types.length) return visited;
+        if (types.length === 1) return types[0]!;
+        return context.factory.updateIntersectionTypeNode(
           visited,
           context.factory.createNodeArray(types),
         );
@@ -607,5 +669,8 @@ export function canonicalDeclarations(
   ]);
   const text = printer.printFile(result.transformed[0]!);
   result.dispose();
-  return text;
+  // A merged union or intersection can leave its one remaining member inside
+  // parentheses it needed only as a whole (`(X & X)[]` → `(X)[]`): canonical
+  // text again, so `unwrapParens` judges them where they now stand.
+  return merged ? canonicalDeclarations(text, declaringOf) : text;
 }

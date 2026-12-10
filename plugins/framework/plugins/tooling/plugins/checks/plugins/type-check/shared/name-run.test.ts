@@ -995,6 +995,46 @@ test("a signature ignores parentheses where the grammar takes any type, never wh
   }
 });
 
+test("a signature reads a union's or an intersection's members as a set: one spelled twice is one", () => {
+  // tsc merges a union's or intersection's members by type IDENTITY; a type
+  // read twice from a served `.d.ts` is two identities, printed twice
+  // (`{ x: 1 } & { x: 1 }`), where the same type from source is one.
+  const c = canonicalDeclarations;
+  const same = (a: string, b: string) =>
+    expect(c(`export declare ${a};\n`)).toBe(c(`export declare ${b};\n`));
+  const differ = (a: string, b: string) =>
+    expect(c(`export declare ${a};\n`)).not.toBe(c(`export declare ${b};\n`));
+  same("const i: { x: 1 } & { x: 1 }", "const i: { x: 1 }");
+  same("const i: A & B & A", "const i: A & B");
+  same("const u: { x: 1 } | { x: 1 } | B", "const u: B | { x: 1 }");
+  // Members compared once canonical: property order means nothing.
+  same("const i: { x: 1; y: 2 } & { y: 2; x: 1 }", "const i: { x: 1; y: 2 }");
+  // Nested, and the parentheses a merged member no longer needs.
+  same("const a: ({ x: 1 } & { x: 1 })[]", "const a: { x: 1 }[]");
+  same(
+    'const f: { f: { x: { k: "t" } } & { x: { k: "t" } } }',
+    'const f: { f: { x: { k: "t" } } }',
+  );
+  same("const k: keyof (A & A)", "const k: keyof A");
+  // A merged union of merged members: its lone member's own parentheses too.
+  same("const a: ((A & A) | (A & A))[]", "const a: A[]");
+  same("const k: keyof ((A & A) | (A & A))", "const k: keyof A");
+  same("const a: ((A))[]", "const a: A[]");
+  // Kept: an intersection's ORDER (overload resolution reads it), and
+  // parentheses a remaining member still needs.
+  differ("const i: A & B", "const i: B & A");
+  differ("const a: ((() => void) | (() => void))[]", "const a: () => void[]");
+  same("const a: ((() => void) | (() => void))[]", "const a: (() => void)[]");
+  // Canonical text is canonical: it parses back to itself.
+  for (const text of [
+    "export declare const i: ({ x: 1 } & { x: 1 })[];\n",
+    "export declare const u: ((() => void) | (() => void))[];\n",
+    "export declare const n: (({ x: 1 } & { x: 1 }) | ({ x: 1 } & { x: 1 }))[];\n",
+  ]) {
+    expect(c(c(text))).toBe(c(text));
+  }
+});
+
 test("a type named through an import binding reads as the import type it names, whichever way emit spelled it", () => {
   // Declaration emit copies `import("s").Rank` from a served `.d.ts`, and
   // prints `Rank` through the local binding when it infers from source.
@@ -1266,6 +1306,40 @@ test("a redundantly parenthesised type is the same signature, whichever program 
   writeTree(root, files);
   const out = await run(root, files, memoryNameStore());
   expect(out.results.get("use.ts")!.diagnostics).toEqual([]);
+});
+
+test("a type inferred from two copies of one type is the same signature, whichever program printed it", async () => {
+  // `liveDataSource(generatedImages)`'s shape (prediction miss
+  // report-1796865627-o8a87p): `c` is `Col<R, F> & { filterable: F }`, and
+  // `source` infers its `F` from `c.filterable`. With `live.ts` as source
+  // both are one type and `s` prints `{ f: X }`; a batch served `live.ts`'s
+  // .d.ts reads two copies of `X`, and prints `{ f: X & X }`. Same type: same
+  // signature (`run` compares one program with batches of one file).
+  const files = {
+    "col.ts":
+      "export interface Col<R, F> { row: R; filterable: F }\nexport function col<R, F>(r: R, f: F): Col<R, F> & { readonly filterable: F } { return { row: r, filterable: f }; }\n",
+    "live.ts":
+      'import { col } from "./col";\nexport const c = col({ a: 1 }, { x: { k: "t" as const } });\n',
+    "src.ts":
+      'import type { Col } from "./col";\nexport function source<R, F>(c: Col<R, F>): { f: F } { return { f: c.filterable }; }\n',
+    "use.ts":
+      'import { c } from "./live";\nimport { source } from "./src";\nexport const s = source(c);\n',
+    "read.ts": 'import { s } from "./use";\nexport const r = s.f.x.k;\n',
+  };
+  const root = freshRoot();
+  writeTree(root, files);
+  const store = memoryNameStore();
+  await run(root, files, store);
+  // `use.ts` re-checked alone, `live.ts` served: its `s` is predicted stable
+  // and must not move.
+  const edited = {
+    ...files,
+    "use.ts":
+      'import { c } from "./live";\nimport { source } from "./src";\n// edited\nexport const s = source(c);\n',
+  };
+  writeTree(root, edited, files);
+  const out = await run(root, edited, store);
+  expect(out.checked).toEqual(["use.ts"]);
 });
 
 test("a batch importing a file outside the set waits for what that file's .d.ts imports from the set", async () => {
