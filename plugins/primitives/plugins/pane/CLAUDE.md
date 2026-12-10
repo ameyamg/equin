@@ -558,7 +558,10 @@ put `overflow-*` on the body root:
   leading glyph) never moves when a screen slot switches between two kinds
   of pane. A leading icon control (the sidebar toggle, Back) hangs into that
   inset by its own (`[data-pane-lead]`, pulled by the `sm` icon button's
-  inset), so its glyph — not its box — stands on the edge. Every pane root
+  inset), so its glyph — not its box — stands on the edge; a lead drawing a
+  larger glyph (the app launcher's 20px mark) grows its box to keep that
+  inset. What follows the lead (the title) stands density `chromePaneLeadGap`
+  after its glyph (default the `sm` icon inset plus the bar's `sm` gap). Every pane root
   publishes the same edge as `--pane-inset`, the floor every `part-at-text`
   band in its body follows (a DataView's toolbar, list rows, a table's rows),
   so with nothing said a body's bands stand on the header's edge too. There

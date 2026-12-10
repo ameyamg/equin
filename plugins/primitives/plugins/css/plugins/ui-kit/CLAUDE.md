@@ -755,9 +755,9 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `useSingleLine`
     - `WithTooltip`
 - Cross-plugin:
-  - Uses tokens: 419 vars — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens: 421 vars — full list in [REFERENCE.md](./REFERENCE.md)
     - `ui/tokens/data-view` ×115
-    - `ui/tokens/density` ×95
+    - `ui/tokens/density` ×97
     - `ui/tokens/color-palette` ×69
     - `ui/tokens/type-scale` ×44
     - `ui/tokens/shape` ×18

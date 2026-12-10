@@ -49,6 +49,17 @@ const MENUS = {
 } as const;
 
 /**
+ * The header's glyphs (`.head .ms`: the app's icon) in the muted ink, its
+ * title (`.head h1`) in the text colour: the pane header's glyph ink
+ * (`toolbarForeground`, which its title would otherwise inherit) and the
+ * title's own.
+ */
+const HEADER_INK = {
+  toolbarForeground: "var(--muted-foreground)",
+  paneTitleForeground: "var(--foreground)",
+} as const;
+
+/**
  * Surfaces, text and the amber accent, per scheme. `primary` is the accent
  * fill of the mockup's Generate button, Iterate and the active view chip.
  */
@@ -72,6 +83,7 @@ const colorPalette = colorPaletteGroup.fragment({
     border: "#232328",
     input: "#2e2e35",
     ring: AMBER,
+    ...HEADER_INK,
     ...QUIET_SLIDER,
     ...SEGMENTS,
     ...MENUS,
@@ -95,6 +107,7 @@ const colorPalette = colorPaletteGroup.fragment({
     border: "#e5e5ea",
     input: "#d8d8de",
     ring: AMBER,
+    ...HEADER_INK,
     ...QUIET_SLIDER,
     ...SEGMENTS,
     ...MENUS,
@@ -155,6 +168,8 @@ const density = densityGroup.fragment(
     documentPadX: "1.25rem",
     chromePaneH: "2.75rem",
     chromePaneRule: "0",
+    // `.head`'s gap: the app's icon, then its title 10px after the glyph.
+    chromePaneLeadGap: "0.625rem",
     chromePaneTitleRole: "body",
     chromePaneTitleEmphasis: "semibold",
     controlHeightSm: "1.875rem",

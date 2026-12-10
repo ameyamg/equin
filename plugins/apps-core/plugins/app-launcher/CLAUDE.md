@@ -170,6 +170,7 @@ never draw their own header (the shell places it; see
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --background`
+    - `ui/tokens/density --chrome-brand-mark-size`
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shadow --shadow-sm`
     - `ui/tokens/shape --radius`

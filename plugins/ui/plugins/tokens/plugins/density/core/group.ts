@@ -142,6 +142,26 @@ export const densityGroup = defineTokenGroup("density", {
   // A pane header's bottom rule width (`Bar tier="pane"`). Default = the 1px
   // `border-b` every bar draws; `0` runs the header into its pane.
   chromePaneRule: { default: "1px", label: "Pane header rule" },
+  // The room from a pane header's leading glyph (the sidebar toggle, the
+  // app's launcher, Back — the `[data-pane-lead]` box, whose glyph stands on
+  // the pane edge) to what follows it (the title). Measured glyph to text,
+  // not button box to text: the lead's box hangs past its glyph on both
+  // sides. Default = what it always was: the `sm` icon button's own inset
+  // plus the bar's `sm` gap. Assumes an icon lead: a lead ending in text (a
+  // phone stack's named Back, "‹ Tasks") is measured from its button box.
+  // The app launcher's mark where no sidebar heads the app (its `icon` form,
+  // `size-chrome-brand-mark`) — larger than the `sm` icon, so a pane header's
+  // lead hang widens its box by the difference. Default = the 20px it always
+  // drew.
+  chromeBrandMarkSize: {
+    default: "1.25rem",
+    label: "Launcher mark size (no sidebar)",
+  },
+  chromePaneLeadGap: {
+    default:
+      "calc((var(--control-height-sm) - var(--control-icon-sm)) / 2 + var(--space-sm))",
+    label: "Pane header lead gap",
+  },
   // The pane header title's type, picked (`<Text pick>`, the closed ladder's
   // rung / weight / family — type-scale rule 6b): default the `label` role it
   // always wore.

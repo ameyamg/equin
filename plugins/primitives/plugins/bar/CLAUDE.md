@@ -23,8 +23,10 @@ Tiers: `chrome` (the app toolbar, `h-chrome-bar`), `pane` (a pane header, `h-chr
   - Uses tokens:
     - `ui/tokens/color-palette --toolbar-foreground`
     - `ui/tokens/density --chrome-bar-h`
+    - `ui/tokens/density --chrome-brand-mark-size`
     - `ui/tokens/density --chrome-pad-x`
     - `ui/tokens/density --chrome-pane-h`
+    - `ui/tokens/density --chrome-pane-lead-gap`
     - `ui/tokens/density --chrome-pane-rule`
     - `ui/tokens/density --control-height-sm`
     - `ui/tokens/density --control-icon-sm`

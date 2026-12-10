@@ -227,11 +227,19 @@ export function AppLauncher({
             // glyph: a rail cell.
             {...railCellProps}
             className="aria-expanded:bg-hover-fill"
+            // The icon form's mark (density `chromeBrandMarkSize`) is larger
+            // than the `sm` icon a pane header's lead hang assumes: marked so,
+            // the hang widens this box by as much there (ui-kit's
+            // `px-chrome-pane`), so its glyph — not its box — stands on the
+            // pane edge. Nowhere else does the mark change the box.
+            data-lead-mark={form === "icon" ? "" : undefined}
           >
             <LauncherMark
               app={active}
               className={cn(
-                form === "header" ? "size-sidebar-brand-mark" : "size-5",
+                form === "header"
+                  ? "size-sidebar-brand-mark"
+                  : "size-chrome-brand-mark",
                 "transition-transform duration-200 ease-[cubic-bezier(.34,1.56,.64,1)] motion-safe:group-hover/button:scale-110 motion-safe:group-aria-expanded/button:scale-110 motion-safe:group-active/button:scale-95",
               )}
             />

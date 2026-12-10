@@ -1620,6 +1620,10 @@
  * h-chrome-pane for pane headers; px-chrome is the shared left/right inset. */
 @utility h-chrome-bar { height: var(--chrome-bar-h); } /* twmerge: extend h */
 @utility h-chrome-pane { height: var(--chrome-pane-h); } /* twmerge: extend h */
+/* The app launcher's mark where no sidebar heads the app (its `icon` form:
+ * a pane header's lead, a toolbar's leading edge) — density
+ * `chromeBrandMarkSize`. */
+@utility size-chrome-brand-mark { width: var(--chrome-brand-mark-size); height: var(--chrome-brand-mark-size); } /* twmerge: extend size */
 /* A floating-card pane header's row (`PaneChrome header="card"`) — density
  * `chromePaneCardH`, default `--chrome-pane-h` (the bar's height). */
 @utility h-chrome-pane-card { height: var(--chrome-pane-card-h); } /* twmerge: extend h */
@@ -1641,7 +1645,18 @@
   --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; /* a padder that is no surface region: see "PART RESET" */
   padding-left: var(--document-pad-x);
   padding-right: var(--document-pad-x);
-  & > [data-pane-lead] { margin-inline-start: calc((var(--control-height-sm) - var(--control-icon-sm)) / -2); }
+  & > [data-pane-lead] {
+    margin-inline-start: calc((var(--control-height-sm) - var(--control-icon-sm)) / -2);
+    /* Its glyph, not its box, is what the next item (the title) stands
+     * `chromePaneLeadGap` after: the box's own trailing inset and the bar's
+     * gap are paid out of that room. */
+    margin-inline-end: calc(var(--chrome-pane-lead-gap) - (var(--control-height-sm) - var(--control-icon-sm)) / 2 - var(--space-sm));
+  }
+  /* A lead control drawing a mark larger than the `sm` icon (the app
+   * launcher's, density `chromeBrandMarkSize`, `[data-lead-mark]`) widens its
+   * box by as much, so the hang above still puts its glyph on the edge. Only
+   * here: elsewhere the mark leaves its box alone. */
+  & > [data-pane-lead] [data-lead-mark] { min-inline-size: calc(var(--chrome-brand-mark-size) + var(--control-height-sm) - var(--control-icon-sm)); }
 } /* twmerge: extend px */
 /* A `header="card"` pane's row: its own insets (density `chromePaneCardPad*`,
  * default the chrome pad) — the card is its own box, floating in the pane. */

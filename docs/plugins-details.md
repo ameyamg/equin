@@ -17899,6 +17899,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Uses tokens:
           - `ui/tokens/color-palette --background`
+          - `ui/tokens/density --chrome-brand-mark-size`
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shadow --shadow-sm`
           - `ui/tokens/shape --radius`
@@ -58757,8 +58758,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/color-palette --toolbar-foreground`
           - `ui/tokens/density --chrome-bar-h`
+          - `ui/tokens/density --chrome-brand-mark-size`
           - `ui/tokens/density --chrome-pad-x`
           - `ui/tokens/density --chrome-pane-h`
+          - `ui/tokens/density --chrome-pane-lead-gap`
           - `ui/tokens/density --chrome-pane-rule`
           - `ui/tokens/density --control-height-sm`
           - `ui/tokens/density --control-icon-sm`
@@ -61071,9 +61074,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 419 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 421 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
-              - `ui/tokens/density` ×95
+              - `ui/tokens/density` ×97
               - `ui/tokens/color-palette` ×69
               - `ui/tokens/type-scale` ×44
               - `ui/tokens/shape` ×18
