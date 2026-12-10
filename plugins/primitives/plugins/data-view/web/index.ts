@@ -138,7 +138,7 @@ export {
   PrimaryOverThumbnail,
 } from "./components/primary-over-thumbnail";
 export { FieldCell } from "./components/field-cell";
-export { RowReadCell, rowRead } from "./internal/row-reads";
+export { rowRead } from "./internal/row-reads";
 export { treeAliases } from "./internal/live-tree/tree-aliases";
 export { EditableTreeLabel } from "./components/editable-tree-label";
 export type { FieldCellProps } from "./components/field-cell";

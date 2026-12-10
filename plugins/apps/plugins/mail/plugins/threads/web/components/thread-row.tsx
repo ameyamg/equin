@@ -18,10 +18,7 @@ import {
   mailThreadEnrichment,
   type MailThreadRow,
 } from "@plugins/apps/plugins/mail/plugins/cache/core";
-import {
-  RowReadCell,
-  rowRead,
-} from "@plugins/primitives/plugins/data-view/web";
+import { rowRead } from "@plugins/primitives/plugins/data-view/web";
 import type { FieldDef } from "@plugins/primitives/plugins/data-view/core";
 import type { LiveValueTupleRead } from "@plugins/network/plugins/live/web";
 import type { MailboxId } from "@plugins/apps/plugins/mail/plugins/provider/core";
@@ -104,10 +101,18 @@ export function ThreadAvatar({
 export function ThreadRow({
   thread,
   ctx,
+  files: filesCell,
   column,
 }: {
   thread: MailThreadRow;
   ctx: ThreadRowContext;
+  /**
+   * The row's Files field, drawn by whoever reads it: in the thread list, the
+   * DataView's own cell of `MAIL_FILES_FIELD` (`renderRow`'s `cell`, read for
+   * the rows on screen); a row drawn outside that list (`ThreadLine`) reads
+   * it itself.
+   */
+  files: ReactNode;
   /**
    * What every row of a short list of threads says in a column of its own,
    * right after the sender, so it reads down the rows (a parcel's mails: the
@@ -181,12 +186,9 @@ export function ThreadRow({
       </RowIsland>
     </Line>
   );
-  // The files: the row's Files field, drawn here from the read the DataView
-  // makes for the rows on screen (`MAIL_FILES_FIELD`).
+  // The files: the row's Files field (`MAIL_FILES_FIELD`), as handed in.
   const files =
-    thread.attachments.length > 0 || thread.hasAttachment ? (
-      <RowReadCell field={MAIL_FILES_FIELD} row={thread} />
-    ) : null;
+    thread.attachments.length > 0 || thread.hasAttachment ? filesCell : null;
   // Its sort and fact in plain grey before the labels ("sorting…", a code
   // that still works, an amount due, a date, a parcel's steps…): `mail/facts`.
   const fact =
@@ -360,7 +362,7 @@ export const MAIL_FILES_FIELD: FieldDef<MailThreadRow> = {
 };
 
 /** A thread's files, as its row shows them (see {@link MAIL_FILES_FIELD}). */
-function ThreadFiles({
+export function ThreadFiles({
   thread,
   read,
 }: {
@@ -425,7 +427,7 @@ function ThreadFiles({
   );
 }
 
-type EnrichmentRead = LiveValueTupleRead<typeof mailThreadEnrichment>;
+export type EnrichmentRead = LiveValueTupleRead<typeof mailThreadEnrichment>;
 
 function pendingTitle(read: EnrichmentRead): string {
   if (read.status === "error") {

@@ -458,6 +458,7 @@ conditional hook.
     - `ui/icons.Icon`
   - Exports (types):
     - `ListDetailControls`
+    - `ListRowState`
     - `ListStep`
     - `ListStepper`
     - `ListStepResult`
@@ -483,6 +484,7 @@ conditional hook.
 - Core:
   - Exports (types):
     - `ListDetailControls`
+    - `ListRowState`
     - `ListStep`
     - `ListStepper`
     - `ListStepResult`

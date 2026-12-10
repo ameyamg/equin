@@ -6,6 +6,7 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 
 export type {
   ListDetailControls,
+  ListRowState,
   ListStep,
   ListStepper,
   ListStepResult,

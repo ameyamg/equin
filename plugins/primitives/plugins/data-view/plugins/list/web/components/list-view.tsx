@@ -302,6 +302,8 @@ interface ListRowConfig {
   rowSize: "sm" | "md";
   rowChrome: ListViewOptions<unknown>["rowChrome"];
   renderRow: ListViewOptions<unknown>["renderRow"];
+  /** The DataView's fields by id — what `renderRow`'s `cell` draws from. */
+  fieldById: ReadonlyMap<string, FieldDef<unknown>>;
   /** `ListViewOptions.bodyControls`. */
   bodyControls: boolean;
   renderLeading: ListViewOptions<unknown>["renderLeading"];
@@ -982,6 +984,7 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       rowSize,
       rowChrome,
       renderRow,
+      fieldById: new Map(fields.map((f) => [f.id, f])),
       bodyControls,
       renderLeading,
       actionsAtRest,
@@ -1024,6 +1027,7 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
     rowSize,
     rowChrome,
     renderRow,
+    fields,
     bodyControls,
     renderLeading,
     actionsAtRest,
@@ -2067,6 +2071,31 @@ const entryKey = (entry: DataViewRowEntry<unknown>): string => entry.key;
 
 // Single source of row markup — shared verbatim by the plain and virtualized
 // branches so the two render identically.
+/**
+ * `renderRow`'s `cell` for `row`: a field's cell drawn from the DataView's
+ * own copy of it (a `rowRead` field's cell reads what the DataView reads
+ * for the rows on screen).
+ */
+function rowCellOf(
+  config: ListRowConfig,
+  row: unknown,
+): (field: FieldDef<unknown>) => ReactNode {
+  return (declared) => {
+    const field = config.fieldById.get(declared.id);
+    if (field === undefined) {
+      throw new Error(
+        `data-view list: renderRow draws field "${declared.id}", which its DataView does not hold — hand it in \`fields\` or \`extraFields\``,
+      );
+    }
+    if (field.cell === undefined) {
+      throw new Error(
+        `data-view list: renderRow draws field "${declared.id}", which has no cell of its own (no \`cell\` or \`rowRead\`)`,
+      );
+    }
+    return field.cell(row);
+  };
+}
+
 function listRowNode(
   props: ListEntryProps & { hovered: boolean },
   presentation: FieldPresentation,
@@ -2239,7 +2268,7 @@ function listRowNode(
       actionsAlwaysVisible={config.actionsAtRest ? true : undefined}
     >
       {config.renderRow ? (
-        config.renderRow(row, { open })
+        config.renderRow(row, { open, cell: rowCellOf(config, row) })
       ) : config.lines === 2 ? (
         // STACKED — the title over its subtitle lines (`subtitleLines`: a
         // text run per line, a chip group on its own), the trailing fields one

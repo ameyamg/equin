@@ -10032,8 +10032,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailShell.Provider` → `MailViewsScope`
               - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
               - `MailSources` "Mail" → `ThreadsSource`
-            - Uses: 93 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
-              - `primitives/data-view` ×21
+            - Uses: 92 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
+              - `primitives/data-view` ×20
               - `primitives/css/ui-kit` ×11
               - `primitives/pane` ×6
               - `network/live/live-state` ×5
@@ -62152,7 +62152,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resolveCover`
           - `revealsSelection`
           - `rowRead`
-          - `RowReadCell`
           - `rowToneClass`
           - `SectionBody`
           - `selectionReveal`
@@ -62742,6 +62741,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.Icon`
             - Exports (types):
               - `ListDetailControls`
+              - `ListRowState`
               - `ListStep`
               - `ListStepper`
               - `ListStepResult`
@@ -62767,6 +62767,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Core:
             - Exports (types):
               - `ListDetailControls`
+              - `ListRowState`
               - `ListStep`
               - `ListStepper`
               - `ListStepResult`

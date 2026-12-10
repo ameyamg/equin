@@ -2613,10 +2613,12 @@ a `ResourceResult<Row | null>`, `undefined` off screen):
 - A row off screen, or whose `params` is `null`, is handed `loading`.
 - The body synthesizes the field's `cell` / `token` from `rowRead.cell`, so every
   view draws it; `rowRead` beside an own `cell` / `token` throws.
-- A view's own row renderer (a list's `renderRow`) draws it where it chooses
-  with `<RowReadCell field={declared} row={row} />` — `declared` the very
-  `FieldDef` handed to the DataView (`extraFields`), read whether or not it is a
-  visible column (Mail's Files field). A field without `rowRead` throws.
+- A list's own row renderer draws it where it chooses through the `cell` it is
+  handed: `renderRow: (row, { cell }) => … cell(declared) …` — `declared` the
+  very `FieldDef` handed to the DataView (`extraFields`), read whether or not it
+  is a visible column (Mail's Files field). There is no free component for it:
+  a row component drawn outside its DataView (Mail's `ThreadLine` in a parcel)
+  holds no `cell`, so it reads its field itself.
 - **The server learns what is on screen from it**: each tuple is subscribed
   while its row is on screen, so a served value's `whileSubscribed` is a
   per-row "shown" signal (Mail's `mail.thread-enrichment` reads the rows on
@@ -3434,7 +3436,6 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `resolveCover`
     - `revealsSelection`
     - `rowRead`
-    - `RowReadCell`
     - `rowToneClass`
     - `SectionBody`
     - `selectionReveal`

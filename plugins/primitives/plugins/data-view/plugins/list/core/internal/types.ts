@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ClassName } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
+import type { FieldDef } from "@plugins/primitives/plugins/data-view/core";
 
 declare const listStepperBrand: unique symbol;
 
@@ -20,6 +21,23 @@ export interface ListStepper {
  * (the selected one is at that end, or not drawn at all).
  */
 export type ListStepResult = "stepped" | "loading" | "end";
+
+/** What a list's `renderRow` is handed beside its row (`ListViewOptions.renderRow`). */
+export interface ListRowState<TRow> {
+  /** Whether the row's `detail` is open. */
+  open: boolean;
+  /**
+   * `field`'s cell for this row, as this DataView draws it — for a row
+   * renderer that places a field where it chooses. `field` is one handed to
+   * the DataView (in `fields` or `extraFields`), visible column or not; a
+   * `rowRead` field is drawn from the read the DataView makes for the rows
+   * on screen. The only way to draw a row read: a row component drawn
+   * outside its DataView is handed no `cell`, so it cannot reach a read no
+   * DataView makes for it. Throws on a field this DataView does not hold, or
+   * one without a cell of its own.
+   */
+  cell: (field: FieldDef<TRow>) => ReactNode;
+}
 
 /** What a row's `detail` is handed (`ListViewOptions.detail`). */
 export interface ListDetailControls<TRow = unknown> {
@@ -63,7 +81,7 @@ export interface ListViewOptions<TRow> {
    * it is (a parcel in Mail's Deliveries shows its pickup and tracking under
    * its title, its mails in the detail below).
    */
-  renderRow?: (row: TRow, state: { open: boolean }) => ReactNode;
+  renderRow?: (row: TRow, state: ListRowState<TRow>) => ReactNode;
   /**
    * The row body holds controls of its own (a file chip, a link), each
    * wrapped in the row primitive's `RowIsland`: an activating row then draws

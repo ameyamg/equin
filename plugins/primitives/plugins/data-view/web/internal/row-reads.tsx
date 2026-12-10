@@ -136,32 +136,27 @@ export function withRowReadCells<TRow>(
         `data-view: field "${f.id}" declares \`rowRead\` beside its own \`cell\` / \`token\` — a row read's cell is its \`rowRead.cell\``,
       );
     }
-    const cell = (row: TRow) => <RowReadCell field={f} row={row} />;
+    const cell = (row: TRow) => (
+      <RowReadCell field={f.id} read={read} row={row} />
+    );
     return { ...f, cell, token: cell };
   });
 }
 
 /**
  * A `rowRead` field's cell for `row`, drawn from the read its DataView makes
- * for the rows on screen — for a view's own row renderer (a list's
- * `renderRow`) that draws the field where it chooses: `field` is the very
- * `FieldDef` handed to the DataView (in `extraFields`), so it is read
- * whether or not it is a visible column. Throws outside that DataView's rows
- * or on a field without `rowRead`.
+ * for the rows on screen. Drawn only through the field's synthesized `cell`
+ * ({@link withRowReadCells}), which only a DataView's views hold — a list's
+ * `renderRow` places it through its `cell` (`ListRowState`), never by naming
+ * this component — so a row drawn outside its DataView has no way to draw it.
  */
-export function RowReadCell<TRow>(props: {
-  field: FieldDef<TRow>;
+function RowReadCell<TRow>(props: {
+  field: string;
+  read: FieldRowRead<TRow>;
   row: TRow;
 }): ReactNode {
-  const { row } = props;
+  const { field, read, row } = props;
   const ctx = useContext(RowReadsContext);
-  const field = props.field.id;
-  const read = props.field.rowRead;
-  if (read === undefined) {
-    throw new Error(
-      `data-view: RowReadCell is handed field "${field}", which declares no \`rowRead\``,
-    );
-  }
   if (ctx === null) {
     throw new Error(
       `data-view: field "${field}"'s row read is drawn outside its DataView — only the DataView that holds the row reads it`,

@@ -41,7 +41,10 @@ import {
   MAIL_PENDING_VIEW,
 } from "../../core";
 import { BundleActions, BundleGlyph, BundleRow } from "./bundle-row";
-import type { DataViewFoldGroup } from "@plugins/primitives/plugins/data-view/core";
+import type {
+  DataViewFoldGroup,
+  FieldDef,
+} from "@plugins/primitives/plugins/data-view/core";
 import {
   roleMailboxId,
   threadIdKind,
@@ -269,7 +272,12 @@ export function ThreadsSource({
   const viewOptions = useMemo(
     () => ({
       list: {
-        renderRow: (t: MailThreadRow) => <ThreadRow thread={t} ctx={rowCtx} />,
+        renderRow: (
+          t: MailThreadRow,
+          { cell }: { cell: (f: FieldDef<MailThreadRow>) => ReactNode },
+        ) => (
+          <ThreadRow thread={t} ctx={rowCtx} files={cell(MAIL_FILES_FIELD)} />
+        ),
         // A row's file chip is a link of its own, beside the row's.
         bodyControls: true,
         renderLeading: (t: MailThreadRow) => (

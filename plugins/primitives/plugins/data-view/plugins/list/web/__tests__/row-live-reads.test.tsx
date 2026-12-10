@@ -29,6 +29,8 @@ import {
   PAGED_VIEWPORT_PX,
   type PagedDataView,
 } from "@plugins/primitives/plugins/data-view/web/testing";
+import { rowRead } from "@plugins/primitives/plugins/data-view/web";
+import type { ListRowState } from "../../core";
 import { ListView } from "../components/list-view";
 
 afterEach(cleanup);
@@ -127,5 +129,39 @@ describe("list rows' own live reads", () => {
       expect(now[0]!.split(",")).toContain("o-i59");
       expect(now[0]!.split(",")).not.toContain("o-i0");
     });
+  });
+
+  it("a renderRow draws a row-read field through its `cell`: one { ids } read over the rows on screen", async () => {
+    // The field as its author declares it — no cell of its own; held by the
+    // DataView, placed by the row renderer.
+    const owner: FieldDef<Item> = {
+      id: "owner",
+      label: "Owner",
+      value: () => "",
+      rowRead: rowRead({
+        collection: owners,
+        id: (r: Item) => `o-${r.id}`,
+        cell: (r: Item) => <span data-owner={r.id} />,
+      }),
+    };
+    const dv = mountPagedDataView<Item>({
+      view: { type: "list", component: ListView },
+      bundle: () => ({
+        fields: [...FIELDS, owner],
+        rows: ITEMS,
+        rowKey: (r) => r.id,
+        viewOptions: {
+          list: {
+            renderRow: (_r: Item, { cell }: ListRowState<Item>) => cell(owner),
+          },
+        },
+      }),
+      layout: "stack",
+    });
+    const reads = ownerReads(dv);
+    await waitFor(() => expect(dv.drawnRows()).toHaveLength(ITEMS.length));
+    await waitFor(() => expect(reads()).toHaveLength(1));
+    expect(reads()[0]!.split(",")).toContain("o-i0");
+    expect(reads()[0]!.split(",").length).toBeLessThan(ITEMS.length / 2);
   });
 });

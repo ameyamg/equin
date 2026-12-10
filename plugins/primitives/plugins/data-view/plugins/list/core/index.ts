@@ -1,5 +1,6 @@
 export type {
   ListDetailControls,
+  ListRowState,
   ListStep,
   ListStepper,
   ListStepResult,

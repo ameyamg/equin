@@ -1,11 +1,21 @@
 import { useMemo, type ReactNode } from "react";
 import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
 import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
-import type { MailThreadRow } from "@plugins/apps/plugins/mail/plugins/cache/core";
+import {
+  mailThreadEnrichment,
+  type MailThreadRow,
+} from "@plugins/apps/plugins/mail/plugins/cache/core";
+import { useLive } from "@plugins/network/plugins/live/web";
 import { useItemActionZones } from "@plugins/primitives/plugins/data-view/web";
 import { ThreadItemActions, type MailHostProps } from "../slots";
 import { labelChips } from "./mail-screen";
-import { ThreadAvatar, ThreadRow, type ThreadRowContext } from "./thread-row";
+import {
+  ThreadAvatar,
+  ThreadFiles,
+  ThreadRow,
+  type EnrichmentRead,
+  type ThreadRowContext,
+} from "./thread-row";
 
 const NO_FIELDS: readonly never[] = [];
 
@@ -17,6 +27,11 @@ const NO_FIELDS: readonly never[] = [];
  * the reader beside the list, marked while it is the one open there.
  *
  * `column` is what each of those rows says after its sender (`ThreadRow`'s).
+ *
+ * It is drawn outside the thread list's DataView, so no DataView reads its
+ * Files field for it: it reads the thread's enrichment itself while it is
+ * shown (a few rows, each under an open row of another list) — the same
+ * read `MAIL_FILES_FIELD` makes, so the Mail cache reads its files first.
  */
 export function ThreadLine({
   thread,
@@ -46,6 +61,11 @@ export function ThreadLine({
     }),
     [mailboxes],
   );
+  // As the list's `rowRead` reads it: nothing once enriched.
+  const enrichment: EnrichmentRead = useLive(
+    mailThreadEnrichment,
+    thread.enriched ? null : { threadId: thread.id },
+  );
   return (
     <Row
       selected={host.openThreadId === thread.id}
@@ -60,6 +80,7 @@ export function ThreadLine({
       <ThreadRow
         thread={thread}
         ctx={ctx}
+        files={<ThreadFiles thread={thread} read={enrichment} />}
         {...(column === undefined ? {} : { column })}
       />
     </Row>
