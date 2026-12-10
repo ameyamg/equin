@@ -1230,6 +1230,10 @@
       "name": "@equin/plugin-apps-projects",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/projects/plugins/commands": {
+      "name": "@equin/plugin-apps-projects-commands",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/projects/plugins/family": {
       "name": "@equin/plugin-apps-projects-family",
       "version": "0.0.1",
@@ -1242,8 +1246,16 @@
       "name": "@equin/plugin-apps-projects-play",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/projects/plugins/runs": {
+      "name": "@equin/plugin-apps-projects-runs",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/projects/plugins/shell": {
       "name": "@equin/plugin-apps-projects-shell",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/projects/plugins/tasks": {
+      "name": "@equin/plugin-apps-projects-tasks",
       "version": "0.0.1",
     },
     "plugins/apps/plugins/prototypes": {
@@ -9639,13 +9651,19 @@
 
     "@equin/plugin-apps-projects": ["@equin/plugin-apps-projects@workspace:plugins/apps/plugins/projects"],
 
+    "@equin/plugin-apps-projects-commands": ["@equin/plugin-apps-projects-commands@workspace:plugins/apps/plugins/projects/plugins/commands"],
+
     "@equin/plugin-apps-projects-family": ["@equin/plugin-apps-projects-family@workspace:plugins/apps/plugins/projects/plugins/family"],
 
     "@equin/plugin-apps-projects-overview": ["@equin/plugin-apps-projects-overview@workspace:plugins/apps/plugins/projects/plugins/overview"],
 
     "@equin/plugin-apps-projects-play": ["@equin/plugin-apps-projects-play@workspace:plugins/apps/plugins/projects/plugins/play"],
 
+    "@equin/plugin-apps-projects-runs": ["@equin/plugin-apps-projects-runs@workspace:plugins/apps/plugins/projects/plugins/runs"],
+
     "@equin/plugin-apps-projects-shell": ["@equin/plugin-apps-projects-shell@workspace:plugins/apps/plugins/projects/plugins/shell"],
+
+    "@equin/plugin-apps-projects-tasks": ["@equin/plugin-apps-projects-tasks@workspace:plugins/apps/plugins/projects/plugins/tasks"],
 
     "@equin/plugin-apps-prototypes": ["@equin/plugin-apps-prototypes@workspace:plugins/apps/plugins/prototypes"],
 

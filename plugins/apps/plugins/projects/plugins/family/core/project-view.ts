@@ -1,52 +1,49 @@
 import { z } from "zod";
 import { liveValue } from "@plugins/network/plugins/live/core";
+import { ProjectAppManifestSchema } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/core";
+
+/** One declared command, as the project's page lists it. */
+export const ProjectCommandViewSchema = z.object({
+  name: z.string(),
+  /** Its argv, joined (`commandLine`, project-runs core). */
+  line: z.string(),
+  units: z.number().int(),
+  timeoutMinutes: z.number().int(),
+});
+export type ProjectCommandView = z.infer<typeof ProjectCommandViewSchema>;
 
 /**
- * The `app` block of a project's `.equin/project.json`: how the project's
- * app is branded and where its web export is. Every registered project is an
- * app whether or not it declares one — the block only brands it and names
- * what Play opens.
- *
- * - `name` — the app's name (default: the project's registered name);
- * - `icon` — a Material Symbols name (`stadia_controller` or
- *   `stadia-controller`); one the installed sets do not draw falls back to
- *   the default glyph, said so on the overview;
- * - `dir` — the web export's folder, relative to the repository root (the
- *   one Play serves; a flat folder holding `index.html`);
- * - `build` — the name of the project command that produces it.
- *
- * Read on its own from the manifest (the other keys — `check`, `commands` —
- * are the project runner's), so this block's schema is the one source here.
+ * What a project's manifest (`.equin/project.json`, read and parsed by the
+ * project runner — one schema, project-runs core) declares, as read now.
  */
-export const ProjectAppManifestSchema = z.object({
-  name: z.string().min(1).optional(),
-  icon: z.string().min(1).optional(),
-  dir: z
-    .string()
-    .min(1)
-    .refine(
-      // Every segment a plain name: never the repository's root (".") or a
-      // hidden folder (.git, .equin), whose files Play would serve.
-      (d) =>
-        d.split("/").every((seg) => seg.length > 0 && !seg.startsWith(".")),
-      "app.dir is a folder inside the repository: relative, each segment a plain name (no ., .., hidden folders or empty segments)",
-    ),
-  build: z.string().min(1).optional(),
-});
-export type ProjectAppManifest = z.infer<typeof ProjectAppManifestSchema>;
-
-/** What a project's manifest says about its app, as read now. */
 export const ProjectManifestReadSchema = z.discriminatedUnion("kind", [
-  /** The manifest declares an `app` block. */
-  z.object({ kind: z.literal("app"), app: ProjectAppManifestSchema }),
-  /** The manifest exists and declares no `app`. */
-  z.object({ kind: z.literal("no-app") }),
+  z.object({
+    kind: z.literal("ok"),
+    /** Every declared command, in the file's order. */
+    commands: z.array(ProjectCommandViewSchema).max(64),
+    /** The `app` block; null when the manifest declares none. */
+    app: ProjectAppManifestSchema.nullable(),
+  }),
   /** No `.equin/project.json`. */
   z.object({ kind: z.literal("missing") }),
-  /** The manifest (or its `app` block) does not parse: why. */
+  /** The manifest does not parse (or cannot be read): why. */
   z.object({ kind: z.literal("invalid"), reason: z.string() }),
 ]);
 export type ProjectManifestRead = z.infer<typeof ProjectManifestReadSchema>;
+
+/** The tip of the repository's `main`, as read now. */
+export const ProjectMainHeadSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("ok"),
+    sha: z.string(),
+    subject: z.string(),
+    /** The commit's committer date, ISO. */
+    committedAt: z.string(),
+  }),
+  /** git could not read it (no `main`, not a repository any more): why. */
+  z.object({ kind: z.literal("unreadable"), reason: z.string() }),
+]);
+export type ProjectMainHead = z.infer<typeof ProjectMainHeadSchema>;
 
 /** One project, as its app shows it. */
 export const ProjectViewSchema = z.discriminatedUnion("kind", [
@@ -57,6 +54,8 @@ export const ProjectViewSchema = z.discriminatedUnion("kind", [
     /** The repository's own checkout (on main). */
     path: z.string(),
     manifest: ProjectManifestReadSchema,
+    /** The tip of its `main`. */
+    main: ProjectMainHeadSchema,
     /** The manifest names an icon the installed sets do not draw. */
     unknownIcon: z.string().optional(),
     /** The web export: whether its `index.html` is there now. */
@@ -73,9 +72,10 @@ export type ProjectView = z.infer<typeof ProjectViewSchema>;
 
 /**
  * One project as its app shows it (push, a value per project id): its
- * repository, what its manifest declares and whether its web export is
- * built. Notified when the projects config changes and when the manifest or
- * the export's `index.html` changes on disk.
+ * repository, what its manifest declares, whether its web export is
+ * built, and the tip of its `main`. Notified when the projects config changes
+ * and when the manifest, the export's `index.html` or `main`'s ref changes on
+ * disk.
  */
 export const projectView = liveValue("projects.project", {
   schema: ProjectViewSchema,

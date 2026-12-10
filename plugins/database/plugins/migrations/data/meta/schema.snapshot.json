@@ -1,6 +1,6 @@
 {
-  "id": "5c2beba2-7a0c-4e29-9a38-392fc9e9bf1a",
-  "prevId": "8a7ba5bd-7c32-4abc-bf47-e1ad82825380",
+  "id": "64408a88-5c86-4b24-a83d-bfae11067de0",
+  "prevId": "5c2beba2-7a0c-4e29-9a38-392fc9e9bf1a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -13066,6 +13066,16 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "project": {
+          "name": "project",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "CASE WHEN spec ->> 'kind' = 'repo' THEN spec ->> 'project' END",
+            "type": "stored"
+          }
         },
         "updated_at": {
           "name": "updated_at",

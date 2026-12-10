@@ -8,8 +8,11 @@
 - Web:
   - Slots: `Projects.Section`
   - Slot contributors:
+    - `Projects.Section` ← `apps.projects.commands`
     - `Projects.Section` ← `apps.projects.overview`
     - `Projects.Section` ← `apps.projects.play`
+    - `Projects.Section` ← `apps.projects.runs`
+    - `Projects.Section` ← `apps.projects.tasks`
   - Contributes:
     - `Apps.App` "Projects" → `ProjectsLayout`
     - `Apps.AppFamily` "project" → `ProjectsLayout`
@@ -39,9 +42,12 @@
     - `projectsApp`
 - Cross-plugin:
   - Imported by:
+    - `apps/projects/commands`
     - `apps/projects/family`
     - `apps/projects/overview`
     - `apps/projects/play`
+    - `apps/projects/runs`
+    - `apps/projects/tasks`
 - Exemptions:
   - Exempts itself from: `surface-parts/no-part-pane-in-feature` — `web/components/projects-layout.tsx` (debt)
 

@@ -1,0 +1,17 @@
+// @hash 6ec84829688d
+// A project's open tasks (apps/projects/tasks): the rows are already scoped to
+// the project and its open statuses by the read; this one view lists them
+// newest first.
+{
+  "views": [
+    {
+      "id": "newest",
+      "name": "Newest first",
+      "icon": "checklist",
+      "view": { "type": "list", "sort": [{ "fieldId": "created", "direction": "desc" }] }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

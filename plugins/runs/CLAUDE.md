@@ -222,6 +222,7 @@ row, or on a failed re-read the row as last seen).
     - `apps/deploy/deploy-history/investigate-failure`
     - `apps/deploy/deployments/runs-arm`
     - `apps/plugin-studio/compositions/release`
+    - `apps/projects/runs`
     - `backup`
     - `backup/runs-arm`
     - `build`

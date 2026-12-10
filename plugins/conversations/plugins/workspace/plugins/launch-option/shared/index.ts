@@ -1,3 +1,3 @@
-export { resolvedTaskWorkspace, taskWorkspaceShape } from "./schemas";
-export type { ResolvedTaskWorkspace, TaskWorkspace } from "./schemas";
+export { resolvedTaskWorkspace } from "./schemas";
+export type { ResolvedTaskWorkspace } from "./schemas";
 export { putTaskWorkspace, deleteTaskWorkspace } from "./endpoints";

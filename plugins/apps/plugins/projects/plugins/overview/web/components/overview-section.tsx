@@ -1,59 +1,116 @@
+import { useLive } from "@plugins/network/plugins/live/web";
+import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { RelativeTime } from "@plugins/primitives/plugins/relative-time/web";
+import { SupervisorRoleLink } from "@plugins/tasks/plugins/supervisor-roles/plugins/pane/web";
+import {
+  supervisorRoles,
+  topmostRoleWithWorkspace,
+} from "@plugins/tasks/plugins/supervisor-roles/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import type { RegisteredProjectView } from "@plugins/apps/plugins/projects/plugins/shell/web";
 
-const manifestIcon = symbol("data-object");
+const repositoryIcon = symbol("folder-code");
 
 /**
- * What the repository declares to equin (`.equin/project.json`): the app
- * block's export folder and build command, or why there is none — a
- * missing or broken manifest is said here, never hidden.
+ * The repository at a glance: the tip of its `main`, the supervisor role
+ * that works in it (the one its failures on main are sent to), and what its
+ * manifest declares — a missing or broken manifest is said here, never
+ * hidden.
  */
 export function OverviewSection({
   project,
 }: {
   project: RegisteredProjectView;
 }) {
-  const { manifest } = project;
   return (
-    <Part.Card
-      title="Manifest"
-      icon={<Icon icon={manifestIcon} />}
-      hint=".equin/project.json"
-    >
+    <Part.Card title="Repository" icon={<Icon icon={repositoryIcon} />}>
       <Stack gap="2xs">
-        {manifest.kind === "missing" && (
-          <Text tone="muted">
-            The repository has no .equin/project.json: its app wears the default
-            name and icon, and has nothing to play.
-          </Text>
-        )}
-        {manifest.kind === "no-app" && (
-          <Text tone="muted">
-            The manifest declares no "app": nothing to play.
-          </Text>
-        )}
-        {manifest.kind === "invalid" && (
-          <Text tone="destructive">{manifest.reason}</Text>
-        )}
-        {manifest.kind === "app" && (
-          <>
-            <Text>Web export: {manifest.app.dir}</Text>
-            {manifest.app.build !== undefined && (
-              <Text>Built by its “{manifest.app.build}” command</Text>
-            )}
-          </>
-        )}
-        {project.unknownIcon !== undefined && (
-          <Text tone="destructive">
-            Icon “{project.unknownIcon}” is not a Material Symbols name: the app
-            wears the default icon.
-          </Text>
-        )}
+        <MainHead project={project} />
+        <ProjectRole project={project.id} />
+        <ManifestState project={project} />
       </Stack>
     </Part.Card>
+  );
+}
+
+function MainHead({ project }: { project: RegisteredProjectView }) {
+  const { main } = project;
+  if (main.kind === "unreadable")
+    return <Text tone="destructive">main cannot be read: {main.reason}</Text>;
+  return (
+    <Text>
+      main at{" "}
+      <Text as="span" variant="code">
+        {main.sha.slice(0, 10)}
+      </Text>{" "}
+      {main.subject} · <RelativeTime date={new Date(main.committedAt)} />
+    </Text>
+  );
+}
+
+/**
+ * The project's role: the topmost supervisor role whose own workspace is
+ * this repository — the same rule that routes its failure reports
+ * (project-runs' `roleOfProject`).
+ */
+function ProjectRole({ project }: { project: string }) {
+  const roles = useLive(supervisorRoles);
+  if (roles.status === "loading")
+    return <Loading variant="block" className="h-5 w-40" />;
+  if (roles.status === "error")
+    return (
+      <ResourceErrorInline
+        variant="inline"
+        subject="the supervisor roles"
+        error={roles.error}
+        refetch={roles.refetch}
+      />
+    );
+  const role = topmostRoleWithWorkspace(
+    roles.data,
+    (ws) => ws.kind === "repo" && ws.project === project,
+  );
+  return role === null ? (
+    <Text tone="muted">
+      No supervisor role works in this repository: a command failing on its main
+      stays in Reports.
+    </Text>
+  ) : (
+    <Text>
+      Supervised by <SupervisorRoleLink roleId={role.id} />
+    </Text>
+  );
+}
+
+function ManifestState({ project }: { project: RegisteredProjectView }) {
+  const { manifest } = project;
+  return (
+    <>
+      {manifest.kind === "missing" && (
+        <Text tone="muted">
+          The repository has no .equin/project.json: it declares no commands,
+          and its app wears the default name and icon, with nothing to play.
+        </Text>
+      )}
+      {manifest.kind === "invalid" && (
+        <Text tone="destructive">.equin/project.json: {manifest.reason}</Text>
+      )}
+      {manifest.kind === "ok" && manifest.app === null && (
+        <Text tone="muted">
+          .equin/project.json declares no "app": nothing to play.
+        </Text>
+      )}
+      {project.unknownIcon !== undefined && (
+        <Text tone="destructive">
+          Icon “{project.unknownIcon}” is not a Material Symbols name: the app
+          wears the default icon.
+        </Text>
+      )}
+    </>
   );
 }

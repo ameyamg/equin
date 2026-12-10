@@ -1,27 +1,6 @@
 import { z } from "zod";
 import { liveValue } from "@plugins/network/plugins/live/core";
-import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
-import { defineExtensionShape } from "@plugins/infra/plugins/entity-extensions/core";
-import {
-  DEFAULT_WORKSPACE,
-  WorkspaceSpecSchema,
-  type WorkspaceSpec,
-} from "@plugins/conversations/plugins/workspace/core";
-
-// One task's chosen workspace, stored in the `tasks_ext_workspace`
-// entity-extension table (1:1 per task). No row = the default worktree.
-export const taskWorkspaceShape = defineExtensionShape({
-  key: "taskId",
-  fields: {
-    spec: jsonField<WorkspaceSpec>({
-      schema: WorkspaceSpecSchema,
-      default: DEFAULT_WORKSPACE,
-    }),
-  },
-  wireTimestamps: ["updatedAt"],
-});
-export const TaskWorkspaceSchema = taskWorkspaceShape.schema;
-export type TaskWorkspace = z.infer<typeof TaskWorkspaceSchema>;
+import { WorkspaceSpecSchema } from "@plugins/conversations/plugins/workspace/core";
 
 /**
  * What a task's next attempt runs in (`resolveTaskWorkspace`): its own

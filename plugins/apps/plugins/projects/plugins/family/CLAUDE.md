@@ -4,24 +4,31 @@
 
 ## Plugin reference
 
-- Description: The registered projects as an app family (Apps.AppFamily 'project', hosted by the unlisted /projects app): every project in Settings → Config → projects is a member — its app id project.<id>, its base path /projects/<id> — branded by its .equin/project.json `app` block (name, a Material Symbols icon checked against the installed sets, else the default glyph). projects.project (per project) is what its app shows: the repository, what the manifest declares, and whether the web export's index.html is built. Both follow the projects config and, through the projects.project-files watcher, each repository's manifest and export.
+- Description: The registered projects as an app family (Apps.AppFamily 'project', hosted by the unlisted /projects app): every project in Settings → Config → projects is a member — its app id project.<id>, its base path /projects/<id> — branded by its .equin/project.json `app` block (read through the project runner's readProjectFile — one manifest schema) (name, a Material Symbols icon checked against the installed sets, else the default glyph). projects.project (per project) is what its app shows: the repository, what the manifest declares (its commands and app), whether the web export's index.html is built, and the tip of its main. Both follow the projects config and, through the projects.project-files watcher, each repository's manifest and export; a page's value also follows main's ref.
 - Server:
   - Contributes:
     - `appFamily` "project"
     - `resource.declare` "projects.project"
   - Resources: `projects.project` (push, notified)
 - Machine:
-  - Uses: `network/live.serveValue`
-  - Exports (values): `readProjectApp`
+  - Uses:
+    - `conversations/workspace/repo/project-runs.readProjectFile`
+    - `infra/host-fs.watchHostPath`
+    - `network/live.serveValue`
+  - Exports (values): `readProjectManifest`
   - Register: `defineFileWatcher('projects.project-files')`
 - Core:
-  - Uses: `network/live.liveValue`
+  - Uses:
+    - `conversations/workspace/repo/project-runs.ProjectAppManifestSchema`
+    - `network/live.liveValue`
   - Exports (types):
-    - `ProjectAppManifest`
+    - `ProjectCommandView`
+    - `ProjectMainHead`
     - `ProjectManifestRead`
     - `ProjectView`
   - Exports (values):
-    - `ProjectAppManifestSchema`
+    - `ProjectCommandViewSchema`
+    - `ProjectMainHeadSchema`
     - `ProjectManifestReadSchema`
     - `projectView`
     - `ProjectViewSchema`

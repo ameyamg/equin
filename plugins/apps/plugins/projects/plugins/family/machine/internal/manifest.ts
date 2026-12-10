@@ -1,56 +1,28 @@
-import { join } from "node:path";
-import { readFile, stat } from "@plugins/packages/plugins/timed-fs/core";
-import { z } from "zod";
-import { ProjectAppManifestSchema, type ProjectManifestRead } from "../../core";
-
-/** Where a repository declares itself to equin (versioned with its code). */
-export const PROJECT_MANIFEST = ".equin/project.json";
+import { stat } from "@plugins/packages/plugins/timed-fs/core";
+import { commandLine } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/core";
+import { readProjectFile } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/machine";
+import type { ProjectManifestRead } from "../../core";
 
 /**
- * The `app` block of a repository's manifest, read now. Only that block is
- * parsed: the rest of the file is the project runner's.
+ * A repository's manifest as its app shows it, read now — through the
+ * project runner's own reader (`readProjectFile`), so the app and the runner
+ * can never disagree on what the file declares.
  */
-export async function readProjectApp(
+export async function readProjectManifest(
   root: string,
 ): Promise<ProjectManifestRead> {
-  let text: string;
-  try {
-    text = await readFile(join(root, PROJECT_MANIFEST), "utf8");
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    // The folder gone or no longer a folder: nothing declared there now.
-    if (code === "ENOENT" || code === "ENOTDIR") return { kind: "missing" };
-    // Unreadable: this project's own error, shown on its page — never a
-    // throw that would fail every project's read with it.
-    if (code === "EACCES" || code === "EPERM" || code === "EISDIR") {
-      return {
-        kind: "invalid",
-        reason: `${PROJECT_MANIFEST} cannot be read (${code})`,
-      };
-    }
-    throw err;
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch (err) {
-    return {
-      kind: "invalid",
-      reason: `${PROJECT_MANIFEST} is not JSON: ${err instanceof Error ? err.message : String(err)}`,
-    };
-  }
-  if (typeof json !== "object" || json === null || Array.isArray(json)) {
-    return { kind: "invalid", reason: `${PROJECT_MANIFEST} is not an object` };
-  }
-  const block = (json as Record<string, unknown>).app;
-  if (block === undefined) return { kind: "no-app" };
-  const parsed = ProjectAppManifestSchema.safeParse(block);
-  return parsed.success
-    ? { kind: "app", app: parsed.data }
-    : {
-        kind: "invalid",
-        reason: `${PROJECT_MANIFEST} "app": ${z.prettifyError(parsed.error)}`,
-      };
+  const file = await readProjectFile(root);
+  if (file.kind !== "ok") return file;
+  return {
+    kind: "ok",
+    commands: Object.entries(file.manifest.commands).map(([name, cmd]) => ({
+      name,
+      line: commandLine(cmd),
+      units: cmd.units,
+      timeoutMinutes: cmd.timeoutMinutes,
+    })),
+    app: file.manifest.app,
+  };
 }
 
 /** Whether a file exists (a regular file) at `path`. */

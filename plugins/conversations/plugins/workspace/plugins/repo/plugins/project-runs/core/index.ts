@@ -5,10 +5,11 @@ export {
   PROJECT_COMMAND_MAX_UNITS,
   PROJECT_FILE,
   ProjectCommandNameSchema,
-  ProjectFileSchema,
+  ProjectAppManifestSchema,
 } from "./internal/project-file";
 export type {
   ProjectCommand,
+  ProjectAppManifest,
   ProjectFileParse,
   ProjectManifest,
 } from "./internal/project-file";

@@ -1814,8 +1814,8 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
   - Slots:
     - `FieldPresentation.Register`
     - `ClientFields.Resolve`
-  - Slot contributors: 51 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `FieldPresentation.Register` ×47
+  - Slot contributors: 52 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `FieldPresentation.Register` ×48
     - `ClientFields.Resolve` ×4
   - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/live-state` ×18
@@ -2220,8 +2220,8 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `sliceRange`
     - `windowAppPreload`
 - Cross-plugin:
-  - Imported by: 410 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×115
+  - Imported by: 412 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×117
     - `conversations` ×77
     - `tasks` ×37
     - `debug` ×36

@@ -1,0 +1,16 @@
+// @hash 6ec84829688d
+// A project's declared commands (apps/projects/commands), in the manifest's
+// own order — no sort, so the list reads like .equin/project.json.
+{
+  "views": [
+    {
+      "id": "declared",
+      "name": "Declared",
+      "icon": "terminal",
+      "view": { "type": "list" }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

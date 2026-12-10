@@ -12142,26 +12142,53 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/plugin-studio/graph`
               - `apps/plugin-studio/isle-building`
               - `plugin-meta/plugin-view`
-    - **`projects`** — Projects — every registered external project (a repository equin hosts, Settings → Config → projects) is its own app: in the rail, Home, Isle and the launcher, with an overview and a Play button that opens its web export on the content host, cross-origin isolated.
+    - **`projects`** — Projects — every registered external project (a repository equin hosts, Settings → Config → projects) is its own app: in the rail, Home, Isle and the launcher, one page: Play (its web export on the content host, cross-origin isolated) and Build, its repository (main's tip, its supervisor role), its runs, its open tasks and its declared commands, each with Run.
       - Plugins:
-        - **`family`** — The registered projects as an app family (Apps.AppFamily 'project', hosted by the unlisted /projects app): every project in Settings → Config → projects is a member — its app id project.<id>, its base path /projects/<id> — branded by its .equin/project.json `app` block (name, a Material Symbols icon checked against the installed sets, else the default glyph). projects.project (per project) is what its app shows: the repository, what the manifest declares, and whether the web export's index.html is built. Both follow the projects config and, through the projects.project-files watcher, each repository's manifest and export.
+        - **`commands`** — The Commands card of a project's app: the commands its .equin/project.json declares (name, command line, CPU units and timeout), each with Run — the command on the project's main through the project runner, as a person's Run (POST /api/projects/:project/commands/:command/run); the run shows under Runs.
+          - Web:
+            - Slots: `command-actions`
+            - Slot contributors: `command-actions` ← `apps.projects.commands`
+            - Contributes:
+              - `Projects.Section` "commands" → `CommandsSection`
+              - `command-actions` "run" → `RunAction`
+            - Uses:
+              - `apps/projects/shell.Projects`
+              - `infra/endpoints.useFetchEndpoint`
+              - `infra/endpoints.useMachineAvailability`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/css/text.Text`
+              - `primitives/data-view.DataView`
+              - `primitives/data-view.defineDataView`
+              - `primitives/data-view.defineItemActions`
+              - `primitives/data-view.FieldDef`
+              - `primitives/data-view.ItemActionProps`
+              - `primitives/icon-button.IconButton`
+              - `ui/icons.Icon`
+        - **`family`** — The registered projects as an app family (Apps.AppFamily 'project', hosted by the unlisted /projects app): every project in Settings → Config → projects is a member — its app id project.<id>, its base path /projects/<id> — branded by its .equin/project.json `app` block (read through the project runner's readProjectFile — one manifest schema) (name, a Material Symbols icon checked against the installed sets, else the default glyph). projects.project (per project) is what its app shows: the repository, what the manifest declares (its commands and app), whether the web export's index.html is built, and the tip of its main. Both follow the projects config and, through the projects.project-files watcher, each repository's manifest and export; a page's value also follows main's ref.
           - Server:
             - Contributes:
               - `appFamily` "project"
               - `resource.declare` "projects.project"
             - Resources: `projects.project` (push, notified)
           - Machine:
-            - Uses: `network/live.serveValue`
-            - Exports (values): `readProjectApp`
+            - Uses:
+              - `conversations/workspace/repo/project-runs.readProjectFile`
+              - `infra/host-fs.watchHostPath`
+              - `network/live.serveValue`
+            - Exports (values): `readProjectManifest`
             - Register: `defineFileWatcher('projects.project-files')`
           - Core:
-            - Uses: `network/live.liveValue`
+            - Uses:
+              - `conversations/workspace/repo/project-runs.ProjectAppManifestSchema`
+              - `network/live.liveValue`
             - Exports (types):
-              - `ProjectAppManifest`
+              - `ProjectCommandView`
+              - `ProjectMainHead`
               - `ProjectManifestRead`
               - `ProjectView`
             - Exports (values):
-              - `ProjectAppManifestSchema`
+              - `ProjectCommandViewSchema`
+              - `ProjectMainHeadSchema`
               - `ProjectManifestReadSchema`
               - `projectView`
               - `ProjectViewSchema`
@@ -12169,20 +12196,30 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/projects/play`
               - `apps/projects/shell`
-        - **`overview`** — The Manifest card of a project's app: what the repository declares to equin in .equin/project.json — its web export folder and build command — or why it declares none (no manifest, no app block, a manifest that does not parse, an icon that is not a Material Symbols name).
+        - **`overview`** — The Repository card of a project's app: the tip of its main (commit, subject, when), the supervisor role working in it — the topmost role whose own workspace is the repository, the one its failures on main are sent to — and what its .equin/project.json lacks (no manifest, one that does not parse, no app block, an icon that is not a Material Symbols name).
           - Web:
             - Contributes: `Projects.Section` "overview" → `OverviewSection`
             - Uses:
               - `apps/projects/shell.Projects`
+              - `network/live.useLive`
+              - `network/live/live-state.ResourceErrorInline`
               - `primitives/css/spacing.Stack`
               - `primitives/css/surface-parts.Part`
               - `primitives/css/text.Text`
+              - `primitives/loading.Loading`
+              - `primitives/relative-time.RelativeTime`
+              - `tasks/supervisor-roles/pane.SupervisorRoleLink`
               - `ui/icons.Icon`
-        - **`play`** — The Play card of a project's app: opens the project's web export (its manifest's app.dir) top-level in a new browser tab on its own content origin (project-<id>.content.localhost), cross-origin isolated; disabled, saying so, while the export's index.html is not built.
+          - Cross-plugin:
+            - Uses tokens: `ui/tokens/shape --spacing`
+        - **`play`** — The Play card of a project's app: opens the project's web export (its manifest's app.dir) top-level in a new browser tab on its own content origin (project-<id>.content.localhost), cross-origin isolated; disabled, saying so, while the export's index.html is not built. Its Build button runs the command the manifest's app.build names on the project's main, through the project runner (POST /api/projects/:project/commands/:command/run).
           - Web:
             - Contributes: `Projects.Section` "play" → `PlaySection`
             - Uses:
               - `apps/projects/shell.Projects`
+              - `infra/endpoints.useFetchEndpoint`
+              - `infra/endpoints.useMachineAvailability`
+              - `primitives/css/spacing.Stack`
               - `primitives/css/surface-parts.Part`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.Button`
@@ -12190,7 +12227,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.Icon`
           - Machine:
             - Uses:
-              - `apps/projects/family.readProjectApp`
+              - `apps/projects/family.readProjectManifest`
               - `infra/endpoints.machineHandler`
             - Routes: `GET /api/projects/:project/play/:file`
           - Core:
@@ -12204,13 +12241,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PLAY_ENTRY_FILE`
               - `projectPlayDocument`
           - Cross-plugin:
-            - Endpoint callers: `project-runs`
+            - Endpoint callers:
+              - `commands`
+              - `project-runs`
+        - **`runs`** — The Runs card of a project's app: every run of the project's declared commands (a land's check, an agent's run_project_command, a person's Run or Build), newest first, live — the shared runs surface (RunsDataView) pinned to a view locked to the project, so a row opens its log and carries Run on main like everywhere else.
+          - Web:
+            - Contributes: `Projects.Section` "runs" → `RunsSection`
+            - Uses:
+              - `apps/projects/shell.Projects`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/data-view.DataViewViewEdits`
+              - `primitives/data-view.defineDataView`
+              - `runs.RunsDataView`
+              - `ui/icons.Icon`
         - **`shell`** — The projects' app shell: the unlisted /projects host app and the 'project' app family (Apps.AppFamily) — every registered project its own app at /projects/<id>, one page: its name and repository, then its Projects.Section sections. The host answers a project's URL while the projects are not read yet (loading) and for one no longer registered (says so).
           - Web:
             - Slots: `Projects.Section`
             - Slot contributors:
+              - `Projects.Section` ← `apps.projects.commands`
               - `Projects.Section` ← `apps.projects.overview`
               - `Projects.Section` ← `apps.projects.play`
+              - `Projects.Section` ← `apps.projects.runs`
+              - `Projects.Section` ← `apps.projects.tasks`
             - Contributes:
               - `Apps.App` "Projects" → `ProjectsLayout`
               - `Apps.AppFamily` "project" → `ProjectsLayout`
@@ -12240,11 +12292,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `projectsApp`
           - Cross-plugin:
             - Imported by:
+              - `apps/projects/commands`
               - `apps/projects/family`
               - `apps/projects/overview`
               - `apps/projects/play`
+              - `apps/projects/runs`
+              - `apps/projects/tasks`
           - Exemptions:
             - Exempts itself from: `surface-parts/no-part-pane-in-feature` — `web/components/projects-layout.tsx` (debt)
+        - **`tasks`** — The Tasks card of a project's app: the open tasks (not done, not dropped) whose stated workspace is the project's repository — read live off the task tree through the exposed tasks_ext_workspace.project column, newest first, the most recent 100; a row opens the task.
+          - Web:
+            - Contributes: `Projects.Section` "tasks" → `TasksSection`
+            - Uses:
+              - `apps/projects/shell.Projects`
+              - `network/live.useLive`
+              - `network/live/live-state.foldResource`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/css/text.Text`
+              - `primitives/data-view.DataView`
+              - `primitives/data-view.defineDataView`
+              - `primitives/data-view.FieldDef`
+              - `primitives/pane.useOpenPane`
+              - `primitives/relative-time.formatRelativeTime`
+              - `tasks/task-detail.taskDetailPane`
+              - `tasks/task-status.StatusBadge`
+              - `ui/icons.Icon`
     - **`prototypes`** — The Prototypes task category: the category tasks filed from the Prototypes gallery, such as creating or improving a prototype, are grouped under. Declares the app's data dir as the prototypesFiles file root (watched, its _picks ledgered).
       - Server:
         - Contributes:
@@ -29743,14 +29815,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resetScratchProfiles` — Clears the profile registry (tests).
           - `resetWorkspaceRegistry` — Clears the registry.
       - Plugins:
-        - **`launch-option`** — Workspace picker as a launch option: where the task's agent runs — the worktree, one of the registered scratch profiles, or one of the registered repositories — on the task-draft composer (a pill whose menu lists every workspace, details on hover, and ends with Add a repository…, an inline form) and the task detail's Prompt card (a select, with Add a repository… in a popover beside it); a repository added there is selected. Owns the tasks_ext_workspace side-table: the workspace (worktree, a scratch profile, or a registered repository) a task states; resolveTaskWorkspace — what a task's next attempt runs in: its own, else the nearest ancestor's whose kind follows subtasks (a repository) — read when the attempt is created. A filed subtask inherits a followed workspace explicitly.
+        - **`launch-option`** — Workspace picker as a launch option: where the task's agent runs — the worktree, one of the registered scratch profiles, or one of the registered repositories — on the task-draft composer (a pill whose menu lists every workspace, details on hover, and ends with Add a repository…, an inline form) and the task detail's Prompt card (a select, with Add a repository… in a popover beside it); a repository added there is selected. Presents the stated project (tasks_ext_workspace.project) on every list whose rows reach a task. Owns the tasks_ext_workspace side-table: the workspace (worktree, a scratch profile, or a registered repository) a task states; resolveTaskWorkspace — what a task's next attempt runs in: its own, else the nearest ancestor's whose kind follows subtasks (a repository) — read when the attempt is created. A filed subtask inherits a followed workspace explicitly. The stated repository's project (a generated column, derived from the spec) is exposed to every list whose rows reach a task (LiveColumns.Expose), so a project's app lists the tasks stating it.
           - Web:
-            - Contributes: `TaskLaunch.Option` "Workspace" → `WorkspaceLaunchControl`
-            - Uses: 24 symbols — full list in [`plugins/conversations/plugins/workspace/plugins/launch-option/REFERENCE.md`](../plugins/conversations/plugins/workspace/plugins/launch-option/REFERENCE.md)
+            - Contributes:
+              - `FieldPresentation.Register` "exposure:tasks_ext_workspace"
+              - `TaskLaunch.Option` "Workspace" → `WorkspaceLaunchControl`
+            - Uses: 25 symbols — full list in [`plugins/conversations/plugins/workspace/plugins/launch-option/REFERENCE.md`](../plugins/conversations/plugins/workspace/plugins/launch-option/REFERENCE.md)
               - `primitives/css/ui-kit` ×7
               - `infra/endpoints` ×4
               - `network/live/live-state` ×2
-              - `network/live.useLive`
+              - `network/live` ×2
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/folder-picker.FolderPickerPopover`
@@ -29764,6 +29838,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Server:
             - Contributes:
               - `resource.declare` "task-workspaces.resolved"
+              - `live.columns.expose` "tasks ← tasks_ext_workspace"
               - `taskLaunchServer` "workspace"
             - Uses:
               - `conversations/workspace.parseWorkspaceSpec`
@@ -29771,6 +29846,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `database.DbExecutor`
               - `infra/endpoints.implement`
               - `infra/entity-extensions.defineExtension`
+              - `network/live.LiveColumns`
               - `network/live.serveValue`
               - `tasks/launch-options.TaskLaunchServer`
               - `tasks/tasks-core._tasks`
@@ -29788,28 +29864,38 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DELETE /api/task-workspaces/:taskId`
           - Core:
             - Uses:
+              - `conversations/workspace.DEFAULT_WORKSPACE`
               - `conversations/workspace.WorkspaceSpec`
               - `conversations/workspace.WorkspaceSpecSchema`
+              - `fields.nullable`
+              - `fields/json/config.jsonField`
+              - `fields/text/config.textField`
+              - `infra/entity-extensions.defineExtensionShape`
+              - `network/live.exposedColumns`
               - `tasks/launch-options.defineLaunchOption`
-            - Exports (values): `workspaceLaunchOption`
+              - `tasks/tasks-core.tasksEntityRef`
+            - Exports (types): `TaskWorkspace`
+            - Exports (values):
+              - `taskWorkspaceColumns`
+              - `TaskWorkspaceSchema`
+              - `taskWorkspaceShape`
+              - `workspaceLaunchOption`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/shape --spacing`
             - Imported by:
+              - `apps/projects/tasks`
               - `apps/sonata/transcription`
               - `conversations`
               - `conversations/agent-thread`
               - `tasks/supervisor-roles`
           - Shared:
-            - Exports (types):
-              - `ResolvedTaskWorkspace`
-              - `TaskWorkspace`
+            - Exports (types): `ResolvedTaskWorkspace`
             - Exports (values):
               - `deleteTaskWorkspace`
               - `putTaskWorkspace`
               - `resolvedTaskWorkspace`
-              - `taskWorkspaceShape`
         - **`repo`** — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared `check` (.equin/project.json) through the project runner (project-runs) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery and stamping the check's run with the landed commit. The project-protocol system-prompt section tells a repo conversation's agent the manifest, its declared commands, run_project_command, the structured-result contract and land. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
           - Server:
             - Contributes:
@@ -29931,6 +30017,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `packages/list-bound.cappedList`
                   - `runs.runs`
                 - Exports (types):
+                  - `ProjectAppManifest`
                   - `ProjectCommand`
                   - `ProjectFileParse`
                   - `ProjectManifest`
@@ -29960,8 +30047,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `PROJECT_RUN_STATUSES`
                   - `PROJECT_RUN_TARGETS`
                   - `PROJECT_RUNS_STREAM`
+                  - `ProjectAppManifestSchema`
                   - `ProjectCommandNameSchema`
-                  - `ProjectFileSchema`
                   - `projectProtocolPromptsConfig`
                   - `projectRunArm`
                   - `projectRunFailedFingerprint`
@@ -29983,7 +30070,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Cli:
                 - Uses: `framework/cli/op-runtime.withForeignOp`
               - Cross-plugin:
-                - Imported by: `conversations/workspace/repo`
+                - Imported by:
+                  - `apps/projects/commands`
+                  - `apps/projects/family`
+                  - `apps/projects/play`
+                  - `conversations/workspace/repo`
         - **`scratch`** — The scratch workspace: a conversation runs in a plain directory (`state/workspaces/<attemptId>`) holding only its scratch profile's CLAUDE.md and inputs — no git, DB fork or build. Launched with the user's own settings, the app's MCP server scoped to the profile's tool allowlist, and the profile's permissions; reaped a week after its task is done or dropped.
           - Server:
             - Uses:
@@ -35750,10 +35841,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 164 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 165 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
       - `apps` ×35
-      - `conversations` ×13
+      - `conversations` ×14
       - `tasks` ×10
       - `infra` ×6
       - `debug` ×5
@@ -38177,9 +38268,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 135 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+            - Imported by: 136 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
               - `apps` ×42
-              - `conversations` ×25
+              - `conversations` ×26
               - `tasks` ×18
               - `infra` ×8
               - `page` ×8
@@ -44100,8 +44191,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 321 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×107
+        - Imported by: 322 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×108
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
@@ -45885,6 +45976,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `watchHostPath`
       - Cross-plugin:
         - Imported by:
+          - `apps/projects/family`
           - `code-explorer`
           - `code-explorer/file-resolve`
           - `companions/browser-extension/recorder`
@@ -45951,10 +46043,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `boundaries/no-platform-api` — `server/internal/sweep.ts` (debt)
         - **`user-path`** — Which host paths a synchronous fs call may touch: AppPath (a path the app owns — its data dirs, its checkout; the only kind a sync fs call in runtime code may take) and UserPath (one the user or their config chose), with the type-aware lint that refuses a sync fs call on any path not proven app-owned — so a macOS Files & Folders prompt can never freeze a backend's JS thread, whether or not anyone marked the user's path.
           - Cross-plugin:
-            - Imported by: 122 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
+            - Imported by: 123 plugins — full list in [`plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md`](../plugins/infra/plugins/host-fs/plugins/user-path/REFERENCE.md)
               - `infra` ×47
               - `framework` ×23
-              - `apps` ×8
+              - `apps` ×9
               - `debug` ×7
               - `packages` ×6
               - `plugin-meta` ×6
@@ -47376,10 +47468,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 164 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 165 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×40
           - `framework` ×29
-          - `apps` ×23
+          - `apps` ×24
           - `debug` ×15
           - `conversations` ×10
           - `build` ×8
@@ -48396,10 +48488,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 124 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+        - Imported by: 125 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
           - `infra` ×36
           - `framework` ×34
-          - `apps` ×12
+          - `apps` ×13
           - `database` ×7
           - `debug` ×5
           - `conversations` ×4
@@ -50886,8 +50978,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `FieldPresentation.Register`
           - `ClientFields.Resolve`
-        - Slot contributors: 51 contributors — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `FieldPresentation.Register` ×47
+        - Slot contributors: 52 contributors — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `FieldPresentation.Register` ×48
           - `ClientFields.Resolve` ×4
         - Uses: 24 symbols — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `network/live/live-state` ×18
@@ -51292,8 +51384,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 410 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×115
+        - Imported by: 412 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×117
           - `conversations` ×77
           - `tasks` ×37
           - `debug` ×36
@@ -51746,8 +51838,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 360 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×105
+            - Imported by: 362 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×107
               - `conversations` ×50
               - `debug` ×31
               - `tasks` ×30
@@ -60541,8 +60633,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 513 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×133
+            - Imported by: 514 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×134
               - `conversations` ×83
               - `primitives` ×61
               - `debug` ×38
@@ -60769,9 +60861,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/surface-parts` ×27
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
-            - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+            - Imported by: 39 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+              - `apps` ×12
               - `debug` ×10
-              - `apps` ×9
               - `primitives` ×5
               - `tasks` ×5
               - `conversations` ×3
@@ -60910,8 +61002,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 490 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×135
+            - Imported by: 492 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×137
               - `conversations` ×89
               - `primitives` ×52
               - `debug` ×39
@@ -61597,8 +61689,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 133 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×123
+        - Contributes: 136 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×126
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -61925,8 +62017,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 125 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×123
+        - Contributes: 128 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×126
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -62161,9 +62253,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 142 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Imported by: 145 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `fields` ×40
-          - `apps` ×36
+          - `apps` ×39
           - `debug` ×17
           - `primitives` ×11
           - `conversations` ×10
@@ -64658,8 +64750,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `IconButton`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 162 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
-          - `apps` ×55
+        - Imported by: 163 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+          - `apps` ×56
           - `primitives` ×26
           - `conversations` ×21
           - `tasks` ×12
@@ -65131,8 +65223,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 259 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×84
+        - Imported by: 260 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×85
           - `conversations` ×26
           - `ui` ×25
           - `primitives` ×21
@@ -66788,8 +66880,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 234 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `apps` ×88
+        - Imported by: 235 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `apps` ×89
           - `conversations` ×33
           - `debug` ×30
           - `active-data` ×14
@@ -67322,8 +67414,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from: `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
     - **`relative-time`** — Formats a Date as a human-readable relative string (just now, Nm ago, Nh ago, Nd ago — or the short now / Nm / Nh / Nd), and a running duration as a clock (m:ss). Exposes formatRelativeTime(), <RelativeTime date={…} />, formatElapsed(), useNow() and <ElapsedTime since={…} />.
       - Cross-plugin:
-        - Imported by: 86 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
-          - `apps` ×32
+        - Imported by: 88 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
+          - `apps` ×34
           - `debug` ×15
           - `conversations` ×11
           - `tasks` ×6
@@ -69480,8 +69572,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 337 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×337
+    - Contributes: 338 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×338
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -69507,8 +69599,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 336 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×336
+    - Contributes: 337 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×337
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -71295,6 +71387,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `apps/deploy/deploy-history/investigate-failure`
       - `apps/deploy/deployments/runs-arm`
       - `apps/plugin-studio/compositions/release`
+      - `apps/projects/runs`
       - `backup`
       - `backup/runs-arm`
       - `build`
@@ -74824,6 +74917,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `UpdateSupervisorRoleBodySchema`
       - Cross-plugin:
         - Imported by:
+          - `apps/projects/overview`
           - `conversations/workspace/repo/project-runs`
           - `tasks`
           - `tasks/supervisor-roles/events`
@@ -75059,6 +75153,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `InheritedTaskSupervisor`
               - `SupervisorPill`
               - `SupervisorRoleBadge`
+              - `SupervisorRoleLink`
               - `SupervisorsList`
               - `TaskSupervisorControl`
           - Core:
@@ -75075,6 +75170,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape` ×2
               - `ui/tokens/font-family --font-mono`
             - Imported by:
+              - `apps/projects/overview`
               - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
               - `tasks/supervisor-roles/spend`
               - `tasks/task-header`
@@ -75490,27 +75586,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useRegisterFlush`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --foreground`
-        - Imported by:
-          - `active-data/task`
-          - `active-data/task-link`
-          - `apps/pages/prompt-origin`
-          - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
-          - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
-          - `conversations/conversation-view/tasks-panel`
+        - Imported by: 21 plugins — full list in [`plugins/tasks/plugins/task-detail/REFERENCE.md`](../plugins/tasks/plugins/task-detail/REFERENCE.md)
+          - `tasks` ×13
+          - `conversations` ×3
+          - `active-data` ×2
+          - `apps` ×2
           - `hints/ask`
-          - `tasks/automations`
-          - `tasks/decisions/inbox`
-          - `tasks/supervisor-roles/pane`
-          - `tasks/task-attachments`
-          - `tasks/task-dependencies`
-          - `tasks/task-deps-tree`
-          - `tasks/task-description`
-          - `tasks/task-events`
-          - `tasks/task-graph`
-          - `tasks/task-header`
-          - `tasks/task-mandate`
-          - `tasks/task-mandate/manage-grant`
-          - `tasks/task-triage`
     - **`task-draft-form`** — Reusable popover + chain form for drafting one or more tasks. Powers the Wish toolbar button and the conversation new-child-task button.
       - Web:
         - Slots: `TaskDraftFormSlots.Action`
@@ -76115,6 +76196,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --spacing`
         - Imported by:
           - `active-data/task-link`
+          - `apps/projects/tasks`
           - `conversations/conversation-view/dependencies`
           - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
           - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
@@ -76900,12 +76982,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrantSchema`
           - `TRAILER_LOG_FORMAT`
       - Cross-plugin:
-        - Imported by: 142 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+        - Imported by: 143 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
           - `conversations` ×56
           - `tasks` ×47
+          - `apps` ×6
           - `debug` ×6
           - `active-data` ×5
-          - `apps` ×5
           - `infra` ×3
           - `page` ×3
           - `review` ×3
@@ -77134,8 +77216,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 657 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×178
+        - Imported by: 660 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×181
           - `conversations` ×129
           - `primitives` ×61
           - `page` ×51
@@ -79117,9 +79199,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 441 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 442 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×95
-              - `apps` ×90
+              - `apps` ×91
               - `primitives` ×65
               - `page` ×36
               - `debug` ×27

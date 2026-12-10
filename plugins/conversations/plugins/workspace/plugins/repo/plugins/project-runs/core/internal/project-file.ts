@@ -74,14 +74,69 @@ function normalizeCommand(
 }
 
 /**
- * Manifest v2: `commands` maps a name to an argv, a bare path, or
- * `{ argv, units?, timeoutMinutes? }`. `check` is the one `land` runs.
- * Unknown top-level keys are kept out of the parse result but allowed, so a
- * manifest that declares more (an `app`, read by another plugin) still parses.
+ * The `app` block: the project as an app in equin (its own app in the rail,
+ * Home and Isle — `apps/projects`). Every registered project is an app
+ * whether or not it declares one; the block only brands it and names what
+ * Play opens and what builds it.
+ *
+ * - `name` — the app's name (default: the project's registered name);
+ * - `icon` — a Material Symbols name (`stadia_controller` or
+ *   `stadia-controller`); one the installed sets do not draw falls back to
+ *   the default glyph, said so on the project's page;
+ * - `dir` — the web export's folder, relative to the repository root (the
+ *   one Play serves; a flat folder holding `index.html`);
+ * - `build` — the NAME of the declared command (`commands.<build>`) that
+ *   produces it: the project's Build button runs it through the runner like
+ *   any other command (granted, recorded), never a path of its own.
  */
-const ProjectFileV2Schema = z.object({
-  commands: z.record(ProjectCommandNameSchema, ProjectCommandDeclSchema),
+export const ProjectAppManifestSchema = z.strictObject({
+  name: z.string().min(1).optional(),
+  icon: z.string().min(1).optional(),
+  dir: z
+    .string()
+    .min(1)
+    .refine(
+      // Every segment a plain name: never the repository's root (".") or a
+      // hidden folder (.git, .equin), whose files Play would serve.
+      (d) =>
+        d.split("/").every((seg) => seg.length > 0 && !seg.startsWith(".")),
+      "app.dir is a folder inside the repository: relative, each segment a plain name (no ., .., hidden folders or empty segments)",
+    ),
+  build: ProjectCommandNameSchema.optional(),
 });
+export type ProjectAppManifest = z.infer<typeof ProjectAppManifestSchema>;
+
+/**
+ * Manifest v2: `commands` maps a name to an argv, a bare path, or
+ * `{ argv, units?, timeoutMinutes? }` — `check` is the one `land` runs — and
+ * `app` makes the project an app ({@link ProjectAppManifestSchema}). Both
+ * optional: a repository may declare only an app, or only commands. Other
+ * top-level keys (a `$schema`) are allowed and ignored — except a v1
+ * `check` beside v2 keys, which would otherwise be dropped in silence.
+ */
+const ProjectFileV2Schema = z
+  .object({
+    commands: z
+      .record(ProjectCommandNameSchema, ProjectCommandDeclSchema)
+      .optional(),
+    app: ProjectAppManifestSchema.optional(),
+    check: z
+      .never({
+        error:
+          'a top-level "check" is the v1 form, which holds nothing else: with any other key, declare it as commands.check',
+      })
+      .optional(),
+  })
+  .superRefine((file, ctx) => {
+    const build = file.app?.build;
+    if (build !== undefined && file.commands?.[build] === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["app", "build"],
+        message: `app.build names a command: "${build}" is not declared under "commands"`,
+      });
+    }
+  });
 
 /**
  * Manifest v1: `{ "check": "<shell command>" }`, run through `/bin/sh -c` as
@@ -95,43 +150,63 @@ export interface ProjectManifest {
   /** Which shape the file was written in. */
   version: 1 | 2;
   commands: Readonly<Record<string, ProjectCommand>>;
+  /** The `app` block; `null` when the manifest declares none (v1 never does). */
+  app: ProjectAppManifest | null;
 }
 
-/**
- * `.equin/project.json`, parsed — v2, or v1 normalized to `commands.check`.
- * The one reading of the file: the land, the agent tool and the run records
- * all see the same commands.
- */
-export const ProjectFileSchema: z.ZodType<ProjectManifest, unknown> = z
-  .union([ProjectFileV1Schema, ProjectFileV2Schema])
-  .transform((file): ProjectManifest => {
-    if ("check" in file)
-      return {
-        version: 1,
-        commands: {
-          check: {
-            argv: ["/bin/sh", "-c", file.check],
-            units: 1,
-            timeoutMinutes: PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES,
-          },
-        },
-      };
-    return {
-      version: 2,
-      commands: Object.fromEntries(
-        Object.entries(file.commands).map(([name, decl]) => [
-          name,
-          normalizeCommand(decl),
-        ]),
-      ),
-    };
-  });
+/** v1 is a file holding `check` and nothing else; anything else is read as v2. */
+function isV1Shaped(json: unknown): boolean {
+  return (
+    typeof json === "object" &&
+    json !== null &&
+    !Array.isArray(json) &&
+    Object.keys(json).length === 1 &&
+    "check" in json
+  );
+}
+
+function normalizeV1(
+  file: z.infer<typeof ProjectFileV1Schema>,
+): ProjectManifest {
+  return {
+    version: 1,
+    commands: {
+      check: {
+        argv: ["/bin/sh", "-c", file.check],
+        units: 1,
+        timeoutMinutes: PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES,
+      },
+    },
+    app: null,
+  };
+}
+
+function normalizeV2(
+  file: z.infer<typeof ProjectFileV2Schema>,
+): ProjectManifest {
+  return {
+    version: 2,
+    commands: Object.fromEntries(
+      Object.entries(file.commands ?? {}).map(([name, decl]) => [
+        name,
+        normalizeCommand(decl),
+      ]),
+    ),
+    app: file.app ?? null,
+  };
+}
 
 /** A manifest's text, parsed — or why it is not one. */
 export type ProjectFileParse =
   | { kind: "ok"; manifest: ProjectManifest }
   | { kind: "invalid"; reason: string };
 
+/**
+ * `.equin/project.json`, parsed — v2, or v1 normalized to `commands.check`.
+ * The one reading of the file: the land, the agent tool, the run records and
+ * the project's app all see the same commands and the same app. The shape
+ * picks the version (not a union), so a refusal names the field at fault.
+ */
 export function parseProjectFile(text: string): ProjectFileParse {
   let json: unknown;
   try {
@@ -140,10 +215,16 @@ export function parseProjectFile(text: string): ProjectFileParse {
     if (!(err instanceof SyntaxError)) throw err;
     return { kind: "invalid", reason: `not JSON: ${err.message}` };
   }
-  const parsed = ProjectFileSchema.safeParse(json);
-  return parsed.success
-    ? { kind: "ok", manifest: parsed.data }
-    : { kind: "invalid", reason: z.prettifyError(parsed.error) };
+  if (isV1Shaped(json)) {
+    const v1 = ProjectFileV1Schema.safeParse(json);
+    return v1.success
+      ? { kind: "ok", manifest: normalizeV1(v1.data) }
+      : { kind: "invalid", reason: z.prettifyError(v1.error) };
+  }
+  const v2 = ProjectFileV2Schema.safeParse(json);
+  return v2.success
+    ? { kind: "ok", manifest: normalizeV2(v2.data) }
+    : { kind: "invalid", reason: z.prettifyError(v2.error) };
 }
 
 /** A command as it reads in a sentence or a run's label: its argv, joined. */

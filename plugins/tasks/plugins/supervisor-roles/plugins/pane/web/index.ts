@@ -26,6 +26,7 @@ export {
   InheritedTaskSupervisor,
   SupervisorRoleBadge,
 } from "./components/role-badge";
+export { SupervisorRoleLink } from "./components/role-link";
 
 export default {
   description:

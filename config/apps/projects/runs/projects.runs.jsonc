@@ -1,0 +1,11 @@
+// @hash 6ec84829688d
+// A project's runs (apps/projects/runs): no view is authored here on purpose.
+// The page pins one view it defines in code (DataViewViewEdits.locked), its
+// rule `project.projectId is <the project>` locked — a view per project, so
+// not this file's to hold. A view saved from it lands here.
+{
+  "views": [],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

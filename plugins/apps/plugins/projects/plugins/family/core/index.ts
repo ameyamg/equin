@@ -1,9 +1,11 @@
 export {
-  ProjectAppManifestSchema,
+  ProjectCommandViewSchema,
+  ProjectMainHeadSchema,
   ProjectManifestReadSchema,
   ProjectViewSchema,
   projectView,
-  type ProjectAppManifest,
+  type ProjectCommandView,
+  type ProjectMainHead,
   type ProjectManifestRead,
   type ProjectView,
 } from "./project-view";

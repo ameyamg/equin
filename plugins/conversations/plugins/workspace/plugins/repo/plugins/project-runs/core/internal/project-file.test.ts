@@ -17,6 +17,7 @@ describe("parseProjectFile", () => {
             timeoutMinutes: 20,
           },
         },
+        app: null,
       },
     });
   });
@@ -33,7 +34,7 @@ describe("parseProjectFile", () => {
             timeoutMinutes: 45,
           },
         },
-        app: { kind: "godot" },
+        $schema: "ignored",
       }),
     );
     if (r.kind !== "ok") throw new Error(r.reason);
@@ -75,5 +76,65 @@ describe("parseProjectFile", () => {
         JSON.stringify({ commands: { check: { argv: ["x"], units: 9 } } }),
       ).kind,
     ).toBe("invalid");
+  });
+
+  test("app: its build names a declared command, and it may come alone", () => {
+    const r = parseProjectFile(
+      JSON.stringify({
+        commands: { build: ["scripts/export_web.sh"] },
+        app: {
+          name: "Game",
+          icon: "stadia_controller",
+          dir: "build/web",
+          build: "build",
+        },
+      }),
+    );
+    if (r.kind !== "ok") throw new Error(r.reason);
+    expect(r.manifest.app).toEqual({
+      name: "Game",
+      icon: "stadia_controller",
+      dir: "build/web",
+      build: "build",
+    });
+    const alone = parseProjectFile(JSON.stringify({ app: { dir: "web" } }));
+    if (alone.kind !== "ok") throw new Error(alone.reason);
+    expect(alone.manifest).toEqual({
+      version: 2,
+      commands: {},
+      app: { dir: "web" },
+    });
+  });
+
+  test("refuses an app that does not hold together, naming the field", () => {
+    const undeclared = parseProjectFile(
+      JSON.stringify({
+        commands: { check: ["x"] },
+        app: { dir: "build/web", build: "scripts/export_web.sh" },
+      }),
+    );
+    expect(undeclared.kind).toBe("invalid");
+    if (undeclared.kind === "invalid")
+      expect(undeclared.reason).toContain("app.build");
+    const undeclaredName = parseProjectFile(
+      JSON.stringify({
+        commands: { check: ["x"] },
+        app: { dir: "build/web", build: "export" },
+      }),
+    );
+    expect(undeclaredName.kind).toBe("invalid");
+    if (undeclaredName.kind === "invalid")
+      expect(undeclaredName.reason).toContain('"export" is not declared');
+    for (const dir of [".", "../x", ".git", "a//b"])
+      expect(parseProjectFile(JSON.stringify({ app: { dir } })).kind).toBe(
+        "invalid",
+      );
+    // A v1 check beside an app would be dropped: refused, saying so.
+    const mixed = parseProjectFile(
+      JSON.stringify({ check: "scripts/check.sh", app: { dir: "web" } }),
+    );
+    expect(mixed.kind).toBe("invalid");
+    if (mixed.kind === "invalid")
+      expect(mixed.reason).toContain("commands.check");
   });
 });

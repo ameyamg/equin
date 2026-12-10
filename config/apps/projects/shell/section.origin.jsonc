@@ -1,4 +1,4 @@
-// @hash 26f884d9b1c7
+// @hash ade00b2a2d3e
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,7 +7,10 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
+    "apps.projects.commands:commands",
     "apps.projects.overview:overview",
-    "apps.projects.play:play"
+    "apps.projects.play:play",
+    "apps.projects.runs:runs",
+    "apps.projects.tasks:tasks"
   ]
 }

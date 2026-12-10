@@ -280,6 +280,7 @@ this plugin implements: [`research/2026-10-02-apps-file-explorer-from-prototype.
     - `watchHostPath`
 - Cross-plugin:
   - Imported by:
+    - `apps/projects/family`
     - `code-explorer`
     - `code-explorer/file-resolve`
     - `companions/browser-extension/recorder`

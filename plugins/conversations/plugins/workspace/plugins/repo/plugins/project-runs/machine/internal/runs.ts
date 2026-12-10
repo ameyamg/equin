@@ -177,6 +177,12 @@ export async function startProjectRun(
       reason: `${PROJECT_FILE} declares no "${req.command}" command (declared: ${names.length ? names.join(", ") : "none"}).`,
     };
   }
+  // A person running the command the app names as its build (the app's
+  // Build button, or Run on it) is the app's build: recorded as `app`.
+  const purpose: ProjectRunPurpose =
+    req.purpose === "manual" && file.manifest.app?.build === req.command
+      ? "app"
+      : req.purpose;
   // A relative executable path is the repository's own script: resolved
   // against the checkout, as the manifest says commands run from its root.
   const [exe, ...args] = declared.argv;
@@ -237,7 +243,7 @@ export async function startProjectRun(
             command: req.command,
             commandLine: commandLine(declared),
             target: req.target,
-            purpose: req.purpose,
+            purpose,
             attemptId: req.attemptId,
             conversationId: req.conversationId,
             checkout: req.checkout,

@@ -6,7 +6,7 @@ import {
 } from "@plugins/conversations/plugins/workspace/core";
 import { contentTypeForPath } from "@plugins/infra/plugins/endpoints/core";
 import { realpath, stat } from "@plugins/packages/plugins/timed-fs/core";
-import { readProjectApp } from "@plugins/apps/plugins/projects/plugins/family/machine";
+import { readProjectManifest } from "@plugins/apps/plugins/projects/plugins/family/machine";
 
 /**
  * Isolation for a page opened top-level: same-origin opener + every
@@ -90,8 +90,8 @@ export async function serveProjectPlayFile(
   if (project === undefined) return notFound(`no project "${id}"`);
   // The checkout's manifest as it is now (not the family's watched value):
   // a request is answered from the files on disk.
-  const manifest = await readProjectApp(project.path);
-  if (manifest.kind !== "app") {
+  const manifest = await readProjectManifest(project.path);
+  if (manifest.kind !== "ok" || manifest.app === null) {
     return notFound(
       manifest.kind === "invalid"
         ? manifest.reason

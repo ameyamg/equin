@@ -544,8 +544,8 @@ A page icon is NOT a saved symbol: it is an emoji (`plugins/emoji`,
     - `useWantedSprites`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shadow --shadow`
-  - Imported by: 657 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×178
+  - Imported by: 660 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×181
     - `conversations` ×129
     - `primitives` ×61
     - `page` ×51

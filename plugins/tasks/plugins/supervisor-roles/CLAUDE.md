@@ -348,6 +348,7 @@ What a person reads: a **role** is a **Background supervisor** (always on, its o
     - `UpdateSupervisorRoleBodySchema`
 - Cross-plugin:
   - Imported by:
+    - `apps/projects/overview`
     - `conversations/workspace/repo/project-runs`
     - `tasks`
     - `tasks/supervisor-roles/events`

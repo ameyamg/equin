@@ -25,7 +25,9 @@ import {
   type ProjectManifestRead,
   type ProjectView,
 } from "../../core";
-import { isFile, PROJECT_MANIFEST, readProjectApp } from "./manifest";
+import { PROJECT_FILE } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/core";
+import { readMainHead, watchMainHead } from "./main-head";
+import { isFile, readProjectManifest } from "./manifest";
 
 /** The page a web export opens on (Play's entry, `play/core`'s PLAY_ENTRY_FILE). */
 const PLAY_INDEX = "index.html";
@@ -57,7 +59,7 @@ function memberOf(
   project: Project,
   manifest: ProjectManifestRead,
 ): AppFamilyMember {
-  const app = manifest.kind === "app" ? manifest.app : undefined;
+  const app = manifest.kind === "ok" ? (manifest.app ?? undefined) : undefined;
   return {
     key: project.id,
     name: app?.name ?? project.name,
@@ -86,15 +88,20 @@ export const projectFilesWatcher = defineFileWatcher({
 /**
  * Hear every change that can move what a project's app shows: its manifest
  * and its export's `index.html` (the folder the manifest names now — read
- * again whenever the manifest changes). Returns the disposer.
+ * again whenever the manifest changes) and, for its page (`head`), its
+ * `main`'s ref. Returns the disposer.
  */
-function watchProjectFiles(project: Project, onChange: () => void): () => void {
-  const manifest = join(project.path, PROJECT_MANIFEST);
+function watchProjectFiles(
+  project: Project,
+  onChange: () => void,
+  head: boolean,
+): () => void {
+  const manifest = join(project.path, PROJECT_FILE);
   let exportIndex: string | undefined;
   const readExportIndex = async () => {
-    const read = await readProjectApp(project.path);
+    const read = await readProjectManifest(project.path);
     exportIndex =
-      read.kind === "app"
+      read.kind === "ok" && read.app !== null
         ? join(project.path, read.app.dir, PLAY_INDEX)
         : undefined;
   };
@@ -129,9 +136,17 @@ function watchProjectFiles(project: Project, onChange: () => void): () => void {
         else throw err;
       },
     );
+  let stopHead: (() => void) | undefined;
+  if (head) {
+    void watchMainHead(project.path, onChange).then((release) => {
+      if (disposed) release();
+      else stopHead = release;
+    });
+  }
   return () => {
     disposed = true;
     stop?.();
+    stopHead?.();
   };
 }
 
@@ -140,12 +155,14 @@ function watchProjectFiles(project: Project, onChange: () => void): () => void {
  * when the config changes (a project added or removed). Returns the disposer.
  */
 function watchProjects(onChange: () => void, only?: string): () => void {
+  // One project's page shows its main head; the family's members do not.
+  const head = only !== undefined;
   let fileWatches: (() => void)[] = [];
   const arm = () => {
     for (const stop of fileWatches) stop();
     fileWatches = projects()
       .filter((p) => only === undefined || p.id === only)
-      .map((p) => watchProjectFiles(p, onChange));
+      .map((p) => watchProjectFiles(p, onChange, head));
   };
   arm();
   const config = watchConfig(projectsConfig, () => {
@@ -164,7 +181,9 @@ export const projectAppFamily = Apps.AppFamily({
   host: projectsApp,
   members: async () =>
     Promise.all(
-      projects().map(async (p) => memberOf(p, await readProjectApp(p.path))),
+      projects().map(async (p) =>
+        memberOf(p, await readProjectManifest(p.path)),
+      ),
     ),
   watch: (onChange) => watchProjects(onChange),
 });
@@ -173,8 +192,11 @@ export const projectAppFamily = Apps.AppFamily({
 export async function readProjectView(id: string): Promise<ProjectView> {
   const project = findProject(getConfig(projectsConfig).projects, id);
   if (project === undefined) return { kind: "not-registered" };
-  const manifest = await readProjectApp(project.path);
-  const app = manifest.kind === "app" ? manifest.app : undefined;
+  const [manifest, main] = await Promise.all([
+    readProjectManifest(project.path),
+    readMainHead(project.path),
+  ]);
+  const app = manifest.kind === "ok" ? (manifest.app ?? undefined) : undefined;
   const unknownIcon =
     app?.icon !== undefined && manifestIcon(app.icon) === undefined
       ? app.icon
@@ -185,6 +207,7 @@ export async function readProjectView(id: string): Promise<ProjectView> {
     name: memberOf(project, manifest).name,
     path: project.path,
     manifest,
+    main,
     ...(unknownIcon !== undefined && { unknownIcon }),
     play:
       app === undefined

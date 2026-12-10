@@ -30,6 +30,7 @@ Single source of truth for `TaskStatus` display metadata. All plugins that rende
     - `ui/tokens/shape --spacing`
   - Imported by:
     - `active-data/task-link`
+    - `apps/projects/tasks`
     - `conversations/conversation-view/dependencies`
     - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
     - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`

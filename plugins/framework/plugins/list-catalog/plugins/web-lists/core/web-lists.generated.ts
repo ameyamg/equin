@@ -157,6 +157,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"apps.plugin-studio.graph.graph.actions","plugin":"apps.plugin-studio.graph","key":"graph.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.plugin-studio.shell.sidebar","plugin":"apps.plugin-studio.shell","key":"sidebar","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.plugin-studio.shell.toolbar","plugin":"apps.plugin-studio.shell","key":"toolbar","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"apps.projects.commands.command-actions","plugin":"apps.projects.commands","key":"command-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.projects.shell.section","plugin":"apps.projects.shell","key":"section","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.prototypes.canvas.detail-wrap","plugin":"apps.prototypes.canvas","key":"detail-wrap","meta":{"kind":"wrap","reorderable":false,"layoutNodes":false},"inMain":true},
   {"id":"apps.prototypes.canvas.frame-actions","plugin":"apps.prototypes.canvas","key":"frame-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},

@@ -117,6 +117,7 @@ the task patch; re-route `PUT /api/tasks/:taskId/supervisor`.
     - `InheritedTaskSupervisor`
     - `SupervisorPill`
     - `SupervisorRoleBadge`
+    - `SupervisorRoleLink`
     - `SupervisorsList`
     - `TaskSupervisorControl`
 - Core:
@@ -133,6 +134,7 @@ the task patch; re-route `PUT /api/tasks/:taskId/supervisor`.
     - `ui/tokens/shape` ×2
     - `ui/tokens/font-family --font-mono`
   - Imported by:
+    - `apps/projects/overview`
     - `conversations/conversation-view/jsonl-viewer/tool-call/add-task`
     - `tasks/supervisor-roles/spend`
     - `tasks/task-header`

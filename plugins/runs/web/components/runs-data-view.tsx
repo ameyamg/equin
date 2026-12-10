@@ -7,6 +7,7 @@ import {
 import { runRowKey, runs, type RunRow } from "../../core";
 import { RUNS_VIEW } from "../internal/view-id";
 import type { DataViewId } from "@plugins/primitives/plugins/data-view/web";
+import type { DataViewViewEdits } from "@plugins/primitives/plugins/data-view/core";
 
 /**
  * The live source on one surface: the `runs` union window, read as live
@@ -74,6 +75,13 @@ export interface RunsDataViewProps {
    * shared ones.
    */
   surface?: DataViewId;
+  /**
+   * The host's own views, defined in code rather than its config
+   * (`DataViewViewEdits.locked`) — a view per record of the host's data, its
+   * base rules `locked` so no edit widens it: a project's app pins one
+   * whose filter is that project's runs. Pass a stable object.
+   */
+  viewEdits?: DataViewViewEdits;
 }
 
 /**
@@ -100,6 +108,7 @@ export function RunsDataView({
   onRowActivate,
   pinnedView,
   surface = RUNS_VIEW,
+  viewEdits,
 }: RunsDataViewProps): ReactNode {
   const source = useMemo(() => runsSourceOn(surface), [surface]);
   // No `renderRow`: the row body is the list's own, built from the field schema,
@@ -119,6 +128,7 @@ export function RunsDataView({
       emptyState={emptyState}
       selectedRowId={selectedRun ? runRowKey(selectedRun) : undefined}
       onRowActivate={onRowActivate}
+      viewEdits={viewEdits}
     />
   );
 }

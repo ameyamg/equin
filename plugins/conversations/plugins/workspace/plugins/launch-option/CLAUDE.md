@@ -4,7 +4,13 @@ The **Workspace** launch option: where a task's agent runs — the worktree (the
 default, stored as no row) or one registered scratch profile. Design:
 [`research/2026-10-16-global-workspace-launch-option.md`](../../../../../../research/2026-10-16-global-workspace-launch-option.md).
 
-- `core/` — `workspaceLaunchOption` (`WorkspaceSpec | null`, `null` = worktree).
+- `core/` — `workspaceLaunchOption` (`WorkspaceSpec | null`, `null` = worktree)
+  and the side-table's shape (`taskWorkspaceShape`). Its `project` column is
+  GENERATED from `spec` (a `repo` spec's project, else null) and exposed on
+  every list whose rows reach a task (`tasks_ext_workspace.project`,
+  `taskWorkspaceColumns`): a project's app lists the open tasks stating it.
+  Only a stated workspace counts — a task inheriting its tree's repository
+  with no row of its own reads null.
 - `server/` — the `tasks_ext_workspace` side-table; `TaskLaunchServer` validates
   through the kind's `parseSpec` (an unknown profile, or one whose input has no
   defaults, is a 400) and applies. Two reads:
@@ -49,14 +55,16 @@ default, stored as no row) or one registered scratch profile. Design:
 
 ## Plugin reference
 
-- Description: Workspace picker as a launch option: where the task's agent runs — the worktree, one of the registered scratch profiles, or one of the registered repositories — on the task-draft composer (a pill whose menu lists every workspace, details on hover, and ends with Add a repository…, an inline form) and the task detail's Prompt card (a select, with Add a repository… in a popover beside it); a repository added there is selected. Owns the tasks_ext_workspace side-table: the workspace (worktree, a scratch profile, or a registered repository) a task states; resolveTaskWorkspace — what a task's next attempt runs in: its own, else the nearest ancestor's whose kind follows subtasks (a repository) — read when the attempt is created. A filed subtask inherits a followed workspace explicitly.
+- Description: Workspace picker as a launch option: where the task's agent runs — the worktree, one of the registered scratch profiles, or one of the registered repositories — on the task-draft composer (a pill whose menu lists every workspace, details on hover, and ends with Add a repository…, an inline form) and the task detail's Prompt card (a select, with Add a repository… in a popover beside it); a repository added there is selected. Presents the stated project (tasks_ext_workspace.project) on every list whose rows reach a task. Owns the tasks_ext_workspace side-table: the workspace (worktree, a scratch profile, or a registered repository) a task states; resolveTaskWorkspace — what a task's next attempt runs in: its own, else the nearest ancestor's whose kind follows subtasks (a repository) — read when the attempt is created. A filed subtask inherits a followed workspace explicitly. The stated repository's project (a generated column, derived from the spec) is exposed to every list whose rows reach a task (LiveColumns.Expose), so a project's app lists the tasks stating it.
 - Web:
-  - Contributes: `TaskLaunch.Option` "Workspace" → `WorkspaceLaunchControl`
-  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Contributes:
+    - `FieldPresentation.Register` "exposure:tasks_ext_workspace"
+    - `TaskLaunch.Option` "Workspace" → `WorkspaceLaunchControl`
+  - Uses: 25 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×7
     - `infra/endpoints` ×4
     - `network/live/live-state` ×2
-    - `network/live.useLive`
+    - `network/live` ×2
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
     - `primitives/folder-picker.FolderPickerPopover`
@@ -70,6 +78,7 @@ default, stored as no row) or one registered scratch profile. Design:
 - Server:
   - Contributes:
     - `resource.declare` "task-workspaces.resolved"
+    - `live.columns.expose` "tasks ← tasks_ext_workspace"
     - `taskLaunchServer` "workspace"
   - Uses:
     - `conversations/workspace.parseWorkspaceSpec`
@@ -77,6 +86,7 @@ default, stored as no row) or one registered scratch profile. Design:
     - `database.DbExecutor`
     - `infra/endpoints.implement`
     - `infra/entity-extensions.defineExtension`
+    - `network/live.LiveColumns`
     - `network/live.serveValue`
     - `tasks/launch-options.TaskLaunchServer`
     - `tasks/tasks-core._tasks`
@@ -94,27 +104,37 @@ default, stored as no row) or one registered scratch profile. Design:
     - `DELETE /api/task-workspaces/:taskId`
 - Core:
   - Uses:
+    - `conversations/workspace.DEFAULT_WORKSPACE`
     - `conversations/workspace.WorkspaceSpec`
     - `conversations/workspace.WorkspaceSpecSchema`
+    - `fields.nullable`
+    - `fields/json/config.jsonField`
+    - `fields/text/config.textField`
+    - `infra/entity-extensions.defineExtensionShape`
+    - `network/live.exposedColumns`
     - `tasks/launch-options.defineLaunchOption`
-  - Exports (values): `workspaceLaunchOption`
+    - `tasks/tasks-core.tasksEntityRef`
+  - Exports (types): `TaskWorkspace`
+  - Exports (values):
+    - `taskWorkspaceColumns`
+    - `TaskWorkspaceSchema`
+    - `taskWorkspaceShape`
+    - `workspaceLaunchOption`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/shape --spacing`
   - Imported by:
+    - `apps/projects/tasks`
     - `apps/sonata/transcription`
     - `conversations`
     - `conversations/agent-thread`
     - `tasks/supervisor-roles`
 - Shared:
-  - Exports (types):
-    - `ResolvedTaskWorkspace`
-    - `TaskWorkspace`
+  - Exports (types): `ResolvedTaskWorkspace`
   - Exports (values):
     - `deleteTaskWorkspace`
     - `putTaskWorkspace`
     - `resolvedTaskWorkspace`
-    - `taskWorkspaceShape`
 
 <!-- AUTOGENERATED:END -->

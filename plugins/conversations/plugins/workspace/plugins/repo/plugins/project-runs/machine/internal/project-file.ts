@@ -20,8 +20,16 @@ export async function readProjectFile(
   try {
     text = await readFile(join(checkout, PROJECT_FILE), "utf8");
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      return { kind: "missing" };
+    const code = (err as NodeJS.ErrnoException).code;
+    // The file, or the checkout's folder, gone: nothing declared there now.
+    if (code === "ENOENT" || code === "ENOTDIR") return { kind: "missing" };
+    // There but unreadable: this project's own error, said where the
+    // manifest is read — never a throw failing every project's read with it.
+    if (code === "EACCES" || code === "EPERM" || code === "EISDIR") {
+      return {
+        kind: "invalid",
+        reason: `${PROJECT_FILE} cannot be read (${code})`,
+      };
     }
     throw err;
   }
