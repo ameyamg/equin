@@ -37,7 +37,9 @@ import {
   _mailSenderMemo,
   _mailInvites,
   _mailSenderRules,
+  _mailTrustedSenders,
 } from "./tables";
+import { threadParcelsOf } from "./parcels";
 import { notifySortsQueued, scheduleHoldDeadline } from "./hold";
 import { givenSortsOf } from "./given";
 import { applyInvites } from "./invite-facts";
@@ -264,17 +266,19 @@ async function rowsOf(
     sorts.set(r.messageId, r);
   const settings = getConfig(mailBundlesConfig);
   const tree = await labelTree(accountId);
+  const parcels = await threadParcelsOf(accountId);
   const now = new Date();
   for (const s of summaries) {
-    out.set(
-      s.id,
-      threadDerived(
+    out.set(s.id, {
+      ...threadDerived(
         s,
         sorts,
         (labels) => threadLabelBundle(labels, tree, settings),
         now,
       ),
-    );
+      // The parcel its delivery mail belongs to: the Inbox folds it there.
+      parcel: parcels.get(s.id) ?? null,
+    });
   }
   return out;
 }
@@ -335,9 +339,12 @@ export const sortingDeriver = defineMailRowDeriver({
       // Stage 1 reads it (applyInvites): a sort written again gets back its
       // message's invite (report-1796411329-w7w2hd).
       _mailInvites,
+      // The thread → parcel index (`threadParcelsOf`) reads the delivery
+      // mails with their senders' trust.
+      _mailTrustedSenders,
     ],
     reason:
-      "a sort, memo or rule moves only through stage 1 (inside the summary write the cache notifies), stage 2's answers and corrections, which notify the threads they moved (mailCache.derivedChanged); an invite is stored only by the invites job, which notifies the threads whose fact it moved (mailCache.derivedChanged)",
+      "a sort, memo or rule moves only through stage 1 (inside the summary write the cache notifies), stage 2's answers and corrections, which notify the threads they moved (mailCache.derivedChanged); an invite is stored only by the invites job, which notifies the threads whose fact it moved (mailCache.derivedChanged); a thread's parcel moves only with a delivery sort (notified as above), and a trusted sender changes no parcel's grouping",
   },
   summarized: sortNew,
   rows: rowsOf,

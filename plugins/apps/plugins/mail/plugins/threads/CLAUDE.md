@@ -54,7 +54,15 @@ below (the reader alone, ← back to the list), the stack on a phone.
   paged in the group, "Show more"). A mail is in the Inbox OR its bundle
   (one row set).
   A bundled label is a bundle value (`l:<id>`, the thread's `bundle`), and
-  wins over a built-in one; mail needing you keeps its own row under it. The
+  wins over a built-in one; mail needing you keeps its own row under it.
+  **A delivery parcel is a bundle of its own** (`p:<id>`, the thread's
+  derived `parcel`, from sorting's thread → parcel index): its mail folds
+  under it instead of its built-in bundle (Purchases, mostly) — a bundled
+  label still wins — for as long as that mail is in the Inbox, whatever
+  Deliveries keeps (a Clear or the parcel's age there changes nothing: the
+  user's call, 2026-12-10). Named by its item (`mail.parcel-names`, the
+  fold field's options), a delivery glyph, shop · carrier as its hint; its
+  ⋯ menu's Open in Deliveries opens that view. The
   Bundle field's options (`sort-fields.tsx`) name each value (a built-in's
   name and glyph, a label's name and colour). The bundle row
   (`components/bundle-row.tsx`, `foldBy.renderRow` / `renderLeading`) is

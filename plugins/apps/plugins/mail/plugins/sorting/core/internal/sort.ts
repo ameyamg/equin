@@ -9,7 +9,13 @@ import type { MailDerivedRow } from "@plugins/apps/plugins/mail/plugins/cache/co
 /** The derived columns sorting answers (the others are other derivers': pins, unsubscribe). */
 export type SortingDerivedRow = Omit<
   MailDerivedRow,
-  "locked" | "pinned" | "unsubscribe" | "fold" | "foldHead" | "foldSummary"
+  | "locked"
+  | "pinned"
+  | "unsubscribe"
+  | "parcel"
+  | "fold"
+  | "foldHead"
+  | "foldSummary"
 >;
 import { labelBundle } from "./bundles";
 import { matchRule, type MailSortRule } from "./rules";

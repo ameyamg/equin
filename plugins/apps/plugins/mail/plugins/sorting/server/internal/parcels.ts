@@ -1,6 +1,5 @@
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@plugins/database/server";
-import { wallNow } from "@plugins/packages/plugins/deadline/core";
 import {
   serveCollection,
   serveValue,
@@ -13,14 +12,17 @@ import {
 import { roleMailboxId } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import {
   groupParcels,
+  mailParcelNames,
   mailParcels,
   mailSuspiciousDeliveries,
   PARCEL_KEEP_DELIVERED_MS,
   PARCEL_KEEP_MS,
   parcelState,
+  threadParcels,
   suspiciousDeliveries,
   type MailFact,
   type MailFactLink,
+  type MailParcelNameRow,
   type MailParcelRow,
   type MailSenderTrustUndo,
   type ParcelClearUndo,
@@ -37,9 +39,13 @@ import {
 // only — the sorts whose fact is a delivery, each with what the cached thread
 // knows of its message, merged into parcels (`groupParcels`, pure). Read
 // whole (a few parcels a week) and re-read on every change the Mail cache
-// announces, on a Clear and on a Sender is genuine.
+// announces, on a Clear and on a Sender is genuine. Every delivery mail ever
+// sorted is read, never a window of them: the Inbox folds a parcel's mail
+// under it for as long as the mail is there (`threadParcelsOf`, the sorting
+// deriver's `parcel`), and a window would split an old parcel off its id.
 
 const BIN = new Set<string>([roleMailboxId("spam"), roleMailboxId("trash")]);
+const INBOX = roleMailboxId("inbox");
 
 /** A delivery sort, and its thread's cached summary when there is one. */
 export type ParcelSource = {
@@ -119,13 +125,15 @@ export function shownParcels(
   });
 }
 
-/**
- * Every delivery mail of the account(s) the Mail cache holds, by account,
- * from the sorts written in the window kept.
- */
-async function loadParcelMails(): Promise<Map<string, ParcelMail[]>> {
+/** An account's delivery mails, and the threads among theirs with a message in the Inbox. */
+type AccountParcelMails = {
+  mails: ParcelMail[];
+  inboxThreads: ReadonlySet<string>;
+};
+
+/** Every delivery mail of the account(s) the Mail cache holds, by account. */
+async function loadParcelMails(): Promise<Map<string, AccountParcelMails>> {
   const s = _mailMessageSorts;
-  const since = new Date(wallNow("lookback") - 2 * PARCEL_KEEP_MS);
   const sorts = await db
     .select({
       accountId: s.accountId,
@@ -138,13 +146,7 @@ async function loadParcelMails(): Promise<Map<string, ParcelMail[]>> {
     })
     .from(s)
     .innerJoin(_mailAccounts, eq(_mailAccounts.id, s.accountId))
-    .where(
-      and(
-        eq(s.state, "sorted"),
-        eq(s.kind, "delivery"),
-        gte(s.createdAt, since),
-      ),
-    );
+    .where(and(eq(s.state, "sorted"), eq(s.kind, "delivery")));
   const deliveries = sorts.filter(
     (r): r is typeof r & { fact: Extract<MailFact, { kind: "delivery" }> } =>
       r.fact !== null && r.fact.kind === "delivery",
@@ -181,9 +183,96 @@ async function loadParcelMails(): Promise<Map<string, ParcelMail[]>> {
     if (list === undefined) byAccount.set(r.accountId, [source]);
     else list.push(source);
   }
-  const out = new Map<string, ParcelMail[]>();
-  for (const [accountId, sources] of byAccount)
-    out.set(accountId, parcelMails(sources, await trustedSenders(accountId)));
+  const out = new Map<string, AccountParcelMails>();
+  for (const [accountId, sources] of byAccount) {
+    const inboxThreads = new Set<string>();
+    for (const source of sources)
+      if (source.thread?.messages.some((m) => m.mailboxes.includes(INBOX)))
+        inboxThreads.add(source.threadId);
+    out.set(accountId, {
+      mails: parcelMails(sources, await trustedSenders(accountId)),
+      inboxThreads,
+    });
+  }
+  return out;
+}
+
+/**
+ * Bumped by every change the parcels can move with: a thread the cache
+ * wrote or a sort it was told of (`onMailThreadsChanged` — stage 2's answers
+ * notify through `mailCache.derivedChanged`), a Sender is genuine. The read
+ * made before is not reused.
+ */
+let parcelGeneration = 0;
+type ParcelMemo = {
+  generation: number;
+  mails: Promise<Map<string, AccountParcelMails>>;
+  /** Each account's thread → parcel, made from `mails` when first asked. */
+  threads: Promise<Map<string, Map<string, string>>> | null;
+};
+let parcelMemo: ParcelMemo | null = null;
+
+/**
+ * The delivery mails as of the last change, read once per change and shared
+ * by every reader: the sorting deriver asks for them on each chunk of every
+ * Inbox read (`foldsOf` walks the Inbox 500 threads at a time), and the
+ * served parcels on each answer — one SQL read per change, not per chunk.
+ * A failed read is not kept: the next reader reads again.
+ */
+function currentParcels(): ParcelMemo {
+  if (parcelMemo?.generation === parcelGeneration) return parcelMemo;
+  const memo: ParcelMemo = {
+    generation: parcelGeneration,
+    mails: loadParcelMails().catch((err: unknown) => {
+      if (parcelMemo === memo) parcelMemo = null;
+      throw err;
+    }),
+    threads: null,
+  };
+  parcelMemo = memo;
+  return memo;
+}
+
+onMailThreadsChanged(() => {
+  parcelGeneration += 1;
+});
+
+/**
+ * Which parcel each of the account's threads belongs to (`p:<id>`), every
+ * delivery mail counted — a parcel cleared off Deliveries, or too old for
+ * it, too: the Inbox folds a parcel's mail under it while the mail is there.
+ */
+export async function threadParcelsOf(
+  accountId: string,
+): Promise<ReadonlyMap<string, string>> {
+  const memo = currentParcels();
+  memo.threads ??= memo.mails.then(
+    (all) => new Map([...all].map(([id, a]) => [id, threadParcels(a.mails)])),
+  );
+  return (await memo.threads).get(accountId) ?? new Map();
+}
+
+/** The parcels with a mail in the Inbox, named: the Inbox's parcel bundle rows. */
+async function loadParcelNames(): Promise<MailParcelNameRow[]> {
+  const out: MailParcelNameRow[] = [];
+  for (const [accountId, { mails, inboxThreads }] of await currentParcels()
+    .mails) {
+    const threads = await threadParcelsOf(accountId);
+    const inInbox = new Set<string>();
+    for (const t of inboxThreads) {
+      const parcel = threads.get(t);
+      if (parcel !== undefined) inInbox.add(parcel);
+    }
+    for (const p of groupParcels(mails))
+      if (inInbox.has(p.id))
+        out.push({
+          id: p.id,
+          item: p.item,
+          shop: p.shop,
+          carrier: p.carrier,
+          lastAt: p.lastAt,
+        });
+  }
   return out;
 }
 
@@ -206,7 +295,7 @@ async function clearedKeys(accountId: string): Promise<Set<string>> {
 async function loadParcels(): Promise<MailParcelRow[]> {
   const now = new Date();
   const out: MailParcelRow[] = [];
-  for (const [accountId, mails] of await loadParcelMails())
+  for (const [accountId, { mails }] of await currentParcels().mails)
     out.push(
       ...shownParcels(groupParcels(mails), await clearedKeys(accountId), now),
     );
@@ -218,6 +307,7 @@ const clearListeners = new Set<() => void>();
 
 /** A write of the user's (a Clear, a trust and their undos): both reads re-read. */
 function userChanged(): void {
+  parcelGeneration += 1;
   for (const listener of clearListeners) listener();
   mailSuspiciousDeliveriesServed.notify();
 }
@@ -258,6 +348,41 @@ export const mailParcelsServed = serveCollection(mailParcels, {
   throttleMs: 500,
 });
 
+export const mailParcelNamesServed = serveCollection(mailParcelNames, {
+  source: "external",
+  changes: "notified",
+  reads: {
+    tables: [],
+    reason:
+      "the delivery sorts, the Mail cache's threads and the trusted senders, read whole per answer",
+    notified: {
+      relations: [
+        _mailMessageSorts,
+        _mailThreads,
+        _mailAccounts,
+        _mailTrustedSenders,
+      ],
+      reason:
+        "a fact is written only by stage 2, which notifies the threads it sorted (mailCache.derivedChanged); the cache announces every thread it writes (onMailThreadsChanged); a Sender is genuine notifies its own listeners",
+    },
+  },
+  all: () => loadParcelNames(),
+  rows: async (ids) => {
+    const want = new Set(ids);
+    return (await loadParcelNames()).filter((r) => want.has(r.id));
+  },
+  whileSubscribed: (notify) => {
+    const onUser = () => notify();
+    clearListeners.add(onUser);
+    const off = onMailThreadsChanged(() => notify());
+    return () => {
+      clearListeners.delete(onUser);
+      off();
+    };
+  },
+  throttleMs: 500,
+});
+
 export const mailSuspiciousDeliveriesServed = serveValue(
   mailSuspiciousDeliveries,
   {
@@ -279,7 +404,9 @@ export const mailSuspiciousDeliveriesServed = serveValue(
       },
     },
     loader: async (): Promise<{ mails: SuspiciousDelivery[] }> => {
-      const all = [...(await loadParcelMails()).values()].flat();
+      const all = [...(await currentParcels().mails).values()].flatMap(
+        (a) => a.mails,
+      );
       return { mails: suspiciousDeliveries(all) };
     },
     throttleMs: 1000,
@@ -294,7 +421,7 @@ onMailThreadsChanged(() => mailSuspiciousDeliveriesServed.notify());
  * never one).
  */
 export async function clearParcel(parcelId: string): Promise<ParcelClearUndo> {
-  for (const [accountId, mails] of await loadParcelMails()) {
+  for (const [accountId, { mails }] of await loadParcelMails()) {
     const parcel = groupParcels(mails).find((p) => p.id === parcelId);
     if (parcel === undefined) continue;
     const keys = parcel.detail.keys;

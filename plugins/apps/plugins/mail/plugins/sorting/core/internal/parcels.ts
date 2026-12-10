@@ -159,6 +159,36 @@ export const mailParcels = liveCollection("mail.parcels", {
   },
 });
 
+/**
+ * `mail.parcel-names`: how each parcel with mail still in the Inbox is
+ * named — the Inbox's parcel bundle rows (`p:<id>` fold values). Unlike
+ * {@link mailParcels} it keeps a parcel the user cleared off Deliveries, or
+ * one Deliveries no longer keeps: in the Inbox a parcel is there as long as
+ * its mail is.
+ */
+export const mailParcelNames = liveCollection("mail.parcel-names", {
+  fields: {
+    item: textField({ label: "Item", primary: true }),
+    shop: nullable(textField({ label: "Shop" })),
+    carrier: nullable(textField({ label: "Carrier" })),
+    lastAt: dateField({ label: "Last news" }),
+  },
+  carry: { fields: { id: textField() } },
+  id: "id",
+  all: {
+    orderBy: [["lastAt", "desc"]],
+    unbounded: {
+      reason:
+        "the parcels with a mail still in the Inbox: a few a week, each gone once its mail is Done",
+      budget: 1000,
+    },
+  },
+});
+
+/** A parcel's name: a row of {@link mailParcelNames}. */
+export type MailParcelNameRow =
+  typeof mailParcelNames extends LiveRowsCollection<infer R> ? R : never;
+
 /** One parcel: a row of {@link mailParcels}. */
 export type MailParcelRow =
   typeof mailParcels extends LiveRowsCollection<infer R> ? R : never;
@@ -192,7 +222,6 @@ function firstDefined<T>(
  * (a fee, a link) is the scam.
  */
 function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
-  const first = mails[0]!;
   const confirmed = mails.filter((m) => !m.suspicious);
   // What the parcel is called: a confirmed mail's word when one says it.
   const naming = confirmed.length > 0 ? confirmed : mails;
@@ -215,7 +244,7 @@ function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
     return undefined;
   };
   return {
-    id: `p:${first.messageId}`,
+    id: parcelIdOf(mails),
     item: naming[0]!.fact.item,
     shop: firstDefined(naming, (m) => m.fact.shop) ?? null,
     carrier: lastDefined(mails, (m) => m.fact.carrier) ?? null,
@@ -274,6 +303,51 @@ const byDate = (a: ParcelMail, b: ParcelMail) =>
  * flagged (`detail.suspicious`). Newest first. Pure.
  */
 export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
+  return parcelGroups(mails)
+    .map(parcelOf)
+    .sort(
+      (a, b) =>
+        b.lastAt.getTime() - a.lastAt.getTime() ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    );
+}
+
+/** A parcel's id: `p:` its oldest mail's message id. */
+function parcelIdOf(oldestFirst: readonly ParcelMail[]): string {
+  return `${PARCEL_ID_PREFIX}${oldestFirst[0]!.messageId}`;
+}
+
+/** What a parcel's id starts with: a fold value that is a parcel (the Inbox's parcel bundles). */
+export const PARCEL_ID_PREFIX = "p:";
+
+/** Whether a fold value is a parcel's id (`p:…`), not a bundle's. */
+export function isParcelId(value: string): boolean {
+  return value.startsWith(PARCEL_ID_PREFIX);
+}
+
+/**
+ * Which parcel each thread's mail belongs to, by thread id: the parcels
+ * `mails` make ({@link groupParcels}' grouping and ids). A thread with mail
+ * in two parcels is its newest delivery mail's. Pure.
+ */
+export function threadParcels(
+  mails: readonly ParcelMail[],
+): Map<string, string> {
+  const newest = new Map<string, { at: number; parcel: string }>();
+  for (const g of parcelGroups(mails)) {
+    const parcel = parcelIdOf(g);
+    for (const m of g) {
+      const at = m.sentAt.getTime();
+      const seen = newest.get(m.threadId);
+      if (seen === undefined || at >= seen.at)
+        newest.set(m.threadId, { at, parcel });
+    }
+  }
+  return new Map([...newest].map(([t, v]) => [t, v.parcel]));
+}
+
+/** The mails of each parcel, oldest first (union-find over their keys). */
+function parcelGroups(mails: readonly ParcelMail[]): ParcelMail[][] {
   // Union-find over the mails, joined through the keys they share.
   const parent = mails.map((_, i) => i);
   const root = (i: number): number => {
@@ -298,13 +372,7 @@ export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
     if (g === undefined) groups.set(r, [m]);
     else g.push(m);
   });
-  return [...groups.values()]
-    .map((g) => parcelOf([...g].sort(byDate)))
-    .sort(
-      (a, b) =>
-        b.lastAt.getTime() - a.lastAt.getTime() ||
-        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-    );
+  return [...groups.values()].map((g) => [...g].sort(byDate));
 }
 
 /**

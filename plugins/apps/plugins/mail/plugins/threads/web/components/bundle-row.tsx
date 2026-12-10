@@ -23,6 +23,7 @@ import type {
   MailThreadRow,
 } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import {
+  isParcelId,
   labelIsBundled,
   labelOfBundle,
   mailBundlesConfig,
@@ -33,7 +34,7 @@ import {
   listTime,
   shortName,
 } from "@plugins/apps/plugins/mail/plugins/shell/core";
-import { bundleViewId, labelViewId } from "../../core";
+import { bundleViewId, labelViewId, MAIL_DELIVERIES_VIEW } from "../../core";
 import { useMailActions } from "../internal/actions";
 import type { MailboxesState } from "../internal/mailboxes";
 import { MailRowGrid } from "./thread-row";
@@ -182,6 +183,7 @@ export function BundleActions({
     predict: threadsOf(group).map((t) => t.id),
   };
   const label = labelOfBundle(value);
+  const parcel = isParcelId(value);
   return (
     <>
       <DropdownMenu>
@@ -220,12 +222,18 @@ export function BundleActions({
               openView(
                 label !== null
                   ? labelViewId(label as MailboxId)
-                  : bundleViewId(value as MailBundleId),
+                  : parcel
+                    ? MAIL_DELIVERIES_VIEW.id
+                    : bundleViewId(value as MailBundleId),
               )
             }
           >
             <Icon icon={openIcon} />
-            {label !== null ? "Open label" : "Open as a view"}
+            {label !== null
+              ? "Open label"
+              : parcel
+                ? "Open in Deliveries"
+                : "Open as a view"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

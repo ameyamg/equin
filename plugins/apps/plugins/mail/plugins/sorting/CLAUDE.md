@@ -452,6 +452,8 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `resource.declare` "mail-sorting.status"
     - `resource.declare` "mail-sorting.thread"
     - `resource.declare` "mail.deliveries-suspicious"
+    - `resource.declare` "mail.parcel-names"
+    - `resource.declare` "mail.parcel-names:rows"
     - `resource.declare` "mail.parcels"
     - `resource.declare` "mail.parcels:rows"
     - `resource.declare` "mail.upcoming"
@@ -503,6 +505,8 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `mail-sorting.status` (push, notified)
     - `mail-sorting.thread` (push, notified)
     - `mail.deliveries-suspicious` (push, notified, capped: SUSPICIOUS_DELIVERIES_MAX)
+    - `mail.parcel-names` (keyed)
+    - `mail.parcel-names:rows` (keyed, point)
     - `mail.parcels` (keyed)
     - `mail.parcels:rows` (keyed, point)
     - `mail.upcoming` (keyed)
@@ -564,6 +568,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `MailLinkAction`
     - `MailMessageSort`
     - `MailMoney`
+    - `MailParcelNameRow`
     - `MailParcelRow`
     - `MailPendingCount`
     - `MailSenderMemo`
@@ -608,6 +613,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `inviteFacts`
     - `inviteOfIcs`
     - `isCalendarAttachment`
+    - `isParcelId`
     - `isSortable`
     - `isUpcomingFact`
     - `labelBundle`
@@ -633,6 +639,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `MailFactTimeError`
     - `MailGivenFactSchema`
     - `mailInboxFoldOf`
+    - `mailParcelNames`
     - `mailParcels`
     - `mailPendingCount`
     - `MailPendingCountSchema`
@@ -653,6 +660,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `ModelWhenSchema`
     - `moveMailSort`
     - `PARCEL_EVENTS_MAX`
+    - `PARCEL_ID_PREFIX`
     - `PARCEL_KEEP_DELIVERED_MS`
     - `PARCEL_KEEP_MS`
     - `PARCEL_SECTIONS`
@@ -673,6 +681,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `suspiciousDeliveries`
     - `threadDerived`
     - `threadLabelBundle`
+    - `threadParcels`
     - `trustMailSender`
     - `undoClearMailParcel`
     - `undoHideMailUpcoming`

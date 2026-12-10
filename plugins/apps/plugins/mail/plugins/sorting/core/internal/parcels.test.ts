@@ -5,6 +5,7 @@ import {
   parcelInProgress,
   parcelState,
   suspiciousDeliveries,
+  threadParcels,
   type MailDeliveryFact,
   type MailParcelRow,
   type ParcelMail,
@@ -206,6 +207,30 @@ function parcel(
     },
   };
 }
+
+describe("threadParcels", () => {
+  test("each thread maps to its parcel's id, the one groupParcels gives", () => {
+    const mails = [
+      mail("order", 2, { step: 1, order: "402-117" }),
+      mail("shipped", 4, { step: 2, order: "402117", tracking: "TBA31884221" }),
+      mail("carrier", 8, { step: 3, tracking: "TBA 3188-4221" }),
+      mail("other", 5, { step: 1, order: "999-888" }),
+    ];
+    const byThread = threadParcels(mails);
+    const ids = new Set(groupParcels(mails).map((p) => p.id));
+    expect(byThread.get("t-order")).toBe("p:order");
+    expect(byThread.get("t-shipped")).toBe("p:order");
+    expect(byThread.get("t-carrier")).toBe("p:order");
+    expect(byThread.get("t-other")).toBe("p:other");
+    for (const id of byThread.values()) expect(ids.has(id)).toBe(true);
+  });
+
+  test("a thread with mail in two parcels is its newest delivery mail's", () => {
+    const a = mail("a", 2, { step: 1, order: "AAAA1" });
+    const b = { ...mail("b", 6, { step: 1, order: "BBBB2" }), threadId: "t-a" };
+    expect(threadParcels([a, b]).get("t-a")).toBe("p:b");
+  });
+});
 
 describe("parcelState", () => {
   test("waiting at its pickup point needs you until its last day", () => {

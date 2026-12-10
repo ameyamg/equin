@@ -9588,6 +9588,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "mail-sorting.status"
               - `resource.declare` "mail-sorting.thread"
               - `resource.declare` "mail.deliveries-suspicious"
+              - `resource.declare` "mail.parcel-names"
+              - `resource.declare` "mail.parcel-names:rows"
               - `resource.declare` "mail.parcels"
               - `resource.declare` "mail.parcels:rows"
               - `resource.declare` "mail.upcoming"
@@ -9639,6 +9641,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mail-sorting.status` (push, notified)
               - `mail-sorting.thread` (push, notified)
               - `mail.deliveries-suspicious` (push, notified, capped: SUSPICIOUS_DELIVERIES_MAX)
+              - `mail.parcel-names` (keyed)
+              - `mail.parcel-names:rows` (keyed, point)
               - `mail.parcels` (keyed)
               - `mail.parcels:rows` (keyed, point)
               - `mail.upcoming` (keyed)
@@ -9700,6 +9704,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailLinkAction`
               - `MailMessageSort`
               - `MailMoney`
+              - `MailParcelNameRow`
               - `MailParcelRow`
               - `MailPendingCount`
               - `MailSenderMemo`
@@ -9744,6 +9749,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `inviteFacts`
               - `inviteOfIcs`
               - `isCalendarAttachment`
+              - `isParcelId`
               - `isSortable`
               - `isUpcomingFact`
               - `labelBundle`
@@ -9769,6 +9775,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailFactTimeError`
               - `MailGivenFactSchema`
               - `mailInboxFoldOf`
+              - `mailParcelNames`
               - `mailParcels`
               - `mailPendingCount`
               - `MailPendingCountSchema`
@@ -9789,6 +9796,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ModelWhenSchema`
               - `moveMailSort`
               - `PARCEL_EVENTS_MAX`
+              - `PARCEL_ID_PREFIX`
               - `PARCEL_KEEP_DELIVERED_MS`
               - `PARCEL_KEEP_MS`
               - `PARCEL_SECTIONS`
@@ -9809,6 +9817,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `suspiciousDeliveries`
               - `threadDerived`
               - `threadLabelBundle`
+              - `threadParcels`
               - `trustMailSender`
               - `undoClearMailParcel`
               - `undoHideMailUpcoming`

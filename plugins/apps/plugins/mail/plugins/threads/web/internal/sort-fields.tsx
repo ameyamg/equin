@@ -1,5 +1,8 @@
 import { useMemo } from "react";
 import { useConfig } from "@plugins/config_v2/web";
+import { useLive } from "@plugins/network/plugins/live/web";
+import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { symbol } from "@plugins/ui/plugins/icons/core";
 import type {
   FieldOption,
   FieldOverride,
@@ -8,10 +11,13 @@ import { labelColor } from "../../core";
 import { userLabels } from "./mailboxes";
 import type { MailThreadRow } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import {
+  isParcelId,
   labelBundle,
   labelOfBundle,
   MAIL_BUNDLES,
+  mailParcelNames,
   mailSortingConfig,
+  type MailParcelNameRow,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import type { MailboxesState } from "./mailboxes";
 
@@ -37,6 +43,25 @@ function bundleOptions(mailboxes: MailboxesState): FieldOption[] {
       };
     }),
   ];
+}
+
+const parcelIcon = symbol("local-shipping");
+
+/**
+ * The parcels the Inbox folds mail under (`p:<id>`, sorting's
+ * `mailInboxFoldOf`), each a bundle of its own: its item, the shop and
+ * carrier as its hint. Null while not known.
+ */
+type ParcelNames = ReadonlyMap<string, MailParcelNameRow> | null;
+
+function parcelOptions(parcels: ParcelNames): FieldOption[] {
+  if (parcels === null) return [];
+  return [...parcels.values()].map((p) => ({
+    value: p.id,
+    label: p.item,
+    icon: parcelIcon,
+    hint: [p.shop, p.carrier].filter((x) => x !== null).join(" · "),
+  }));
 }
 
 /** How a bundle value reads: a built-in's name, a bundled label's name. */
@@ -67,6 +92,18 @@ export function useSortFieldOverrides(
   FieldOverride<MailThreadRow>
 > {
   const { enabled } = useConfig(mailSortingConfig);
+  const parcelRead = useLive(mailParcelNames);
+  const parcels: ParcelNames = useMemo(
+    () =>
+      foldResource(parcelRead, {
+        // Not known yet, or not readable: no parcel is named (as a label is
+        // not while the mailboxes load) — its row still folds and opens.
+        loading: () => null,
+        error: () => null,
+        ready: (rows) => new Map(rows.map((r) => [r.id, r])),
+      }),
+    [parcelRead],
+  );
   return useMemo(() => {
     if (!enabled)
       return {
@@ -84,8 +121,16 @@ export function useSortFieldOverrides(
         filterable: false,
         groupable: false,
         cell: (row) =>
-          row.fold === null ? null : bundleName(row.fold, mailboxes),
-        optionsResult: { status: "ready", options: bundleOptions(mailboxes) },
+          row.fold === null
+            ? null
+            : isParcelId(row.fold)
+              ? (parcels?.get(row.fold)?.item ?? "")
+              : bundleName(row.fold, mailboxes),
+        // A parcel is a bundle of its own in the Inbox: named by its item.
+        optionsResult: {
+          status: "ready",
+          options: [...bundleOptions(mailboxes), ...parcelOptions(parcels)],
+        },
       },
       bundle: {
         label: "Bundle",
@@ -100,5 +145,5 @@ export function useSortFieldOverrides(
       needsYou: { label: "Needs you", visible: false },
       sortState: { label: "Sorting", visible: false },
     };
-  }, [enabled, mailboxes]);
+  }, [enabled, mailboxes, parcels]);
 }

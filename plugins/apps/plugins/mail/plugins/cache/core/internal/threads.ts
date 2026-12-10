@@ -209,6 +209,13 @@ export type MailDerivedRow = {
   locked: boolean | null;
   pinned: boolean | null;
   /**
+   * The delivery parcel the thread's mail belongs to (Mail sorting's
+   * `p:<id>`, merged across threads by order and tracking number), read by
+   * the fold rule: a parcel is its own bundle in the Inbox. Carried for the
+   * fold only: not a column.
+   */
+  parcel: string | null;
+  /**
    * The bundle the thread folds under in the Inbox (`MailRowDerivers.Fold`,
    * composed by the cache after every deriver — a deriver never answers it).
    */

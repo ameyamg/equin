@@ -511,6 +511,7 @@ const NOT_DERIVED: MailDerivedRow = {
   fact: null,
   locked: null,
   pinned: null,
+  parcel: null,
   fold: null,
   foldHead: null,
   foldSummary: null,

@@ -6,6 +6,7 @@ const row = (over: Partial<Parameters<typeof mailInboxFoldOf>[0]> = {}) => ({
   needsYou: false,
   sortState: "sorted" as const,
   pinned: null,
+  parcel: null,
   ...over,
 });
 
@@ -31,5 +32,19 @@ describe("mailInboxFoldOf", () => {
   test("Direct does not fold; no bundle (sorting off) neither", () => {
     expect(mailInboxFoldOf(row({ bundle: "direct" }))).toBeNull();
     expect(mailInboxFoldOf(row({ bundle: null }))).toBeNull();
+  });
+
+  test("a parcel's mail folds under the parcel, not its bundle", () => {
+    const parcel = { bundle: "purchases", parcel: "p:m1" };
+    expect(mailInboxFoldOf(row(parcel))).toBe("p:m1");
+    // Even mail sorted Direct: the parcel is its bundle.
+    expect(mailInboxFoldOf(row({ ...parcel, bundle: "direct" }))).toBe("p:m1");
+    // Needs you (a pickup) and pinned still keep their own row.
+    expect(mailInboxFoldOf(row({ ...parcel, needsYou: true }))).toBeNull();
+    expect(mailInboxFoldOf(row({ ...parcel, pinned: true }))).toBeNull();
+    // A bundled label is the user's own filing: it wins.
+    expect(mailInboxFoldOf(row({ ...parcel, bundle: "l:Label_1" }))).toBe(
+      "l:Label_1",
+    );
   });
 });

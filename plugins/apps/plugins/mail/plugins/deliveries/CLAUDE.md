@@ -13,6 +13,14 @@ naming its order or tracking number.
   `threads/web` (a `deliveries/core` read by threads would be a cycle).
 - **The view** is `MAIL_DELIVERIES_VIEW` (threads core): a locked built-in
   view after Upcoming, its source this plugin's `DeliveriesSource`.
+- **In the Inbox** each parcel is its own bundle row (threads' "The
+  Inbox's bundles"): sorting's `threadParcelsOf` maps every thread with a
+  delivery mail to its parcel — every delivery mail ever sorted, no Clear,
+  no age window — read once per change and shared with `mail.parcels`.
+  Its rows are named by `mail.parcel-names` (the parcels with a mail still
+  in the Inbox, cleared ones included). `mail.parcels` reads every delivery
+  mail too (no window: a window would split an old parcel off its id) and
+  keeps only what Deliveries shows (`shownParcels`).
 - **This plugin** draws: the source (rows, detail, timeline) and the reader card's timeline (`MailFactCard.Extra` for the
   `delivery` kind).
 

@@ -19,6 +19,7 @@ import {
   trustSender,
   undoTrustSender,
   mailParcelsServed,
+  mailParcelNamesServed,
   mailSuspiciousDeliveriesServed,
 } from "./internal/parcels";
 import { mailPendingCountServed } from "./internal/pending";
@@ -91,6 +92,7 @@ export default {
     ),
     ...mailUpcomingServed.declare,
     ...mailParcelsServed.declare,
+    ...mailParcelNamesServed.declare,
     ...mailSuspiciousDeliveriesServed.declare,
     ...mailThreadSortServed.declare,
     ...mailPendingCountServed.declare,
