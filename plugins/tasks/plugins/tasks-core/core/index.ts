@@ -140,6 +140,8 @@ export type {
 // The `tasks.manage` capability: edit and drop the tasks of the mandate's tree.
 export { tasksManage } from "./internal/tasks-manage";
 export {
+  DELIVERY_COMPLETES_WHEN,
+  IDLE_COMPLETING_DELIVERY_BASES,
   LANDED_DELIVERY_BASES,
   isLandedDeliveryBasis,
 } from "./internal/fields";

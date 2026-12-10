@@ -81,14 +81,14 @@ const factsOf = (j: {
     AttemptFacts,
     "hasConv" | "hasLiveConv" | "hasOpenConv" | "maxEndedAt" | "hasWorkingConv"
   >;
-  push: Pick<AttemptFacts, "hasPush" | "hasDelivery" | "minPushAt">;
+  push: Pick<AttemptFacts, "hasPush" | "completesWhenIdle" | "minPushAt">;
 }): AttemptFacts => ({
   hasConv: j.conv.hasConv,
   hasLiveConv: j.conv.hasLiveConv,
   hasOpenConv: j.conv.hasOpenConv,
   maxEndedAt: j.conv.maxEndedAt,
   hasPush: j.push.hasPush,
-  hasDelivery: j.push.hasDelivery,
+  completesWhenIdle: j.push.completesWhenIdle,
   hasWorkingConv: j.conv.hasWorkingConv,
   minPushAt: j.push.minPushAt,
 });

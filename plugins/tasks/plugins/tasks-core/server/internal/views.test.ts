@@ -814,6 +814,44 @@ async function deliveryBasis(attemptId: string): Promise<string | null> {
   return (rows[0] as { basis: string } | undefined)?.basis ?? null;
 }
 
+// ── a repo workspace's land completes like a push ──────────────────────────
+// A `landed` delivery is a push to another repository: its agent may land
+// again, so it waits for the conversation to end (`DELIVERY_COMPLETES_WHEN`).
+
+async function seedLanded(attemptId: string, conversationId: string) {
+  await t.db.execute(sql`
+    INSERT INTO attempt_deliveries (attempt_id, conversation_id, summary, basis, sha)
+    VALUES (${attemptId}, ${conversationId}, ${"landed"}, 'landed', ${"abc123"})
+  `);
+}
+
+describe("a landed delivery — done only once the conversation ends", () => {
+  test("the agent ends its turn: still `pushed`, the task in progress", async () => {
+    const taskId = await seedTask();
+    const attemptId = await seedAttempt(taskId);
+    const conv = await seedConversation(attemptId, "working");
+    await seedLanded(attemptId, conv);
+    expect((await attemptRow(attemptId)).status).toBe("pushed");
+    expect((await taskStatus(taskId)).status).toBe("in_progress");
+
+    await t.db.execute(sql`
+      UPDATE conversations SET status = 'waiting' WHERE id = ${conv}
+    `);
+    const attempt = await attemptRow(attemptId);
+    expect(attempt.status).toBe("pushed");
+    expect(attempt.finishedAt).toBeNull();
+    expect((await taskStatus(taskId)).status).not.toBe("done");
+
+    await t.db.execute(sql`
+      UPDATE conversations SET status = 'done', ended_at = now() WHERE id = ${conv}
+    `);
+    const ended = await attemptRow(attemptId);
+    expect(ended.status).toBe("completed");
+    expect(ended.finishedAt).not.toBeNull();
+    expect((await taskStatus(taskId)).status).toBe("done");
+  });
+});
+
 describe("a finished run — done until a new run begins on the task", () => {
   test("exit_clean with nothing to land: the closed attempt is `completed`, its task `done`", async () => {
     const taskId = await seedTask();

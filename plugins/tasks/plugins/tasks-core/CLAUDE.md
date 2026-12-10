@@ -203,7 +203,13 @@ workspace's `land`, which stamps the commit it fast-forwarded its
 repository's `main` to in `sha`) is a workspace with no equin git's landed
 fact, and `standingOf` reads it as such: both are `LANDED_DELIVERY_BASES`,
 the one list `hasAttemptDelivery` and attempt-work's `attemptFactsFrom`
-filter by. Delivering is refused for a workspace kind with `git`. A `nothing-to-land` delivery
+filter by. Delivering is refused for a workspace kind with `git`. When a
+delivery completes its attempt is a property of its basis
+(`DELIVERY_COMPLETES_WHEN`, total over the bases): `scratch` and
+`nothing-to-land` once no agent is working (a thread agent's turn ends, the
+conversation stays open); `landed` only once the conversation ends, like a
+push — the agent may land again, so its task does not read `done` between
+turns. A `nothing-to-land` delivery
 (`recordFinishedRun`, reached only through drop-and-exit's `settleTaskOnExit`
 when an agent's `exit_clean` finds a measured `none`) is a **finished run**:
 non-code work (an investigation, a filed issue, a design). It makes the
@@ -806,6 +812,8 @@ serves them.
     - `ConversationWorkingOnSchema`
     - `conversationWorkspaceOf`
     - `conversationWorkspaces`
+    - `DELIVERY_COMPLETES_WHEN`
+    - `IDLE_COMPLETING_DELIVERY_BASES`
     - `isAdoptedConversation`
     - `isBlockedStatus`
     - `isLandedDeliveryBasis`

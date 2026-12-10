@@ -234,7 +234,8 @@ export const repoLandJob = defineSupervisedJob({
 /**
  * What follows a land in the database: the check's run stamped with the
  * landed commit and the attempt's `landed` delivery recorded (which completes
- * its task). Idempotent (an update and an upsert): called from the job's
+ * its task once the conversation ends, like a push — tasks-core's
+ * `DELIVERY_COMPLETES_WHEN`). Idempotent (an update and an upsert): called from the job's
  * `onEnded` and from the tool's wait before it answers "Landed", whichever
  * comes first, so the answer never runs ahead of the record.
  */

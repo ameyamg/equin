@@ -141,6 +141,34 @@ export const LANDED_DELIVERY_BASES = [
   "landed",
 ] as const satisfies readonly DeliveryBasis[];
 
+/**
+ * When a delivery of each basis completes its attempt — a property every basis
+ * must declare (the record is total over `DeliveryBasis`, so a new basis does
+ * not compile until it chooses):
+ *
+ * - `idle`: as soon as no agent is WORKING on the attempt, its conversation
+ *   open or not. A scratch hand-over (a thread agent ends its turn instead of
+ *   closing; a follow-up turn reads in progress only while it runs) and a
+ *   finished run (recorded as its conversation closes).
+ * - `ended`: only once no conversation of the attempt is live, like an equin
+ *   push — the agent can deliver again. A repo workspace's `land` is a push to
+ *   another repository: its agent may land again, so its task stays in
+ *   progress between turns (task-1796903491: an `idle` land flipped a repo
+ *   supervisor's task done ↔ in_progress on every turn).
+ *
+ * Read by `attempt_push_agg` (rollup-spec.ts), whose `completes_when_idle`
+ * column is what `attemptDerived` reads.
+ */
+export const DELIVERY_COMPLETES_WHEN = {
+  scratch: "idle",
+  landed: "ended",
+  "nothing-to-land": "idle",
+} as const satisfies Record<DeliveryBasis, "idle" | "ended">;
+
+/** The bases whose delivery completes its attempt once no agent is working. */
+export const IDLE_COMPLETING_DELIVERY_BASES: readonly DeliveryBasis[] =
+  DELIVERY_BASES.filter((b) => DELIVERY_COMPLETES_WHEN[b] === "idle");
+
 /** Whether a delivery of `basis` is landed work (see {@link LANDED_DELIVERY_BASES}). */
 export function isLandedDeliveryBasis(basis: string): boolean {
   return (LANDED_DELIVERY_BASES as readonly string[]).includes(basis);

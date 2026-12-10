@@ -54,11 +54,11 @@ export const _attemptConvAgg = pgTable(ATTEMPT_CONV_AGG_TABLE, {
 export const _attemptPushAgg = pgTable(ATTEMPT_PUSH_AGG_TABLE, {
   attemptId: text("attempt_id").primaryKey(),
   hasPush: boolean("has_push").notNull(),
-  // Some hand-over is a recorded DELIVERY (a scratch workspace's, or a finished
-  // run with nothing to land — `recordDelivery`), not a push.
-  // A delivery completes the attempt once no agent is working on it, open
-  // conversation or not (derived.ts).
-  hasDelivery: boolean("has_delivery").notNull(),
+  // Some landing is a recorded DELIVERY whose basis completes the attempt once
+  // no agent is working on it, open conversation or not (`idle` in
+  // `DELIVERY_COMPLETES_WHEN`: a scratch hand-over, a finished run). A push and
+  // a `landed` delivery wait for the conversation to end (derived.ts).
+  completesWhenIdle: boolean("completes_when_idle").notNull(),
   minPushAt: timestamp("min_push_at", { withTimezone: true }),
 });
 

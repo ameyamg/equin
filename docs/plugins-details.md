@@ -77129,6 +77129,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ConversationWorkingOnSchema`
           - `conversationWorkspaceOf`
           - `conversationWorkspaces`
+          - `DELIVERY_COMPLETES_WHEN`
+          - `IDLE_COMPLETING_DELIVERY_BASES`
           - `isAdoptedConversation`
           - `isBlockedStatus`
           - `isLandedDeliveryBasis`

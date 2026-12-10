@@ -1,6 +1,13 @@
 import { defineRollup } from "@plugins/database/plugins/derived-tables/core";
 import { _attemptConvAgg, _attemptPushAgg } from "./rollup-table";
 import { _attemptDeliveries, _conversations, pushes } from "./tables";
+import { IDLE_COMPLETING_DELIVERY_BASES } from "../../core";
+
+// The bases whose delivery completes its attempt once no agent is working, as
+// a SQL list of literals (constants, never input).
+const IDLE_COMPLETING_BASES_SQL = IDLE_COMPLETING_DELIVERY_BASES.map(
+  (b) => `'${b}'`,
+).join(", ");
 
 // Trigger-maintained materialized rollups for `attempts_v`'s two per-attempt
 // aggregates. They hold the SAME aggregated columns the view's former inline
@@ -94,9 +101,11 @@ export const attemptConvAgg = defineRollup({
 // never pushes, and without its delivery it could never be `completed`, nor its
 // task `done`. `has_push` is a constant `true` marker — a missing row reads as
 // NULL = "nothing landed"; `min_push_at` is the earliest landing of either
-// kind. (The names predate deliveries; the fact is "landed".) `has_delivery`
-// tells the kinds apart: a delivery completes its attempt as soon as no agent
-// is working on it, while a push waits for the conversation to end
+// kind. (The names predate deliveries; the fact is "landed".)
+// `completes_when_idle` tells the kinds apart: a delivery whose basis declares
+// `idle` (`DELIVERY_COMPLETES_WHEN`, core fields) completes its attempt as soon
+// as no agent is working on it, while a push — and a repo workspace's `landed`
+// delivery, a push to another repository — waits for the conversation to end
 // (derived.ts).
 export const attemptPushAgg = defineRollup({
   table: _attemptPushAgg,
@@ -104,11 +113,13 @@ export const attemptPushAgg = defineRollup({
   select: (scope) => `
     SELECT l.attempt_id,
            true AS has_push,
-           bool_or(l.delivery) AS has_delivery,
+           bool_or(l.idle) AS completes_when_idle,
            min(l.landed_at) AS min_push_at
-      FROM (SELECT p.attempt_id, p.created_at AS landed_at, false AS delivery FROM pushes p
+      FROM (SELECT p.attempt_id, p.created_at AS landed_at, false AS idle FROM pushes p
             UNION ALL
-            SELECT d.attempt_id, d.delivered_at, true FROM attempt_deliveries d) l
+            SELECT d.attempt_id, d.delivered_at,
+                   d.basis IN (${IDLE_COMPLETING_BASES_SQL})
+              FROM attempt_deliveries d) l
      WHERE ${scope("l.attempt_id")}
      GROUP BY l.attempt_id`,
   sources: [
@@ -120,7 +131,7 @@ export const attemptPushAgg = defineRollup({
     {
       table: _attemptDeliveries,
       carry: _attemptDeliveries.attemptId,
-      reads: [_attemptDeliveries.deliveredAt],
+      reads: [_attemptDeliveries.deliveredAt, _attemptDeliveries.basis],
     },
   ],
 });
