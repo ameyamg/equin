@@ -11,7 +11,7 @@ import { useContentUrl } from "@plugins/primitives/plugins/embed/plugins/frame/w
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import type { RegisteredProjectView } from "@plugins/apps/plugins/projects/plugins/shell/web";
-import { projectPlayDocument } from "../../core";
+import { projectPlayDocument } from "@plugins/apps/plugins/projects/plugins/shell/core";
 
 const playIcon = symbol("play-arrow");
 const exportIcon = symbol("web");

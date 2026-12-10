@@ -126,7 +126,7 @@ server half (`Apps.AppFamily` in `server/`) says what the members are now
 (`members()`, `watch(onChange)`); apps-core serves them all as one
 boot-critical value (`apps-core.family-members`).
 
-- A member says only `{ key, name, icon, iconColor? }`. Its id
+- A member says only `{ key, name, icon, iconColor?, opensContent? }`. Its id
   (`<family>.<key>`) and base path (`<host base path>/<key>`) are derived
   (`familyMemberApp`), so it can never claim another app's id or a path
   outside its host.
@@ -141,6 +141,14 @@ boot-critical value (`apps-core.family-members`).
   member's path (`<key>/…`, so the host can say what is missing); a host tab
   whose path names a member that became known (the first render before the
   members arrive, a project registered while its URL is open) moves to it.
+- A member may **open content** instead of a tab: the server half marks it
+  `opensContent` and the family's web half declares `contentPage(key)` (a
+  `ContentPath`); the member's entry then carries `opensContent`, and
+  `useActivateApp` opens that page top-level in a new browser tab
+  (`useAppContentLaunch`, shared by the menu-bar grid, which opens it through
+  its helper). Where the content host is out of reach the pick falls back to
+  the member's tab. For a page that must run cross-origin isolated (a
+  project's threaded game), which no frame inside equin can be.
 - A member has no panes of its own (the pane router matches compiled base
   paths): its page is the host's component under the member's app id.
 

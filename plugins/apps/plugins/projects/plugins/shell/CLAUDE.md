@@ -4,43 +4,71 @@
 
 ## Plugin reference
 
-- Description: The projects' app shell: the unlisted /projects host app and the 'project' app family (Apps.AppFamily) — every registered project its own app at /projects/<id>, one page: its name and repository, then its Projects.Section sections. The host answers a project's URL while the projects are not read yet (loading) and for one no longer registered (says so).
+- Description: The projects' app shell: the unlisted /projects host app and the 'project' app family (Apps.AppFamily) — every registered project whose manifest declares an `app` block is its own app at /projects/<id>; once its web export is built, its tile opens the game itself (the family's contentPage: the export's index.html on the content host, top-level in a new browser tab, cross-origin isolated). Its own page (what the tile opens while the game cannot: not built yet, or no content host here) is its name, its Projects.AppSection sections (Play / Build) and a link to its page in Debug. Debug → Projects lists every registered repository (an app or a workspace only), each opening its page: the Projects.Section cards. The host answers a project's URL while the projects are not read yet (loading) and for one no longer registered or no longer an app (says so).
 - Web:
-  - Slots: `Projects.Section`
+  - Slots:
+    - `Projects.Section`
+    - `Projects.AppSection`
+    - `projects-debug.actions`
+    - `project-debug.actions`
   - Slot contributors:
     - `Projects.Section` ← `apps.projects.commands`
     - `Projects.Section` ← `apps.projects.overview`
     - `Projects.Section` ← `apps.projects.play`
     - `Projects.Section` ← `apps.projects.runs`
     - `Projects.Section` ← `apps.projects.tasks`
+    - `Projects.AppSection` ← `apps.projects.play`
+    - `projects-debug.actions` ← `primitives.pane`
+    - `project-debug.actions` ← `primitives.pane`
   - Contributes:
     - `Apps.App` "Projects" → `ProjectsLayout`
     - `Apps.AppFamily` "project" → `ProjectsLayout`
-  - Uses:
-    - `apps-core.Apps`
-    - `apps-core.useCurrentAppId`
-    - `apps-core.usePathname`
+    - `Pane.Register` "project-debug"
+    - `Pane.Register` "projects-debug"
+    - `DebugApp.Sidebar` "Projects"
+  - Uses: 26 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/pane` ×4
+    - `apps-core` ×3
+    - `network/live/live-state` ×3
+    - `primitives/data-view` ×3
+    - `apps/debug/shell.DebugApp`
+    - `config_v2.useConfigResult`
     - `network/live.useLive`
-    - `network/live/live-state.foldResource`
     - `primitives/app-shell.AppShellLayout`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/css/spacing.Stack`
     - `primitives/css/surface-parts.Part`
     - `primitives/css/text.Text`
+    - `primitives/css/ui-kit.Button`
+    - `primitives/link-gesture.linkProps`
     - `primitives/loading.Loading`
     - `primitives/slot-render.defineRenderSlot`
+    - `ui/icons.Icon`
   - Exports (types):
     - `ProjectSectionContribution`
     - `RegisteredProjectView`
   - Exports (values): `Projects`
 - Core:
   - Uses:
+    - `infra/endpoints.blob`
+    - `infra/endpoints.contentPath`
+    - `infra/endpoints.ContentPath`
+    - `infra/endpoints.defineEndpoint`
     - `primitives/pane.defineApp`
+    - `primitives/pane.defineRoute`
     - `ui/icons.symbol`
   - Exports (values):
+    - `getProjectPlayFile`
+    - `PLAY_ENTRY_FILE`
     - `PROJECT_APP_FAMILY`
+    - `projectDebugRoute`
+    - `projectPlayDocument`
     - `projectsApp`
+    - `projectsDebugRoute`
 - Cross-plugin:
+  - Uses tokens:
+    - `ui/tokens/color-palette --muted-foreground`
+    - `ui/tokens/font-family --font-mono`
   - Imported by:
     - `apps/projects/commands`
     - `apps/projects/family`

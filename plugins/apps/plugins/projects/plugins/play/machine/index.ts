@@ -1,6 +1,6 @@
 import type { MachinePluginDefinition } from "@plugins/framework/plugins/server-core/core";
 import { machineHandler } from "@plugins/infra/plugins/endpoints/machine";
-import { getProjectPlayFile } from "../core";
+import { getProjectPlayFile } from "@plugins/apps/plugins/projects/plugins/shell/core";
 import { serveProjectPlayFile } from "./internal/serve";
 
 export default {

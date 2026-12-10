@@ -970,9 +970,9 @@ out of the way: **what it opens takes its column**.
 - Load-bearing: yes
 - Web:
   - Slots: `Pane.Register`
-  - Slot contributors: 111 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Pane.Register` ×111
-  - Contributes: 145 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 112 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Pane.Register` ×112
+  - Contributes: 147 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `FileBrowserHeader` "title" → `PaneTitleItem`
     - `FilePreviewHeader` "title" → `PaneTitleItem`
     - `SlotRender.ListMiddleware`
@@ -1069,6 +1069,8 @@ out of the way: **what it opens takes its column**.
     - `privileged-access-pane.actions` "title" → `PaneTitleItem`
     - `privilegedGrantPane.Actions` "title" → `PaneTitleItem`
     - `profilingPane.Actions` "title" → `PaneTitleItem`
+    - `project-debug.actions` "title" → `PaneTitleItem`
+    - `projects-debug.actions` "title" → `PaneTitleItem`
     - `prototypeDetailPane.Actions` "title" → `PaneTitleItem`
     - `prototypes-present.actions` "title" → `PaneTitleItem`
     - `prototypesGalleryColumnPane.Actions` "title" → `PaneTitleItem`

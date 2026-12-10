@@ -1,4 +1,4 @@
-// @hash af8db2a6d536
+// @hash 4e2ec9185ad2
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -35,6 +35,7 @@
     "debug.worktree-cleanup:worktree-cleanup",
     "debug.config-orphans:config-orphans",
     "infra.deps:dependencies",
+    "apps.projects.shell:projects",
     { "type": "spacer", "id": "spacer-1" },
     "conversations.recover:conversations-recover",
     "infra.events-test:events-test",

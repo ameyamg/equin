@@ -1,10 +1,38 @@
 # projects
 
-Every repository registered in Settings → Config → projects (the Workspace
-pill's Add a repository…) is its own app: a member of the `project` app
-family (`apps-core`'s `Apps.AppFamily`), at `/projects/<id>`, with id
-`project.<id>`. The host app (`/projects`, unlisted) owns the one component
-every member renders, so a project needs no code in equin.
+A repository registered in Settings → Config → projects (the Workspace
+pill's Add a repository…) is a workspace agents work in. It is also an
+**app** once its manifest declares an `app` block: a member of the `project`
+app family (`apps-core`'s `Apps.AppFamily`), at `/projects/<id>`, with id
+`project.<id>`, in the rail, Home, Isle, the launcher and the menu-bar grid.
+Without an `app` block it has no tile anywhere apps are listed. The host app
+(`/projects`, unlisted) owns the one component every member renders, so a
+project needs no code in equin.
+
+## Picking the app launches the game
+
+Once the export's `index.html` is built, the member is `opensContent`: its
+tile (every list — the rail, Home, the launcher and the apps sheet through
+`useActivateApp`; Isle (no walk-in) and the menu-bar grid (through its
+helper's browser; no Dock pin) through `useAppContentLaunch`; the desktop's
+launcher and shelf through `useOpenAppContent`) opens the export top-level in a **new browser tab** on
+its content origin (below), not in an equin tab. Not in-surface on purpose: a
+threaded export needs `SharedArrayBuffer`, i.e. a cross-origin isolated
+document, and a frame inside equin is isolated only if equin's own page is
+(COOP/COEP on every app page, which would break every cross-origin embed
+equin draws).
+
+While it cannot open the game — the export not built yet, or no content host
+on this page — the tile opens the app's own page: its name, the
+`Projects.AppSection` cards (the Web export card: Play disabled, saying the
+export is not built, and Build when the app names a build command) and a
+link to the project's page in Debug.
+
+## The project's page: Debug → Projects
+
+Debug → Projects lists every registered repository (an app or a workspace
+only); a row opens the project's page (`debug/project/<id>`), the stack of
+`Projects.Section` cards below.
 
 ## What a repository declares
 
@@ -29,10 +57,11 @@ never disagree. Its `app` block:
   command — granted, recorded, listed under Runs.
 
 Edits to the manifest, to the export's `index.html` and (for a project's
-page) to `main`'s ref are watched: the app's name, icon, Play state and head
-follow without a reload.
+page) to `main`'s ref are watched: whether it is an app, its name, icon,
+whether its tile opens the game, its Play state and head follow without a
+reload.
 
-## The project's page
+## The project's page's cards
 
 A stack of `Projects.Section` cards, each its own sub-plugin:
 
@@ -57,14 +86,16 @@ A stack of `Projects.Section` cards, each its own sub-plugin:
 content host, at an origin of the project's own
 (`project-<id>.content.localhost`, the endpoint's `itemPrefix`), with
 `Cross-Origin-Opener-Policy: same-origin` and
-`Cross-Origin-Embedder-Policy: require-corp`. Opened top-level (a new tab),
+`Cross-Origin-Embedder-Policy: require-corp` (the endpoint lives in
+`shell/core`: the family declares it as its `contentPage`). Opened top-level (a new tab),
 the page is cross-origin isolated, so a threaded export (Godot with thread
 support) gets `SharedArrayBuffer` without a service worker. The export is
 flat (one path segment per file), as a Godot web export is.
 
 ## Adding to a project's page
 
-Contribute a `Projects.Section` (`shell/web`); it is given the registered
+Contribute a `Projects.Section` (`shell/web`) for its page in Debug, a
+`Projects.AppSection` for the app's own page; either is given the registered
 project's view. Their order is the slot's layout
 (`config/apps/projects/shell/section.jsonc`).
 
@@ -72,14 +103,14 @@ project's view. Their order is the slot's layout
 
 ## Plugin reference
 
-- Description: Projects — every registered external project (a repository equin hosts, Settings → Config → projects) is its own app: in the rail, Home, Isle and the launcher, one page: Play (its web export on the content host, cross-origin isolated) and Build, its repository (main's tip, its supervisor role), its runs, its open tasks and its declared commands, each with Run.
+- Description: Projects — a registered external project (a repository equin hosts, Settings → Config → projects) whose .equin/project.json declares an `app` block is its own app: in the rail, Home, Isle and the launcher, its tile opening the game itself (its web export on the content host, top-level in a new browser tab, cross-origin isolated) once built, else its own page (Play / Build, a link to Debug). Debug → Projects lists every registered repository, each with its page: its web export, its repository (main's tip, its supervisor role), its runs, its open tasks and its declared commands, each with Run.
 - Sub-plugins:
   - **`commands`** — The Commands card of a project's app: the commands its .equin/project.json declares (name, command line, CPU units and timeout), each with Run — the command on the project's main through the project…
-  - **`family`** — The registered projects as an app family (Apps.AppFamily 'project', hosted by the unlisted /projects app): every project in Settings → Config → projects is a member — its app id project.<id>, its…
+  - **`family`** — The registered projects as an app family (Apps.AppFamily 'project', hosted by the unlisted /projects app): a project in Settings → Config → projects is a member only once its .equin/project.json…
   - **`overview`** — The Repository card of a project's app: the tip of its main (commit, subject, when), the supervisor role working in it — the topmost role whose own workspace is the repository, the one its failures…
-  - **`play`** — The Play card of a project's app: opens the project's web export (its manifest's app.dir) top-level in a new browser tab on its own content origin (project-<id>.content.localhost), cross-origin…
+  - **`play`** — The Play card of a project's app page and of its page in Debug → Projects: opens the project's web export (its manifest's app.dir) top-level in a new browser tab on its own content origin…
   - **`runs`** — The Runs card of a project's app: every run of the project's declared commands (a land's check, an agent's run_project_command, a person's Run or Build), newest first, live — the shared runs surface…
-  - **`shell`** [exempt] — The projects' app shell: the unlisted /projects host app and the 'project' app family (Apps.AppFamily) — every registered project its own app at /projects/<id>, one page: its name and repository…
+  - **`shell`** [exempt] — The projects' app shell: the unlisted /projects host app and the 'project' app family (Apps.AppFamily) — every registered project whose manifest declares an `app` block is its own app at…
   - **`tasks`** — The Tasks card of a project's app: the open tasks (not done, not dropped) whose stated workspace is the project's repository — read live off the task tree through the exposed…
 
 <!-- AUTOGENERATED:END -->

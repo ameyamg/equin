@@ -114,9 +114,27 @@ function memberEntries(
         app,
         component: family.component,
         icon: appIcon(app.icon, { color: app.iconColor }),
+        ...(m.opensContent === true && {
+          opensContent: memberContentPage(family, m.key),
+        }),
       } as ActiveApp;
     });
   });
+}
+
+/**
+ * The content page a member marked `opensContent` opens: its family's
+ * `contentPage`. No flaw: the mark is data read at run time, the
+ * `contentPage` a compiled declaration, so only the pairing at run time can
+ * tell a family that forgot to declare it.
+ */
+function memberContentPage(family: RegisteredAppFamily, key: string) {
+  if (family.contentPage === undefined) {
+    throw new Error(
+      `Apps.AppFamily("${family.id}"): member "${key}" opens content, but the family declares no contentPage.`,
+    );
+  }
+  return family.contentPage(key);
 }
 
 /** The union of the compiled apps and every family's members. Pure. */

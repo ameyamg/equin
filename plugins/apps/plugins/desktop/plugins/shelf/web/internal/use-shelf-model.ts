@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import { isTabApp, type ActiveApp, useApps } from "@plugins/apps-core/web";
-import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
+import {
+  useOpenAppContent,
+  useTabs,
+} from "@plugins/apps-core/plugins/tabs/web";
 import { useConfig, useSetConfig } from "@plugins/config_v2/web";
 import {
   useDesktop,
@@ -112,7 +115,7 @@ export function useShelfModel(tabIds: string[]): ShelfModel {
 
 /** What the shelf does to apps and windows. */
 export interface ShelfActions {
-  /** A new window of the app (in desktop mode a new tab is a new window). */
+  /** A new window of the app (in desktop mode a new tab is a new window); an app that opens content opens it in a new browser tab. */
   openWindow: (appId: string) => void;
   /** Bring a window forward, restore it, or minimise it. */
   runWindowAction: (action: WindowAction) => void;
@@ -134,9 +137,13 @@ export function useShelfActions(): ShelfActions {
   const desk = useDesktop();
   const { pinnedApps } = useConfig(shelfConfig);
   const setConfig = useSetConfig(shelfConfig);
+  const openContent = useOpenAppContent();
 
   return {
     openWindow: (appId) => {
+      // An app that opens content (a project's game) opens it in a new
+      // browser tab, as its tile does everywhere else.
+      if (openContent(appId)) return;
       openTab(appId);
     },
     runWindowAction: (action) => {

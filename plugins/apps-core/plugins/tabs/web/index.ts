@@ -24,7 +24,11 @@ export {
   useAppLinkProps,
   useNavigate,
 } from "./internal/use-navigate";
-export { useActivateApp } from "./internal/use-activate-app";
+export {
+  useActivateApp,
+  useAppContentLaunch,
+  useOpenAppContent,
+} from "./internal/use-activate-app";
 export {
   appPathFor,
   appContributionFor,

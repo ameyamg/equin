@@ -661,6 +661,18 @@
       "parent": "privileged-access"
     },
     {
+      "paneId": "project-debug",
+      "segment": "project/:project",
+      "appIndex": false,
+      "parent": "projects-debug"
+    },
+    {
+      "paneId": "projects-debug",
+      "segment": "projects",
+      "appIndex": false,
+      "parent": null
+    },
+    {
       "paneId": "prototypes-detail",
       "segment": "proto/:name;variant;scene",
       "appIndex": false,

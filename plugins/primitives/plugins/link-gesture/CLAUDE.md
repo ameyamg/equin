@@ -162,8 +162,8 @@ resolver returning one. Fix: spread `openPane.link(…)`, or pass `openPane.to(�
     - `onLinkFollowed`
     - `openInBrowserTab`
 - Cross-plugin:
-  - Imported by: 95 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×21
+  - Imported by: 96 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×22
     - `conversations` ×21
     - `primitives` ×21
     - `tasks` ×8

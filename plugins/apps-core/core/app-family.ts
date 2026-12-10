@@ -11,7 +11,8 @@ import type { SymbolRef } from "@plugins/ui/plugins/icons/core";
 // (the registered external projects: each its own app in the rail, Home,
 // Isle and the launcher). The seam a later runtime-loaded plugin uses too.
 //
-// A member says only what is its own: a key, a name, an icon and a colour.
+// A member says only what is its own: a key, a name, an icon and a colour
+// (and whether picking it opens its content page rather than its tab).
 // Its id (`<family>.<key>`) and base path (`<host base path>/<key>`) are
 // DERIVED here, so a member can never claim another app's id or a path
 // outside its host — and a tab of a member that is gone can always be handed
@@ -43,6 +44,14 @@ export const AppFamilyMemberSchema = z.object({
   name: z.string().min(1),
   icon: SymbolRefSchema,
   iconColor: z.enum(AVATAR_COLOR_NAMES).optional(),
+  /**
+   * Picking it opens its family's content page for it (the web half's
+   * `contentPage`) top-level in a new browser tab, instead of its tab — an
+   * app that is a page served on the content host (a project's game), not an
+   * equin surface. Its tab (its URL) still shows the family's component.
+   * Absent: a tab app like any other.
+   */
+  opensContent: z.literal(true).optional(),
 });
 export type AppFamilyMember = z.infer<typeof AppFamilyMemberSchema>;
 

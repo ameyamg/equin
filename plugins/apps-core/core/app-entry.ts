@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { AppRef } from "@plugins/primitives/plugins/pane/core";
 import type { AppIcon } from "@plugins/apps-core/plugins/app-icon/core";
+import type { ContentPath } from "@plugins/infra/plugins/endpoints/core";
 
 // The `Apps.App` list's entry, owned here (core) rather than beside the slot
 // (web) so the server — which reads the list's facts from the list catalog
@@ -57,6 +58,16 @@ interface AppEntryBase {
    *   way out.
    */
   phoneButton?: PhoneButtonMode;
+  /**
+   * The page picking this app opens top-level in a new browser tab, instead
+   * of its tab: content served on the content host (a project's web export,
+   * which must run cross-origin isolated — a frame inside equin cannot be).
+   * Set only on an app family's member whose server half says so
+   * (`AppFamilyMember.opensContent`), resolved from its family's
+   * `contentPage`. Its tab still exists (its URL, and the fallback where the
+   * content host is out of reach) — `useActivateApp` decides.
+   */
+  opensContent?: ContentPath;
 }
 
 /** See {@link AppEntryBase.phoneButton}. */

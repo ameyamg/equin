@@ -4,7 +4,10 @@ import {
   useHomeApp,
   useListedApps,
 } from "@plugins/apps-core/web";
-import { useActivateApp } from "@plugins/apps-core/plugins/tabs/web";
+import {
+  useActivateApp,
+  useAppContentLaunch,
+} from "@plugins/apps-core/plugins/tabs/web";
 import {
   DataView,
   defineDataView,
@@ -128,6 +131,7 @@ function AppGridBody() {
   const home = useHomeApp();
   const homeId = home.kind === "app" ? home.app.id : undefined;
   const activate = useActivateApp();
+  const contentLaunch = useAppContentLaunch();
   const appOrder = useAppManualOrder();
   const host = useNativeHost();
   const installed = useNativeApps();
@@ -156,6 +160,14 @@ function AppGridBody() {
   if (rows.status === "loading")
     return <Loading variant="block" className="h-40 w-full" />;
   const rowActivation = (row: AppRow): Activation => {
+    // An app that is a page on the content host (a project's game) opens
+    // that page, as its tile does everywhere else — through the helper's
+    // browser when there is one.
+    const content = contentLaunch(row.entry);
+    if (content !== null) {
+      if (openUrl === null) return activate(row.entry);
+      return { open: () => void openUrl(content), href: () => content };
+    }
     if (launchApp !== null && installedIds.includes(row.id)) {
       const url = appUrl(row.entry.app.basePath);
       return { open: () => void launchApp(row.id), href: () => url };

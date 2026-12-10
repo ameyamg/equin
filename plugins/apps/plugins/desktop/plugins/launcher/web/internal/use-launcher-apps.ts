@@ -4,7 +4,10 @@ import {
   mapResource,
   type ResourceResult,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
+import {
+  useOpenAppContent,
+  useTabs,
+} from "@plugins/apps-core/plugins/tabs/web";
 import type { AppIcon } from "@plugins/apps-core/plugins/app-icon/core";
 import {
   useDesktop,
@@ -66,7 +69,8 @@ function useWindowsOfApp(): Map<string, FloatingWindow[]> {
  * What picking an app does. `activate` brings the app's front-most window on
  * this desktop forward (restoring it if minimised) and opens the app when it
  * has none; `newWindow` always opens a new tab of it, which on the desktop is a
- * new window.
+ * new window. An app that opens content (a project's game) opens it in a new
+ * browser tab instead, from either.
  */
 export function useAppActions(): {
   activate(appId: string): void;
@@ -75,8 +79,10 @@ export function useAppActions(): {
   const { openTab, focusTab } = useTabs();
   const desk = useDesktop();
   const byApp = useWindowsOfApp();
+  const openContent = useOpenAppContent();
   return {
     activate(appId) {
+      if (openContent(appId)) return;
       const front = byApp.get(appId)?.[0];
       if (!front) {
         openTab(appId);
@@ -87,6 +93,7 @@ export function useAppActions(): {
       focusTab(front.activeTabId);
     },
     newWindow(appId) {
+      if (openContent(appId)) return;
       openTab(appId);
     },
   };

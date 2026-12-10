@@ -1,4 +1,4 @@
-// @hash af8db2a6d536
+// @hash 4e2ec9185ad2
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,6 +7,7 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
+    "apps.projects.shell:projects",
     "backup:backup",
     "build:build",
     "conversations.recover:conversations-recover",

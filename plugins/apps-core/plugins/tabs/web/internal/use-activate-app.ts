@@ -8,8 +8,49 @@ import type {
   Activation,
   LinkTarget,
 } from "@plugins/primitives/plugins/link-gesture/core";
-import { useHomeApp, type ActiveApp } from "@plugins/apps-core/web";
+import { openInBrowserTab } from "@plugins/primitives/plugins/link-gesture/web";
+import { useTransport } from "@plugins/primitives/plugins/networking/web";
+import { contentUrlOver } from "@plugins/infra/plugins/endpoints/web";
+import { useApps, useHomeApp, type ActiveApp } from "@plugins/apps-core/web";
 import { useTabs } from "./use-tabs";
+
+/**
+ * Where an app that opens content (`AppEntry.opensContent`, a project's game)
+ * opens: the absolute URL of its page on the content host — or null for an
+ * app that opens a tab, and for one whose content this page cannot reach
+ * (no content host here, no machine to serve it): its tab is then where a
+ * pick goes, and its page says why. The one answer `useActivateApp` and the
+ * menu-bar grid (which opens tiles through its native helper) share.
+ */
+export function useAppContentLaunch(): (
+  entry: Pick<ActiveApp, "opensContent">,
+) => string | null {
+  const transport = useTransport();
+  return (entry) => {
+    if (entry.opensContent === undefined) return null;
+    const url = contentUrlOver(transport, entry.opensContent);
+    return url.kind === "ready" ? url.url : null;
+  };
+}
+
+/**
+ * For a surface that opens apps by id straight into tabs (the desktop's
+ * launcher and shelf, where a new tab is a window): opens `appId`'s content
+ * page in a new browser tab and answers true when the app is one that opens
+ * content (`useAppContentLaunch`), else answers false and the caller opens
+ * its tab as usual.
+ */
+export function useOpenAppContent(): (appId: string) => boolean {
+  const apps = useApps();
+  const contentLaunch = useAppContentLaunch();
+  return (appId) => {
+    const entry = apps.find((a) => a.id === appId);
+    const content = entry === undefined ? null : contentLaunch(entry);
+    if (content === null) return false;
+    openInBrowserTab(content);
+    return true;
+  };
+}
 
 /**
  * Switch to an installed app, exactly as every app switcher does: a
@@ -38,8 +79,9 @@ import { useTabs } from "./use-tabs";
  * column; one with none switches as a plain click does.
  */
 export function useActivateApp(): (
-  entry: Pick<ActiveApp, "id" | "surfaceMode" | "app">,
+  entry: Pick<ActiveApp, "id" | "surfaceMode" | "app" | "opensContent">,
 ) => Activation {
+  const contentLaunch = useAppContentLaunch();
   const { tabs, focusedTabId, replaceTabApp, openTab, closeTab, setMode } =
     useTabs();
   const ownTabId = useSurfaceTabId();
@@ -63,6 +105,15 @@ export function useActivateApp(): (
     href: () => entry.app.basePath,
   });
   return (entry) => {
+    // An app that is a page on the content host (a project's game) opens it
+    // top-level in a new browser tab — the only place it can run cross-origin
+    // isolated. Every gesture opens it there; this tab stays as it is.
+    const content = contentLaunch(entry);
+    if (content !== null)
+      return {
+        open: () => openInBrowserTab(content),
+        href: () => content,
+      };
     const tabId = ownTabId ?? focusedTabId;
     // A surface-mode app switches this page's surface to its mode; its URL is
     // its base path as a route prefix (bare `/desktop`: that mode, nothing

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   useActivateApp,
+  useAppContentLaunch,
   useSurfaceFocused,
   useSurfaceShown,
 } from "@plugins/apps-core/plugins/tabs/web";
@@ -168,6 +169,7 @@ export function IsleView() {
   const [weatherOpen, setWeatherOpen] = useState(false);
   const whereRef = useRef<HTMLDivElement | null>(null);
   const activate = useActivateApp();
+  const contentLaunch = useAppContentLaunch();
   const setConfig = useSetConfig(isleConfig);
   const focused = useSurfaceFocused();
   const usage = useAppUsageSummary();
@@ -230,6 +232,15 @@ export function IsleView() {
       const r = residentOfId(appId);
       if (!r || entering) return;
       const activation = activate(r.entry);
+      // An app that opens content (a project's game) leaves this tab on the
+      // island: open it now, inside the click, with no walk-in — an iris
+      // closed over an island nothing replaces would stay shut.
+      const content = contentLaunch(r.entry);
+      if (content !== null) {
+        sfx.enter();
+        openInBrowserTab(content);
+        return;
+      }
       if (click.elsewhere) {
         const href = activationHref(activation);
         if (href) openInBrowserTab(href());

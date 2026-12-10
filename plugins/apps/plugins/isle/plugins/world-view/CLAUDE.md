@@ -42,10 +42,10 @@ channels — nothing here files one itself:
     - `Pane.Register` "isle"
     - `ConfigV2.WebRegister` "isle"
     - `BackgroundMusic.Source` "isle"
-  - Uses: 40 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 41 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/isle/renderer` ×8
+    - `apps-core/tabs` ×4
     - `config_v2` ×4
-    - `apps-core/tabs` ×3
     - `apps-core` ×2
     - `music/ambient` ×2
     - `music/background` ×2

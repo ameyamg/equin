@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { TransportProvider } from "@plugins/primitives/plugins/networking/web";
+import { testTransport } from "@plugins/primitives/plugins/networking/web/testing";
 
 import {
   PluginProvider,
@@ -101,6 +103,7 @@ const plugin = {
 } as unknown as LoadedPlugin;
 
 const composition = { id: "test", home: "pages" };
+const transport = testTransport();
 
 function RegistrySync() {
   useSyncPaneRegistry();
@@ -114,10 +117,12 @@ function useHarness() {
 async function mount() {
   const rendered = renderHook(() => useHarness(), {
     wrapper: ({ children }: { children: ReactNode }) => (
+      <TransportProvider transport={transport}>
       <PluginProvider plugins={[plugin]} composition={composition}>
         <RegistrySync />
         <TabsProvider>{children}</TabsProvider>
       </PluginProvider>
+      </TransportProvider>
     ),
   });
   await act(async () => {});

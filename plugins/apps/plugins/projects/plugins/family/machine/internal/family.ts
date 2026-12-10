@@ -7,65 +7,18 @@ import {
   type Project,
 } from "@plugins/conversations/plugins/workspace/core";
 import { Apps } from "@plugins/apps-core/server";
-import type { AppFamilyMember } from "@plugins/apps-core/core";
 import { defineFileWatcher } from "@plugins/infra/plugins/file-watcher/server";
 import { serveValue } from "@plugins/network/plugins/live/machine";
-import { isSavedSymbolName } from "@plugins/ui/plugins/icons/plugins/saved-names/core";
 import {
-  symbol,
-  type SymbolName,
-  type SymbolRef,
-} from "@plugins/ui/plugins/icons/core";
-import {
+  PLAY_ENTRY_FILE,
   PROJECT_APP_FAMILY,
   projectsApp,
 } from "@plugins/apps/plugins/projects/plugins/shell/core";
-import {
-  projectView,
-  type ProjectManifestRead,
-  type ProjectView,
-} from "../../core";
+import { projectView, type ProjectView } from "../../core";
 import { PROJECT_FILE } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/core";
 import { readMainHead, watchMainHead } from "./main-head";
 import { isFile, readProjectManifest } from "./manifest";
-
-/** The page a web export opens on (Play's entry, `play/core`'s PLAY_ENTRY_FILE). */
-const PLAY_INDEX = "index.html";
-
-/** The glyph a project app wears when its manifest names none it can draw. */
-const DEFAULT_PROJECT_ICON = symbol("deployed-code");
-
-/**
- * The icon a manifest names, when the installed sets draw it. Material's
- * own spelling (`stadia_controller`) is accepted for the base name
- * (`stadia-controller`).
- *
- * The cast: `AppRef.icon` is a `SymbolRef`, whose name type is the build's
- * literal set; this name is checked against the installed sets instead
- * (`isSavedSymbolName` — the same `SymbolName` list), and a `symbol` icon of
- * any installed name is drawn at run time (`icons.runtime-symbols`).
- * No flaw: a name read from a file can only be checked at run time.
- */
-function manifestIcon(name: string | undefined): SymbolRef | undefined {
-  if (name === undefined) return undefined;
-  const base = name.replaceAll("_", "-");
-  return isSavedSymbolName(base)
-    ? { kind: "symbol", name: base as unknown as SymbolName }
-    : undefined;
-}
-
-/** A project as its app: always a member — the manifest only brands it. */
-function memberOf(
-  project: Project,
-  manifest: ProjectManifestRead,
-): AppFamilyMember {
-  const app = manifest.kind === "ok" ? (manifest.app ?? undefined) : undefined;
-  return {
-    key: project.id,
-    name: app?.name ?? project.name,
-    icon: manifestIcon(app?.icon) ?? DEFAULT_PROJECT_ICON,
-  };
-}
+import { manifestIcon, memberOf } from "./member";
 
 function projects(): readonly Project[] {
   return registeredProjects(getConfig(projectsConfig).projects);
@@ -102,7 +55,7 @@ function watchProjectFiles(
     const read = await readProjectManifest(project.path);
     exportIndex =
       read.kind === "ok" && read.app !== null
-        ? join(project.path, read.app.dir, PLAY_INDEX)
+        ? join(project.path, read.app.dir, PLAY_ENTRY_FILE)
         : undefined;
   };
   let disposed = false;
@@ -180,11 +133,13 @@ export const projectAppFamily = Apps.AppFamily({
   id: PROJECT_APP_FAMILY,
   host: projectsApp,
   members: async () =>
-    Promise.all(
-      projects().map(async (p) =>
-        memberOf(p, await readProjectManifest(p.path)),
-      ),
-    ),
+    (
+      await Promise.all(
+        projects().map(async (p) =>
+          memberOf(p, await readProjectManifest(p.path)),
+        ),
+      )
+    ).filter((m) => m !== undefined),
   watch: (onChange) => watchProjects(onChange),
 });
 
@@ -204,7 +159,7 @@ export async function readProjectView(id: string): Promise<ProjectView> {
   return {
     kind: "project",
     id: project.id,
-    name: memberOf(project, manifest).name,
+    name: app?.name ?? project.name,
     path: project.path,
     manifest,
     main,
@@ -212,7 +167,7 @@ export async function readProjectView(id: string): Promise<ProjectView> {
     play:
       app === undefined
         ? { kind: "no-app" }
-        : (await isFile(join(project.path, app.dir, PLAY_INDEX)))
+        : (await isFile(join(project.path, app.dir, PLAY_ENTRY_FILE)))
           ? { kind: "ready", dir: app.dir }
           : { kind: "not-built", dir: app.dir },
   };

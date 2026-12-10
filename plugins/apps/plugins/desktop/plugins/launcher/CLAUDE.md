@@ -48,17 +48,17 @@ defaults.
   - Contributes:
     - `Desktop.Overlay` "Desktop overlay" → `LauncherOverlay`
     - `Shortcuts.Shortcut` "desktop.launcher (mod+k)"
-  - Uses: 48 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 49 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps/desktop/windows` ×11
     - `primitives/css/ui-kit` ×4
     - `network/live/live-state` ×3
     - `primitives/shortcuts` ×3
+    - `apps-core/tabs` ×2
     - `apps-core` ×2
     - `apps/desktop/shell` ×2
     - `config_v2` ×2
     - `primitives/css/fill` ×2
     - `primitives/dom/scroll-reveal` ×2
-    - `apps-core/tabs.useTabs`
     - `primitives/css/clip.Clip`
     - `primitives/css/cluster.Cluster`
     - `primitives/css/grid.Grid`

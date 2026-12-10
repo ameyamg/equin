@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { TransportProvider } from "@plugins/primitives/plugins/networking/web";
+import { testTransport } from "@plugins/primitives/plugins/networking/web/testing";
+import {
+  blob,
+  contentPath,
+  defineEndpoint,
+} from "@plugins/infra/plugins/endpoints/core";
 
 import {
   PluginProvider,
@@ -83,6 +90,25 @@ const plugin = {
 
 const composition = { id: "test", home: "pages" };
 
+// A content route, as a family's `contentPage` names one (a project's game).
+const gameFile = defineEndpoint({
+  route: "GET /api/test-games/:game/:file",
+  access: { content: "a test game", item: "game", itemPrefix: "game-" },
+  response: blob(),
+});
+const gamePage = contentPath(gameFile, { game: "one", file: "index.html" });
+
+// The page's transport, its content on a content host of its own.
+let transport = testTransport();
+function withContentHost() {
+  transport = testTransport({
+    content: {
+      kind: "content-host",
+      url: (item, path) => `http://${item}.content.localhost${path}`,
+    },
+  });
+}
+
 function useHarness() {
   return { tabs: useTabs(), activate: useActivateApp() };
 }
@@ -91,6 +117,7 @@ function useHarness() {
 async function mountEmbedded(onLeave: (url: string) => void) {
   const rendered = renderHook(() => useHarness(), {
     wrapper: ({ children }: { children: ReactNode }) => (
+      <TransportProvider transport={transport}>
       <PluginProvider plugins={[plugin]} composition={composition}>
         <TabsProvider>
           <TabsProvider
@@ -105,6 +132,7 @@ async function mountEmbedded(onLeave: (url: string) => void) {
           </TabsProvider>
         </TabsProvider>
       </PluginProvider>
+      </TransportProvider>
     ),
   });
   await act(async () => {});
@@ -114,6 +142,7 @@ async function mountEmbedded(onLeave: (url: string) => void) {
 async function mount(boundary: ((url: string) => void) | null) {
   const rendered = renderHook(() => useHarness(), {
     wrapper: ({ children }: { children: ReactNode }) => (
+      <TransportProvider transport={transport}>
       <PluginProvider plugins={[plugin]} composition={composition}>
         <TabsProvider>
           {boundary ? (
@@ -123,6 +152,7 @@ async function mount(boundary: ((url: string) => void) | null) {
           )}
         </TabsProvider>
       </PluginProvider>
+      </TransportProvider>
     ),
   });
   await act(async () => {});
@@ -156,6 +186,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  transport = testTransport();
   uninstallPlacements();
   setFocusedApp(undefined);
   setLiveStore(defaultStore);
@@ -250,5 +281,49 @@ describe("useActivateApp outside any boundary", () => {
 
     expect(shape(hook)).toEqual(["story"]);
     expect(window.location.pathname).toBe("/story");
+  });
+
+  it("an app that opens content opens its page in a new browser tab; the tab stays", async () => {
+    withContentHost();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const hook = await mount(null);
+    const activation = hook.current.activate({
+      id: "story",
+      app: storyApp,
+      surfaceMode: undefined,
+      opensContent: gamePage,
+    });
+    await act(async () => {
+      runActivation(activation, PLAIN_GESTURE);
+    });
+
+    const url =
+      "http://game-one.content.localhost/api/test-games/one/index.html";
+    expect(typeof activation === "function" ? null : activation.href()).toBe(
+      url,
+    );
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(String(open.mock.calls[0]![0])).toBe(url);
+    expect(shape(hook)).toEqual(["pages"]);
+    expect(window.location.pathname).toBe("/pages");
+  });
+
+  it("an app whose content this page cannot reach opens its tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const hook = await mount(null);
+    await act(async () => {
+      runActivation(
+        hook.current.activate({
+          id: "story",
+          app: storyApp,
+          surfaceMode: undefined,
+          opensContent: gamePage,
+        }),
+        PLAIN_GESTURE,
+      );
+    });
+
+    expect(open).not.toHaveBeenCalled();
+    expect(shape(hook)).toEqual(["story"]);
   });
 });

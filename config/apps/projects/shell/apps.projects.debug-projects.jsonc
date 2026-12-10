@@ -1,0 +1,20 @@
+// @hash 6ec84829688d
+{
+  "views": [
+    {
+      "id": "all",
+      "name": "All",
+      "icon": "table-rows",
+      "view": { "type": "table", "sort": [{ "fieldId": "name", "direction": "asc" }] }
+    },
+    {
+      "id": "list",
+      "name": "List",
+      "icon": "format-list-bulleted",
+      "view": { "type": "list", "sort": [{ "fieldId": "name", "direction": "asc" }] }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

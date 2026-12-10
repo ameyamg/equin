@@ -40,13 +40,17 @@ function pinPlace(platform: "macos" | "linux"): string {
  * each), so a tile opens its window either way; this only adds it to the
  * Dock. Offered only once the helper answered — where it keeps the apps and
  * can pin, and the app is not pinned yet (dragging it out of the Dock offers
- * it again on the panel's next open). A failed read is an error mark naming it
+ * it again on the panel's next open), and never for an app that opens content
+ * (a project's game: its tile opens the game in the browser). A failed read is an error mark naming it
  * (click: re-read). In flight is the button's spinner; a failed pin keeps an
  * error mark whose tooltip says why, and a click on it tries again.
  */
 export function PinAppAction({ row }: ItemActionProps<AppRow>): ReactNode {
   const host = useNativeHost();
   const apps = useNativeApps();
+  // An app that opens content (a project's game) is a page in the browser,
+  // not an OS app: its shim would open its equin page, not the game.
+  if (row.entry.opensContent !== undefined) return null;
   switch (apps.kind) {
     // Not known yet: there is no pin to offer — and nothing claims there is none.
     case "pending":

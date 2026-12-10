@@ -10,6 +10,7 @@ import {
 } from "@plugins/primitives/plugins/slot-render/web";
 import { appIcon } from "@plugins/apps-core/plugins/app-icon/core";
 import type { AppRef } from "@plugins/primitives/plugins/pane/core";
+import type { ContentPath } from "@plugins/infra/plugins/endpoints/core";
 import type { AppEntry, AppEntrySpec, RailFramingProps } from "../core";
 
 /** One framing host that wraps the rail + app content; see RailFramingProps. */
@@ -56,6 +57,13 @@ export interface AppFamilyContribution {
   host: AppRef;
   /** The layout every member renders with. */
   component: ComponentType;
+  /**
+   * The content page a member opens instead of its tab, for the members the
+   * server half marks `opensContent` (a project's game). A family whose
+   * server half marks one must declare it — otherwise the member's entry
+   * throws.
+   */
+  contentPage?: (key: string) => ContentPath;
 }
 
 export type { AppLaunch, AppEntrySpec, AppEntry } from "../core";
