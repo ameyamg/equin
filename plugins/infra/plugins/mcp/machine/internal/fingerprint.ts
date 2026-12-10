@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { McpTool } from "../../server";
+import { toolInputObject } from "./input-schema";
 
 /**
  * What a tool hands a client at `tools/list`, as one digest: its name, fixed
@@ -18,7 +19,7 @@ const toolDigests = new WeakMap<McpTool, string>();
 function toolDigest(tool: McpTool): string {
   const known = toolDigests.get(tool);
   if (known !== undefined) return known;
-  const schema = z.toJSONSchema(z.object(tool.inputSchema), {
+  const schema = z.toJSONSchema(toolInputObject(tool), {
     io: "input",
     unrepresentable: "any",
   });

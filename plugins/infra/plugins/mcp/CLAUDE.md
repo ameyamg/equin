@@ -36,6 +36,12 @@ Both factories return a `Registration` token that goes in the plugin's server
   on **every** MCP request (all gates in parallel), so keep it a cheap lookup;
   a `when` that throws hides only that tool (see *Failure isolation*).
   Omitted: visible everywhere.
+  `inputSchema` is strict (`machine/internal/input-schema.ts`, the one
+  builder both the listing and every call read): a call naming a parameter
+  the tool does not declare is refused, naming the key and the parameters the
+  tool accepts — never run without it (a stale tool list, a typo, a renamed
+  parameter used to be silently stripped). Its JSON Schema carries
+  `additionalProperties: false`.
   Optional `liveDescription(ctx)` appends a LIVE section to the fixed
   `description` (after a blank line), rendered only for a `tools/list` request
   — i.e. the data as of when the client listed the tools, typically at connect.

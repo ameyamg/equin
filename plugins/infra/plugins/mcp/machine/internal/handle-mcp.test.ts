@@ -985,3 +985,59 @@ describe("a 2026-07-28 client", () => {
     expect(res.status).toBe(405);
   });
 });
+
+// 2026-12-10: a supervisor's add_task carried `supervise: true` while main
+// still served the schema without it; the key was stripped and the task filed
+// as a plain worker, with no error.
+describe("a call naming a parameter the tool does not declare", () => {
+  let ran: unknown[] = [];
+
+  beforeEach(() => {
+    ran = [];
+    void Mcp.tool({
+      name: "file",
+      description: "File",
+      inputSchema: { title: z.string(), track: z.string().optional() },
+      handler: (args) => {
+        ran.push(args);
+        return { content: [{ type: "text", text: "filed" }] };
+      },
+    }).register();
+  });
+
+  async function call(args: Record<string, unknown>): Promise<unknown> {
+    return replyOf(
+      await post({
+        jsonrpc: "2.0",
+        id: 30,
+        method: "tools/call",
+        params: { name: "file", arguments: args },
+      }),
+    );
+  }
+
+  test("is refused, naming the unknown key and what the tool accepts; the handler never runs", async () => {
+    const reply = JSON.stringify(await call({ title: "t", supervise: true }));
+    expect(reply).toContain(
+      'unknown parameter \\"supervise\\" (file accepts: title, track)',
+    );
+    expect(ran).toEqual([]);
+  });
+
+  test("declared parameters alone still run", async () => {
+    await call({ title: "t", track: "main" });
+    expect(ran).toEqual([{ title: "t", track: "main" }]);
+  });
+
+  test("tools/list tells the client: additionalProperties false", async () => {
+    const res = await post({ jsonrpc: "2.0", id: 31, method: "tools/list" });
+    const json = (await res.json()) as {
+      result: {
+        tools: Array<{ name: string; inputSchema: Record<string, unknown> }>;
+      };
+    };
+    const file = json.result.tools.find((t) => t.name === "file");
+    expect(file?.inputSchema.additionalProperties).toBe(false);
+    expect(file?.inputSchema.required).toEqual(["title"]);
+  });
+});

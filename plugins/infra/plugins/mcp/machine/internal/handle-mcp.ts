@@ -1,5 +1,4 @@
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
-import { z } from "zod";
 import {
   answerThrowWith,
   standingResponse,
@@ -29,6 +28,7 @@ import {
   type ToolsListing,
 } from "../../server/internal/listed";
 import { listingFingerprint } from "./fingerprint";
+import { toolInputObject } from "./input-schema";
 import { toolsInScope } from "./scope";
 import { mcpSdk, type McpSdk } from "./sdk";
 import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
@@ -668,7 +668,7 @@ export function mountTool(
   }
   server.registerTool(
     tool.name,
-    { description, inputSchema: z.object(tool.inputSchema) },
+    { description, inputSchema: toolInputObject(tool) },
     (args: Record<string, unknown>, ctx: ServerContext) =>
       callTool(tool, args, caller, toolUseIdOf(ctx.mcpReq._meta)),
   );
