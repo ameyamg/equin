@@ -1,6 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import { z } from "zod";
 import { unwrapEventTurn } from "@plugins/conversations/plugins/turn-ledger/core";
+import { splitUiContext } from "@plugins/primitives/plugins/ui-context/core";
 import {
   extractPreprompt,
   parseSystemPromptAppend,
@@ -266,31 +267,48 @@ async function pushTextWithImages(
   const re = /@(\/[^\s@]+\.(?:png|jpg|jpeg|gif|webp|svg|bmp|tiff))/gi;
 
   const segments: Segment[] = [];
-  let last = 0;
   let hasImages = false;
-  let m: RegExpExecArray | null;
+  // Adjacent text runs fuse into one segment, so a `<ui-context>` tag and the
+  // prose around it reach the renderer as one text the chip parser sees whole.
+  const pushText = (value: string) => {
+    if (!value) return;
+    const prev = segments.at(-1);
+    if (prev?.kind === "text") prev.value += value;
+    else segments.push({ kind: "text", value });
+  };
 
-  while ((m = re.exec(text)) !== null) {
-    const before = text.slice(last, m.index);
-    if (before) segments.push({ kind: "text", value: before });
-
-    const path = m[1]!;
-    const keyed = await readImage(path);
-    if (keyed !== null) {
-      segments.push({
-        kind: "image",
-        image: { ...keyed, mime: imageMimeOf(path) },
-      });
-      hasImages = true;
-    } else {
-      segments.push({ kind: "text", value: m[0] });
+  // A `<ui-context>` tag is one token: an image reference inside it (a picked
+  // element whose label is an attachment path) is part of its label, not an
+  // image of the message. Splitting there cut the tag in two, so neither half
+  // parsed as a chip and the raw markup showed around an inline image.
+  for (const run of splitUiContext(text)) {
+    if (run.kind !== "text") {
+      pushText(run.raw);
+      continue;
     }
+    const prose = run.text;
+    let last = 0;
+    let m: RegExpExecArray | null;
+    re.lastIndex = 0;
+    while ((m = re.exec(prose)) !== null) {
+      pushText(prose.slice(last, m.index));
 
-    last = m.index + m[0].length;
+      const path = m[1]!;
+      const keyed = await readImage(path);
+      if (keyed !== null) {
+        segments.push({
+          kind: "image",
+          image: { ...keyed, mime: imageMimeOf(path) },
+        });
+        hasImages = true;
+      } else {
+        pushText(m[0]);
+      }
+
+      last = m.index + m[0].length;
+    }
+    pushText(prose.slice(last));
   }
-
-  const after = text.slice(last);
-  if (after) segments.push({ kind: "text", value: after });
 
   if (segments.length === 0) return 0;
 

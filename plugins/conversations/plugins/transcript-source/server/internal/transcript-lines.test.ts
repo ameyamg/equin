@@ -259,6 +259,28 @@ describe("a prompt carrying its attached images", () => {
     ).toEqual(["text", "image", "text"]);
   });
 
+  test("a reference inside a <ui-context> tag stays in the tag, whole", async () => {
+    const tag =
+      '<ui-context url="http://x/p"><hint>h</hint><picked-content>p — @/data/attachments/shot.png </picked-content></ui-context>';
+    const events = await eventsOf([
+      {
+        ...promptLine,
+        message: {
+          role: "user",
+          content: [
+            { type: "text", text: `${tag}\n\nconvert it?` },
+            { type: "image", source: image },
+          ],
+        },
+      },
+    ]);
+    const row = events.find((e) => e.kind === "user-text");
+    expect(row?.kind === "user-text" && row.segments).toBeUndefined();
+    expect(row?.kind === "user-text" && row.text).toBe(`${tag}\n\nconvert it?`);
+    // Not drawn by the text, so the attached image is drawn as its own row.
+    expect(events.filter((e) => e.kind === "user-image")).toHaveLength(1);
+  });
+
   test("a failed build is not kept: the next read builds again", async () => {
     let failing = true;
     const held = new TranscriptLines((path) =>
