@@ -33,6 +33,7 @@ export const depsEntries: CollectedEntry[] = [
   { pluginPath: "integrations/plugins/youtube", id: "integrations.youtube", loader: () => import("@plugins/integrations/plugins/youtube/deps"), dependsOn: [] },
   { pluginPath: "media/plugins/ffmpeg", id: "media.ffmpeg", loader: () => import("@plugins/media/plugins/ffmpeg/deps"), dependsOn: [] },
   { pluginPath: "media/plugins/film", id: "media.film", loader: () => import("@plugins/media/plugins/film/deps"), dependsOn: [] },
+  { pluginPath: "media/plugins/speech", id: "media.speech", loader: () => import("@plugins/media/plugins/speech/deps"), dependsOn: [] },
   { pluginPath: "packages/plugins/signal-origin", id: "packages.signal-origin", loader: () => import("@plugins/packages/plugins/signal-origin/deps"), dependsOn: [] },
   { pluginPath: "packages/plugins/spawn-disclaim", id: "packages.spawn-disclaim", loader: () => import("@plugins/packages/plugins/spawn-disclaim/deps"), dependsOn: [] },
 ];

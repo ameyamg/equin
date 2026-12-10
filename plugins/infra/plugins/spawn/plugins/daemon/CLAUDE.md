@@ -210,6 +210,7 @@ declaration (tsc): nothing here can respawn what it is not the parent of.
     - `infra/paths/root-migration`
     - `infra/spawn/daemon/background-arm`
     - `integrations/github-events`
+    - `media/speech`
     - `plugin-meta/plugin-tree`
     - `release`
 - Exemptions:

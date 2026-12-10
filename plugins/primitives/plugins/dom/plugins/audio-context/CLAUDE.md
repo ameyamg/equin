@@ -10,6 +10,7 @@
     - `apps/chord/piano`
     - `apps/keyboard-party/party`
     - `apps/sonata/audio/engine`
+    - `media/speech`
     - `music/ambient`
 - Exemptions:
   - Exempts itself from: `audio-context/no-raw-audio-context` — `web/internal/owned-audio-context.ts` (sanctioned)

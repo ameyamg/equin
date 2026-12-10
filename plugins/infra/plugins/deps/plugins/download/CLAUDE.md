@@ -51,6 +51,7 @@ const path = downloadedFile(ready, "data.csv.gz"); // throws on an undeclared na
     - `installer`
     - `media/ffmpeg`
     - `media/film`
+    - `media/speech`
 - Deps:
   - Exports (types):
     - `DownloadDerive`

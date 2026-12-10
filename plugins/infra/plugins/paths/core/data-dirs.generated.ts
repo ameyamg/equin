@@ -81,6 +81,7 @@ export const dataDirsEntries: CollectedEntry[] = [
   { pluginPath: "installer", id: "installer", loader: () => import("@plugins/installer/data-dirs"), dependsOn: [] },
   { pluginPath: "integrations/plugins/google-maps/plugins/browser-config", id: "integrations.google-maps.browser-config", loader: () => import("@plugins/integrations/plugins/google-maps/plugins/browser-config/data-dirs"), dependsOn: [] },
   { pluginPath: "integrations/plugins/youtube/plugins/audio-fetch", id: "integrations.youtube.audio-fetch", loader: () => import("@plugins/integrations/plugins/youtube/plugins/audio-fetch/data-dirs"), dependsOn: [] },
+  { pluginPath: "media/plugins/speech", id: "media.speech", loader: () => import("@plugins/media/plugins/speech/data-dirs"), dependsOn: [] },
   { pluginPath: "packages/plugins/process-name", id: "packages.process-name", loader: () => import("@plugins/packages/plugins/process-name/data-dirs"), dependsOn: [] },
   { pluginPath: "packages/plugins/signal-origin/plugins/sink", id: "packages.signal-origin.sink", loader: () => import("@plugins/packages/plugins/signal-origin/plugins/sink/data-dirs"), dependsOn: [] },
   { pluginPath: "packages/plugins/source-digest", id: "packages.source-digest", loader: () => import("@plugins/packages/plugins/source-digest/data-dirs"), dependsOn: [] },

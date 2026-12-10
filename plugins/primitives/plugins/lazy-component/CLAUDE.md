@@ -29,6 +29,7 @@
     - `primitives/graph-canvas`
     - `primitives/markdown`
     - `primitives/pane`
+    - `primitives/prompt-editor/voice-input`
     - `primitives/syntax-highlight/code-preview/mermaid`
     - `primitives/text-editor`
 - Test helpers:

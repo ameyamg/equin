@@ -1,0 +1,20 @@
+# The speech host (media/speech): a WebSocket server on a Unix socket that
+# streams 16 kHz PCM through an on-device engine (Parakeet TDT v3 on MLX) and
+# answers partial / final text. Installed on opt-in as the `speech-python`
+# dependency (infra/deps); its models are separate dependencies, loaded from
+# their local directory only.
+[project]
+name = "equin-speech"
+version = "0.0.0"
+requires-python = ">=3.15"
+dependencies = [
+  "mlx",
+  "numpy",
+  "parakeet-mlx",
+  "websockets",
+]
+
+[tool.uv]
+# Not a package: its source runs from the checkout (PYTHONPATH), never
+# installed into the shared env.
+package = false

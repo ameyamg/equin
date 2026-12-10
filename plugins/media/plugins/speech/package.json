@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-media-speech",
+  "description": "The local speech host: one on-demand Python/MLX process per backend that turns microphone audio into text (Parakeet TDT v3 first), installed only when the user opts in.",
+  "private": true,
+  "version": "0.0.1"
+}

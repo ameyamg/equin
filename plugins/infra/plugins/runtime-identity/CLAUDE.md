@@ -118,7 +118,7 @@ worktrees in a single process (`log-channels`' `handle-emit.test.ts`).
     - `runtimeNamespace`
     - `servingSocketPath`
 - Cross-plugin:
-  - Imported by: 93 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 94 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×18
     - `debug` ×16
     - `apps` ×11
@@ -134,6 +134,7 @@ worktrees in a single process (`log-channels`' `handle-emit.test.ts`).
     - `companions/browser-extension`
     - `config_v2`
     - `integrations/github-events`
+    - `media/speech`
     - `plugin-meta/barrel-import`
     - `primitives/log-channels/log-files`
     - `shell/document-head`

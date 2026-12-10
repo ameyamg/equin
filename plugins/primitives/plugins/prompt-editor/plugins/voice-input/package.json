@@ -2,5 +2,5 @@
   "name": "@equin/plugin-primitives-prompt-editor-voice-input",
   "private": true,
   "version": "0.0.1",
-  "description": "Voice dictation for the prompt editor via the Web Speech API."
+  "description": "Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the user opts in."
 }

@@ -1,0 +1,1 @@
+export { voiceInputConfig } from "./config";

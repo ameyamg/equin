@@ -571,6 +571,7 @@ export const browserHost = {
     "media.image-gen.images",
     "media.media-session",
     "media.player",
+    "media.speech",
     "music.ambient",
     "music.background",
     "music.chord-box",

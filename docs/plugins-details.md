@@ -21602,8 +21602,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 121 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×121
+    - Slot contributors: 122 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×122
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -21877,7 +21877,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 185 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+    - Imported by: 186 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
       - `apps` ×56
       - `conversations` ×18
       - `debug` ×18
@@ -21888,8 +21888,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `infra` ×7
       - `auth` ×6
       - `framework` ×5
+      - `primitives` ×4
       - `build` ×3
-      - `primitives` ×3
       - `fields` ×2
       - `integrations` ×2
       - `plugin-meta` ×2
@@ -36874,9 +36874,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `enumField`
               - `enumSample`
           - Cross-plugin:
-            - Imported by: 24 plugins — full list in [`plugins/fields/plugins/enum/plugins/config/REFERENCE.md`](../plugins/fields/plugins/enum/plugins/config/REFERENCE.md)
+            - Imported by: 25 plugins — full list in [`plugins/fields/plugins/enum/plugins/config/REFERENCE.md`](../plugins/fields/plugins/enum/plugins/config/REFERENCE.md)
               - `apps` ×13
-              - `primitives` ×3
+              - `primitives` ×4
               - `conversations` ×2
               - `fields` ×2
               - `infra/audio-analysis`
@@ -40520,6 +40520,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `debug/profiling/tab-memory` (0 debt)
                   - `infra/launcher` (0 debt)
                   - `media/image-gen/images` (0 debt)
+                  - `media/speech` (0 debt)
                   - `network/live` (0 debt)
                   - `primitives/networking` (0 debt)
                   - `primitives/networking/request-guard` (0 debt)
@@ -43678,16 +43679,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/font-family --font-mono`
-        - Imported by: 47 plugins — full list in [`plugins/infra/plugins/deps/REFERENCE.md`](../plugins/infra/plugins/deps/REFERENCE.md)
+        - Imported by: 48 plugins — full list in [`plugins/infra/plugins/deps/REFERENCE.md`](../plugins/infra/plugins/deps/REFERENCE.md)
           - `infra` ×18
           - `framework` ×6
           - `apps` ×5
           - `database` ×4
           - `companions` ×3
+          - `media` ×3
           - `conversations` ×2
           - `installer` ×2
           - `integrations` ×2
-          - `media` ×2
           - `packages` ×2
           - `debug/profiling/tab-memory`
       - Deps:
@@ -43838,6 +43839,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `installer`
               - `media/ffmpeg`
               - `media/film`
+              - `media/speech`
           - Deps:
             - Exports (types):
               - `DownloadDerive`
@@ -44048,6 +44050,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/deps/python/uv-updater`
               - `integrations/youtube`
               - `integrations/youtube/audio-fetch`
+              - `media/speech`
           - Exemptions:
             - Exempts itself from: `python/no-system-python` — `lint/no-system-python.test.ts` (sanctioned)
             - Exempted by:
@@ -44315,7 +44318,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 324 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 325 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×109
           - `conversations` ×40
           - `infra` ×24
@@ -44332,11 +44335,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `build` ×3
           - `companions` ×3
           - `config_v2` ×3
+          - `media` ×3
           - `network` ×3
           - `active-data` ×2
           - `fields` ×2
           - `history` ×2
-          - `media` ×2
           - `screenshot` ×2
           - `shell` ×2
           - `tag-tree` ×2
@@ -47608,7 +47611,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 166 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 167 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×40
           - `framework` ×29
           - `apps` ×25
@@ -47630,6 +47633,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps-core/app-preload`
           - `config_v2`
           - `installer`
+          - `media/speech`
           - `review/plugin-changes`
           - `shell/document-head`
       - Exemptions:
@@ -48097,7 +48101,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `REPO_ROOT_MODULE`
               - `scriptPath`
           - Cross-plugin:
-            - Imported by: 71 plugins — full list in [`plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md`](../plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md)
+            - Imported by: 72 plugins — full list in [`plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md`](../plugins/infra/plugins/paths/plugins/repo-root/REFERENCE.md)
               - `framework` ×16
               - `infra` ×14
               - `apps` ×8
@@ -48111,6 +48115,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2`
               - `database`
               - `installer/window`
+              - `media/speech`
               - `primitives/css/layout-harness`
               - `release`
               - `tasks/proposals`
@@ -48245,7 +48250,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `runtimeNamespace`
           - `servingSocketPath`
       - Cross-plugin:
-        - Imported by: 93 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
+        - Imported by: 94 plugins — full list in [`plugins/infra/plugins/runtime-identity/REFERENCE.md`](../plugins/infra/plugins/runtime-identity/REFERENCE.md)
           - `infra` ×18
           - `debug` ×16
           - `apps` ×11
@@ -48261,6 +48266,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions/browser-extension`
           - `config_v2`
           - `integrations/github-events`
+          - `media/speech`
           - `plugin-meta/barrel-import`
           - `primitives/log-channels/log-files`
           - `shell/document-head`
@@ -48727,6 +48733,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/paths/root-migration`
               - `infra/spawn/daemon/background-arm`
               - `integrations/github-events`
+              - `media/speech`
               - `plugin-meta/plugin-tree`
               - `release`
           - Exemptions:
@@ -50997,6 +51004,55 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `react-compiler:no-silent-skips` — `web/components/media-player.tsx` (debt)
           - `surface-parts/no-spacing-in-feature` — `.` (debt)
           - `surface-parts:no-spacing-in-feature-css` — `.` (debt)
+    - **`speech`** — The local speech host, page half. useSpeechSetup(engine): whether the engine's dependencies are installed (pushed live from deps.states) and install() — the user's opt-in, which downloads them once per machine. useSpeechSession({ engine, onFinal }): one speech-to-text session — start() opens the microphone (an AudioWorklet, resampled to 16 kHz PCM) and the session socket, settled text goes to onFinal, stop() waits for the last words. Nothing loads or connects before start().
+      - Web:
+        - Uses:
+          - `infra/endpoints.useEndpointMutation`
+          - `network/live.useLive`
+          - `network/live/live-state.foldResource`
+          - `primitives/dom/audio-context.openAudioContext`
+          - `primitives/dom/audio-context.OwnedAudioContext`
+          - `primitives/latest-ref.useLatestRef`
+          - `primitives/networking.useReconnectingWebSocket`
+        - Exports (types):
+          - `SpeechSessionState`
+          - `SpeechSetup`
+        - Exports (values):
+          - `useSpeechSession`
+          - `useSpeechSetup`
+      - Deps:
+        - Uses:
+          - `infra/deps.defineDep`
+          - `infra/deps/download.download`
+          - `infra/deps/python.pythonEnv`
+        - Exports (values):
+          - `PARAKEET_MODEL_CONFIG_FILE`
+          - `parakeetModelDep`
+          - `speechPythonDep`
+      - Cross-plugin:
+        - Imported by: `primitives/prompt-editor/voice-input`
+      - Exemptions:
+        - Exempts itself from: `no-raw-websocket` — `machine/internal/relay.ts` (sanctioned)
+      - Core:
+        - Exports (types):
+          - `SpeechClientMessage`
+          - `SpeechEngine`
+          - `SpeechErrorKind`
+          - `SpeechHostMessage`
+        - Exports (values):
+          - `PARAKEET_ENGINE`
+          - `PARAKEET_MODEL_DEP_ID`
+          - `SPEECH_ENGINES`
+          - `SPEECH_PROTOCOL`
+          - `SPEECH_PYTHON_DEP_ID`
+          - `SPEECH_SAMPLE_RATE`
+          - `SPEECH_WS_PATH`
+          - `SpeechClientMessageSchema`
+          - `speechEngine`
+          - `SpeechErrorKindSchema`
+          - `SpeechHostMessageSchema`
+      - Machine:
+        - Register: `defineDaemon('speech.host')`
 
 - **`music`** — Umbrella for music shared across apps: the chord box (a chord's degree colour, numeral and tile), the ambient engine (generative WebAudio music and sound effects), and the background music service (the music apps offer, played from the page root so it outlives the app, one at a time across the browser's tabs, with the action bar's music button).
   - Plugins:
@@ -51553,7 +51609,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 413 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 414 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×117
           - `conversations` ×77
           - `tasks` ×38
@@ -51572,13 +51628,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions` ×3
           - `config_v2` ×3
           - `database` ×3
+          - `media` ×3
           - `plugin-meta` ×3
           - `reports` ×3
           - `ui` ×3
           - `backup` ×2
           - `hints` ×2
           - `history` ×2
-          - `media` ×2
           - `release` ×2
           - `search` ×2
           - `upstream` ×2
@@ -52007,13 +52063,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 363 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 365 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×107
               - `conversations` ×50
               - `debug` ×31
               - `tasks` ×31
               - `ui` ×27
-              - `primitives` ×18
+              - `primitives` ×19
               - `page` ×16
               - `infra` ×12
               - `build` ×9
@@ -52036,6 +52092,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `code-explorer/commit-detail`
               - `fields/secret/config`
               - `history/dialog`
+              - `media/speech`
               - `music/background`
               - `reorder`
               - `screenshot`
@@ -52648,14 +52705,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 111 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+        - Imported by: 112 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
           - `infra` ×27
           - `apps` ×19
           - `debug` ×15
           - `framework` ×14
           - `conversations` ×7
+          - `media` ×5
           - `database` ×4
-          - `media` ×4
           - `packages` ×4
           - `auth` ×3
           - `network` ×3
@@ -61183,10 +61240,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 493 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 494 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×137
               - `conversations` ×90
-              - `primitives` ×52
+              - `primitives` ×53
               - `debug` ×39
               - `page` ×26
               - `tasks` ×22
@@ -63331,6 +63388,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/chord/piano`
               - `apps/keyboard-party/party`
               - `apps/sonata/audio/engine`
+              - `media/speech`
               - `music/ambient`
           - Exemptions:
             - Exempts itself from: `audio-context/no-raw-audio-context` — `web/internal/owned-audio-context.ts` (sanctioned)
@@ -65143,15 +65201,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `seekPredicate`
     - **`latest-ref`** — Latest-value ref idiom as a primitive: useLatestRef(value) mirrors the latest value into a ref written in render (read only in callbacks/effects), useEventCallback(fn) is the stable-identity callback built on it, and useLatestStore(value) / useLatestSelector(store, select) hand a per-render value down to many memoized readers, each re-rendering only when its own selected answer changes. The single sanctioned home + exemption for the idiom, so react-hooks/refs can be enforced at error.
       - Cross-plugin:
-        - Imported by: 103 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
+        - Imported by: 104 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
           - `primitives` ×42
           - `apps` ×26
           - `page` ×6
           - `conversations` ×3
+          - `media` ×3
           - `apps-core` ×2
           - `debug` ×2
           - `map` ×2
-          - `media` ×2
           - `network` ×2
           - `reports` ×2
           - `shell` ×2
@@ -65302,6 +65360,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/graph-canvas`
           - `primitives/markdown`
           - `primitives/pane`
+          - `primitives/prompt-editor/voice-input`
           - `primitives/syntax-highlight/code-preview/mermaid`
           - `primitives/text-editor`
       - Test helpers:
@@ -66058,7 +66117,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useTransport`
           - `useTransportScoped`
       - Cross-plugin:
-        - Imported by: 44 plugins — full list in [`plugins/primitives/plugins/networking/REFERENCE.md`](../plugins/primitives/plugins/networking/REFERENCE.md)
+        - Imported by: 45 plugins — full list in [`plugins/primitives/plugins/networking/REFERENCE.md`](../plugins/primitives/plugins/networking/REFERENCE.md)
           - `apps` ×10
           - `primitives` ×7
           - `conversations` ×5
@@ -66070,6 +66129,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `page` ×2
           - `ui` ×2
           - `apps-core/tabs`
+          - `media/speech`
           - `shell/notifications`
           - `tasks/tasks-core`
       - Exemptions:
@@ -67509,18 +67569,37 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/conversation-view/push-and-exit`
           - `primitives/prompt-editor/voice-input`
       - Plugins:
-        - **`voice-input`** — Voice dictation for the prompt editor via the Web Speech API.
+        - **`voice-input`** — Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. Registers the Voice input engine setting (browser | on-device) for Settings → Config.
           - Web:
-            - Contributes: `PromptEditorSlots.FloatingAction` → `VoiceInputButton`
+            - Contributes:
+              - `ConfigV2.WebRegister` "config"
+              - `PromptEditorSlots.FloatingAction` → `VoiceInputButton`
             - Uses:
+              - `config_v2.ConfigV2`
+              - `config_v2.useConfigResult`
+              - `media/speech.SpeechSessionState`
+              - `media/speech.useSpeechSession`
+              - `media/speech.useSpeechSetup`
+              - `network/live/live-state.foldResource`
+              - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
               - `primitives/icon-button.IconButton`
               - `primitives/latest-ref.useLatestRef`
+              - `primitives/lazy-component.lazyComponent`
               - `primitives/prompt-editor.PromptEditorSlots`
+          - Server:
+            - Contributes: `ConfigV2.Register` "config"
+            - Uses: `config_v2.ConfigV2`
+          - Core:
+            - Uses:
+              - `config_v2.defineConfig`
+              - `fields/enum/config.enumField`
+            - Exports (values): `voiceInputConfig`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --destructive`
               - `ui/tokens/color-palette --toolbar-foreground`
+              - `ui/tokens/shape --spacing`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/use-speech-recognition.ts` (debt)
     - **`rank`** — Fractional-indexing rank primitive. THE authoritative source for sortable rank strings — use nextRankIn()/nextRankUnder() from the server barrel for new insertions; use rankAdjacentTo() from the server barrel to resolve a DnD move's anchor. Never use floats or integers. THE authoritative source for sortable rank strings. Use nextRankIn() for flat tables, nextRankUnder() for parent-scoped lists. Re-exports rankText column type. Never use floats or integers for ordering.
@@ -79455,10 +79534,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 442 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 443 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×95
               - `apps` ×91
-              - `primitives` ×65
+              - `primitives` ×66
               - `page` ×36
               - `debug` ×27
               - `ui` ×26

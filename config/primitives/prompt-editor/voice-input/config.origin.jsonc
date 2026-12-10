@@ -1,0 +1,6 @@
+// @hash 318a2f9fc7ef
+{
+  // Browser: the browser's speech service (in Chrome, audio is sent to Google). On-device: Parakeet TDT v3 runs on this Mac (Apple Silicon) — nothing leaves the machine; the first use downloads about 2.8 GB, after you press Set up on the mic.
+  // Allowed values: "browser", "local"
+  "engine": "browser"
+}

@@ -2223,7 +2223,7 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `sliceRange`
     - `windowAppPreload`
 - Cross-plugin:
-  - Imported by: 413 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 414 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×117
     - `conversations` ×77
     - `tasks` ×38
@@ -2242,13 +2242,13 @@ handler — declare it live and use `useLiveReader`. The rule is `noDebt`
     - `companions` ×3
     - `config_v2` ×3
     - `database` ×3
+    - `media` ×3
     - `plugin-meta` ×3
     - `reports` ×3
     - `ui` ×3
     - `backup` ×2
     - `hints` ×2
     - `history` ×2
-    - `media` ×2
     - `release` ×2
     - `search` ×2
     - `upstream` ×2

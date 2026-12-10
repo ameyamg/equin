@@ -4,18 +4,37 @@
 
 ## Plugin reference
 
-- Description: Voice dictation for the prompt editor via the Web Speech API.
+- Description: Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. Registers the Voice input engine setting (browser | on-device) for Settings → Config.
 - Web:
-  - Contributes: `PromptEditorSlots.FloatingAction` → `VoiceInputButton`
+  - Contributes:
+    - `ConfigV2.WebRegister` "config"
+    - `PromptEditorSlots.FloatingAction` → `VoiceInputButton`
   - Uses:
+    - `config_v2.ConfigV2`
+    - `config_v2.useConfigResult`
+    - `media/speech.SpeechSessionState`
+    - `media/speech.useSpeechSession`
+    - `media/speech.useSpeechSetup`
+    - `network/live/live-state.foldResource`
+    - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
     - `primitives/icon-button.IconButton`
     - `primitives/latest-ref.useLatestRef`
+    - `primitives/lazy-component.lazyComponent`
     - `primitives/prompt-editor.PromptEditorSlots`
+- Server:
+  - Contributes: `ConfigV2.Register` "config"
+  - Uses: `config_v2.ConfigV2`
+- Core:
+  - Uses:
+    - `config_v2.defineConfig`
+    - `fields/enum/config.enumField`
+  - Exports (values): `voiceInputConfig`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --destructive`
     - `ui/tokens/color-palette --toolbar-foreground`
+    - `ui/tokens/shape --spacing`
 - Exemptions:
   - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/use-speech-recognition.ts` (debt)
 

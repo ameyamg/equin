@@ -1,35 +1,28 @@
-import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
+import { useConfigResult } from "@plugins/config_v2/web";
+import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { lazyComponent } from "@plugins/primitives/plugins/lazy-component/web";
 import type { PromptEditorActionProps } from "@plugins/primitives/plugins/prompt-editor/web";
-import { useSpeechRecognition } from "./use-speech-recognition";
-import { symbol } from "@plugins/ui/plugins/icons/core";
+import { voiceInputConfig } from "../../core";
+import { BrowserVoiceButton } from "./browser-voice-button";
 
-const micIcon = symbol("mic");
+// The on-device engine's code (the microphone worklet, the session socket)
+// is its own chunk: a page that never opted in never loads it.
+const LocalVoiceButton = lazyComponent(() => import("./local-voice-button"), {
+  fallback: null,
+});
 
-export function VoiceInputButton({ insertText }: PromptEditorActionProps) {
-  const { isListening, error, toggle, isSupported } =
-    useSpeechRecognition(insertText);
-
-  if (!isSupported) return null;
-
-  const label = isListening ? "Stop voice input" : "Start voice input";
-
-  return (
-    <IconButton
-      icon={micIcon}
-      motion={isListening ? "pulse" : undefined}
-      label={label}
-      tooltip={error ?? label}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={toggle}
-      aria-pressed={isListening}
-      // At rest the glyph wears the palette's `toolbarForeground` (the
-      // inherited text colour by default), like the pane toolbar's glyphs.
-      className={cn(
-        "text-toolbar-foreground",
-        isListening && "text-destructive bg-destructive/10",
-        error && "text-destructive",
-      )}
-    />
+/** The mic: the engine the Voice input engine setting picks. */
+export function VoiceInputButton(props: PromptEditorActionProps) {
+  const config = useConfigResult(voiceInputConfig);
+  const engine = foldResource(config, {
+    loading: () => null,
+    error: () => null,
+    ready: (values) => values.engine,
+  });
+  if (engine === null) return null;
+  return engine === "local" ? (
+    <LocalVoiceButton {...props} />
+  ) : (
+    <BrowserVoiceButton {...props} />
   );
 }

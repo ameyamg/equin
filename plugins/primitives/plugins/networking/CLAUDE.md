@@ -306,7 +306,7 @@ built on them — see
     - `useTransport`
     - `useTransportScoped`
 - Cross-plugin:
-  - Imported by: 44 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 45 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×10
     - `primitives` ×7
     - `conversations` ×5
@@ -318,6 +318,7 @@ built on them — see
     - `page` ×2
     - `ui` ×2
     - `apps-core/tabs`
+    - `media/speech`
     - `shell/notifications`
     - `tasks/tasks-core`
 - Exemptions:

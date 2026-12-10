@@ -12,6 +12,7 @@
     - `infra/deps/python/uv-updater`
     - `integrations/youtube`
     - `integrations/youtube/audio-fetch`
+    - `media/speech`
 - Exemptions:
   - Exempts itself from: `python/no-system-python` — `lint/no-system-python.test.ts` (sanctioned)
   - Exempted by:
