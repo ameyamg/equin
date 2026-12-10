@@ -395,3 +395,169 @@ describe("pinned", () => {
     ).toThrow(/pinned is an index pane's declaration/);
   });
 });
+
+describe("index column (columnOf)", () => {
+  // The agent manager's shape: Home is the index; a task chip on it opens the
+  // task beside it, so Home becomes its column (`home`) for as long as
+  // something stands beside it.
+  const appCol = defineApp({
+    id: "ai-col",
+    name: "App index column",
+    basePath: "/col",
+    icon: symbol("science"),
+  });
+  const index = Pane.define({
+    route: defineRoute({ id: "col-index", segment: "" }),
+    app: appCol,
+    appIndex: true,
+    component: () => null,
+  });
+  const column = Pane.define({
+    route: defineRoute({ id: "col-column", segment: "home" }),
+    app: appCol,
+    columnOf: index,
+    component: () => null,
+  });
+  const itemRoot = defineRoute({ id: "col-items", segment: "items" });
+  const item = Pane.define({
+    route: defineRoute({
+      id: "col-item",
+      segment: "item/:id",
+      parent: itemRoot,
+    }),
+    app: appCol,
+    useResolve: false,
+    component: () => null,
+  });
+  const peek = Pane.define({
+    route: defineRoute({ id: "col-peek", segment: "col-peek/:id" }),
+    app: appCol,
+    peek: true,
+    useResolve: false,
+    component: () => null,
+  });
+
+  /** Renders the surface and returns the index pane's instance id. */
+  function mountIndex(panes: AnyPane[]): number {
+    function Probe() {
+      const id = useIndexMatch("/col")?.panes[0]?.instanceId ?? -1;
+      return <div data-testid="index-instance">{id}</div>;
+    }
+    const view = render(
+      <TestSurface
+        store={store}
+        basePath="/col"
+        plugins={[plugin("col-p", panes)]}
+      >
+        <Probe />
+      </TestSurface>,
+    );
+    const instanceId = Number(view.getByTestId("index-instance").textContent);
+    expect(instanceId).toBeGreaterThanOrEqual(0);
+    return instanceId;
+  }
+
+  it("a push from the index at the bare root opens beside its column", () => {
+    const indexId = mountIndex([index, column, item, peek]);
+    const next = computeOpen(
+      store.getRoute(),
+      indexId,
+      item._internal,
+      { id: "x" },
+      {
+        mode: "push",
+      },
+    );
+    expect(next.route.map((s) => s.paneId)).toEqual(["col-column", "col-item"]);
+    expect(store.routeUrl(next.route)).toBe("/col/home/item/x");
+  });
+
+  it("an ⌥-insert from the index lands beside its column too", () => {
+    const indexId = mountIndex([index, column, item, peek]);
+    const next = computeOpen(
+      store.getRoute(),
+      indexId,
+      item._internal,
+      { id: "x" },
+      {
+        mode: "push",
+        insert: true,
+      },
+    );
+    expect(next.route.map((s) => s.paneId)).toEqual(["col-column", "col-item"]);
+  });
+
+  it("a peek from the index keeps standing beside it with no URL part", () => {
+    const indexId = mountIndex([index, column, item, peek]);
+    const next = computeOpen(
+      store.getRoute(),
+      indexId,
+      peek._internal,
+      { id: "x" },
+      {
+        mode: "push",
+      },
+    );
+    expect(next.route.map((s) => s.paneId)).toEqual(["col-peek"]);
+  });
+
+  it("a root open from the index still replaces it", () => {
+    const indexId = mountIndex([index, column, item, peek]);
+    const next = computeOpen(
+      store.getRoute(),
+      indexId,
+      item._internal,
+      { id: "x" },
+      {
+        mode: "root",
+      },
+    );
+    expect(next.route.map((s) => s.paneId)).toEqual(["col-item"]);
+  });
+
+  it("the column left alone is the bare root", () => {
+    const indexId = mountIndex([index, column, item, peek]);
+    const next = computeOpen(
+      store.getRoute(),
+      indexId,
+      item._internal,
+      { id: "x" },
+      {
+        mode: "push",
+      },
+    );
+    act(() => store.setRoute(next.route));
+    expect(store.getRoute().map((s) => s.paneId)).toEqual([
+      "col-column",
+      "col-item",
+    ]);
+    act(() => store.setRoute(next.route.slice(0, 1)));
+    expect(store.getRoute()).toEqual([]);
+  });
+
+  it("an index without a column is replaced by a push, as before", () => {
+    const indexId = mountIndex([index, item]);
+    const next = computeOpen(
+      store.getRoute(),
+      indexId,
+      item._internal,
+      { id: "x" },
+      {
+        mode: "push",
+      },
+    );
+    expect(next.route.map((s) => s.paneId)).toEqual(["col-item"]);
+  });
+
+  it("refuses a column with params of its own", () => {
+    expect(() =>
+      Pane.define({
+        route: defineRoute({ id: "col-bad", segment: "home/:x" }),
+        app: appCol,
+        columnOf: index,
+        useResolve: false,
+        component: () => null,
+      }),
+    ).toThrow(/columnOf/);
+  });
+});

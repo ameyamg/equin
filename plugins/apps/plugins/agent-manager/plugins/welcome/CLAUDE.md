@@ -4,12 +4,13 @@
 
 ## Plugin reference
 
-- Description: Landing pane (agent-manager index) shown at `/agents`, and the sidebar's New conversation entry, which opens it — its one prompt is where a conversation starts.
+- Description: Landing pane (agent-manager index) shown at `/agents` — and as a column (`/agents/home/…`) once something on it opens a pane beside it — and the sidebar's New conversation entry, which opens it — its one prompt is where a conversation starts.
 - Web:
-  - Slots: `welcomePane.Actions`
-  - Slot contributors: `welcomePane.Actions` ← `primitives.pane`
+  - Slots: `welcomeColumnPane.Actions`
+  - Slot contributors: `welcomeColumnPane.Actions` ← `primitives.pane`
   - Contributes:
     - `Pane.Register` "welcome"
+    - `Pane.Register` "welcome-column"
     - `Shell.Sidebar` "New conversation"
   - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/kept-state` ×4
@@ -33,7 +34,9 @@
     - `primitives/launch.useTaskLaunch`
     - `primitives/text-editor/composer.ComposerField`
     - `shell.Shell`
-  - Exports (values): `welcomePane`
+  - Exports (values):
+    - `welcomeColumnPane`
+    - `welcomePane`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/density --space-2xl`

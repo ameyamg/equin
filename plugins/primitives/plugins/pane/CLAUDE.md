@@ -891,6 +891,15 @@ with an empty route.
   refuses it, and a from-scratch open skips it as a declared ancestor. To show
   it beside another surface, define a pane of its own with a segment rendering
   the same body (`pagesTreePane`, `prototypesGalleryColumnPane`).
+- **Its column (`columnOf`).** An index that opens panes beside itself (the
+  agent manager's Home: a task chip) declares a column pane — same body, a
+  param-less root segment of its own — with `Pane.define({ columnOf: index })`.
+  A right-push (⌥-insert included, peeks excepted) from the index at the bare
+  root is then made from that column as the route's head: `/agents` + a chip →
+  `/agents/home/t/<id>`, Home still on the left. A route left holding only the
+  column is the bare root again (`setRoute`), so the index alone never has a
+  URL part. At most one column per index, same app (registry sync). Without
+  one, a push from the index replaces it (a landing pane).
 
 ### Pinned index (`pinned`) and peeks (`peek`)
 
@@ -1103,7 +1112,7 @@ out of the way: **what it opens takes its column**.
     - `themeCustomizerPane.Actions` "title" → `PaneTitleItem`
     - `traceDetailPane.Actions` "title" → `PaneTitleItem`
     - `webPagePane.Actions` "title" → `PaneTitleItem`
-    - `welcomePane.Actions` "title" → `PaneTitleItem`
+    - `welcomeColumnPane.Actions` "title" → `PaneTitleItem`
     - `workflow-node.actions` "title" → `PaneTitleItem`
     - `worktreeCleanupPane.Actions` "title" → `PaneTitleItem`
   - Uses: 52 symbols — full list in [REFERENCE.md](./REFERENCE.md)

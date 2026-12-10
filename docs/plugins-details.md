@@ -745,12 +745,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `review`
               - `screenshot`
               - `upstream`
-        - **`welcome`** — Landing pane (agent-manager index) shown at `/agents`, and the sidebar's New conversation entry, which opens it — its one prompt is where a conversation starts.
+        - **`welcome`** — Landing pane (agent-manager index) shown at `/agents` — and as a column (`/agents/home/…`) once something on it opens a pane beside it — and the sidebar's New conversation entry, which opens it — its one prompt is where a conversation starts.
           - Web:
-            - Slots: `welcomePane.Actions`
-            - Slot contributors: `welcomePane.Actions` ← `primitives.pane`
+            - Slots: `welcomeColumnPane.Actions`
+            - Slot contributors: `welcomeColumnPane.Actions` ← `primitives.pane`
             - Contributes:
               - `Pane.Register` "welcome"
+              - `Pane.Register` "welcome-column"
               - `Shell.Sidebar` "New conversation"
             - Uses: 28 symbols — full list in [`plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md`](../plugins/apps/plugins/agent-manager/plugins/welcome/REFERENCE.md)
               - `primitives/kept-state` ×4
@@ -774,7 +775,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/launch.useTaskLaunch`
               - `primitives/text-editor/composer.ComposerField`
               - `shell.Shell`
-            - Exports (values): `welcomePane`
+            - Exports (values):
+              - `welcomeColumnPane`
+              - `welcomePane`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/density --space-2xl`
@@ -66387,7 +66390,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `themeCustomizerPane.Actions` "title" → `PaneTitleItem`
           - `traceDetailPane.Actions` "title" → `PaneTitleItem`
           - `webPagePane.Actions` "title" → `PaneTitleItem`
-          - `welcomePane.Actions` "title" → `PaneTitleItem`
+          - `welcomeColumnPane.Actions` "title" → `PaneTitleItem`
           - `workflow-node.actions` "title" → `PaneTitleItem`
           - `worktreeCleanupPane.Actions` "title" → `PaneTitleItem`
         - Uses: 52 symbols — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)

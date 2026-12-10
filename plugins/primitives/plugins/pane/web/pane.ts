@@ -482,6 +482,18 @@ export interface PaneInternal {
   /** From `Pane.define({ expand })` — see {@link PaneExpand}. */
   expand?: PaneExpand;
   /**
+   * From `Pane.define({ columnOf: indexPane })`: this pane is that index
+   * pane's COLUMN — the same body with a URL part of its own (`home`), which
+   * the index becomes when it opens something beside itself. The index has no
+   * URL part, so at the bare root it cannot stand as a column: a push from it
+   * seeds this pane as the route's head instead ({@link computeOpen}), so
+   * `/agents` + a chip → `/agents/home/t/<id>` with the index still on the
+   * left. A route left holding only this column is the bare root again
+   * (`setRoute`), so the index alone never has a URL part. The index pane's
+   * id; at most one column per index (registry sync).
+   */
+  columnOf?: string;
+  /**
    * From `Pane.define({ implied })`: the own params whose URL spelling the
    * nearest column of another pane to the LEFT implies — written by
    * {@link buildRouteUrl}, read by {@link parseUrl}, one codec each. The slot
@@ -511,6 +523,10 @@ const registry = new Map<string, PaneInternal>();
 // App id → its navigator column (the app's one `opensInPlace` pane), rebuilt
 // with `registry` by the registry sync.
 const navigatorColumns = new Map<string, PaneInternal>();
+
+// Index pane id → its column pane (`Pane.define({ columnOf })`), rebuilt at
+// registry sync like `navigatorColumns`. See {@link PaneInternal.columnOf}.
+const indexColumns = new Map<string, PaneInternal>();
 
 // Reverse map from a pane's internal record back to its public PaneObject.
 // Populated by makePaneObject at define time. Lets callers that only hold a
@@ -1422,10 +1438,15 @@ function createPaneStore(opts: { live: boolean } = { live: false }): PaneStore {
   }
 
   function setRoute(
-    route: PaneSlot[],
+    nextRoute: PaneSlot[],
     replace = false,
     index: Record<string, string> = NO_PARAMS,
   ): void {
+    // The index's column left alone (its pane beside it closed) is the bare
+    // root: the index alone never has a URL part.
+    const route = isLoneIndexColumn(nextRoute, indexPaneFor(currentBasePath))
+      ? EMPTY
+      : nextRoute;
     // The URL is built BEFORE the store changes: a route the writer refuses
     // (a codec that cannot spell it) throws with the store still on the route
     // it had, instead of leaving it holding one no URL can name.
@@ -2793,6 +2814,46 @@ function keepInstancesInPlace(
   });
 }
 
+/**
+ * The column slot a right-push from an index pane at the bare root is made
+ * from (see {@link PaneInternal.columnOf}), or null when the open is not one:
+ * another mode, a left-push, a peek target, a non-empty route, a caller that
+ * is not an index pane, or an index without a column.
+ */
+function indexColumnSeed(
+  currentRoute: PaneSlot[],
+  callerInstanceId: number | undefined,
+  target: PaneInternal,
+  opts: OpenRequest,
+): PaneSlot | null {
+  if (opts.mode !== "push" || opts.side === "left") return null;
+  // A peek already stands beside the index with no URL part (`indexBeside`).
+  if (target.peek) return null;
+  if (currentRoute.length > 0 || callerInstanceId === undefined) return null;
+  for (const [indexId, instanceId] of indexInstanceIds) {
+    if (instanceId !== callerInstanceId) continue;
+    const column = indexColumns.get(indexId);
+    return column === undefined ? null : createSlot(column.id, {});
+  }
+  return null;
+}
+
+/**
+ * Whether `route` is only the current app's index column — the index pane
+ * with nothing beside it, which is the bare root (no URL part). See
+ * {@link PaneInternal.columnOf}.
+ */
+function isLoneIndexColumn(
+  route: PaneSlot[],
+  index: PaneInternal | undefined,
+): boolean {
+  return (
+    route.length === 1 &&
+    index !== undefined &&
+    registry.get(route[0]!.paneId)?.columnOf === index.id
+  );
+}
+
 /** {@link computeOpen} for the mode alone, every slot it mints a fresh instance. */
 function computeModeOpen(
   currentRoute: PaneSlot[],
@@ -2845,7 +2906,26 @@ function computeModeOpen(
       `Pane "${target.id}" is its app's index pane: it has no URL part of its own ` +
         `(segment "${target.segment}"), so it can only be opened with mode "root", not ` +
         `"${opts.mode}" — as a column the URL would not name it. To show it beside another ` +
-        `surface, define a pane of its own with a segment (like pagesTreePane) rendering the same body.`,
+        `surface, define a pane of its own with a segment (like pagesTreePane) rendering the same body — ` +
+        `declared \`columnOf\` the index when the index opens panes beside itself.`,
+    );
+  }
+
+  // A push from an app's index pane standing alone at the bare root: the
+  // index has no slot to push beside, so — when it declares a column
+  // (`columnOf`) — that column becomes the route's head and the push is made
+  // from it. `/agents` + a chip → `/agents/home/t/<id>`, the index's body
+  // still on the left. Without a column the open stays non-positional below
+  // (a fresh route replaces the index, as a landing pane is).
+  const column = indexColumnSeed(currentRoute, callerInstanceId, target, opts);
+  if (column !== null) {
+    return computeModeOpen(
+      [column],
+      column.instanceId,
+      target,
+      params,
+      opts,
+      currentIndex,
     );
   }
 
@@ -4470,6 +4550,12 @@ type RouteDefineArgs<
    */
   opensInPlace?: boolean;
   /**
+   * Declares this pane the COLUMN of its app's index pane: what the index
+   * becomes when it opens a pane beside itself. See
+   * {@link PaneInternal.columnOf}.
+   */
+  columnOf?: PaneObject<any, any, any, any, true>;
+  /**
    * Where Expand shows this pane's subject in full when that is another app's
    * view of it rather than this pane re-rooted. See {@link PaneExpand}.
    */
@@ -4563,6 +4649,29 @@ function define(
     );
   }
 
+  // No flaw: the column is seeded with no params (the index's bare root has
+  // none to give it), so it can declare none — not expressible on the
+  // erased `columnOf` arg without another type parameter.
+  if (args.columnOf !== undefined) {
+    if (args.appIndex === true || parseSegmentParts(segment).length === 0) {
+      throw new Error(
+        `Pane "${id}": columnOf makes it the index pane's column, which needs a URL part ` +
+          `of its own (segment "${segment}") and cannot itself be an index pane.`,
+      );
+    }
+    if (
+      segment.includes(":") ||
+      segment.includes(";") ||
+      route.parentPaneIds.length > 0
+    ) {
+      throw new Error(
+        `Pane "${id}": an index pane's column (columnOf) is opened from the bare root, ` +
+          `which has no params or ancestors to give it — its segment "${segment}" must declare ` +
+          `no params and its route no parent.`,
+      );
+    }
+  }
+
   // A real render slot: a pane's header is a visible list whose order the user
   // should own, exactly like any other. (It was a plain `defineSlot` while slot
   // discovery was a source-text scan that could not read a templated id; slots
@@ -4602,6 +4711,9 @@ function define(
     titleOwner: args.titleOwner ?? false,
     peek: args.peek ?? false,
     opensInPlace: args.opensInPlace ?? false,
+    ...(args.columnOf !== undefined
+      ? { columnOf: args.columnOf._internal.id }
+      : {}),
     ...(expand !== undefined ? { expand } : {}),
     implied,
   };
@@ -4694,6 +4806,7 @@ export function useSyncPaneRegistry(): void {
   useRenderSync(() => {
     registry.clear();
     navigatorColumns.clear();
+    indexColumns.clear();
     const seen = new Set<string>();
     // Maps a normalized segment pattern → the paneId that first claimed it, so a
     // second pane whose segment matches the same URLs is caught immediately.
@@ -4769,6 +4882,32 @@ export function useSyncPaneRegistry(): void {
     // Every pane's implied params against the panes that imply them — after
     // the loop, so a `from` pane registered later in it is seen.
     for (const internal of registry.values()) assertImpliedFrom(internal);
+    // Each index pane's column, against the index it names — after the loop,
+    // so an index registered later in it is seen.
+    for (const internal of registry.values()) {
+      if (internal.columnOf === undefined) continue;
+      const index = registry.get(internal.columnOf);
+      if (index === undefined) {
+        throw new Error(
+          `Pane "${internal.id}" declares columnOf "${internal.columnOf}", which is not registered. ` +
+            `Register the index pane, or drop columnOf.`,
+        );
+      }
+      if (index.app.id !== internal.app.id) {
+        throw new Error(
+          `Pane "${internal.id}" (app "${internal.app.id}") declares columnOf "${index.id}" of ` +
+            `app "${index.app.id}": an index pane's column belongs to the same app.`,
+        );
+      }
+      const owner = indexColumns.get(index.id);
+      if (owner) {
+        throw new Error(
+          `Index column collision: "${owner.id}" and "${internal.id}" both declare columnOf ` +
+            `"${index.id}". An index pane has at most one column. Drop columnOf from one of them.`,
+        );
+      }
+      indexColumns.set(index.id, internal);
+    }
     // Re-sync the route from the current URL now that the registry is
     // populated. On initial load the store's handleLocationChange() runs
     // (via the window listener) before any panes are registered, so the

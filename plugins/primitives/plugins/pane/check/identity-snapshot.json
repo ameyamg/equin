@@ -931,6 +931,12 @@
       "parent": null
     },
     {
+      "paneId": "welcome-column",
+      "segment": "home",
+      "appIndex": false,
+      "parent": null
+    },
+    {
       "paneId": "workflow-node",
       "segment": "workflow-node/:toolUseId/:nodeId;conv",
       "appIndex": false,
