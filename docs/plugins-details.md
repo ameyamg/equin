@@ -61737,7 +61737,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 191 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 193 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
@@ -61770,6 +61770,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/search` ×2
           - `primitives/shortcuts` ×2
           - `primitives/sortable-list` ×2
+          - `primitives/ui-context` ×2
           - `primitives/virtual-rows/row-fold` ×2
           - `primitives/virtual-rows` ×2
           - `ui/tokens/density` ×2
@@ -69031,7 +69032,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `data-view/no-adhoc-row-list` — `.` (sanctioned)
           - `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
-    - **`ui-context`** — The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
+    - **`ui-context`** — The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the record a picked element belongs to (useRecordScope / collectRecord: a row's data-row-key described by its nearest registered scope), the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
       - Web:
         - Uses:
           - `primitives/css/ui-kit.PortalForwardProvider`
@@ -69039,6 +69040,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (types):
           - `CollectOutlineOptions`
           - `ContributionNodeAttrs`
+          - `RecordDescription`
+          - `RecordRef`
+          - `RecordScope`
           - `RegionNodeAttrs`
           - `UiContextNear`
           - `UiContextRef`
@@ -69052,6 +69056,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `collectLineageMeta`
           - `collectMeta`
           - `collectOutline`
+          - `collectRecord`
           - `contributionNodeAttrs`
           - `DEFAULT_OUTLINE_LIMIT`
           - `formatOutline`
@@ -69062,30 +69067,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `nearestSource`
           - `NODE_ATTR`
           - `readLineageNode`
+          - `RECORD_KEY_ATTR`
           - `regionNodeAttrs`
           - `resolveUiContext`
           - `UiRegion`
+          - `useRecordScope`
       - Cross-plugin:
-        - Imported by:
+        - Imported by: 21 plugins — full list in [`plugins/primitives/plugins/ui-context/REFERENCE.md`](../plugins/primitives/plugins/ui-context/REFERENCE.md)
+          - `reports` ×6
+          - `primitives` ×5
+          - `layouts` ×2
+          - `tasks` ×2
           - `active-data/show-me`
           - `apps/website/improve`
           - `conversations/transcript-source`
           - `hints/ask`
           - `integrations/github-issues`
-          - `layouts/full-pane`
-          - `layouts/miller`
-          - `primitives/adaptive-bar`
-          - `primitives/error-boundary`
-          - `primitives/ui-context/element-picker`
-          - `primitives/virtual-rows`
-          - `reports/crash`
-          - `reports/launch-fix`
-          - `reports/main-thread-stall`
-          - `reports/popover-anchor-lost`
-          - `reports/rail-cell-fault`
-          - `reports/render-loop`
-          - `tasks/task-source-url`
-          - `tasks/tasks-core`
           - `wish/element-picker`
       - Core:
         - Exports (types):

@@ -2709,7 +2709,10 @@ is a new child plugin with zero consumer changes.
    - Re-cast from `unknown` at the component boundary.
 3. Obligations:
    - stamp `data-row-key` on rows, and draw each row under
-     `<LiveRowScope rowKey>` (`network/live` web) with the same key;
+     `<LiveRowScope rowKey>` (`network/live` web) with the same key — the
+     same mark makes a pick in the row name its record (the body registers
+     its rows host as ui-context's record scope, `use-row-record-scope.ts`:
+     kind = `storageKey`, title = `pickPrimaryField`'s text);
    - answer `useItemActionZones`' two flags;
    - add a `paged-conformance.test.tsx`;
    - render grouped sections through `GroupedSections` / `SectionBody`.
@@ -3147,7 +3150,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
-  - Uses: 191 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 193 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live` ×31
     - `primitives/css/ui-kit` ×20
     - `primitives/data-view/view-core` ×12
@@ -3180,6 +3183,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `primitives/search` ×2
     - `primitives/shortcuts` ×2
     - `primitives/sortable-list` ×2
+    - `primitives/ui-context` ×2
     - `primitives/virtual-rows/row-fold` ×2
     - `primitives/virtual-rows` ×2
     - `ui/tokens/density` ×2

@@ -203,6 +203,32 @@ we emit, not where the element is, and a non-`string` union in `UiContextMeta`
 would break both the `Exclude<keyof …, "element">` exhaustiveness check and
 `parseUiContext`'s `meta[f.key] = v` assignment.
 
+### The record: which row of a list
+
+The lineage is composition only — every row of a list is drawn by the same
+contributions, so a pick on one app tile and on the next read the same. The
+record is what tells them apart (`web/internal/record.ts`):
+
+- **The row** is the element carrying `data-row-key` (`RECORD_KEY_ATTR`) —
+  what every DataView view already stamps for its viewport.
+- **The scope** is an element registered with `useRecordScope(el, { kind,
+describe })`: what its records are (`kind` — DataView passes its surface,
+  `home.apps`) and how to describe one by key at pick time (`{ title? }`, or
+  `null` for an element that is not a record, a page placeholder). A WeakMap,
+  nothing per row; the DataView body registers its rows host.
+- `collectRecord(el)`: the nearest row its nearest registered ancestor scope
+  recognises (so a nested list's row is its own list's); a row the scope
+  answers `null` for is walked past to the row around it. `describe` runs on
+  every element the picker hovers, so it is a lookup (DataView indexes its
+  rows by key once per render's rows) and claims only keys it holds — a
+  `data-row-key` another primitive stamps inside a row is not its record. `collectMeta`
+  writes it as `record="<kind>:<key>"` + `record-title`, and `uiContextLabel`
+  names a nameless element by its record's title ("Chord" · Avatar).
+  `withoutUiContextUrl` (an issue link without the page) drops `record` with
+  `url` — both are ids of the author's data.
+- Not covered: a pick in a row's portaled menu (outside the row's DOM), and
+  map pins (not DOM rows).
+
 ### Meta builders and the wire schema
 
 `collectMeta(el)` — the full pick: lineage **plus** `selector`/`source`/`owner`
@@ -269,7 +295,7 @@ marker is *additive* alongside it; nothing here reads or writes it.
 
 ## Plugin reference
 
-- Description: The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
+- Description: The UI-context lineage: the node model (contribution | region), its DOM attribute grammar, the portal-crossing chain helpers, the <UiRegion> producer, the collectLineage walk, and the record a picked element belongs to (useRecordScope / collectRecord: a row's data-row-key described by its nearest registered scope), the <ui-context> token (collectMeta / serialize / parse), the page outline (collectOutline / formatOutline: every shown named control as its { path, element } pair) with its inverse resolveUiContext (found / ambiguous / gone). A neutral leaf so both the element picker (its element-picker sub-plugin) and reports/render-loop can ask 'what composed this element?' without either depending on the other.
 - Web:
   - Uses:
     - `primitives/css/ui-kit.PortalForwardProvider`
@@ -277,6 +303,9 @@ marker is *additive* alongside it; nothing here reads or writes it.
   - Exports (types):
     - `CollectOutlineOptions`
     - `ContributionNodeAttrs`
+    - `RecordDescription`
+    - `RecordRef`
+    - `RecordScope`
     - `RegionNodeAttrs`
     - `UiContextNear`
     - `UiContextRef`
@@ -290,6 +319,7 @@ marker is *additive* alongside it; nothing here reads or writes it.
     - `collectLineageMeta`
     - `collectMeta`
     - `collectOutline`
+    - `collectRecord`
     - `contributionNodeAttrs`
     - `DEFAULT_OUTLINE_LIMIT`
     - `formatOutline`
@@ -300,30 +330,22 @@ marker is *additive* alongside it; nothing here reads or writes it.
     - `nearestSource`
     - `NODE_ATTR`
     - `readLineageNode`
+    - `RECORD_KEY_ATTR`
     - `regionNodeAttrs`
     - `resolveUiContext`
     - `UiRegion`
+    - `useRecordScope`
 - Cross-plugin:
-  - Imported by:
+  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `reports` ×6
+    - `primitives` ×5
+    - `layouts` ×2
+    - `tasks` ×2
     - `active-data/show-me`
     - `apps/website/improve`
     - `conversations/transcript-source`
     - `hints/ask`
     - `integrations/github-issues`
-    - `layouts/full-pane`
-    - `layouts/miller`
-    - `primitives/adaptive-bar`
-    - `primitives/error-boundary`
-    - `primitives/ui-context/element-picker`
-    - `primitives/virtual-rows`
-    - `reports/crash`
-    - `reports/launch-fix`
-    - `reports/main-thread-stall`
-    - `reports/popover-anchor-lost`
-    - `reports/rail-cell-fault`
-    - `reports/render-loop`
-    - `tasks/task-source-url`
-    - `tasks/tasks-core`
     - `wish/element-picker`
 - Core:
   - Exports (types):

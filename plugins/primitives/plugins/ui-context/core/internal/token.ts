@@ -33,6 +33,14 @@ export interface UiContextMeta {
   // than the leaf primitive `source` points at. Complements `source`; omitted
   // when the picked element doesn't flow through a prop-forwarding primitive.
   owner?: string;
+  // The data record the picked element belongs to, as `<kind>:<key>` — e.g.
+  // `home.apps:chord` for any node inside that app's tile. The lineage is
+  // composition only (every row of a list is drawn by the same plugins); this
+  // is what tells one row from the next. `kind` is the record scope's id (a
+  // DataView's surface, greppable to its `defineDataView`), `key` the row key.
+  record?: string;
+  // The record's human title (its name), when its scope has a text one.
+  recordTitle?: string;
 }
 
 // One machine-coordinate field of the ui-context tag. THE single source of truth
@@ -79,6 +87,8 @@ export const UI_CONTEXT_FIELDS = [
   field("contributionId", "contribution", "Contribution"),
   field("path", "path", "Path"),
   field("innerSlots", "inner-slots", "Inner slots"),
+  field("record", "record", "Record"),
+  field("recordTitle", "record-title", "Record title"),
   field("selector", "selector", "Selector"),
   field("source", "source", "Source"),
   field("owner", "owner", "Owner"),
@@ -89,9 +99,13 @@ export const UI_CONTEXT_FIELDS = [
 // this line fails to type-check, naming the missing key — so a new field cannot
 // be serialized/parsed/displayed inconsistently, it simply won't compile.
 type RegisteredKey = (typeof UI_CONTEXT_FIELDS)[number]["key"];
-type UnregisteredKey = Exclude<Exclude<keyof UiContextMeta, "element">, RegisteredKey>;
-const _allFieldsRegistered: UnregisteredKey extends never ? true : UnregisteredKey =
-  true;
+type UnregisteredKey = Exclude<
+  Exclude<keyof UiContextMeta, "element">,
+  RegisteredKey
+>;
+const _allFieldsRegistered: UnregisteredKey extends never
+  ? true
+  : UnregisteredKey = true;
 void _allFieldsRegistered;
 
 // The wire schema, for producers that cross a trust boundary (a crash payload
@@ -109,6 +123,8 @@ export const UiContextMetaSchema = z.object({
   selector: z.string().optional(),
   source: z.string().optional(),
   owner: z.string().optional(),
+  record: z.string().optional(),
+  recordTitle: z.string().optional(),
 });
 
 // Compile-time binding of the schema to the interface, the same trick
@@ -129,8 +145,9 @@ type _UnknownSchemaKey = Exclude<
   keyof z.infer<typeof UiContextMetaSchema>,
   keyof UiContextMeta
 >;
-const _everyFieldInSchema: _UnschemaedKey extends never ? true : _UnschemaedKey =
-  true;
+const _everyFieldInSchema: _UnschemaedKey extends never
+  ? true
+  : _UnschemaedKey = true;
 const _noExtraSchemaField: _UnknownSchemaKey extends never
   ? true
   : _UnknownSchemaKey = true;
@@ -264,15 +281,17 @@ export function parseUiContext(tag: string): UiContextMeta | null {
 }
 
 /**
- * `tag` without its `url` attribute — for text that leaves the app (an issue
- * link) when the author chose not to share the page. Every other coordinate
- * stays. The result no longer parses as a token (`url` is its one required
- * attribute), which is the point: it is a record of where in the app the pick
- * was, not of which page.
+ * `tag` without its `url` and `record` attributes — for text that leaves the
+ * app (an issue link) when the author chose not to share the page. Both name
+ * the author's data: the page's address, and the id of the row the pick sat
+ * in. Every other coordinate stays, `record-title` too (the row's name, what
+ * the author saw — like the label). The result no longer parses as a token
+ * (`url` is its one required attribute), which is the point: it is a record of
+ * where in the app the pick was, not of which page.
  */
 export function withoutUiContextUrl(tag: string): string {
-  return tag.replace(
-    /(<ui-context(?:\s+[\w-]+="[^"]*")*?)\s+url="[^"]*"/,
-    "$1",
-  );
+  const open = /^<ui-context(?:\s+[\w-]+="[^"]*")*\s*>/.exec(tag)?.[0];
+  if (open === undefined) return tag;
+  const stripped = open.replace(/\s+(?:url|record)="[^"]*"/g, "");
+  return stripped + tag.slice(open.length);
 }

@@ -88,7 +88,10 @@ test("path containing `>` does not break the tag regex", () => {
 });
 
 test("splits the constant hint from the per-pick content in the body", () => {
-  const tag = serializeUiContext({ url: "u", element: "div — My label" }, "picked");
+  const tag = serializeUiContext(
+    { url: "u", element: "div — My label" },
+    "picked",
+  );
   expect(tag).toBe(
     `<ui-context url="u">` +
       `<hint>The user pointed at this element in the live app using the element-picker inspector; it is the UI element their request refers to.</hint>` +
@@ -98,12 +101,14 @@ test("splits the constant hint from the per-pick content in the body", () => {
 });
 
 test("parses legacy flat-body tags (pre <hint>/<picked-content> split)", () => {
-  const legacy =
-    `<ui-context url="u">The user pointed at this element in the live app using the element-picker inspector; it is the UI element their request refers to. Picked element: div — Old label</ui-context>`;
+  const legacy = `<ui-context url="u">The user pointed at this element in the live app using the element-picker inspector; it is the UI element their request refers to. Picked element: div — Old label</ui-context>`;
   const re = new RegExp(UI_CONTEXT_RE.source, UI_CONTEXT_RE.flags);
   const match = re.exec(legacy);
   expect(match).not.toBeNull();
-  expect(parseUiContext(match![0])).toEqual({ url: "u", element: "div — Old label" });
+  expect(parseUiContext(match![0])).toEqual({
+    url: "u",
+    element: "div — Old label",
+  });
 });
 
 describe("withoutUiContextUrl", () => {
@@ -121,6 +126,25 @@ describe("withoutUiContextUrl", () => {
     expect(tag).toContain('selector="main>button"');
     expect(tag).toContain('source="x/save.tsx:7"');
     expect(tag).toContain("button — Save");
+  });
+
+  test("drops the record id too, keeping its title", () => {
+    const tag = withoutUiContextUrl(
+      serializeUiContext(
+        { ...meta, record: "mail.inbox:thr-42", recordTitle: "Invoice" },
+        "picked",
+      ),
+    );
+    expect(tag).not.toContain("thr-42");
+    expect(tag).toContain('record-title="Invoice"');
+  });
+
+  test("record and record-title parse apart", () => {
+    const parsed = parseUiContext(
+      serializeUiContext({ ...meta, recordTitle: "Invoice" }, "picked"),
+    );
+    expect(parsed?.record).toBeUndefined();
+    expect(parsed?.recordTitle).toBe("Invoice");
   });
 
   test("leaves text without a tag alone", () => {

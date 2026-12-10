@@ -5,6 +5,7 @@ import {
 } from "../../core";
 import { collectInnerSlots, collectLineage } from "./collect-lineage";
 import { isBoxlessMarker, nearestOwner, nearestSource } from "./marker-walk";
+import { collectRecord } from "./record";
 
 const MAX_LABEL = 60;
 
@@ -116,6 +117,7 @@ export function collectMeta(el: Element): UiContextMeta {
   const innermost = nodes[nodes.length - 1];
   const contribution =
     innermost?.kind === "contribution" ? innermost : undefined;
+  const record = collectRecord(el);
   return {
     url: window.location.href,
     pluginId: innermost?.pluginId,
@@ -126,6 +128,8 @@ export function collectMeta(el: Element): UiContextMeta {
     // the innermost node" would drop that whenever the chain is one node long.
     path: formatLineagePath(nodes) || undefined,
     innerSlots: collectInnerSlots(el).join(", ") || undefined,
+    record: record ? `${record.kind}:${record.key}` : undefined,
+    recordTitle: record?.title,
     element: describeElement(el),
     selector: preciseSelector(el),
     source: nearestSource(el),

@@ -21,6 +21,8 @@ const meta: UiContextMeta = {
   selector: "header>div>div",
   source: "plugins/foo/web/bar.tsx:42",
   owner: "SpreadWheel@plugins/.../spread-wheel.tsx:52",
+  record: "sonata.library:song-abc",
+  recordTitle: "Clair de lune",
 };
 
 describe("ui-context chip popover shows every registry field", () => {

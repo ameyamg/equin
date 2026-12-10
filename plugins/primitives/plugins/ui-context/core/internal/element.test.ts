@@ -71,3 +71,21 @@ test("an unnamed element reads as what it is, else who owns it", () => {
     title: "Element",
   });
 });
+
+test("a nameless element inside a record reads as the record's title", () => {
+  expect(
+    uiContextLabel({
+      url,
+      element: "span",
+      recordTitle: "Chord",
+      owner: "Avatar@plugins/x/avatar.tsx:246",
+    }),
+  ).toEqual({ title: "Chord", kind: "Avatar" });
+  expect(
+    uiContextLabel({ url, element: "span", recordTitle: "Chord" }),
+  ).toEqual({ title: "Chord" });
+  // Its own name still wins.
+  expect(
+    uiContextLabel({ url, element: "button — Open", recordTitle: "Chord" }),
+  ).toEqual({ title: "Open", kind: "Button" });
+});

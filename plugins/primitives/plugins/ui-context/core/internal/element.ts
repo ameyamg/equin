@@ -214,7 +214,8 @@ export interface UiContextLabel {
 /**
  * The human label for a captured element — what the chip shows instead of the
  * markup. In order: the element's own name ("Attach UI element", kind
- * "Button"); what its markup says it is ("Button"); the component that owns it
+ * "Button"); the title of the record it sits in ("Chord", kind "Avatar");
+ * what its markup says it is ("Button"); the component that owns it
  * ("Spread wheel"); the composition slot or region it sits in ("Element
  * picker"); and only then the generic "Element".
  */
@@ -224,6 +225,14 @@ export function uiContextLabel(meta: UiContextMeta): UiContextLabel {
   if (!d) return { title: meta.element };
   const kind = kindNoun(d);
   if (d.name) return { title: d.name, kind: kind ?? "Element" };
+  // Nameless, inside a record (an avatar on an app tile): the record names
+  // it — which row the person meant says more than what the node is.
+  if (meta.recordTitle) {
+    const of = kind ?? ownerName(meta.owner);
+    return of
+      ? { title: meta.recordTitle, kind: of }
+      : { title: meta.recordTitle };
+  }
   const title =
     kind ?? ownerName(meta.owner) ?? lineageName(meta.path) ?? "Element";
   return { title };

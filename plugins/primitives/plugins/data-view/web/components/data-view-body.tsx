@@ -94,6 +94,7 @@ import {
   type LiveFieldPlan,
 } from "../internal/live-fields";
 import { pickPrimaryField } from "../internal/pick-primary-field";
+import { useRowRecordScope } from "../internal/use-row-record-scope";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { useResolveOperatorSet } from "../filter-slot";
 import { useGroupingClock } from "../internal/use-grouping-clock";
@@ -1587,6 +1588,18 @@ function DataViewBodyInner<TRow>(
   // the keys it supplies, in its own order: the flat read's placeholders and
   // paged rows, or each declared section's own.
   const [rowsHost, setRowsHost] = useState<HTMLElement | null>(null);
+  // A pick inside a row (the element picker) names the row's record.
+  useRowRecordScope(
+    rowsHost,
+    storageKey,
+    [
+      effectiveRows,
+      notKnown,
+      ...(declaredSections ?? []).map((s) => s.rows as readonly unknown[]),
+    ],
+    rowKey as (row: unknown, index: number) => string,
+    fields as FieldDef<unknown>[],
+  );
   const viewportTargets = useMemo(() => {
     const out: (PagedReadLayout & { sink: DataViewViewportSink })[] = [];
     if (declaredSections !== null) {
