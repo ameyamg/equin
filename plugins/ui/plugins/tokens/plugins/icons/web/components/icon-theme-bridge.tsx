@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useScopeMembership } from "@plugins/config_v2/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import {
   appThemeScope,
   fixedThemeScope,
@@ -54,7 +54,7 @@ export function IconThemeBridge() {
   // base theme, and every app publishes — one without its own document
   // resolves to the base, as its CSS block does.
   const inScope = usePluginScopeId() !== null;
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const fixedThemes = ThemeEngine.FixedTheme.useContributions();
   const subThemes = ThemeEngine.SubTheme.useContributions();
   return (

@@ -1,7 +1,11 @@
 import type { ReactElement } from "react";
 import { useDeferredLoadComplete } from "@plugins/framework/plugins/web-sdk/core";
 import { PRODUCT_NAME } from "@plugins/framework/plugins/product-name/core";
-import { Apps, resolveAppForPath } from "@plugins/apps-core/web";
+import {
+  resolveAppForPath,
+  useApps,
+  type ActiveApp,
+} from "@plugins/apps-core/web";
 import { parseUrl } from "@plugins/primitives/plugins/pane/web";
 import {
   embedUrl,
@@ -49,7 +53,7 @@ function AppCounterpartOf({
   children,
   embed,
 }: CounterpartKindProps & { embed: EmbedMode }): ReactElement {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const deferredComplete = useDeferredLoadComplete();
   const { servesUrls } = useTransport();
   return (
@@ -59,7 +63,7 @@ function AppCounterpartOf({
 
 function resolve(
   target: string,
-  apps: ReturnType<typeof Apps.App.useContributions>,
+  apps: readonly ActiveApp[],
   deferredComplete: boolean,
   embed: EmbedMode,
   servesUrls: boolean,

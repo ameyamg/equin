@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-projects",
+  "description": "Projects — each registered external project (a repository equin hosts) its own app: rail, Home, Isle and launcher, an overview and a Play button for its web export.",
+  "private": true,
+  "version": "0.0.1"
+}

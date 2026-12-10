@@ -1,6 +1,6 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { useConfigResult, useScopeMembership } from "@plugins/config_v2/web";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { appThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { DEFAULT_THEME_ID, themeSelectionConfig, type ThemeId } from "../core";
@@ -156,7 +156,7 @@ function ScopeReporter({ scopeId }: { scopeId: string | undefined }) {
  * which needs no TabsProvider (slot contributions are provider-free).
  */
 export function ThemeSelectionsCollector() {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const scopeIds = [undefined, ...apps.map((app) => appThemeScope(app.id))];
   const scopeKey = scopeIds.map(keyOf).join("\n");
 

@@ -1300,8 +1300,8 @@ out of the way: **what it opens takes its column**.
     - `ui/tokens/density --space-md`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
-  - Imported by: 233 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×87
+  - Imported by: 234 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×88
     - `conversations` ×33
     - `debug` ×30
     - `active-data` ×14

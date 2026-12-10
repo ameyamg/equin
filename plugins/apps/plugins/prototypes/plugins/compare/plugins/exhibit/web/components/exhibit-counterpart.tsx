@@ -5,9 +5,9 @@ import {
   type ExhibitResult,
 } from "@plugins/plugin-meta/plugins/exhibits/web";
 import {
-  Apps,
   resolveAppForPath,
   type ActiveApp,
+  useApps,
 } from "@plugins/apps-core/web";
 import { appThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import { Theme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
@@ -34,7 +34,7 @@ export function ExhibitCounterpart({
 }: CounterpartKindProps): ReactElement {
   const { id, appPath } = parseTarget(target);
   const lookup = useExhibit(id);
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   return <>{children(resolve(id, appPath, lookup, apps))}</>;
 }
 

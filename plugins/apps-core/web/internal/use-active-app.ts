@@ -3,11 +3,9 @@ import {
   currentRoutePath,
   useSurfaceAppId,
 } from "@plugins/primitives/plugins/pane/web";
-import { Apps } from "../slots";
+import { useApps, type ActiveApp } from "./app-families";
 import { matchAppForPath } from "./resolve-app";
 import { getFocusedAppId, subscribeFocusedApp } from "./focused-app-store";
-
-export type ActiveApp = ReturnType<typeof Apps.App.useContributions>[number];
 
 function subscribePathname(cb: () => void): () => void {
   window.addEventListener("popstate", cb);
@@ -61,7 +59,7 @@ export function usePathname(): string {
  * apps-layout).
  */
 export function useActiveApp(): ActiveApp | undefined {
-  const allApps = Apps.App.useContributions();
+  const allApps = useApps();
   const surfaceAppId = useSurfaceAppId();
   const appId = useSyncExternalStore(
     subscribeActiveApp,

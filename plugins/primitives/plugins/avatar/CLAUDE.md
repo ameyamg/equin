@@ -164,6 +164,7 @@ color palette.
     - `ui/tokens/type-scale` ×2
     - `ui/tokens/shape --spacing`
   - Imported by:
+    - `apps-core`
     - `apps-core/app-icon`
     - `apps-core/app-launcher`
     - `code-explorer/commit-detail`

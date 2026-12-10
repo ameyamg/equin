@@ -223,7 +223,7 @@ Mockup: `proto-1794566734-a58es0`.
     - `primitives/css/spacing` ×2
     - `primitives/css/status-dot` ×2
     - `primitives/css/toggle-chip` ×2
-    - `apps-core.Apps`
+    - `apps-core.useApps`
     - `apps/deploy/site-mirror/pull.MirrorFreshness`
     - `fields/date/format.useDateFormatter`
     - `primitives/css/badge.Badge`

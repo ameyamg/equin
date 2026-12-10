@@ -327,6 +327,7 @@ built on them — see
     - `dom-access-safety/no-module-scope-dom` — `web/shared-ws.worker.ts` (sanctioned)
     - `web-locks/no-raw-navigator-locks` — `web/shared-ws.worker.ts` (sanctioned)
   - Exempted by:
+    - `apps-core` (0 debt)
     - `apps-core/app-usage` (0 debt)
     - `apps/deploy/analytics/collect` (0 debt)
     - `apps/deploy/site-reports/channel` (0 debt)

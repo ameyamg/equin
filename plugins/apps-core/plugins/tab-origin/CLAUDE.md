@@ -17,8 +17,8 @@ windows are pages of the origin like any browser tab.
 - Description: Which browser tab raised something, in words: useTabOrigin(stamp) reads a stamped tab id and page URL as this tab, or another one — the app its page belongs to (the menu-bar panel included) and whether that tab is still open (tab-id's presence) — and tabOriginLabel / TabOriginBadge say it ('this tab', 'another Places tab', 'closed Places tab').
 - Web:
   - Uses:
-    - `apps-core.Apps`
     - `apps-core.matchAppForPath`
+    - `apps-core.useApps`
     - `primitives/css/badge.Badge`
     - `primitives/pane/route-prefix.splitRoutePrefix`
     - `primitives/scope/tab-id.getTabId`

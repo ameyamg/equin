@@ -42,7 +42,7 @@ primitive.
     - `ThemeEngine.TokenGroup` "Icons"
     - `Icons.Root` → `IconThemeBridge`
   - Uses:
-    - `apps-core.Apps`
+    - `apps-core.useApps`
     - `config_v2.useScopeMembership`
     - `network/live/live-state.foldResource`
     - `primitives/css/theme-boundary.usePublishedColorScheme`

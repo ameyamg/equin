@@ -367,7 +367,7 @@ the `""` entry.
     - `DynamicEnum.Options` "Theme"
     - `ThemeEngine.Theme` "Default"
   - Uses:
-    - `apps-core.Apps`
+    - `apps-core.useApps`
     - `apps-core/theme-scope.RootThemeScopeState`
     - `apps-core/theme-scope.useRootThemeScopeState`
     - `config_v2.ConfigV2`

@@ -111,9 +111,9 @@ never draw their own header (the shell places it; see
     - `FieldPresentation.Register` "collection:apps.installed-app"
     - `Fields.Identity` "app-icon"
     - `Hints.Hint` "app-launcher.switch-apps"
-  - Uses: 61 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 63 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps-core` ×8
     - `apps-core/tabs` ×6
-    - `apps-core` ×6
     - `apps-core/phone-actions` ×4
     - `primitives/data-view` ×4
     - `hints` ×3

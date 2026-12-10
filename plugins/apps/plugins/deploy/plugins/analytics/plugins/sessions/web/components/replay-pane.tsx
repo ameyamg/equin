@@ -9,7 +9,7 @@ import {
 import { useLive, rowOrStale } from "@plugins/network/plugins/live/web";
 import { deployApp } from "@plugins/apps/plugins/deploy/plugins/shell/core";
 import { siteRoute } from "@plugins/apps/plugins/deploy/plugins/deployments/core";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { sitePane } from "@plugins/apps/plugins/deploy/plugins/deployments/web";
 import type { Session } from "@plugins/apps/plugins/deploy/plugins/analytics/plugins/collect/core";
 import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
@@ -89,7 +89,7 @@ function LocalReplay({
   session: Session;
   startPage: number;
 }): ReactNode {
-  const entries = Apps.App.useContributions();
+  const entries = useApps();
   const apps = useMemo(() => entries.map((e) => e.app), [entries]);
   const missing = session.hits
     .filter((h) => h.kind === "pageview")

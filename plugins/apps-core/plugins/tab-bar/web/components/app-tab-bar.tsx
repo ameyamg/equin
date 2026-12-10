@@ -17,7 +17,7 @@ import {
   SortableItem,
 } from "@plugins/primitives/plugins/sortable-list/web";
 import { Tab, useActiveTabVariant } from "@plugins/ui/plugins/tab-bar/web";
-import { Apps } from "@plugins/apps-core/web";
+import { Apps, useApps } from "@plugins/apps-core/web";
 import { chromeThemeScope } from "@plugins/apps-core/plugins/chrome-theme/web";
 import {
   useTabs,
@@ -64,7 +64,7 @@ export function AppTabBar() {
     mode,
     titles,
   } = useTabs();
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
 
   // The active variant decides the strip's vertical geometry (see the variant's
   // `strip`): `padded` centres compact tabs above a bottom border; `flush` and

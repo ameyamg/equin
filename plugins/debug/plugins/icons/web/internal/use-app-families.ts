@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { appThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import { useScopeIconStyles } from "@plugins/ui/plugins/icons/web";
 import type { AppFamily } from "./model";
@@ -11,7 +11,7 @@ import type { AppFamily } from "./model";
  * gets. No app is named: they are the `Apps.App` contributions.
  */
 export function useAppFamilies(): readonly AppFamily[] {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const styles = useScopeIconStyles(apps.map((a) => appThemeScope(a.id)));
   return useMemo(
     () =>

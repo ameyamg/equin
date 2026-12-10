@@ -8,3 +8,14 @@ export type {
   AppLaunch,
   PhoneButtonMode,
 } from "./app-entry";
+export {
+  AppFamilyMemberKeySchema,
+  AppFamilyMemberSchema,
+  AppFamilyMembersSchema,
+  appFamilyMembers,
+  familyMemberApp,
+  familyMemberId,
+  familyMemberKey,
+  familyMemberPath,
+} from "./app-family";
+export type { AppFamilyMember, AppFamilyMembers } from "./app-family";

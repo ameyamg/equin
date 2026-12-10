@@ -110,8 +110,9 @@ browser tab of their own and do frame the app — that is depth one.
     - `Counterpart.Kind` "App screen" → `RouteCounterpart`
     - `Counterpart.Kind` "Whole app" → `WholeAppCounterpart`
   - Uses:
-    - `apps-core.Apps`
+    - `apps-core.ActiveApp`
     - `apps-core.resolveAppForPath`
+    - `apps-core.useApps`
     - `apps/prototypes/compare.Counterpart`
     - `primitives/css/badge.Badge`
     - `primitives/embed.embedUrl`

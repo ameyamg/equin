@@ -18,6 +18,7 @@ import {
   createPaneStore,
   currentRoutePath,
   currentRoutePrefix,
+  stripBasePath,
   parseUrl,
   routeHomeApp,
   setLiveStore,
@@ -41,13 +42,18 @@ import {
   useDeferredLoadComplete,
 } from "@plugins/framework/plugins/web-sdk/core";
 import {
-  Apps,
   useActiveApp,
+  familyFallbackFor,
   homeApp,
+  matchAppForPath,
   resolveAppForPath,
+  useAppFamilies,
+  type RegisteredAppFamily,
   routePrefixForMode,
   setFocusedApp,
   surfaceModeForPrefix,
+  useApps,
+  type ActiveApp,
 } from "@plugins/apps-core/web";
 import {
   setActiveRoutePrefix,
@@ -349,7 +355,7 @@ export function useTabsIfAny(): TabsApi | null {
   return useContext(TabsContext);
 }
 
-type AppList = ReturnType<typeof Apps.App.useContributions>;
+type AppList = readonly ActiveApp[];
 
 /** Build a fresh, non-live background store bound to an app's base path. */
 function makeBackgroundStore(appId: string, apps: AppList): PaneStore {
@@ -553,10 +559,82 @@ function registeredHome(apps: AppList, homeId: string | null) {
   return home.kind === "app" ? home.app : undefined;
 }
 
+/**
+ * A persisted tab of an app family's member that is not registered now — the
+ * family's members not read yet at boot, or the member gone (a project
+ * removed) — reopens on the family's host at the member's path under it; the
+ * tab set moves it back onto the member once the member is known
+ * (`useFamilyRehome`). Any other tab as it was saved.
+ */
+function familyHomed(
+  persisted: PersistedTab,
+  apps: AppList,
+  families: readonly RegisteredAppFamily[],
+): PersistedTab {
+  if (apps.some((a) => a.id === persisted.appId)) return persisted;
+  const fallback = familyFallbackFor(persisted.appId, families);
+  if (fallback === undefined) return persisted;
+  return {
+    tabId: persisted.tabId,
+    appId: fallback.hostId,
+    route: [],
+    rawPath: fallback.rawPath(persisted.rawPath ?? ""),
+    ...(persisted.openedFrom !== undefined && {
+      openedFrom: persisted.openedFrom,
+    }),
+  };
+}
+
+/**
+ * Where a tab of `appId` at `rawPath` belongs now that the app set changed
+ * (see `useEffect` "An app family's members…" in `TabsProvider`), or
+ * undefined when it stays.
+ */
+export function familyRehomeTarget(
+  appId: string,
+  rawPath: string,
+  apps: AppList,
+  families: readonly RegisteredAppFamily[],
+): { appId: string; rawPath: string } | undefined {
+  if (!apps.some((a) => a.id === appId)) {
+    const fallback = familyFallbackFor(appId, families);
+    return fallback === undefined
+      ? undefined
+      : { appId: fallback.hostId, rawPath: fallback.rawPath(rawPath) };
+  }
+  const family = families.find((f) => f.host.id === appId);
+  if (family === undefined || rawPath === "") return undefined;
+  const base = family.host.basePath === "/" ? "" : family.host.basePath;
+  const full = `${base}/${rawPath}`;
+  const member = matchAppForPath(full, apps);
+  if (member === undefined || member.id === appId) return undefined;
+  return {
+    appId: member.id,
+    rawPath: normalizeRawPath(full.slice(member.app.basePath.length)),
+  };
+}
+
+/**
+ * A store's resolved route as a raw path under its base path — for a
+ * background tab never persisted yet, whose path `rawPathForTab` does not
+ * know (it has no live URL and no persisted entry).
+ */
+function resolvedRawPath(store: PaneStore): string {
+  const state = store.getRouteState();
+  if (state.kind === "unresolved") return state.rawPath;
+  return normalizeRawPath(
+    stripBasePath(
+      store.routeUrl(state.slots, store.getIndexParams()),
+      store.getBasePath(),
+    ),
+  );
+}
+
 export function bootTabs(
   apps: AppList,
   seedAppId: string,
   seedTabId: string | undefined = backForwardEntryTabId(),
+  families: readonly RegisteredAppFamily[] = [],
 ): BootState {
   // The current URL — not the persisted focus — is authoritative for which
   // app/pane is focused on load. Resolve it up front (same source of truth as
@@ -602,7 +680,7 @@ export function bootTabs(
     return { tabs: [], focusedTabId: undefined, mode };
   }
   const tabs: Tab[] = (persisted?.tabs ?? []).map((p) =>
-    rebuildBackgroundTab(p, apps),
+    rebuildBackgroundTab(familyHomed(p, apps, families), apps),
   );
 
   // Pick which tab the URL focuses. The entry's own tab wins where it is
@@ -963,7 +1041,8 @@ export function TabsProvider({
   const label = embedded?.label;
   const reactId = useId();
   const id = page ? PAGE_TAB_SET_ID : `embed:${reactId}`;
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
+  const families = useAppFamilies();
   const initialApp = useActiveApp();
   // The composition's declared home app id — fixed for the page's lifetime
   // (baked into the web registry), so read once and used in callbacks directly.
@@ -979,6 +1058,8 @@ export function TabsProvider({
         : bootTabs(
             apps,
             initialApp?.id ?? registeredHome(apps, homeId)?.id ?? "",
+            undefined,
+            families,
           ),
     );
   const [tabs, setTabs] = useState<Tab[]>(initialTabs);
@@ -1543,6 +1624,43 @@ export function TabsProvider({
       unsubscribe();
     };
   }, [focusedStore, rebuildTabApp, appsRef]);
+
+  // An app family's members are read at run time, so the app a tab belongs
+  // to can appear or vanish under it: a tab on a family's host whose path is
+  // now a member's (the members read after the tab booted on the host) moves
+  // onto that member, and a tab of a member that is gone (a project removed)
+  // onto the host, at the member's path — which the host shows as not
+  // registered. The URL does not change either way (the member's base path
+  // is under its host's), so a focused tab's entry is rewritten in place.
+  useEffect(() => {
+    if (families.length === 0) return;
+    const persistedRaw = new Map(
+      (loadPersistedTabs()?.tabs ?? []).map((t) => [t.tabId, t.rawPath]),
+    );
+    for (const tab of tabsRef.current) {
+      const rawPath =
+        rawPathForTab(tab, persistedRaw) ?? resolvedRawPath(tab.store);
+      const target = familyRehomeTarget(tab.appId, rawPath, apps, families);
+      if (target === undefined) continue;
+      if (tab.tabId === focusedRef.current) {
+        rebuildTabApp(
+          tab.tabId,
+          target.appId,
+          { kind: "pending", rawPath: target.rawPath },
+          { mirror: "replace" },
+        );
+      } else {
+        const store = makeBackgroundStore(target.appId, apps);
+        restoreFromPath(store, target.rawPath);
+        const next = tabsRef.current.map((t) =>
+          t.tabId === tab.tabId ? { ...t, appId: target.appId, store } : t,
+        );
+        tabsRef.current = next;
+        setTabs(next);
+        persist();
+      }
+    }
+  }, [apps, families, rebuildTabApp, persist]);
 
   // Fill an empty surface with a fresh home-app tab, focused — for a mode that
   // does not allow an empty surface. Bails when the home is not registered (no

@@ -180,17 +180,17 @@ nothing sits in the top-right corner over an app's header.
   - Contributes:
     - `Apps.Overlay` "Overlay" → `PhoneActionButton`
     - `ThemeEngine.FixedTheme` "Phone action button"
-  - Uses: 39 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 40 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/dom/viewport-insets` ×4
     - `primitives/slot-render` ×4
     - `primitives/action-presentation/chrome-region` ×3
+    - `apps-core` ×2
     - `primitives/css/coords` ×2
     - `primitives/css/spacing` ×2
     - `primitives/css/ui-kit` ×2
     - `primitives/dom/element-size` ×2
     - `apps-core/chrome-theme.chromeTheme`
     - `apps-core/tabs.useTabs`
-    - `apps-core.Apps`
     - `audience/developer-mark.ForAudience`
     - `hints.useHintAnchor`
     - `network/live/live-state.foldResource`

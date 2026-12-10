@@ -1,6 +1,11 @@
 import { useMemo } from "react";
 import type { Contribution } from "@plugins/framework/plugins/web-sdk/core";
-import { Apps, useListedApps } from "@plugins/apps-core/web";
+import {
+  Apps,
+  useApps,
+  useFamilyMembersByHost,
+  useListedApps,
+} from "@plugins/apps-core/web";
 import { entryKey, useReorderMove } from "@plugins/reorder/web";
 import { Rank } from "@plugins/primitives/plugins/rank/core";
 import type { ManualOrderConfig } from "@plugins/primitives/plugins/data-view/web";
@@ -15,10 +20,20 @@ import type { AppRow } from "./installed-app";
  * in that layout (`useReorderMove`), so every list of apps follows it.
  *
  * A row's rank is its app's place in `useListedApps()`; an app it does not
- * list (not known yet) is not orderable.
+ * list (not known yet) is not orderable. An app family's members have no
+ * place of their own in the layout — they stand where their host does — so
+ * dragging one moves its host (and with it the whole family).
  */
 export function useAppManualOrder(): ManualOrderConfig<AppRow> {
-  const apps = Apps.App.useContributions();
+  const all = useApps();
+  const membersByHost = useFamilyMembersByHost();
+  // The layout's own entries: the compiled apps (members are not in it).
+  const apps = useMemo(() => {
+    const members = new Set(
+      [...membersByHost.values()].flat().map((m) => m.id),
+    );
+    return all.filter((a) => !members.has(a.id));
+  }, [all, membersByHost]);
   const listed = useListedApps();
   const move = useReorderMove(
     Apps.App.id,
@@ -34,10 +49,14 @@ export function useAppManualOrder(): ManualOrderConfig<AppRow> {
   const keyOf = useMemo(() => {
     const out = new Map<string, string>();
     for (const app of apps) {
-      out.set(app.id, entryKey(app as unknown as Contribution));
+      const key = entryKey(app as unknown as Contribution);
+      out.set(app.id, key);
+      for (const member of membersByHost.get(app.id) ?? []) {
+        out.set(member.id, key);
+      }
     }
     return out;
-  }, [apps]);
+  }, [apps, membersByHost]);
   return useMemo<ManualOrderConfig<AppRow>>(
     () => ({
       getRank: (row) => ranks.get(row.id) ?? null,
@@ -54,6 +73,8 @@ export function useAppManualOrder(): ManualOrderConfig<AppRow> {
             `useAppManualOrder: "${key === undefined ? id : targetId}" is not an installed app`,
           );
         }
+        // Two members of one family: both stand at their host's place.
+        if (key === target) return;
         move(key, target, zone);
       },
     }),

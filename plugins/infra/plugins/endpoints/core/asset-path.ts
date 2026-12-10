@@ -191,7 +191,7 @@ export function contentPath<TParams, TQuery>(
   const asset = assetPath(endpoint, params, ...query);
   return {
     [ASSET_PATH]: asset[ASSET_PATH],
-    item: item.toLowerCase(),
+    item: `${access.itemPrefix ?? ""}${item}`.toLowerCase(),
     needsMachine: asset.needsMachine,
   } as ContentPath;
 }

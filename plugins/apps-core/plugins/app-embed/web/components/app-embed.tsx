@@ -14,7 +14,7 @@ import { renderIsolated } from "@plugins/primitives/plugins/slot-render/web";
 import type { Contribution } from "@plugins/framework/plugins/web-sdk/core";
 import { useToast } from "@plugins/shell/plugins/notifications/web";
 import { RenderOrigin } from "@plugins/primitives/plugins/scope/plugins/render-origin/web";
-import { Apps } from "@plugins/apps-core/web";
+import { Apps, useApps } from "@plugins/apps-core/web";
 import {
   TabsProvider,
   useTabs,
@@ -294,7 +294,7 @@ function EmbedFrame({
 }) {
   const { tabs, focusedTabId, titles } = useTabs();
   const surface = Apps.Surface.useContributions()[0];
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const focusedApp = tabs.find((t) => t.tabId === focusedTabId)?.appId;
   // The focused tab's title as the app's own tab is titled: its content's,
   // then its app's name — each once.

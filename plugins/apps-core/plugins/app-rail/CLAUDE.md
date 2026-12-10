@@ -7,9 +7,11 @@
 - Description: App rail: the far-left icon strip that switches the focused tab between apps, deriving its own active-app highlight and chrome theme scope.
 - Web:
   - Uses:
+    - `apps-core.AppEntry`
     - `apps-core.Apps`
     - `apps-core.useActiveApp`
     - `apps-core.useAppListing`
+    - `apps-core.useFamilyMembersByHost`
     - `apps-core/app-icon.AppIconView`
     - `apps-core/chrome-theme.chromeThemeScope`
     - `apps-core/tabs.useActivateApp`

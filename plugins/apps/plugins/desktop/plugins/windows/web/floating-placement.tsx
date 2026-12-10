@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
 import {
   usePlacementRegistry,
@@ -117,7 +117,7 @@ function FloatingChrome({
   const windows = useFloatingWindows();
   const { desktops, activeDesktopId } = useDesktops();
   const { tabs, titles, focusTab, closeTab, openTab, setMode } = useTabs();
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const {
     setContainerStyle,
     setContentInsetStyle,

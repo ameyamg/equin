@@ -83,7 +83,12 @@ export function gateByPrincipal(
             return kind === "owner"
               ? contentOnlyResponse(
                   route,
-                  contentUrlFor(req, params[access.item]),
+                  contentUrlFor(
+                    req,
+                    params[access.item] === undefined
+                      ? undefined
+                      : `${access.itemPrefix ?? ""}${params[access.item]}`.toLowerCase(),
+                  ),
                 )
               : crossSiteRefusedResponse(route);
           }

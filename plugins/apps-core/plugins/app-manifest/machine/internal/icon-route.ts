@@ -1,4 +1,4 @@
-import { declaredApps } from "@plugins/apps-core/server";
+import { knownApp } from "@plugins/apps-core/server";
 import { machineHandler } from "@plugins/infra/plugins/endpoints/machine";
 import {
   APP_ICON_SIZES,
@@ -15,7 +15,10 @@ import { appIconPng } from "./icon-png";
 export const handleAppIcon = machineHandler(
   getAppIconPng,
   async (_req, params) => {
-    const app = installableApp(declaredApps(), params.appId ?? "");
+    const app = installableApp(
+      await knownAppList(params.appId ?? ""),
+      params.appId ?? "",
+    );
     const size = parseAppIconFile(params.file ?? "");
     if (app === undefined || size === null) {
       return new Response(
@@ -31,3 +34,9 @@ export const handleAppIcon = machineHandler(
     });
   },
 );
+
+/** The app of `appId` as a list (what `installableApp` looks in). */
+async function knownAppList(appId: string) {
+  const found = await knownApp(appId);
+  return found === undefined ? [] : [found];
+}

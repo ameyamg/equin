@@ -1,5 +1,5 @@
 import type { Exhibit } from "@plugins/plugin-meta/plugins/exhibits/core";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { chromeThemeScope } from "@plugins/apps-core/plugins/chrome-theme/web";
 import { debugApp } from "@plugins/apps/plugins/debug/plugins/shell/core";
 import { appThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
@@ -29,7 +29,7 @@ export function defaultThemeOf(exhibit: Exhibit): string {
  * in no one app.
  */
 export function useThemeOptions(exhibit: Exhibit): readonly ThemeOption[] {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const fallback = defaultThemeOf(exhibit);
   const all: ThemeOption[] = [
     ...apps.map((a) => ({

@@ -7,13 +7,13 @@
 - Description: App tab bar: the top tab strip with per-tab titles, overflow collapse, drag reorder/tear-off, and the new-tab/new-window + button.
 - Web:
   - Contributes: `Apps.TabBar` "Tab bar" → `AppTabBar`
-  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps-core/tabs` ×3
     - `primitives/css/ui-kit` ×3
+    - `apps-core` ×2
     - `primitives/sortable-list` ×2
     - `ui/tab-bar` ×2
     - `apps-core/chrome-theme.chromeThemeScope`
-    - `apps-core.Apps`
     - `primitives/action-presentation/action-form.useActionForm`
     - `primitives/adaptive-bar.AdaptiveBar`
     - `primitives/css/center.Center`

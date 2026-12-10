@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { afterOpen } from "@plugins/primitives/plugins/link-gesture/core";
 import {
-  Apps,
   routePrefixForMode,
   useListedApps,
   useHomeApp,
   useActiveApp,
   type ActiveApp,
+  useApps,
 } from "@plugins/apps-core/web";
 import { Logo } from "@plugins/ui/plugins/logo/web";
 import {
@@ -128,7 +128,7 @@ function useLaunchableApps(
  */
 export function LauncherTip() {
   const { mode, previousMode } = useTabs();
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const returnTips = AppLauncherSlots.ReturnTip.useContributions();
   const insideSurfaceApp = routePrefixForMode(mode, apps) !== undefined;
   const returnTip =

@@ -3,7 +3,7 @@ import { defineStore } from "@plugins/primitives/plugins/dom/plugins/web-storage
 import { useEffect, useInsertionEffect, useMemo } from "react";
 import { useScopeMembership } from "@plugins/config_v2/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import {
   useRootThemeScopeState,
   type RootThemeScopeState,
@@ -341,7 +341,7 @@ export function AppScopeThemes() {
  * must find a block there rather than inherit the page's `:root`.
  */
 function PluginScopeAppThemes({ pluginScope }: { pluginScope: string }) {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   return (
     <>
       {apps.map((app) => {
@@ -359,7 +359,7 @@ function PluginScopeAppThemes({ pluginScope }: { pluginScope: string }) {
 }
 
 function PageAppScopeThemes() {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   return (
     <>
       {apps.map((app) => (

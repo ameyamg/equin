@@ -1077,6 +1077,7 @@ export const hostReads: readonly {
   { key: "agent-thread.runs", needsMachine: false },
   { key: "agents.roster", needsMachine: false },
   { key: "app-usage.summary", needsMachine: false },
+  { key: "apps-core.family-members", needsMachine: false },
   { key: "apps.categories.assignments.all", needsMachine: false },
   { key: "apps.categories.tags.all", needsMachine: false },
   { key: "attachments.by-owner", needsMachine: false },

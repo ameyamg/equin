@@ -6,9 +6,9 @@ import {
   mapResource,
   type ResourceResult,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { Apps } from "../slots";
+import { Apps, useCompiledApps } from "../slots";
 import { useAppListing } from "./use-app-listing";
-import type { ActiveApp } from "./use-active-app";
+import { useFamilyMembersByHost, type ActiveApp } from "./app-families";
 
 /**
  * Every app a launcher offers this user ({@link useAppListing}), in the order
@@ -20,16 +20,18 @@ import type { ActiveApp } from "./use-active-app";
  * Never the raw registration order: that is a function of which plugins the
  * page happens to load and when (a scope's on-demand plugins land after the
  * page's own), so the same apps would list differently on two pages. Loading
- * until the layout and the listing are both known.
+ * until the layout and the listing are both known. An app family's members
+ * are listed where the family's host app sits in that layout.
  */
 export function useListedApps(): ResourceResult<ActiveApp[]> {
-  const apps = Apps.App.useContributions();
+  const compiled = useCompiledApps();
+  const membersByHost = useFamilyMembersByHost();
   const listing = useAppListing();
   // The contributions carry `_pluginId` + `id`, all the reorder key needs; they
   // lack `_slot`, so widen through `unknown`.
   const order = useReorderedEntries(
     Apps.App.id,
-    apps as unknown as Contribution[],
+    compiled as unknown as Contribution[],
   );
   return useMemo(
     () =>
@@ -39,8 +41,10 @@ export function useListedApps(): ResourceResult<ActiveApp[]> {
           entries
             .filter((e) => !isNodeData(e))
             .map((e) => e as unknown as ActiveApp)
+            // A family's members stand where its (unlisted) host sits.
+            .flatMap((e) => [e, ...(membersByHost.get(e.id) ?? [])])
             .filter(isListed),
       ),
-    [order, listing],
+    [order, listing, membersByHost],
   );
 }

@@ -1,6 +1,5 @@
 import { useComposition } from "@plugins/framework/plugins/web-sdk/core";
-import { Apps } from "../slots";
-import type { ActiveApp } from "./use-active-app";
+import { useApps, type ActiveApp } from "./app-families";
 
 /**
  * The deployed composition's home app — the app owning bare `/`, the seed of a
@@ -32,5 +31,5 @@ export function homeApp(
 /** The deployed composition's {@link HomeApp}, live over the `Apps.App` registry. */
 export function useHomeApp(): HomeApp {
   const { home } = useComposition();
-  return homeApp(Apps.App.useContributions(), home);
+  return homeApp(useApps(), home);
 }

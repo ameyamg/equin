@@ -22,6 +22,7 @@
   - **`pages`** — Notion-like pages app.
   - **`places`** — Places — the places you want to go and have been, on a map: saved Google places organised by one nested tag tree, coloured by their tags.
   - **`plugin-studio`** — Plugin inspection and visualization; home for the plugin graph and contribution tables.
+  - **`projects`** — Projects — every registered external project (a repository equin hosts, Settings → Config → projects) is its own app: in the rail, Home, Isle and the launcher, with an overview and a Play button…
   - **`prototypes`** — The Prototypes task category: the category tasks filed from the Prototypes gallery, such as creating or improving a prototype, are grouped under. Declares the app's data dir as the prototypesFiles…
   - **`settings`** — Settings app.
   - **`sonata`** — Sonata — extensible piano and music app.

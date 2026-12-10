@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import { Layer } from "@plugins/primitives/plugins/css/plugins/layer/web";
@@ -118,7 +118,7 @@ export function SwitcherOverlay() {
     };
   }, [open, commit]);
 
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   if (!session) return null;
 
   const rows = session.ids.flatMap((id) => {

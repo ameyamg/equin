@@ -1,7 +1,7 @@
 import { stripBasePath } from "@plugins/primitives/plugins/pane/web";
 import type { AppRef } from "@plugins/primitives/plugins/pane/core";
 import { reachesAudience, type Audience } from "@plugins/audience/core";
-import type { ActiveApp } from "./use-active-app";
+import type { ActiveApp } from "./app-families";
 
 /**
  * Whether an app entry opens as a tab (it has a `component`), as opposed to a

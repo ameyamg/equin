@@ -61,8 +61,8 @@ rows in its hole.
   - Contributes: `Counterpart.Kind` "App exhibit" → `ExhibitCounterpart`
   - Uses:
     - `apps-core.ActiveApp`
-    - `apps-core.Apps`
     - `apps-core.resolveAppForPath`
+    - `apps-core.useApps`
     - `apps/prototypes/compare.Counterpart`
     - `plugin-meta/exhibits.ExhibitResult`
     - `plugin-meta/exhibits.ExhibitView`

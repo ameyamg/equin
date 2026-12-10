@@ -112,15 +112,15 @@ renderer, which only the running app has.
   - Contributes:
     - `Pane.Register` "config-v2-detail"
     - `Pane.Register` "config-v2-nav"
-  - Uses: 49 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 50 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×5
     - `config_v2/fields` ×4
     - `network/live/live-state` ×4
     - `primitives/data-view` ×4
     - `primitives/css/ui-kit` ×3
+    - `apps-core` ×2
     - `primitives/slot-render` ×2
     - `apps-core/app-icon.AppIconView`
-    - `apps-core.Apps`
     - `config_v2.useConfigRegistrations`
     - `infra/endpoints.useEndpointMutation`
     - `network/live.useLive`

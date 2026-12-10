@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Apps, isTabApp, type ActiveApp } from "@plugins/apps-core/web";
+import { isTabApp, type ActiveApp, useApps } from "@plugins/apps-core/web";
 import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
 import { useConfig, useSetConfig } from "@plugins/config_v2/web";
 import {
@@ -47,7 +47,7 @@ export function useShelfModel(tabIds: string[]): ShelfModel {
   const windows = useFloatingWindows();
   const desk = useDesktop();
   const { activeDesktopId } = useDesktops();
-  const contributions = Apps.App.useContributions();
+  const contributions = useApps();
   const { pinnedApps } = useConfig(shelfConfig);
 
   return useMemo(() => {

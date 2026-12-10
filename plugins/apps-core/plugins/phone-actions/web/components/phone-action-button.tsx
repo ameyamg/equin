@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import type { PhoneButtonMode } from "@plugins/apps-core/core";
 import type { HintTarget } from "@plugins/hints/core";
 import { useHintAnchor } from "@plugins/hints/web";
@@ -198,7 +198,7 @@ function PhoneActionHost() {
   const { id: tabSetId } = useTabs();
   // The focused app of the tab set drawing the button says how the button
   // behaves (`phoneButton`).
-  const entries = Apps.App.useContributions();
+  const entries = useApps();
   const mode: PhoneButtonMode | undefined = entries.find(
     (e) => e.app.id === focusedAppId,
   )?.phoneButton;

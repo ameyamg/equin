@@ -13,7 +13,7 @@ import {
   isFlatFileName,
   isVersionSha,
 } from "./history-store";
-import { contentTypeForPath } from "./paths";
+import { contentTypeForPath } from "@plugins/infra/plugins/endpoints/core";
 import { hasPicks, servePickedDocument } from "./picked-document";
 
 // The prototypes tree's raw files over HTTP, on every host: read through the

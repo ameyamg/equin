@@ -60,7 +60,7 @@ family draws it. Plan: `research/2026-10-23-global-agent-icon-family.md` §4.
     - `ui/icons` ×6
     - `primitives/pane` ×4
     - `primitives/css/toggle-chip` ×2
-    - `apps-core.Apps`
+    - `apps-core.useApps`
     - `apps/debug/shell.DebugApp`
     - `network/live/live-state.foldResource`
     - `network/live.useLive`

@@ -30,6 +30,7 @@ import {
   useInstallRoutePrefixes,
   matchAppForPath,
   appRailWidthVar,
+  useApps,
 } from "@plugins/apps-core/web";
 import {
   TabsProvider,
@@ -104,7 +105,7 @@ function RaillessFraming({ body }: Pick<RailFramingProps, "body">) {
  */
 function DocumentTitleSync() {
   const { tabs, focusedTabId, titles } = useTabs();
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const focused = tabs.find((t) => t.tabId === focusedTabId);
   const appName = apps.find((a) => a.id === focused?.appId)?.app.name;
   const entity = focused ? titles[focused.tabId] : undefined;
@@ -122,7 +123,7 @@ export function AppsLayout() {
   useInstallRoutePrefixes();
   const activeApp = useActiveApp();
   const pathname = usePathname();
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const deferredComplete = useDeferredLoadComplete();
   // Coarse by design: when ANY app shell's subtree failed to load, the URL→app
   // mapping is unknowable (a failed shell never registered its path), so a load

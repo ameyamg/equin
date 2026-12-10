@@ -163,7 +163,7 @@ the `Specimens.Specimen` dispatch slot — so there is one id namespace for both
     - `primitives/css/spacing` ×2
     - `primitives/hover-reveal` ×2
     - `apps-core/chrome-theme.chromeThemeScope`
-    - `apps-core.Apps`
+    - `apps-core.useApps`
     - `apps/debug/shell.DebugApp`
     - `network/live/live-state.useQueryResource`
     - `primitives/copy-to-clipboard.CopyButton`

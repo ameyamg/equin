@@ -265,6 +265,12 @@ interface EndpointOptions<Route extends string, B, R, TQuery> {
 type ContentAccess<Route extends string> = {
   content: string;
   item: keyof ExtractParams<Route> & string;
+  /**
+   * Put in front of the item param's value to make the origin key
+   * (`project-` + `game` → `project-game.content.localhost`), so the origins
+   * of two content routes whose params share a grammar can never meet.
+   */
+  itemPrefix?: string;
 };
 
 /** `T` on a write route, `never` on a read (a GET declaring it is a tsc error). */
@@ -433,7 +439,7 @@ function resolveAccess(
   access:
     | { public: string }
     | { visitor: string }
-    | { content: string; item: string }
+    | { content: string; item: string; itemPrefix?: string }
     | undefined,
 ): EndpointAccess {
   if (access === undefined) return "owner";
@@ -456,7 +462,19 @@ function resolveAccess(
         `defineEndpoint(${route}): access.content is for a GET whose item "${access.item}" is one of its params`,
       );
     }
-    return { content: access.content, item: access.item };
+    if (
+      access.itemPrefix !== undefined &&
+      !/^[a-z][a-z0-9]*-$/.test(access.itemPrefix)
+    ) {
+      throw new Error(
+        `defineEndpoint(${route}): access.itemPrefix "${access.itemPrefix}" is lowercase letters and digits ending in "-" (it starts a DNS label)`,
+      );
+    }
+    return {
+      content: access.content,
+      item: access.item,
+      ...(access.itemPrefix !== undefined && { itemPrefix: access.itemPrefix }),
+    };
   }
   // A cast past tsc (`access: "owner"`) is refused by name, not by a TypeError.
   if (typeof access !== "object" || typeof access.public !== "string") {

@@ -2563,7 +2563,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/css/spacing` ×2
                   - `primitives/css/status-dot` ×2
                   - `primitives/css/toggle-chip` ×2
-                  - `apps-core.Apps`
+                  - `apps-core.useApps`
                   - `apps/deploy/site-mirror/pull.MirrorFreshness`
                   - `fields/date/format.useDateFormatter`
                   - `primitives/css/badge.Badge`
@@ -5925,7 +5925,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/desktop/windows` ×10
               - `apps/desktop/shell` ×2
               - `apps-core/tabs.useTabs`
-              - `apps-core.Apps`
+              - `apps-core.useApps`
               - `primitives/css/cluster.Cluster`
               - `primitives/css/fill.Fill`
               - `primitives/css/layer.Layer`
@@ -6151,7 +6151,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/overlay/cursor-menu` ×2
               - `primitives/scope/install-sink` ×2
               - `apps-core/app-launcher.AppLauncherSlots`
-              - `apps-core.Apps`
+              - `apps-core.useApps`
               - `config_v2.useConfig`
               - `infra/endpoints.useAssetSrc`
               - `primitives/app-shell.useSidebarDrawnOn`
@@ -12142,6 +12142,109 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/plugin-studio/graph`
               - `apps/plugin-studio/isle-building`
               - `plugin-meta/plugin-view`
+    - **`projects`** — Projects — every registered external project (a repository equin hosts, Settings → Config → projects) is its own app: in the rail, Home, Isle and the launcher, with an overview and a Play button that opens its web export on the content host, cross-origin isolated.
+      - Plugins:
+        - **`family`** — The registered projects as an app family (Apps.AppFamily 'project', hosted by the unlisted /projects app): every project in Settings → Config → projects is a member — its app id project.<id>, its base path /projects/<id> — branded by its .equin/project.json `app` block (name, a Material Symbols icon checked against the installed sets, else the default glyph). projects.project (per project) is what its app shows: the repository, what the manifest declares, and whether the web export's index.html is built. Both follow the projects config and, through the projects.project-files watcher, each repository's manifest and export.
+          - Server:
+            - Contributes:
+              - `appFamily` "project"
+              - `resource.declare` "projects.project"
+            - Resources: `projects.project` (push, notified)
+          - Machine:
+            - Uses: `network/live.serveValue`
+            - Exports (values): `readProjectApp`
+            - Register: `defineFileWatcher('projects.project-files')`
+          - Core:
+            - Uses: `network/live.liveValue`
+            - Exports (types):
+              - `ProjectAppManifest`
+              - `ProjectManifestRead`
+              - `ProjectView`
+            - Exports (values):
+              - `ProjectAppManifestSchema`
+              - `ProjectManifestReadSchema`
+              - `projectView`
+              - `ProjectViewSchema`
+          - Cross-plugin:
+            - Imported by:
+              - `apps/projects/play`
+              - `apps/projects/shell`
+        - **`overview`** — The Manifest card of a project's app: what the repository declares to equin in .equin/project.json — its web export folder and build command — or why it declares none (no manifest, no app block, a manifest that does not parse, an icon that is not a Material Symbols name).
+          - Web:
+            - Contributes: `Projects.Section` "overview" → `OverviewSection`
+            - Uses:
+              - `apps/projects/shell.Projects`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/css/text.Text`
+              - `ui/icons.Icon`
+        - **`play`** — The Play card of a project's app: opens the project's web export (its manifest's app.dir) top-level in a new browser tab on its own content origin (project-<id>.content.localhost), cross-origin isolated; disabled, saying so, while the export's index.html is not built.
+          - Web:
+            - Contributes: `Projects.Section` "play" → `PlaySection`
+            - Uses:
+              - `apps/projects/shell.Projects`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/css/text.Text`
+              - `primitives/css/ui-kit.Button`
+              - `primitives/embed/frame.useContentUrl`
+              - `ui/icons.Icon`
+          - Machine:
+            - Uses:
+              - `apps/projects/family.readProjectApp`
+              - `infra/endpoints.machineHandler`
+            - Routes: `GET /api/projects/:project/play/:file`
+          - Core:
+            - Uses:
+              - `infra/endpoints.blob`
+              - `infra/endpoints.contentPath`
+              - `infra/endpoints.ContentPath`
+              - `infra/endpoints.defineEndpoint`
+            - Exports (values):
+              - `getProjectPlayFile`
+              - `PLAY_ENTRY_FILE`
+              - `projectPlayDocument`
+          - Cross-plugin:
+            - Endpoint callers: `project-runs`
+        - **`shell`** — The projects' app shell: the unlisted /projects host app and the 'project' app family (Apps.AppFamily) — every registered project its own app at /projects/<id>, one page: its name and repository, then its Projects.Section sections. The host answers a project's URL while the projects are not read yet (loading) and for one no longer registered (says so).
+          - Web:
+            - Slots: `Projects.Section`
+            - Slot contributors:
+              - `Projects.Section` ← `apps.projects.overview`
+              - `Projects.Section` ← `apps.projects.play`
+            - Contributes:
+              - `Apps.App` "Projects" → `ProjectsLayout`
+              - `Apps.AppFamily` "project" → `ProjectsLayout`
+            - Uses:
+              - `apps-core.Apps`
+              - `apps-core.useCurrentAppId`
+              - `apps-core.usePathname`
+              - `network/live.useLive`
+              - `network/live/live-state.foldResource`
+              - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/placeholder.Placeholder`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/surface-parts.Part`
+              - `primitives/css/text.Text`
+              - `primitives/loading.Loading`
+              - `primitives/slot-render.defineRenderSlot`
+            - Exports (types):
+              - `ProjectSectionContribution`
+              - `RegisteredProjectView`
+            - Exports (values): `Projects`
+          - Core:
+            - Uses:
+              - `primitives/pane.defineApp`
+              - `ui/icons.symbol`
+            - Exports (values):
+              - `PROJECT_APP_FAMILY`
+              - `projectsApp`
+          - Cross-plugin:
+            - Imported by:
+              - `apps/projects/family`
+              - `apps/projects/overview`
+              - `apps/projects/play`
+          - Exemptions:
+            - Exempts itself from: `surface-parts/no-part-pane-in-feature` — `web/components/projects-layout.tsx` (debt)
     - **`prototypes`** — The Prototypes task category: the category tasks filed from the Prototypes gallery, such as creating or improving a prototype, are grouped under. Declares the app's data dir as the prototypesFiles file root (watched, its _picks ledgered).
       - Server:
         - Contributes:
@@ -12402,8 +12505,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes: `Counterpart.Kind` "App exhibit" → `ExhibitCounterpart`
                 - Uses:
                   - `apps-core.ActiveApp`
-                  - `apps-core.Apps`
                   - `apps-core.resolveAppForPath`
+                  - `apps-core.useApps`
                   - `apps/prototypes/compare.Counterpart`
                   - `plugin-meta/exhibits.ExhibitResult`
                   - `plugin-meta/exhibits.ExhibitView`
@@ -12416,8 +12519,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `Counterpart.Kind` "App screen" → `RouteCounterpart`
                   - `Counterpart.Kind` "Whole app" → `WholeAppCounterpart`
                 - Uses:
-                  - `apps-core.Apps`
+                  - `apps-core.ActiveApp`
                   - `apps-core.resolveAppForPath`
+                  - `apps-core.useApps`
                   - `apps/prototypes/compare.Counterpart`
                   - `primitives/css/badge.Badge`
                   - `primitives/embed.embedUrl`
@@ -17555,25 +17659,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-semibold`
             - Imported by: `apps/website/landing/try`
 
-- **`apps-core`** — App switcher rail. Wraps per-app shells; plugins contribute via Apps.App. Every app the browser registers, readable on the server: declaredApps() — each Apps.App contribution of the plugins the backend's composition loads: whole AppRef (id, name, base path, icon, tile colour) and its launch kind (tab or surface mode), generated at build time from the web contributions; declaredAppPlugins() — the same, each with the web plugin that contributes it; addressRoot() — the home app's base path when the composition serves it at / (homeAtRoot), the prefix every address it hands out drops.
+- **`apps-core`** — App switcher rail. Wraps per-app shells; plugins contribute via Apps.App, and app families (Apps.AppFamily: a compiled host app whose members are data read at run time, each its own app) via Apps.AppFamily. useApps() is the one read of the app set (compiled apps plus every family's current members, kept by a Core.Root feed of apps-core.family-members and seeded from the boot snapshot, so readers need no live stack); the raw Apps.App read stays inside apps-core. Every app the browser registers, readable on the server: declaredApps() — each Apps.App contribution of the plugins the backend's composition loads: whole AppRef (id, name, base path, icon, tile colour) and its launch kind (tab or surface mode), generated at build time from the web contributions; declaredAppPlugins() — the same, each with the web plugin that contributes it; addressRoot() — the home app's base path when the composition serves it at / (homeAtRoot), the prefix every address it hands out drops. App families (Apps.AppFamily: apps that are data — a compiled host app plus members read at run time, each { key, name, icon }, its id <family>.<key> and base path <host>/<key> derived): their members served live as apps-core.family-members (boot-critical), knownApps() — the declared apps plus every family's current members — and knownApp(id), which reads only the family the id belongs to.
   - Web:
     - Slots:
       - `Apps.App`
+      - `Apps.AppFamily`
       - `Apps.RailFraming`
       - `Apps.Surface`
       - `Apps.TabBar`
       - `Apps.TabBarActions`
       - `Apps.Overlay`
-    - Slot contributors: 30 contributors — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
-      - `Apps.App` ×24
+    - Slot contributors: 32 contributors — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+      - `Apps.App` ×25
       - `Apps.Overlay` ×2
+      - `Apps.AppFamily` ← `apps.projects.shell`
       - `Apps.RailFraming` ← `apps-core.app-rail-framing`
       - `Apps.Surface` ← `apps-core.surface`
       - `Apps.TabBarActions` ← `shell.global-action-bar`
       - `Apps.TabBar` ← `apps-core.tab-bar`
+    - Contributes: `Core.Root` → `AppFamilyFeed`
     - Uses:
       - `audience.useAudience`
+      - `network/live.useLive`
       - `network/live/live-state.combineResources`
+      - `network/live/live-state.foldResource`
+      - `network/live/live-state.getNotificationsClient`
       - `network/live/live-state.mapResource`
       - `network/live/live-state.ResourceResult`
       - `primitives/css/script-var.defineScriptVar`
@@ -17589,18 +17699,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Exports (types):
       - `ActiveApp`
       - `AppEntry`
+      - `AppFamilyContribution`
       - `AppLaunch`
       - `AppListing`
       - `HomeApp`
       - `OverlayContribution`
       - `Placement`
       - `RailFramingContribution`
+      - `RegisteredAppFamily`
       - `ResolvedApp`
       - `SurfaceContribution`
       - `TabBarContribution`
     - Exports (values):
       - `appRailWidthVar`
       - `Apps`
+      - `familyFallbackFor`
       - `homeApp`
       - `isTabApp`
       - `matchAppForPath`
@@ -17609,29 +17722,61 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `setFocusedApp`
       - `surfaceModeForPrefix`
       - `useActiveApp`
+      - `useAppFamilies`
       - `useAppListing`
+      - `useApps`
       - `useCurrentAppId`
+      - `useFamilyMembersByHost`
       - `useFocusedAppId`
       - `useHomeApp`
       - `useInstallRoutePrefixes`
       - `useListedApps`
       - `usePathname`
+  - Server:
+    - Contributes: `resource.declare` "apps-core.family-members"
+    - Uses: `network/live.serveValue`
+    - Exports (types):
+      - `AppFamilyEntry`
+      - `DeclaredAppOf`
+    - Exports (values):
+      - `addressRoot`
+      - `Apps`
+      - `declaredAppPlugins`
+      - `declaredApps`
+      - `knownApp`
+      - `knownApps`
+    - Resources: `apps-core.family-members` (push, notified, whole: one entry per Apps.AppFamily the composition declares — fixed at build time, a handful)
   - Core:
-    - Uses: `framework/product-name.PRODUCT_NAME`
+    - Uses:
+      - `framework/product-name.PRODUCT_NAME`
+      - `network/live.liveValue`
+      - `packages/list-bound.wholeList`
+      - `primitives/avatar.AVATAR_COLOR_NAMES`
+      - `primitives/pane.AppRef`
     - Exports (types):
       - `AppDeclaration`
       - `AppEntry`
       - `AppEntrySpec`
+      - `AppFamilyMember`
+      - `AppFamilyMembers`
       - `AppLaunch`
       - `PhoneButtonMode`
       - `Placement`
       - `RailFramingProps`
     - Exports (values):
       - `APP_RAIL_WIDTH`
+      - `AppFamilyMemberKeySchema`
+      - `appFamilyMembers`
+      - `AppFamilyMemberSchema`
+      - `AppFamilyMembersSchema`
       - `documentTitle`
+      - `familyMemberApp`
+      - `familyMemberId`
+      - `familyMemberKey`
+      - `familyMemberPath`
   - Cross-plugin:
-    - Imported by: 70 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
-      - `apps` ×33
+    - Imported by: 72 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+      - `apps` ×35
       - `apps-core` ×18
       - `ui` ×6
       - `companions` ×4
@@ -17643,16 +17788,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `reports/main-thread-stall`
       - `shell/global-action-bar`
   - Exemptions:
-    - Exempts itself from: `surface-parts/no-spacing-in-feature` — `.` (debt)
+    - Exempts itself from:
+      - `surface-parts/no-spacing-in-feature` — `.` (debt)
+      - `networking/no-page-transport` — `web/internal/app-families.tsx` (sanctioned)
     - Exempted by:
       - `apps-core/layout` (0 debt)
       - `primitives/pane/back-claim` (0 debt)
-  - Server:
-    - Exports (types): `DeclaredAppOf`
-    - Exports (values):
-      - `addressRoot`
-      - `declaredAppPlugins`
-      - `declaredApps`
   - Test helpers:
     - Web: `@plugins/apps-core/web/testing`
       - `getFocusedAppId`
@@ -17697,6 +17838,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tag-tree.tree` "app-categories"
         - Uses:
           - `apps-core.declaredApps`
+          - `apps-core.knownApp`
           - `database.db`
           - `ids.IdKinds`
           - `infra/endpoints.HttpError`
@@ -17751,22 +17893,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Endpoint callers: `app-manifest`
     - **`app-embed`** — <AppEmbed app? route? onLeave? fills? onTitleChange? place? />: the app rendered in-process inside its own box — an embedded tab set (TabsProvider embedded: seeded from the page URL's place, else app + route, else the composition's home app — non-live stores never touching the page URL, history or storage, none of the page's signals) and the same surface body the app's layout renders, so pane opens, app switches and the Desktop (its windows the embed's own tabs) work as in the app. Its navigation boundary resolves URLs against the apps in scope: an app's URL moves the embed, a surface-mode app's base path switches its mode, anything else is onLeave (default: a toast). Its theme scope is the focused tab's app's (transform-gpu, so fixed chrome stays in the embed); solo fills the embed box, and it opens docked. It keeps its own place in the page URL — the enclosing pane's embed tail, <the page URL>/at/<location> — so a host writes no URL code (or, given a place binding, wherever the host keeps it: memory, its own route) — never a place no one chose (nothing is written until the user moves it); a move rewrites the current history entry (a host binding is told each move's history mode, for an embed that is the whole page); Back / Forward move it with the URL; a new browser tab opened inside opens this page there. fills: page | viewport: it is all the page shows (takes the keyboard at mount); a viewport-filling one hosts the page's floating action bar. Its box is a reveal boundary (a reveal inside never scrolls the host page), and onTitleChange hands the host its focused tab's title (<Entity> — <App>). Knows nothing about demos or where data comes from.
       - Web:
-        - Uses:
-          - `apps-core.Apps`
+        - Uses: 21 symbols — full list in [`plugins/apps-core/plugins/app-embed/REFERENCE.md`](../plugins/apps-core/plugins/app-embed/REFERENCE.md)
+          - `apps-core/tabs` ×5
+          - `apps-core` ×2
+          - `primitives/pane` ×2
           - `apps-core/tab-surface.AppTabsBody`
-          - `apps-core/tabs.EmbeddedAt`
-          - `apps-core/tabs.EmbeddedTabSet`
-          - `apps-core/tabs.HostLocation`
-          - `apps-core/tabs.TabsProvider`
-          - `apps-core/tabs.useTabs`
           - `primitives/app-shell.useRecordBrandDrawn`
           - `primitives/css/theme-boundary.Theme`
           - `primitives/css/ui-kit.cn`
           - `primitives/dom/scroll-reveal.REVEAL_BOUNDARY_ATTR`
           - `primitives/error-boundary.PluginErrorBoundary`
           - `primitives/latest-ref.useLatestRef`
-          - `primitives/pane.HistoryMode`
-          - `primitives/pane.usePaneViews`
           - `primitives/pane/route-prefix.withActiveRoutePrefix`
           - `primitives/scope/render-origin.RenderOrigin`
           - `primitives/scope/surface-id.useSurfaceTabId`
@@ -17840,9 +17977,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `FieldPresentation.Register` "collection:apps.installed-app"
           - `Fields.Identity` "app-icon"
           - `Hints.Hint` "app-launcher.switch-apps"
-        - Uses: 61 symbols — full list in [`plugins/apps-core/plugins/app-launcher/REFERENCE.md`](../plugins/apps-core/plugins/app-launcher/REFERENCE.md)
+        - Uses: 63 symbols — full list in [`plugins/apps-core/plugins/app-launcher/REFERENCE.md`](../plugins/apps-core/plugins/app-launcher/REFERENCE.md)
+          - `apps-core` ×8
           - `apps-core/tabs` ×6
-          - `apps-core` ×6
           - `apps-core/phone-actions` ×4
           - `primitives/data-view` ×4
           - `hints` ×3
@@ -17923,6 +18060,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes: `DocumentHead.Fragment` "app-manifest"
         - Uses:
           - `apps-core.declaredApps`
+          - `apps-core.knownApp`
           - `infra/endpoints.endpointPath`
           - `infra/endpoints.HttpError`
           - `infra/endpoints.implement`
@@ -17980,9 +18118,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`app-rail`** — App rail: the far-left icon strip that switches the focused tab between apps, deriving its own active-app highlight and chrome theme scope.
       - Web:
         - Uses:
+          - `apps-core.AppEntry`
           - `apps-core.Apps`
           - `apps-core.useActiveApp`
           - `apps-core.useAppListing`
+          - `apps-core.useFamilyMembersByHost`
           - `apps-core/app-icon.AppIconView`
           - `apps-core/chrome-theme.chromeThemeScope`
           - `apps-core/tabs.useActivateApp`
@@ -18122,9 +18262,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`layout`** — Apps layout: the Core.Root composition wiring the tab bar, rail framing, and surface together, with the default-app redirect and document-title sync.
       - Web:
         - Contributes: `Core.Root` → `AppsLayout`
-        - Uses: 30 symbols — full list in [`plugins/apps-core/plugins/layout/REFERENCE.md`](../plugins/apps-core/plugins/layout/REFERENCE.md)
+        - Uses: 31 symbols — full list in [`plugins/apps-core/plugins/layout/REFERENCE.md`](../plugins/apps-core/plugins/layout/REFERENCE.md)
           - `apps-core/tabs` ×9
-          - `apps-core` ×7
+          - `apps-core` ×8
           - `primitives/pane` ×4
           - `primitives/css/ui-kit` ×2
           - `apps-core/tab-surface.AppTabsBody`
@@ -18166,17 +18306,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes:
           - `Apps.Overlay` "Overlay" → `PhoneActionButton`
           - `ThemeEngine.FixedTheme` "Phone action button"
-        - Uses: 39 symbols — full list in [`plugins/apps-core/plugins/phone-actions/REFERENCE.md`](../plugins/apps-core/plugins/phone-actions/REFERENCE.md)
+        - Uses: 40 symbols — full list in [`plugins/apps-core/plugins/phone-actions/REFERENCE.md`](../plugins/apps-core/plugins/phone-actions/REFERENCE.md)
           - `primitives/dom/viewport-insets` ×4
           - `primitives/slot-render` ×4
           - `primitives/action-presentation/chrome-region` ×3
+          - `apps-core` ×2
           - `primitives/css/coords` ×2
           - `primitives/css/spacing` ×2
           - `primitives/css/ui-kit` ×2
           - `primitives/dom/element-size` ×2
           - `apps-core/chrome-theme.chromeTheme`
           - `apps-core/tabs.useTabs`
-          - `apps-core.Apps`
           - `audience/developer-mark.ForAudience`
           - `hints.useHintAnchor`
           - `network/live/live-state.foldResource`
@@ -18285,13 +18425,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`tab-bar`** — App tab bar: the top tab strip with per-tab titles, overflow collapse, drag reorder/tear-off, and the new-tab/new-window + button.
       - Web:
         - Contributes: `Apps.TabBar` "Tab bar" → `AppTabBar`
-        - Uses: 22 symbols — full list in [`plugins/apps-core/plugins/tab-bar/REFERENCE.md`](../plugins/apps-core/plugins/tab-bar/REFERENCE.md)
+        - Uses: 23 symbols — full list in [`plugins/apps-core/plugins/tab-bar/REFERENCE.md`](../plugins/apps-core/plugins/tab-bar/REFERENCE.md)
           - `apps-core/tabs` ×3
           - `primitives/css/ui-kit` ×3
+          - `apps-core` ×2
           - `primitives/sortable-list` ×2
           - `ui/tab-bar` ×2
           - `apps-core/chrome-theme.chromeThemeScope`
-          - `apps-core.Apps`
           - `primitives/action-presentation/action-form.useActionForm`
           - `primitives/adaptive-bar.AdaptiveBar`
           - `primitives/css/center.Center`
@@ -18312,8 +18452,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`tab-origin`** — Which browser tab raised something, in words: useTabOrigin(stamp) reads a stamped tab id and page URL as this tab, or another one — the app its page belongs to (the menu-bar panel included) and whether that tab is still open (tab-id's presence) — and tabOriginLabel / TabOriginBadge say it ('this tab', 'another Places tab', 'closed Places tab').
       - Web:
         - Uses:
-          - `apps-core.Apps`
           - `apps-core.matchAppForPath`
+          - `apps-core.useApps`
           - `primitives/css/badge.Badge`
           - `primitives/pane/route-prefix.splitRoutePrefix`
           - `primitives/scope/tab-id.getTabId`
@@ -18333,10 +18473,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/notifications/pane`
     - **`tab-surface`** — Per-tab surface render core: TabSurface mounts a tab's PaneSurfaceProvider and reports its leaf title; AppTabsBody is the keep-alive fallback body that stacks every open tab. resident={false} unloads a tab: only its pane provider and title reporter stay mounted, and the app mounts again under ScrollRevival.
       - Web:
-        - Uses: 27 symbols — full list in [`plugins/apps-core/plugins/tab-surface/REFERENCE.md`](../plugins/apps-core/plugins/tab-surface/REFERENCE.md)
+        - Uses: 28 symbols — full list in [`plugins/apps-core/plugins/tab-surface/REFERENCE.md`](../plugins/apps-core/plugins/tab-surface/REFERENCE.md)
           - `apps-core/tabs` ×8
           - `primitives/pane` ×7
-          - `apps-core` ×2
+          - `apps-core` ×3
           - `primitives/sync-status` ×2
           - `primitives/undo-redo` ×2
           - `network/live/live-state.OnScreenScope`
@@ -18357,9 +18497,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/static-render`
     - **`tabs`** — Tab manager for the app switcher: the open-tab set, focus model, cross-app navigate(), the focused-placement module store, which tabs stay mounted (useResidentTabs: those on screen plus the most recently focused hidden ones; the rest are unloaded), whether a surface is on screen (useSurfaceShown: the focused tab, or any open tab in a mode that paints unfocused tabs — the desktop's windows, minimized included) and whether it shows apps side by side (useSurfaceShowsAppsSideBySide: leaving it closes its app), the focused tab's title as a module signal (useFocusedTabTitle, readable outside TabsProvider), and the surface-written placement-capabilities registry — one per tab set: the page's own, or an embedded one (TabsProvider embedded={{ at, onLeave, onLocationChange?, browserTabUrl? }}, an AppEmbed's: seeded, never live, persisting nothing, publishing no page-global signal, behind its own navigation boundary), found from outside React by peekFocusedTabSet().
       - Web:
-        - Uses: 56 symbols — full list in [`plugins/apps-core/plugins/tabs/REFERENCE.md`](../plugins/apps-core/plugins/tabs/REFERENCE.md)
+        - Uses: 60 symbols — full list in [`plugins/apps-core/plugins/tabs/REFERENCE.md`](../plugins/apps-core/plugins/tabs/REFERENCE.md)
           - `primitives/pane` ×25
-          - `apps-core` ×9
+          - `apps-core` ×13
           - `primitives/scope/app-instance` ×5
           - `primitives/embed` ×3
           - `primitives/link-gesture` ×3
@@ -21616,8 +21756,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 179 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `apps` ×52
+    - Imported by: 181 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `apps` ×54
       - `conversations` ×18
       - `debug` ×18
       - `tasks` ×13
@@ -22023,15 +22163,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Contributes:
           - `Pane.Register` "config-v2-detail"
           - `Pane.Register` "config-v2-nav"
-        - Uses: 49 symbols — full list in [`plugins/config_v2/plugins/settings/REFERENCE.md`](../plugins/config_v2/plugins/settings/REFERENCE.md)
+        - Uses: 50 symbols — full list in [`plugins/config_v2/plugins/settings/REFERENCE.md`](../plugins/config_v2/plugins/settings/REFERENCE.md)
           - `primitives/pane` ×5
           - `config_v2/fields` ×4
           - `network/live/live-state` ×4
           - `primitives/data-view` ×4
           - `primitives/css/ui-kit` ×3
+          - `apps-core` ×2
           - `primitives/slot-render` ×2
           - `apps-core/app-icon.AppIconView`
-          - `apps-core.Apps`
           - `config_v2.useConfigRegistrations`
           - `infra/endpoints.useEndpointMutation`
           - `network/live.useLive`
@@ -29589,10 +29729,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WorkspaceLandingSchema`
           - `WorkspaceSpecSchema`
       - Cross-plugin:
-        - Imported by: 28 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
+        - Imported by: 30 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
           - `conversations` ×12
           - `tasks` ×7
-          - `apps` ×3
+          - `apps` ×5
           - `debug` ×3
           - `code-explorer`
           - `hints/ask`
@@ -32410,7 +32550,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/icons` ×6
           - `primitives/pane` ×4
           - `primitives/css/toggle-chip` ×2
-          - `apps-core.Apps`
+          - `apps-core.useApps`
           - `apps/debug/shell.DebugApp`
           - `network/live/live-state.foldResource`
           - `network/live.useLive`
@@ -41532,8 +41672,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Slots:
           - `Core.Root`
           - `Core.Boot`
-        - Slot contributors: 55 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
-          - `Core.Root` ×53
+        - Slot contributors: 56 contributors — full list in [`plugins/framework/plugins/web-sdk/REFERENCE.md`](../plugins/framework/plugins/web-sdk/REFERENCE.md)
+          - `Core.Root` ×54
           - `Core.Boot` ×2
       - Core:
         - Uses:
@@ -43931,6 +44071,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `byteStream`
           - `contentDisposition`
           - `contentPath`
+          - `contentTypeForPath`
           - `dateString`
           - `defineEndpoint`
           - `documentLink`
@@ -43958,8 +44099,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 320 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×106
+        - Imported by: 321 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×107
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
@@ -44483,10 +44624,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Register: `file-sink-exit-flush`
     - **`file-watcher`** — defineFileWatcher: the one declared in-process file watcher — a named, described declaration (static policy: extensions, ignore, debounce, ceiling, writesWhileOpen, depth, mainOnly) whose start({dirs, label, onChange, onLost}) — start({files, …}) for a writesWhileOpen one, which follows writes to the named files only (kqueue on darwin, one descriptor per file; every follow of a directory shares one subscription) — opens instances over one @parcel/watcher engine (debounce + ceiling flush; no timer — a dropped event is reported to onLost, the one backstop). Records per declaration its open instances, last change batch and a ring of handler runs for the Background activity catalog (onWatcherActivity / listFileWatchers / fileWatcherRecentRuns). The cli barrel's watchForCommand is the same engine for a foreground command, with no registry. acquireDirWatch({dir, scope, onChange}) is the shared directory-watch hub: refcounted native watches, a dir under a watched root riding its watch (a watcher never moved off a live root: a root opening above leaves it where it is), with subtree or children (depth-1 listing) scope — a children request with no root above it opening only a single-directory watch (depth children), never a recursive one. On macOS a children watch is kqueue's (a descriptor on the dir and each entry, budgeted — a dir past the budget rides FSEvents), so watching / or ~ puts nothing on fseventsd; every other FSEvents watch with no ignore rides the process's stream pool — one stream per watched root, a dir under an open recursive stream riding it, whatever declaration asks (fsEventsStreams reads it).
       - Cross-plugin:
-        - Imported by: 49 plugins — full list in [`plugins/infra/plugins/file-watcher/REFERENCE.md`](../plugins/infra/plugins/file-watcher/REFERENCE.md)
+        - Imported by: 50 plugins — full list in [`plugins/infra/plugins/file-watcher/REFERENCE.md`](../plugins/infra/plugins/file-watcher/REFERENCE.md)
           - `infra` ×16
           - `debug` ×10
-          - `apps` ×5
+          - `apps` ×6
           - `build` ×5
           - `conversations` ×4
           - `framework` ×2
@@ -51149,8 +51290,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 407 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×113
+        - Imported by: 410 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×115
           - `conversations` ×77
           - `tasks` ×37
           - `debug` ×36
@@ -51161,10 +51302,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `build` ×10
           - `stats` ×6
           - `integrations` ×5
+          - `apps-core` ×4
           - `auth` ×4
           - `code-explorer` ×4
           - `review` ×4
-          - `apps-core` ×3
           - `companions` ×3
           - `config_v2` ×3
           - `database` ×3
@@ -51603,8 +51744,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 359 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×104
+            - Imported by: 360 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×105
               - `conversations` ×50
               - `debug` ×31
               - `tasks` ×30
@@ -52497,7 +52638,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 160 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 161 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×42
           - `debug` ×21
           - `conversations` ×19
@@ -52511,12 +52652,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `page` ×3
           - `plugin-meta` ×3
           - `primitives` ×3
+          - `apps-core` ×2
           - `auth` ×2
           - `code-explorer` ×2
           - `config_v2` ×2
           - `media` ×2
           - `reports` ×2
-          - `apps-core/app-usage`
           - `backup`
           - `companions/menu-bar`
           - `database/embedded/major-upgrade`
@@ -53349,10 +53490,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withChangedFilesWork`
           - `withFsCallTally`
       - Cross-plugin:
-        - Imported by: 210 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
+        - Imported by: 212 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
           - `infra` ×60
           - `framework` ×34
-          - `apps` ×20
+          - `apps` ×22
           - `debug` ×17
           - `conversations` ×15
           - `backup` ×11
@@ -56885,7 +57026,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/spacing` ×2
           - `primitives/hover-reveal` ×2
           - `apps-core/chrome-theme.chromeThemeScope`
-          - `apps-core.Apps`
+          - `apps-core.useApps`
           - `apps/debug/shell.DebugApp`
           - `network/live/live-state.useQueryResource`
           - `primitives/copy-to-clipboard.CopyButton`
@@ -58702,8 +58843,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/sidebar-palette --sidebar-accent`
           - `ui/tokens/sidebar-palette --sidebar-foreground`
           - `ui/tokens/sidebar-palette --sidebar-icon`
-        - Imported by: 35 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
-          - `apps` ×25
+        - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+          - `apps` ×26
           - `tasks` ×4
           - `apps-core` ×2
           - `conversations` ×2
@@ -58746,6 +58887,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×2
           - `ui/tokens/shape --spacing`
         - Imported by:
+          - `apps-core`
           - `apps-core/app-icon`
           - `apps-core/app-launcher`
           - `code-explorer/commit-detail`
@@ -60013,8 +60155,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-body`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-body`
-            - Imported by: 106 plugins — full list in [`plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md)
-              - `apps` ×31
+            - Imported by: 107 plugins — full list in [`plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md)
+              - `apps` ×32
               - `debug` ×20
               - `primitives` ×13
               - `conversations` ×6
@@ -60397,8 +60539,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 511 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×131
+            - Imported by: 513 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×133
               - `conversations` ×83
               - `primitives` ×61
               - `debug` ×38
@@ -60625,9 +60767,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/surface-parts` ×27
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
-            - Imported by: 33 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+            - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `debug` ×10
-              - `apps` ×6
+              - `apps` ×9
               - `primitives` ×5
               - `tasks` ×5
               - `conversations` ×3
@@ -60653,6 +60795,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/pages` (15 debt)
               - `apps/places` (0 debt)
               - `apps/plugin-studio` (6 debt)
+              - `apps/projects/shell` (1 debt)
               - `apps/prototypes` (8 debt)
               - `apps/sonata` (35 debt)
               - `apps/website` (1 debt)
@@ -60765,8 +60908,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 487 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×132
+            - Imported by: 490 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×135
               - `conversations` ×89
               - `primitives` ×52
               - `debug` ×39
@@ -61122,8 +61265,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 518 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×132
+            - Imported by: 519 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×133
               - `primitives` ×118
               - `conversations` ×54
               - `page` ×27
@@ -63912,6 +64055,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/deploy/analytics/sessions`
               - `apps/mail/reader`
+              - `apps/projects/play`
               - `apps/prototypes/canvas`
               - `apps/prototypes/compare/route`
               - `apps/prototypes/present`
@@ -64985,8 +65129,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 258 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×83
+        - Imported by: 259 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×84
           - `conversations` ×26
           - `ui` ×25
           - `primitives` ×21
@@ -65651,6 +65795,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `dom-access-safety/no-module-scope-dom` — `web/shared-ws.worker.ts` (sanctioned)
           - `web-locks/no-raw-navigator-locks` — `web/shared-ws.worker.ts` (sanctioned)
         - Exempted by:
+          - `apps-core` (0 debt)
           - `apps-core/app-usage` (0 debt)
           - `apps/deploy/analytics/collect` (0 debt)
           - `apps/deploy/site-reports/channel` (0 debt)
@@ -66641,8 +66786,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 233 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `apps` ×87
+        - Imported by: 234 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `apps` ×88
           - `conversations` ×33
           - `debug` ×30
           - `active-data` ×14
@@ -67782,8 +67927,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSlotLayout`
           - `useSlotOrder`
       - Cross-plugin:
-        - Imported by: 110 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
-          - `apps` ×38
+        - Imported by: 111 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
+          - `apps` ×39
           - `primitives` ×16
           - `conversations` ×15
           - `apps-core` ×6
@@ -69333,8 +69478,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 336 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×336
+    - Contributes: 337 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×337
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -69360,8 +69505,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 335 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×335
+    - Contributes: 336 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×336
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -76987,8 +77132,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 653 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×174
+        - Imported by: 657 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×178
           - `conversations` ×129
           - `primitives` ×61
           - `page` ×51
@@ -77236,6 +77381,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/places/fixtures`
               - `apps/places/places-core`
+              - `apps/projects/family`
               - `apps/website/promo-film/seed`
               - `conversations/agents`
               - `conversations/conversation-preprompt`
@@ -77795,7 +77941,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DynamicEnum.Options` "Theme"
           - `ThemeEngine.Theme` "Default"
         - Uses:
-          - `apps-core.Apps`
+          - `apps-core.useApps`
           - `apps-core/theme-scope.RootThemeScopeState`
           - `apps-core/theme-scope.useRootThemeScopeState`
           - `config_v2.ConfigV2`
@@ -78145,7 +78291,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `config_v2` ×2
               - `primitives/kept-state` ×2
               - `primitives/overlay/imperative-dialog/confirm` ×2
-              - `apps-core.Apps`
+              - `apps-core.useApps`
               - `primitives/css/fill.Fill`
               - `primitives/css/grid.Grid`
               - `primitives/css/line.Line`
@@ -78666,7 +78812,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThemeEngine.TokenGroup` "Icons"
               - `Icons.Root` → `IconThemeBridge`
             - Uses:
-              - `apps-core.Apps`
+              - `apps-core.useApps`
               - `config_v2.useScopeMembership`
               - `network/live/live-state.foldResource`
               - `primitives/css/theme-boundary.usePublishedColorScheme`

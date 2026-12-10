@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps, type ActiveApp } from "@plugins/apps-core/web";
 import { AppIconView } from "@plugins/apps-core/plugins/app-icon/web";
 import {
   scopeAppId,
@@ -24,7 +24,7 @@ import { Icon } from "@plugins/ui/plugins/icons/web";
 
 const addIcon = symbol("add");
 
-type AppContribution = ReturnType<typeof Apps.App.useContributions>[number];
+type AppContribution = ActiveApp;
 
 export function ScopeTabs({
   storePath,
@@ -38,7 +38,7 @@ export function ScopeTabs({
   conflict: ConfigV2ConflictLocations | undefined;
   onSelect: (scopeId: string | undefined) => void;
 }) {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const scopeDisplay = useScopeDisplay();
   // One global scopes-map subscription (preloaded and kept); this
   // descriptor's list is its entry. Gate so the tab bar paints only settled

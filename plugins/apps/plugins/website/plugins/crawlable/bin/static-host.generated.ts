@@ -423,7 +423,7 @@ export const staticHosts: Record<string, StaticHost> = {
       "ui/plugins/tweakcn/plugins/community-browser/plugins/customizer",
     ],
     hostEntries: [
-      { pluginPath: "apps-core", id: "apps-core", loader: () => import("@plugins/apps-core/server"), dependsOn: [], core: null },
+      { pluginPath: "apps-core", id: "apps-core", loader: () => import("@plugins/apps-core/server"), dependsOn: ["network/plugins/live"], core: null },
       { pluginPath: "apps/plugins/deploy/plugins/analytics/plugins/host-only", id: "apps.deploy.analytics.host-only", loader: () => import("@plugins/apps/plugins/deploy/plugins/analytics/plugins/host-only/server"), dependsOn: [], core: null },
       { pluginPath: "apps/plugins/deploy/plugins/box-link/plugins/box", id: "apps.deploy.box-link.box", loader: () => import("@plugins/apps/plugins/deploy/plugins/box-link/plugins/box/server"), dependsOn: [], core: null },
       { pluginPath: "apps/plugins/deploy/plugins/site-feeds/plugins/box", id: "apps.deploy.site-feeds.box", loader: () => import("@plugins/apps/plugins/deploy/plugins/site-feeds/plugins/box/server"), dependsOn: ["apps/plugins/deploy/plugins/analytics/plugins/host-only","database","database/plugins/derived-updated-at","database/plugins/sql-column","ids","infra/plugins/attachments","infra/plugins/endpoints","network/plugins/live"], core: null },

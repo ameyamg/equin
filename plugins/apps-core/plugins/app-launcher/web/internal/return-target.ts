@@ -1,7 +1,7 @@
 import {
-  Apps,
   routePrefixForMode,
   type ActiveApp,
+  useApps,
 } from "@plugins/apps-core/web";
 import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
 
@@ -23,7 +23,7 @@ import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
  */
 export function useReturnTarget(): ActiveApp | undefined {
   const { mode, previousMode, tabs, focusedTabId } = useTabs();
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   if (routePrefixForMode(mode, apps) !== undefined) return undefined;
   const openedFrom = tabs.find((t) => t.tabId === focusedTabId)?.openedFrom;
   const top = openedFrom?.at(-1);

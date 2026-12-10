@@ -153,6 +153,7 @@ must be the new one (`./equin start --force`).
   - Imported by:
     - `apps/deploy/analytics/sessions`
     - `apps/mail/reader`
+    - `apps/projects/play`
     - `apps/prototypes/canvas`
     - `apps/prototypes/compare/route`
     - `apps/prototypes/present`

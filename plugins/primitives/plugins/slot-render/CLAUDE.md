@@ -429,8 +429,8 @@ the outcome too, with no separate code path.
     - `useSlotLayout`
     - `useSlotOrder`
 - Cross-plugin:
-  - Imported by: 110 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×38
+  - Imported by: 111 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×39
     - `primitives` ×16
     - `conversations` ×15
     - `apps-core` ×6

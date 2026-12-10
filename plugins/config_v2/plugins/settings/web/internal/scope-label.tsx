@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from "react";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { AppIconView } from "@plugins/apps-core/plugins/app-icon/web";
 import { scopeAppId } from "@plugins/config_v2/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -25,7 +25,7 @@ export interface ScopeDisplay {
 export function useScopeDisplay(): (
   scopeId: string | undefined,
 ) => ScopeDisplay {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   return useCallback(
     (scopeId: string | undefined): ScopeDisplay => {
       if (!scopeId) return { label: "Base", icon: null };

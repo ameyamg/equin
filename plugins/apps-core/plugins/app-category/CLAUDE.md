@@ -79,6 +79,7 @@ tag each app is filed under. Design:
     - `tag-tree.tree` "app-categories"
   - Uses:
     - `apps-core.declaredApps`
+    - `apps-core.knownApp`
     - `database.db`
     - `ids.IdKinds`
     - `infra/endpoints.HttpError`

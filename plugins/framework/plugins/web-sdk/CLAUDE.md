@@ -427,8 +427,8 @@ An umbrella is a grouping shell that nests related sub-plugins under `plugins/`.
   - Slots:
     - `Core.Root`
     - `Core.Boot`
-  - Slot contributors: 55 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Core.Root` ×53
+  - Slot contributors: 56 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Core.Root` ×54
     - `Core.Boot` ×2
 - Core:
   - Uses:

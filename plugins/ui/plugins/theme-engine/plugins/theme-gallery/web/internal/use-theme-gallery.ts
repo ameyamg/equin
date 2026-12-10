@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useConfigResult, useSetConfig } from "@plugins/config_v2/web";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { EndpointError } from "@plugins/infra/plugins/endpoints/web";
 import { appThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import {
@@ -67,7 +67,7 @@ export interface ThemeGallery {
 
 /** The name a scope goes by in the gallery: the desktop, or the app it belongs to. */
 export function useScopeLabel(): (scopeId: string | undefined) => string {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   return useMemo(() => {
     const names = new Map(
       apps.map((a) => [appThemeScope(a.id), a.app.name] as const),

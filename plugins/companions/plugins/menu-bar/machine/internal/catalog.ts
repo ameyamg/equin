@@ -1,4 +1,4 @@
-import { declaredApps } from "@plugins/apps-core/server";
+import { knownApps } from "@plugins/apps-core/server";
 import { appIconSvg } from "@plugins/apps-core/plugins/app-manifest/machine";
 import {
   APP_ICON_SIZES,
@@ -32,10 +32,11 @@ async function catalogApp(app: AppRef): Promise<CatalogApp> {
 
 /** Every installable app (listed; unlisted ones such as the panel are not). */
 export async function appCatalog(): Promise<AppCatalog> {
+  const apps = await knownApps();
   return {
     apps: await Promise.all(
-      declaredApps().flatMap((d) => {
-        const app = installableApp(declaredApps(), d.app.id);
+      apps.flatMap((d) => {
+        const app = installableApp(apps, d.app.id);
         return app === undefined ? [] : [catalogApp(app)];
       }),
     ),

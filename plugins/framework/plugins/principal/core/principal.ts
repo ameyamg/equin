@@ -75,7 +75,7 @@ export type EndpointAccess =
   | "owner"
   | { public: string }
   | VisitorAccess
-  | { content: string; item: string };
+  | { content: string; item: string; itemPrefix?: string };
 
 /**
  * The one opt-in that serves a deployed site's visitors as well as the owner,

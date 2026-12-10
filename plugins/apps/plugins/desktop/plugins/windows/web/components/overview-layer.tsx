@@ -1,4 +1,4 @@
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { useTabs } from "@plugins/apps-core/plugins/tabs/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { useFloatingWindows } from "../hooks/use-floating-windows";
@@ -38,7 +38,7 @@ export function OverviewLayer() {
   const desk = useDesktop();
   const windows = useFloatingWindows();
   const { tabs, titles } = useTabs();
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
 
   if (!slots) return null;
 

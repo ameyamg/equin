@@ -1226,6 +1226,26 @@
       "name": "@equin/plugin-apps-plugin-studio-shell",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/projects": {
+      "name": "@equin/plugin-apps-projects",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/projects/plugins/family": {
+      "name": "@equin/plugin-apps-projects-family",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/projects/plugins/overview": {
+      "name": "@equin/plugin-apps-projects-overview",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/projects/plugins/play": {
+      "name": "@equin/plugin-apps-projects-play",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/projects/plugins/shell": {
+      "name": "@equin/plugin-apps-projects-shell",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/prototypes": {
       "name": "@equin/plugin-apps-prototypes",
       "version": "0.0.1",
@@ -9616,6 +9636,16 @@
     "@equin/plugin-apps-plugin-studio-membership-tint": ["@equin/plugin-apps-plugin-studio-membership-tint@workspace:plugins/apps/plugins/plugin-studio/plugins/membership-tint"],
 
     "@equin/plugin-apps-plugin-studio-shell": ["@equin/plugin-apps-plugin-studio-shell@workspace:plugins/apps/plugins/plugin-studio/plugins/shell"],
+
+    "@equin/plugin-apps-projects": ["@equin/plugin-apps-projects@workspace:plugins/apps/plugins/projects"],
+
+    "@equin/plugin-apps-projects-family": ["@equin/plugin-apps-projects-family@workspace:plugins/apps/plugins/projects/plugins/family"],
+
+    "@equin/plugin-apps-projects-overview": ["@equin/plugin-apps-projects-overview@workspace:plugins/apps/plugins/projects/plugins/overview"],
+
+    "@equin/plugin-apps-projects-play": ["@equin/plugin-apps-projects-play@workspace:plugins/apps/plugins/projects/plugins/play"],
+
+    "@equin/plugin-apps-projects-shell": ["@equin/plugin-apps-projects-shell@workspace:plugins/apps/plugins/projects/plugins/shell"],
 
     "@equin/plugin-apps-prototypes": ["@equin/plugin-apps-prototypes@workspace:plugins/apps/plugins/prototypes"],
 

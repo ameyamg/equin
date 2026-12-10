@@ -1,4 +1,4 @@
-// @hash 6ca4e3fb3f0f
+// @hash 89930af7a7d6
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -47,6 +47,7 @@
     "apps.chord.shell:chord",
     "apps.image-studio.shell:image-studio",
     "apps.keyboard-party.shell:keyboard-party",
+    "apps.projects.shell:projects",
     "apps.desktop.shell:desktop",
     "apps.isle.shell:isle",
     "apps.settings.shell:settings",

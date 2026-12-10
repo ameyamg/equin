@@ -1,5 +1,5 @@
 import { useCallback, useInsertionEffect, useSyncExternalStore } from "react";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { usePluginScopeId } from "@plugins/framework/plugins/web-sdk/core";
 import { usePublishColorScheme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
 import {
@@ -77,7 +77,7 @@ export function usePreviewColorScheme(
  * focus.
  */
 export function ColorSchemePublisher() {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const fixedThemes = ThemeEngine.FixedTheme.useContributions();
   const pluginScope = usePluginScopeId();
   return (

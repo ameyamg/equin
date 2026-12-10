@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@plugins/database/server";
-import { declaredApps } from "@plugins/apps-core/server";
+import { knownApp } from "@plugins/apps-core/server";
 import { HttpError, implement } from "@plugins/infra/plugins/endpoints/server";
 import { appCategoryIdKind, setAppCategory } from "../../core";
 import { _appCategories, _appCategoryTags } from "./tables";
@@ -14,7 +14,7 @@ export const handleSetAppCategory = implement(
   setAppCategory,
   async ({ params, body }) => {
     const { appId } = params;
-    if (!declaredApps().some((d) => d.app.id === appId)) {
+    if ((await knownApp(appId)) === undefined) {
       throw new HttpError(404, `no such app: ${appId}`);
     }
     const { tagId } = body;

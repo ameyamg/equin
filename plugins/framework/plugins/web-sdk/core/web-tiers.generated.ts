@@ -197,6 +197,8 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/plugin-studio/plugins/explorer/plugins/excluded",
   "apps/plugins/plugin-studio/plugins/explorer/plugins/load-bearing",
   "apps/plugins/plugin-studio/plugins/isle-building",
+  "apps/plugins/projects/plugins/overview",
+  "apps/plugins/projects/plugins/play",
   "apps/plugins/prototypes/plugins/compare",
   "apps/plugins/prototypes/plugins/compare/plugins/exhibit",
   "apps/plugins/prototypes/plugins/compare/plugins/route",

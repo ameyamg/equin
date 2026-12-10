@@ -67,7 +67,7 @@ its lines are the schema's: name, source, tags), `list` draws `ThemeSwatch`.
     - `config_v2` ×2
     - `primitives/kept-state` ×2
     - `primitives/overlay/imperative-dialog/confirm` ×2
-    - `apps-core.Apps`
+    - `apps-core.useApps`
     - `primitives/css/fill.Fill`
     - `primitives/css/grid.Grid`
     - `primitives/css/line.Line`

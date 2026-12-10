@@ -1,4 +1,4 @@
-import { Apps, matchAppForPath } from "@plugins/apps-core/web";
+import { matchAppForPath, useApps } from "@plugins/apps-core/web";
 import { splitRoutePrefix } from "@plugins/primitives/plugins/pane/plugins/route-prefix/web";
 import {
   getTabId,
@@ -25,7 +25,7 @@ export type TabOrigin =
   | { kind: "other"; appName: string | null; presence: TabPresence };
 
 export function useTabOrigin(stamp: TabStamp): TabOrigin {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const own = stamp.clientId !== null && stamp.clientId === getTabId();
   const presence = useTabPresence(
     stamp.clientId === null || own ? null : stamp.clientId,

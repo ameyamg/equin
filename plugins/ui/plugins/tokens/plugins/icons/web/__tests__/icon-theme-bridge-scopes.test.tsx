@@ -11,7 +11,7 @@ const published = vi.hoisted(
 
 vi.mock("@plugins/apps-core/web", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  Apps: { App: { useContributions: () => [] } },
+  useApps: () => [],
 }));
 
 vi.mock("@plugins/config_v2/web", async (importOriginal) => ({

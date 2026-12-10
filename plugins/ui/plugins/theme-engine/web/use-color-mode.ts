@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useMediaQuery } from "@plugins/primitives/plugins/dom/plugins/render-mode/web";
 import { useConfig, useSetConfig } from "@plugins/config_v2/web";
-import { Apps } from "@plugins/apps-core/web";
+import { useApps } from "@plugins/apps-core/web";
 import { useRootThemeScopeState } from "@plugins/apps-core/plugins/theme-scope/web";
 import { useColorScheme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
 import {
@@ -73,7 +73,7 @@ export function useColorModeSettingFor(
       scopeId: appId === undefined ? undefined : appThemeScope(appId),
     }).colorMode,
   );
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   if (appId === undefined) return { global, effective: global };
   const declared = apps.find((a) => a.id === appId)?.app.colorMode;
   const app = { id: appId, declared, override };

@@ -21,7 +21,7 @@ import {
   UndoRedoProvider,
   useUndoRedoShortcuts,
 } from "@plugins/primitives/plugins/undo-redo/web";
-import { Apps, isTabApp } from "@plugins/apps-core/web";
+import { Apps, isTabApp, useApps } from "@plugins/apps-core/web";
 import {
   appPathFor,
   loadScopePrefixFor,
@@ -60,7 +60,7 @@ export function TabSurface({
   /** Whether the tab's app is mounted (default) or unloaded. */
   resident?: boolean;
 }) {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const residency = useResidency(resident);
   const app = apps.find((a) => a.id === tab.appId);
   if (!app) return null;
@@ -128,7 +128,7 @@ export function SurfaceCore({
   reporters?: ReactNode;
   beside?: ReactNode;
 }) {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const app = apps.find((a) => a.id === appId);
   if (!app) throw new Error(`SurfaceCore: no app "${appId}" is registered.`);
   // A surface-mode app (the desktop) switches the surface; it has no layout

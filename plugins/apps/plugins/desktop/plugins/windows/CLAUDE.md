@@ -185,7 +185,7 @@ new window of the focused window's app; F3 toggles the overview.
     - `primitives/overlay/cursor-menu` ×2
     - `primitives/scope/install-sink` ×2
     - `apps-core/app-launcher.AppLauncherSlots`
-    - `apps-core.Apps`
+    - `apps-core.useApps`
     - `config_v2.useConfig`
     - `infra/endpoints.useAssetSrc`
     - `primitives/app-shell.useSidebarDrawnOn`

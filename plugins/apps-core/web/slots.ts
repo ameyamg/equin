@@ -9,6 +9,7 @@ import {
   type RenderSlot,
 } from "@plugins/primitives/plugins/slot-render/web";
 import { appIcon } from "@plugins/apps-core/plugins/app-icon/core";
+import type { AppRef } from "@plugins/primitives/plugins/pane/core";
 import type { AppEntry, AppEntrySpec, RailFramingProps } from "../core";
 
 /** One framing host that wraps the rail + app content; see RailFramingProps. */
@@ -41,6 +42,22 @@ export interface TabBarContribution {
   component: ComponentType<Record<string, never>>;
 }
 
+/**
+ * An app FAMILY's web half: apps that are data. `host` is the family's
+ * compiled, unlisted host app (registered with `Apps.App` like any app); each
+ * member read at run time (the server half's `Apps.AppFamily`, same `id`) is
+ * its own app — id `<id>.<key>`, base path under `host`'s — rendered by
+ * `component`, which reads which member it is from `useCurrentAppId()`.
+ */
+export interface AppFamilyContribution {
+  /** The family id, the same as its server half's. */
+  id: string;
+  /** The compiled host app every member's path sits under. */
+  host: AppRef;
+  /** The layout every member renders with. */
+  component: ComponentType;
+}
+
 export type { AppLaunch, AppEntrySpec, AppEntry } from "../core";
 
 const appSlot = defineRenderSlot<AppEntry>({
@@ -59,13 +76,26 @@ const appSlot = defineRenderSlot<AppEntry>({
 export interface AppSlot {
   (entry: AppEntrySpec): Contribution;
   id: string;
-  useContributions: RenderSlot<AppEntry>["useContributions"];
-  useFacts: RenderSlot<AppEntry>["useFacts"];
+  // No `useContributions` / `useFacts`: the compiled entries are only part of
+  // the app set — every app family's members are apps too — so the read is
+  // `useApps()`, and the raw one has no spelling outside apps-core
+  // (`useCompiledApps`, not exported from the barrel).
   Render: RenderSlot<AppEntry>["Render"];
   /** Carried through so this hand-built callable is a COMPLETE slot handle: the
    * barrel declares `Apps` (this object) rather than the private `appSlot`, and
    * a declaration missing `meta` leaves the real slot undeclared. */
   meta: RenderSlot<AppEntry>["meta"];
+}
+
+/**
+ * The compiled `Apps.App` entries alone — apps-core's own read, under
+ * `useApps()` (which adds every family's members) and the layout-ordered
+ * lists. Not exported from the barrel.
+ */
+export function useCompiledApps(): ReturnType<
+  RenderSlot<AppEntry>["useContributions"]
+> {
+  return appSlot.useContributions();
 }
 
 /** The contribution restates nothing about the app, so the framework-required
@@ -83,6 +113,11 @@ const App: AppSlot = defineSlotFacade(
 
 export const Apps = {
   App,
+  /** App families — see {@link AppFamilyContribution}. Read the app set
+   * (compiled apps and every family's members) with `useApps()`. */
+  AppFamily: defineSlot<AppFamilyContribution>({
+    docLabel: (f) => f.id,
+  }),
   /** The far-left app-rail framing (rail / hidden). The active variant owns the
    * outer wrapper and the `--app-rail-width` var (the rail's own width); the
    * rail sits as a flex sibling of the app body. */

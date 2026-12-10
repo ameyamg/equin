@@ -45,6 +45,7 @@ head tags linking them from the app's pages.
   - Contributes: `DocumentHead.Fragment` "app-manifest"
   - Uses:
     - `apps-core.declaredApps`
+    - `apps-core.knownApp`
     - `infra/endpoints.endpointPath`
     - `infra/endpoints.HttpError`
     - `infra/endpoints.implement`

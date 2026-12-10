@@ -623,6 +623,7 @@ const { mutateAsync } = useEndpointMutation(deleteTask, { meta: { suppressError:
     - `byteStream`
     - `contentDisposition`
     - `contentPath`
+    - `contentTypeForPath`
     - `dateString`
     - `defineEndpoint`
     - `documentLink`
@@ -650,8 +651,8 @@ const { mutateAsync } = useEndpointMutation(deleteTask, { meta: { suppressError:
     - `unmatchedApiResponse`
     - `unsupportedEndpointResponse`
 - Cross-plugin:
-  - Imported by: 320 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×106
+  - Imported by: 321 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×107
     - `conversations` ×40
     - `infra` ×24
     - `tasks` ×24

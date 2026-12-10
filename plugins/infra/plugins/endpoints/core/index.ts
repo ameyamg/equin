@@ -70,3 +70,4 @@ export {
 } from "./unsupported";
 export { contentDisposition } from "./content-disposition";
 export type { DispositionType } from "./content-disposition";
+export { contentTypeForPath } from "./content-type";

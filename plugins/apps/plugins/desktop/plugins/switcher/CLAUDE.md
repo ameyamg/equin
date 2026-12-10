@@ -47,7 +47,7 @@ character on a US keyboard.
     - `apps/desktop/windows` ×10
     - `apps/desktop/shell` ×2
     - `apps-core/tabs.useTabs`
-    - `apps-core.Apps`
+    - `apps-core.useApps`
     - `primitives/css/cluster.Cluster`
     - `primitives/css/fill.Fill`
     - `primitives/css/layer.Layer`

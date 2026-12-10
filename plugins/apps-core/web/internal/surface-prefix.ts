@@ -3,9 +3,8 @@ import {
   setRoutePrefixes,
 } from "@plugins/primitives/plugins/pane/plugins/route-prefix/web";
 import { useComposition } from "@plugins/framework/plugins/web-sdk/core";
-import { Apps } from "../slots";
 import { homeApp } from "./home-app";
-import type { ActiveApp } from "./use-active-app";
+import { useApps, type ActiveApp } from "./app-families";
 
 /**
  * A surface-mode app's URL is its base path written in FRONT of the focused
@@ -44,7 +43,7 @@ export function surfaceModeForPrefix(
  * already sees plain app routes.
  */
 export function useInstallRoutePrefixes(): void {
-  const apps = Apps.App.useContributions();
+  const apps = useApps();
   const { home, homeAtRoot } = useComposition();
   setRoutePrefixes(
     apps.flatMap((a) => (a.surfaceMode === undefined ? [] : [a.app.basePath])),
