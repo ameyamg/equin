@@ -722,7 +722,7 @@ async function walkAndCheck(a: Attempt): Promise<NameRunOutput> {
   /** A fixed file's stored `.d.ts` hash (the base's), if it has one. */
   const fixedHash = (p: string): string | undefined =>
     sourceSet.has(p) ? base?.file(p)?.c : undefined;
-  /** A file's repo imports, for the batch order: its entry's, else read now. */
+  /** A file's source imports, for the batch order of a set holding it: its entry's, else read now. */
   const importsOf = (p: string): string[] => {
     const e = entries.get(p);
     const targets =
@@ -832,7 +832,6 @@ async function walkAndCheck(a: Attempt): Promise<NameRunOutput> {
       sources: p0.first,
       check: p0.first,
       fresh: freshTexts,
-      servedMayBeStale: true,
       importsOf,
       ...lintSpec,
       ...batching,
@@ -927,7 +926,6 @@ async function walkAndCheck(a: Attempt): Promise<NameRunOutput> {
       sources: new Set([...p1.second, ...lintOnly.keys()]),
       check: p1.second,
       fresh: freshTexts,
-      servedMayBeStale: false,
       importsOf,
       ...lintSpec,
       ...batching,

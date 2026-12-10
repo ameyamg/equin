@@ -11,6 +11,10 @@
 // 1's results already, so a batch changes which program a file is checked in,
 // never what it is checked against or keyed on.
 //
+// The plan's edges are what a batch LOADS: a source's imports, and for a
+// served file the imports of the exact text it is served (`planDeps`) —
+// never its source's, which no batch reads.
+//
 // Batches run on a `BatchRunner`: the worker's runs each batch in its own
 // child process (`./batch-processes.ts`), one at a time — a process's memory
 // is what K bounds, and every program re-pays the environment, so parallel
@@ -35,6 +39,7 @@ import {
 import {
   contractFileName,
   contractHash,
+  unservableContract,
   type SourceFileCache,
 } from "./name-host";
 import type { RecordingResolver } from "./name-resolve";
@@ -219,21 +224,11 @@ export interface CheckSetInput {
    * and not checked — or undefined when it has none to serve.
    */
   hashOf(path: string): string | undefined;
-  /**
-   * Whether a served `.d.ts` may be STALE: emitted against an older state of
-   * its file's imports, so it can name a file the source no longer reaches.
-   * Program 1's may (a pending file's newest variant; a fixed file reading a
-   * name program 1 re-checks keeps the base's until phase 1 walks it), and
-   * the plan then reads each served text (`planDeps`). Program 2's are
-   * current (valid, confirmed, or fixed once phase 1 grew the walk): each
-   * names only what its source reaches, and none is read.
-   */
-  servedMayBeStale: boolean;
   /** `.d.ts` texts this run produced that the store does not hold yet, by hash. */
   fresh: ReadonlyMap<string, string>;
   /**
-   * The repo targets of a file's imports (the batch order's edges) — asked of
-   * files outside the set too: the plan follows an import through them.
+   * The repo targets of a file's SOURCE imports: a batch edge of a file it
+   * holds as source (a file of the set, or one whose `.d.ts` is unservable).
    */
   importsOf(path: string): Iterable<string>;
   /** What to lint of a file in a batch, if anything. */
@@ -311,15 +306,26 @@ export function declImports(
 }
 
 /**
- * The plan's edges when a served `.d.ts` may be stale
- * (`CheckSetInput.servedMayBeStale`): a file imports what its source imports,
- * and a served file also every module its served text names
- * (`import("./x").T` types the declaration emit printed). A stale text can
- * name a file the source no longer reaches, and the stored resolution record
- * (`importsOf`) lists the specifiers of whichever variant was checked last on
- * the host. Each text read is a store read (~3 ms at background priority,
- * measured over the tree), which is why a set whose served texts are current
- * does not come here.
+ * The plan's edges: what a batch holding or served `p` LOADS because of it.
+ *
+ * - A file held as source (checked here, or with no `.d.ts` to serve) loads
+ *   what its source imports.
+ * - A SERVED file loads only what the text it is served imports — its source
+ *   is never read. That text names a module wherever emit spelled a type
+ *   through it (`import("./x").T`), and emit spells a type through whichever
+ *   module of ITS program exported it: a barrel some other file loaded, a
+ *   file an older state of an import reached. Neither is keyed (a type's
+ *   meaning is its declaring file's, `canonicalDeclarations`), so a text
+ *   that is current under its key can name a file this tree's source never
+ *   reaches (2026-12-10: a fixed file's stored `.d.ts` named data-view's
+ *   barrel to a pane batch of program 2). Only the text says what it loads.
+ * - A file of the set also served (linted here, not checked: held as source
+ *   in its own batch, served to the others) loads both.
+ * - An unservable text is never served: its file is held as source.
+ *
+ * Each text is a store read (memoized by the store); its import specifiers
+ * are parsed once per text and extension, resolved per path (one text at two
+ * paths names different files).
  */
 function planDeps(
   input: CheckSetInput,
@@ -327,29 +333,28 @@ function planDeps(
 ): (path: string) => string[] {
   const { ctx } = input;
   const all = new Set(input.all);
-  /**
-   * A served text's import specifiers, by hash and contract extension (it
-   * decides each import's mode). Parsed once per text, but resolved per
-   * path: one text at two paths names different files.
-   */
-  const specsOf = new Map<string, [string, number][]>();
-  const textImports = (p: string, h: string): string[] => {
+  /** A served text's import specifiers, or null when it is unservable. */
+  const specsOf = new Map<string, [string, number][] | null>();
+  const textImports = (p: string, h: string): string[] | null => {
     const name = contractFileName(`${ctx.view.root}/${p}`);
     const key = `${h}\0${name.slice(name.lastIndexOf(".d."))}`;
     let specs = specsOf.get(key);
     if (specs === undefined) {
       const text = input.fresh.get(h) ?? ctx.contractText(p, h);
-      const sf = ts.createSourceFile(
-        name,
-        text,
-        ts.ScriptTarget.Latest,
-        /*setParentNodes*/ true,
-      );
-      specs = fileImports(sf, ctx.options).map(
-        ([spec, mode]) => [spec, mode] as [string, number],
-      );
+      specs = unservableContract(text)
+        ? null
+        : fileImports(
+            ts.createSourceFile(
+              name,
+              text,
+              ts.ScriptTarget.Latest,
+              /*setParentNodes*/ true,
+            ),
+            ctx.options,
+          ).map(([spec, mode]) => [spec, mode] as [string, number]);
       specsOf.set(key, specs);
     }
+    if (specs === null) return null;
     const out: string[] = [];
     for (const [spec, mode] of specs) {
       const t = ctx.resolver.target(p, spec, mode);
@@ -358,10 +363,11 @@ function planDeps(
     return out;
   };
   return (p) => {
-    const own = [...input.importsOf(p)];
     const h = served.get(p);
-    if (h === undefined) return own;
-    return [...new Set([...own, ...textImports(p, h)])];
+    const text = h === undefined ? null : textImports(p, h);
+    if (text === null) return [...input.importsOf(p)];
+    if (!input.sources.has(p)) return text;
+    return [...new Set([...input.importsOf(p), ...text])];
   };
 }
 
@@ -383,9 +389,7 @@ async function checkInBatches(
     }
     const plan = planBatches({
       files: [...sources],
-      deps: input.servedMayBeStale
-        ? planDeps(input, outside)
-        : (p) => input.importsOf(p),
+      deps: planDeps(input, outside),
       environment: declImports(
         ctx.view,
         ctx.options,

@@ -192,7 +192,8 @@ interface Step {
 /**
  * Run `trees` in order: each step incrementally from the last base, beside a
  * full walk and a full check. `between(i, store)` runs before step i;
- * `batchK` checks the incremental run's sets in batches of that many files.
+ * `batchK` checks the incremental run's sets in batches of that many files,
+ * from step `batchFrom` (default 0) on.
  */
 async function series(
   trees: Record<string, string>[],
@@ -200,7 +201,10 @@ async function series(
     i: number,
     store: ReturnType<typeof memoryNameStore>,
   ) => void = () => {},
-  opts: { batchK?: number } = {},
+  opts: {
+    batchK?: number;
+    batchFrom?: number;
+  } = {},
 ): Promise<Step[]> {
   const root = freshRoot();
   const store = memoryNameStore();
@@ -234,7 +238,7 @@ async function series(
       store,
       cache: createSourceFileCache(),
       base,
-      ...(opts.batchK !== undefined
+      ...(opts.batchK !== undefined && i >= (opts.batchFrom ?? 0)
         ? { batching: inProcessBatches(opts.batchK) }
         : {}),
     });
@@ -480,6 +484,61 @@ test("a batch served a stale stored .d.ts waits for every file that text imports
   expect(steps[1]!.inc.report.walk.mode).toContain("incremental");
   expect(steps[1]!.inc.report.p1Batches!.batches).toBeGreaterThan(1);
   expect(steps[1]!.inc.checked).toEqual(steps[1]!.full.checked);
+});
+
+test("a batch of program 2 served a current .d.ts waits for the barrel its text names, though no source reaches it", async () => {
+  // job.ts imports `define` from reg/registry.ts, never from the barrel
+  // reg/index.ts. But emit spells `define`'s return type through whichever
+  // module of the program exports it: a program that loads the barrel (other.ts
+  // imports it) prints `import("./reg").Factory` in job.ts's `.d.ts`. Step 0
+  // is one such program. At step 1 job.ts is fixed (nothing it reads moved),
+  // so it is served that stored text — current under its key, and naming
+  // reg/index.ts, which job.ts's source does not reach. reg/index.ts joins
+  // program 2 (it re-exports `o`, whose type moved), and so does a.ts (it
+  // reads `o`, and imports job.ts). The chain b → c → e makes a heavier than
+  // the barrel, so a's batch goes first unless the plan follows the text
+  // job.ts is served.
+  const before: Record<string, string> = {
+    "reg/registry.ts":
+      "export interface Factory<N extends string> { name: N }\nexport function define<N extends string>(name: N): Factory<N> { return { name }; }\n",
+    "reg/o.ts": "export const o = 1;\n",
+    "reg/index.ts":
+      'export { define } from "./registry";\nexport type { Factory } from "./registry";\nexport { o } from "./o";\n',
+    "other.ts":
+      'import type { Factory } from "./reg";\nexport const f: Factory<"y"> = { name: "y" };\n',
+    "job.ts":
+      'import { define } from "./reg/registry";\nexport const job = define("x");\n',
+    "a.ts":
+      'import { job } from "./job";\nimport { o } from "./reg/o";\nexport const n = job;\nexport const p = o;\n',
+    "b.ts": 'import { p } from "./a";\nexport const b = p;\n',
+    "c.ts": 'import { b } from "./b";\nexport const c = b;\n',
+    "e.ts": 'import { c } from "./c";\nexport const e = c;\n',
+  };
+  const after: Record<string, string> = {
+    ...before,
+    "reg/o.ts": 'export const o = "s";\n',
+  };
+  let named = false;
+  const steps = await series(
+    [before, after],
+    (i, store) => {
+      if (i !== 1) return;
+      // What step 0 stored for job.ts names the barrel (else this case
+      // proves nothing).
+      named = [...store.contracts.values()].some(
+        (t) => t.includes("const job") && t.includes('import("./reg").Factory'),
+      );
+    },
+    { batchK: 1, batchFrom: 1 },
+  );
+  expect(named).toBe(true);
+  const s = steps[1]!.inc;
+  // The shape the test needs: job.ts fixed, its served text naming the barrel.
+  expect(s.checked).not.toContain("job.ts");
+  expect(s.checked).toContain("reg/index.ts");
+  expect(s.checked).toContain("a.ts");
+  expect(s.report.p2Batches!.batches).toBeGreaterThan(1);
+  expect(s.checked).toEqual(steps[1]!.full.checked);
 });
 
 test("a global flip walks every file", async () => {
