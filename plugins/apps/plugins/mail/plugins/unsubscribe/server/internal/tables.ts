@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   boolean,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
@@ -60,6 +61,18 @@ export const _mailUnsubscribes = pgTable(
     sendAttempt: parsedText("send_attempt", z.enum(["unknown", "not-sent"])),
     doneAt: timestamp("done_at", { withTimezone: true }),
     error: text("error"),
+    /**
+     * The status the sender's one-click POST answered when it refused it (a
+     * 4xx other than 408 / 429: a sender that lists RFC 8058 yet does not
+     * serve it — report-1796914641-51d6b9, a 405). Written alone, right after
+     * the answer: from then on that URI (`target`, which the row keeps even
+     * when the run falls back to the unsubscribe mail) is never POSTed again —
+     * a retried run, a new request and the row all take the message's next
+     * way (the unsubscribe mail, else their page for the user to open). Keyed
+     * by the URI, not the sender: a URI often carries a per-message token, so
+     * one refused (an expired token's 404) says nothing of a newer message's.
+     */
+    oneClickRefused: integer("one_click_refused"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

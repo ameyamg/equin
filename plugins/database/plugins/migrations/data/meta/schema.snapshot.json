@@ -1,6 +1,6 @@
 {
-  "id": "e10d671c-44f5-4ac3-9dba-bb9556355e8c",
-  "prevId": "98f2197a-78db-4b4a-a5df-5bc3dfc0a94f",
+  "id": "23b6ae4a-e898-415e-9245-b857b90d185a",
+  "prevId": "e10d671c-44f5-4ac3-9dba-bb9556355e8c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7816,6 +7816,12 @@
         "error": {
           "name": "error",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "one_click_refused": {
+          "name": "one_click_refused",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },

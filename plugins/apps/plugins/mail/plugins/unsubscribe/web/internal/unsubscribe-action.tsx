@@ -35,7 +35,7 @@ export function unsubscribeLabel(o: MailUnsubscribeOffer): string {
         ? `Unsubscribing from ${o.senderName}…`
         : `Unsubscribing from ${o.senderName} · click to undo`;
     case "failed":
-      return `Couldn't unsubscribe from ${o.senderName}${o.error === null ? "" : ` (${o.error})`} · click to try again`;
+      return `Couldn't unsubscribe from ${o.senderName}${o.error === null ? "" : ` (${o.error})`} · ${o.via === "link" ? "click to open their page" : "click to try again"}`;
     case "offered":
       return o.via === "link"
         ? `Unsubscribe from ${o.senderName} · opens their page${hint(o)}`
@@ -98,9 +98,11 @@ export function RowUnsubscribe({
       { body: { threadId: row.id } },
     ).then((r) => {
       const { id } = r;
+      // Not made yet: it goes once the undo window is over, and can still
+      // fail (the row and the bell say so then).
       toast({
         type: "mail-unsubscribe",
-        title: `Unsubscribed from ${offer.senderName}`,
+        title: `Unsubscribing from ${offer.senderName}`,
         description: "",
         category: "confirmations",
         replaces: "mail-unsubscribe",

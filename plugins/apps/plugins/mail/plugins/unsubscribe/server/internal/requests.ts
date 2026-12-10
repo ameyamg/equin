@@ -14,10 +14,15 @@ import { senderKeyOf } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import {
   mailUnsubscribeIdKind,
   parseMailto,
-  unsubscribeMethod,
+  unsubscribeMethods,
   type MailUnsubscribeId,
 } from "../../core";
-import { newestReceived } from "./deriver";
+import {
+  bestMethod,
+  newestReceived,
+  oneClickRefusedUrls,
+  oneClickUrlOf,
+} from "./deriver";
 import { _mailUnsubscribes } from "./tables";
 
 /** The one-click POST or the unsubscribe mail was refused as asked: retrying would not help. */
@@ -51,6 +56,17 @@ export type UnsubscriberDeps = {
 
 type Row = typeof _mailUnsubscribes.$inferSelect;
 
+/**
+ * What a run came to: `made` (unsubscribed), `nothing` (undone, re-made, or
+ * already settled), or `open-page` — given up, the sender refused its own
+ * one-click POST and offers no mail: the user must open their page (the row
+ * offers it).
+ */
+export type RunOutcome =
+  | { kind: "made" }
+  | { kind: "nothing" }
+  | { kind: "open-page"; threadId: string; error: string };
+
 /** The Message-ID of a request's unsubscribe mail: one per request, so a lost answer is found, never sent twice. */
 export function unsubscribeMessageId(id: string, address: string): string {
   const domain = address.slice(address.lastIndexOf("@") + 1) || "localhost";
@@ -80,19 +96,27 @@ export function createUnsubscriber(deps: UnsubscriberDeps) {
     const read = await deps.threadSummary(threadId);
     if (read === null) throw new HttpError(404, `No thread ${threadId}`);
     const m = newestReceived(read.summary);
-    const method = m === null ? null : unsubscribeMethod(m.list);
+    const methods = m === null ? [] : unsubscribeMethods(m.list);
     const senderKey = m === null ? null : senderKeyOf(m);
-    if (m === null || method === null || senderKey === null)
+    if (m === null || methods.length === 0 || senderKey === null)
       throw new HttpError(400, "This mail offers no way to unsubscribe.");
+    // The best way this host can make: past the one-click POST when its URI
+    // was refused once (never POSTed again), or when this host has no
+    // transport — then the unsubscribe mail, when the message offers one.
+    const url = oneClickUrlOf(methods);
+    const refused =
+      url !== null &&
+      (await oneClickRefusedUrls(read.accountId, [url])).has(url);
+    const canOneClick = deps.canOneClick?.() ?? true;
+    const method = bestMethod(methods, refused || !canOneClick);
     if (method.via === "link")
       throw new HttpError(
         400,
-        "This sender has no one-click unsubscribe: open their page to unsubscribe.",
-      );
-    if (method.via === "one-click" && !(deps.canOneClick?.() ?? true))
-      throw new HttpError(
-        400,
-        "One-click unsubscribe is sent from the equin app on your computer.",
+        refused
+          ? "This sender's one-click unsubscribe does not work: open their page to unsubscribe."
+          : methods[0]!.via === "one-click"
+            ? "One-click unsubscribe is sent from the equin app on your computer."
+            : "This sender has no one-click unsubscribe: open their page to unsubscribe.",
       );
     const standing = async () => {
       const [r] = await db
@@ -186,10 +210,10 @@ export function createUnsubscriber(deps: UnsubscriberDeps) {
    * later — never by sending again. Only an attempt the provider never had
    * (`not-sent`: offline, not connected, refused) is sent again.
    */
-  async function sendMail(r: Row): Promise<void> {
-    const mail = parseMailto(r.target);
+  async function sendMail(r: Row, uri: string): Promise<void> {
+    const mail = parseMailto(uri);
     if (mail === null)
-      throw new UnsubscribeRefusedError(`Not a usable mailto: ${r.target}`);
+      throw new UnsubscribeRefusedError(`Not a usable mailto: ${uri}`);
     const from = await deps.sender(r.accountId);
     const rfc822MessageId = unsubscribeMessageId(r.id, from.address);
     if (r.sendAttempt === "unknown") {
@@ -230,17 +254,82 @@ export function createUnsubscriber(deps: UnsubscriberDeps) {
     }
   }
 
+  async function markDone(id: MailUnsubscribeId): Promise<void> {
+    await db
+      .update(_mailUnsubscribes)
+      .set({ state: "done", doneAt: now(), error: null })
+      .where(
+        and(
+          eq(_mailUnsubscribes.id, id),
+          eq(_mailUnsubscribes.state, "sending"),
+        ),
+      );
+    deps.changed();
+  }
+
+  /**
+   * The sender refused its own one-click POST (`oneClickRefused`, recorded
+   * already): that URI is never POSTed again. The message's unsubscribe mail is sent
+   * instead when it offers one; otherwise the request is given up and the
+   * row offers their page for the user to open (the server never visits a
+   * page). A run that throws here is retried into this same path.
+   */
+  async function afterRefusal(r: Row, status: number): Promise<RunOutcome> {
+    const read = await deps.threadSummary(r.threadId);
+    const m =
+      read === null || read.accountId !== r.accountId
+        ? null
+        : (read.summary.messages.find((x) => x.id === r.messageId) ?? null);
+    const mail =
+      m === null
+        ? undefined
+        : unsubscribeMethods(m.list).find((x) => x.via === "mailto");
+    if (mail !== undefined) {
+      // The row stays the refused one-click (its `target` is what the
+      // refusal is keyed by); a retried run re-reads the same message
+      // (headers never change) into this same mail, looked up before it is
+      // sent again (`send_attempt`).
+      await sendMail(r, mail.uri);
+      await markDone(r.id);
+      return { kind: "made" };
+    }
+    // The message is gone, but a mail was tried for it: asked again, never
+    // given up as "open their page" while it may have gone (`failed` says so).
+    if (r.sendAttempt === "unknown")
+      throw new MailOutcomeUnknownError(
+        "the unsubscribe mail's message is gone and its earlier send may have gone",
+        new Error(`request ${r.id}`),
+      );
+    const error = `The sender's one-click unsubscribe answered ${status}: open their page to unsubscribe`;
+    const [given] = await db
+      .update(_mailUnsubscribes)
+      .set({ state: "failed", error })
+      .where(
+        and(
+          eq(_mailUnsubscribes.id, r.id),
+          eq(_mailUnsubscribes.state, "sending"),
+        ),
+      )
+      .returning({ id: _mailUnsubscribes.id });
+    deps.changed();
+    if (given === undefined) return { kind: "nothing" };
+    return { kind: "open-page", threadId: r.threadId, error };
+  }
+
   /**
    * Makes a request once its undo window is over (the job's run). A request
    * undone, or re-made since (another `runAt`), does nothing. Thrown: the
    * job retries — the POST is idempotent, a mail is looked up before it is
-   * sent again.
+   * sent again. `open-page`: the sender refused its one-click POST and
+   * offers no mail — given up, the user must open their page.
    */
-  async function run(raw: string, runAt: string): Promise<void> {
+  async function run(raw: string, runAt: string): Promise<RunOutcome> {
     const id = mailUnsubscribeIdKind.parse(raw);
     const r = await load(id);
-    if (r === null || r.runAt.toISOString() !== runAt) return;
-    if (r.state !== "queued" && r.state !== "sending") return;
+    if (r === null || r.runAt.toISOString() !== runAt)
+      return { kind: "nothing" };
+    if (r.state !== "queued" && r.state !== "sending")
+      return { kind: "nothing" };
     if (now() < r.runAt)
       throw new Error(`unsubscribe ${id} ran before its time (${runAt})`);
     if (r.state === "queued") {
@@ -255,25 +344,32 @@ export function createUnsubscriber(deps: UnsubscriberDeps) {
         )
         .returning({ id: _mailUnsubscribes.id });
       // Undone in between.
-      if (claimed.length === 0) return;
+      if (claimed.length === 0) return { kind: "nothing" };
       deps.changed();
     }
     if (r.via === "one-click") {
-      const status = await deps.oneClickPost(r.target);
-      if (status >= 500 || status === 429)
-        throw new Error(`The sender's unsubscribe page answered ${status}`);
-      if (status < 200 || status >= 300)
-        throw new UnsubscribeRefusedError(
-          `The sender's unsubscribe page answered ${status}`,
-        );
+      let refused = r.oneClickRefused;
+      if (refused === null) {
+        const status = await deps.oneClickPost(r.target);
+        if (status >= 500 || status === 429 || status === 408)
+          throw new Error(`The sender's unsubscribe page answered ${status}`);
+        if (status < 200 || status >= 300) {
+          // Recorded alone, before anything that can throw: a retried run,
+          // a new request and the row all skip the POST from now on.
+          await db
+            .update(_mailUnsubscribes)
+            .set({ oneClickRefused: status })
+            .where(eq(_mailUnsubscribes.id, id));
+          deps.changed();
+          refused = status;
+        }
+      }
+      if (refused !== null) return afterRefusal(r, refused);
     } else {
-      await sendMail(r);
+      await sendMail(r, r.target);
     }
-    await db
-      .update(_mailUnsubscribes)
-      .set({ state: "done", doneAt: now(), error: null })
-      .where(eq(_mailUnsubscribes.id, id));
-    deps.changed();
+    await markDone(id);
+    return { kind: "made" };
   }
 
   /**

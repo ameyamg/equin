@@ -3,7 +3,7 @@ export {
   listUnsubscribeUris,
   MAIL_UNSUBSCRIBE_VIAS,
   parseMailto,
-  unsubscribeMethod,
+  unsubscribeMethods,
   type MailUnsubscribeMethod,
   type MailUnsubscribeVia,
 } from "./internal/method";

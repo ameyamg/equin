@@ -12,7 +12,7 @@ a plain hover button on a thread row, before Label, Delete and Done
   `unsubscribe` column (`MailUnsubscribeOffer`, parsed by `offerOf`) from the
   thread's **newest received message outside Spam and Trash** (none for a
   thread in Spam or Trash: unsubscribing there confirms the address).
-- **How** (`unsubscribeMethod`, best first): `one-click` — an `https:` URI
+- **How** (`unsubscribeMethods`, best first): `one-click` — an `https:` URI
   and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058);
   `mailto` — an unsubscribe mail to the one address the URI names (its
   subject / body, else "unsubscribe"); `link` — an `http(s):` page only, which
@@ -36,6 +36,9 @@ the computer: it goes through the host's `MailUnsubscribe.OneClick`
 transport (`machine/`: safe-fetch). A host with none refuses a one-click
 sender up front (400); an unsubscribe mail goes through the account's own
 provider (the demo's local provider stores it in Sent, delivered nowhere).
+The request takes the best way the host can make (`unsubscribeMethods`, best
+first): with no transport, a one-click sender that also offers a mailto is
+left by mail.
 
 - `POST /api/mail/unsubscribe { threadId }` re-reads the thread's summary
   (`mailCache.threadSummary`, never the row's client copy) and queues one
@@ -49,8 +52,24 @@ provider (the demo's local provider stores it in Sent, delivered nowhere).
   being made.
 - **The job** (desktop: safe-fetch) claims `queued` → `sending`, then: the
   one-click POST (`List-Unsubscribe=One-Click`, form-encoded, SSRF-guarded,
-  no cookies) — 2xx done, 5xx / 429 retried, any other status refused (not
-  retried, an address that is not public refused); or the mail, built by
+  no cookies) — 2xx done, an address that is not public refused; 5xx / 408 / 429 retried; any other status means this URI does not
+  take the POST (a sender listing RFC 8058 yet not serving it —
+  report-1796914641-51d6b9: a 405 — or a dead per-message token) —
+  recorded alone on the row (`one_click_refused`) before anything that can
+  throw, and from then on that **URI** is never POSTed again (keyed by the
+  URI, not the sender: a URI often carries a per-message token, so one
+  refused says nothing of a newer message's): a retried run, a new request
+  (`request` skips it) and the row (the deriver offers the next way) all take
+  the message's next way. The run sends the message's unsubscribe mail
+  instead when it offers one (the row stays the refused one-click, its
+  `target` the refusal's key; a retry re-reads the same message into the
+  same mail, looked up before any resend); else the request is `failed` and
+  the row offers their page (`via: link`, "click to open their page"; the
+  one-click URI is an https page itself) — the job succeeds (nothing of
+  ours failed) and the bell says so. Known gap: that bell note is recorded
+  after the row commits, so a throw there loses it (the row still says
+  it). Or
+  the mail, built by
   `packages/mime`, unsigned, under its own Message-ID
   (`<unsubscribe.<id>@<domain>>`), never twice (compose's rule:
   `send_attempt` is `unknown` from just before the provider call; a run
@@ -143,7 +162,7 @@ fake's outbox. **Never** click Unsubscribe on a real account to test.
     - `rarelyOpened`
     - `requestMailUnsubscribe`
     - `undoMailUnsubscribe`
-    - `unsubscribeMethod`
+    - `unsubscribeMethods`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/color-palette --success`
 

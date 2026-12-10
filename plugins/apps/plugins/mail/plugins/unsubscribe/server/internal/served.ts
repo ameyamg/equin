@@ -56,7 +56,19 @@ export const mailUnsubscribeJob = defineJob({
   maxAttempts: 6,
   run: async ({ input }) => {
     try {
-      await unsubscriber.run(input.id, input.runAt);
+      const r = await unsubscriber.run(input.id, input.runAt);
+      // The sender refused its own one-click POST: not a fault of ours, and
+      // not unsubscribed — the user is told to open their page (the row
+      // opens it).
+      if (r.kind === "open-page")
+        await recordNotification({
+          type: "mail.unsubscribe-failed",
+          category: "other",
+          title: "Couldn't unsubscribe: open their page",
+          description: r.error,
+          variant: "error",
+          linkTo: mailThreadRoute.link(mailApp, { threadId: r.threadId }),
+        });
     } catch (err) {
       if (err instanceof UnsubscribeRefusedError)
         throw new NonRetryableError(err.message, { cause: err });

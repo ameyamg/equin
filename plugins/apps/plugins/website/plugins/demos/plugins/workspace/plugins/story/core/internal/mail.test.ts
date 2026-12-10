@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { MAIL_BUNDLE_IDS } from "@plugins/apps/plugins/mail/plugins/sorting/core";
-import { unsubscribeMethod } from "@plugins/apps/plugins/mail/plugins/unsubscribe/core";
+import { unsubscribeMethods } from "@plugins/apps/plugins/mail/plugins/unsubscribe/core";
 import { DEMO_MAIL } from "./mail";
 
 const { account, labels, threads } = DEMO_MAIL;
@@ -137,10 +137,10 @@ test("every unsubscribe is a mail, which the demo's provider delivers nowhere", 
       : [
           [
             m.id,
-            unsubscribeMethod({
+            unsubscribeMethods({
               unsubscribe: m.list.unsubscribe,
               unsubscribePost: m.list.unsubscribePost ?? null,
-            })?.via,
+            })[0]?.via,
           ],
         ],
   );

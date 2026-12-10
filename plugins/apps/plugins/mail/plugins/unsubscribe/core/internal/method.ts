@@ -83,22 +83,35 @@ export function isOneClickPost(post: string | null): boolean {
   return post !== null && /^\s*List-Unsubscribe=One-Click\s*$/i.test(post);
 }
 
-/** How the message's sender can be left, or null when it offers no usable way. */
-export function unsubscribeMethod(
+/**
+ * Every way the message's sender can be left, best first: the one-click POST,
+ * then each unsubscribe mail, then their page (the one-click URI is a page
+ * too: a sender whose POST is refused is left there, by the user).
+ */
+export function unsubscribeMethods(
   list: Pick<MessageListHeaders, "unsubscribe" | "unsubscribePost">,
-): MailUnsubscribeMethod | null {
-  if (list.unsubscribe === null) return null;
+): MailUnsubscribeMethod[] {
+  if (list.unsubscribe === null) return [];
   const uris = listUnsubscribeUris(list.unsubscribe);
+  const out: MailUnsubscribeMethod[] = [];
   const https = uris.find((u) => urlOf(u)?.protocol === "https:");
   if (https !== undefined && isOneClickPost(list.unsubscribePost))
-    return { via: "one-click", url: https };
+    out.push({ via: "one-click", url: https });
   for (const u of uris) {
     const mail = parseMailto(u);
-    if (mail !== null) return mail;
+    if (mail !== null) out.push(mail);
   }
   const page = uris.find((u) => {
     const p = urlOf(u)?.protocol;
     return p === "https:" || p === "http:";
   });
-  return page === undefined ? null : { via: "link", url: page };
+  if (page !== undefined) out.push({ via: "link", url: page });
+  return out;
+}
+
+/** How the message's sender is best left, or null when it offers no usable way. */
+export function unsubscribeMethod(
+  list: Pick<MessageListHeaders, "unsubscribe" | "unsubscribePost">,
+): MailUnsubscribeMethod | null {
+  return unsubscribeMethods(list)[0] ?? null;
 }

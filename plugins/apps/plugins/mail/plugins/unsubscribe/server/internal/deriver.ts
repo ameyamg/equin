@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { defineMailRowDeriver } from "@plugins/apps/plugins/mail/plugins/cache/server";
 import type { MailDerivedRow } from "@plugins/apps/plugins/mail/plugins/cache/core";
@@ -12,7 +12,8 @@ import {
   senderKeyOf,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import {
-  unsubscribeMethod,
+  unsubscribeMethods,
+  type MailUnsubscribeMethod,
   type MailUnsubscribeOffer,
   type MailUnsubscribeState,
 } from "../../core";
@@ -44,9 +45,53 @@ type Candidate = {
   thread: string;
   senderKey: string;
   senderName: string;
-  via: MailUnsubscribeOffer["via"];
-  link: string | null;
+  /** Every way its message offers, best first (never empty). */
+  methods: readonly MailUnsubscribeMethod[];
 };
+
+/**
+ * The one-click URIs (of `urls`) whose sender refused the POST once
+ * (`one_click_refused`): never POSTed again — the next way is taken. Keyed
+ * by the URI, not the sender: a URI often carries a per-message token, so a
+ * refusal of one (an expired token's 404) says nothing of a newer message's.
+ */
+export async function oneClickRefusedUrls(
+  accountId: string,
+  urls: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (urls.length === 0) return new Set();
+  const rows = await db
+    .selectDistinct({ target: _mailUnsubscribes.target })
+    .from(_mailUnsubscribes)
+    .where(
+      and(
+        eq(_mailUnsubscribes.accountId, accountId),
+        eq(_mailUnsubscribes.via, "one-click"),
+        inArray(_mailUnsubscribes.target, [...urls]),
+        isNotNull(_mailUnsubscribes.oneClickRefused),
+      ),
+    );
+  return new Set(rows.map((r) => r.target));
+}
+
+/** The message's one-click URI, if it offers one. */
+export function oneClickUrlOf(
+  methods: readonly MailUnsubscribeMethod[],
+): string | null {
+  const m = methods.find((x) => x.via === "one-click");
+  return m?.via === "one-click" ? m.url : null;
+}
+
+/** The best way left: the first, or past the one-click POST when the sender refused it (a one-click URI is a page too, so one is always left). */
+export function bestMethod(
+  methods: readonly MailUnsubscribeMethod[],
+  skipOneClick: boolean,
+): MailUnsubscribeMethod {
+  const m = methods.find((x) => !skipOneClick || x.via !== "one-click");
+  if (m === undefined)
+    throw new Error("unsubscribe: no way left past a refused one-click");
+  return m;
+}
 
 function candidateOf(s: ThreadSummary): Candidate | null {
   // A thread in Spam or Trash offers nothing, whatever its other messages.
@@ -57,15 +102,14 @@ function candidateOf(s: ThreadSummary): Candidate | null {
     return null;
   const m = newestReceived(s);
   if (m === null) return null;
-  const method = unsubscribeMethod(m.list);
+  const methods = unsubscribeMethods(m.list);
   const senderKey = senderKeyOf(m);
-  if (method === null || senderKey === null) return null;
+  if (methods.length === 0 || senderKey === null) return null;
   return {
     thread: s.id,
     senderKey,
     senderName: m.from?.name ?? m.from?.address ?? senderKey,
-    via: method.via,
-    link: method.via === "link" ? method.url : null,
+    methods,
   };
 }
 
@@ -167,14 +211,24 @@ async function rowsOf(
     )
     .orderBy(_mailUnsubscribes.senderKey, desc(_mailUnsubscribes.createdAt)))
     requests.set(r.senderKey, r);
+  const refused = await oneClickRefusedUrls(
+    accountId,
+    candidates
+      .map((c) => oneClickUrlOf(c.methods))
+      .filter((u): u is string => u !== null),
+  );
   for (const c of candidates) {
     const n = counts.get(c.senderKey) ?? { seen: 0, opened: 0 };
     const r = requests.get(c.senderKey);
+    // A sender that refused its own one-click POST offers its next way: the
+    // mail, else their page (the row opens it).
+    const url = oneClickUrlOf(c.methods);
+    const method = bestMethod(c.methods, url !== null && refused.has(url));
     const offer: MailUnsubscribeOffer = {
-      via: c.via,
+      via: method.via,
       senderKey: c.senderKey,
       senderName: c.senderName,
-      link: c.link,
+      link: method.via === "link" ? method.url : null,
       seen: n.seen,
       opened: n.opened,
       state: r === undefined ? "offered" : stateOf(r),

@@ -10,6 +10,8 @@ import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/
 import { withHostServices } from "@plugins/framework/plugins/server-core/core/testing";
 import { HttpError } from "@plugins/infra/plugins/endpoints/server";
 import {
+  MailRefusedError,
+  MailUnreachableError,
   roleMailboxId,
   type ThreadId,
   type ThreadSummary,
@@ -107,6 +109,23 @@ function mailbox() {
         ],
       },
       {
+        // report-1796914641-51d6b9's sender: RFC 8058's headers, yet its
+        // URI answers the POST with a 405; no unsubscribe mail offered.
+        id: "t-post-only",
+        messages: [
+          {
+            date: "2026-11-30T10:30:00Z",
+            from: { name: "Cirque", address: "news@cirque.example.com" },
+            subject: "Festival",
+            mailboxes: [INBOX],
+            list: {
+              unsubscribe: "<https://cirque.example.com/unsubscribe?id=1>",
+              unsubscribePost: "List-Unsubscribe=One-Click",
+            },
+          },
+        ],
+      },
+      {
         id: "t-person",
         messages: [
           {
@@ -130,18 +149,24 @@ async function summaryOf(
   return r.summary;
 }
 
-function setup() {
+function setup(opts: { canOneClick?: boolean } = {}) {
   const f = mailbox();
   let now = T0;
   const posts: string[] = [];
   const enqueued: { id: string; runAt: Date }[] = [];
   let changes = 0;
   let postStatus = 200;
+  let summaryFails = 0;
   const u = createUnsubscriber({
-    threadSummary: async (id) =>
-      id === "missing"
+    threadSummary: async (id) => {
+      if (summaryFails > 0) {
+        summaryFails--;
+        throw new Error("the cache is briefly unreachable");
+      }
+      return id === "missing"
         ? null
-        : { accountId: "acc", summary: await summaryOf(f, id) },
+        : { accountId: "acc", summary: await summaryOf(f, id) };
+    },
     undoMs: () => 10_000,
     enqueue: async (id, runAt) => {
       enqueued.push({ id, runAt });
@@ -154,6 +179,7 @@ function setup() {
       return postStatus;
     },
     sender: async () => ({ address: "me@example.com", provider: f.provider }),
+    canOneClick: () => opts.canOneClick ?? true,
     now: () => now,
   });
   return {
@@ -167,6 +193,10 @@ function setup() {
     },
     answer: (status: number) => {
       postStatus = status;
+    },
+    /** The next `n` summary reads throw (after the request is made). */
+    failSummaries: (n: number) => {
+      summaryFails = n;
     },
   };
 }
@@ -225,22 +255,126 @@ test("one-click: queued for the undo window, undone sends nothing, re-asked goes
     expect(s.changes()).toBeGreaterThan(0);
   }));
 
-test("one-click refused as asked (4xx) is not retried; given up, the row says why", () =>
+test("one-click refused (4xx) with a mailto offered: the unsubscribe mail goes instead, never a second POST", () =>
   inDb(async () => {
     await t.db.execute(sql`delete from mail_unsubscribes`);
     const s = setup();
-    s.answer(404);
+    s.answer(405);
     const r = await s.u.request("t-news");
     s.at(10_000);
-    expect(await rejection(s.u.run(r.id, r.runAt))).toBeInstanceOf(
+    expect(await s.u.run(r.id, r.runAt)).toEqual({ kind: "made" });
+    expect(s.posts).toEqual(["https://em.example.com/u/1"]);
+    expect(s.f.calls.filter((c) => c.method === "send")).toHaveLength(1);
+    expect((await offerFor(s.f, "t-news"))?.state).toBe("unsubscribed");
+    // A replayed run does nothing.
+    expect(await s.u.run(r.id, r.runAt)).toEqual({ kind: "nothing" });
+    expect(s.posts).toHaveLength(1);
+  }));
+
+test("one-click refused (4xx) with no mailto: given up, the row opens their page, never POSTs again", () =>
+  inDb(async () => {
+    await t.db.execute(sql`delete from mail_unsubscribes`);
+    const s = setup();
+    s.answer(405);
+    const r = await s.u.request("t-post-only");
+    s.at(10_000);
+    expect(await s.u.run(r.id, r.runAt)).toEqual({
+      kind: "open-page",
+      threadId: "t-post-only",
+      error:
+        "The sender's one-click unsubscribe answered 405: open their page to unsubscribe",
+    });
+    const offer = await offerFor(s.f, "t-post-only");
+    expect(offer).toMatchObject({
+      state: "failed",
+      via: "link",
+      link: "https://cirque.example.com/unsubscribe?id=1",
+    });
+    expect(offer?.error).toContain("405");
+    // Asked again (a stale row, another tab): refused up front, no POST.
+    const again = await rejection(s.u.request("t-post-only"));
+    expect(again).toBeInstanceOf(HttpError);
+    expect(String(again)).toContain("open their page");
+    expect(s.posts).toHaveLength(1);
+  }));
+
+test("a refused sender's mail fallback given up: asked again, the mail is re-asked, never a POST", () =>
+  inDb(async () => {
+    await t.db.execute(sql`delete from mail_unsubscribes`);
+    const s = setup();
+    s.answer(403);
+    const r = await s.u.request("t-news");
+    s.at(10_000);
+    s.f.failNext("send", new MailRefusedError("refused by the fake"));
+    await rejection(s.u.run(r.id, r.runAt));
+    await s.u.failed(r.id, "refused");
+    const offer = await offerFor(s.f, "t-news");
+    expect(offer).toMatchObject({ state: "failed", via: "mailto" });
+    s.at(20_000);
+    const second = await s.u.request("t-news");
+    s.at(30_000);
+    expect(await s.u.run(second.id, second.runAt)).toEqual({ kind: "made" });
+    expect(s.posts).toHaveLength(1);
+    expect((await offerFor(s.f, "t-news"))?.state).toBe("unsubscribed");
+  }));
+
+test("a run that throws after the refusal is retried without a second POST", () =>
+  inDb(async () => {
+    await t.db.execute(sql`delete from mail_unsubscribes`);
+    const s = setup();
+    s.answer(405);
+    const r = await s.u.request("t-news");
+    s.at(10_000);
+    s.f.failNext(
+      "send",
+      new MailUnreachableError("send", new Error("offline")),
+    );
+    await rejection(s.u.run(r.id, r.runAt));
+    expect(await s.u.run(r.id, r.runAt)).toEqual({ kind: "made" });
+    expect(s.posts).toHaveLength(1);
+    expect(s.f.calls.filter((c) => c.method === "send")).toHaveLength(2);
+  }));
+
+test("a run that throws between the refusal and the mail is retried without a second POST", () =>
+  inDb(async () => {
+    await t.db.execute(sql`delete from mail_unsubscribes`);
+    const s = setup();
+    s.answer(405);
+    const r = await s.u.request("t-news");
+    s.at(10_000);
+    s.failSummaries(1);
+    await rejection(s.u.run(r.id, r.runAt));
+    expect(await s.u.run(r.id, r.runAt)).toEqual({ kind: "made" });
+    expect(s.posts).toHaveLength(1);
+    expect(s.f.calls.filter((c) => c.method === "send")).toHaveLength(1);
+  }));
+
+test("a 408 is retried like a 5xx, not taken as a refusal", () =>
+  inDb(async () => {
+    await t.db.execute(sql`delete from mail_unsubscribes`);
+    const s = setup();
+    s.answer(408);
+    const r = await s.u.request("t-post-only");
+    s.at(10_000);
+    expect(await rejection(s.u.run(r.id, r.runAt))).not.toBeInstanceOf(
       UnsubscribeRefusedError,
     );
-    await s.u.failed(r.id, "The sender's unsubscribe page answered 404");
-    const offer = await offerFor(s.f, "t-news");
-    expect(offer?.state).toBe("failed");
-    expect(offer?.error).toContain("404");
-    // It can be asked again.
-    expect((await s.u.request("t-news")).id).not.toBe(r.id);
+    s.answer(200);
+    expect(await s.u.run(r.id, r.runAt)).toEqual({ kind: "made" });
+  }));
+
+test("a host with no one-click transport sends the unsubscribe mail when offered, refuses a POST-only sender", () =>
+  inDb(async () => {
+    await t.db.execute(sql`delete from mail_unsubscribes`);
+    const s = setup({ canOneClick: false });
+    const r = await s.u.request("t-news");
+    s.at(10_000);
+    expect(await s.u.run(r.id, r.runAt)).toEqual({ kind: "made" });
+    expect(s.posts).toEqual([]);
+    expect(s.f.calls.filter((c) => c.method === "send")).toHaveLength(1);
+    const err = await rejection(s.u.request("t-post-only"));
+    expect(err).toBeInstanceOf(HttpError);
+    expect(String(err)).toContain("on your computer");
   }));
 
 test("a 5xx is retried (thrown as is)", () =>

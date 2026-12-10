@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseMailto, unsubscribeMethod } from "./method";
+import { parseMailto, unsubscribeMethod, unsubscribeMethods } from "./method";
 import { rarelyOpened } from "./offer";
 
 const h = (
@@ -75,4 +75,24 @@ test("rarely opened: ≥ 90% unread over ≥ 10 seen", () => {
   expect(rarelyOpened({ seen: 10, opened: 1 })).toBe(true);
   expect(rarelyOpened({ seen: 26, opened: 1 })).toBe(true);
   expect(rarelyOpened({ seen: 10, opened: 2 })).toBe(false);
+});
+
+test("every way, best first: one-click, then the mail, then the page (the one-click URI is a page too)", () => {
+  expect(
+    unsubscribeMethods(
+      h(
+        "<https://list.example.com/u/abc>, <mailto:leave@list.example.com>",
+        "List-Unsubscribe=One-Click",
+      ),
+    ).map((m) => m.via),
+  ).toEqual(["one-click", "mailto", "link"]);
+  expect(
+    unsubscribeMethods(
+      h("<https://list.example.com/u/abc>", "List-Unsubscribe=One-Click"),
+    ),
+  ).toEqual([
+    { via: "one-click", url: "https://list.example.com/u/abc" },
+    { via: "link", url: "https://list.example.com/u/abc" },
+  ]);
+  expect(unsubscribeMethods(h(null))).toEqual([]);
 });
