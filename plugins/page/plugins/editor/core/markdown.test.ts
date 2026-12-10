@@ -1038,6 +1038,32 @@ describe("the derived tag: the nine types that used to serialize to a blank line
     expect(parse(serialize(forest))).toEqual(forest);
   });
 
+  test("a markdown attachment image line parses into an image block", () => {
+    // What an agent writes for a picture; it used to land as a paragraph
+    // showing the raw link.
+    expect(parse("![](/api/attachments/ef2b60ba-cbe9)")).toEqual([
+      node("image", { attachmentId: "ef2b60ba-cbe9" }),
+    ]);
+    expect(parsePasted("![a cat](/api/attachments/att_9f2)")).toEqual([
+      node("image", { attachmentId: "att_9f2", alt: "a cat" }),
+    ]);
+    // Written back as the tag, which reads back to the same block.
+    expect(serialize(parse("![](/api/attachments/a1)"))).toBe(
+      '<image attachmentId="a1"/>',
+    );
+  });
+
+  test("a markdown image that is not an attachment, or not alone, stays prose", () => {
+    for (const line of [
+      "![](https://example.com/cat.png)",
+      "see ![](/api/attachments/a1)",
+      "![](/api/attachments/a1) and more",
+    ]) {
+      const [block] = parse(line);
+      expect(block?.type).toBe("text");
+    }
+  });
+
   test("an empty payload is a bare self-closing tag", () => {
     expect(serialize([node("video", {})])).toBe("<video/>");
     expect(parse("<video/>")).toEqual([node("video", {})]);

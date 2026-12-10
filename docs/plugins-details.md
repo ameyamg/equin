@@ -55236,6 +55236,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Uses:
           - `page/editor.defineBlock`
+          - `primitives/text-editor/paste-images.isAttachmentUrl`
           - `ui/icons.symbol`
         - Exports (values): `imageBlock`
       - Cross-plugin:
