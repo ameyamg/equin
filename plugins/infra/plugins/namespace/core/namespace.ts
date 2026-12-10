@@ -517,6 +517,20 @@ export function isContentHost(host: string): boolean {
 }
 
 /**
+ * The item a content host names (`<item>.content.localhost[:port]` → `<item>`,
+ * lowercase), or `null` for any other host — an app host, the bare
+ * `content.localhost`, or an item that is not one DNS label (`a.b.content…`).
+ * The same reading as the gateway's `parseContentHost` + `contentItemRe`.
+ */
+export function contentItemOfHost(host: string): string | null {
+  const h = host.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+  const suffix = `.${CONTENT_HOST_LABEL}${NAMESPACE_HOST_SUFFIX}`;
+  if (!h.endsWith(suffix)) return null;
+  const item = h.slice(0, -suffix.length);
+  return CONTENT_ITEM_RE.test(item) ? item : null;
+}
+
+/**
  * Read a namespace back off a browser `location.host` (or any Host header).
  *
  * The TypeScript mirror of the gateway's `parseWorktree` (`gateway/proxy.go`),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { contentItemOfHost } from "@plugins/infra/plugins/namespace/core";
 import { jsonResponse } from "@plugins/packages/plugins/floor-compat/core";
 
 /**
@@ -32,29 +33,40 @@ export const PRINCIPAL_STAMPS = {
  * a stranger on the internet, on the site's own origin; never the owner,
  * whatever headers they send. `anonymous`: anyone else — another site, a
  * sibling namespace, an opaque origin, a DNS-rebound host. `content`: a
- * request on the content host. Hosted widens it (a device, an agent, a share
- * link).
+ * request on the content host, carrying the `item` its origin names
+ * (`<item>.content.localhost`) — a content page is one item, never any other.
+ * Hosted widens it (a device, an agent, a share link).
  */
-export type Principal = { kind: keyof typeof PRINCIPAL_STAMPS };
+export type Principal =
+  | { kind: "owner" }
+  | { kind: "anonymous" }
+  | { kind: "visitor" }
+  | { kind: "content"; item: string };
 
 const OWNER: Principal = { kind: "owner" };
 const ANONYMOUS: Principal = { kind: "anonymous" };
 const VISITOR: Principal = { kind: "visitor" };
-const CONTENT: Principal = { kind: "content" };
 
 /**
  * The principal a request carries. Exactly `owner` → owner; exactly `visitor`
  * → visitor (through a deployed site's public edge — never the owner);
  * exactly `content` → content (a request on the content host,
- * `<item>.content.localhost` — never the owner); anything else — a missing
- * header included — is anonymous. Fail closed: a request that did not come
- * through the gateway was not vouched for by it.
+ * `<item>.content.localhost` — never the owner), its item read off the host
+ * the gateway forwarded (`X-Forwarded-Host`, always the gateway's own word: a
+ * client's value is overwritten — `gateway/worktree.go`); a `content` stamp
+ * whose host names no item is anonymous. Anything else — a missing header
+ * included — is anonymous. Fail closed: a request that did not come through
+ * the gateway was not vouched for by it.
  */
 export function principalOf(req: Request): Principal {
   const stamp = req.headers.get(PRINCIPAL_HEADER);
   if (stamp === PRINCIPAL_STAMPS.owner) return OWNER;
   if (stamp === PRINCIPAL_STAMPS.visitor) return VISITOR;
-  if (stamp === PRINCIPAL_STAMPS.content) return CONTENT;
+  if (stamp === PRINCIPAL_STAMPS.content) {
+    const host = req.headers.get("x-forwarded-host");
+    const item = host === null ? null : contentItemOfHost(host);
+    return item === null ? ANONYMOUS : { kind: "content", item };
+  }
   return ANONYMOUS;
 }
 
@@ -69,7 +81,8 @@ export function principalOf(req: Request): Principal {
  * assets) — not a cross-site reader of the owner's own machine. `{ content }`
  * serves the route ONLY on the content host (`<item>.content.localhost`), to
  * untrusted content framed off the app origin — `item` names the route param
- * whose value is the content's origin key (one origin per piece of content).
+ * whose value (after `itemPrefix`) is the content's origin key (one origin per
+ * piece of content); the gate serves a content page only its own item.
  */
 export type EndpointAccess =
   | "owner"
@@ -154,6 +167,23 @@ export function contentOnlyResponse(
       route,
       url: contentUrl,
       message: contentOnlyMessage(contentUrl),
+    },
+    { status: REFUSED_STATUS },
+  );
+}
+
+/**
+ * `403 { reason: "content-other-item", route, message }` — a content page
+ * asking for another item's content route: each item is its own origin, so
+ * one piece of content never reads another's files.
+ */
+export function contentOtherItemResponse(route: string): Response {
+  return jsonResponse(
+    {
+      reason: "content-other-item",
+      route,
+      message:
+        "A content page is served only its own item's content routes; this request names another item.",
     },
     { status: REFUSED_STATUS },
   );

@@ -10,6 +10,7 @@ export {
   asNamespaceOrigin,
   contentUrl,
   contentUrlParts,
+  contentItemOfHost,
   isContentHost,
   isContentReservedNamespace,
   CONTENT_HOST_LABEL,

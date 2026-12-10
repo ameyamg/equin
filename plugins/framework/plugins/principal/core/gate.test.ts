@@ -15,6 +15,15 @@ const as = (principal?: string) =>
     headers: principal === undefined ? {} : { [PRINCIPAL_HEADER]: principal },
   });
 
+/** A request from a page on `<item>.content.localhost`, as the gateway forwards it. */
+const fromContent = (item: string) =>
+  new Request("http://backend/api/x", {
+    headers: {
+      [PRINCIPAL_HEADER]: "content",
+      "x-forwarded-host": `${item}.content.localhost:9000`,
+    },
+  });
+
 function counting(access?: GatedRouteHandler["access"]) {
   const calls: number[] = [];
   const handler: GatedRouteHandler = Object.assign(
@@ -60,7 +69,9 @@ describe("gateByPrincipal", () => {
   test("a content route serves only the content principal", async () => {
     const { handler, calls } = counting({ content: "untrusted", item: "name" });
     const gated = only(gateByPrincipal([["GET /api/x/:name", handler]]));
-    expect(await (await gated(as("content"), {})).text()).toBe("ran");
+    expect(await (await gated(fromContent("p"), { name: "p" })).text()).toBe(
+      "ran",
+    );
     const owner = await gated(as("owner"), {});
     expect(owner.status).toBe(403);
     expect(((await owner.json()) as { reason: string }).reason).toBe(
@@ -69,6 +80,77 @@ describe("gateByPrincipal", () => {
     const anon = await gated(as("anonymous"), {});
     expect(isCrossSiteRefusal(anon.status, await anon.json())).toBe(true);
     expect(calls).toHaveLength(1);
+  });
+
+  test("a content page is refused another item's content route", async () => {
+    const { handler, calls } = counting({ content: "untrusted", item: "name" });
+    const gated = only(gateByPrincipal([["GET /api/x/:name", handler]]));
+    const res = await gated(fromContent("proto-a"), { name: "proto-b" });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { reason: string }).reason).toBe(
+      "content-other-item",
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  test("the item is matched with the route's itemPrefix, case-insensitively", async () => {
+    const { handler, calls } = counting({
+      content: "a game",
+      item: "project",
+      itemPrefix: "project-",
+    });
+    const gated = only(
+      gateByPrincipal([["GET /api/projects/:project/play/:file", handler]]),
+    );
+    const params = { project: "Game", file: "index.html" };
+    expect(
+      await (await gated(fromContent("project-game"), params)).text(),
+    ).toBe("ran");
+    // The bare param without its prefix is another origin.
+    expect((await gated(fromContent("game"), params)).status).toBe(403);
+    // Another content route's item with the same value is another origin.
+    expect((await gated(fromContent("proto-game"), params)).status).toBe(403);
+    expect(calls).toHaveLength(1);
+  });
+
+  test("a content stamp without a content host is anonymous (fail closed)", async () => {
+    const { handler, calls } = counting({ content: "untrusted", item: "name" });
+    const gated = only(gateByPrincipal([["GET /api/x/:name", handler]]));
+    for (const host of [
+      undefined,
+      "equin.localhost:9000",
+      "a.b.content.localhost",
+    ]) {
+      const req = new Request("http://backend/api/x/p", {
+        headers: {
+          [PRINCIPAL_HEADER]: "content",
+          ...(host === undefined ? {} : { "x-forwarded-host": host }),
+        },
+      });
+      const res = await gated(req, { name: "p" });
+      expect(isCrossSiteRefusal(res.status, await res.json())).toBe(true);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  test("the item binding leaves non-content routes alone", async () => {
+    const visitor = counting({ visitor: "site" });
+    const gated = only(
+      gateByPrincipal([["GET /api/v/:name", visitor.handler]]),
+    );
+    expect(await (await gated(as("owner"), { name: "x" })).text()).toBe("ran");
+    expect(await (await gated(as("visitor"), { name: "x" })).text()).toBe(
+      "ran",
+    );
+    const owner = counting("owner");
+    const ownerGated = only(
+      gateByPrincipal([["GET /api/o/:name", owner.handler]]),
+    );
+    expect(await (await ownerGated(as("owner"), { name: "x" })).text()).toBe(
+      "ran",
+    );
+    const res = await ownerGated(fromContent("x"), { name: "x" });
+    expect(isCrossSiteRefusal(res.status, await res.json())).toBe(true);
   });
 
   test("the content-only refusal names the URL that serves it", async () => {

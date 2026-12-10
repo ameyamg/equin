@@ -75,7 +75,7 @@ export const oauthCallback = defineEndpoint({
 });
 ```
 
-- `EndpointAccess = "owner" | { public: string } | { visitor: string } | { content: string; item: string }`.
+- `EndpointAccess = "owner" | { public: string } | { visitor: string } | { content: string; item: string; itemPrefix?: string }`.
   A declaration spells `access: { public: "<reason>" }`,
   `access: { visitor: "<reason>" }` or (a GET only)
   `access: { content: "<reason>", item: "<param>" }` (`infra/endpoints`); its
@@ -83,8 +83,13 @@ export const oauthCallback = defineEndpoint({
   safe answer, and an empty reason throws at declaration.
 - A **content** route is served only to the `content` principal: asked for on
   an app origin it answers `403 { reason: "content-only" }` (its document would
-  run as the owner there), anyone else `403 cross-site-refused`. Every other
-  route refuses `content` like `anonymous`. See `primitives/embed/frame`
+  run as the owner there), anyone else `403 cross-site-refused`. The content
+  principal carries the item its origin names (read off the gateway's
+  `X-Forwarded-Host`; a `content` stamp on a host naming no item is
+  anonymous), and the gate serves it only the route whose item param (behind
+  `itemPrefix`) is that item — another item's route answers
+  `403 { reason: "content-other-item" }`, so one piece of content never reads
+  another's files. Every other route refuses `content` like `anonymous`. See `primitives/embed/frame`
   (Trust boundaries, Phase 3).
 - The rule is the same for every method (`admits(access, principal)`): an
   anonymous caller reaches public routes only — GETs, writes and WebSocket
@@ -166,6 +171,7 @@ deploy does that by itself after the push that changes it
 - Core:
   - Uses:
     - `infra/namespace.CONTENT_ITEM_RE`
+    - `infra/namespace.contentItemOfHost`
     - `infra/namespace.contentUrl`
     - `infra/namespace.namespaceFromHost`
     - `packages/floor-compat.jsonResponse`

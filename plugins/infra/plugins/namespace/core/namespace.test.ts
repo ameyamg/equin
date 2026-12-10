@@ -22,6 +22,7 @@ import {
   contentUrl,
   contentUrlParts,
   isContentHost,
+  contentItemOfHost,
   isContentReservedNamespace,
   namespaceHost,
   namespaceUrl,
@@ -334,4 +335,15 @@ test("the gateway port range is 8700…8709, and 9000 is the legacy port outside
   expect(isGatewayPort(GATEWAY_PORT_RANGE.last + 1)).toBe(false);
   expect(isGatewayPort(LEGACY_GATEWAY_PORT)).toBe(false);
   expect(isGatewayPort(8700.5)).toBe(false);
+});
+
+test("contentItemOfHost reads the item of a content host only", () => {
+  expect(contentItemOfHost("proto-1.content.localhost:9000")).toBe("proto-1");
+  expect(contentItemOfHost("Project-Game.content.localhost.")).toBe(
+    "project-game",
+  );
+  expect(contentItemOfHost("content.localhost")).toBeNull();
+  expect(contentItemOfHost("a.b.content.localhost")).toBeNull();
+  expect(contentItemOfHost("equin.localhost:9000")).toBeNull();
+  expect(contentItemOfHost("content-x.localhost")).toBeNull();
 });

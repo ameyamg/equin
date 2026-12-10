@@ -39410,6 +39410,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Uses:
           - `infra/namespace.CONTENT_ITEM_RE`
+          - `infra/namespace.contentItemOfHost`
           - `infra/namespace.contentUrl`
           - `infra/namespace.namespaceFromHost`
           - `packages/floor-compat.jsonResponse`
@@ -47197,6 +47198,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `BASE_EXCLUSIONS_ID`
           - `CONTENT_HOST_LABEL`
           - `CONTENT_ITEM_RE`
+          - `contentItemOfHost`
           - `contentUrl`
           - `contentUrlParts`
           - `GATEWAY_PORT_RANGE`

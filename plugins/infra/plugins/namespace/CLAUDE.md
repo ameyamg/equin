@@ -111,6 +111,7 @@ Design: `research/2026-08-18-global-namespace-identity.md`.
     - `BASE_EXCLUSIONS_ID`
     - `CONTENT_HOST_LABEL`
     - `CONTENT_ITEM_RE`
+    - `contentItemOfHost`
     - `contentUrl`
     - `contentUrlParts`
     - `GATEWAY_PORT_RANGE`

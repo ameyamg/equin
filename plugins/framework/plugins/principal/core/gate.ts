@@ -7,6 +7,7 @@ import {
 import {
   admits,
   contentOnlyResponse,
+  contentOtherItemResponse,
   crossSiteRefusedResponse,
   principalOf,
   type EndpointAccess,
@@ -56,6 +57,21 @@ function contentUrlFor(req: Request, item: string | undefined): string | null {
 }
 
 /**
+ * The origin key a content route's request names: its `item` param's value
+ * behind the route's `itemPrefix`, lowercase (a host is) — what `contentPath`
+ * builds the content host from. `undefined` when the param is missing.
+ */
+function routeItem(
+  access: Extract<EndpointAccess, { content: string }>,
+  params: Record<string, string>,
+): string | undefined {
+  const value = params[access.item];
+  return value === undefined
+    ? undefined
+    : `${access.itemPrefix ?? ""}${value}`.toLowerCase();
+}
+
+/**
  * Every route behind the principal gate, decided once per route at
  * registration: a `{ public }` route is passed through untouched; any other
  * answers an anonymous request with `403 cross-site-refused` before its
@@ -75,21 +91,20 @@ export function gateByPrincipal(
     }
     const gated: GatedRouteHandler =
       typeof access === "object" && "content" in access
-        ? // Content: served only on the content host. On an app origin its
-          // document would run as the owner; anonymous is anyone else.
+        ? // Content: served only on the content host, and only to the item
+          // its origin names — one origin per piece of content, so a page of
+          // item A never reads item B's files. On an app origin its document
+          // would run as the owner; anonymous is anyone else.
           (req, params) => {
-            const kind = principalOf(req).kind;
-            if (kind === "content") return handler(req, params);
-            return kind === "owner"
-              ? contentOnlyResponse(
-                  route,
-                  contentUrlFor(
-                    req,
-                    params[access.item] === undefined
-                      ? undefined
-                      : `${access.itemPrefix ?? ""}${params[access.item]}`.toLowerCase(),
-                  ),
-                )
+            const caller = principalOf(req);
+            const item = routeItem(access, params);
+            if (caller.kind === "content") {
+              return item === caller.item
+                ? handler(req, params)
+                : contentOtherItemResponse(route);
+            }
+            return caller.kind === "owner"
+              ? contentOnlyResponse(route, contentUrlFor(req, item))
               : crossSiteRefusedResponse(route);
           }
         : (req, params) =>
