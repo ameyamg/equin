@@ -66331,6 +66331,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/desktop/wallpaper`
               - `apps/desktop/windows`
               - `apps/file-explorer/browser`
+              - `primitives/prompt-editor/voice-input`
           - Exemptions:
             - Exempts itself from: `layout/no-adhoc-layout` — `.` (sanctioned)
         - **`floating-action`** — Disclosure-intent floating action: a single morphing panel revealed by hover, focus, or touch via the useDisclosureIntent state machine (grace-delay close, no re-entry dead zone, Esc/outside-press dismiss), over a stable hover hitbox that cures open/close flicker.
@@ -67577,15 +67578,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `config_v2.ConfigV2`
               - `config_v2.useConfigResult`
+              - `config_v2.useSetConfig`
               - `media/speech.SpeechSessionState`
               - `media/speech.useSpeechSession`
               - `media/speech.useSpeechSetup`
               - `network/live/live-state.foldResource`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
+              - `primitives/css/ui-kit.DropdownMenuRadioGroup`
+              - `primitives/css/ui-kit.DropdownMenuRadioItem`
+              - `primitives/css/ui-kit.DropdownMenuSection`
               - `primitives/icon-button.IconButton`
               - `primitives/latest-ref.useLatestRef`
               - `primitives/lazy-component.lazyComponent`
+              - `primitives/overlay/cursor-menu.CursorAnchor`
+              - `primitives/overlay/cursor-menu.CursorAnchoredMenu`
               - `primitives/prompt-editor.PromptEditorSlots`
           - Server:
             - Contributes: `ConfigV2.Register` "config"
@@ -67594,7 +67601,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `config_v2.defineConfig`
               - `fields/enum/config.enumField`
-            - Exports (values): `voiceInputConfig`
+            - Exports (values):
+              - `VOICE_INPUT_ENGINES`
+              - `voiceInputConfig`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --destructive`

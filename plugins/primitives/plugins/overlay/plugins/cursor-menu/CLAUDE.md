@@ -34,6 +34,7 @@ intact, and `DropdownMenuContent` already self-portals + theme-forwards.
     - `apps/desktop/wallpaper`
     - `apps/desktop/windows`
     - `apps/file-explorer/browser`
+    - `primitives/prompt-editor/voice-input`
 - Exemptions:
   - Exempts itself from: `layout/no-adhoc-layout` — `.` (sanctioned)
 

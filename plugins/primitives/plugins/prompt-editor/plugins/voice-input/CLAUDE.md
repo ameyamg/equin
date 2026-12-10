@@ -12,15 +12,21 @@
   - Uses:
     - `config_v2.ConfigV2`
     - `config_v2.useConfigResult`
+    - `config_v2.useSetConfig`
     - `media/speech.SpeechSessionState`
     - `media/speech.useSpeechSession`
     - `media/speech.useSpeechSetup`
     - `network/live/live-state.foldResource`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
+    - `primitives/css/ui-kit.DropdownMenuRadioGroup`
+    - `primitives/css/ui-kit.DropdownMenuRadioItem`
+    - `primitives/css/ui-kit.DropdownMenuSection`
     - `primitives/icon-button.IconButton`
     - `primitives/latest-ref.useLatestRef`
     - `primitives/lazy-component.lazyComponent`
+    - `primitives/overlay/cursor-menu.CursorAnchor`
+    - `primitives/overlay/cursor-menu.CursorAnchoredMenu`
     - `primitives/prompt-editor.PromptEditorSlots`
 - Server:
   - Contributes: `ConfigV2.Register` "config"
@@ -29,7 +35,9 @@
   - Uses:
     - `config_v2.defineConfig`
     - `fields/enum/config.enumField`
-  - Exports (values): `voiceInputConfig`
+  - Exports (values):
+    - `VOICE_INPUT_ENGINES`
+    - `voiceInputConfig`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --destructive`
