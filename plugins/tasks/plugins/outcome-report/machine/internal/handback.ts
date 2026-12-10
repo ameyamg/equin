@@ -129,9 +129,9 @@ export const handBackBackstopJob = defineJob({
       waitingFor: z.string().nullable(),
     })
     .passthrough(),
+  when: (event) => !isAgentBusy(event.status) && event.waitingFor === null,
   run: async ({ event }) => {
     if (!event) return;
-    if (isAgentBusy(event.status) || event.waitingFor !== null) return;
     const { conversationId } = event;
     if ((await grantOf(reportRequired, conversationId)) === null) return;
     const turns = await readConversationTurns(conversationId);

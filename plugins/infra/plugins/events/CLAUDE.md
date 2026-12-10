@@ -95,6 +95,18 @@ and their bookkeeping (`tasks.statusChanged` matches ~7 triggers: ~14 runs per
 status change, `events.dispatch` 29% of all lifetime runs on main). The job
 still accepts that per-trigger shape, to drain rows queued before the change.
 
+## A job says which events it reacts to: `when`
+
+`defineJob({ event, when })`: `when(event)` is asked by `resolveDelivery` on
+the parsed event, before any queue row exists; `false` and the event reaches
+no run of that job. A pure, synchronous check of the payload's own fields
+(anything needing a read stays in `run`). An early `return` in `run` paid a
+whole run's bookkeeping to do nothing: on main (2026-12-10) one
+`conversation.statusChanged` fanned out into 15 runs and one
+`tasks.statusChanged` into 9, most of them listeners that only act on `done`,
+on a busy-line crossing or on a question, while 87% of conversation status
+changes were working ↔ waiting. A declined oneShot trigger stays armed.
+
 ## Live reads
 
 `eventTriggers` (`core/resources.ts`, key `event-triggers`) is a `liveValue` of

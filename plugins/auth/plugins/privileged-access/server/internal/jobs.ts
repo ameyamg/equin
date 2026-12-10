@@ -46,8 +46,9 @@ export const closeOnSessionEndJob = defineJob({
   event: z
     .object({ conversationId: z.string(), status: z.string() })
     .passthrough(),
+  when: (event) => event.status === "done",
   run: async ({ event }) => {
-    if (event?.status !== "done") return;
+    if (event === undefined) return;
     announceAccountWindows(
       await closeConversationGrants(
         db,

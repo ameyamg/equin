@@ -37,8 +37,9 @@ export const teardownClosedConversationJob = defineJob({
   event: z
     .object({ conversationId: z.string(), status: ConversationStatusSchema })
     .passthrough(),
+  when: (event) => event.status === CLOSED,
   run: async ({ event }) => {
-    if (!event || event.status !== CLOSED) return;
+    if (!event) return;
     const row = await getConversation(event.conversationId);
     if (row?.status !== CLOSED) return;
     await deleteConversation(event.conversationId);

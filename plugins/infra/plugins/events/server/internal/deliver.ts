@@ -79,6 +79,14 @@ export async function resolveDelivery(
       return null;
     }
     event = parsedEvent.data;
+    // The target's own say on which events it reacts to (`defineJob`'s
+    // `when`): one it declines gets no queue row, so no run. Not drift — a
+    // oneShot trigger declined stays armed for the event it is waiting for.
+    // A `when` that throws is the subscriber's bug: reported and skipped like
+    // drift, never thrown into (or rolling back) the emitter.
+    if (target.when !== undefined && !jobTakes(d, target.when, event)) {
+      return null;
+    }
   }
   const resolvedWith = resolveEventFields(d.jobWith, d.eventPayload);
   if (!resolvedWith.ok) {
@@ -144,6 +152,25 @@ export function defersToOutbox(
   tx: EnqueueTx | undefined,
 ): boolean {
   return isOpenTransaction(tx) && target.dedup !== "none";
+}
+
+/** A job's `when` on one event; one that throws is reported as drift and the
+ * event declined — the subscriber's bug, never the emitter's failure. */
+function jobTakes(
+  d: TriggerDelivery,
+  when: (event: unknown) => boolean,
+  event: unknown,
+): boolean {
+  try {
+    return when(event);
+  } catch (err) {
+    reportDrift(
+      d,
+      "event",
+      `its job's \`when\` threw: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  return false;
 }
 
 function reportDrift(

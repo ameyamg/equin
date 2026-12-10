@@ -32,10 +32,11 @@ export const questionBellJob = defineJob({
       previousWaitingFor: z.string().nullable(),
     })
     .passthrough(),
+  when: (event) =>
+    event.waitingFor === QUESTION_WAITING_FOR &&
+    event.previousWaitingFor !== QUESTION_WAITING_FOR,
   run: async ({ event }) => {
     if (!event) return;
-    if (event.waitingFor !== QUESTION_WAITING_FOR) return;
-    if (event.previousWaitingFor === QUESTION_WAITING_FOR) return;
     const { conversationId } = event;
     if ((await grantOf(reportRequired, conversationId)) === null) return;
     const conversation = await getConversation(conversationId);

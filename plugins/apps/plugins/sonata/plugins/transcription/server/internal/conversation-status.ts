@@ -35,6 +35,7 @@ export const transcriptionConversationStatusJob = defineJob({
       status: z.string(),
     })
     .passthrough(),
+  when: (event) => event.taskId !== null,
   run: async ({ event }) => {
     if (!event?.taskId) return;
     const t = await transcriptionOfTask(event.taskId);

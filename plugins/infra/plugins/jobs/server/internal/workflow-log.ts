@@ -2,7 +2,8 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { runInBackgroundLane } from "@plugins/infra/plugins/runtime-profiler/core";
 import { isNonRetryableError } from "./non-retryable";
-import type { EnqueueTx } from "./registry";
+import type { EnqueueTx, JobTaskPayload } from "./registry";
+import { ctxUsedLog, type DurableCtx } from "./step-ctx";
 import { _jobSteps, _jobWaits } from "./tables";
 
 /**
@@ -127,6 +128,52 @@ export async function deleteWorkflowLogs(
     .where(
       sql`${_jobWaits.workflowRunId} IN (SELECT jsonb_array_elements_text(${ids}::jsonb))`,
     );
+}
+
+/**
+ * Whether a run that just ended (completed, or failed for good) may have a
+ * step / wait log to discard. Most runs never touch the log — a plain handler
+ * calls no `ctx.step` / `ctx.waitFor` / `ctx.sleep` — and paid the log's
+ * DELETEs on every run anyway (8,850 runs against 98 step writes on main in
+ * 16 min, 2026-12-10).
+ *
+ * The log is provably empty only when this row OWNS its run id (no baked
+ * `workflowRunId`: not a keyed dedup, whose id the key's other runs share, and
+ * not a resume row) and this is its first attempt (an earlier attempt, or a
+ * reclaimed run, may have written steps) and the handler never reached the
+ * log in this dispatch (`ctxUsedLog`). Every other run discards as before.
+ *
+ * Known gap, a leak and never a wrong replay: graphile resets `attempts` to 0
+ * when an enqueue or tick folds into a pending row (and Debug → Queue's retry
+ * does too). A singleton row whose failed attempt wrote steps, folded during
+ * its retry backoff, is attempt 1 again; a replay reaches the same first
+ * `ctx.step` and discards, but if the folded payload takes a branch that never
+ * calls `ctx.*`, that run's steps stay behind. Not hit on main so far; the
+ * per-run DELETEs it would take to close it are the cost this skip removes.
+ */
+export function runMayHaveLog(run: {
+  payload: Pick<JobTaskPayload, "workflowRunId">;
+  attempt: number;
+  /** `ctxUsedLog` of the dispatch's ctx. */
+  usedLog: boolean;
+}): boolean {
+  return (
+    run.payload.workflowRunId !== undefined || run.attempt > 1 || run.usedLog
+  );
+}
+
+/**
+ * The end of a run's log: {@link discardWorkflowLog} of its run id, skipped
+ * when the run provably wrote none ({@link runMayHaveLog}). What a queue's
+ * dispatch calls once a workflow is over (completed, or dead).
+ */
+export async function discardRunLog(run: {
+  payload: Pick<JobTaskPayload, "workflowRunId">;
+  attempt: number;
+  ctx: DurableCtx;
+}): Promise<void> {
+  if (!runMayHaveLog({ ...run, usedLog: ctxUsedLog(run.ctx) })) return;
+  await discardWorkflowLog(run.ctx.workflowRunId);
 }
 
 /**

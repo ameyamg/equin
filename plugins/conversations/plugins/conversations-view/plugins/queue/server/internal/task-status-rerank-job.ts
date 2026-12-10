@@ -41,6 +41,9 @@ export const taskStatusRerankJob = defineJob({
     .passthrough(),
   dedup: "none",
   maxAttempts: 2,
+  // Only a blocked/unblocked edge moves ranks.
+  when: (event) =>
+    isBlockedStatus(event.status) !== isBlockedStatus(event.previousStatus),
   run: async ({ event }) => {
     // Blocked-ness is the predicate, not a single literal: `blocked` and
     // `in_progress_blocked` are the same blocked task with and without a live

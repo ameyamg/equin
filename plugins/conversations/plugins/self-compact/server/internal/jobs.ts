@@ -37,10 +37,9 @@ export const sendCompactionJob = defineJob({
     .passthrough(),
   // Main-only: a forked worktree DB inherits main's pending requests and
   // trigger rows, and must not type into main's agents (as watch.deliver).
+  when: (event) => isMain() && !isAgentBusy(event.status),
   run: async ({ event }) => {
     if (!event) return;
-    if (!isMain()) return;
-    if (isAgentBusy(event.status)) return;
     await sendCompaction(event.conversationId, productionPorts);
   },
 });

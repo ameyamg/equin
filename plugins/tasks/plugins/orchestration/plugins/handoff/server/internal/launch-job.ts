@@ -33,8 +33,9 @@ export const handoffLaunchJob = defineJob({
     .object({ taskId: z.string(), status: TaskStatusSchema })
     .passthrough(),
   dedup: "none",
+  when: (event) => ENDED_STATUSES.includes(event.status),
   run: async ({ event }) => {
-    if (event === undefined || !ENDED_STATUSES.includes(event.status)) return;
+    if (event === undefined) return;
     const [pending] = await db
       .select({ model: h.model })
       .from(h)

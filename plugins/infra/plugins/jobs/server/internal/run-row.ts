@@ -5,7 +5,7 @@ import { UNSAFE_getRegisteredJob, type JobTaskPayload } from "./registry";
 import { scheduleResume } from "./resume-job";
 import { workflowRunIdFor } from "./run-identity";
 import { isSuspendSignal, makeDurableCtx } from "./step-ctx";
-import { classifyFailure, discardWorkflowLog } from "./workflow-log";
+import { classifyFailure, discardRunLog } from "./workflow-log";
 import { announceAttemptFailed, announceAttemptSettled } from "./attempt-seam";
 
 /** How one run of a row ended, for the queue that dispatched it. */
@@ -94,10 +94,12 @@ export async function UNSAFE_runJobRow(
       message: errObj.message,
       crash: crashFieldsOf(errObj),
     });
-    if (finality.workflowDead) await discardWorkflowLog(workflowRunId);
+    if (finality.workflowDead) {
+      await discardRunLog({ payload, attempt: meta.attempt, ctx });
+    }
     return { kind: "failed", error: err, retry: !finality.workflowDead };
   }
-  await discardWorkflowLog(workflowRunId);
+  await discardRunLog({ payload, attempt: meta.attempt, ctx });
   announceRecovered(payload.jobName, meta, false);
   return { kind: "completed" };
 }

@@ -247,6 +247,16 @@ GC and the sweeper's superseded DELETE discard the logs of the rows they remove
 — only row-owned run ids, since a baked (keyed/resume) id is shared with
 whatever row holds that key next.
 
+## A run that never touched its log discards nothing
+
+A finished (or dead) run's step / wait log is discarded by `discardRunLog`
+(`server/internal/workflow-log.ts`), both queues — and skipped when the run
+provably wrote none (`runMayHaveLog`): the row owns its run id (no baked
+`workflowRunId` — not keyed, not a resume row), it is the first attempt, and
+the handler called no `ctx.step` / `ctx.waitFor` / `ctx.sleep` in this
+dispatch (`ctxUsedLog`, step-ctx.ts). Every run used to pay the two DELETEs:
+8,850 runs against 98 step writes on main in 16 minutes (2026-12-10).
+
 ## One write for many rows: `enqueueMany`
 
 `enqueueMany([{ job, input, opts }], { tx })` inserts several jobs' rows as

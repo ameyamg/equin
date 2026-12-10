@@ -30,8 +30,9 @@ export const attemptEndedJob = defineJob({
   event: z
     .object({ conversationId: z.string(), status: ConversationStatusSchema })
     .passthrough(),
+  when: (event) => event.status === "done" && isMain(),
   run: async ({ event }) => {
-    if (!event || event.status !== "done" || !isMain()) return;
+    if (!event) return;
     const attemptId = await attemptOfConversation(event.conversationId);
     if (await attemptHasOpenConversation(attemptId)) return;
     await stopCheckoutAgents(attemptId);

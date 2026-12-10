@@ -56,8 +56,9 @@ export const triageConversationStatusJob = defineJob({
     .object({ conversationId: z.string(), status: z.string() })
     .passthrough(),
   dedup: "none",
+  when: (event) => event.status === "done",
   run: async ({ event }) => {
-    if (event?.status !== "done") return;
+    if (event === undefined) return;
     const taskId = await runningTriageOf(event.conversationId);
     if (taskId === null) return;
     await markFailed(

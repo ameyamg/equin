@@ -171,6 +171,10 @@ export interface RegisteredJob {
    * regardless of the schema (Layer-1 has no event source).
    */
   eventSchema: z.ZodType;
+  /** Which delivered events the job reacts to — see the field's doc on
+   * {@link DefineJobSpec}. Asked by the events dispatcher on the parsed event;
+   * `undefined`: every event. */
+  when?: (event: unknown) => boolean;
   dedup: "singleton" | "none" | "keyed";
   run: (args: {
     input: unknown;
@@ -433,6 +437,21 @@ interface BaseJobSpec<
    * `.enqueue()` always passes `event: undefined` regardless of schema.
    */
   event: E;
+  /**
+   * Which delivered events this job reacts to, decided from the event alone:
+   * `false` and the event reaches no run of this job at all. The events
+   * dispatcher asks at emit, on the parsed event, before any queue row exists
+   * — so an event the job ignores costs nothing, where an early `return` in
+   * `run` paid a whole run's queue bookkeeping (claim, advisory lock, outcome,
+   * run history: ~8 database round trips) to do nothing. One
+   * `conversation.statusChanged` fanned out into 15 runs, half of which only
+   * returned (2026-12-10).
+   *
+   * Pure and synchronous — the payload's own fields, nothing read. A check
+   * that needs the database stays in `run`. Direct `.enqueue()` calls carry no
+   * event and are never asked.
+   */
+  when?: (event: z.infer<E>) => boolean;
   /**
    * Handler body. Receives `{ input, event, ctx }` as a single object.
    *
@@ -825,13 +844,27 @@ export function defineJob<
         inProcess: spec.hold === "minutes" ? spec.inProcess : undefined,
         inputSchema: spec.input,
         eventSchema: spec.event,
+        when: spec.when as RegisteredJob["when"],
         dedup:
           spec.dedup === "singleton"
             ? "singleton"
             : spec.dedup === "none"
               ? "none"
               : "keyed",
-        run: spec.run as RegisteredJob["run"],
+        // `when` is asked again here, on the run's own event, so a row queued
+        // before its job gained a `when` (a deploy, a retry backoff) runs
+        // exactly what emit would deliver today: `run` and delivery never
+        // disagree about which events the job takes.
+        run: (args) => {
+          const when = spec.when as RegisteredJob["when"];
+          if (
+            args.event !== undefined &&
+            when !== undefined &&
+            !when(args.event)
+          )
+            return;
+          return (spec.run as RegisteredJob["run"])(args);
+        },
         maxAttempts: spec.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
         onDead: spec.onDead as RegisteredJob["onDead"],
         slowThresholdMs: spec.slowThresholdMs,

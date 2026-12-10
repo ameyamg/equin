@@ -72,7 +72,7 @@ import {
 } from "./introspection";
 import {
   classifyFailure,
-  discardWorkflowLog,
+  discardRunLog,
 } from "../../server/internal/workflow-log";
 import { attachSlotLedger, clearSlotLedger } from "./slot-ledger";
 import { exitForDeadRunner, watchRunner } from "./runner-watch";
@@ -1001,7 +1001,7 @@ async function dispatchOwned(
           finality.workflowDead &&
           !(await runInBackgroundLane(() => isRowSuperseded(meta.jobId)))
         ) {
-          await discardWorkflowLog(workflowRunId);
+          await discardRunLog({ payload, attempt: meta.attempt, ctx });
           // Marked before the hook runs, so what it sets off already reads
           // this still-locked row as over (`dying-runs.ts`).
           markRunDying(meta.jobId);
@@ -1055,8 +1055,9 @@ async function dispatchOwned(
     return;
   }
 
-  // Normal completion: drop the step + wait logs for this run. The same
-  // teardown the permanently-failed path above takes, on the same never-throw
-  // terms — see `discardWorkflowLog` for both.
-  await discardWorkflowLog(workflowRunId);
+  // Normal completion: drop the step + wait logs for this run — skipped when
+  // the run provably wrote none (`runMayHaveLog`). The same teardown the
+  // permanently-failed path above takes, on the same never-throw terms — see
+  // `discardWorkflowLog` for both.
+  await discardRunLog({ payload, attempt: meta.attempt, ctx });
 }

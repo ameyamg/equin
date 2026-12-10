@@ -36,9 +36,9 @@ export const disarmAutoStartOnStatusJob = defineJob({
       status: TaskStatusSchema,
     })
     .passthrough(),
+  when: (event) => autoStartDecision(event.status) === "disarm",
   run: async ({ event }) => {
     if (!event) return;
-    if (autoStartDecision(event.status) !== "disarm") return;
     await db
       .delete(_tasksAutoStartExt)
       .where(eq(_tasksAutoStartExt.taskId, event.taskId));

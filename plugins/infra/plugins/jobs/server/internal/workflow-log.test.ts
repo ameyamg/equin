@@ -28,7 +28,40 @@ import {
   classifyFailure,
   deleteWorkflowLog,
   deleteWorkflowLogs,
+  runMayHaveLog,
 } from "./workflow-log";
+
+describe("runMayHaveLog", () => {
+  // A row that owns its run id (`${jobName}:job:${jobId}`), first attempt, no
+  // ctx call: nobody can have written its log — the common case, skipped.
+  test("a first attempt that owns its run id and never reached the log has none", () => {
+    expect(runMayHaveLog({ payload: {}, attempt: 1, usedLog: false })).toBe(
+      false,
+    );
+  });
+
+  test("a handler that called step / waitFor / sleep may have one", () => {
+    expect(runMayHaveLog({ payload: {}, attempt: 1, usedLog: true })).toBe(
+      true,
+    );
+  });
+
+  test("a later attempt may have one an earlier attempt wrote", () => {
+    expect(runMayHaveLog({ payload: {}, attempt: 2, usedLog: false })).toBe(
+      true,
+    );
+  });
+
+  test("a baked run id (keyed dedup, resume row) is shared, so may have one", () => {
+    expect(
+      runMayHaveLog({
+        payload: { workflowRunId: "jobs.example:some-key" },
+        attempt: 1,
+        usedLog: false,
+      }),
+    ).toBe(true);
+  });
+});
 
 describe("classifyFailure", () => {
   const plain = new Error("boom");

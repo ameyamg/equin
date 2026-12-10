@@ -48,9 +48,10 @@ export const agentsIdleNotifyJob = defineJob({
       previousStatus: ConversationStatusSchema,
     })
     .passthrough(),
+  when: (event) =>
+    isAgentBusy(event.status) !== isAgentBusy(event.previousStatus),
   run: async ({ event }) => {
     if (event === undefined) return;
-    if (isAgentBusy(event.status) === isAgentBusy(event.previousStatus)) return;
     await requestIdleEvaluation();
   },
 });

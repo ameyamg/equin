@@ -183,9 +183,9 @@ export const watchOnTaskStatusJob = defineJob({
   event: z
     .object({ taskId: z.string(), status: TaskStatusSchema })
     .passthrough(),
+  when: () => isMain(),
   run: async ({ event }) => {
     if (!event) return;
-    if (!isMain()) return;
     await enqueueQuietForChain(db, event.taskId);
   },
 });

@@ -30,8 +30,9 @@ export const browserConversationEndedJob = defineJob({
   event: z
     .object({ conversationId: z.string(), status: ConversationStatusSchema })
     .passthrough(),
+  when: (event) => !HAS_AGENT[event.status],
   run: async ({ event }) => {
-    if (!event || HAS_AGENT[event.status]) return;
+    if (!event) return;
     await closeConversationSession(event.conversationId);
   },
 });

@@ -31,8 +31,9 @@ export const clearGrantOnSettleJob = defineJob({
   event: z
     .object({ taskId: z.string(), status: TaskStatusSchema })
     .passthrough(),
+  when: (event) => isSettled(event.status),
   run: async ({ event }) => {
-    if (!event || !isSettled(event.status)) return;
+    if (!event) return;
     await db.transaction(async (tx) => {
       const now = (await readTaskStatuses([event.taskId], tx)).get(
         event.taskId,

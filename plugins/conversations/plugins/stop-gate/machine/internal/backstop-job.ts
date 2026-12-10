@@ -64,10 +64,9 @@ export const stopBackstopJob = defineJob({
     .passthrough(),
   // Main-only: a forked worktree DB inherits main's conversations and trigger
   // rows, and must not type into main's agents (as self-compact.send).
+  when: (event) => isMain() && !isAgentBusy(event.status),
   run: async ({ event }) => {
     if (!event) return;
-    if (!isMain()) return;
-    if (isAgentBusy(event.status)) return;
     await backstopStop(event.conversationId, productionPorts);
   },
 });

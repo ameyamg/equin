@@ -277,6 +277,17 @@ export async function settleWait(
   return moved.length > 0;
 }
 
+// The ctxs whose handler reached the step / wait log — called `step`,
+// `waitFor` or `sleep` — in this dispatch. A run that never did wrote no log
+// row in this attempt (`runMayHaveLog`, workflow-log.ts).
+const logUsers = new WeakSet<DurableCtx>();
+
+/** Whether this dispatch's handler called `ctx.step`, `ctx.waitFor` or
+ * `ctx.sleep` — the only ways a run writes its step / wait log. */
+export function ctxUsedLog(ctx: DurableCtx): boolean {
+  return logUsers.has(ctx);
+}
+
 export function makeDurableCtx(init: DurableCtxInit): DurableCtx {
   // Per-invocation counters: wait-seq resets every handler entry so the Nth
   // `ctx.waitFor(E)` call on replay reuses the same name it had on the first
@@ -321,13 +332,14 @@ export function makeDurableCtx(init: DurableCtxInit): DurableCtx {
     return ended.length > 0;
   };
 
-  return {
+  const ctx: DurableCtx = {
     jobId: init.jobId,
     attempt: init.attempt,
     workflowRunId: init.workflowRunId,
     signal: init.signal,
 
     async step<R>(name: string, fn: () => Promise<R> | R): Promise<R> {
+      logUsers.add(ctx);
       const existing = await db
         .select()
         .from(_jobSteps)
@@ -379,6 +391,7 @@ export function makeDurableCtx(init: DurableCtxInit): DurableCtx {
       event: EventSourceLike & { __t?: T },
       opts: WaitForOptions<T>,
     ): Promise<T | null> {
+      logUsers.add(ctx);
       const eventName = event.def.name;
       const waitName = nextWaitName(eventName, opts.name);
 
@@ -493,6 +506,7 @@ export function makeDurableCtx(init: DurableCtxInit): DurableCtx {
     },
 
     async sleep(ms: number): Promise<void> {
+      logUsers.add(ctx);
       const waitName = nextWaitName("__sleep");
       const existing = await db
         .select()
@@ -540,4 +554,5 @@ export function makeDurableCtx(init: DurableCtxInit): DurableCtx {
       throw new SuspendSignal("sleep");
     },
   };
+  return ctx;
 }

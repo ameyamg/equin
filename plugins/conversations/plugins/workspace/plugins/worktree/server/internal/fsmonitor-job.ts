@@ -10,7 +10,10 @@ import { readyNow } from "@plugins/infra/plugins/deps/deps";
 import { requestDep } from "@plugins/infra/plugins/deps/server";
 import { fsmonitorGit } from "@plugins/infra/plugins/git/plugins/fsmonitor/deps";
 import { MAIN_WORKTREE_NAME } from "@plugins/infra/plugins/namespace/core";
-import { runtimeNamespace } from "@plugins/infra/plugins/runtime-identity/core";
+import {
+  isMain,
+  runtimeNamespace,
+} from "@plugins/infra/plugins/runtime-identity/core";
 import { defineLogSink } from "@plugins/primitives/plugins/log-channels/server";
 import { ConversationStatusSchema } from "@plugins/tasks/plugins/tasks-core/core";
 import {
@@ -407,10 +410,10 @@ export const fsmonitorOnConversationEndedJob = defineJob({
   event: z
     .object({ conversationId: z.string(), status: ConversationStatusSchema })
     .passthrough(),
+  // A worktree backend's own conversations end too; main decides.
+  when: (event) => event.status === "done" && isMain(),
   run: async ({ event }) => {
-    if (event?.status !== "done") return;
-    // A worktree backend's own conversations end too; main decides.
-    if (runtimeNamespace() !== MAIN_WORKTREE_NAME) return;
+    if (event === undefined) return;
     const conversation = await getConversation(event.conversationId);
     // A hard delete emits `done` after the row is gone, so nothing names its
     // attempt any more: a pass decides it (rare — closes keep the row).
