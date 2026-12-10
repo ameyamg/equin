@@ -127,22 +127,62 @@ export async function readIgnoredEntries(
 }
 
 /**
- * Whether a change at `changed` can move the answer for the folder `abs`: the
- * folder itself, one of its entries, or an entry of one of its subfolders.
+ * Whether an event heard by the watch of the folder `abs`'s tree can move its
+ * answer — which NAMES of the folder and of its subfolders git ignores. An
+ * entry appearing or going there can (a rename is both). A rewrite of a
+ * subfolder's entry cannot: its name and kind stand (an `update` is the same
+ * path before and after the batch). The folder's own entries keep theirs,
+ * since the watcher folds a delete-then-create of one name into an `update`
+ * whatever its kind, and a file turned into an empty folder flips a `foo/`
+ * pattern. A `.gitignore` is always heard: the checkout watch drops a path git
+ * ignores, and a `.gitignore` its own rules ignore (`*`, as tools write them)
+ * is still read by git. Nothing inside a git dir can — a `.git` entry is
+ * never one judged, and the git state that moves the ignore rules (the index,
+ * `info/exclude`, the config) is heard through the checkout watch
+ * ({@link movesIgnoreRules}). A main checkout's `.git` lies in its root's
+ * tree, so without that every git command any process ran in the repo (a
+ * `packed-refs.lock`, `FETCH_HEAD`) re-ran this read for the root folder for
+ * an equal answer (report-1796902320-0pow39).
  */
-export function withinTwoLevels(abs: string, changed: string): boolean {
-  const r = relative(abs, changed);
+export function movesIgnoredEntries(
+  abs: string,
+  event: { path: string; type: "create" | "update" | "delete" },
+): boolean {
+  const r = relative(abs, event.path);
+  // The folder itself appearing, going or changing kind: its answer becomes
+  // a refusal or a read.
   if (r === "") return true;
   if (r.startsWith("..") || isAbsolute(r)) return false;
-  return r.split("/").length <= 2;
+  const segments = r.split("/");
+  if (segments.length > 2 || segments.includes(".git")) return false;
+  return (
+    event.type !== "update" ||
+    segments.length === 1 ||
+    segments[1] === ".gitignore"
+  );
 }
+
+/**
+ * The entries of a git dir that move nothing git's ignore rules read: refs
+ * (what a branch points at), HEAD, `packed-refs` (rewritten whenever a packed
+ * branch is deleted) and `shallow`. `check-ignore` and `ls-files` read the
+ * index, `info/exclude` and the config only.
+ */
+const NOT_IGNORE_STATE = new Set(["HEAD", "packed-refs", "shallow"]);
 
 /** Whether a checkout change can move what git ignores. */
 export function movesIgnoreRules(change: {
   path: string;
   area: "worktree" | "git";
+  ref?: string;
 }): boolean {
-  // The git dir: `info/exclude`, and the index (a `git add -f` or `rm
-  // --cached` makes a path tracked or not). A `.gitignore` anywhere above.
-  return change.area === "git" || basename(change.path) === ".gitignore";
+  // The git dir: `info/exclude`, the config (`core.excludesFile`), and the
+  // index (a `git add -f` or `rm --cached` makes a path tracked or not). A
+  // `.gitignore` anywhere above.
+  if (change.area === "git") {
+    return (
+      change.ref === undefined && !NOT_IGNORE_STATE.has(basename(change.path))
+    );
+  }
+  return basename(change.path) === ".gitignore";
 }

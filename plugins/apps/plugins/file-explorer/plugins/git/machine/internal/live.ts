@@ -9,9 +9,9 @@ import {
 import { assertCheckoutRoot } from "./checkout";
 import {
   folderIn,
+  movesIgnoredEntries,
   movesIgnoreRules,
   readIgnoredEntries,
-  withinTwoLevels,
 } from "./ignored";
 import { computeGitStatus } from "./status";
 import { gitStatusWatch } from "./status-watch";
@@ -45,7 +45,9 @@ export const gitStatusServed = serveValue(fileExplorerGitStatus, {
  * rules, so the push comes from a watch of the folder's tree (riding the
  * checkout watch's tree watch, opened first) filtered to those two levels, and
  * the checkout watch's `.gitignore` / git-dir changes — never a poll, and
- * never a recompute for a change deeper in the tree.
+ * never a recompute for a change that cannot move a name's verdict: one
+ * deeper in the tree, a file's content, or a write inside a git dir
+ * ({@link movesIgnoredEntries}). A lost watch re-reads.
  */
 export const gitIgnoredServed = serveValue(fileExplorerGitIgnored, {
   source: "external",
@@ -62,6 +64,7 @@ export const gitIgnoredServed = serveValue(fileExplorerGitIgnored, {
       onChange: (changes) => {
         if (changes.some(movesIgnoreRules)) notify();
       },
+      onResync: () => notify(),
     });
     try {
       // The checkout watch keeps the checkout's tree watch open, so this one
@@ -71,8 +74,9 @@ export const gitIgnoredServed = serveValue(fileExplorerGitIgnored, {
         dir: abs,
         scope: "subtree",
         onChange: (events) => {
-          if (events.some((e) => withinTwoLevels(abs, e.path))) notify();
+          if (events.some((e) => movesIgnoredEntries(abs, e))) notify();
         },
+        onLost: () => notify(),
       });
       return () => {
         releaseTree();

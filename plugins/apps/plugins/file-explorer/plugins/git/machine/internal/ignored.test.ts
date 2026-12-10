@@ -12,9 +12,9 @@ import { join } from "node:path";
 import { runGit } from "@plugins/primitives/plugins/commit-list/server";
 import {
   folderIn,
+  movesIgnoredEntries,
   movesIgnoreRules,
   readIgnoredEntries,
-  withinTwoLevels,
 } from "./ignored";
 
 let root: string;
@@ -87,13 +87,37 @@ describe("readIgnoredEntries", () => {
   });
 });
 
-describe("withinTwoLevels", () => {
-  test("the folder, its entries and its subfolders' entries; nothing deeper or outside", () => {
-    expect(withinTwoLevels("/r/a", "/r/a")).toBe(true);
-    expect(withinTwoLevels("/r/a", "/r/a/x")).toBe(true);
-    expect(withinTwoLevels("/r/a", "/r/a/x/y")).toBe(true);
-    expect(withinTwoLevels("/r/a", "/r/a/x/y/z")).toBe(false);
-    expect(withinTwoLevels("/r/a", "/r/b/x")).toBe(false);
+describe("movesIgnoredEntries", () => {
+  const moves = (
+    abs: string,
+    path: string,
+    type: "create" | "update" | "delete" = "create",
+  ) => movesIgnoredEntries(abs, { path, type });
+
+  test("an entry of the folder or of a subfolder appearing or going; nothing deeper or outside", () => {
+    expect(moves("/r/a", "/r/a")).toBe(true);
+    expect(moves("/r/a", "/r/a/x")).toBe(true);
+    expect(moves("/r/a", "/r/a/x/y", "delete")).toBe(true);
+    expect(moves("/r/a", "/r/a/x/y/z")).toBe(false);
+    expect(moves("/r/a", "/r/b/x")).toBe(false);
+  });
+
+  test("a subfolder entry's rewrite does not; the folder's own entries and a .gitignore do", () => {
+    expect(moves("/r/a", "/r/a/x/y", "update")).toBe(false);
+    // A delete-then-create folded into one update may change the kind.
+    expect(moves("/r/a", "/r/a/x", "update")).toBe(true);
+    expect(moves("/r/a", "/r/a", "update")).toBe(true);
+    // A self-ignored .gitignore the checkout watch drops.
+    expect(moves("/r/a", "/r/a/x/.gitignore", "update")).toBe(true);
+  });
+
+  test("a write inside a git dir does not (the rules channel hears git state)", () => {
+    // A main checkout's own git dir, listed at the root.
+    expect(moves("/r", "/r/.git/packed-refs.lock")).toBe(false);
+    expect(moves("/r", "/r/.git/FETCH_HEAD", "delete")).toBe(false);
+    expect(moves("/r", "/r/.git")).toBe(false);
+    // A nested checkout's git dir, a subfolder's entry.
+    expect(moves("/r", "/r/sub/.git")).toBe(false);
   });
 });
 
@@ -103,6 +127,26 @@ describe("movesIgnoreRules", () => {
       movesIgnoreRules({ path: "/r/a/.gitignore", area: "worktree" }),
     ).toBe(true);
     expect(movesIgnoreRules({ path: "/r/.git/index", area: "git" })).toBe(true);
+    expect(
+      movesIgnoreRules({ path: "/r/.git/info/exclude", area: "git" }),
+    ).toBe(true);
+    expect(movesIgnoreRules({ path: "/r/.git/config", area: "git" })).toBe(
+      true,
+    );
+  });
+
+  test("refs, HEAD, packed-refs and shallow move nothing git ignores", () => {
+    expect(
+      movesIgnoreRules({
+        path: "/r/.git/refs/heads/main",
+        area: "git",
+        ref: "refs/heads/main",
+      }),
+    ).toBe(false);
+    expect(movesIgnoreRules({ path: "/r/.git/HEAD", area: "git" })).toBe(false);
+    expect(movesIgnoreRules({ path: "/r/.git/packed-refs", area: "git" })).toBe(
+      false,
+    );
     expect(movesIgnoreRules({ path: "/r/a/b.ts", area: "worktree" })).toBe(
       false,
     );
