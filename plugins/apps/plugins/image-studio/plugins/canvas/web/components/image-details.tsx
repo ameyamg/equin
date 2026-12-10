@@ -27,12 +27,7 @@ import {
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import { useModelLabel } from "../internal/use-model-label";
 import { usePairNames } from "./pair-tag";
-import {
-  formatDuration,
-  formatUsd,
-  qualityWord,
-  sizeWord,
-} from "../internal/format";
+import { formatDuration, formatUsd, qualityWord } from "../internal/format";
 import type { GeneratedImageRow, ImageRequestRow } from "../internal/types";
 import { SmallPicture } from "./small-picture";
 
@@ -100,7 +95,7 @@ function Details({ image }: { image: GeneratedImageRow }): ReactNode {
       )}
       <ViewerDetailsSection title="Settings">
         <ViewerDetailsRow label="Size">
-          {sizeWord(settings.size)} · {image.width} × {image.height}
+          {settings.size} · {image.width} × {image.height}
         </ViewerDetailsRow>
         {settings.quality === null ? null : (
           <ViewerDetailsRow label="Quality">

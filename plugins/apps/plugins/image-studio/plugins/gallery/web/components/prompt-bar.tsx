@@ -34,7 +34,7 @@ import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { UploadDropzone } from "@plugins/infra/plugins/attachments/plugins/upload-dropzone/web";
 import { submitKept } from "@plugins/primitives/plugins/kept-state/web";
-import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
+import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { useClockParam, useLive } from "@plugins/network/plugins/live/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
@@ -54,21 +54,21 @@ import {
   type ImageReference,
 } from "@plugins/media/plugins/image-gen/plugins/images/core";
 import {
-  SIZE_PRESETS,
+  ASPECT_RATIOS,
+  closestAspectRatio,
   estimateCostUsd,
   requestMisfits,
   type CostEstimate,
   type GenerationSettings,
   type ImageModel,
   type ImageModelId,
-  type SizePreset,
+  type AspectRatio,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
   canvasPane,
   formatUsd,
   pairKey,
   pairLabel,
-  sizeWord,
   SmallPicture,
   type ModelPair,
 } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
@@ -86,9 +86,9 @@ import {
   type SharedSettings,
 } from "../internal/selection";
 import { ModelMenu } from "./model-menu";
+import { AspectGlyph } from "./aspect-glyph";
 import "./prompt-bar.css";
 
-const sizeIcon = symbol("crop-free");
 const countIcon = symbol("filter-none");
 const sendIcon = symbol("arrow-upward");
 const referenceIcon = symbol("add-photo-alternate");
@@ -141,9 +141,14 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
   const models = [
     ...new Map(pairs.map((p) => [p.modelId, modelOf(p)])).values(),
   ];
-  // One count for every pair: the most each picked model can make.
+  // One count for every pair: the most each picked model can make; one
+  // aspect ratio, the picked one or — a model switched to one that lacks it —
+  // the closest every picked model offers.
+  const commonRatios = ASPECT_RATIOS.filter((r) =>
+    models.every((m) => m.sizes[r] !== undefined),
+  );
   const shared: SharedSettings = {
-    size: pick.size,
+    size: closestAspectRatio(commonRatios, pick.size),
     count: Math.min(pick.count, maxCountOf(models)),
     transparent: pick.transparent,
   };
@@ -262,19 +267,15 @@ export function PromptBar({ access }: { access: ModelAccess }): ReactNode {
               onUploaded={addReference}
             />
             <Pill
-              icon={sizeIcon}
-              title="Size"
-              value={sizeWord(shared.size)}
+              glyph={<AspectGlyph ratio={shared.size} />}
+              title="Format"
+              value={shared.size}
               current={shared.size}
-              onPick={(size) => setShared({ size: size as SizePreset })}
-              options={SIZE_PRESETS.map((s) => ({
-                id: s,
-                label: sizeWord(s),
-                hint: sizeHint(models, s),
-              }))}
+              onPick={(size) => setShared({ size: size as AspectRatio })}
+              options={ASPECT_RATIOS.map((r) => ratioOption(models, r))}
             />
             <Pill
-              icon={countIcon}
+              glyph={<Icon icon={countIcon} />}
               title={multi ? "Images per model" : "Images"}
               // The same width for one model or several ("each" is said in
               // the title and the options): the model chip sits after this
@@ -479,15 +480,28 @@ function useSpendWords(): string | null {
   });
 }
 
-/** A size preset's pixels when every picked model makes the same, else none. */
-function sizeHint(
+/**
+ * An aspect ratio as the Format menu lists it: its shape and name, with its
+ * pixels when every picked model makes the same — or disabled, naming a
+ * picked model that does not offer it.
+ */
+function ratioOption(
   models: readonly ImageModel[],
-  size: SizePreset,
-): string | undefined {
+  ratio: AspectRatio,
+): PillOption {
+  const option = {
+    id: ratio,
+    label: ratio,
+    glyph: <AspectGlyph ratio={ratio} />,
+  };
+  const lacking = models.find((m) => m.sizes[ratio] === undefined);
+  if (lacking !== undefined) {
+    return { ...option, hint: `not on ${lacking.label}`, disabled: true };
+  }
   const all = new Set(
-    models.map((m) => `${m.sizes[size].width}×${m.sizes[size].height}`),
+    models.map((m) => `${m.sizes[ratio]?.width}×${m.sizes[ratio]?.height}`),
   );
-  return all.size === 1 ? [...all][0] : undefined;
+  return { ...option, hint: all.size === 1 ? [...all][0] : undefined };
 }
 
 /**
@@ -594,7 +608,10 @@ function Cost({
 interface PillOption {
   id: string;
   label: ReactNode;
+  /** Drawn before the label, as an icon. */
+  glyph?: ReactNode;
   hint?: string;
+  disabled?: boolean;
 }
 
 /**
@@ -651,14 +668,15 @@ function CostButton({
 }
 
 function Pill({
-  icon,
+  glyph,
   title,
   value,
   current,
   options,
   onPick,
 }: {
-  icon: IconRef;
+  /** The trigger's icon: an `<Icon>`, or a glyph drawn as one. */
+  glyph: ReactNode;
   title: string;
   value: string;
   current: string;
@@ -676,7 +694,7 @@ function Pill({
           />
         }
       >
-        <Icon icon={icon} />
+        {glyph}
         {value}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top">
@@ -684,13 +702,21 @@ function Pill({
           <DropdownMenuLabel>{title}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={current} onValueChange={onPick}>
             {options.map((o) => (
-              <DropdownMenuRadioItem key={o.id} value={o.id} closeOnClick>
-                <Fill>{o.label}</Fill>
-                {o.hint === undefined ? null : (
-                  <Text variant="caption" tone="faint" className="font-mono">
-                    {o.hint}
-                  </Text>
-                )}
+              <DropdownMenuRadioItem
+                key={o.id}
+                value={o.id}
+                disabled={o.disabled}
+                closeOnClick
+              >
+                <Line className="studio-pill-option">
+                  {o.glyph}
+                  <Fill>{o.label}</Fill>
+                  {o.hint === undefined ? null : (
+                    <Text variant="caption" tone="faint" className="font-mono">
+                      {o.hint}
+                    </Text>
+                  )}
+                </Line>
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

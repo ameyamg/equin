@@ -16,9 +16,9 @@ import {
 } from "./settings";
 
 const sizes = {
-  square: { width: 1024, height: 1024 },
-  landscape: { width: 1536, height: 1024 },
-  portrait: { width: 1024, height: 1536 },
+  "1:1": { width: 1024, height: 1024 },
+  "3:2": { width: 1536, height: 1024 },
+  "2:3": { width: 1024, height: 1536 },
 };
 
 const flat: ImageModelSpec = {
@@ -30,7 +30,7 @@ const flat: ImageModelSpec = {
   sizes,
   pricing: {
     kind: "flat",
-    usdPerImage: { square: 0.04, landscape: 0.05, portrait: 0.05 },
+    usdPerImage: 0.04,
   },
   maxCount: 4,
   maxReferences: 0,
@@ -44,8 +44,8 @@ const tiered: ImageModelSpec = {
   pricing: {
     kind: "by-quality",
     usdPerImage: {
-      low: { square: 0.01, landscape: 0.02, portrait: 0.02 },
-      high: { square: 0.17, landscape: 0.25, portrait: 0.25 },
+      low: 0.01,
+      high: 0.17,
     },
   },
   maxReferences: 4,
@@ -64,7 +64,7 @@ describe("modelQualities", () => {
 describe("defaultSettings", () => {
   test("flat → quality null", () => {
     expect(defaultSettings(flat)).toEqual({
-      size: "square",
+      size: "1:1",
       quality: null,
       count: 1,
       transparent: false,
@@ -84,7 +84,7 @@ describe("defaultSettings", () => {
 
 describe("requestMisfits", () => {
   const base = {
-    size: "square",
+    size: "1:1",
     quality: null,
     count: 1,
     transparent: false,
@@ -148,23 +148,23 @@ describe("requestMisfits", () => {
 const usd = (e: ReturnType<typeof estimateCostUsd>) => (e.ok ? e.usd : NaN);
 
 describe("estimateCostUsd", () => {
-  test("flat: per image by size × count", () => {
+  test("flat: per image × count, whatever the aspect ratio", () => {
     expect(
       usd(
         estimateCostUsd(flat, {
-          size: "landscape",
+          size: "3:2",
           quality: null,
           count: 4,
           transparent: false,
         }),
       ),
-    ).toBeCloseTo(0.2);
+    ).toBeCloseTo(0.16);
   });
   test("by quality", () => {
     expect(
       usd(
         estimateCostUsd(tiered, {
-          size: "square",
+          size: "1:1",
           quality: "high",
           count: 2,
           transparent: false,
@@ -175,7 +175,7 @@ describe("estimateCostUsd", () => {
   test("an impossible request has no estimate, its reasons instead", () => {
     expect(
       estimateCostUsd(tiered, {
-        size: "square",
+        size: "1:1",
         quality: null,
         count: 1,
         transparent: false,
@@ -188,13 +188,13 @@ describe("fitSettings", () => {
   test("a model switch: quality dropped, count clamped, transparency off", () => {
     expect(
       fitSettings(flat, {
-        size: "portrait",
+        size: "2:3",
         quality: "high",
         count: 9,
         transparent: true,
       }),
     ).toEqual({
-      size: "portrait",
+      size: "2:3",
       quality: null,
       count: 4,
       transparent: false,
@@ -203,7 +203,7 @@ describe("fitSettings", () => {
   test("a quality kept when offered, else the default", () => {
     expect(
       fitSettings(tiered, {
-        size: "square",
+        size: "1:1",
         quality: "high",
         count: 1,
         transparent: true,
@@ -211,7 +211,7 @@ describe("fitSettings", () => {
     ).toBe("high");
     expect(
       fitSettings(tiered, {
-        size: "square",
+        size: "1:1",
         quality: "medium",
         count: 1,
         transparent: false,
@@ -219,17 +219,24 @@ describe("fitSettings", () => {
     ).toBe("low");
     expect(
       fitSettings(tiered, {
-        size: "square",
+        size: "1:1",
         quality: null,
         count: 1,
         transparent: false,
       }).quality,
     ).toBe("low");
   });
+  test("an aspect ratio the model lacks becomes the closest it offers", () => {
+    const fit = (size: "16:9" | "9:16") =>
+      fitSettings(flat, { size, quality: null, count: 1, transparent: false })
+        .size;
+    expect(fit("16:9")).toBe("3:2");
+    expect(fit("9:16")).toBe("2:3");
+  });
   test("always fits", () => {
     for (const m of [flat, tiered]) {
       const s = fitSettings(m, {
-        size: "square",
+        size: "1:1",
         quality: "medium",
         count: 0,
         transparent: true,
@@ -246,8 +253,8 @@ describe("defaultSettings picks medium when offered", () => {
       pricing: {
         kind: "by-quality",
         usdPerImage: {
-          low: { square: 1, landscape: 1, portrait: 1 },
-          medium: { square: 2, landscape: 2, portrait: 2 },
+          low: 1,
+          medium: 2,
         },
       },
     };
@@ -269,6 +276,22 @@ describe("ids and specs", () => {
     expect(() => parseImageModelId("runware/a b")).toThrow(
       InvalidImageModelIdError,
     );
+  });
+  test("a model offers 1:1", () => {
+    expect(
+      ImageModelSpecSchema.safeParse({
+        ...flat,
+        sizes: { "3:2": { width: 3, height: 2 } },
+      }).success,
+    ).toBe(false);
+  });
+  test("an aspect ratio the model lacks is a misfit, naming what it offers", () => {
+    expect(
+      requestMisfits(flat, {
+        settings: { size: "16:9", quality: null, count: 1, transparent: false },
+        referenceCount: 0,
+      }),
+    ).toEqual(["aspect ratio 16:9 is not offered (1:1, 2:3, 3:2)"]);
   });
   test("a by-quality price must name a quality", () => {
     expect(

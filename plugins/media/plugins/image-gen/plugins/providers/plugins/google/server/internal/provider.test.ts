@@ -38,7 +38,7 @@ function request(count: number, continueFrom: unknown = null): ProviderRequest {
   return {
     model,
     prompt: "p",
-    settings: { size: "square", quality: null, count, transparent: false },
+    settings: { size: "1:1", quality: null, count, transparent: false },
     references: [],
     continueFrom,
   };

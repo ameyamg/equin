@@ -18,11 +18,26 @@ export interface GoogleImageModel {
   rates: TokenRates;
 }
 
+/** Nano Banana 3's 1K pixels per aspect ratio (Google's table: area-based, hence 895 and 1493). */
+const NANO_BANANA_3_SIZES: ImageModelSpec["sizes"] = {
+  "1:1": { width: 1024, height: 1024 },
+  "9:16": { width: 756, height: 1344 },
+  "2:3": { width: 832, height: 1248 },
+  "3:4": { width: 864, height: 1152 },
+  "4:5": { width: 895, height: 1120 },
+  "5:4": { width: 1120, height: 895 },
+  "4:3": { width: 1152, height: 864 },
+  "3:2": { width: 1248, height: 832 },
+  "16:9": { width: 1344, height: 756 },
+  "21:9": { width: 1493, height: 640 },
+};
+
 /**
  * The curated Gemini image models (Google's "Nano Banana" family), read from
  * Google's pages on 2026-12-08:
  * - sizes: aistudio.google.com/docs/image-generation, the 1K column of each
- *   model's aspect-ratio table (1:1, 16:9, 9:16). Requests ask for `1K`.
+ *   model's aspect-ratio table, every ratio of ASPECT_RATIOS (re-read
+ *   2026-12-10). Requests ask for `1K`.
  * - prices: aistudio.google.com/docs/pricing and each model's page. The
  *   per-image price is the 1K image's output tokens (Nano Banana 3: 1,120 at
  *   $30/1M = $0.0336; Pro: 1,120 at $120/1M = $0.134). The input prompt and
@@ -43,15 +58,8 @@ export const GOOGLE_IMAGE_MODELS: readonly GoogleImageModel[] = [
       mark: { emoji: "🍌", short: "3" },
       description:
         "Google's latest image model: fast, cheap, strong at edits and multi-turn refinement. Billed to your Gemini API key (Google AI plan credits apply).",
-      sizes: {
-        square: { width: 1024, height: 1024 },
-        landscape: { width: 1344, height: 756 },
-        portrait: { width: 756, height: 1344 },
-      },
-      pricing: {
-        kind: "flat",
-        usdPerImage: { square: 0.0336, landscape: 0.0336, portrait: 0.0336 },
-      },
+      sizes: NANO_BANANA_3_SIZES,
+      pricing: { kind: "flat", usdPerImage: 0.0336 },
       maxCount: 4,
       maxReferences: 14,
       transparency: true,
@@ -67,14 +75,18 @@ export const GOOGLE_IMAGE_MODELS: readonly GoogleImageModel[] = [
       description:
         "Google's premium image model: best text rendering and fidelity, about 4× Nano Banana 3's price. Billed to your Gemini API key.",
       sizes: {
-        square: { width: 1024, height: 1024 },
-        landscape: { width: 1376, height: 768 },
-        portrait: { width: 768, height: 1376 },
+        "1:1": { width: 1024, height: 1024 },
+        "9:16": { width: 768, height: 1376 },
+        "2:3": { width: 848, height: 1264 },
+        "3:4": { width: 896, height: 1200 },
+        "4:5": { width: 928, height: 1152 },
+        "5:4": { width: 1152, height: 928 },
+        "4:3": { width: 1200, height: 896 },
+        "3:2": { width: 1264, height: 848 },
+        "16:9": { width: 1376, height: 768 },
+        "21:9": { width: 1584, height: 672 },
       },
-      pricing: {
-        kind: "flat",
-        usdPerImage: { square: 0.134, landscape: 0.134, portrait: 0.134 },
-      },
+      pricing: { kind: "flat", usdPerImage: 0.134 },
       maxCount: 4,
       maxReferences: 14,
       transparency: false,

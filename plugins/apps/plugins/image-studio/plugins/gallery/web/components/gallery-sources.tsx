@@ -20,7 +20,6 @@ import {
   PairTag,
   StudioPicture,
   selectionLabel,
-  sizeWord,
   useModelLabel,
   billedWords,
   useComparisonBilled,
@@ -179,7 +178,7 @@ function ComparisonHeader({
         className="font-mono whitespace-nowrap"
       >
         {first.origin === "agent" ? "agent · " : ""}
-        {label} · {perLane} each · {sizeWord(sizeOf(first))}
+        {label} · {perLane} each · {first.settings.size}
         {billedWords(cost) === null ? "" : ` · ${billedWords(cost)}`}
         {pending ? " · generating…" : ""}
       </Text>
@@ -231,16 +230,11 @@ function BatchHeader({ first }: { first: GeneratedImageRow }): ReactNode {
         className="font-mono whitespace-nowrap"
       >
         {first.origin === "agent" ? "agent · " : ""}
-        {model} · {sizeWord(sizeOf(first))}
+        {model} · {first.settings.size}
         {first.state === "pending" ? " · generating…" : ""}
       </Text>
     </div>
   );
-}
-
-function sizeOf(row: GeneratedImageRow): "square" | "landscape" | "portrait" {
-  if (row.width === row.height) return "square";
-  return row.width > row.height ? "landscape" : "portrait";
 }
 
 /**

@@ -1,3 +1,4 @@
+import { modelPixels } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import type { ProviderRequest } from "@plugins/media/plugins/image-gen/plugins/providers/server";
 import { runwareModel } from "./models";
 
@@ -19,7 +20,7 @@ export function buildInferenceTask(
 ): unknown[] {
   const { model, settings, references } = request;
   const entry = runwareModel(model.key);
-  const { width, height } = model.sizes[settings.size];
+  const { width, height } = modelPixels(model, settings.size);
   const taskSettings = entry.settings(settings);
   return [
     {

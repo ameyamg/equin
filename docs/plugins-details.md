@@ -7643,7 +7643,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PairTag`
               - `qualityWord`
               - `selectionLabel`
-              - `sizeWord`
               - `SmallPicture`
               - `StudioGallery`
               - `StudioPicture`
@@ -7667,7 +7666,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/image-studio/gallery`
               - `apps/image-studio/image-chip`
-        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over ONE source, image-gen.images — its views are filters over it: All, Mine (origin is studio), From agents (origin is agent) and Trash (trashed is true, most recently trashed first), each a tab with its live count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair); + adds a view, its filter, type and layout picked in its settings; a Grid / Feed toggle in the toolbar, prompt search. One tile-action set answering by row: on a live image Iterate (primary), Remix, Use as reference and Move to trash (undoable from its toast); on a trashed one Restore (primary) and Delete permanently (confirmed); a picture opens the Studio viewer. The floating prompt bar generates directly (size, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
+        - **`gallery`** — Image Studio's gallery (/images): every generated image as one live DataView over ONE source, image-gen.images — its views are filters over it: All, Mine (origin is studio), From agents (origin is agent) and Trash (trashed is true, most recently trashed first), each a tab with its live count and its own Grid (masonry, zoomable from large tiles to a contact sheet, ⌘-scroll or the Thumbnail size slider) or Feed (the image-feed view type: each request's prompt and facts over its images in one justified row, a comparison one card with a lane per (model, quality) pair); + adds a view, its filter, type and layout picked in its settings; a Grid / Feed toggle in the toolbar, prompt search. One tile-action set answering by row: on a live image Iterate (primary), Remix, Use as reference and Move to trash (undoable from its toast); on a trashed one Restore (primary) and Delete permanently (confirmed); a picture opens the Studio viewer. The floating prompt bar generates directly (format — the aspect ratio, each drawn as its shape —, count and the model menu — models grouped by the account that bills them, a click picking one, a box adding it to a comparison, a hover submenu ticking qualities; the selection a set of (model, quality) pairs, remembered on the device, ×n images each; reference images uploaded or taken from a tile; the estimate — by account for a comparison — and the month's spend against the budget) and opens the new request's canvas. An empty gallery asks What should we make? with suggestions; with no image model connected, a connect screen links each catalog provider's row in Settings → Accounts. No test model is ever offered.
           - Web:
             - Slots:
               - `galleryPane.Actions`
@@ -7687,8 +7686,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tile-actions` "reference" → `UseAsReferenceTileAction`
               - `tile-actions` "trash" → `TrashTileAction`
               - `tile-actions` "purge" → `PurgeTileAction`
-            - Uses: 109 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
-              - `apps/image-studio/canvas` ×26
+            - Uses: 108 symbols — full list in [`plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md`](../plugins/apps/plugins/image-studio/plugins/gallery/REFERENCE.md)
+              - `apps/image-studio/canvas` ×25
               - `primitives/css/ui-kit` ×21
               - `primitives/data-view` ×19
               - `network/live/live-state` ×6
@@ -50341,7 +50340,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/jsonl-viewer/tool-call/generate-image`
           - Exemptions:
             - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
-        - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed; or a handoff (a provider still making the images, with no way to be waited on: a flat-JSON ticket and a delay) that collectImages(request, signal) asks about again through the provider's collect — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per preset, quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
+        - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed; or a handoff (a provider still making the images, with no way to be waited on: a flat-JSON ticket and a delay) that collectImages(request, signal) asks about again through the provider's collect — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per aspect ratio (a subset of the closed ASPECT_RATIOS), quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
           - Server:
             - Contributes: `resource.declare` "image-gen.models"
             - Uses: `network/live.serveValue`
@@ -50378,6 +50377,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.liveValue`
               - `packages/list-bound.wholeList`
             - Exports (types):
+              - `AspectRatio`
               - `CostEstimate`
               - `GenerationSettings`
               - `ImageModel`
@@ -50390,10 +50390,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Pixels`
               - `Quality`
               - `RequestShape`
-              - `SizePreset`
-              - `UsdBySize`
             - Exports (values):
+              - `ASPECT_RATIOS`
+              - `aspectValue`
               - `assertRequestFits`
+              - `closestAspectRatio`
+              - `DEFAULT_ASPECT_RATIO`
               - `defaultSettings`
               - `estimateCostUsd`
               - `fitSettings`
@@ -50410,11 +50412,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ImageProviderIdSchema`
               - `ImageRequestMisfitError`
               - `InvalidImageModelIdError`
+              - `modelAspectRatios`
+              - `modelPixels`
               - `modelQualities`
               - `parseImageModelId`
               - `QUALITIES`
               - `requestMisfits`
-              - `SIZE_PRESETS`
           - Cross-plugin:
             - Imported by:
               - `apps/image-studio/canvas`
@@ -50439,7 +50442,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses:
                   - `auth.getTokenFromCentral`
                   - `media/image-gen/providers.ImageGen`
-            - **`runware`** — Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at 1:1 1024×1024, 3:2 1248×832 and 2:3 832×1248, generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never resent: a task still running past Runware's 120 s window (or our deadline, or a dropped connection) is handed off by its UUID and collected with getResponse (1 s, ×1.5, at most 10 s between checks — Runware has no change signal a desktop can receive). Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
+            - **`runware`** — Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at every aspect ratio from 21:9 to 9:16 (~1 MP), generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never resent: a task still running past Runware's 120 s window (or our deadline, or a dropped connection) is handed off by its UUID and collected with getResponse (1 s, ×1.5, at most 10 s between checks — Runware has no change signal a desktop can receive). Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
               - Server:
                 - Contributes: `image-gen.provider` "runware"
                 - Uses:

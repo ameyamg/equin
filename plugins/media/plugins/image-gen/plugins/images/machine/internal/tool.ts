@@ -8,8 +8,8 @@ import { importAttachmentFile } from "@plugins/infra/plugins/attachments/machine
 import { stat } from "@plugins/packages/plugins/timed-fs/core";
 import { resizeImageBytes } from "@plugins/infra/plugins/host-fs/plugins/image/machine";
 import {
+  ASPECT_RATIOS,
   QUALITIES,
-  SIZE_PRESETS,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import { imageProviders } from "@plugins/media/plugins/image-gen/plugins/providers/server";
 import {
@@ -79,9 +79,11 @@ const inputShape = {
       "A model id from the list below (<provider>/<model>); omitted: the user's default.",
     ),
   size: z
-    .enum(SIZE_PRESETS)
+    .enum(ASPECT_RATIOS)
     .optional()
-    .describe("square (default), landscape or portrait."),
+    .describe(
+      "Aspect ratio, width:height — 1:1 (default), 16:9 / 9:16, 3:2 / 2:3, 4:3 / 3:4, 5:4 / 4:5, 21:9.",
+    ),
   quality: z
     .enum(QUALITIES)
     .optional()

@@ -14,7 +14,7 @@ export interface ThreadFocus {
   attachmentId: string;
 }
 
-/** The settings in words: `square · medium · ×2 · transparent`. */
+/** The settings in words: `16:9 · medium · ×2 · transparent`. */
 export function describeSettings(settings: GenerationSettings): string {
   return [
     settings.size,

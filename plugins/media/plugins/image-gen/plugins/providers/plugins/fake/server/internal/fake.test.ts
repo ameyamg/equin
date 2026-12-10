@@ -17,7 +17,7 @@ const generate = (r: ReturnType<typeof request>) =>
   fakeImageProvider.generate(r, signal);
 const signal = new AbortController().signal;
 const settings: GenerationSettings = {
-  size: "landscape",
+  size: "3:2",
   quality: "low",
   count: 2,
   transparent: false,
@@ -52,7 +52,7 @@ test("makes count PNGs of the preset's exact size, as the contract requires", as
     expect(image.mime).toBe("image/png");
     expect(readImageSize(image.bytes)).toEqual({
       kind: "size",
-      size: { width: 768, height: 512 },
+      size: { width: 624, height: 416 },
     });
   }
   expect(r.ok === true && r.costUsd).toBe(0);
@@ -118,7 +118,7 @@ test("[handoff:<n>] hands off, then answers its pictures on its n-th collect", a
   );
   const images = made(done);
   expect(images.map((i) => [i.width, i.height])).toEqual([
-    [768, 512],
-    [768, 512],
+    [624, 416],
+    [624, 416],
   ]);
 });

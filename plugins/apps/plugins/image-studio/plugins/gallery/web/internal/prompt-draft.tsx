@@ -24,7 +24,9 @@ import {
 import type { KeptBinding } from "@plugins/primitives/plugins/kept-state/core";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
 import {
+  DEFAULT_ASPECT_RATIO,
   GenerationSettingsSchema,
+  type AspectRatio,
   type GenerationSettings,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import { ModelPairSchema } from "@plugins/apps/plugins/image-studio/plugins/canvas/web";
@@ -104,10 +106,33 @@ export type PromptPick = z.infer<typeof PickSchema>;
 /** The stamp (`schemaStamp`) of {@link SingleModelPickSchema}, what entries written before comparisons carry. */
 const SINGLE_MODEL_PICK_STAMP = "p597paz70q";
 
+/** The stamp of {@link PickSchema} while sizes were three presets, before aspect ratios. */
+const SIZE_PRESET_PICK_STAMP = "1q1c1mo4d9t";
+
+/**
+ * A size preset as the aspect ratio it reads as now: landscape and portrait
+ * were 16:9 / 9:16 on Google's models (3:2 / 2:3 on Runware's) — the wider
+ * reading, as a phone or a screen frames it.
+ */
+const PRESET_RATIO = {
+  square: "1:1",
+  landscape: "16:9",
+  portrait: "9:16",
+} as const satisfies Record<string, AspectRatio>;
+const SizePresetSchema = z.enum(["square", "landscape", "portrait"]);
+
 /** The pick as the bar kept it before comparisons: one model (or the default) and its settings. */
 const SingleModelPickSchema = z.object({
   modelId: z.string().nullable(),
-  settings: GenerationSettingsSchema,
+  settings: GenerationSettingsSchema.extend({ size: SizePresetSchema }),
+});
+
+/** The pick as the bar kept it while sizes were presets. */
+const SizePresetPickSchema = z.object({
+  pairs: z.array(ModelPairSchema).max(MAX_COMPARISON_VARIANTS),
+  size: SizePresetSchema,
+  count: z.number().int().min(1),
+  transparent: z.boolean(),
 });
 
 const promptPick = defineStore({
@@ -123,17 +148,21 @@ const promptPick = defineStore({
       const { modelId, settings } = SingleModelPickSchema.parse(old);
       return {
         pairs: modelId === null ? [] : [{ modelId, quality: settings.quality }],
-        size: settings.size,
+        size: PRESET_RATIO[settings.size],
         count: settings.count,
         transparent: settings.transparent,
       };
+    },
+    [SIZE_PRESET_PICK_STAMP]: (old: unknown): PromptPick => {
+      const pick = SizePresetPickSchema.parse(old);
+      return { ...pick, size: PRESET_RATIO[pick.size] };
     },
   },
 });
 
 const INITIAL_PICK: PromptPick = {
   pairs: [],
-  size: "square",
+  size: DEFAULT_ASPECT_RATIO,
   count: 1,
   transparent: false,
 };

@@ -27,7 +27,7 @@ import {
 } from "@plugins/apps/plugins/image-studio/plugins/thread/web";
 import type { GeneratedImageRow, ImageRequestRow } from "../internal/types";
 import { StudioGallery } from "../internal/studio-gallery";
-import { formatDuration, qualityWord, sizeWord } from "../internal/format";
+import { formatDuration, qualityWord } from "../internal/format";
 import { selectionLabel } from "../internal/pairs";
 import { PairSwatch, usePairNames } from "./pair-tag";
 import {
@@ -387,7 +387,7 @@ function Caption({ request }: { request: ImageRequestRow }): ReactNode {
     request.state === "queued" || request.state === "running"
       ? "generating…"
       : [
-          sizeWord(settings.size),
+          settings.size,
           qualityWord(settings.quality),
           request.durationMs === null
             ? null

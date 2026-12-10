@@ -27,7 +27,7 @@ import {
   modelQualities,
   type ImageModel,
   type Quality,
-  type SizePreset,
+  type AspectRatio,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
   PairSwatch,
@@ -85,7 +85,7 @@ export function ModelMenu({
 }: {
   access: ModelAccess;
   pairs: readonly ModelPair[];
-  size: SizePreset;
+  size: AspectRatio;
   onChange: (pairs: ModelPair[]) => void;
 }): ReactNode {
   const [open, setOpen] = useState(false);
@@ -252,7 +252,7 @@ interface RowProps {
   model: ImageModel;
   access: ModelAccess;
   state: MenuState;
-  size: SizePreset;
+  size: AspectRatio;
   apply: Apply;
 }
 

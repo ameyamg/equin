@@ -2,6 +2,8 @@
 // the pure cost estimate and fit check, and the live model catalog. Providers
 // contribute — and consumers generate — through `server/`.
 export {
+  ASPECT_RATIOS,
+  DEFAULT_ASPECT_RATIO,
   ImageModelIdSchema,
   ImageModelSchema,
   ImageModelSpecSchema,
@@ -10,12 +12,15 @@ export {
   ImageProviderIdSchema,
   InvalidImageModelIdError,
   QUALITIES,
-  SIZE_PRESETS,
+  aspectValue,
   imageModelId,
+  modelAspectRatios,
+  modelPixels,
   modelQualities,
   parseImageModelId,
 } from "./internal/model";
 export type {
+  AspectRatio,
   ImageModel,
   ImageModelId,
   ImageModelSpec,
@@ -23,13 +28,12 @@ export type {
   ImageProviderId,
   Pixels,
   Quality,
-  SizePreset,
-  UsdBySize,
 } from "./internal/model";
 export {
   GenerationSettingsSchema,
   ImageRequestMisfitError,
   assertRequestFits,
+  closestAspectRatio,
   defaultSettings,
   estimateCostUsd,
   fitSettings,

@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { hash53 } from "@plugins/packages/plugins/string-hash/core";
 import { mulberry32 } from "@plugins/packages/plugins/seeded-random/core";
-import type {
-  ImageModelSpec,
-  Quality,
+import {
+  ASPECT_RATIOS,
+  aspectValue,
+  modelPixels,
+  type ImageModelSpec,
+  type Quality,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import type {
   CollectRequest,
@@ -28,18 +31,17 @@ export const FAKE_MODEL: ImageModelSpec = {
   mark: { emoji: "🧪", short: "test" },
   description:
     "Free placeholder pictures (striped test patterns, never what the prompt describes) made on this machine — for trying the tool and the Studio without a provider account.",
-  sizes: {
-    square: { width: 512, height: 512 },
-    landscape: { width: 768, height: 512 },
-    portrait: { width: 512, height: 768 },
-  },
+  // Every ratio at ~512² (sides multiples of 16).
+  sizes: Object.fromEntries(
+    ASPECT_RATIOS.map((r) => {
+      const side = (scale: number) => Math.round((512 * scale) / 16) * 16;
+      const root = Math.sqrt(aspectValue(r));
+      return [r, { width: side(root), height: side(1 / root) }];
+    }),
+  ),
   pricing: {
     kind: "by-quality",
-    usdPerImage: {
-      low: { square: 0, landscape: 0, portrait: 0 },
-      medium: { square: 0, landscape: 0, portrait: 0 },
-      high: { square: 0, landscape: 0, portrait: 0 },
-    },
+    usdPerImage: { low: 0, medium: 0, high: 0 },
   },
   maxCount: 4,
   maxReferences: 4,
@@ -116,7 +118,7 @@ async function picture(
   request: ProviderRequest,
   index: number,
 ): Promise<ProviderImage> {
-  const { width, height } = request.model.sizes[request.settings.size];
+  const { width, height } = modelPixels(request.model, request.settings.size);
   const seed = hash53(`${request.prompt}\u0000${index}`);
   const random = mulberry32(seed % 0x1_0000_0000);
   const a = [random(), random(), random()].map((v) => Math.round(v * 255));

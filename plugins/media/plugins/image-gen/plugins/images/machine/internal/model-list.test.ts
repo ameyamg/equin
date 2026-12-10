@@ -15,13 +15,13 @@ function model(provider: string, key: string, family: string): ImageModel {
     family,
     description: "D.",
     sizes: {
-      square: { width: 1, height: 1 },
-      landscape: { width: 2, height: 1 },
-      portrait: { width: 1, height: 2 },
+      "1:1": { width: 1, height: 1 },
+      "3:2": { width: 2, height: 1 },
+      "2:3": { width: 1, height: 2 },
     },
     pricing: {
       kind: "flat",
-      usdPerImage: { square: 0.04, landscape: 0.04, portrait: 0.04 },
+      usdPerImage: 0.04,
     },
     maxCount: 4,
     maxReferences: 0,

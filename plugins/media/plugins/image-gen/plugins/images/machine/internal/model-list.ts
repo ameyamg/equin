@@ -1,4 +1,6 @@
 import {
+  ASPECT_RATIOS,
+  modelAspectRatios,
   modelQualities,
   type ImageModel,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
@@ -21,17 +23,19 @@ function modelLine(
   const { pricing } = model;
   const price =
     pricing.kind === "flat"
-      ? `$${pricing.usdPerImage.square.toFixed(3)}/image (square)`
+      ? `$${pricing.usdPerImage.toFixed(3)}/image`
       : modelQualities(model)
-          .map(
-            (q) => `${q} $${(pricing.usdPerImage[q]?.square ?? 0).toFixed(3)}`,
-          )
-          .join(", ") + " per square image";
+          .map((q) => `${q} $${(pricing.usdPerImage[q] ?? 0).toFixed(3)}`)
+          .join(", ") + " per image";
+  const ratios = modelAspectRatios(model);
   const caps = [
     model.maxReferences > 0
       ? `up to ${model.maxReferences} references`
       : "no references",
     model.transparency ? "transparency" : null,
+    ratios.length === ASPECT_RATIOS.length
+      ? null
+      : `sizes ${ratios.join(", ")}`,
     `≤${Math.min(model.maxCount, maxToolCount)} per call`,
   ]
     .filter((c) => c !== null)

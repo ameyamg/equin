@@ -1,5 +1,6 @@
 import {
   assertRequestFits,
+  modelPixels,
   type GenerationSettings,
   type ImageModel,
   type ImageModelId,
@@ -208,7 +209,7 @@ function checkAnswer(
       `asked for ${settings.count} images of ${model.id}, answered ${result.slots.length}`,
     );
   }
-  const want = model.sizes[settings.size];
+  const want = modelPixels(model, settings.size);
   for (const slot of result.slots) {
     if (!slot.ok) continue;
     const { image } = slot;

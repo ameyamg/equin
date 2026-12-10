@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { readImageSize } from "@plugins/packages/plugins/image-size/core";
-import type { SizePreset } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import type {
   ProviderError,
   ProviderImage,
@@ -15,13 +14,6 @@ import type { TokenRates } from "./models";
  */
 export const INTERACTIONS_URL =
   "https://generativelanguage.googleapis.com/v1beta/interactions";
-
-/** Each preset as the aspect ratio Google takes; the pixels are the model's (`sizes`). */
-const ASPECT_RATIO: Readonly<Record<SizePreset, string>> = {
-  square: "1:1",
-  landscape: "16:9",
-  portrait: "9:16",
-};
 
 /**
  * The body of one image's interaction. The prompt first, then the references
@@ -51,7 +43,8 @@ export function interactionBody(
     ],
     response_format: {
       type: "image",
-      aspect_ratio: ASPECT_RATIO[settings.size],
+      // Google's ratio spelling is ours ("16:9"); the pixels are the model's (`sizes`).
+      aspect_ratio: settings.size,
       image_size: "1K",
       ...(settings.transparent
         ? { mime_type: "image/png", background: "transparent" }

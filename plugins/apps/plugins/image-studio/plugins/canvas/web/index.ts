@@ -15,12 +15,7 @@ export {
   useRestoreImage,
 } from "./internal/use-trashed-image-actions";
 export { useModelLabel } from "./internal/use-model-label";
-export {
-  formatDuration,
-  formatUsd,
-  qualityWord,
-  sizeWord,
-} from "./internal/format";
+export { formatDuration, formatUsd, qualityWord } from "./internal/format";
 export { StudioPicture } from "./components/studio-picture";
 export {
   ModelPairSchema,

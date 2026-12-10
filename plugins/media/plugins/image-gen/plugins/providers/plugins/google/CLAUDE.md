@@ -8,8 +8,8 @@ first (`auth/gemini` CLAUDE.md, "Billing").
 
 - **Models** (`server/internal/models.ts`): `google/gemini-nano-banana-3` (Nano
   Banana 3, transparency) and `google/gemini-3-pro-image` (Nano Banana Pro). Each
-  asks for `1K` at the preset's aspect ratio (1:1, 16:9, 9:16); `sizes` are
-  Google's published pixels for those, so a change on Google's side fails the
+  asks for `1K` at the request's aspect ratio (all ten of `ASPECT_RATIOS`, sent
+  as spelled: `16:9`); `sizes` are Google's published 1K pixels for each, so a change on Google's side fails the
   contract's size check loudly. Each model also carries its token rates.
 - **One interaction per image** (`POST /v1beta/interactions`): Google makes one
   image per call, so `count` images are `count` parallel calls, each let to

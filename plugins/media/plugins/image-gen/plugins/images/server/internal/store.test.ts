@@ -48,13 +48,13 @@ const model: ImageModel = {
   mark: { emoji: "🧪", short: "1" },
   description: "",
   sizes: {
-    square: { width: 64, height: 64 },
-    landscape: { width: 96, height: 64 },
-    portrait: { width: 64, height: 96 },
+    "1:1": { width: 64, height: 64 },
+    "3:2": { width: 96, height: 64 },
+    "2:3": { width: 64, height: 96 },
   },
   pricing: {
     kind: "flat",
-    usdPerImage: { square: 1, landscape: 1, portrait: 1 },
+    usdPerImage: 1,
   },
   maxCount: 4,
   maxReferences: 0,
@@ -63,7 +63,7 @@ const model: ImageModel = {
   provider,
 };
 const settings: GenerationSettings = {
-  size: "landscape",
+  size: "3:2",
   quality: null,
   count: 2,
   transparent: false,
@@ -137,7 +137,7 @@ describe("reserveAndInsert", () => {
   });
 
   test("several variants are one comparison: each its own request, indexed in order, copied onto its images", async () => {
-    const quality: GenerationSettings = { ...settings, size: "square" };
+    const quality: GenerationSettings = { ...settings, size: "1:1" };
     const inserted = await t.db.transaction((tx) =>
       reserveAndInsert(tx, {
         ...insert(),

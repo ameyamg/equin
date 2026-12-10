@@ -1,15 +1,20 @@
 import { z } from "zod";
 import {
+  ASPECT_RATIOS,
+  DEFAULT_ASPECT_RATIO,
   QUALITIES,
-  SIZE_PRESETS,
+  aspectValue,
+  modelAspectRatios,
   modelQualities,
+  type AspectRatio,
   type ImageModelSpec,
   type Quality,
 } from "./model";
 
 /** The knobs one request sets — the prompt bar's pills, the tool's arguments. */
 export const GenerationSettingsSchema = z.object({
-  size: z.enum(SIZE_PRESETS),
+  /** The aspect ratio (`16:9`); one the model offers (its `sizes`). */
+  size: z.enum(ASPECT_RATIOS),
   /** `null` exactly when the model has no quality knob (its pricing is `flat`). */
   quality: z.enum(QUALITIES).nullable(),
   /** Images in the batch, 1..`model.maxCount`. */
@@ -26,7 +31,7 @@ export interface RequestShape {
 }
 
 /**
- * The settings a request gets for what its caller left unset: square, one
+ * The settings a request gets for what its caller left unset: 1:1, one
  * image, opaque, and the model's middle quality — `medium` when offered, else
  * its lowest.
  */
@@ -35,7 +40,7 @@ export function defaultSettings(model: ImageModelSpec): GenerationSettings {
   const quality: Quality | null = qualities.includes("medium")
     ? "medium"
     : (qualities[0] ?? null);
-  return { size: "square", quality, count: 1, transparent: false };
+  return { size: DEFAULT_ASPECT_RATIO, quality, count: 1, transparent: false };
 }
 
 /** A request the model cannot take, each reason in words. */
@@ -69,6 +74,11 @@ export function requestMisfits(
         `quality "${settings.quality}" is not offered (${qualities.join(", ")})`,
       );
     }
+  }
+  if (model.sizes[settings.size] === undefined) {
+    reasons.push(
+      `aspect ratio ${settings.size} is not offered (${modelAspectRatios(model).join(", ")})`,
+    );
   }
   if (!Number.isInteger(settings.count) || settings.count < 1) {
     reasons.push(
@@ -124,22 +134,23 @@ export function estimateCostUsd(
   const reasons = requestMisfits(model, { settings, referenceCount: 0 });
   if (reasons.length > 0) return { ok: false, reasons };
   const { pricing } = model;
-  const bySize =
+  const usdPerImage =
     pricing.kind === "flat"
       ? pricing.usdPerImage
       : settings.quality === null
         ? undefined
         : pricing.usdPerImage[settings.quality];
-  if (bySize === undefined) {
+  if (usdPerImage === undefined) {
     throw new Error(
       `unreachable: ${model.label} fits quality "${settings.quality}" but has no price for it`,
     );
   }
-  return { ok: true, usd: bySize[settings.size] * settings.count };
+  return { ok: true, usd: usdPerImage * settings.count };
 }
 
 /**
- * `settings` carried onto `model` (a model switch in a picker): the size kept,
+ * `settings` carried onto `model` (a model switch in a picker): the aspect
+ * ratio kept when offered (else the closest one it offers, {@link closestAspectRatio}),
  * the quality kept when offered (else the model's default), the count clamped
  * to `maxCount`, transparency dropped when the model has none. Always fits.
  */
@@ -157,9 +168,32 @@ export function fitSettings(
     model.maxCount,
   );
   return {
-    size: settings.size,
+    size: closestAspectRatio(modelAspectRatios(model), settings.size),
     quality,
     count,
     transparent: settings.transparent && model.transparency,
   };
+}
+
+/**
+ * `want` when `offered` has it, else the offered ratio closest to its shape
+ * (by log of width / height, so 16:9 → 3:2 rather than 1:1, and a tall ratio
+ * never lands on a wide one while a tall one is offered).
+ */
+export function closestAspectRatio(
+  offered: readonly AspectRatio[],
+  want: AspectRatio,
+): AspectRatio {
+  if (offered.includes(want)) return want;
+  const distance = (r: AspectRatio) =>
+    Math.abs(Math.log(aspectValue(r)) - Math.log(aspectValue(want)));
+  const closest = offered.reduce<AspectRatio | undefined>(
+    (best, r) =>
+      best === undefined || distance(r) < distance(best) ? r : best,
+    undefined,
+  );
+  if (closest === undefined) {
+    throw new Error("closestAspectRatio: no aspect ratio offered");
+  }
+  return closest;
 }

@@ -28,13 +28,13 @@ const spec: ImageModelSpec = {
   mark: { emoji: "🧪", short: "1" },
   description: "",
   sizes: {
-    square: { width: 8, height: 8 },
-    landscape: { width: 16, height: 8 },
-    portrait: { width: 8, height: 16 },
+    "1:1": { width: 8, height: 8 },
+    "3:2": { width: 16, height: 8 },
+    "2:3": { width: 8, height: 16 },
   },
   pricing: {
     kind: "flat",
-    usdPerImage: { square: 0.01, landscape: 0.01, portrait: 0.01 },
+    usdPerImage: 0.01,
   },
   maxCount: 4,
   maxReferences: 1,
@@ -78,7 +78,7 @@ const ok = (n: number): ProviderResult => ({
   costUsd: 0.01 * n,
 });
 const settings = {
-  size: "square",
+  size: "1:1",
   quality: null,
   count: 2,
   transparent: false,

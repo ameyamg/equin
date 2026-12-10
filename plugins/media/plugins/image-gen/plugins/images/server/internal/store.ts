@@ -1,8 +1,9 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { Db } from "@plugins/database/server";
-import type {
-  GenerationSettings,
-  ImageModel,
+import {
+  modelPixels,
+  type GenerationSettings,
+  type ImageModel,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
   igcIdKind,
@@ -180,7 +181,7 @@ export async function reserveAndInsert(
   for (const [k, variant] of input.variants.entries()) {
     const comparisonIndex = comparisonId === null ? null : k;
     const requestId = igrIdKind.mint();
-    const size = variant.model.sizes[variant.settings.size];
+    const size = modelPixels(variant.model, variant.settings.size);
     const imageIds = Array.from({ length: variant.settings.count }, () =>
       imgIdKind.mint(),
     );

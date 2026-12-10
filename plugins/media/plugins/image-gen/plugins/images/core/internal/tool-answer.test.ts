@@ -17,7 +17,7 @@ const answer: GenerateImageAnswer = {
     },
   ],
   model: "google/gemini-nano-banana-3",
-  settings: { size: "landscape", quality: null, count: 1, transparent: false },
+  settings: { size: "3:2", quality: null, count: 1, transparent: false },
   costUsd: 0.0484335,
   monthSpendUsd: 0.236526,
 };

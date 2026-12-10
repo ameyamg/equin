@@ -12,17 +12,6 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 }
 
-const SIZE_WORDS: Record<GenerationSettings["size"], string> = {
-  square: "Square",
-  landscape: "Landscape",
-  portrait: "Portrait",
-};
-
-/** A size preset in words ("Landscape"). */
-export function sizeWord(size: GenerationSettings["size"]): string {
-  return SIZE_WORDS[size];
-}
-
 /** A quality in words ("Medium"), or `null` for a model with none. */
 export function qualityWord(
   quality: GenerationSettings["quality"],

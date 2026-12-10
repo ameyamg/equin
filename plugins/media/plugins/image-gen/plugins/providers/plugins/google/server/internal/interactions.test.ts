@@ -41,7 +41,7 @@ function request(
     model,
     prompt: "a fox in the snow, watercolor",
     settings: {
-      size: "landscape",
+      size: "16:9",
       quality: null,
       count: 1,
       transparent: false,
@@ -97,7 +97,7 @@ describe("interactionBody", () => {
 
   test("transparent asks for a PNG on a transparent background; a previous interaction continues it", () => {
     const body = interactionBody(
-      request({ size: "portrait", transparent: true }),
+      request({ size: "9:16", transparent: true }),
       "v1_prev",
     );
     expect(body.response_format).toEqual({

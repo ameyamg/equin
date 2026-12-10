@@ -26,7 +26,7 @@ import {
   type GenerationSettings,
   type ImageModel,
   type Quality,
-  type SizePreset,
+  type AspectRatio,
 } from "@plugins/media/plugins/image-gen/plugins/providers/core";
 import {
   collectImages,
@@ -113,7 +113,7 @@ export class ImageRequestRefusedError extends Error {
 
 /** The knobs a caller may set; the rest are the model's defaults (`defaultSettings`). */
 export interface SettingsInput {
-  size?: SizePreset;
+  size?: AspectRatio;
   /** `null`: the model's lack of a quality knob, said explicitly. */
   quality?: Quality | null;
   count?: number;

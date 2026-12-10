@@ -2,12 +2,36 @@ import { z } from "zod";
 import { wholeList } from "@plugins/packages/plugins/list-bound/core";
 
 /**
- * The size presets every model maps to its own pixels — the prompt bar's Size
- * pill and the tool's `size`. Closed: a model offers all three, so a setting
- * that fits one model's size knob fits every model's.
+ * The aspect ratios an image may be asked in — the prompt bar's Format pill
+ * and the tool's `size`. Closed, in the order a picker lists them: square
+ * first (every model's default), then tallest to widest. A model offers a
+ * subset (its `sizes`), always square among them.
  */
-export const SIZE_PRESETS = ["square", "landscape", "portrait"] as const;
-export type SizePreset = (typeof SIZE_PRESETS)[number];
+export const ASPECT_RATIOS = [
+  "1:1",
+  "9:16",
+  "2:3",
+  "3:4",
+  "4:5",
+  "5:4",
+  "4:3",
+  "3:2",
+  "16:9",
+  "21:9",
+] as const;
+export type AspectRatio = (typeof ASPECT_RATIOS)[number];
+
+/** The ratio every model offers, and what a request gets when it names none. */
+export const DEFAULT_ASPECT_RATIO: AspectRatio = "1:1";
+
+/** An aspect ratio as width / height (`16:9` → 1.78). */
+export function aspectValue(ratio: AspectRatio): number {
+  const [w, h] = ratio.split(":");
+  if (w === undefined || h === undefined) {
+    throw new Error(`unreachable: aspect ratio "${ratio}" is not w:h`);
+  }
+  return Number(w) / Number(h);
+}
 
 /** The quality steps a model may offer, low to high. */
 export const QUALITIES = ["low", "medium", "high"] as const;
@@ -70,15 +94,11 @@ const PixelsSchema = z.object({
 });
 export type Pixels = z.infer<typeof PixelsSchema>;
 
-const UsdBySizeSchema = z.object({
-  square: z.number().nonnegative(),
-  landscape: z.number().nonnegative(),
-  portrait: z.number().nonnegative(),
-});
-export type UsdBySize = z.infer<typeof UsdBySizeSchema>;
+const UsdSchema = z.number().nonnegative();
 
 /**
- * What one image costs, in USD, by preset. The pricing's shape IS the model's
+ * What one image costs, in USD, whatever its aspect ratio (every model makes
+ * each ratio at about the same pixel count, so at one price). The pricing's shape IS the model's
  * quality knob: a `flat` model has none, a `by-quality` model offers exactly
  * the qualities it prices — so a model cannot offer a quality it has no price
  * for, or price one it does not offer.
@@ -88,14 +108,14 @@ export type UsdBySize = z.infer<typeof UsdBySizeSchema>;
  * books.
  */
 export const ImagePricingSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("flat"), usdPerImage: UsdBySizeSchema }),
+  z.object({ kind: z.literal("flat"), usdPerImage: UsdSchema }),
   z.object({
     kind: z.literal("by-quality"),
     usdPerImage: z
       .object({
-        low: UsdBySizeSchema.optional(),
-        medium: UsdBySizeSchema.optional(),
-        high: UsdBySizeSchema.optional(),
+        low: UsdSchema.optional(),
+        medium: UsdSchema.optional(),
+        high: UsdSchema.optional(),
       })
       .refine(
         (byQuality) => QUALITIES.some((q) => byQuality[q] !== undefined),
@@ -128,12 +148,16 @@ export const ImageModelSpecSchema = z.object({
   }),
   /** One line for the picker. */
   description: z.string(),
-  /** The exact pixels the model makes for each preset. */
-  sizes: z.object({
-    square: PixelsSchema,
-    landscape: PixelsSchema,
-    portrait: PixelsSchema,
-  }),
+  /**
+   * The aspect ratios the model offers, each with the exact pixels it makes
+   * for it; square always among them.
+   */
+  sizes: z
+    .partialRecord(z.enum(ASPECT_RATIOS), PixelsSchema)
+    .refine(
+      (sizes) => sizes[DEFAULT_ASPECT_RATIO] !== undefined,
+      `a model offers ${DEFAULT_ASPECT_RATIO}`,
+    ),
   pricing: ImagePricingSchema,
   /** The most images one request may ask for. */
   maxCount: z.number().int().min(1),
@@ -161,4 +185,26 @@ export function modelQualities(model: ImageModelSpec): readonly Quality[] {
   const { pricing } = model;
   if (pricing.kind === "flat") return [];
   return QUALITIES.filter((q) => pricing.usdPerImage[q] !== undefined);
+}
+
+/** The aspect ratios `model` offers, in {@link ASPECT_RATIOS} order. */
+export function modelAspectRatios(
+  model: ImageModelSpec,
+): readonly AspectRatio[] {
+  return ASPECT_RATIOS.filter((r) => model.sizes[r] !== undefined);
+}
+
+/**
+ * The pixels `model` makes at `ratio`. Throws for a ratio it does not offer:
+ * a request reaching a provider has passed the fit check
+ * (`requestMisfits`), so a miss here is a caller bug.
+ */
+export function modelPixels(model: ImageModelSpec, ratio: AspectRatio): Pixels {
+  const pixels = model.sizes[ratio];
+  if (pixels === undefined) {
+    throw new Error(
+      `${model.label} does not offer aspect ratio ${ratio} (${modelAspectRatios(model).join(", ")})`,
+    );
+  }
+  return pixels;
 }

@@ -46,7 +46,7 @@ export interface ProviderImage {
   bytes: Uint8Array;
   mime: string;
   /**
-   * The image's pixels: exactly the preset's (`model.sizes[settings.size]`) —
+   * The image's pixels: exactly the model's for the aspect ratio (`model.sizes[settings.size]`) —
    * `generateImages` refuses any other size as a contract breach, so a
    * model's `sizes` must be what it really makes.
    */

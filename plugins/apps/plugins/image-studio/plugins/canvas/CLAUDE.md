@@ -87,7 +87,6 @@ The canvas pane (`/images/canvas/:requestId;image`) and the Studio's picture pie
     - `PairTag`
     - `qualityWord`
     - `selectionLabel`
-    - `sizeWord`
     - `SmallPicture`
     - `StudioGallery`
     - `StudioPicture`

@@ -13,7 +13,7 @@ import {
   toggleQuality,
 } from "./selection";
 
-const usd = { square: 0.04, landscape: 0.04, portrait: 0.04 };
+const usd = 0.04;
 function model(key: string, qualities: boolean): ImageModel {
   const provider = ImageProviderIdSchema.parse("p");
   return {
@@ -23,9 +23,9 @@ function model(key: string, qualities: boolean): ImageModel {
     mark: { emoji: "🧪", short: "1" },
     description: "",
     sizes: {
-      square: { width: 1, height: 1 },
-      landscape: { width: 2, height: 1 },
-      portrait: { width: 1, height: 2 },
+      "1:1": { width: 1, height: 1 },
+      "3:2": { width: 2, height: 1 },
+      "2:3": { width: 1, height: 2 },
     },
     pricing: qualities
       ? {

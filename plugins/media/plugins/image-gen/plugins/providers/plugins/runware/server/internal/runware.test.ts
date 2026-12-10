@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  ASPECT_RATIOS,
   imageModelId,
   type GenerationSettings,
   type ImageModel,
@@ -44,7 +45,7 @@ function req(
     model: m,
     prompt: "a fox in the snow, watercolor",
     settings: {
-      size: "square",
+      size: "1:1",
       quality: null,
       count: 1,
       transparent: false,
@@ -98,8 +99,8 @@ describe("models", () => {
     ]);
   });
 
-  test("Nano Banana 3 and FLUX 3 sizes are pairs their schemas list exactly (1K 1:1, 3:2, 2:3)", () => {
-    // From each model's schema.json oneOf of width×height pairs, read 2026-12-08.
+  test("Nano Banana 3 and FLUX 3 sizes are pairs their schemas list exactly (1K)", () => {
+    // From each model's schema.json oneOf of width×height pairs, read 2026-12-10.
     const listed = {
       nano: [
         "1024x1024",
@@ -107,23 +108,41 @@ describe("models", () => {
         "832x1248",
         "1152x864",
         "864x1152",
+        "895x1120",
+        "1120x895",
         "1344x756",
         "756x1344",
+        "1493x640",
+        "2048x512",
+        "512x2048",
       ],
       flux: [
-        "1024x1024",
-        "1248x832",
-        "832x1248",
+        "1568x672",
+        "1440x720",
         "1360x768",
-        "768x1360",
+        "1248x832",
         "1216x864",
+        "1184x880",
+        "1152x912",
+        "1024x1024",
+        "912x1152",
+        "880x1184",
         "864x1216",
+        "832x1248",
+        "768x1360",
+        "720x1440",
+        "672x1568",
       ],
     };
     const pairs = (m: ImageModel) =>
       Object.values(m.sizes).map((p) => `${p.width}x${p.height}`);
     for (const pair of pairs(NANO)) expect(listed.nano).toContain(pair);
     for (const pair of pairs(FLUX)) expect(listed.flux).toContain(pair);
+  });
+
+  test("every model offers every aspect ratio", () => {
+    for (const m of [NANO, GPT, FLUX])
+      expect(Object.keys(m.sizes).sort()).toEqual([...ASPECT_RATIOS].sort());
   });
 
   test("GPT Image's sizes keep its rules: multiples of 16, 0.66–8.29 MP, ratio 1:3–3:1", () => {
@@ -141,7 +160,7 @@ describe("models", () => {
 describe("buildInferenceTask", () => {
   test("a Nano Banana text-to-image task: one sync task, base64 WEBP with its cost, opaque", () => {
     expect(
-      buildInferenceTask(req(NANO, { count: 2, size: "landscape" }), TASK),
+      buildInferenceTask(req(NANO, { count: 2, size: "3:2" }), TASK),
     ).toEqual([
       {
         taskType: "imageInference",
@@ -161,7 +180,7 @@ describe("buildInferenceTask", () => {
 
   test("GPT Image: quality and a transparent background, as PNG", () => {
     const [task] = buildInferenceTask(
-      req(GPT, { quality: "high", transparent: true, size: "portrait" }),
+      req(GPT, { quality: "high", transparent: true, size: "2:3" }),
       TASK,
     ) as [Record<string, unknown>];
     expect(task.settings).toEqual({
@@ -662,7 +681,7 @@ describe("collectFromRunware", () => {
       {
         model: NANO,
         settings: {
-          size: "square",
+          size: "1:1",
           quality: null,
           count: 1,
           transparent: false,

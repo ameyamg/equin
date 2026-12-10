@@ -8,8 +8,9 @@ client, which moves to `integrations/` the day a second consumer appears.
   `google:gemini-nano-banana@3`, `openai:gpt-image@2.6-sunburst`,
   `bfl:flux@3-image` — each checked against its Runware schema
   (`https://runware.ai/docs/models/<slug>/schema.json`), with the date read.
-  All three use 1:1 1024×1024, 3:2 1248×832 and 2:3 832×1248, pairs every
-  schema lists as exact. A new model's sizes must be ones Runware really
+  Each offers every aspect ratio of `ASPECT_RATIOS` at ~1 MP: Nano Banana 3
+  and FLUX 3 at pairs their schemas list as exact (1K), GPT Image at
+  multiples of 16 within its rules. A new model's sizes must be ones Runware really
   returns: `generateImages` refuses any other.
 - **Per-model `settings`**: each schema refuses keys it does not declare, so
   every entry builds its own (`background` for Nano Banana and GPT Image,
@@ -61,7 +62,7 @@ client, which moves to `integrations/` the day a second consumer appears.
 
 ## Plugin reference
 
-- Description: Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at 1:1 1024×1024, 3:2 1248×832 and 2:3 832×1248, generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never resent: a task still running past Runware's 120 s window (or our deadline, or a dropped connection) is handed off by its UUID and collected with getResponse (1 s, ×1.5, at most 10 s between checks — Runware has no change signal a desktop can receive). Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
+- Description: Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at every aspect ratio from 21:9 to 9:16 (~1 MP), generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never resent: a task still running past Runware's 120 s window (or our deadline, or a dropped connection) is handed off by its UUID and collected with getResponse (1 s, ×1.5, at most 10 s between checks — Runware has no change signal a desktop can receive). Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
 - Server:
   - Contributes: `image-gen.provider` "runware"
   - Uses:
