@@ -10,7 +10,7 @@ import { useBackendHold } from "../internal/use-backend-hold";
 
 /**
  * Over a tab whose backend is held: the hold's reason ("Migrating PostgreSQL
- * 18 → 19 (about 3 minutes)") and that equin comes back by itself — what a
+ * 18 → 19 (about 3 minutes)") and that the tab carries on once it is back — what a
  * fresh page load gets as the gateway's held page, for a tab that was already
  * open. Gone the moment the hold ends; the tab's socket reconnects on its own.
  */
@@ -30,7 +30,7 @@ export function BackendHeldNotice() {
               {hold.reason}
             </Text>
             <Text variant="body" tone="muted" className="text-center">
-              equin will be back shortly. This tab carries on by itself.
+              This tab carries on by itself once the app is back.
             </Text>
           </Stack>
         </Card>

@@ -135,7 +135,9 @@ export async function reclaimNamespace(
   // namespace being torn down. The hold lasts until the spec removal ends the
   // namespace; a reclaim that fails in between leaves it held (a deploy start
   // releases it), never serving on half its data.
-  const held = await holdBackendDown(ns, servedGatewayPort());
+  const held = await holdBackendDown(ns, servedGatewayPort(), {
+    reason: "This app is being removed",
+  });
   // The database may already be gone — an earlier reclaim dropped it, or a
   // legacy registry-only entry never had one — so the drop runs only when it
   // exists.

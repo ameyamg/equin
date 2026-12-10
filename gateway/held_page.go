@@ -98,8 +98,12 @@ func serveHeldPageRoute(w http.ResponseWriter, r *http.Request, wt *Worktree) {
 // page asks again.
 const awaitReleaseBudget = 50 * time.Second
 
-// heldPageDefaultReason is shown for a hold whose holder gave no reason.
-const heldPageDefaultReason = "This app is paused while its data is replaced"
+// heldPageDefaultReason is shown for a hold whose holder gave no reason — only
+// a holder from before holdBackendDown required one. Neutral on purpose: a hold
+// may replace the data, delete it, or remove the app, and only its holder knows
+// which (the reaper's holds once read "while its data is replaced" over a
+// database being dropped).
+const heldPageDefaultReason = "This app is paused"
 
 // awaitRelease answers the held page's wait: 200 once the worktree is not
 // held (at once when it already is not), 204 when it is still held after
@@ -308,7 +312,7 @@ const heldPageTemplate = `<!doctype html>
 <main>
   <div class="dot" aria-hidden="true"></div>
   <h1>{{reason}}</h1>
-  <p>equin will be back shortly. This page reloads by itself.</p>
+  <p>This page reloads by itself once the app is back.</p>
 </main>
 <script>
 (async () => {

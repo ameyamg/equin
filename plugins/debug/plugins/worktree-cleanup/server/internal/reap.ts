@@ -108,7 +108,9 @@ export async function reapAttempt(
   // is stopped and held down first, else the drop cuts its sessions and it
   // exits on a database that no longer exists (a backend-exit report for a
   // checkout being reaped).
-  const held = await holdBackendDown(asNamespace(id), servedGatewayPort());
+  const held = await holdBackendDown(asNamespace(id), servedGatewayPort(), {
+    reason: "This worktree is being removed",
+  });
   // The fork DB may already be gone — an earlier reap dropped it, or a legacy
   // registry-only entry never had one — so the drop runs only when it exists.
   await dropNamespaceDatabase(held);
@@ -164,7 +166,13 @@ export async function reapAttempt(
 // that would boot onto no database. A resume forks a fresh one and the next
 // build publishes the spec again (`WorkspaceImpl.onResume`, worktree kind).
 export async function reclaimFinishedDatabase(id: string): Promise<void> {
-  const held = await holdBackendDown(asNamespace(id), servedGatewayPort());
+  // Said to whoever opens the worktree from now on: the hold stays until a
+  // build releases it, so the words name the way back, not a wait.
+  const held = await holdBackendDown(asNamespace(id), servedGatewayPort(), {
+    reason:
+      "This worktree's database was reclaimed after it went idle. " +
+      "Resume its attempt, or run ./equin db fork then ./equin build, to bring it back",
+  });
   await dropNamespaceDatabase(held);
   await unpublishWorktreeSpec(id);
 }

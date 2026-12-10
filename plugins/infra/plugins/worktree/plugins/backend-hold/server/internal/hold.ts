@@ -63,17 +63,26 @@ const HeldStatus = z.object({ held: z.boolean().optional() });
  * `servedGatewayPort()`, a CLI process `gatewayPortSync()`
  * (`infra/launcher/gateway-port`).
  *
- * `reason` says why, in words for whoever loads the app meanwhile
- * ("Migrating PostgreSQL 18 → 19"): the gateway's held page shows it while
- * the hold lasts (`gateway/held_page.go`).
+ * `reason` is required: it is what whoever loads the app meanwhile reads
+ * ("Migrating PostgreSQL 18 → 19"), as the gateway's held page and an open
+ * tab's notice (`gateway/held_page.go`). It must say what is happening AND,
+ * when the hold does not end by itself, how it ends ("… run ./equin build to
+ * bring it back"): the page only adds that it reloads once the app is back.
+ * Before it was required, the reaper held idle worktrees with no reason, and
+ * the gateway's default ("paused while its data is replaced", "back shortly")
+ * described a database it was deleting, not replacing.
  */
 export async function holdBackendDown(
   ns: Namespace,
   gatewayPort: number,
-  opts: { reason?: string } = {},
+  opts: { reason: string },
 ): Promise<HeldBackend> {
-  const query = new URLSearchParams({ hold: "1" });
-  if (opts.reason) query.set("reason", opts.reason);
+  if (opts.reason.trim() === "") {
+    throw new BackendHoldError(
+      `holding the backend of "${ns}" needs a reason — what whoever loads it meanwhile reads`,
+    );
+  }
+  const query = new URLSearchParams({ hold: "1", reason: opts.reason });
   let resp: Response;
   try {
     resp = await fetch(

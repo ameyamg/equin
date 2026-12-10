@@ -159,7 +159,9 @@ export async function resetCompositionData(
   // HELD (no request may cold-start one onto the database mid-replace), replace
   // the data, then cold-start it — a backend booted on the new database only.
   // Throws `BackendHoldError` (nothing touched) unless the gateway confirms.
-  const held = await holdBackendDown(ns, gatewayPort);
+  const held = await holdBackendDown(ns, gatewayPort, {
+    reason: "Resetting this app's data",
+  });
 
   // Drop + recreate the DB (fresh empty; the backend's boot migrator rebuilds
   // the schema on the cold start below).

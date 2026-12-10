@@ -93,7 +93,9 @@ export function gatewayControl(port: number): ClusterControl {
       await forEachLimited(ordered, RESTART_CONCURRENCY, async (name) => {
         // Holding a held backend keeps its hold: it is how a HeldBackend is
         // had again (after an interrupted window, from the status record).
-        const held = await holdBackendDown(asNamespace(name), port);
+        const held = await holdBackendDown(asNamespace(name), port, {
+          reason: "Starting again on the upgraded PostgreSQL",
+        });
         await startBackend(held);
       });
     },

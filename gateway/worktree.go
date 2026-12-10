@@ -173,7 +173,7 @@ var (
 	// ErrHeld: the backend was stopped with a hold (StopHeld) while its data
 	// is replaced or upgraded; only a deploy start boots it again. A hold with
 	// a reason answers it prefixed by that reason (backendHold.err).
-	ErrHeld = errors.New("the backend is held down while its data is replaced; a deploy start (./equin build, or POST /gateway/worktrees/<name>/restart) boots it again")
+	ErrHeld = errors.New("the backend is held down while its data is changed or removed; a deploy start (./equin build, or POST /gateway/worktrees/<name>/restart) boots it again")
 )
 
 // StartReason is why a caller may start the backend, which sets the spawn's

@@ -12,7 +12,7 @@ being destroyed (report-1794167098-q99s8d).
   of a cold start. Answers a `HeldBackend` only once the gateway confirms the
   hold (or there is nothing to hold: the gateway is down, or the namespace is not
   registered); otherwise throws `BackendHoldError` with nothing touched.
-  An optional `{ reason }` ("Migrating PostgreSQL 18 → 19") travels as
+  A required `{ reason }` ("Migrating PostgreSQL 18 → 19") travels as
   `&reason=`: the page a visitor loads meanwhile shows it, and reloads into
   the app once the hold ends (`gateway/CLAUDE.md`, *Stop on demand*).
 - `startBackend(held)` — a deploy start: cold-starts it on the replaced data and
