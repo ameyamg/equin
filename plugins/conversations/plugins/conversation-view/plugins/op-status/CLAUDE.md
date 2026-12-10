@@ -1,8 +1,9 @@
 # op-status
 
-Surfaces the worktree's in-flight long-running operation (build / push / check /
-test / e2e — every kind whose `OP_KINDS[kind].readsAsWorking`; a plain `script`
-run is not shown, a watcher must not read as "working" forever) in two places:
+Surfaces a conversation's in-flight long-running operation (build / push / check /
+test / e2e, and a repo conversation's project command — every kind whose
+`OP_KINDS[kind].readsAsWorking`; a plain `script` run is not shown, a watcher
+must not read as "working" forever) in two places:
 
 - a **banner** above the prompt input, and
 - a compact **sidebar row chip** (one icon per kind, an hourglass while parked
@@ -19,9 +20,22 @@ A web-only plugin: it reads the op-store's `opsInFlight` live collection
 - **One subscription.** `useOpsInFlight()` is `useLive(opsInFlight)`, an
   `all` collection (`op-store.in-flight.all`) — every in-flight op on the host,
   however many, boot-preloaded so the banner and chips paint settled. The banner and every chip share it and filter by
-  worktree slug on the client (`opSlugOf(row)`: `opSlug`, else the last
-  segment of a legacy line's branch). The slug of a conversation is
-  `basename(worktreePath)`.
+  op slug on the client (`opSlugOf(row)`: `opSlug`, else the last
+  segment of a legacy line's branch).
+- **A conversation's op slug** is the one derivation
+  `conversationOpSlugOf` (`web/internal/conversation-op-slug.ts`), read live
+  by `useConversationOpSlug(conversationId)` off tasks-core's
+  `conversationWorkspaces` row (its attempt's workspace spec and checkout):
+  for a worktree (or scratch) conversation the checkout's basename — where
+  `./equin build` / `check` / `test` file their ops; for a repo conversation
+  the project runner's slug, `projectOpSlug(project, attemptId)`
+  (`workspace/repo/project-runs` core) — where its `run_project_command`
+  runs and its land's check file theirs, so they show here exactly as an
+  equin worktree's `./equin check` does. A run on a project's own main
+  (`repo-<project>-main`) matches no conversation. The switch is over the
+  closed `WorkspaceKind` set, so a new kind is a type error until it names
+  its slug. Not known yet is a state: the banner and chip stay undrawn while
+  the workspace row loads, never "idle".
 - **Which op a worktree shows** (`opsOfSlug`): by `OP_RANK` (push > check >
   build > test / e2e), then oldest. The banner adds `+N others` for the rest of
   the host's in-flight ops.
@@ -68,9 +82,10 @@ A web-only plugin: it reads the op-store's `opsInFlight` live collection
   conversation.
 - **The chip** (`Item.Chips`) reads the same subscription through
   `useWorktreeOp(conversationId)`, a `ResourceResult<OpRow | null>`: loading or
-  failed never reads as "idle". It shows the hourglass whenever the op is
-  parked in a wait, else the kind's icon (wrench = build, up-arrow = push,
-  flask = check, checklist = test, open-in-browser = e2e); the tooltip is the
+  failed (the ops or the conversation's op slug) never reads as "idle". It
+  shows the hourglass whenever the op is parked in a wait, else the kind's
+  icon (wrench = build, up-arrow = push, flask = check, checklist = test,
+  open-in-browser = e2e, terminal = project command); the tooltip is the
   state line, ticking only while the tooltip is open.
 - **Clocks** are a presentational 1 s `useNow` ticker; the op state itself is
   pushed by the change feed on `op_log_ops`. Every clock goes through
@@ -118,17 +133,17 @@ spawn / control-file / banner helpers both scripts share are `e2e/synthetic.ts`.
     - `Item.Chips` → `OpStatusChip`
     - `FieldPresentation.Register` "collection:op-status.queue-row"
     - `queue-actions` "open-conversation" → `OpenConversationAction`
-  - Uses: 40 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 42 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `network/live/live-state` ×7
     - `primitives/data-view` ×6
-    - `network/live/live-state` ×5
+    - `network/live` ×3
     - `conversations/conversation-view` ×2
-    - `conversations` ×2
-    - `network/live` ×2
     - `primitives/css/fill` ×2
     - `primitives/css/ui-kit` ×2
     - `primitives/kept-state` ×2
     - `primitives/relative-time` ×2
     - `conversations/conversation-ui/item.Item`
+    - `conversations.useConversationTitleBySlug`
     - `debug/profiling/ops.opDetailPane`
     - `infra/host/machine-sleep.useSleepNowForFold`
     - `primitives/collapsible.FoldMotion`

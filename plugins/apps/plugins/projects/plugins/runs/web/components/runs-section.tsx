@@ -58,19 +58,20 @@ function projectRunsEdits(project: string): DataViewViewEdits {
 }
 
 /**
- * Every run of the project's commands — a land's check, an agent's, a
- * person's Run or Build — newest first, live. A row opens its log.
+ * The project's builds of its app on main — a person's Build and main's
+ * auto-build — newest first, live (the runs surface lists only those; a
+ * check is its conversation's). A row opens its log.
  */
 export function RunsSection({ project }: { project: RegisteredProjectView }) {
   const viewEdits = useMemo(() => projectRunsEdits(project.id), [project.id]);
   return (
-    <Part.Card title="Runs" icon={<Icon icon={runsIcon} />} layout="fill">
+    <Part.Card title="Builds" icon={<Icon icon={runsIcon} />} layout="fill">
       <Part.Full>
         <RunsDataView
           surface={PROJECT_RUNS_VIEW}
           pinnedView={VIEW_ID}
           viewEdits={viewEdits}
-          emptyState="No run of this project's commands yet."
+          emptyState="This project's app was never built."
         />
       </Part.Full>
     </Part.Card>

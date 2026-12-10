@@ -1230,6 +1230,10 @@
       "name": "@equin/plugin-apps-projects",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/projects/plugins/auto-build": {
+      "name": "@equin/plugin-apps-projects-auto-build",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/projects/plugins/commands": {
       "name": "@equin/plugin-apps-projects-commands",
       "version": "0.0.1",
@@ -9654,6 +9658,8 @@
     "@equin/plugin-apps-plugin-studio-shell": ["@equin/plugin-apps-plugin-studio-shell@workspace:plugins/apps/plugins/plugin-studio/plugins/shell"],
 
     "@equin/plugin-apps-projects": ["@equin/plugin-apps-projects@workspace:plugins/apps/plugins/projects"],
+
+    "@equin/plugin-apps-projects-auto-build": ["@equin/plugin-apps-projects-auto-build@workspace:plugins/apps/plugins/projects/plugins/auto-build"],
 
     "@equin/plugin-apps-projects-commands": ["@equin/plugin-apps-projects-commands@workspace:plugins/apps/plugins/projects/plugins/commands"],
 

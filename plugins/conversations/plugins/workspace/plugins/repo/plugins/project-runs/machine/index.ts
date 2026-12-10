@@ -15,6 +15,7 @@ export {
   startProjectRun,
 } from "./internal/runs";
 export { describeFinishedRun, logTail } from "./internal/answer";
+export { latestMainBuild } from "./internal/builds";
 export { runProjectCommandTool } from "./internal/run-tool";
 
 export default {

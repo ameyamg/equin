@@ -1,9 +1,9 @@
-import { sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { expr } from "@plugins/network/plugins/live/plugins/query-resource/core";
 import { parsed } from "@plugins/database/plugins/sql-projection/server";
 import { runsServed } from "@plugins/runs/server";
 import { RunOutcomeSchema } from "@plugins/runs/plugins/run-outcome/core";
-import { projectRunArm } from "../../core";
+import { PROJECT_BUILD_PURPOSES, projectRunArm } from "../../core";
 import { _projectRuns } from "./tables";
 
 /**
@@ -15,6 +15,12 @@ import { _projectRuns } from "./tables";
  * - `trigger` — who asked (land, agent, manual, app);
  * - `namespace` — null: a project run belongs to no equin namespace;
  * - `message` — why a run that did not pass did not.
+ *
+ * Only the project's releases are listed: its app's builds on its own main
+ * (`PROJECT_BUILD_PURPOSES` — a person's Build, main's auto-build). A land's
+ * check, an agent's `run_project_command` or a person's Run of another
+ * command is a check, not a release — shown in its conversation's op status
+ * (the `project` op), as `./equin check` is, never on the runs surface.
  */
 export const projectRunKind = runsServed.arm(projectRunArm, {
   from: _projectRuns,
@@ -40,4 +46,6 @@ export const projectRunKind = runsServed.arm(projectRunArm, {
     message: j.base.message,
   }),
   extra: (j) => ({ logPath: j.base.logPath }),
+  where: (j) =>
+    sql`${eq(j.base.target, "main")} and ${inArray(j.base.purpose, [...PROJECT_BUILD_PURPOSES])}`,
 });

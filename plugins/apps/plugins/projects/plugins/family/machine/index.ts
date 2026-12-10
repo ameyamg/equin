@@ -6,6 +6,7 @@ import {
 } from "./internal/family";
 
 export { readProjectManifest } from "./internal/manifest";
+export { watchMainHead } from "./internal/main-head";
 
 export default {
   description:

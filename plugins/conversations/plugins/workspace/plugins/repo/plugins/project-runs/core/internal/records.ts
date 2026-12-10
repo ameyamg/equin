@@ -22,10 +22,29 @@ export type ProjectRunTarget = (typeof PROJECT_RUN_TARGETS)[number];
 
 /**
  * Who asked: `land` (the check a land runs), `agent` (an agent's
- * `run_project_command`), `manual` (a person's Run), `app` (an app's build).
+ * `run_project_command`), `manual` (a person's Run), `app` (a person's build
+ * of the app — Build, or Run on the command `app.build` names), `auto` (the
+ * app's build main's advance started — `apps/projects/auto-build`).
  */
-export const PROJECT_RUN_PURPOSES = ["land", "agent", "manual", "app"] as const;
+export const PROJECT_RUN_PURPOSES = [
+  "land",
+  "agent",
+  "manual",
+  "app",
+  "auto",
+] as const;
 export type ProjectRunPurpose = (typeof PROJECT_RUN_PURPOSES)[number];
+
+/**
+ * The purposes that build the project's app — its releases. Only these runs
+ * (on the project's main) are listed on the merged runs surface, as only
+ * equin's builds are: a check, a test or a land's check is its
+ * conversation's business (op-status), not a release.
+ */
+export const PROJECT_BUILD_PURPOSES = [
+  "app",
+  "auto",
+] as const satisfies readonly ProjectRunPurpose[];
 
 /**
  * - `running` — not finished (queued for its host grant, or running);

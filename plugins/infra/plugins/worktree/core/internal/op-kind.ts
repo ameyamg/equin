@@ -49,12 +49,17 @@ export const OP_KINDS = {
   // A registered external project's command (its check, its build), run by
   // `./equin project-exec` under a host grant (`conversations/workspace/repo/
   // project-runs`). Its marker lives under a slug that names no equin
-  // checkout (`repo-<project>-<attempt | main>`), so it never reads as the
-  // equin conversation of that checkout working.
+  // checkout: `projectOpSlug` (project-runs core) — `repo-<project>-<attempt
+  // | main>`. It reads as its repo conversation working: op-status matches a
+  // conversation's ops by the slug its workspace files them under
+  // (`conversationOpSlugOf` — a repo conversation's is
+  // `repo-<project>-<attemptId>`), so an agent's `run_project_command` and its
+  // land's check show in that conversation's banner and chip. A run on the
+  // project's own main (`repo-<project>-main`) matches no conversation.
   project: {
     label: "Project command",
     progressive: "Running a project command",
-    readsAsWorking: false,
+    readsAsWorking: true,
   },
 } as const satisfies Record<string, OpKindMeta>;
 

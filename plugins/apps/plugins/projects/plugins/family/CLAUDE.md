@@ -15,7 +15,9 @@
     - `conversations/workspace/repo/project-runs.readProjectFile`
     - `infra/host-fs.watchHostPath`
     - `network/live.serveValue`
-  - Exports (values): `readProjectManifest`
+  - Exports (values):
+    - `readProjectManifest`
+    - `watchMainHead`
   - Register: `defineFileWatcher('projects.project-files')`
 - Core:
   - Uses:
@@ -34,6 +36,7 @@
     - `ProjectViewSchema`
 - Cross-plugin:
   - Imported by:
+    - `apps/projects/auto-build`
     - `apps/projects/play`
     - `apps/projects/shell`
 

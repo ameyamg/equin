@@ -12145,6 +12145,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta/plugin-view`
     - **`projects`** — Projects — a registered external project (a repository equin hosts, Settings → Config → projects) whose .equin/project.json declares an `app` block is its own app: in the rail, Home, Isle and the launcher, its tile opening the game itself (its web export on the content host, top-level in a new browser tab, cross-origin isolated) once built, else its own page (Play / Build, a link to Debug). Debug → Projects lists every registered repository, each with its page: its web export, its repository (main's tip, its supervisor role), its runs, its open tasks and its declared commands, each with Run.
       - Plugins:
+        - **`auto-build`** — Builds a registered project's app on every advance of its main, as equin's own main is: on the host's main backend, each project whose .equin/project.json names an app.build command is built (purpose auto, background lane, through the project runner) whenever its own checkout's HEAD on main has no build yet — heard from main's ref moving, the projects config changing, the backend's boot, and the build in flight ending (a burst of lands ends in one build at the final head). A build that failed at a commit is not retried there; the next advance or a person's Build is the next attempt. So the app's tile always opens the latest game.
+          - Machine:
+            - Uses:
+              - `apps/projects/family.watchMainHead`
+              - `conversations/workspace/repo/project-runs.awaitProjectRun`
+              - `conversations/workspace/repo/project-runs.latestMainBuild`
+              - `conversations/workspace/repo/project-runs.readProjectFile`
+              - `conversations/workspace/repo/project-runs.startProjectRun`
         - **`commands`** — The Commands card of a project's app: the commands its .equin/project.json declares (name, command line, CPU units and timeout), each with Run — the command on the project's main through the project runner, as a person's Run (POST /api/projects/:project/commands/:command/run); the run shows under Runs.
           - Web:
             - Slots: `command-actions`
@@ -12176,7 +12184,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/workspace/repo/project-runs.readProjectFile`
               - `infra/host-fs.watchHostPath`
               - `network/live.serveValue`
-            - Exports (values): `readProjectManifest`
+            - Exports (values):
+              - `readProjectManifest`
+              - `watchMainHead`
             - Register: `defineFileWatcher('projects.project-files')`
           - Core:
             - Uses:
@@ -12195,6 +12205,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ProjectViewSchema`
           - Cross-plugin:
             - Imported by:
+              - `apps/projects/auto-build`
               - `apps/projects/play`
               - `apps/projects/shell`
         - **`overview`** — The Repository card of a project's app: the tip of its main (commit, subject, when), the supervisor role working in it — the topmost role whose own workspace is the repository, the one its failures on main are sent to — and what its .equin/project.json lacks (no manifest, one that does not parse, no app block, an icon that is not a Material Symbols name).
@@ -12232,7 +12243,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `apps/projects/family.readProjectManifest`
               - `infra/endpoints.machineHandler`
-        - **`runs`** — The Runs card of a project's app: every run of the project's declared commands (a land's check, an agent's run_project_command, a person's Run or Build), newest first, live — the shared runs surface (RunsDataView) pinned to a view locked to the project, so a row opens its log and carries Run on main like everywhere else.
+        - **`runs`** — The Builds card of a project's page: its app's builds on main (a person's Build, main's auto-build — the runs surface lists only those; a land's or an agent's check shows in its conversation's op status), newest first, live — the shared runs surface (RunsDataView) pinned to a view locked to the project, so a row opens its log and carries Run on main like everywhere else.
           - Web:
             - Contributes: `Projects.Section` "runs" → `RunsSection`
             - Uses:
@@ -21850,8 +21861,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 183 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `apps` ×55
+    - Imported by: 184 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `apps` ×56
       - `conversations` ×18
       - `debug` ×18
       - `tasks` ×13
@@ -27126,17 +27137,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Item.Chips` → `OpStatusChip`
               - `FieldPresentation.Register` "collection:op-status.queue-row"
               - `queue-actions` "open-conversation" → `OpenConversationAction`
-            - Uses: 40 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/op-status/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/op-status/REFERENCE.md)
+            - Uses: 42 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/op-status/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/op-status/REFERENCE.md)
+              - `network/live/live-state` ×7
               - `primitives/data-view` ×6
-              - `network/live/live-state` ×5
+              - `network/live` ×3
               - `conversations/conversation-view` ×2
-              - `conversations` ×2
-              - `network/live` ×2
               - `primitives/css/fill` ×2
               - `primitives/css/ui-kit` ×2
               - `primitives/kept-state` ×2
               - `primitives/relative-time` ×2
               - `conversations/conversation-ui/item.Item`
+              - `conversations.useConversationTitleBySlug`
               - `debug/profiling/ops.opDetailPane`
               - `infra/host/machine-sleep.useSleepNowForFold`
               - `primitives/collapsible.FoldMotion`
@@ -29857,9 +29868,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WorkspaceLandingSchema`
           - `WorkspaceSpecSchema`
       - Cross-plugin:
-        - Imported by: 30 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
+        - Imported by: 31 plugins — full list in [`plugins/conversations/plugins/workspace/REFERENCE.md`](../plugins/conversations/plugins/workspace/REFERENCE.md)
           - `conversations` ×12
-          - `apps` ×6
+          - `apps` ×7
           - `tasks` ×6
           - `debug` ×3
           - `code-explorer`
@@ -30056,6 +30067,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `awaitProjectRun`
                   - `describeFinishedRun`
                   - `inflightRunsIn`
+                  - `latestMainBuild`
                   - `logTail`
                   - `projectOf`
                   - `readProjectFile`
@@ -30067,11 +30079,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `mcpTool('run_project_command')`
                 - Routes: `POST /api/projects/:project/commands/:command/run`
               - Core:
-                - Uses: 21 symbols — full list in [`plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/REFERENCE.md`](../plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/REFERENCE.md)
+                - Uses: 24 symbols — full list in [`plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/REFERENCE.md`](../plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/REFERENCE.md)
                   - `fields` ×3
                   - `ids` ×3
                   - `fields/text/config` ×2
                   - `infra/mcp` ×2
+                  - `infra/namespace` ×2
                   - `config_v2/prompts.promptField`
                   - `config_v2.defineConfig`
                   - `fields/date/config.dateField`
@@ -30082,6 +30095,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `infra/launcher/env-names.envName`
                   - `network/live.liveArm`
                   - `packages/list-bound.cappedList`
+                  - `packages/string-hash.hash53`
                   - `runs.runs`
                 - Exports (types):
                   - `ProjectAppManifest`
@@ -30109,6 +30123,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `formatProjectCommandAnswer`
                   - `parseProjectFile`
                   - `parseProjectRunResult`
+                  - `PROJECT_BUILD_PURPOSES`
                   - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
                   - `PROJECT_COMMAND_MAX_UNITS`
                   - `PROJECT_FILE`
@@ -30120,6 +30135,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `PROJECT_RUNS_STREAM`
                   - `ProjectAppManifestSchema`
                   - `ProjectCommandNameSchema`
+                  - `projectOpSlug`
                   - `projectProtocolPromptsConfig`
                   - `projectRunArm`
                   - `projectRunFailedFingerprint`
@@ -30143,10 +30159,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Uses: `framework/cli/op-runtime.withForeignOp`
               - Cross-plugin:
                 - Imported by:
+                  - `apps/projects/auto-build`
                   - `apps/projects/commands`
                   - `apps/projects/family`
                   - `apps/projects/play`
                   - `conversations/conversation-view/jsonl-viewer/tool-call/project-tools`
+                  - `conversations/conversation-view/op-status`
                   - `conversations/workspace/repo`
                 - Endpoint callers:
                   - `commands`
@@ -47569,10 +47587,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 165 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 166 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×40
           - `framework` ×29
-          - `apps` ×24
+          - `apps` ×25
           - `debug` ×15
           - `conversations` ×10
           - `build` ×8
@@ -48589,10 +48607,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 125 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+        - Imported by: 126 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
           - `infra` ×36
           - `framework` ×34
-          - `apps` ×13
+          - `apps` ×14
           - `database` ×7
           - `debug` ×5
           - `conversations` ×4
@@ -52568,9 +52586,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `createCoalescer`
           - `createKeyedCoalescer`
       - Cross-plugin:
-        - Imported by: 32 plugins — full list in [`plugins/packages/plugins/coalesce/REFERENCE.md`](../plugins/packages/plugins/coalesce/REFERENCE.md)
+        - Imported by: 33 plugins — full list in [`plugins/packages/plugins/coalesce/REFERENCE.md`](../plugins/packages/plugins/coalesce/REFERENCE.md)
           - `infra` ×11
-          - `apps` ×5
+          - `apps` ×6
           - `debug` ×5
           - `conversations` ×4
           - `database/migrations/schema-question`
@@ -65439,8 +65457,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
-        - Imported by: 91 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
-          - `apps` ×15
+        - Imported by: 92 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
+          - `apps` ×16
           - `debug` ×15
           - `infra` ×13
           - `conversations` ×8
@@ -77123,8 +77141,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TrackFilingGrantSchema`
           - `TRAILER_LOG_FORMAT`
       - Cross-plugin:
-        - Imported by: 143 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
-          - `conversations` ×56
+        - Imported by: 144 plugins — full list in [`plugins/tasks/plugins/tasks-core/REFERENCE.md`](../plugins/tasks/plugins/tasks-core/REFERENCE.md)
+          - `conversations` ×57
           - `tasks` ×47
           - `apps` ×6
           - `debug` ×6

@@ -14,19 +14,11 @@ import type { OpRowPhase } from "../../core";
 import type { SleepNow } from "@plugins/infra/plugins/host/plugins/machine-sleep/core";
 import { OP_KINDS, type OpKind } from "@plugins/infra/plugins/worktree/core";
 import { formatElapsed } from "@plugins/primitives/plugins/relative-time/web";
+import { slugOf } from "./conversation-op-slug";
 
 // The pure half of the banner, the queue and the chip: which op a worktree
 // shows, how its state reads, and how the global push queue orders. Every
 // surface renders these same strings, so they cannot disagree.
-
-/**
- * A worktree's slug: the basename of its checkout path — what the op log files
- * an op under (`opSlug`). Derived by hand: no node:path in the browser.
- */
-export function slugOf(worktreePath: string): string {
-  const parts = worktreePath.split("/").filter(Boolean);
-  return parts[parts.length - 1] ?? worktreePath;
-}
 
 /**
  * The worktree an op ran in. `opSlug`, or — for a legacy line that carried none

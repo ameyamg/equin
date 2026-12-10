@@ -4,7 +4,11 @@ import {
   defineKept,
   useKept,
 } from "@plugins/primitives/plugins/kept-state/web";
-import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
+import {
+  foldResource,
+  ResourceErrorInline,
+  useCombinedResources,
+} from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Spinner } from "@plugins/primitives/plugins/css/plugins/spinner/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { Clip } from "@plugins/primitives/plugins/css/plugins/clip/web";
@@ -60,13 +64,13 @@ import {
   buildSections,
   opsOfSlug,
   phaseOf,
-  slugOf,
   stateLine,
   timesOf,
   type QueueRow,
   type RowPhase,
 } from "../internal/op-lines";
 import { useOpsInFlight } from "../internal/use-worktree-op";
+import { useConversationOpSlug } from "../internal/conversation-op-slug";
 
 const keyboardArrowUpIcon = symbol("keyboard-arrow-up");
 const keyboardArrowDownIcon = symbol("keyboard-arrow-down");
@@ -438,7 +442,12 @@ export function OpStatusBanner({
 }: {
   conversation: ConversationRecord;
 }) {
-  const result = useOpsInFlight();
+  // The host's in-flight ops and the op slug this conversation's ops are filed
+  // under (its checkout's basename, or a repo conversation's project-runner
+  // slug), as one read: neither known yet → the banner is not drawn yet.
+  const ops = useOpsInFlight();
+  const slug = useConversationOpSlug(conversation.id);
+  const result = useCombinedResources({ ops, slug });
   const titleBySlug = useConversationTitleBySlug();
   const openPane = useOpenPane();
   // A presentational 1 s ticker for the clocks; the op state itself is pushed,
@@ -448,9 +457,20 @@ export function OpStatusBanner({
   const clocks = useMemo<Clocks>(() => ({ now, sleepNow }), [now, sleepNow]);
   const [expanded, setExpanded] = useKept(keptExpanded, false);
 
-  const selfSlug = slugOf(conversation.worktreePath);
-  const data = result.status === "ready" ? result.data : null;
-  const op = data ? opsOfSlug(data, selfSlug)[0] : undefined;
+  // The settled read, else null: every other state is drawn below on its own
+  // (loading / unavailable: nothing; error: the inline error).
+  const ready = foldResource(result, {
+    ready: (d) => d,
+    loading: () => null,
+    error: () => null,
+    unavailable: () => null,
+  });
+  const data = ready?.ops ?? null;
+  // A conversation with no workspace row (`null`) has no ops of its own; the
+  // banner draws only for an op of its own, so it stays hidden.
+  const selfSlug = ready?.slug ?? null;
+  const op =
+    data && selfSlug !== null ? opsOfSlug(data, selfSlug)[0] : undefined;
 
   const chrome = useMemo<BannerChrome | null>(
     () =>
@@ -471,7 +491,8 @@ export function OpStatusBanner({
   // positions, working → held → queued); flattened in that order, with the
   // section's options listed in it too, so the enum groups follow it.
   const { rows, sectionOptions } = useMemo(() => {
-    const sections = data ? buildSections(data, selfSlug) : [];
+    const sections =
+      data && selfSlug !== null ? buildSections(data, selfSlug) : [];
     return {
       rows: sections.flatMap((s) =>
         s.rows.map((r): QueueTableRow => {

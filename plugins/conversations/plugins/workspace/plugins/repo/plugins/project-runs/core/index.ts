@@ -24,9 +24,11 @@ export type {
   ProjectRunResultParse,
 } from "./internal/run-result";
 export { projectRunIdKind } from "./internal/id-kind";
+export { projectOpSlug } from "./internal/op-slug";
 export type { ProjectRunId } from "./internal/id-kind";
 export {
   PROJECT_RUN_PURPOSES,
+  PROJECT_BUILD_PURPOSES,
   PROJECT_RUN_STATUSES,
   PROJECT_RUN_TARGETS,
   projectRunFields,

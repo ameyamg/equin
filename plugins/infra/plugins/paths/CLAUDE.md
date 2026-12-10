@@ -517,10 +517,10 @@ reaped namespaces' gateway logs were each found by accident, months in.
     - `worktreeDataDir`
     - `worktreesDir`
 - Cross-plugin:
-  - Imported by: 165 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 166 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×40
     - `framework` ×29
-    - `apps` ×24
+    - `apps` ×25
     - `debug` ×15
     - `conversations` ×10
     - `build` ×8

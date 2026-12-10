@@ -57,14 +57,22 @@ protocol" (block-1d402271-d3b7-4b0d-94ee-448d83435a07), phase 1.
   in the checkout, runs `check` through this runner (`purpose: land`) and,
   once landed, stamps the run's `landedSha`.
 - **Runs surface** — the `project` arm of `runs` (label `<project> ·
-  <command>`; a row opens its log in a file preview). Rows kept 90 days, run
-  dirs 30.
+  <command>`; a row opens its log in a file preview) lists a project's
+  RELEASES only: its app's builds on its own main (`target = main`, purpose
+  in `PROJECT_BUILD_PURPOSES` — `app`, a person's Build; `auto`, main's
+  auto-build, `apps/projects/auto-build`), as `build_runs` holds only equin's
+  builds. A land's check, an agent's `run_project_command` and a person's
+  Run of another command are its conversation's business: their `project`
+  op shows in its op status, as `./equin check` does. The arm's `where`
+  is the one place this is decided. Rows kept 90 days, run dirs 30.
+- **`latestMainBuild(projectId)`** — the latest build on main, finished or
+  running: what the auto-build decides from.
 
 - **A person's Run** — `POST /api/projects/:project/commands/:command/run`
   (`machine/internal/run-endpoint.ts`): the command on the project's own
   checkout (target `main`), interactive lane, purpose `manual` — `app` when
   the command is the one the manifest's `app.build` names — joining one
-  already running there. Drawn as the Run on main row action on every project
+  already running there (main's auto-build included). Drawn as the Run on main row action on every project
   run in every list of runs (`web/internal/run-again.tsx`); the project's app
   (`apps/projects`: Build, and Run on each declared command) calls the same
   endpoint.
@@ -152,6 +160,7 @@ once empty.
     - `awaitProjectRun`
     - `describeFinishedRun`
     - `inflightRunsIn`
+    - `latestMainBuild`
     - `logTail`
     - `projectOf`
     - `readProjectFile`
@@ -163,11 +172,12 @@ once empty.
     - `mcpTool('run_project_command')`
   - Routes: `POST /api/projects/:project/commands/:command/run`
 - Core:
-  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `fields` ×3
     - `ids` ×3
     - `fields/text/config` ×2
     - `infra/mcp` ×2
+    - `infra/namespace` ×2
     - `config_v2/prompts.promptField`
     - `config_v2.defineConfig`
     - `fields/date/config.dateField`
@@ -178,6 +188,7 @@ once empty.
     - `infra/launcher/env-names.envName`
     - `network/live.liveArm`
     - `packages/list-bound.cappedList`
+    - `packages/string-hash.hash53`
     - `runs.runs`
   - Exports (types):
     - `ProjectAppManifest`
@@ -205,6 +216,7 @@ once empty.
     - `formatProjectCommandAnswer`
     - `parseProjectFile`
     - `parseProjectRunResult`
+    - `PROJECT_BUILD_PURPOSES`
     - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
     - `PROJECT_COMMAND_MAX_UNITS`
     - `PROJECT_FILE`
@@ -216,6 +228,7 @@ once empty.
     - `PROJECT_RUNS_STREAM`
     - `ProjectAppManifestSchema`
     - `ProjectCommandNameSchema`
+    - `projectOpSlug`
     - `projectProtocolPromptsConfig`
     - `projectRunArm`
     - `projectRunFailedFingerprint`
@@ -239,10 +252,12 @@ once empty.
   - Uses: `framework/cli/op-runtime.withForeignOp`
 - Cross-plugin:
   - Imported by:
+    - `apps/projects/auto-build`
     - `apps/projects/commands`
     - `apps/projects/family`
     - `apps/projects/play`
     - `conversations/conversation-view/jsonl-viewer/tool-call/project-tools`
+    - `conversations/conversation-view/op-status`
     - `conversations/workspace/repo`
   - Endpoint callers:
     - `commands`

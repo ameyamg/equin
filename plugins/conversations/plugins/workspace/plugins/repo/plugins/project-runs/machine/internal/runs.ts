@@ -18,6 +18,7 @@ import { _projectRuns } from "../../server";
 import {
   commandLine,
   PROJECT_FILE,
+  projectOpSlug,
   projectRunIdKind,
   RUN_FILES,
   type ProjectRun,
@@ -34,7 +35,6 @@ import {
   readRun,
   readRunClose,
 } from "./job";
-import { projectOpSlug } from "./op-slug";
 import { readProjectFile } from "./project-file";
 
 /** The index the claiming INSERT contends on (`server/internal/tables.ts`). */
