@@ -137,6 +137,17 @@ export const APPS: readonly CatalogEntry[] = [
       "Social events from many sources, in one place, on a map and a calendar.",
   },
   {
+    id: "images",
+    appId: "image-studio",
+    color: "yellow",
+    name: "Image Studio",
+    category: "office",
+    icon: symbol("imagesmode"),
+    summary: "Make pictures, compare models",
+    description:
+      "Make pictures with the image models you connect, compare them side by side, and keep every one your agents make too.",
+  },
+  {
     id: "sonata",
     appId: "sonata",
     color: "emerald",
@@ -157,17 +168,6 @@ export const APPS: readonly CatalogEntry[] = [
     summary: "Name the chords of real songs",
     description:
       "An ear trainer that plays loops of real songs and asks you to name each chord.",
-  },
-  {
-    id: "images",
-    appId: "image-studio",
-    color: "yellow",
-    name: "Image Studio",
-    category: "leisure",
-    icon: symbol("imagesmode"),
-    summary: "Make pictures, compare models",
-    description:
-      "Make pictures with the image models you connect, compare them side by side, and keep every one your agents make too.",
   },
   {
     id: "party",

@@ -48,22 +48,22 @@
   <text x="463.5" y="102" text-anchor="middle" class="n"><tspan x="463.5" dy="0">Events</tspan></text>
 </g>
 <g class="pop" style="animation-delay:0.49s; transform-origin:531.8px 50px">
-  <defs><linearGradient id="shelf-t7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="oklch(0.520 0.14 158)"/><stop offset="1" stop-color="oklch(0.800 0.14 158)"/></linearGradient></defs>
+  <defs><linearGradient id="shelf-t7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="oklch(0.600 0.16 100)"/><stop offset="1" stop-color="oklch(0.880 0.16 100)"/></linearGradient></defs>
   <rect x="503.8" y="22" width="56" height="56" rx="15" fill="url(#shelf-t7)"/>
-  <g transform="translate(517.8 36) scale(1.1667)" fill="#fff"><path  d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-2h3.25v-4.5H8q-.425 0-.712-.288T7 13.5V5H5zm10.75 0H19V5h-2v8.5q0 .425-.288.713T16 14.5h-.25zm-6 0h4.5v-4.5H14q-.425 0-.712-.288T13 13.5V5h-2v8.5q0 .425-.288.713T10 14.5h-.25z"/></g>
-  <text x="531.8" y="102" text-anchor="middle" class="n"><tspan x="531.8" dy="0">Sonata</tspan></text>
+  <g transform="translate(517.8 36) scale(1.1667)" fill="#fff"><path  d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm1-4h12l-3.75-5l-3 4L9 13zm3.563-7.437Q10 9.125 10 8.5t-.437-1.062T8.5 7t-1.062.438T7 8.5t.438 1.063T8.5 10t1.063-.437"/></g>
+  <text x="531.8" y="102" text-anchor="middle" class="n"><tspan x="531.8" dy="0">Image</tspan><tspan x="531.8" dy="15">Studio</tspan></text>
 </g>
 <g class="pop" style="animation-delay:0.56s; transform-origin:600.0px 50px">
-  <defs><linearGradient id="shelf-t8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="oklch(0.500 0.17 348)"/><stop offset="1" stop-color="oklch(0.780 0.17 348)"/></linearGradient></defs>
+  <defs><linearGradient id="shelf-t8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="oklch(0.520 0.14 158)"/><stop offset="1" stop-color="oklch(0.800 0.14 158)"/></linearGradient></defs>
   <rect x="572.0" y="22" width="56" height="56" rx="15" fill="url(#shelf-t8)"/>
-  <g transform="translate(586.0 36) scale(1.1667)" fill="#fff"><path  d="M16 20q-1.25 0-2.125-.875T13 17t.875-2.125T16 14q.275 0 .525.038T17 14.2V6h5v2h-3v9q0 1.25-.875 2.125T16 20M3 16v-2h8v2zm0-4v-2h12v2zm0-4V6h12v2z"/></g>
-  <text x="600.0" y="102" text-anchor="middle" class="n"><tspan x="600.0" dy="0">Chord</tspan></text>
+  <g transform="translate(586.0 36) scale(1.1667)" fill="#fff"><path  d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-2h3.25v-4.5H8q-.425 0-.712-.288T7 13.5V5H5zm10.75 0H19V5h-2v8.5q0 .425-.288.713T16 14.5h-.25zm-6 0h4.5v-4.5H14q-.425 0-.712-.288T13 13.5V5h-2v8.5q0 .425-.288.713T10 14.5h-.25z"/></g>
+  <text x="600.0" y="102" text-anchor="middle" class="n"><tspan x="600.0" dy="0">Sonata</tspan></text>
 </g>
 <g class="pop" style="animation-delay:0.63s; transform-origin:668.2px 50px">
-  <defs><linearGradient id="shelf-t9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="oklch(0.600 0.16 100)"/><stop offset="1" stop-color="oklch(0.880 0.16 100)"/></linearGradient></defs>
+  <defs><linearGradient id="shelf-t9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="oklch(0.500 0.17 348)"/><stop offset="1" stop-color="oklch(0.780 0.17 348)"/></linearGradient></defs>
   <rect x="640.2" y="22" width="56" height="56" rx="15" fill="url(#shelf-t9)"/>
-  <g transform="translate(654.2 36) scale(1.1667)" fill="#fff"><path  d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm1-4h12l-3.75-5l-3 4L9 13zm3.563-7.437Q10 9.125 10 8.5t-.437-1.062T8.5 7t-1.062.438T7 8.5t.438 1.063T8.5 10t1.063-.437"/></g>
-  <text x="668.2" y="102" text-anchor="middle" class="n"><tspan x="668.2" dy="0">Image</tspan><tspan x="668.2" dy="15">Studio</tspan></text>
+  <g transform="translate(654.2 36) scale(1.1667)" fill="#fff"><path  d="M16 20q-1.25 0-2.125-.875T13 17t.875-2.125T16 14q.275 0 .525.038T17 14.2V6h5v2h-3v9q0 1.25-.875 2.125T16 20M3 16v-2h8v2zm0-4v-2h12v2zm0-4V6h12v2z"/></g>
+  <text x="668.2" y="102" text-anchor="middle" class="n"><tspan x="668.2" dy="0">Chord</tspan></text>
 </g>
 <g class="pop" style="animation-delay:0.70s; transform-origin:736.5px 50px">
   <defs><linearGradient id="shelf-t10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="oklch(0.440 0.21 326)"/><stop offset="1" stop-color="oklch(0.720 0.21 326)"/></linearGradient></defs>
