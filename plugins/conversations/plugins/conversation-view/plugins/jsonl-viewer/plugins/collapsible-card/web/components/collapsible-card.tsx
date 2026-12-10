@@ -1,5 +1,5 @@
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import {
   FoldMotion,
   useCollapsible,
@@ -83,7 +83,12 @@ export interface CollapsibleCardProps {
   onOpenChange?: (open: boolean) => void;
   className?: string;
   /** Collapsible body: its blocks, as siblings — the body stacks them with its
-   *  own gap (and its own offset under the header), so none carries a margin. */
+   *  own gap (and its own offset under the header), so none carries a margin.
+   *  No body (nothing, or only `null` / `false` / `undefined` — a body whose
+   *  every block is conditional and none applies) draws no toggle at all: the
+   *  header is a plain line, never an Expand that opens nothing. A component
+   *  that itself renders null cannot be seen from here, so a renderer decides
+   *  its body's presence in its own JSX, not inside a child component. */
   children?: ReactNode;
   /**
    * `ghost` (default): a borderless timeline row — the `icon` on a node in its own column, a rail
@@ -143,6 +148,9 @@ export function CollapsibleCard({
     onOpenChange,
   });
   const sideContent = aside ?? null;
+  // `Children.toArray` drops null / undefined / booleans, so a body built from
+  // `{cond && …}` blocks none of which applies counts as no body.
+  const expandable = Children.toArray(children).length > 0;
   if (variant === "ghost") {
     return (
       <GhostRow
@@ -153,7 +161,8 @@ export function CollapsibleCard({
         aside={sideContent}
         trailing={trailing}
         error={error}
-        open={open}
+        open={expandable && open}
+        expandable={expandable}
         triggerProps={triggerProps}
         contentProps={contentProps}
         className={className}
@@ -188,11 +197,13 @@ export function CollapsibleCard({
         className={HEADER}
         clickThrough
         behind={
-          <button
-            {...triggerProps}
-            aria-label={open ? "Collapse" : "Expand"}
-            className="size-full transition-colors"
-          />
+          expandable ? (
+            <button
+              {...triggerProps}
+              aria-label={open ? "Collapse" : "Expand"}
+              className="size-full transition-colors"
+            />
+          ) : undefined
         }
       >
         {/* <Line> is the actual single-line flex row (Overlay renders children
@@ -261,6 +272,7 @@ export function CollapsibleCard({
           </CardHeaderAction>
         </Line>
       </Overlay>
+      {expandable && (
       <FoldMotion {...contentProps}>
         {/* The body owns its rhythm: the offset under the header (inside the
             fold, so it tweens with the body) and the gap between its blocks.
@@ -269,6 +281,7 @@ export function CollapsibleCard({
           {children}
         </Stack>
       </FoldMotion>
+      )}
       {footer}
     </Card>
   );
@@ -279,7 +292,9 @@ export function CollapsibleCard({
 // with every other ghost row's.
 const GHOST_NODE = "h-7 w-6";
 const GHOST_HEADER =
-  "w-full rounded-md font-sans text-tag text-muted-foreground transition-colors hover:bg-muted/55 hover:text-foreground";
+  "w-full rounded-md font-sans text-tag text-muted-foreground transition-colors";
+// Only a row that opens tints under the pointer: the tint says "click me".
+const GHOST_HEADER_HOVER = "hover:bg-muted/55 hover:text-foreground";
 // The title's own weight: the row's tag weight (`text-tag` carries it). The
 // summary / detail after it resets to `font-normal`, so only the name reads
 // emphasised.
@@ -353,6 +368,7 @@ function GhostRow({
   trailing,
   error,
   open,
+  expandable,
   triggerProps,
   contentProps,
   className,
@@ -372,6 +388,9 @@ function GhostRow({
   | "children"
 > & {
   open: boolean;
+  /** Whether there is a body to open: without one the header is a plain line
+   *  (no toggle, no hover tint). */
+  expandable: boolean;
   triggerProps: Collapsible["triggerProps"];
   contentProps: Collapsible["contentProps"];
 }) {
@@ -397,14 +416,20 @@ function GhostRow({
         />
         <Fill>
           <Overlay
-            className={cn(GHOST_HEADER, open && "text-foreground")}
+            className={cn(
+              GHOST_HEADER,
+              expandable && GHOST_HEADER_HOVER,
+              open && "text-foreground",
+            )}
             clickThrough
             behind={
-              <button
-                {...triggerProps}
-                aria-label={open ? "Collapse" : "Expand"}
-                className="size-full rounded-md"
-              />
+              expandable ? (
+                <button
+                  {...triggerProps}
+                  aria-label={open ? "Collapse" : "Expand"}
+                  className="size-full rounded-md"
+                />
+              ) : undefined
             }
           >
             <Line className="h-7 gap-sm pl-sm pr-2xs">
@@ -448,11 +473,13 @@ function GhostRow({
               </CardHeaderAction>
             </Line>
           </Overlay>
-          <FoldMotion {...contentProps}>
-            <Stack gap="2xs" className="pb-xs">
-              {children}
-            </Stack>
-          </FoldMotion>
+          {expandable && (
+            <FoldMotion {...contentProps}>
+              <Stack gap="2xs" className="pb-xs">
+                {children}
+              </Stack>
+            </FoldMotion>
+          )}
           {footer}
         </Fill>
       </Stack>

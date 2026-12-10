@@ -1,4 +1,5 @@
-import { type ReactNode, use } from "react";
+import { Children, type ReactNode, use } from "react";
+import { ToolOutput } from "./tool-section";
 import { ToolFooterContext } from "../internal/footer-context";
 import { blockingHook, isLoudHook, toolName, type ToolCall } from "../../core";
 import { ToolNameTitle } from "./tool-name-label";
@@ -193,6 +194,17 @@ export function ToolCallCard({
   const contributed =
     footer?.toolUseId === event.toolUseId ? footer.footer : undefined;
   const blocked = blockingHook(event) !== undefined;
+  const failed = isError ?? (event.result?.isError === true && !unknown);
+  // A failed call always opens onto why: a renderer that draws nothing for
+  // it (its body built for the success shape) gets the call's own output.
+  const children =
+    failed &&
+    event.result !== undefined &&
+    Children.toArray(frame.children).length === 0 ? (
+      <ToolOutput event={event} />
+    ) : (
+      frame.children
+    );
   // A stand-in the model is still writing has not been sent yet.
   const writing = useBlockWriting();
   return (
@@ -200,7 +212,7 @@ export function ToolCallCard({
       {...frame}
       icon={icon}
       name={event.name || "tool_call"}
-      isError={isError ?? (event.result?.isError === true && !unknown)}
+      isError={failed}
       note={
         note ??
         (unknown
@@ -227,6 +239,8 @@ export function ToolCallCard({
           </>
         )
       }
-    />
+    >
+      {children}
+    </ToolCallFrame>
   );
 }

@@ -1,4 +1,6 @@
+import { Fragment } from "react";
 import { z } from "zod";
+import { IdChip } from "@plugins/active-data/plugins/id-chip/web";
 import type { ToolViewProps } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/core";
 import { ToolCallCard } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/web";
 import { modelDisplayLabel } from "@plugins/conversations/plugins/model-provider/core";
@@ -14,8 +16,13 @@ import {
 } from "@plugins/tasks/plugins/task-track/core";
 import { Refusal, TaskChip } from "./target-chip";
 
-/** `edit_task`'s input, as its card draws it. */
-export const EditTaskInputSchema = z.looseObject({
+/**
+ * `edit_task`'s input, as its card draws it. Strict: a key this view does not
+ * know (a field added to the tool since, a call the tool rejected) makes the
+ * input unparsed, so the card falls back to the generic view with the raw
+ * input — an edit is never dropped from the card.
+ */
+export const EditTaskInputSchema = z.strictObject({
   task_id: z.string(),
   title: z.string().optional(),
   description: z.string().nullable().optional(),
@@ -25,42 +32,147 @@ export const EditTaskInputSchema = z.looseObject({
   model: z.string().optional(),
   /** Calls made before edit_task could move a task between tracks lack it. */
   track: TaskTrackSchema.optional(),
+  /** Hands the task to a background supervisor's backlog (`srole-…`). */
+  background_supervisor: z.string().optional(),
 });
 type EditTaskInput = z.infer<typeof EditTaskInputSchema>;
+type EditField = Exclude<keyof EditTaskInput, "task_id">;
 
-/** The edit in words, in the order the tool applies it. */
-function changes(input: EditTaskInput): string[] {
-  const out: string[] = [];
-  if (input.title !== undefined) out.push("renamed");
-  if (input.track !== undefined)
-    out.push(`track: ${TRACK_META[input.track].label}`);
-  if (input.description === null) out.push("description cleared");
-  else if (input.description !== undefined) out.push("description rewritten");
-  const added = input.add_after?.length ?? 0;
-  const removed = input.remove_after?.length ?? 0;
-  if (added > 0) out.push(`+${added} prerequisite${added === 1 ? "" : "s"}`);
-  if (removed > 0)
-    out.push(`−${removed} prerequisite${removed === 1 ? "" : "s"}`);
-  if (input.start === "armed")
-    out.push(
-      input.model
-        ? `armed to launch on ${modelDisplayLabel(input.model)}`
-        : "armed to launch",
-    );
-  if (input.start === "manual") out.push("disarmed");
-  return out;
+/**
+ * Every edit the call can make: its words in the row and its line in the
+ * body, one entry per input field. Exhaustive by type — a field added to the
+ * schema without its entry does not compile — so the opened card shows every
+ * edit the call made.
+ */
+const EDITS: {
+  [K in EditField]: {
+    words: (input: EditTaskInput) => string | null;
+    line: (input: EditTaskInput) => React.ReactNode;
+  };
+} = {
+  title: {
+    words: () => "renamed",
+    line: (i) => (
+      <Field label="Title">
+        <Text as="span">{i.title}</Text>
+      </Field>
+    ),
+  },
+  track: {
+    words: (i) => (i.track ? `track: ${TRACK_META[i.track].label}` : null),
+    line: (i) =>
+      i.track && (
+        <Field label="Track">
+          <Text as="span">{TRACK_META[i.track].label}</Text>
+        </Field>
+      ),
+  },
+  start: {
+    words: (i) =>
+      i.start === "armed"
+        ? i.model
+          ? `armed to launch on ${modelDisplayLabel(i.model)}`
+          : "armed to launch"
+        : "disarmed",
+    line: (i) => (
+      <Field label="Start">
+        <Text as="span">
+          {i.start === "armed"
+            ? "Armed: launches once nothing it runs after is pending"
+            : "Manual: a person starts it"}
+        </Text>
+      </Field>
+    ),
+  },
+  model: {
+    // Read with `start` in the row's words.
+    words: (i) =>
+      i.start === undefined ? `model: ${modelDisplayLabel(i.model!)}` : null,
+    line: (i) => (
+      <Field label="Model">
+        <Text as="span">{modelDisplayLabel(i.model!)}</Text>
+      </Field>
+    ),
+  },
+  add_after: {
+    words: (i) => countWords("+", i.add_after!.length, "prerequisite"),
+    line: (i) => (
+      <Field label="Now runs after">
+        <Chips ids={i.add_after!} />
+      </Field>
+    ),
+  },
+  remove_after: {
+    words: (i) => countWords("−", i.remove_after!.length, "prerequisite"),
+    line: (i) => (
+      <Field label="No longer runs after">
+        <Chips ids={i.remove_after!} />
+      </Field>
+    ),
+  },
+  background_supervisor: {
+    words: (i) => `handed to ${i.background_supervisor}`,
+    line: (i) => (
+      <Field label="Handed to">
+        <IdChip id={i.background_supervisor!} />
+      </Field>
+    ),
+  },
+  description: {
+    words: (i) =>
+      i.description === null ? "description cleared" : "description rewritten",
+    line: (i) =>
+      i.description === null ? (
+        <Field label="Description">
+          <Text as="span" tone="muted">
+            Cleared
+          </Text>
+        </Field>
+      ) : (
+        <div className="prose-xs text-caption text-muted-foreground">
+          <Markdown>{i.description!}</Markdown>
+        </div>
+      ),
+  },
+};
+
+/** The fields the call set, in the order the tool applies them. */
+const EDIT_ORDER: readonly EditField[] = [
+  "title",
+  "track",
+  "description",
+  "add_after",
+  "remove_after",
+  "start",
+  "model",
+  "background_supervisor",
+];
+
+function countWords(sign: string, n: number, noun: string): string | null {
+  return n > 0 ? `${sign}${n} ${noun}${n === 1 ? "" : "s"}` : null;
+}
+
+function setFields(input: EditTaskInput): EditField[] {
+  return EDIT_ORDER.filter((key) => {
+    const value = input[key];
+    return value !== undefined && !(Array.isArray(value) && value.length === 0);
+  });
 }
 
 export function EditTaskView({ event, input }: ToolViewProps<EditTaskInput>) {
   const answer = event.result ? readManageAnswer(event.result.content) : null;
-  const refused = answer?.kind === "refused";
-  const changed = changes(input);
-  const hasBody =
-    input.title !== undefined ||
-    typeof input.description === "string" ||
-    (input.add_after?.length ?? 0) > 0 ||
-    (input.remove_after?.length ?? 0) > 0 ||
-    refused;
+  // The tool's own refusal, or any failed call whose answer is not one: its
+  // words are part of what the opened card shows.
+  const failure =
+    answer?.kind === "refused"
+      ? answer.message
+      : event.result?.isError === true && answer?.kind === "text"
+        ? answer.text
+        : null;
+  const fields = setFields(input);
+  const words = fields
+    .map((key) => EDITS[key].words(input))
+    .filter((w): w is string => w !== null);
 
   return (
     <ToolCallCard
@@ -68,33 +180,15 @@ export function EditTaskView({ event, input }: ToolViewProps<EditTaskInput>) {
       aside={<TaskChip taskId={input.task_id} />}
       // The edit's words are short and are what the row is about: the rigid
       // note keeps them whole, the task chip yields beside them.
-      note={changed.length > 0 ? `· ${changed.join(", ")}` : undefined}
-      isError={refused || undefined}
-      defaultOpen={refused}
+      note={words.length > 0 ? `· ${words.join(", ")}` : undefined}
+      isError={failure !== null || undefined}
     >
-      {hasBody && (
+      {failure !== null && <Refusal message={failure} />}
+      {fields.length > 0 && (
         <Stack gap="sm">
-          {refused && <Refusal message={answer.message} />}
-          {input.title !== undefined && (
-            <Field label="Title">
-              <Text as="span">{input.title}</Text>
-            </Field>
-          )}
-          {(input.add_after?.length ?? 0) > 0 && (
-            <Field label="Now runs after">
-              <Chips ids={input.add_after ?? []} />
-            </Field>
-          )}
-          {(input.remove_after?.length ?? 0) > 0 && (
-            <Field label="No longer runs after">
-              <Chips ids={input.remove_after ?? []} />
-            </Field>
-          )}
-          {typeof input.description === "string" && (
-            <div className="prose-xs text-caption text-muted-foreground">
-              <Markdown>{input.description}</Markdown>
-            </div>
-          )}
+          {fields.map((key) => (
+            <Fragment key={key}>{EDITS[key].line(input)}</Fragment>
+          ))}
         </Stack>
       )}
     </ToolCallCard>
