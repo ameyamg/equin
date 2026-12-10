@@ -104,8 +104,8 @@ The pages, the meta and the one-file value each `follows` tasks-core's
 `conversationWorkspaces` collection (`{ ids: [id] }`): every hook (`loader`,
 `meta`, `whileFollowing.over`) is handed the conversation's workspace row
 fresh (`followed.ws`, read through tasks-core's `conversationWorkspaceOf` —
-the worktree path, and the workspace spec whose `git` capability is
-asserted), the watch is started over the path alone, and the value's routes
+the worktree path, and the workspace spec whose kind decides
+whether there is git to read — a scratch or repo workspace answers `unresolved` with the reason, never a throw), the watch is started over the path alone, and the value's routes
 are the collection's own. A
 conversations/attempts write that touches no column the row carries (every
 agent turn's status) re-runs no tuple; a conversation's insert, delete or move

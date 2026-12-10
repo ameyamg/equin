@@ -235,6 +235,29 @@ describe("unresolvable worktree — one determinate unresolved state", () => {
   });
 });
 
+describe("a workspace without git — a typed answer, never a throw", () => {
+  // The one-file value is keyed by ANY checkout (the file pane, every file
+  // link), so a repo or scratch attempt reaches it: it answers why there is no
+  // edited set (report-1796867817-wtzip7), never a 500.
+  for (const workspace of [
+    { kind: "repo", project: "p" },
+    { kind: "scratch", profile: "p", input: null },
+  ] as const) {
+    test(`${workspace.kind}: unresolved with its reason`, async () => {
+      const files = await loadEditedFilesFor([
+        { worktreePath: "/nowhere", filesPending: false, workspace },
+      ]);
+      expect(files).toEqual({
+        resolved: false,
+        reason: expect.stringContaining(
+          `${workspace.kind === "repo" ? "repository" : "scratch"} workspace`,
+        ),
+      });
+      expect(editedFilesMetaOf(files).resolved).toBe(false);
+    });
+  }
+});
+
 describe("edited-files pages and meta", () => {
   const file = (
     path: string,

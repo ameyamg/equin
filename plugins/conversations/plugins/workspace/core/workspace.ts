@@ -128,20 +128,20 @@ export function hasCapability(
 }
 
 /**
- * Throws unless a workspace of `kind` offers `capability` — the boundary assert
- * of a surface that needs it (a git read on a scratch dir is a bug, never an
- * empty answer). `what` names the caller for the message.
+ * Why a workspace of `kind` cannot serve a read that needs `capability` — or
+ * `null` when it can. A per-attempt read reachable for any workspace (a file
+ * link names any checkout) answers this reason as its typed unresolved state,
+ * so a missing capability is a state the surface renders, never a thrown 500.
  */
-export function assertCapability(
+export function missingCapability(
   kind: WorkspaceKind,
   capability: WorkspaceCapability,
-  what: string,
-): void {
-  if (!hasCapability(kind, capability)) {
-    throw new Error(
-      `${what} needs a workspace with "${capability}", but this attempt runs in a ${kind} workspace`,
-    );
-  }
+): string | null {
+  if (hasCapability(kind, capability)) return null;
+  const label =
+    WORKSPACE_CAPABILITIES.find((c) => c.id === capability)?.label ??
+    capability;
+  return `not available in a ${WORKSPACE_KINDS[kind].label.toLowerCase()} workspace (no ${label})`;
 }
 
 /** Whether a workspace of `kind` offers every one of `required`. */

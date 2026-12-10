@@ -29710,11 +29710,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WorkspaceLanding`
           - `WorkspaceSpec`
         - Exports (values):
-          - `assertCapability`
           - `choiceKeyOf`
           - `DEFAULT_WORKSPACE`
           - `findProject`
           - `hasCapability`
+          - `missingCapability`
           - `ProjectIdSchema`
           - `projectsConfig`
           - `registeredProjects`

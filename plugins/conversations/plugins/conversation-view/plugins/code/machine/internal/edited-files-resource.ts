@@ -7,7 +7,7 @@ import {
   type Resolvable,
 } from "@plugins/network/plugins/live/plugins/live-state/core";
 import {
-  assertCapability,
+  missingCapability,
   type WorkspaceSpec,
 } from "@plugins/conversations/plugins/workspace/core";
 import {
@@ -28,24 +28,40 @@ interface ConversationWorkspace {
   readonly workspace: WorkspaceSpec;
 }
 
-// The conversation's worktree, from its followed workspace row (`followed.ws`,
-// below). No row (a conversation subscribed before it is written), no path
-// yet, or its files not written yet (the spawn's flip re-runs this then), is
-// no worktree. A conversation with no git (a scratch workspace)
-// is a caller bug — a surface that reads edited files is gated on the git
-// capability — so it throws rather than reading as "no worktree" or "no
-// changes".
-function worktreeOf(ws: readonly ConversationWorkspace[]): string | null {
+/** Where the edited files are read, as the followed workspace row says. */
+type EditedFilesCheckout =
+  | { kind: "checkout"; path: string }
+  /** No row yet (a conversation subscribed before it is written). */
+  | { kind: "none" }
+  /** A workspace without git (a scratch dir, an external repo): its reason. */
+  | { kind: "no-git"; reason: string };
+
+// The conversation's checkout, from its followed workspace row (`followed.ws`,
+// below). No row, or no path yet / its files not written yet (the spawn's flip
+// re-runs this then), is no checkout. A workspace without the git capability
+// (scratch, repo) has no edited set to measure: its own determinate state,
+// carried as the reason the value answers — the checkout-keyed one-file value
+// is reachable for ANY checkout (the file pane, every file link), so this is
+// an answer, not a caller bug.
+function checkoutOf(ws: readonly ConversationWorkspace[]): EditedFilesCheckout {
   const row = conversationWorkspaceOf(ws);
-  if (row === null) return null;
-  assertCapability(row.workspace.kind, "git", "edited-files");
-  return row.worktreePath;
+  if (row === null) return { kind: "none" };
+  const reason = missingCapability(row.workspace.kind, "git");
+  if (reason !== null)
+    return { kind: "no-git", reason: `edited files ${reason}` };
+  return { kind: "checkout", path: row.worktreePath };
+}
+
+/** The checkout a watch follows: only a git checkout has one. */
+function worktreeOf(ws: readonly ConversationWorkspace[]): string | null {
+  const c = checkoutOf(ws);
+  return c.kind === "checkout" && c.path !== "" ? c.path : null;
 }
 
 // A conversation whose worktree we cannot resolve — or whose worktree is reaped
 // mid-compute — has an UNKNOWN file set, not an empty one. Both are the SAME
 // determinate state (no trustworthy worktree to read), so both collapse onto the
-// caller's `gone` value: a first-class settled non-value, NOT `[]`/`"none"`.
+// caller's `gone` value (as does a workspace without git, with its own reason): a first-class settled non-value, NOT `[]`/`"none"`.
 // Returning the empty value would be an absorbed failure — the client renders a
 // legitimate "no changes", which arms the destructive "Drop & Close". Every OTHER
 // git failure propagates: that is a TRANSIENT failure, and the readiness gate now
@@ -60,11 +76,13 @@ function worktreeOf(ws: readonly ConversationWorkspace[]): string | null {
 // (both are "no trustworthy value").
 async function onWorktree<T>(
   ws: readonly ConversationWorkspace[],
-  gone: T,
+  gone: (reason: string) => T,
   compute: (worktreePath: string) => Promise<T>,
 ): Promise<T> {
-  const wt = worktreeOf(ws);
-  if (!wt) return gone;
+  const checkout = checkoutOf(ws);
+  if (checkout.kind === "no-git") return gone(checkout.reason);
+  const wt = checkout.kind === "checkout" ? checkout.path : "";
+  if (!wt) return gone("worktree unavailable");
   try {
     return await compute(wt);
   } catch (err) {
@@ -72,7 +90,7 @@ async function onWorktree<T>(
     // Drops only the unwatched path's cached list: a watched worktree's held
     // value is its memo's own (a failed pass already demoted it).
     evictEditedFiles(wt);
-    return gone;
+    return gone("worktree unavailable");
   }
 }
 
@@ -80,7 +98,7 @@ async function onWorktree<T>(
 export function loadEditedFilesFor(
   ws: readonly ConversationWorkspace[],
 ): Promise<Resolvable<EditedFile[]>> {
-  return onWorktree(ws, unresolved("worktree unavailable"), async (wt) =>
+  return onWorktree<Resolvable<EditedFile[]>>(ws, unresolved, async (wt) =>
     resolved(await getEditedFiles(wt)),
   );
 }

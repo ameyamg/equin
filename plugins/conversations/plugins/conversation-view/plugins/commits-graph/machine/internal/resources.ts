@@ -11,7 +11,7 @@ import {
 } from "@plugins/tasks/plugins/tasks-core/server";
 import { attemptCheckoutOf } from "@plugins/tasks/plugins/tasks-core/core";
 import {
-  assertCapability,
+  missingCapability,
   type WorkspaceKind,
 } from "@plugins/conversations/plugins/workspace/core";
 import {
@@ -41,27 +41,29 @@ interface GraphAttempt {
 // worktree at all" (or no attempt row) — not a failed read — so all collapse
 // onto the caller's `gone` value. Checked by catching, not by stat-then-run: a
 // reap racing the compute would slip past any pre-check. Every other git
-// failure propagates. An attempt with no git (a scratch workspace) is a caller
-// bug — the chip is gated on the git capability — so it throws rather than
-// reading as "no worktree".
+// failure propagates. An attempt whose workspace has no git (a scratch dir, an
+// external repo) has no graph to draw — the chip is gated on the git
+// capability, but the pane is reachable by URL — so it answers that reason,
+// its own determinate state, never a thrown 500.
 async function onWorktree<T>(
   followed: GraphFollowed,
-  gone: T,
+  gone: (reason: string) => T,
   compute: (worktreePath: string, attempt: GraphAttempt) => Promise<T>,
 ): Promise<T> {
   const attempt = followed.attempt[0];
-  if (!attempt) return gone;
-  assertCapability(attempt.workspace.kind, "git", "commits-graph");
+  if (!attempt) return gone("worktree unavailable");
+  const noGit = missingCapability(attempt.workspace.kind, "git");
+  if (noGit !== null) return gone(`the commits graph is ${noGit}`);
   // No checkout before the spawn wrote its files (`attemptCheckoutOf`): the
   // followed row's flip re-runs this then, so it is "not yet", not "gone".
   const wt = attemptCheckoutOf(attempt);
-  if (wt === null) return gone;
+  if (wt === null) return gone("worktree unavailable");
   try {
     return await compute(wt, attempt);
   } catch (err) {
     if (!(err instanceof WorktreeGoneError)) throw err;
     evictWorktree(wt);
-    return gone;
+    return gone("worktree unavailable");
   }
 }
 
@@ -92,19 +94,16 @@ export const commitsGraphServed = serveValue(commitsGraph, {
   // inspect the refName.
   recomputeOn: [refHeadServed],
   loader: ({ attemptId }, { followed }) =>
-    onWorktree(
-      followed,
-      unresolved("worktree unavailable"),
-      async (wt, attempt) =>
-        resolved(
-          await computeGraph(
-            wt,
-            await landedShasFrom(attemptId, {
-              createdAt: attempt.createdAt,
-              convIds: followed.convIds.map((c) => c.id),
-            }),
-          ),
+    onWorktree(followed, unresolved, async (wt, attempt) =>
+      resolved(
+        await computeGraph(
+          wt,
+          await landedShasFrom(attemptId, {
+            createdAt: attempt.createdAt,
+            convIds: followed.convIds.map((c) => c.id),
+          }),
         ),
+      ),
     ),
   // Cheap ETag over the same followed rows: the graph value derives from
   // (headSha, mainSha, mergeBase, landedShas) of one checkout. mergeBase is a
@@ -119,15 +118,19 @@ export const commitsGraphServed = serveValue(commitsGraph, {
   // `rev-parse`, vs. the loader's additional `merge-base` and
   // up-to-250-commit `git log`s.
   revalidate: (_params, { followed }) =>
-    onWorktree(followed, "no-worktree", async (wt) => {
-      const { headSha, mainSha } = await probeHeadMain(wt);
-      return graphEtag(
-        headSha,
-        mainSha,
-        followed.convIds.map((c) => c.id),
-        wt,
-      );
-    }),
+    onWorktree(
+      followed,
+      (reason) => `no-worktree:${reason}`,
+      async (wt) => {
+        const { headSha, mainSha } = await probeHeadMain(wt);
+        return graphEtag(
+          headSha,
+          mainSha,
+          followed.convIds.map((c) => c.id),
+          wt,
+        );
+      },
+    ),
   // Drop the attempt's landed set once nobody watches the attempt — keyed by
   // attemptId, so it needs no rows and a moved row never restarts it.
   // Dropping a still-referenced entry is harmless — it forces a cheap cold

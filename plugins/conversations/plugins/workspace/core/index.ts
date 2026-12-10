@@ -7,7 +7,7 @@ export {
   WORKSPACE_CAPABILITIES,
   DEFAULT_WORKSPACE,
   hasCapability,
-  assertCapability,
+  missingCapability,
   satisfiesCapabilities,
   workspaceAllows,
 } from "./workspace";

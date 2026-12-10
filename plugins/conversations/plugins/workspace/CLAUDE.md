@@ -12,8 +12,9 @@ repo: [`research/2026-12-09-global-external-repo-supervisors.md`](../../../../re
 - `core/` — the closed set as data: `WorkspaceKind`, `WorkspaceCapability`,
   `WORKSPACE_KINDS` (what each kind offers, and whether a task's subtasks
   follow it — `followsSubtasks`: a stated repo or worktree row is followed down the tree, a scratch one is skipped), `WorkspaceSpecSchema`,
-  and the capability reads (`hasCapability`, `assertCapability` for a server
-  git read's boundary, `workspaceAllows` for a web slot host).
+  and the capability reads (`hasCapability`, `missingCapability` — the reason a
+  server git read answers as its typed unresolved state for a workspace
+  without it, never a throw, `workspaceAllows` for a web slot host).
   - `projectsConfig` (`projects.ts`) — the registered external repositories
     (`{ id, name, path }`), registered server- and web-side here; read by
     `parseWorkspaceSpec` and the catalog, which a child plugin's code cannot
@@ -76,8 +77,11 @@ attempt column holding it is still named `worktreePath` (renaming it touches
 WorkspaceCapability[]` (required); the hosts render one only where
 `workspaceAllows`. The web reads the kind from tasks-core's
 `attemptWorkspaces` lookup collection — not a field of the `attempts` row, which
-the C39 old-bundle check pins. Server git reads (edited-files, commits-graph,
-code-explorer) `assertCapability(…, "git")`; attempt-work answers `unresolved`.
+the C39 old-bundle check pins. A server git read is reachable for any workspace (a file
+link names any checkout, a pane opens by URL), so a missing capability is an
+answer, never a throw: edited-files and commits-graph answer
+`unresolved(missingCapability(kind, "git"))`, code-explorer refuses
+`not-a-checkout`, attempt-work answers `unresolved`.
 
 **No cycle with tasks-core.** tasks-core's field record imports this `core`, so
 `server/` reads the attempt's workspace with raw SQL (`workspace-of.ts`) rather
@@ -150,11 +154,11 @@ Orthogonal to the runtime (tmux | sdk): a runtime sees only the cwd and the
     - `WorkspaceLanding`
     - `WorkspaceSpec`
   - Exports (values):
-    - `assertCapability`
     - `choiceKeyOf`
     - `DEFAULT_WORKSPACE`
     - `findProject`
     - `hasCapability`
+    - `missingCapability`
     - `ProjectIdSchema`
     - `projectsConfig`
     - `registeredProjects`
