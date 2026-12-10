@@ -39,10 +39,13 @@ protocol" (block-1d402271-d3b7-4b0d-94ee-448d83435a07), phase 1.
   joins the running one; a land waits it out and starts its own (its tree
   must be the one checked).
 - **Waiting** — `awaitProjectRun(runId, until: AbortSignal | null)`: woken in process
-  by `onEnded`; once a minute the row is checked against its supervised run
-  and closed from the run dir if that run ended (`settleIfEnded`, the same
-  close, first writer wins) — the bound on a wake-up lost to a restart, not a
-  poll for the result.
+  by `onEnded`, and in any process by the run dir changing (the runner's
+  `outcome.json`, its last write) — so a land's child (`workspace.repo-land`)
+  or a call resumed on another backend sees the end at once and closes the row
+  itself from the run dir (`settleIfEnded`: the outcome file is there, or the
+  supervised run ended; the same close as `onEnded`, first writer wins). Once
+  a minute the row is re-checked — the bound on a runner that died without an
+  outcome, not a poll for the result.
 - **`run_project_command`** (MCP, repo conversations only) — runs a declared
   command (default `check`) as `agent` and answers the verdict (the
   structured result, else the log's tail), or its run id: called again with

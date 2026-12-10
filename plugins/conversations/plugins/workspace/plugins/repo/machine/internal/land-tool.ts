@@ -4,70 +4,47 @@ import {
   findWorkspaceOfConversation,
   workspaceOfConversation,
 } from "@plugins/conversations/plugins/workspace/server";
-import { recordDelivery } from "@plugins/tasks/plugins/tasks-core/server";
 import { grantOf } from "@plugins/tasks/plugins/orchestration/plugins/mandate/server";
 import { pushPolicy } from "@plugins/conversations/plugins/conversation-view/plugins/push-and-exit/plugins/capabilities/core";
+import { repoLandIdKind } from "../../core";
+import { repoLandsDir } from "../../data-dirs";
 import { landPolicyRefusal } from "./land-policy";
-import { repoLandLocksDir } from "../../data-dirs";
-import type { Project } from "@plugins/conversations/plugins/workspace/core";
 import {
-  awaitProjectRun,
-  describeFinishedRun,
-  inflightRunsIn,
-  projectOf,
-  stampLandedSha,
-  startProjectRun,
-} from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/machine";
-import { land, type LandCheck } from "./land";
-
-/**
- * A land's check, through the project runner: a run of the project's `check`
- * on the rebased checkout (a host CPU grant, a `project` op, a project run
- * row), waited for to its end — a land is the agent's last act, so its call
- * waits as long as the check does (its answer opened at once, `infra/mcp`).
- */
-function runnerCheck(
-  project: Project,
-  attemptId: string,
-  conversationId: string,
-): (checkout: string) => Promise<LandCheck> {
-  return async (checkout) => {
-    const started = await startProjectRun(
-      {
-        project,
-        checkout,
-        target: "attempt",
-        purpose: "land",
-        command: "check",
-        attemptId,
-        conversationId,
-        lane: "background",
-      },
-      { join: false },
-    );
-    if (started.kind === "refused")
-      return { kind: "refused", reason: started.reason };
-    const run = await awaitProjectRun(started.run.id, null);
-    if (run.status === "passed") return { kind: "passed", runId: run.id };
-    return {
-      kind: "refused",
-      reason: `The check failed: ${await describeFinishedRun(run)}`,
-    };
-  };
-}
+  awaitLand,
+  finishLand,
+  landRunEnded,
+  readLandSpec,
+  requestLand,
+} from "./land-run";
 
 const DESCRIPTION = `Land your work on the repository's main: everything in your checkout (committed or not) becomes ONE commit with this message, rebased onto main, checked with the \`check\` command the repository declares in .equin/project.json (run like run_project_command: under the machine's CPU grants, recorded as a project run), and main is fast-forwarded to it. Files the check writes (e.g. an engine's generated .uid / import files; gitignored ones stay out) are added to that commit: the tree the check verified is the tree that lands, and your checkout is clean afterwards. Your task then reads done.
 
 Nobody reviews it: land only work you consider finished and tested. Never weaken the check to make a land pass.
 
-Refused — nothing lands, your work stays in the checkout — when your push policy is Never, there is no change, the rebase conflicts (resolve it with git, then land again), the check fails (fix it, then land again), or the repository's own checkout is not on a clean main (ask the user). The refusal says which. Lands onto one repository run one at a time.`;
+Refused — nothing lands, your work stays in the checkout — when your push policy is Never, there is no change, the rebase conflicts (resolve it with git, then land again), the check fails (fix it, then land again), or the repository's own checkout is not on a clean main (ask the user). The refusal says which. Lands onto one repository run one at a time.
+
+The land runs on its own: while it is still going (after a few minutes, or at once when equin's backend switches to new code — the land goes on), the call answers with its land id: call again with \`runId\` to keep waiting. Never call land again without it while one runs.`;
+
+/** The conversation's repo workspace, refused (thrown) outside a repo one. */
+async function repoWorkspace(conversationId: string) {
+  const ws = await workspaceOfConversation(conversationId);
+  if (ws.spec.kind !== "repo") {
+    throw new Error(
+      `Conversation ${conversationId} runs in a ${ws.spec.kind} workspace, not a repo one: land is a repo workspace's.`,
+    );
+  }
+  return { path: ws.path, attemptId: ws.attemptId, project: ws.spec.project };
+}
 
 /**
- * The `land` tool, for a conversation in a `repo` workspace only: lands the
- * checkout on its project's `main` (`land.ts`) and records the attempt's
- * delivery (`landed`, with the commit), which completes its task.
+ * The `land` tool, for a conversation in a `repo` workspace only. The land
+ * itself — squash, rebase, check, fast-forward, the delivery — is a run of
+ * its own (`workspace.repo-land`, `land-run.ts`), a supervised child that
+ * outlives the backend; the call only waits on it, and that wait is
+ * `Mcp.runTool`'s — bounded, and answered at once with the land id when the
+ * backend is swapped out, so a land never holds a switch's drain.
  */
-export const landTool = Mcp.tool({
+export const landTool = Mcp.runTool({
   name: "land",
   description: DESCRIPTION,
   inputSchema: {
@@ -75,62 +52,70 @@ export const landTool = Mcp.tool({
       .string()
       .min(1)
       .describe(
-        "The commit message: a subject line, a blank line, then what changed and why.",
+        "The commit message: a subject line, a blank line, then what changed and why. Ignored with runId.",
       ),
   },
   async when({ conversationId }) {
     const found = await findWorkspaceOfConversation(conversationId);
     return found.found && found.workspace.spec.kind === "repo";
   },
-  async handler({ message }, { conversationId }) {
-    const ws = await workspaceOfConversation(conversationId);
-    if (ws.spec.kind !== "repo") {
-      throw new Error(
-        `Conversation ${conversationId} runs in a ${ws.spec.kind} workspace, not a repo one: land is a repo workspace's.`,
-      );
-    }
+  async start({ message }, { conversationId }) {
+    const ws = await repoWorkspace(conversationId);
     const policyRefusal = landPolicyRefusal(
       await grantOf(pushPolicy, conversationId),
     );
     if (policyRefusal !== null)
-      return {
-        content: [{ type: "text", text: `Refused: ${policyRefusal}` }],
-      };
-    const project = projectOf(ws.spec.project);
-    // A command the agent started (run_project_command answers with a run id
-    // and returns) may still run in the checkout: the land rewrites its tree,
-    // so it waits that run out first.
-    for (const running of await inflightRunsIn(ws.path)) {
-      await awaitProjectRun(running.id, null);
-    }
-    const outcome = await land({
+      return { kind: "answer", text: `Refused: ${policyRefusal}` };
+    const landId = await requestLand({
+      projectId: ws.project,
       checkout: ws.path,
-      projectPath: project.path,
-      message,
-      conversationId,
       attemptId: ws.attemptId,
-      lockFile: repoLandLocksDir.file(`${project.id}.lock`),
-      check: runnerCheck(project, ws.attemptId, conversationId),
+      conversationId,
+      message,
     });
-    if (outcome.kind === "refused") {
+    return { kind: "run", runId: landId };
+  },
+  async resume(runId, { conversationId }) {
+    const ws = await repoWorkspace(conversationId);
+    if (!repoLandIdKind.is(runId))
+      return { kind: "answer", text: `Refused: "${runId}" is not a land id.` };
+    const spec = await readLandSpec(runId);
+    if (spec === null || spec.checkout !== ws.path)
       return {
-        content: [{ type: "text", text: `Refused: ${outcome.reason}` }],
+        kind: "answer",
+        text: `Refused: no land ${runId} of your checkout.`,
       };
+    return { kind: "run", runId };
+  },
+  async wait(runId, until) {
+    const landId = repoLandIdKind.parse(runId);
+    const stands = await awaitLand(
+      landId,
+      repoLandsDir.file(landId),
+      until,
+      () => landRunEnded(landId),
+    );
+    switch (stands.kind) {
+      case "running":
+        return {
+          kind: "running",
+          text: `Land ${landId} is still going (its check may be queued for the machine's CPU, or running).`,
+        };
+      case "crashed":
+        return {
+          kind: "done",
+          answer: `The land ${landId} stopped before it said what it did (${stands.why}). Main may or may not have moved: look at the repository's main (\`git log main\`) — if your commit is not on it, land again.`,
+        };
+      case "ended": {
+        const o = stands.outcome;
+        if (o.kind === "refused")
+          return { kind: "done", answer: `Refused: ${o.reason}` };
+        await finishLand(landId, o);
+        return {
+          kind: "done",
+          answer: `Landed: ${o.projectName}'s main is now ${o.sha} ("${o.subject}"), and your task reads done. Write a short summary of what you landed, then end your turn (or call exit_clean when you are finished).`,
+        };
+      }
     }
-    if (outcome.checkRunId !== null)
-      await stampLandedSha(outcome.checkRunId, outcome.sha);
-    await recordDelivery(conversationId, {
-      basis: "landed",
-      sha: outcome.sha,
-      summary: `Landed ${outcome.sha.slice(0, 12)} on ${project.name}'s main: ${outcome.subject}`,
-    });
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Landed: ${project.name}'s main is now ${outcome.sha} ("${outcome.subject}"), and your task reads done. Write a short summary of what you landed, then end your turn (or call exit_clean when you are finished).`,
-        },
-      ],
-    };
   },
 });

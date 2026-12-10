@@ -34,4 +34,20 @@ export const repoLandLocksDir = defineDataDir({
   reclaim: { kind: "restart" },
 });
 
-export default [repoWorkspacesDir, repoLandLocksDir];
+/**
+ * One directory per land (`<landId>/`): `request.json` (what the agent asked to
+ * land, written by the land tool before it enqueues the land's run) and
+ * `outcome.json` (what the land did — landed or refused — written by the
+ * run's child once it is over). The tool's call, or a later one resumed on
+ * another backend, answers from the outcome.
+ */
+export const repoLandsDir = defineDataDir({
+  kind: "state",
+  name: "repo-lands",
+  owner: "conversations/workspace/repo",
+  description:
+    "Agents' lands onto registered repositories: each land's request and its outcome (landed or refused), read back by the land tool",
+  reclaim: { kind: "ttl", ttlDays: 30 },
+});
+
+export default [repoWorkspacesDir, repoLandLocksDir, repoLandsDir];

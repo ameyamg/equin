@@ -1,5 +1,7 @@
 import { mkdir, writeFile, rename } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { basename, isAbsolute, join } from "node:path";
+import { exists } from "@plugins/packages/plugins/timed-fs/core";
+import { acquireDirWatch } from "@plugins/infra/plugins/file-watcher/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
@@ -267,23 +269,34 @@ export async function startProjectRun(
 }
 
 /**
- * A run whose supervised run has ended but whose row is still open (its job
- * died before `onEnded`, or `onEnded` is about to run): closed from its run
- * dir exactly as `onEnded` closes it — first writer wins, so racing it is
- * harmless. Read when someone waits on the run, never swept.
+ * A run that has ended but whose row is still open: closed exactly as the
+ * job's `onEnded` closes it — first writer wins, so racing it is harmless.
+ * Ended means `./equin project-exec` wrote the run's outcome file (its last
+ * act, the authority `readRunClose` reads), or its supervised run is over (a
+ * runner that died first: `crashed`, or a cancel). The outcome file is what
+ * lets a waiter in ANOTHER process than the job's — a land's child, a call
+ * resumed on the next backend — close and see the run as soon as it ends
+ * rather than at its next minute's re-check. Read when someone waits on the
+ * run, never swept.
  */
 async function settleIfEnded(run: ProjectRun): Promise<void> {
+  const outcomeWritten = await exists(
+    projectRunsDir.file(run.id, RUN_FILES.outcome),
+  );
   const supervised = await latestSupervisedRun(projectRunJob, {
     runId: run.id,
   });
-  // No supervised row yet (the job, committed with the row, is still to be
-  // picked up), or running. Residual: a job that dead-letters before its
-  // claim leaves no supervised row, and this row open — its dead-letter is
-  // the loud trace.
-  if (supervised === null || supervised.open) return;
+  // Neither the outcome nor a closed supervised run: no supervised row yet
+  // (the job, committed with the row, is still to be picked up), or running.
+  // Residual: a job that dead-letters before its claim leaves no supervised
+  // row, and this row open — its dead-letter is the loud trace.
+  const supervisedEnded = supervised !== null && !supervised.open;
+  if (!outcomeWritten && !supervisedEnded) return;
   await closeRun(
     run.id,
-    supervised.cancelled
+    // A user's Cancel stamps the run before it signals it: canceled, even
+    // when the runner still got to write its outcome.
+    supervised?.cancelled === true
       ? {
           status: "canceled",
           exitCode: null,
@@ -292,23 +305,27 @@ async function settleIfEnded(run: ProjectRun): Promise<void> {
           message: "Canceled.",
         }
       : await readRunClose(run.id, {
-          exitCode: supervised.exitCode,
+          // Read only when the runner died before its outcome file.
+          exitCode: supervisedEnded ? supervised.exitCode : null,
           signal: null,
         }),
   );
 }
 
-/** How often a wait re-reads its run, against a job that died unseen. */
+/** How often a wait re-reads its run, against a runner that died unseen. */
 const SETTLE_CHECK_MS = 60_000;
 
 /**
  * Wait for `runId` to finish, or until `until` aborts (null: until it does),
  * and answer its row — finished, or still `running` when `until` aborted.
  *
- * Woken by the job's `onEnded` in this process; once a minute the row is
- * re-read and checked against its supervised run (`settleIfEnded`) —
- * a bound on a wake-up lost with a backend restart, not polling for the
- * result. Waiting never touches the run: aborting `until` ends only the wait.
+ * Woken by the job's `onEnded` in this process, and by the run dir changing
+ * (the runner writing its outcome file — heard in any process, so a land's
+ * child or a backend that did not start the run hears the end at once). Once
+ * a minute the row is re-read and checked against its supervised run
+ * (`settleIfEnded`): a bound on a runner that died without an outcome, not
+ * polling for the result. Waiting never touches the run: aborting `until`
+ * ends only the wait.
  */
 export async function awaitProjectRun(
   runId: ProjectRunId,
@@ -321,6 +338,17 @@ export async function awaitProjectRun(
     });
     const off = onRunClosed(runId, wakeUp);
     until?.addEventListener("abort", wakeUp, { once: true });
+    // Opened before the read below, so an outcome written in between is heard.
+    const releaseWatch = await acquireDirWatch({
+      dir: projectRunsDir.file(runId),
+      scope: "children",
+      onChange: (events) => {
+        if (events.some((e) => basename(e.path) === RUN_FILES.outcome))
+          wakeUp();
+      },
+      // The watch may have dropped the outcome's event: look again now.
+      onLost: () => wakeUp(),
+    });
     try {
       const run = await readRun(runId);
       if (run === null) throw new Error(`No project run ${runId}`);
@@ -336,6 +364,7 @@ export async function awaitProjectRun(
       ]);
       clearTimeout(timer);
     } finally {
+      releaseWatch();
       off();
       until?.removeEventListener("abort", wakeUp);
     }

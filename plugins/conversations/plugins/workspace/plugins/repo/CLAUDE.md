@@ -51,6 +51,23 @@ there (`Workspace.define` — a machine barrel may import the parent's
   waited out first. Landed (the check's run stamped with the landed sha) → tasks-core's `recordDelivery(conv, { basis:
   "landed", sha })`, which completes the attempt. Every refusal reaches the
   agent as `Refused: …`; nothing is ever half-landed.
+  - **The land is a run of its own, not the request** (`land-run.ts`): the
+    tool (`Mcp.runTool`) writes the request to `state/repo-lands/<landId>/request.json`
+    and enqueues `workspace.repo-land`, a supervised job whose `run` child
+    does all of the above and writes `outcome.json`; the call only waits on
+    it. So a backend switch neither waits on a land (a 27 s land held a main
+    switch's drain 18 s, 2026-12-10) nor cuts it: the call answers the land
+    id at once, the child goes on in its slot (`acrossSwitch: finish`), and
+    the agent's call with `runId` answers from the outcome. Runs once
+    (`runAttempts: 1`; a body finding its outcome written throws), and the
+    fast-forward follows a passed check inside the one `land` call, so a
+    land never fast-forwards twice or without its check. The child writes
+    its outcome first; what follows a land in the database (`finishLand`:
+    the check's run stamped, the `landed` delivery) runs in a serving
+    backend — the job's `onEnded` and the tool's wait before it answers
+    Landed, idempotent — so a child failing after main moved cannot leave the
+    land unrecorded. A child that dies without an outcome answers as such,
+    naming main to look at.
 - **Project protocol** — the `project-protocol` system-prompt section
   (`protocol-section.ts`): what a repo conversation's agent is told about the
   manifest, the commands its checkout declares, `run_project_command`, the
@@ -76,7 +93,7 @@ there (`Workspace.define` — a machine barrel may import the parent's
 
 ## Plugin reference
 
-- Description: The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared `check` (.equin/project.json) through the project runner (project-runs) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery and stamping the check's run with the landed commit. The project-protocol system-prompt section tells a repo conversation's agent the manifest, its declared commands, run_project_command, the structured-result contract and land. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
+- Description: The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only, an Mcp.runTool: it waits on the land's own supervised run, workspace.repo-land, answering its land id to wait on again while it runs or when the backend switches) squashes the checkout into one commit, rebases it onto main, runs the repository's declared `check` (.equin/project.json) through the project runner (project-runs) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery and stamping the check's run with the landed commit. The project-protocol system-prompt section tells a repo conversation's agent the manifest, its declared commands, run_project_command, the structured-result contract and land. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
 - Server:
   - Contributes:
     - `exitCleanPrecondition` "workspace.repo-unlanded"
@@ -94,17 +111,23 @@ there (`Workspace.define` — a machine barrel may import the parent's
     - `infra/endpoints.implementMachine`
   - Register:
     - `mcpTool('land')`
+    - `defineSupervisedJob('workspace.repo-land')`
     - `defineJob('workspace.repo-reap')`
   - Routes: `POST /api/workspace/projects`
 - Core:
   - Uses:
     - `conversations/workspace.WorkspaceSpecSchema`
+    - `ids.defineIdKind`
+    - `ids.IdOf`
     - `infra/endpoints.defineEndpoint`
-  - Exports (types): `AddProjectBody`
+  - Exports (types):
+    - `AddProjectBody`
+    - `RepoLandId`
   - Exports (values):
     - `AddProjectBodySchema`
     - `addProjectEndpoint`
     - `AddProjectResponseSchema`
+    - `repoLandIdKind`
 - Cross-plugin:
   - Imported by: `conversations/workspace/launch-option`
 - Sub-plugins:

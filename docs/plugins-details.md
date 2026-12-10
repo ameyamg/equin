@@ -29921,7 +29921,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `deleteTaskWorkspace`
               - `putTaskWorkspace`
               - `resolvedTaskWorkspace`
-        - **`repo`** — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only) squashes the checkout into one commit, rebases it onto main, runs the repository's declared `check` (.equin/project.json) through the project runner (project-runs) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery and stamping the check's run with the landed commit. The project-protocol system-prompt section tells a repo conversation's agent the manifest, its declared commands, run_project_command, the structured-result contract and land. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
+        - **`repo`** — The repo workspace: a conversation runs in its own git worktree of a registered external repository (`state/repo-workspaces/<attemptId>`, on claude-web/<attemptId> from the repository's main) — no DB fork, install or equin build; launched with the repository's own CLAUDE.md and settings, the app's MCP server and the launch's guards. The land MCP tool (repo conversations only, an Mcp.runTool: it waits on the land's own supervised run, workspace.repo-land, answering its land id to wait on again while it runs or when the backend switches) squashes the checkout into one commit, rebases it onto main, runs the repository's declared `check` (.equin/project.json) through the project runner (project-runs) and fast-forwards main, one land per repository at a time (a host-wide lock), recording the attempt's landed delivery and stamping the check's run with the landed commit. The project-protocol system-prompt section tells a repo conversation's agent the manifest, its declared commands, run_project_command, the structured-result contract and land. exit_clean is refused while the checkout holds unlanded work; the workspace.repo-reap job removes a checkout a week after its task is done or dropped, keeping (and logging) one with unlanded work. POST /api/workspace/projects registers a repository after checking it (a git work tree's top level with a main branch, not this app's own, not registered yet).
           - Server:
             - Contributes:
               - `exitCleanPrecondition` "workspace.repo-unlanded"
@@ -29939,17 +29939,23 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/endpoints.implementMachine`
             - Register:
               - `mcpTool('land')`
+              - `defineSupervisedJob('workspace.repo-land')`
               - `defineJob('workspace.repo-reap')`
             - Routes: `POST /api/workspace/projects`
           - Core:
             - Uses:
               - `conversations/workspace.WorkspaceSpecSchema`
+              - `ids.defineIdKind`
+              - `ids.IdOf`
               - `infra/endpoints.defineEndpoint`
-            - Exports (types): `AddProjectBody`
+            - Exports (types):
+              - `AddProjectBody`
+              - `RepoLandId`
             - Exports (values):
               - `AddProjectBodySchema`
               - `addProjectEndpoint`
               - `AddProjectResponseSchema`
+              - `repoLandIdKind`
           - Cross-plugin:
             - Imported by: `conversations/workspace/launch-option`
           - Plugins:
@@ -42463,9 +42469,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 75 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+    - Imported by: 76 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
       - `apps` ×30
-      - `conversations` ×9
+      - `conversations` ×10
       - `tasks` ×8
       - `infra` ×4
       - `primitives` ×3
@@ -44768,12 +44774,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Register: `file-sink-exit-flush`
     - **`file-watcher`** — defineFileWatcher: the one declared in-process file watcher — a named, described declaration (static policy: extensions, ignore, debounce, ceiling, writesWhileOpen, depth, mainOnly) whose start({dirs, label, onChange, onLost}) — start({files, …}) for a writesWhileOpen one, which follows writes to the named files only (kqueue on darwin, one descriptor per file; every follow of a directory shares one subscription) — opens instances over one @parcel/watcher engine (debounce + ceiling flush; no timer — a dropped event is reported to onLost, the one backstop). Records per declaration its open instances, last change batch and a ring of handler runs for the Background activity catalog (onWatcherActivity / listFileWatchers / fileWatcherRecentRuns). The cli barrel's watchForCommand is the same engine for a foreground command, with no registry. acquireDirWatch({dir, scope, onChange}) is the shared directory-watch hub: refcounted native watches, a dir under a watched root riding its watch (a watcher never moved off a live root: a root opening above leaves it where it is), with subtree or children (depth-1 listing) scope — a children request with no root above it opening only a single-directory watch (depth children), never a recursive one. On macOS a children watch is kqueue's (a descriptor on the dir and each entry, budgeted — a dir past the budget rides FSEvents), so watching / or ~ puts nothing on fseventsd; every other FSEvents watch with no ignore rides the process's stream pool — one stream per watched root, a dir under an open recursive stream riding it, whatever declaration asks (fsEventsStreams reads it).
       - Cross-plugin:
-        - Imported by: 50 plugins — full list in [`plugins/infra/plugins/file-watcher/REFERENCE.md`](../plugins/infra/plugins/file-watcher/REFERENCE.md)
+        - Imported by: 52 plugins — full list in [`plugins/infra/plugins/file-watcher/REFERENCE.md`](../plugins/infra/plugins/file-watcher/REFERENCE.md)
           - `infra` ×16
           - `debug` ×10
           - `apps` ×6
+          - `conversations` ×6
           - `build` ×5
-          - `conversations` ×4
           - `framework` ×2
           - `companions/browser-extension`
           - `config_v2`
@@ -46662,13 +46668,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `takeRunErrorPath`
               - `writeRunErrorSync`
           - Cross-plugin:
-            - Imported by: 41 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
+            - Imported by: 42 plugins — full list in [`plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md`](../plugins/infra/plugins/jobs/plugins/supervised-job/REFERENCE.md)
               - `framework` ×12
               - `infra` ×8
               - `apps` ×5
               - `build` ×3
+              - `conversations` ×3
               - `debug` ×3
-              - `conversations` ×2
               - `plugin-meta` ×2
               - `backup`
               - `database/fork`
