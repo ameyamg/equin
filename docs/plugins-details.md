@@ -52344,9 +52344,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/metrics`
         - **`resource-runtime`**
           - Core:
-            - Uses: 53 symbols — full list in [`plugins/network/plugins/live/plugins/resource-runtime/REFERENCE.md`](../plugins/network/plugins/live/plugins/resource-runtime/REFERENCE.md)
+            - Uses: 54 symbols — full list in [`plugins/network/plugins/live/plugins/resource-runtime/REFERENCE.md`](../plugins/network/plugins/live/plugins/resource-runtime/REFERENCE.md)
               - `network/live/resource-protocol` ×21
-              - `network/live/resource-runtime/routing` ×19
+              - `network/live/resource-runtime/routing` ×20
               - `packages/semaphore` ×3
               - `packages/string-hash` ×2
               - `packages/value-patch` ×2
@@ -52451,6 +52451,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `FullRoute`
                   - `HandoffDefinitionAnswer`
                   - `HostMap`
+                  - `MemberNote`
+                  - `MemberRoute`
                   - `NotifiedRead`
                   - `ReachPlan`
                   - `ReachPlanInput`

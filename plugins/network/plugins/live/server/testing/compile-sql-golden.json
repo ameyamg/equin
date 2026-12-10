@@ -3351,8 +3351,7 @@
             "id": "base",
             "table": "golden_songs",
             "map": {
-              "kind": "full",
-              "reason": "a grouping counts every row its filter matches — any written row may move a count"
+              "kind": "identity"
             },
             "columns": [
               "id",
@@ -3364,8 +3363,7 @@
             "id": "playback",
             "table": "golden_songs_ext_playback",
             "map": {
-              "kind": "full",
-              "reason": "a grouping over join \"playback\" — any written row of it may move a count"
+              "kind": "alias"
             },
             "columns": [
               "parent_id",
@@ -3401,8 +3399,8 @@
             "id": "cc",
             "table": "golden_custom_values",
             "map": {
-              "kind": "full",
-              "reason": "a grouping over join \"cc\" — any written row of it may move a count"
+              "kind": "alias",
+              "column": "row_key"
             },
             "columns": [
               "data_view_id",
@@ -3427,7 +3425,11 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "id",
+                      "artist_id"
+                    ]
                   }
                 ]
               ]
@@ -3442,6 +3444,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"id\"::text as \"id\" from \"golden_songs\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"title\", count(*) as \"count\" from \"golden_songs\" group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $1",
                   "params": [
@@ -3466,11 +3474,15 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "id",
+                      "artist_id"
+                    ]
                   }
                 ],
                 [
-                  "label",
+                  "playback",
                   {
                     "role": "membership"
                   }
@@ -3478,13 +3490,13 @@
                 [
                   "artist",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ],
                 [
-                  "playback",
+                  "label",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ]
               ]
@@ -3499,6 +3511,13 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_songs\".\"id\"::text as \"id\" from \"golden_songs\" left join \"golden_songs_ext_playback\" \"playback\" on \"playback\".\"parent_id\" = \"golden_songs\".\"id\" where \"playback\".\"plays\" > $1::float8 limit $2",
+                  "params": [
+                    1,
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"label\".\"name\", count(*) as \"count\" from \"golden_songs\" left join \"golden_songs_ext_playback\" \"playback\" on \"playback\".\"parent_id\" = \"golden_songs\".\"id\" left join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" left join \"golden_labels\" \"label\" on \"label\".\"id\" = \"artist\".\"label_id\" where \"playback\".\"plays\" > $1::float8 group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $2",
                   "params": [
@@ -3523,13 +3542,17 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "id",
+                      "artist_id"
+                    ]
                   }
                 ],
                 [
                   "cc",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ]
               ]
@@ -3544,6 +3567,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"id\"::text as \"id\" from \"golden_songs\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"cc\".\"value\", count(*) as \"count\" from \"golden_songs\" left join \"golden_custom_values\" \"cc\" on (\"cc\".\"row_key\" = \"golden_songs\".\"id\" and \"cc\".\"data_view_id\" = $1 and \"cc\".\"column_id\" = $2) group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $3",
                   "params": [
@@ -5164,8 +5193,7 @@
             "id": "base",
             "table": "golden_songs",
             "map": {
-              "kind": "full",
-              "reason": "a grouping counts every row its filter matches — any written row may move a count"
+              "kind": "identity"
             },
             "columns": [
               "id",
@@ -5177,8 +5205,7 @@
             "id": "playback",
             "table": "golden_songs_ext_playback",
             "map": {
-              "kind": "full",
-              "reason": "a grouping over join \"playback\" — any written row of it may move a count"
+              "kind": "alias"
             },
             "columns": [
               "parent_id",
@@ -5214,8 +5241,8 @@
             "id": "cc",
             "table": "golden_custom_values",
             "map": {
-              "kind": "full",
-              "reason": "a grouping over join \"cc\" — any written row of it may move a count"
+              "kind": "alias",
+              "column": "row_key"
             },
             "columns": [
               "data_view_id",
@@ -5240,7 +5267,11 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "id",
+                      "artist_id"
+                    ]
                   }
                 ],
                 [
@@ -5261,6 +5292,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_songs\".\"id\"::text as \"id\" from \"golden_songs\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"golden_songs\".\"title\", count(*) as \"count\" from \"golden_songs\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $1",
                   "params": [
@@ -5285,6 +5322,16 @@
                 [
                   "base",
                   {
+                    "role": "membership",
+                    "moves": [
+                      "id",
+                      "artist_id"
+                    ]
+                  }
+                ],
+                [
+                  "playback",
+                  {
                     "role": "membership"
                   }
                 ],
@@ -5297,13 +5344,7 @@
                 [
                   "label",
                   {
-                    "role": "membership"
-                  }
-                ],
-                [
-                  "playback",
-                  {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ]
               ]
@@ -5318,6 +5359,13 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_songs\".\"id\"::text as \"id\" from \"golden_songs\" left join \"golden_songs_ext_playback\" \"playback\" on \"playback\".\"parent_id\" = \"golden_songs\".\"id\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" where \"playback\".\"plays\" > $1::float8 limit $2",
+                  "params": [
+                    1,
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"label\".\"name\", count(*) as \"count\" from \"golden_songs\" left join \"golden_songs_ext_playback\" \"playback\" on \"playback\".\"parent_id\" = \"golden_songs\".\"id\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" left join \"golden_labels\" \"label\" on \"label\".\"id\" = \"artist\".\"label_id\" where \"playback\".\"plays\" > $1::float8 group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $2",
                   "params": [
@@ -5342,7 +5390,11 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "id",
+                      "artist_id"
+                    ]
                   }
                 ],
                 [
@@ -5354,7 +5406,7 @@
                 [
                   "cc",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ]
               ]
@@ -5369,6 +5421,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_songs\".\"id\"::text as \"id\" from \"golden_songs\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"cc\".\"value\", count(*) as \"count\" from \"golden_songs\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" left join \"golden_custom_values\" \"cc\" on (\"cc\".\"row_key\" = \"golden_songs\".\"id\" and \"cc\".\"data_view_id\" = $1 and \"cc\".\"column_id\" = $2) group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $3",
                   "params": [
@@ -6720,8 +6778,7 @@
             "id": "base",
             "table": "golden_songs",
             "map": {
-              "kind": "full",
-              "reason": "a grouping counts every row its filter matches — any written row may move a count"
+              "kind": "identity"
             },
             "columns": [
               "id",
@@ -6733,8 +6790,7 @@
             "id": "playback",
             "table": "golden_songs_ext_playback",
             "map": {
-              "kind": "full",
-              "reason": "a grouping over join \"playback\" — any written row of it may move a count"
+              "kind": "alias"
             },
             "columns": [
               "parent_id",
@@ -6778,17 +6834,21 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "id",
+                      "artist_id"
+                    ]
                   }
                 ],
                 [
-                  "artist",
+                  "playback",
                   {
                     "role": "membership"
                   }
                 ],
                 [
-                  "playback",
+                  "artist",
                   {
                     "role": "membership"
                   }
@@ -6805,6 +6865,19 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_songs\".\"id\"::text as \"id\" from \"golden_songs\" left join \"golden_songs_ext_playback\" \"playback\" on \"playback\".\"parent_id\" = \"golden_songs\".\"id\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" where (\"playback\".\"plays\" > $1 and \"artist\".\"name\" <> 'hidden') limit $2",
+                  "params": [
+                    0,
+                    1001
+                  ]
+                },
+                {
+                  "sql": "select \"golden_songs\".\"id\"::text as \"id\" from \"golden_songs\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" where \"artist\".\"name\" <> 'hidden' limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"golden_songs\".\"title\", count(*) as \"count\" from \"golden_songs\" left join \"golden_songs_ext_playback\" \"playback\" on \"playback\".\"parent_id\" = \"golden_songs\".\"id\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" where (\"playback\".\"plays\" > $1 and \"artist\".\"name\" <> 'hidden') group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $2",
                   "params": [
@@ -6830,17 +6903,21 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "id",
+                      "artist_id"
+                    ]
                   }
                 ],
                 [
-                  "artist",
+                  "playback",
                   {
                     "role": "membership"
                   }
                 ],
                 [
-                  "playback",
+                  "artist",
                   {
                     "role": "membership"
                   }
@@ -6857,6 +6934,21 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_songs\".\"id\"::text as \"id\" from \"golden_songs\" left join \"golden_songs_ext_playback\" \"playback\" on \"playback\".\"parent_id\" = \"golden_songs\".\"id\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" where (\"playback\".\"plays\" > $1 and \"artist\".\"name\" = $2::text) limit $3",
+                  "params": [
+                    0,
+                    "x",
+                    1001
+                  ]
+                },
+                {
+                  "sql": "select \"golden_songs\".\"id\"::text as \"id\" from \"golden_songs\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" where \"artist\".\"name\" = $1::text limit $2",
+                  "params": [
+                    "x",
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"artist\".\"name\", count(*) as \"count\" from \"golden_songs\" left join \"golden_songs_ext_playback\" \"playback\" on \"playback\".\"parent_id\" = \"golden_songs\".\"id\" inner join \"golden_artists\" \"artist\" on \"artist\".\"id\" = \"golden_songs\".\"artist_id\" where (\"playback\".\"plays\" > $1 and \"artist\".\"name\" = $2::text) group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $3",
                   "params": [
@@ -8546,8 +8638,7 @@
             "id": "base",
             "table": "golden_tracks",
             "map": {
-              "kind": "full",
-              "reason": "a grouping counts every row its filter matches — any written row may move a count"
+              "kind": "identity"
             },
             "columns": [
               "title",
@@ -8566,7 +8657,10 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "owner"
+                    ]
                   }
                 ]
               ]
@@ -8581,6 +8675,13 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"id\"::text as \"id\" from \"golden_tracks\" where \"golden_tracks\".\"owner\" = $1 limit $2",
+                  "params": [
+                    "me",
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"owner\", count(*) as \"count\" from \"golden_tracks\" where \"golden_tracks\".\"owner\" = $1 group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $2",
                   "params": [
@@ -9731,8 +9832,7 @@
             "id": "base",
             "table": "golden_sc_songs",
             "map": {
-              "kind": "full",
-              "reason": "a grouping counts every row its filter matches — any written row may move a count"
+              "kind": "identity"
             },
             "columns": [
               "title",
@@ -9751,7 +9851,8 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": []
                   }
                 ]
               ]
@@ -9766,6 +9867,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"id\"::text as \"id\" from \"golden_sc_songs\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"title\", count(*) as \"count\" from \"golden_sc_songs\" group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $1",
                   "params": [
@@ -10559,8 +10666,7 @@
             "id": "base",
             "table": "golden_plays_songs",
             "map": {
-              "kind": "full",
-              "reason": "a grouping counts every row its filter matches — any written row may move a count"
+              "kind": "identity"
             },
             "columns": [
               "id",
@@ -10571,8 +10677,7 @@
             "id": "golden_plays_songs_ext_playback",
             "table": "golden_plays_songs_ext_playback",
             "map": {
-              "kind": "full",
-              "reason": "a grouping over join \"golden_plays_songs_ext_playback\" — any written row of it may move a count"
+              "kind": "alias"
             },
             "columns": [
               "parent_id",
@@ -10592,7 +10697,10 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "id"
+                    ]
                   }
                 ]
               ]
@@ -10607,6 +10715,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"id\"::text as \"id\" from \"golden_plays_songs\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select \"title\", count(*) as \"count\" from \"golden_plays_songs\" group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $1",
                   "params": [
@@ -16637,8 +16751,7 @@
             "id": "base",
             "table": "golden_xp_convs",
             "map": {
-              "kind": "full",
-              "reason": "a grouping counts every row its filter matches — any written row may move a count"
+              "kind": "identity"
             },
             "columns": [
               "id",
@@ -16685,8 +16798,7 @@
             "id": "golden_xp_convs_ext_usage",
             "table": "golden_xp_convs_ext_usage",
             "map": {
-              "kind": "full",
-              "reason": "a grouping over join \"golden_xp_convs_ext_usage\" — any written row of it may move a count"
+              "kind": "alias"
             },
             "columns": [
               "parent_id",
@@ -16709,8 +16821,7 @@
             "id": "golden_xp_convs_ext_origin",
             "table": "golden_xp_convs_ext_origin",
             "map": {
-              "kind": "full",
-              "reason": "a grouping over join \"golden_xp_convs_ext_origin\" — any written row of it may move a count"
+              "kind": "alias"
             },
             "columns": [
               "parent_id"
@@ -16728,7 +16839,11 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "attempt_id",
+                      "id"
+                    ]
                   }
                 ],
                 [
@@ -16746,7 +16861,7 @@
                 [
                   "golden_xp_tasks_ext_track",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ]
               ]
@@ -16761,6 +16876,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_xp_convs\".\"id\"::text as \"id\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select COALESCE(\"golden_xp_tasks_ext_track\".\"track\", $1), count(*) as \"count\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" left join \"golden_xp_tasks_ext_track\" on \"golden_xp_tasks_ext_track\".\"parent_id\" = \"attempt\".\"task_id\" group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $2",
                   "params": [
@@ -16785,7 +16906,11 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "attempt_id",
+                      "id"
+                    ]
                   }
                 ],
                 [
@@ -16803,7 +16928,7 @@
                 [
                   "golden_xp_convs_ext_usage",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ]
               ]
@@ -16818,6 +16943,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_xp_convs\".\"id\"::text as \"id\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select COALESCE(\"golden_xp_convs_ext_usage\".\"cost\", $1), count(*) as \"count\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" left join \"golden_xp_convs_ext_usage\" on \"golden_xp_convs_ext_usage\".\"parent_id\" = \"golden_xp_convs\".\"id\" group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $2",
                   "params": [
@@ -16843,7 +16974,11 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "attempt_id",
+                      "id"
+                    ]
                   }
                 ],
                 [
@@ -16861,7 +16996,7 @@
                 [
                   "golden_xp_tasks_ext_track",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ],
                 [
@@ -16882,6 +17017,14 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_xp_convs\".\"id\"::text as \"id\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" left join \"golden_xp_convs_ext_usage\" on \"golden_xp_convs_ext_usage\".\"parent_id\" = \"golden_xp_convs\".\"id\" where COALESCE(\"golden_xp_convs_ext_usage\".\"cost\", $1) > $2::float8 limit $3",
+                  "params": [
+                    0,
+                    0,
+                    1001
+                  ]
+                },
                 {
                   "sql": "select COALESCE(\"golden_xp_tasks_ext_track\".\"track\", $1), count(*) as \"count\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" left join \"golden_xp_tasks_ext_track\" on \"golden_xp_tasks_ext_track\".\"parent_id\" = \"attempt\".\"task_id\" left join \"golden_xp_convs_ext_usage\" on \"golden_xp_convs_ext_usage\".\"parent_id\" = \"golden_xp_convs\".\"id\" where COALESCE(\"golden_xp_convs_ext_usage\".\"cost\", $2) > $3::float8 group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $4",
                   "params": [
@@ -16908,7 +17051,11 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "attempt_id",
+                      "id"
+                    ]
                   }
                 ],
                 [
@@ -16926,7 +17073,7 @@
                 [
                   "golden_xp_tasks_ext_starred",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ]
               ]
@@ -16941,6 +17088,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_xp_convs\".\"id\"::text as \"id\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select (\"golden_xp_tasks_ext_starred\".\"parent_id\" IS NOT NULL), count(*) as \"count\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" left join \"golden_xp_tasks_ext_starred\" on \"golden_xp_tasks_ext_starred\".\"parent_id\" = \"attempt\".\"task_id\" group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $1",
                   "params": [
@@ -16964,7 +17117,11 @@
                 [
                   "base",
                   {
-                    "role": "membership"
+                    "role": "membership",
+                    "moves": [
+                      "attempt_id",
+                      "id"
+                    ]
                   }
                 ],
                 [
@@ -16982,7 +17139,7 @@
                 [
                   "golden_xp_convs_ext_origin",
                   {
-                    "role": "membership"
+                    "role": "value"
                   }
                 ]
               ]
@@ -16997,6 +17154,12 @@
                 ]
               },
               "queries": [
+                {
+                  "sql": "select \"golden_xp_convs\".\"id\"::text as \"id\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" limit $1",
+                  "params": [
+                    1001
+                  ]
+                },
                 {
                   "sql": "select (CASE WHEN \"golden_xp_convs_ext_origin\".\"parent_id\" IS NOT NULL THEN $1::text ELSE $2::text END), count(*) as \"count\" from \"golden_xp_convs\" inner join \"golden_xp_attempts\" \"attempt\" on \"attempt\".\"id\" = \"golden_xp_convs\".\"attempt_id\" inner join \"golden_xp_tasks\" \"task\" on \"task\".\"id\" = \"attempt\".\"task_id\" left join \"golden_xp_convs_ext_origin\" on \"golden_xp_convs_ext_origin\".\"parent_id\" = \"golden_xp_convs\".\"id\" group by 1 order by count(*) DESC, 1 ASC NULLS LAST limit $3",
                   "params": [

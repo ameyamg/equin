@@ -318,7 +318,12 @@ describe("exposed columns — the window", () => {
   });
 
   test("a grouping and a count read an exposed column on the server", async () => {
-    const { c, specs, calls } = compile(() => [{ value: "main", count: 3 }]);
+    const { c, specs, calls } = compile((q) =>
+      q.sql.includes("group by")
+        ? [{ value: "main", count: 3 }]
+        : // The grouping's read of the hosts it counted.
+          [{ id: "c1" }, { id: "c2" }, { id: "c3" }],
+    );
     const params = c.groups.groups.encode({
       groupBy: TRACK as never,
       columns: [trackCols],
@@ -330,10 +335,11 @@ describe("exposed columns — the window", () => {
     ]);
     // The COALESCE (its default bound once) is selected and named by its
     // ordinal — a second rendering would bind a second `$n`.
-    expect(calls[0]!.sql).toContain(
+    const grouping = calls.find((q) => q.sql.includes("count(*)"))!;
+    expect(grouping.sql).toContain(
       'select COALESCE("xp_tasks_ext_track"."track", $1), count(*)',
     );
-    expect(calls[0]!.sql).toContain(
+    expect(grouping.sql).toContain(
       "group by 1 order by count(*) DESC, 1 ASC NULLS LAST",
     );
     const count = c.count.count.encode({
@@ -412,7 +418,9 @@ describe("exposed columns — the window", () => {
     expect(await specs.groups.loader(groups)).toEqual([
       { value: "agent", count: 2 },
     ]);
-    expect(recording.calls.at(-1)!.sql).toContain(
+    expect(
+      recording.calls.findLast((r) => r.sql.includes("count(*)"))!.sql,
+    ).toContain(
       'select (CASE WHEN "xp_conversations_ext_origin"."parent_id" IS NOT NULL THEN $1::text ELSE $2::text END), count(*)',
     );
   });

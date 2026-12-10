@@ -11,6 +11,8 @@ export type {
   FullRoute,
   HandoffDefinitionAnswer,
   HostMap,
+  MemberNote,
+  MemberRoute,
   NotifiedRead,
   ReachPlan,
   ReachPlanInput,

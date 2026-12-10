@@ -14,7 +14,10 @@
  *   and no subscribed window or point tuple is ever reloaded FULL;
  * - a grouping whose SQL never reads the extension logs no load at all for an
  *   extension-only statement (outcome 2: only the tuples whose query reads the
- *   table).
+ *   table);
+ * - a grouping that reads the extension only for its grouped value (its
+ *   `where` on the host) logs no load for an extension-only statement that
+ *   touches none of the hosts it counted (its noted members).
  *
  * Requires a running Postgres cluster (started by ./equin build);
  * createTestDb() throws loudly when it is unreachable.
@@ -181,17 +184,17 @@ beforeAll(async () => {
     db: db as unknown as QueryDb,
   });
   const record =
-    <P extends ResourceParams, R>(
+    <P extends ResourceParams, R, Run>(
       key: string,
-      loader: (p: P, ctx?: { affectedIds: readonly string[] }) => R,
+      loader: (p: P, ctx?: { affectedIds: readonly string[] }, run?: Run) => R,
     ) =>
-    (p: P, ctx?: { affectedIds: readonly string[] }): R => {
+    (p: P, ctx?: { affectedIds: readonly string[] }, run?: Run): R => {
       loads.push({
         key,
         params: JSON.stringify(p),
         ids: ctx ? [...ctx.affectedIds] : "FULL",
       });
-      return loader(p, ctx);
+      return loader(p, ctx, run);
     };
   const windowOpts = compileWindowQuery(
     songsCollection.window,
@@ -301,7 +304,26 @@ const TUPLES: Array<{
     params: g.encode({ groupBy: "n" }),
     readsExt: false,
   },
+  // Filtered on both tables: an extension write is judged against the hosts
+  // with n ≤ 5 (its candidates), a base write against those scoring > 3.
+  {
+    key: songsCollection.groups.key,
+    params: g.encode({
+      groupBy: "n",
+      where: { n: { lte: 5 }, score: { gt: 3 } },
+    }),
+    readsExt: true,
+  },
+  // Counts only the hosts with n ≤ 3; the extension is its grouped value
+  // only, so an extension write to a host it does not count moves nothing.
+  {
+    key: songsCollection.groups.key,
+    params: g.encode({ groupBy: "note", where: { n: { lte: 3 } } }),
+    readsExt: true,
+  },
 ];
+/** The member-noting grouping above. */
+const COUNTED = TUPLES.length - 1;
 
 const views = new Map<string, { view: ClientView; from: number }>();
 
@@ -393,6 +415,9 @@ describe("serveCollection over an extension join — differential oracle", () =>
     // Extension-only steps the default (value-role) tuple skipped outright:
     // the write reached rows it does not hold.
     let valueSkips = 0;
+    // Extension-only steps that touched none of the hosts the filtered
+    // grouping counts — each must have loaded it not at all.
+    let memberSkips = 0;
     const subscribed = new Set<number>();
     for (let i = 0; i < TUPLES.length; i++) {
       await subscribe(TUPLES[i]!.key, TUPLES[i]!.params);
@@ -527,6 +552,14 @@ describe("serveCollection over an extension join — differential oracle", () =>
 
       const s = nextStep();
       history.push(s.what);
+      // The hosts the filtered grouping counts before the statement.
+      const counted = new Set(
+        (
+          await db.execute<{ id: string }>(
+            sql`SELECT id FROM ${songs} WHERE n <= 3`,
+          )
+        ).rows.map((r) => r.id),
+      );
       const routedAt = routed.length;
       const loadsAt = loads.length;
       await s.run();
@@ -617,6 +650,21 @@ describe("serveCollection over an extension join — differential oracle", () =>
       ) {
         valueSkips++;
       }
+      // An extension-only statement touching no host the filtered grouping
+      // counts cannot move its value: it is not loaded at all.
+      if (
+        s.extOnly &&
+        subscribed.has(COUNTED) &&
+        s.hosts.every((id) => !counted.has(id))
+      ) {
+        const t = TUPLES[COUNTED]!;
+        expect(
+          stepLoads.filter(
+            (l) => l.key === t.key && l.params === JSON.stringify(t.params),
+          ),
+        ).toEqual([]);
+        memberSkips++;
+      }
       // A tuple whose SQL never reads the extension is never loaded for an
       // extension-only statement.
       if (s.extOnly) {
@@ -629,7 +677,71 @@ describe("serveCollection over an extension join — differential oracle", () =>
         }
       }
     }
-    // The workload did exercise the value-role drop.
+    // The workload did exercise the value-role drop, and the grouping's.
     expect(valueSkips).toBeGreaterThan(0);
+    expect(memberSkips).toBeGreaterThan(0);
   }, 120_000);
+
+  test("a host entering through writes to both tables — each alone too weak — is counted", async () => {
+    const key = songsCollection.groups.key;
+    const params = g.encode({
+      groupBy: "n",
+      where: { n: { lte: 4 }, score: { gt: 2 } },
+    });
+    await subscribe(key, params);
+    const settled = async (what: string, tables: readonly string[]) => {
+      const routedAt = routed.length;
+      return async (run: () => Promise<unknown>) => {
+        await run();
+        await until(
+          () =>
+            tables.every((t) =>
+              routed.slice(routedAt).some((c) => c.table === t),
+            ),
+          () => `${what}: never routed`,
+        );
+        await quiet();
+        expect({ what, value: viewOf(key, params).value }).toEqual({
+          what,
+          value: await truth.get(key)!(params),
+        });
+      };
+    };
+    // One write after the other: the extension write is no candidate's
+    // (n = 9), the base write none's either as read at load (no score yet).
+    await (
+      await settled("insert s30", [HOST])
+    )(() =>
+      db.execute(
+        sql`INSERT INTO ${songs} (id, title, n) VALUES ('s30', 't', 9)`,
+      ),
+    );
+    await (
+      await settled("score s30", [EXT])
+    )(() =>
+      db.execute(sql`INSERT INTO ${ext} (parent_id, score) VALUES ('s30', 7)`),
+    );
+    await (
+      await settled("n of s30", [HOST])
+    )(() => db.execute(sql`UPDATE ${songs} SET n = 2 WHERE id = 's30'`));
+    // Both in one transaction.
+    await (
+      await settled("insert s31", [HOST])
+    )(() =>
+      db.execute(
+        sql`INSERT INTO ${songs} (id, title, n) VALUES ('s31', 't', 9)`,
+      ),
+    );
+    await (
+      await settled("s31 both", [HOST, EXT])
+    )(() =>
+      db.transaction(async (tx) => {
+        await tx.execute(
+          sql`INSERT INTO ${ext} (parent_id, score) VALUES ('s31', 7)`,
+        );
+        await tx.execute(sql`UPDATE ${songs} SET n = 1 WHERE id = 's31'`);
+      }),
+    );
+    unsubscribe(key, params);
+  }, 60_000);
 });

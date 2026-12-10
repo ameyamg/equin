@@ -62,6 +62,7 @@ import {
   type RoutePlanInput,
   type ReplayScope,
   type RouteVia,
+  type MemberNote,
   type TableChange,
   type TableLayoutRequirement,
   type HandoffDefinitionAnswer,
@@ -544,8 +545,9 @@ export interface ResourceDefinition<
    * on a NON-keyed EXTERNAL entry (D1): an external value whose loader reads
    * Postgres declares those reads, a table write FULL-recomputes its tuples,
    * and its own `notify()` merges into the same pending. Unlike `routes` it
-   * may sit beside `dependsOn`: every reach route is `full`, so a cascade's
-   * FULL has no scoped refill to override — both land in the tuple's one
+   * may sit beside `dependsOn`: a reached tuple recomputes whole (a
+   * member-noting plan only skips more), so a cascade's FULL has no scoped
+   * refill to override — both land in the tuple's one
    * pending (a served value's `recomputeOn`). Compiler-minted
    * (`mintReachPlan`), like `routes`.
    */
@@ -1073,8 +1075,9 @@ interface ServerResourceOptionsBase<
  * stated where the resource is declared; the runtime has no default. Never a
  * membership: that is keyed-only. A compiler may declare `reach` (`ReachPlan`),
  * which routes the entry by the tables each tuple reads — beside `dependsOn`
- * if it likes: every reach route is `full`, so there is no scoped refill for a
- * cascade to override.
+ * if it likes: a reached tuple recomputes whole (a member-noting plan, its
+ * `members`, only skips more), so there is no scoped refill for a cascade to
+ * override.
  */
 export type ServerResourceOptions<
   T,
@@ -1563,6 +1566,12 @@ interface RoutingRecord {
    */
   loadedRoutes: ReadonlySet<string>;
   /**
+   * The plan's loader notes each tuple's MEMBERS (`ReachPlan.members`): a
+   * `MemberNote` in `loaded`. A change naming no host that can move the value
+   * reaches nothing (`shapeByMembers`).
+   */
+  members: boolean;
+  /**
    * Per pk, what the newest-STARTED completed load noted
    * (`LoadRun.noteLoaded`) and that load's start sequence — so a slower,
    * older load never overwrites a newer one's. Evicted with the tuple (N→0).
@@ -1586,8 +1595,10 @@ export interface LoadRun {
   /**
    * What this load read that decides the tuple's match on its loaded routes
    * (`RouteVia.loaded`): handed back to `usesOf(params, loaded)` once the
-   * load completes, unless a newer-started load already completed. A no-op
-   * on an entry with no loaded route.
+   * load completes, unless a newer-started load already completed. On a
+   * member-noting entry (`ReachPlan.members`) it is the `MemberNote`: the
+   * host ids the value counted, and per table the hosts a change to it could
+   * bring in. A no-op on any other entry.
    */
   noteLoaded(state: unknown): void;
   /** The tuple's held followed rows (`HeldFollows`) — absent for a tuple nobody tracks. */
@@ -2830,8 +2841,8 @@ export interface ResourceRuntime {
    * change arrives. A non-keyed one whose loader ALSO reads Postgres declares
    * those reads as a `reach` plan (D1): a write to one FULL-recomputes its
    * subscribed tuples, merged with its notifies. A keyed external (window /
-   * point) may too: every reach route is `full`, so a reached tuple is
-   * re-read whole, as its notify would.
+   * point) may too: its reach routes are `full` (a member-noting plan is
+   * refused there), so a reached tuple is re-read whole, as its notify would.
    */
   defineExternalResource: {
     // No `optionalParams` on the flat form: the spelling rule must come from the
@@ -3605,6 +3616,9 @@ export function createResourceRuntime(
   // `whileFollowing` start moved to the followed rows a change moved.
   // Monotonic; surfaced in the `_debug` payload.
   const followRepoints = new Map<string, number>();
+  // Per key: changes a member-noting tuple skipped because they reached only
+  // hosts it does not count (`shapeByMembers`).
+  const memberSkips = new Map<string, number>();
   // Per-key follow reads answered from the tuple's held rows (`HeldFollows`)
   // instead of a nested load, and per-key held reads a routed change dropped
   // (`reachFollows`). Monotonic; surfaced in the `_debug` payload.
@@ -4331,7 +4345,12 @@ export function createResourceRuntime(
     params: ResourceParams,
   ): { run: LoadRun; settle<V>(load: Promise<V>): Promise<V> } | null {
     const routing = entry.routing;
-    if (routing === undefined || routing.loadedRoutes.size === 0) return null;
+    if (
+      routing === undefined ||
+      (routing.loadedRoutes.size === 0 && !routing.members)
+    ) {
+      return null;
+    }
     const pk = paramsKey(params);
     const seq = ++loadSeq;
     routing.loading.set(pk, (routing.loading.get(pk) ?? 0) + 1);
@@ -4757,6 +4776,7 @@ export function createResourceRuntime(
       seededDrift: new Set(),
       uses: new Map(),
       loadedRoutes: new Set(),
+      members: false,
       loaded: new Map(),
       loading: new Map(),
       followHeld: new Map(),
@@ -6264,8 +6284,9 @@ export function createResourceRuntime(
     // tables its routes name. An upstream's cascade would serve it a second
     // time, on a path the router cannot see — a FULL cascade overriding a
     // scoped routed refill of the same tuple. Route the upstream's tables
-    // instead. A `reach` entry may take one: every reach route is `full`, so
-    // a cascade and a routed change merge into the tuple's one FULL pending.
+    // instead. A `reach` entry may take one: a reach route recomputes its
+    // tuple whole (a member route skips or FULLs, never refills), so a
+    // cascade and a routed change merge into the tuple's one FULL pending.
     if (field === "routes" && def.dependsOn?.length) {
       throw new Error(
         `defineResource: "routes" and "dependsOn" are exclusive for key "${key}" — a keyed routed entry takes no cascade; route the tables "${def.dependsOn.map((d) => d.resource.key).join('", "')}" read instead`,
@@ -6303,10 +6324,20 @@ export function createResourceRuntime(
           `defineResource: key "${key}" declares notified reads (${notified.map((n) => `"${n.relation}"`).join(", ")}) but is not external — a notified read reaches the entry only through its own notify, which a DB-backed entry does not have; read it through the feed (a route or a relation read)`,
         );
       }
-      const mapped = plan.routes.find((r) => r.map.kind !== "full");
-      if (mapped) {
+      // A member-noting plan (`ReachPlan.members`) compares a change's host
+      // ids with the ones a tuple's load counted: only a DB-backed non-keyed
+      // value's loader notes them (a keyed external re-reads a reached tuple
+      // whole, and an external value's truth is outside the feed).
+      const members = (plan as ReachPlan<ResourceParams>).members === true;
+      if (members && (def.mode === "keyed" || externalSource)) {
         throw new Error(
-          `defineResource: "reach" route "${mapped.id}" on key "${key}" maps "${mapped.map.kind}" — a non-keyed value has no host ids to refill, so every reach route is "full"`,
+          `defineResource: the reach plan of key "${key}" notes members, but the entry is ${def.mode === "keyed" ? "keyed" : "external"} — only a DB-backed non-keyed value (a \`:groups\` tuple) notes the host ids it counted`,
+        );
+      }
+      const mapped = plan.routes.find((r) => r.map.kind !== "full");
+      if (mapped && !members) {
+        throw new Error(
+          `defineResource: "reach" route "${mapped.id}" on key "${key}" maps "${mapped.map.kind}" — a non-keyed value has no host ids to refill, so every reach route is "full" (or the plan notes its members)`,
         );
       }
     }
@@ -6367,6 +6398,9 @@ export function createResourceRuntime(
       loadedRoutes: new Set(
         plan.routes.filter((r) => r.via?.loaded === true).map((r) => r.id),
       ),
+      members:
+        field === "reach" &&
+        (plan as ReachPlan<ResourceParams>).members === true,
       loaded: new Map(),
       loading: new Map(),
       followHeld: new Map(),
@@ -12065,6 +12099,7 @@ export function createResourceRuntime(
       notifiedReads: Array<{ relation: string; reason: string }>;
       follows: Array<{ name: string; collection: string }>;
       followRepoints: number;
+      memberSkips: number;
       followHeldHits: number;
       followHeldDrops: number;
       routeDrifted: string[];
@@ -12186,6 +12221,7 @@ export function createResourceRuntime(
         // re-pointed its `whileFollowing` start (`onFollowReached`).
         follows: entry.routing ? followsOf(entry.routing) : [],
         followRepoints: followRepoints.get(entry.key) ?? 0,
+        memberSkips: memberSkips.get(entry.key) ?? 0,
         // Follow reads served from the tuple's held rows, and held reads a
         // change through the follow dropped (`HeldFollows`).
         followHeldHits: followHeldHits.get(entry.key) ?? 0,
@@ -12541,6 +12577,7 @@ export function createResourceRuntime(
                 pk,
                 params,
                 routeTuple(change, routes, uses),
+                change,
               );
       } catch (err) {
         // A throwing `encode` / `idsOf`: fail open — this tuple recomputes FULL.
@@ -12734,8 +12771,12 @@ export function createResourceRuntime(
     pk: string,
     params: ResourceParams,
     outcome: TupleRouting,
+    change: TableChange,
   ): ShapedRouting {
     if (outcome.kind !== "scoped") return outcome;
+    if (entry.routing?.members === true) {
+      return shapeByMembers(entry, entry.routing, pk, outcome, change);
+    }
     const membership = entry.membership!;
     let { affected, valueOnly, deleted } = outcome;
     if (membership.kind === "point") {
@@ -12765,6 +12806,88 @@ export function createResourceRuntime(
             role: "membership" as const,
           })),
     };
+  }
+
+  // A member-noting non-keyed tuple (`ReachPlan.members`): its value is
+  // recomputed whole, so a scoped outcome is FULL — unless no host it names
+  // can move the value, judged against the tuple's last completed load
+  // (`MemberNote`), with no load in flight or drain running (one may have
+  // read a row before this write committed — the same guard as a keyed
+  // tuple's quiescence): a value-role host that is no member, a
+  // membership-role one that is no candidate for the changed table, an
+  // identity `D` of a non-member. Then it reaches nothing (`untouched`, which
+  // still owes its writer an ack); a skipped membership-role write adds its
+  // hosts to every other table's candidates. An identity `I` (a host the load never
+  // saw), a reverse route, no note — never loaded, over the compiler's cap,
+  // a failed load — is FULL.
+  function shapeByMembers(
+    entry: RegistryEntry,
+    routing: RoutingRecord,
+    pk: string,
+    outcome: Extract<TupleRouting, { kind: "scoped" }>,
+    change: TableChange,
+  ): ShapedRouting {
+    const full: ShapedRouting = { kind: "full" };
+    if (outcome.unresolved.length > 0) return full;
+    if (
+      change.op === "I" &&
+      outcome.affected.size > 0 &&
+      (routing.byTable.get(change.table) ?? []).some(
+        (r) => r.map.kind === "identity",
+      )
+    ) {
+      return full;
+    }
+    const loaded = routing.loaded.get(pk);
+    if (
+      loaded === undefined ||
+      routing.loading.has(pk) ||
+      entry.draining.has(pk)
+    ) {
+      return full;
+    }
+    const note = memberNoteOf(entry.key, loaded.state);
+    const { members } = note;
+    for (const id of outcome.deleted) if (members.has(id)) return full;
+    for (const id of outcome.valueOnly) if (members.has(id)) return full;
+    if (outcome.affected.size > 0) {
+      const candidates = note.candidates.get(change.table);
+      if (candidates === undefined || candidates === null) return full;
+      for (const id of outcome.affected) {
+        if (members.has(id) || candidates.has(id)) return full;
+      }
+      // The skipped write may have moved the conjuncts of this table for
+      // these hosts, so another table's candidates (read assuming them as
+      // they were) now hold them too: a later write there — or this
+      // transaction's other half — is judged against the moved state.
+      const next = new Map<string, ReadonlySet<string> | null>();
+      for (const [table, set] of note.candidates) {
+        next.set(
+          table,
+          table === change.table || set === null
+            ? set
+            : new Set([...set, ...outcome.affected]),
+        );
+      }
+      loaded.state = { members, candidates: next } satisfies MemberNote;
+    }
+    memberSkips.set(entry.key, (memberSkips.get(entry.key) ?? 0) + 1);
+    return { kind: "untouched" };
+  }
+
+  // A member-noting load's note, checked: anything else is a compiler bug.
+  function memberNoteOf(key: string, state: unknown): MemberNote {
+    if (
+      typeof state === "object" &&
+      state !== null &&
+      (state as MemberNote).members instanceof Set &&
+      (state as MemberNote).candidates instanceof Map
+    ) {
+      return state as MemberNote;
+    }
+    throw new Error(
+      `${key}: a member-noting load noted ${JSON.stringify(state)}, not a MemberNote ({ members: Set, candidates: Map })`,
+    );
   }
 
   // Schedule the shaped outcome: FULL, a scoped pending (refill ids, identity

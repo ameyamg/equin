@@ -137,12 +137,15 @@ export async function outcome(run: () => unknown): Promise<Json> {
 /**
  * The recording db's answer: the case's sample rows, each carrying every
  * row-key part and family member the rendered SQL projects (row 1's first
- * key part NULL, row 2's over the 1 KiB row-key bound), a grouping's one NULL group, and a reverse probe's hosts.
+ * key part NULL, row 2's over the 1 KiB row-key bound), a grouping's one NULL group, the hosts a member-noting grouping reads, and
+ * a reverse probe's hosts.
  */
 function scriptFor(sample: readonly Record<string, unknown>[]) {
   return (q: RecordedQuery): unknown[] => {
     if (q.sql.startsWith("select distinct"))
       return [{ id: "h1" }, { id: "h2" }];
+    // A member-noting grouping's reads of the hosts it counts / could count.
+    if (q.sql.includes(`::text as "id"`)) return [{ id: "h1" }, { id: "h2" }];
     if (q.sql.includes(`count(*)`)) return [{ value: null, count: 2 }];
     const parts = [...q.sql.matchAll(/as "(__row_key_\d+|__family_\d+)"/g)].map(
       (m) => m[1]!,

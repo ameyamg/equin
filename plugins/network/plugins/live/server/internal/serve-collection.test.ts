@@ -558,13 +558,14 @@ describe("serveCollection — :groups", () => {
     expect(String(failure)).toMatch(/does not parse as the row schema's field/);
   });
 
-  test("the grouping is routed by one full route on the table it reads", () => {
+  test("the grouping notes its members: routed by host id on the table it reads", () => {
     const specs = compileCollection(collection(), {
       from: srcT,
       db: db as unknown as QueryDb,
     });
+    expect(specs.groups.reach.members).toBe(true);
     expect(specs.groups.reach.routes.map((r) => [r.table, r.map.kind])).toEqual(
-      [[TABLE, "full"]],
+      [[TABLE, "identity"]],
     );
   });
 

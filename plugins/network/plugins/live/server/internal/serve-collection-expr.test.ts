@@ -208,7 +208,8 @@ describe("serveCollection with expression fields — SQL", () => {
   test("grouped by the expression", async () => {
     const { c, groups, calls } = compile();
     await groups.loader(c.groups.groups.encode({ groupBy: "label" }));
-    const q = calls.at(-1)!.sql;
+    // The grouping query (the member-id read follows it).
+    const q = calls.find((r) => r.sql.includes("count(*)"))!.sql;
     // Selected as the value; grouped and ordered by its ordinal.
     expect(q).toContain(`select ${LABEL}, count(*)`);
     expect(q).toContain("group by 1 order by count(*) DESC, 1 ASC NULLS LAST");

@@ -38,6 +38,7 @@ import type {
   LookupJoin,
 } from "@plugins/network/plugins/live/plugins/query-resource/core";
 import type { ResourceParams } from "@plugins/network/plugins/live/plugins/resource-runtime/core";
+import type { MemberNote } from "@plugins/network/plugins/live/plugins/resource-runtime/plugins/routing/core";
 import {
   compileWindowQuery,
   recordingQueryDb,
@@ -240,15 +241,19 @@ describe("serveCollection with joins — routes", () => {
     ]);
   });
 
-  test("the grouping's reach routes are all full, one per relation", () => {
+  test("the grouping's reach notes its members: host-keyed routes by id, the rest full", () => {
     const { groups } = compile();
+    expect(groups.reach.members).toBe(true);
+    // The base and every join keyed by the host id (an extension, a family)
+    // name the hosts a change touched; a lookup's reverse and a chained
+    // lookup stay full.
     expect(groups.reach.routes.map((r) => [r.id, r.table, r.map.kind])).toEqual(
       [
-        ["base", "songs", "full"],
-        ["playback", "songs_ext_playback", "full"],
+        ["base", "songs", "identity"],
+        ["playback", "songs_ext_playback", "alias"],
         ["artist", "artists", "full"],
         ["label", "labels", "full"],
-        ["cc", "custom_values", "full"],
+        ["cc", "custom_values", "alias"],
       ],
     );
   });
@@ -612,6 +617,40 @@ describe("serveCollection with joins — each membership use's `moves`", () => {
   });
 });
 
+// ── The grouping's member note ──────────────────────────────────────────────
+
+describe("serveCollection with joins — a grouping's member note", () => {
+  test("a conjunct reading a lookup keyed by a base foreign key moves with the base: the base's candidates leave it out", async () => {
+    // The member read ANDs both conjuncts; each candidate read keeps one.
+    const { c, groups } = compile({
+      script: (q) => {
+        if (!q.sql.includes('::text as "id"')) return [];
+        const artist = q.sql.includes('"artist"."name"');
+        const plays = q.sql.includes('"playback"."plays"');
+        if (artist && plays) return [{ id: "h1" }];
+        if (plays) return [{ id: "h1" }, { id: "h2" }];
+        return [{ id: "h1" }, { id: "h3" }];
+      },
+    });
+    let note: MemberNote | undefined;
+    await groups.loader(
+      c.groups.groups.encode({
+        groupBy: "title",
+        where: { artistName: "x", plays: { gt: 0 } },
+      }),
+      undefined,
+      { noteLoaded: (n: MemberNote) => (note = n) } as never,
+    );
+    expect(note?.members).toEqual(new Set(["h1"]));
+    // `songs`: only `plays` is independent of it (re-pointing `artist_id`
+    // moves the artist conjunct) — not the members.
+    expect(note?.candidates.get("songs")).toEqual(new Set(["h1", "h2"]));
+    expect(note?.candidates.get("songs_ext_playback")).toEqual(
+      new Set(["h1", "h3"]),
+    );
+  });
+});
+
 // ── Roles ────────────────────────────────────────────────────────────────────
 
 describe("serveCollection with joins — each tuple's read-set and role", () => {
@@ -693,9 +732,11 @@ describe("serveCollection with joins — each tuple's read-set and role", () => 
     expect(
       usesOf(groups.reach, c.groups.groups.encode({ groupBy: "labelName" })),
     ).toEqual({
+      // Only the grouped value reads the (optional) lookups: a write to them
+      // cannot move what the tuple counts. Their routes are full all the same.
       base: "membership",
-      artist: "membership",
-      label: "membership",
+      artist: "value",
+      label: "value",
     });
     expect(
       usesOf(
@@ -940,11 +981,22 @@ describe("serveCollection with joins — provenance property", () => {
         });
         at = calls.length;
         await groups.loader(gp);
-        expectReads(
-          calls[at]!,
-          groups.reach.usesOf(gp),
-          `groups ${JSON.stringify(gp)}`,
-        );
+        const gUses = groups.reach.usesOf(gp);
+        // The grouping reads exactly its uses; the member / candidate id
+        // reads before it, a subset of them.
+        const grouping = calls
+          .slice(at)
+          .find((q) => q.sql.includes("count(*)"))!;
+        expectReads(grouping, gUses, `groups ${JSON.stringify(gp)}`);
+        for (const q of calls.slice(at)) {
+          for (const id of relationsOfSql(q.sql).map(routeIdOf)) {
+            expect({ gp, id, used: gUses.has(id) }).toEqual({
+              gp,
+              id,
+              used: true,
+            });
+          }
+        }
       }
     }
   });

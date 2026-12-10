@@ -1057,6 +1057,15 @@ export function compileCollection<
   const filterWhere = (filter: Filter | undefined): SQL | undefined =>
     filterSql(filter, targets, filterDecl);
 
+  // A filter as the clauses its top-level AND joins (nested ANDs flattened):
+  // one per conjunct, an OR (or a lone clause) as one.
+  const topLevelAnds = (filter: Filter | undefined): Filter[] =>
+    filter === undefined
+      ? []
+      : "and" in filter
+        ? filter.and.flatMap((f) => topLevelAnds(f))
+        : [filter];
+
   const allOf = (parts: (SQL | undefined)[]): SQL | undefined => {
     const present = parts.filter((p): p is SQL => p !== undefined);
     return present.length === 0 ? undefined : and(...present);
@@ -1201,9 +1210,17 @@ export function compileCollection<
       query: (params) => {
         const q = groupCodec.decode(params, exposedHandles);
         const schema = groupSchemas.get(q.groupBy)!;
+        // The `where` as the conjuncts it ANDs — the filter's top-level ones
+        // apart — so a write to one table is judged against the others.
+        const conjuncts = [
+          ...(base ? [base] : []),
+          ...defaultsFor(q.where),
+          ...topLevelAnds(q.where).map((f) => filterWhere(f)!),
+        ];
         return {
           column: bound.get(q.groupBy)!,
-          where: allOf([base, ...defaultsFor(q.where), filterWhere(q.where)]),
+          where: allOf(conjuncts),
+          conjuncts,
           limit: q.limit,
           check: (value) => {
             if (!schema.safeParse(value).success) {

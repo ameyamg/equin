@@ -13,6 +13,7 @@ import {
   mintRoutePlan,
   type DerivedRead,
   type FullRoute,
+  type MemberRoute,
   type HostMap,
   type ReachPlan,
   type RelationRead,
@@ -650,4 +651,17 @@ export function compiledReachPlan<P extends ResourceParams>(
   usesOf: (params: P) => ReadonlyMap<string, TupleUse>,
 ): ReachPlan<P> {
   return mintReachPlan({ routes, usesOf });
+}
+
+/**
+ * Mint a grouping's MEMBER-NOTING reach plan (`ReachPlan.members`): identity /
+ * alias routes naming the hosts a write touched, which the runtime compares
+ * with the host ids each tuple's load counted (`compile-groups`'s
+ * `compileArmGroups`).
+ */
+export function compiledMemberReachPlan<P extends ResourceParams>(
+  routes: readonly MemberRoute[],
+  usesOf: (params: P) => ReadonlyMap<string, TupleUse>,
+): ReachPlan<P> {
+  return mintReachPlan({ routes, members: true, usesOf });
 }

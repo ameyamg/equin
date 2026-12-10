@@ -59,7 +59,8 @@ partial array as the whole value. So:
 
 - every compiler that refills by id emits a KEYED resource (keyed-ness from the
   client descriptor);
-- the grouping has no scoped loader — every reach route is `full`.
+- the grouping has no scoped loader: it recomputes whole, its routes in a
+  `reach` plan (below, *Groupings note their members*).
 
 ## Routes: the bounded and grouping compilers emit what their SQL reads
 
@@ -73,8 +74,11 @@ declaration they render SQL from, they emit the `RoutePlan` the runtime's
 - **`all`** — as a window (+ one route per rollup SOURCE and the grouped joins'
   routes), under a `scopedMembership`; its `:rows` is a point membership over
   the same routes.
-- **grouping** — `reach`: one `full` route per relation. A write to a table it
-  does not read reaches none.
+- **grouping** — `reach`: one route per relation. A write to a table it does
+  not read reaches none. A single-arm collection grouping (`compileGroupsQuery`
+  given the host's pk) notes its members, so its base and its direct joins
+  route by host id; a union's groupings and `:count` keep one `full` route per
+  relation.
 - **Route `columns`** (the `unchanged` gate) are exactly the columns of that
   table the SQL may reference over every tuple:
   - projection, identity, join conditions, static `where`;
@@ -101,6 +105,49 @@ declaration they render SQL from, they emit the `RoutePlan` the runtime's
   - a window join is one route (id = alias);
   - a rollup is one per source;
   - `routedReads`' `tuple()` fans uses out over every id.
+
+### Groupings note their members
+
+A grouping tuple's value moves only when a row it counts changes, or a row
+enters or leaves what it counts. So each tuple's loader notes, beside its
+groups (`LoadRun.noteLoaded(MemberNote)`, the runtime's *member-noting
+reach*):
+
+- **members** — the host ids its full `where` admits (groups cut by `limit`
+  included), one capped id query (`GROUP_MEMBERS_MAX` + 1, 1,000) — no note
+  past the cap;
+- **candidates per table** — the hosts admitted by every `where` conjunct
+  (`GroupsQuery.conjuncts`, the top-level ANDs) that reads NOTHING of that
+  table (under any alias, or — for the base — through a join keyed by a base
+  column other than the host id): a write to the table cannot change those
+  conjuncts, so only a candidate can enter. One capped id query per distinct
+  conjunct subset; every conjunct reads the table → `null` (unknown); none
+  does → the members. A table reached by a required (INNER) lookup is `null`.
+
+The note is read BEFORE the groups, so every write committed after it is
+judged against it (or lands mid-load and recomputes), and one committed
+before is in the groups too. A skipped membership-role write adds its hosts
+to every other table's candidates in the note (the runtime does it), so a
+second write — or the transaction's other half — moving another conjunct of
+the same host is judged against the moved state.
+
+Its reach plan (`compiledMemberReachPlan`) declares `members: true` with the
+base's `identity` route (`membership`, `moves` = the base columns its `where`
+reads) and each direct join's own route kept when it is an `alias` on the
+host id (an extension, a materialized rollup) — `membership` when the
+grouped column's / `where`'s closure of required joins reads it, else
+`value`; any other join route (a lookup's `reverse`, a chained join) stays
+`full`.
+
+So a write reaches a tuple only through a member (value role, deletes) or a
+candidate of its table (membership role); an insert always recomputes. One
+task's status fact moving recomputes the supervisor groupings whose tree
+holds it, not all of them (main, 2026-12-10: 13 groupings recomputed on every
+task change). Past the cap, before a first load, while one is in flight, or
+after a failed one, the tuple recomputes as before. Tests: the runtime's
+`runtime-member-reach.test.ts`, network/live's
+`serve-collection-oracle.test.ts` (groupings filtered on the base, on the
+extension and on both, checked against a recompute after every statement).
 
 ## Lookups — `compileLookup` (`server/internal/compile-lookup.ts`)
 
@@ -553,8 +600,8 @@ SELECT DISTINCT <host pk> FROM <base> [joins up to `on`'s relation]
 - The probe does NOT apply the collection's predicates (a predicate reading the
   looked-up row must not filter the post-image); out-of-scope hosts count
   toward the cap.
-- Grouping routes stay `full`; a keyed side's `full` route carries its
-  selectors as `rows`.
+- A grouping's reverse routes stay `full`; a keyed side's `full` route
+  carries its selectors as `rows`.
 
 ### Union collections — `compileUnionCollection` (`internal/compile-union-window.ts`)
 

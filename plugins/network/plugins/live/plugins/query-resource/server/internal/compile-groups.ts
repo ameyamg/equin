@@ -1,4 +1,4 @@
-import { count, getTableName, sql, type SQL } from "drizzle-orm";
+import { and, count, getTableName, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db as realDb } from "@plugins/database/server";
 import type {
@@ -7,6 +7,8 @@ import type {
 } from "@plugins/network/plugins/live/plugins/resource-runtime/core";
 import type {
   FullRoute,
+  MemberNote,
+  MemberRoute,
   ReachPlan,
   TupleUse,
 } from "@plugins/network/plugins/live/plugins/resource-runtime/plugins/routing/core";
@@ -14,9 +16,16 @@ import {
   BASE_RELATION,
   type JoinSpec,
 } from "@plugins/network/plugins/live/plugins/query-resource/core";
-import { compileJoins, routeColumnsOf, type JoinPlan } from "./joins";
+import {
+  compileJoins,
+  joinRoutes,
+  routeColumnsOf,
+  type JoinPlan,
+} from "./joins";
 import {
   BASE_ROUTE_ID,
+  baseIdentityRoute,
+  compiledMemberReachPlan,
   compiledReachPlan,
   routedBase,
   type RoutedBase,
@@ -48,12 +57,30 @@ import type { QueryDb, QueryStep, RoutedSource } from "./spec";
 // Every table a grouping reads can move its counts, so every use is membership.
 const MEMBERSHIP: TupleUse = { role: "membership" };
 
+/**
+ * The most host ids a grouping tuple notes per set (`compileArmGroups`): the
+ * ids it counted, and per table the candidates a write to it could bring in
+ * — held per subscribed tuple so a write naming none of them reaches nothing.
+ * A bound on what one tuple holds, not on what it counts: past it the tuple
+ * notes no members and every write to a relation it reads recomputes it, as
+ * before; a candidate set past it is
+ * "any host" for its table. The largest supervisor tree's status grouping
+ * counts 198 tasks on main (2026-12-10).
+ */
+export const GROUP_MEMBERS_MAX = 1000;
+
 /** One tuple's grouping, decoded from its params by the caller. */
 export interface GroupsQuery {
   /** The column whose values are grouped: a base column, or a join's rendered one (see `ReadColumn`). */
   column: PgColumn | SQL;
   /** The collection's base membership ∧ the tuple's filter; `undefined` = none. */
   where: SQL | undefined;
+  /**
+   * `where` as the conjuncts it ANDs (`where` = their AND), so a member-noting
+   * tuple can tell which of them a write to one table cannot move. Absent:
+   * `where` is one conjunct.
+   */
+  conjuncts?: readonly SQL[];
   /** At most this many groups. */
   limit: number;
   /**
@@ -95,6 +122,26 @@ export interface GroupTuple {
   q: GroupsQuery;
   included: ReadonlySet<string>;
   uses: ReadonlyMap<string, TupleUse>;
+  /**
+   * The relations that decide WHICH rows the tuple counts — the base, the
+   * required lookups, the `where`'s relations and what they hang off. Every
+   * other included relation is read by the grouped value only: a write to it
+   * moves the count of the rows it touches, never which rows are counted.
+   */
+  membership: ReadonlySet<string>;
+  /** The base columns whose change may move which rows the tuple counts. */
+  baseMoves: readonly string[];
+  /**
+   * The `where`'s conjuncts, each with the relations it reads (and what they
+   * hang off) and the tables a write to which may move it: those relations'
+   * tables, and the base's when a join it reads is keyed by a base column
+   * other than the host's id (a lookup through a foreign key).
+   */
+  conjuncts: readonly {
+    sql: SQL;
+    relations: ReadonlySet<string>;
+    tables: ReadonlySet<string>;
+  }[];
 }
 
 /** One relation set a grouping counts over — see `planGroupArm`. */
@@ -102,12 +149,23 @@ export interface GroupArmPlan<Row, P extends ResourceParams> {
   label: string;
   base: RoutedBase;
   joins: JoinPlan;
+  /** The host's identity column (`GroupsQuerySpec.hostPk`) — what a member is. */
+  hostPk: PgColumn | undefined;
+  db: QueryDb;
   /** One `full` route per relation: any written row may move a count. */
   routes: readonly FullRoute[];
   /** One tuple's grouping and the joins its SQL reads. */
   tuple(params: P): GroupTuple;
   /** The tuple's grouping query — rendered, never executed. */
   query(tuple: GroupTuple): QueryStep<Row>;
+  /**
+   * The host ids satisfying `conjuncts` (a subset of the tuple's), at most
+   * `GROUP_MEMBERS_MAX + 1` of them — rendered, never executed.
+   */
+  candidates(
+    conjuncts: GroupTuple["conjuncts"],
+    hostPk: PgColumn,
+  ): QueryStep<{ id: string }>;
 }
 
 /**
@@ -134,6 +192,14 @@ export function planGroupArm<
     joins.columnsIn(spec.reads ?? []),
     open,
   );
+  const tableOf = (relation: string): string => {
+    if (relation === BASE_RELATION) return base.name;
+    const join = joins.joins.find((j) => j.alias === relation);
+    if (join === undefined) {
+      throw new Error(`${label}: no join "${relation}" to read a table of`);
+    }
+    return getTableName(join.table);
+  };
   const reason = (relation: string): string =>
     relation === BASE_RELATION
       ? "a grouping counts every row its filter matches — any written row may move a count"
@@ -182,7 +248,45 @@ export function planGroupArm<
     ]);
     const uses = new Map<string, TupleUse>([[BASE_RELATION, MEMBERSHIP]]);
     for (const alias of included) uses.set(alias, MEMBERSHIP);
-    return { q, included, uses };
+    const whereRead = q.where === undefined ? [] : joins.columnsIn([q.where]);
+    const membership = new Set<string>([
+      BASE_RELATION,
+      ...joins.closure([
+        ...joins.required,
+        ...whereRead.map(([relation]) => relation),
+      ]),
+    ]);
+    // What the `where` reads of the base, and every join condition's base
+    // columns (a lookup's foreign key moves what an INNER join keeps).
+    const baseMoves = [
+      ...new Set(
+        [...whereRead, ...joins.conditionColumns]
+          .filter(([relation]) => relation === BASE_RELATION)
+          .map(([, column]) => column),
+      ),
+    ];
+    const conjuncts = (
+      q.conjuncts ?? (q.where === undefined ? [] : [q.where])
+    ).map((c) => {
+      const read = joins.relationsIn(c);
+      const relations = new Set<string>(
+        joins.closure([...read].filter((r) => r !== BASE_RELATION)),
+      );
+      if (read.has(BASE_RELATION)) relations.add(BASE_RELATION);
+      const tables = new Set([...relations].map(tableOf));
+      for (const j of joins.joins) {
+        if (!relations.has(j.alias)) continue;
+        const keyedOffBase = joins
+          .columnsIn([j.on])
+          .some(
+            ([relation, column]) =>
+              relation === BASE_RELATION && column !== spec.hostPk?.name,
+          );
+        if (keyedOffBase) tables.add(base.name);
+      }
+      return { sql: c, relations, tables };
+    });
+    return { q, included, uses, membership, baseMoves, conjuncts };
   };
 
   // NULL is its own group (sorted last among equal counts); the cluster's `C`
@@ -206,7 +310,40 @@ export function planGroupArm<
       .limit(q.limit);
   };
 
-  return { label, base, joins, routes, tuple, query };
+  const candidates = (
+    conjuncts: GroupTuple["conjuncts"],
+    hostPk: PgColumn,
+  ): QueryStep<{ id: string }> => {
+    const included = joins.closure([
+      ...joins.required,
+      ...conjuncts.flatMap((c) =>
+        [...c.relations].filter((r) => r !== BASE_RELATION),
+      ),
+    ]);
+    let step = joins.apply(
+      db
+        .select<{ id: string }>({
+          id: sql`${hostPk}::text`.mapWith(String).as("id"),
+        })
+        .from(base.table),
+      included,
+    );
+    const where = and(...conjuncts.map((c) => c.sql));
+    if (where !== undefined) step = step.where(where);
+    return step.limit(GROUP_MEMBERS_MAX + 1);
+  };
+
+  return {
+    label,
+    base,
+    joins,
+    routes,
+    tuple,
+    query,
+    candidates,
+    hostPk: spec.hostPk,
+    db,
+  };
 }
 
 /**
@@ -219,17 +356,190 @@ export function compileArmGroups<
   P extends ResourceParams,
 >(arms: readonly [GroupArmPlan<Row, P>]): CompiledGroups<Row, P> {
   const [arm] = arms;
-  const loader = async (params: P): Promise<Row[]> => {
+  const hostPk = arm.hostPk;
+  if (hostPk === undefined) {
+    const loader = async (params: P): Promise<Row[]> => {
+      const t = arm.tuple(params);
+      const rows = await arm.query(t);
+      for (const row of rows) if (row.value !== null) t.q.check(row.value);
+      return rows;
+    };
+    return {
+      mode: "push",
+      loader,
+      reach: compiledReachPlan<P>(
+        arm.routes,
+        (params) => arm.tuple(params).uses,
+      ),
+    };
+  }
+  const routes = memberRoutes(arm, hostPk);
+  const loader: CompiledGroups<Row, P>["loader"] = async (
+    params,
+    _ctx,
+    run,
+  ) => {
     const t = arm.tuple(params);
+    // The note is read BEFORE the groups: every write committed after a read
+    // of it is then judged against it (or lands while this load runs, which
+    // recomputes the tuple after it), and one committed before is in the
+    // groups too. Read after them, a host deleted in between would be in the
+    // count and in no note, and its delete skipped.
+    // The members are every host the `where` admits — those in groups past
+    // `limit` included: a write to one moves a count even if its group is not
+    // shown.
+    const members = await readHostIds(arm, t.conjuncts, hostPk);
+    const note: MemberNote | null =
+      members === null
+        ? null
+        : {
+            members,
+            candidates: await candidatesOf(arm, t, members, routes, hostPk),
+          };
     const rows = await arm.query(t);
     for (const row of rows) if (row.value !== null) t.q.check(row.value);
+    if (note !== null) run?.noteLoaded(note);
     return rows;
   };
   return {
     mode: "push",
     loader,
-    reach: compiledReachPlan<P>(arm.routes, (params) => arm.tuple(params).uses),
+    reach: compiledMemberReachPlan<P>(routes, (params) =>
+      memberUses(arm.tuple(params), routes),
+    ),
   };
+}
+
+/**
+ * The host ids satisfying `conjuncts`, or `null` past `GROUP_MEMBERS_MAX`.
+ */
+async function readHostIds<Row, P extends ResourceParams>(
+  arm: GroupArmPlan<Row, P>,
+  conjuncts: GroupTuple["conjuncts"],
+  hostPk: PgColumn,
+): Promise<ReadonlySet<string> | null> {
+  const rows = await arm.candidates(conjuncts, hostPk);
+  if (rows.length > GROUP_MEMBERS_MAX) return null;
+  const ids = new Set<string>();
+  for (const { id } of rows) {
+    if (typeof id !== "string") {
+      throw new Error(
+        `${arm.label}: a host-id read answered ${JSON.stringify(id)}, not the host's id as text`,
+      );
+    }
+    ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * Per table a tuple's `membership`-role member route reads, the hosts a write
+ * to it could bring into what the tuple counts: those for which every
+ * conjunct of its `where` that reads nothing of that TABLE (under any alias,
+ * or through a join keyed by a base column) holds —
+ * read now, one query per distinct conjunct subset, at most
+ * `GROUP_MEMBERS_MAX` ids (past it, `null`: any host). A relation every
+ * conjunct is independent of has the members themselves (a host it touches
+ * satisfies the whole `where` exactly when it was counted); one every
+ * conjunct reads has `null`. Behind a required (INNER) lookup the base and
+ * the lookups are `null` too: the join's existence is a filter no conjunct
+ * states.
+ */
+async function candidatesOf<Row, P extends ResourceParams>(
+  arm: GroupArmPlan<Row, P>,
+  t: GroupTuple,
+  members: ReadonlySet<string>,
+  routes: readonly MemberRoute[],
+  hostPk: PgColumn,
+): Promise<Map<string, ReadonlySet<string> | null>> {
+  const requiredTables =
+    arm.joins.required.size === 0
+      ? new Set<string>()
+      : new Set(
+          [BASE_RELATION, ...arm.joins.closure(arm.joins.required)].map(
+            (relation) =>
+              relation === BASE_RELATION
+                ? arm.base.name
+                : getTableName(
+                    arm.joins.joins.find((j) => j.alias === relation)!.table,
+                  ),
+          ),
+        );
+  const bySubset = new Map<string, Promise<ReadonlySet<string> | null>>();
+  const subsetOf = (table: string): Promise<ReadonlySet<string> | null> => {
+    if (requiredTables.has(table)) return Promise.resolve(null);
+    const kept = t.conjuncts.filter((c) => !c.tables.has(table));
+    if (kept.length === t.conjuncts.length) return Promise.resolve(members);
+    if (kept.length === 0) return Promise.resolve(null);
+    const key = kept.map((c) => t.conjuncts.indexOf(c)).join(",");
+    let read = bySubset.get(key);
+    if (read === undefined) {
+      read = readHostIds(arm, kept, hostPk);
+      bySubset.set(key, read);
+    }
+    return read;
+  };
+  const uses = memberUses(t, routes);
+  const byTable = new Map<string, ReadonlySet<string> | null>();
+  for (const route of routes) {
+    if (route.map.kind === "full") continue;
+    if (uses.get(route.id)?.role !== "membership") continue;
+    if (byTable.has(route.table)) continue;
+    byTable.set(route.table, await subsetOf(route.table));
+  }
+  return byTable;
+}
+
+/**
+ * A single-arm grouping's routes when its tuples note their members (see
+ * `GROUP_MEMBERS_MAX`): the base an `identity` route on the host's id, and a
+ * join keyed by the host's id (an extension, a lookup on the host's own id, a
+ * keyed side — hung straight off the base) an `alias` route, so a write names
+ * the hosts it touched. Any other join (a lookup the host references, one
+ * hung off another join) stays `full`: its rows name no host.
+ */
+function memberRoutes<Row, P extends ResourceParams>(
+  arm: GroupArmPlan<Row, P>,
+  hostPk: PgColumn,
+): MemberRoute[] {
+  const columnsOf = (id: string) =>
+    arm.routes.find((r) => r.id === id)!.columns;
+  const host = { base: arm.base, pk: hostPk, plan: arm.joins, db: arm.db };
+  const base = baseIdentityRoute(arm.base, hostPk, columnsOf(BASE_ROUTE_ID));
+  return [
+    { ...base, map: base.map as MemberRoute["map"] },
+    ...arm.joins.joins.map((j): MemberRoute => {
+      const full = arm.routes.find((r) => r.id === j.alias)!;
+      if (j.parent !== null) return full;
+      const [route] = joinRoutes(j, host, columnsOf);
+      return route !== undefined && route.map.kind === "alias"
+        ? { ...full, map: route.map }
+        : full;
+    }),
+  ];
+}
+
+/**
+ * A tuple's uses of the member routes: every relation it reads, the ones
+ * that decide which rows it counts as `membership` (the base's `moves` the
+ * columns that can), the rest — read by the grouped value only — as `value`.
+ */
+function memberUses(
+  t: GroupTuple,
+  routes: readonly MemberRoute[],
+): Map<string, TupleUse> {
+  const uses = new Map<string, TupleUse>();
+  for (const route of routes) {
+    if (!t.uses.has(route.id)) continue;
+    if (route.id === BASE_ROUTE_ID) {
+      uses.set(route.id, { role: "membership", moves: t.baseMoves });
+    } else {
+      uses.set(route.id, {
+        role: t.membership.has(route.id) ? "membership" : "value",
+      });
+    }
+  }
+  return uses;
 }
 
 /**

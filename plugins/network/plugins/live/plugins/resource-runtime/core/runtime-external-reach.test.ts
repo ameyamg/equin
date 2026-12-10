@@ -193,7 +193,7 @@ describe("an external keyed window's reach plan (D31: full-only)", () => {
         loader: () => [],
         freshness: { kind: "notified" },
       }),
-    ).toThrow(/every reach route is "full"/);
+    ).toThrow(/a reach plan.s routes are "full"/);
     expect(() =>
       h.runtime.defineResource(contract("db-keyed"), {
         loader: () => [],

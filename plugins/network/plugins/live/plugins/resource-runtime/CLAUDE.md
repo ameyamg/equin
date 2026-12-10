@@ -335,7 +335,22 @@ a query compiler's `routes.ts` loads no runtime code, and query-resource's
   Plus a pure per-tuple `usesOf(params)` naming the routes a tuple reads, in the
   `membership` or `value` role. An unknown route id is reported and the tuple FULLs
   (A9).
-- **`ReachPlan`** (non-keyed, or D31 external) holds `full` routes only, plus:
+- **`ReachPlan`** (non-keyed, or D31 external) holds `full` routes — or, with
+  **`members: true`** (a DB-backed non-keyed entry only), `identity` / `alias`
+  ones too (`MemberRoute`, never `reverse`, never a follow). A member-noting
+  entry's loader notes a `MemberNote` per tuple (`run.noteLoaded`,
+  bracketed like loaded follows: newest-started load wins, a failed load
+  drops the note, evicted at N→0): `members` (the host ids its value counts)
+  and `candidates` per table (the hosts that could enter it through a write
+  to that table; `null` = unknown). A change reaches the tuple only through a
+  member (value role — a `U` missing every `moves` column included — or a
+  `D`) or a candidate of the changed table (membership role); otherwise it
+  reaches nothing (`shapeByMembers`, counted in `_debug.memberSkips`); a
+  skipped membership-role write adds its hosts to every other table's
+  candidates, so a write moving another conjunct of the host is judged
+  against the moved state. An
+  identity `I`, a `full` route, unknown ids, unknown candidates, no note, a
+  load in flight or a drain running recompute the tuple. Pinned by `runtime-member-reach.test.ts`. Plus:
   - `relations` — views / rollups read whole, indexed under their bases by
     `indexRelationReads()` (A1′ holds bases to a change source);
   - `unfed` — tables the feed skips by declaration (`unfedResourceTables()`);
@@ -343,8 +358,8 @@ a query compiler's `routes.ts` loads no runtime code, and query-resource's
   - `taggedReads` — route tables covered only by statements carrying a
     `/* read-tag:… */`.
 
-  It may sit beside `dependsOn`; a keyed entry, a non-`full` route or `routes`
-  beside it throws.
+  It may sit beside `dependsOn`; a keyed entry, a non-`full` route without
+  `members` or `routes` beside it throws.
 - **Minted, never written.** Plans carry a module-private brand only
   `mintRoutePlan` / `mintReachPlan` add (a literal is a tsc error, an unminted cast
   throws). The `resource-runtime:compiled-routes` check allows minters only in
@@ -1128,9 +1143,9 @@ Out of reach at this seam (DB-backed harness instead):
 ## Plugin reference
 
 - Core:
-  - Uses: 53 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 54 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/resource-protocol` ×21
-    - `network/live/resource-runtime/routing` ×19
+    - `network/live/resource-runtime/routing` ×20
     - `packages/semaphore` ×3
     - `packages/string-hash` ×2
     - `packages/value-patch` ×2

@@ -363,8 +363,11 @@ with no same-named column is bound in `columns: { name: (j) => j.base.col }`
 - **Routing.** Each compiler emits the routes its SQL reads; the runtime's
   `routeTableChange` reaches exactly the tuples whose query reads the changed
   table (never via the loader read-set). Every table read must be triggered
-  (change-feed boot assertion). Groupings and `:count` recompute on any write
-  to their table (one `full` route); a byte-identical result is dropped.
+  (change-feed boot assertion). `:count` and a union's groupings recompute on
+  any write to their tables (one `full` route); a collection's grouping notes
+  the rows it counts (up to 1,000) and, per table, the rows that could enter
+  it, and skips a write naming neither (query-resource, *Groupings note their
+  members*). A byte-identical result is dropped.
 - **Wire-encoded columns** (sql-column `withWire`, e.g. `bytea` → base64) are
   encoded in JS (`encodeRow`), never SQL. The row field must be the codec's
   wire type (tsc). Never filterable or the id (throws).

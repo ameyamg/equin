@@ -441,11 +441,62 @@ export interface TaggedRead {
   tag: string;
 }
 
+/**
+ * A route of a MEMBER-NOTING reach plan (`ReachPlanInput.members`): `full`, or
+ * an `identity` / `alias` map naming the host ids a change touched — which the
+ * runtime compares with the ids the tuple's last load counted. Never a
+ * `reverse` (a non-keyed value has no drain to resolve one in).
+ */
+export type MemberRoute = Route & {
+  map: Exclude<HostMap, { kind: "reverse" }>;
+};
+
+/**
+ * What a member-noting tuple's load notes (`LoadRun.noteLoaded`, a plan
+ * declaring `ReachPlanInput.members`): which hosts a change can move the
+ * tuple's value through.
+ */
+export interface MemberNote {
+  /** Every host id the value counted. */
+  members: ReadonlySet<string>;
+  /**
+   * Per table a `membership`-role route reads: every host a change to that
+   * table could bring into what the tuple counts — those for which every
+   * conjunct of its filter reading none of the table already holds (a change
+   * to one table moves no conjunct that does not read it). Absent or `null`:
+   * any host (no conjunct is independent of the table, or past the cap).
+   */
+  candidates: ReadonlyMap<string, ReadonlySet<string> | null>;
+}
+
 /** The fields of a `ReachPlan`, before it is minted (see `mintReachPlan`). */
-export interface ReachPlanInput<
+export type ReachPlanInput<
   P extends Record<string, string> = Record<string, string>,
-> extends RoutePlanInput<P> {
-  routes: readonly FullRoute[];
+> = ReachPlanFields<P> &
+  (
+    | { routes: readonly FullRoute[]; members?: never }
+    | {
+        routes: readonly MemberRoute[];
+        /**
+         * The entry's loader notes, per tuple, a `MemberNote`
+         * (`LoadRun.noteLoaded` — a `:groups` tuple's rows): the host ids its
+         * value counted, and per table the hosts a change to it could bring
+         * in. A change naming none of them cannot move the value, so it
+         * reaches nothing: a value-role host (`TupleUse.role`, or a `U`
+         * missing every `moves` column) that is no member, a membership-role
+         * one that is no candidate, an identity `D` of a non-member. Anything
+         * else — an identity `I`, a `full` route, unknown ids, no note (over
+         * the compiler's cap, not loaded yet, a failed load), a load in
+         * flight — recomputes the tuple FULL, as without members. Only a
+         * DB-backed non-keyed entry takes it.
+         */
+        members: true;
+      }
+  );
+
+interface ReachPlanFields<
+  P extends Record<string, string> = Record<string, string>,
+> extends Omit<RoutePlanInput<P>, "routes"> {
   /**
    * No L2 fingerprint: a hand-written loader (a served value) has no compiled
    * SQL to fingerprint, and a `:groups` aggregate is never persisted. A
@@ -474,16 +525,22 @@ export interface ReachPlanInput<
 
 /**
  * A NON-keyed entry's plan (a collection's `:groups` aggregate): which tuples
- * read which tables, and nothing more. Its routes may only be `full` — a push
- * value has no host ids to refill, so a relevant change recomputes the tuple
- * and an irrelevant one reaches nothing. (`TupleUse.role` / `match` are read
- * the same way; the role is moot when every route is `full`.) Minted like a
- * `RoutePlan`, by `mintReachPlan`.
+ * read which tables, and nothing more. A push value has no host ids to
+ * refill, so a relevant change recomputes the tuple and an irrelevant one
+ * reaches nothing. Its routes are `full` — unless the plan declares
+ * `members` (its loader notes the host ids each tuple counted): then an
+ * identity / alias route names the hosts a change touched, and a value-role
+ * change to none of the tuple's members is irrelevant too. (`TupleUse.role` /
+ * `match` are read the same way; the role is moot on a `full` route.) Minted
+ * like a `RoutePlan`, by `mintReachPlan`.
  */
 export interface ReachPlan<
   P extends Record<string, string> = Record<string, string>,
 > extends RoutePlan<P> {
-  routes: readonly FullRoute[];
+  /** `full` routes — or, with `members`, identity / alias ones too (`MemberRoute`). */
+  routes: readonly MemberRoute[];
+  /** See `ReachPlanInput`'s `members`. */
+  members?: true;
   definition?: never;
   handoffDefinition?: never;
   derivedReads?: never;
@@ -581,6 +638,20 @@ export function mintRoutePlan<P extends Record<string, string>>(
 export function mintReachPlan<P extends Record<string, string>>(
   plan: ReachPlanInput<P>,
 ): ReachPlan<P> {
+  const routes: readonly Route[] = plan.routes;
+  for (const route of routes) {
+    if (route.map.kind === "full") continue;
+    if (plan.members !== true || route.map.kind === "reverse") {
+      throw new Error(
+        `mintReachPlan: route "${route.id}" maps "${route.map.kind}" — a reach plan's routes are "full", or identity / alias in a plan whose loader notes its members (\`members: true\`).`,
+      );
+    }
+    if (route.via !== undefined) {
+      throw new Error(
+        `mintReachPlan: follow route "${route.id}" maps "${route.map.kind}" — a follow route is "full".`,
+      );
+    }
+  }
   const unfed = plan.unfed ?? [];
   const routed = new Set(plan.routes.map((r) => r.table));
   const seen = new Set<string>();
@@ -671,6 +742,7 @@ export function mintReachPlan<P extends Record<string, string>>(
   return {
     routes: plan.routes,
     usesOf: plan.usesOf,
+    ...(plan.members === true ? { members: true as const } : {}),
     ...(unfed.length > 0 ? { unfed } : {}),
     // Only when non-empty, like `unfed`: a plan reading no relation is the
     // shape it always was.

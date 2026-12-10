@@ -301,7 +301,9 @@ describe("A8 — a follower's own capture never covers a followed table", () => 
         mode: "push",
         loader: () => 1,
         reach: mintReachPlan<ResourceParams>({
-          routes: followReach().routes,
+          routes: followReach().routes.filter(
+            (r): r is FullRoute => r.map.kind === "full",
+          ),
           usesOf: () => new Map(),
           relations: [{ relation: "conversations_v", reason: "r" }],
         }),

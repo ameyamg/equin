@@ -2049,7 +2049,7 @@ describe("reach — a non-keyed entry routed by full routes", () => {
           loader: () => 1,
         } as never,
       ),
-    ).toThrow(/every reach route is "full"/);
+    ).toThrow(/a reach plan.s routes are "full"/);
     expect(() =>
       h.runtime.defineResource(
         { key: "k3", schema: z.number(), validateParams: () => {} },

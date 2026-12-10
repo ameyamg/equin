@@ -18,6 +18,8 @@
     - `FullRoute`
     - `HandoffDefinitionAnswer`
     - `HostMap`
+    - `MemberNote`
+    - `MemberRoute`
     - `NotifiedRead`
     - `ReachPlan`
     - `ReachPlanInput`
