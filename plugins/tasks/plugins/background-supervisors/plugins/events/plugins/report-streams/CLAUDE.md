@@ -16,7 +16,16 @@ The report event streams, one per report category (`reports/core`'s
 
 ## Plugin reference
 
-- Description: The report event streams: Error reports, Slow-op reports and Broken tests (the kinds whose `category` is error / slow-op / test), each fed every recorded report of its category — one event per occurrence, keyed by the report so its occurrences fold into one line of the supervisor's next message. A broken test is announced like any other report: the role decides what to do, no task is filed for it. Each role's `backlog` read also lists the reports its kept messages delivered that still need someone (open or regressed, not noise, no live task) — waited-on first — so a report the role was told about but never filed is found by the same read as a filed task.
+- Description: Report streams, web half: a crash banner whose report is queued for the supervisor its Error reports stream is routed to raises a toast as soon as the supervisor is gathering it for its next message, so the user knows the crash is being handled.
+- Web:
+  - Contributes: `ErrorBoundary.Action` → `CrashDeliveryToast`
+  - Uses:
+    - `network/live.mapRow`
+    - `network/live.useLive`
+    - `network/live/live-state.combineResources`
+    - `network/live/live-state.foldResource`
+    - `primitives/error-boundary.ErrorBoundary`
+    - `shell/notifications.useToast`
 - Server:
   - Contributes:
     - `supervisor-event-stream` "broken-tests"

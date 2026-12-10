@@ -922,6 +922,7 @@ export const browserHost = {
     "tasks.auto-start.launch-option",
     "tasks.background-supervisors",
     "tasks.background-supervisors.events",
+    "tasks.background-supervisors.events.report-streams",
     "tasks.background-supervisors.pane",
     "tasks.decisions",
     "tasks.decisions.answer-echo",

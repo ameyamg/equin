@@ -51553,10 +51553,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 412 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 413 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×117
           - `conversations` ×77
-          - `tasks` ×37
+          - `tasks` ×38
           - `debug` ×36
           - `infra` ×25
           - `active-data` ×15
@@ -52007,11 +52007,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 362 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 363 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×107
               - `conversations` ×50
               - `debug` ×31
-              - `tasks` ×30
+              - `tasks` ×31
               - `ui` ×27
               - `primitives` ×18
               - `page` ×16
@@ -64381,7 +64381,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`error-boundary`** — Generic React error boundary primitive. Wraps plugin contributions so render errors are contained to one slot, with an ErrorBoundary.Action slot for domain-specific buttons (e.g. crash 'Fix') and a boundaryReportSink for opt-in crash reporting.
       - Web:
         - Slots: `ErrorBoundary.Action`
-        - Slot contributors: `ErrorBoundary.Action` ← `reports.launch-fix`
+        - Slot contributors:
+          - `ErrorBoundary.Action` ← `reports.launch-fix`
+          - `ErrorBoundary.Action` ← `tasks.background-supervisors.events.report-streams`
         - Contributes: `SlotRender.ItemMiddleware`
         - Uses:
           - `primitives/css/fill.Fill`
@@ -64422,6 +64424,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `reports/launch-fix`
           - `shell/global-action-bar`
           - `shell/health-report`
+          - `tasks/background-supervisors/events/report-streams`
           - `tasks/launch-options`
     - **`expandable`** — Clamps tall content to a max height and reveals a Show more/less toggle only when the rendered content actually overflows (measured via ResizeObserver, not char/line heuristics).
       - Web:
@@ -72297,10 +72300,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 90 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+        - Imported by: 91 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
           - `apps` ×20
           - `conversations` ×19
-          - `tasks` ×13
+          - `tasks` ×14
           - `debug` ×5
           - `config_v2` ×4
           - `reports` ×4
@@ -73858,6 +73861,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/workspace/repo/project-runs`
           - `tasks`
           - `tasks/background-supervisors/events`
+          - `tasks/background-supervisors/events/report-streams`
           - `tasks/background-supervisors/pane`
           - `tasks/background-supervisors/sessions`
           - `tasks/background-supervisors/sessions/handoff`
@@ -74002,7 +74006,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/background-supervisors/events/report-streams`
               - `tasks/background-supervisors/pane`
           - Plugins:
-            - **`report-streams`** — The report event streams: Error reports, Slow-op reports and Broken tests (the kinds whose `category` is error / slow-op / test), each fed every recorded report of its category — one event per occurrence, keyed by the report so its occurrences fold into one line of the supervisor's next message. A broken test is announced like any other report: the role decides what to do, no task is filed for it. Each role's `backlog` read also lists the reports its kept messages delivered that still need someone (open or regressed, not noise, no live task) — waited-on first — so a report the role was told about but never filed is found by the same read as a filed task.
+            - **`report-streams`** — Report streams, web half: a crash banner whose report is queued for the supervisor its Error reports stream is routed to raises a toast as soon as the supervisor is gathering it for its next message, so the user knows the crash is being handled.
+              - Web:
+                - Contributes: `ErrorBoundary.Action` → `CrashDeliveryToast`
+                - Uses:
+                  - `network/live.mapRow`
+                  - `network/live.useLive`
+                  - `network/live/live-state.combineResources`
+                  - `network/live/live-state.foldResource`
+                  - `primitives/error-boundary.ErrorBoundary`
+                  - `shell/notifications.useToast`
               - Server:
                 - Contributes:
                   - `supervisor-event-stream` "broken-tests"
@@ -77459,14 +77472,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 661 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 662 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×181
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
           - `fields` ×45
           - `debug` ×30
-          - `tasks` ×27
+          - `tasks` ×28
           - `plugin-meta` ×16
           - `ui` ×13
           - `active-data` ×12

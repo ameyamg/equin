@@ -380,6 +380,7 @@ events child's `supervisor-events.*` ids, jobs and routes. A transcript's old
     - `conversations/workspace/repo/project-runs`
     - `tasks`
     - `tasks/background-supervisors/events`
+    - `tasks/background-supervisors/events/report-streams`
     - `tasks/background-supervisors/pane`
     - `tasks/background-supervisors/sessions`
     - `tasks/background-supervisors/sessions/handoff`
