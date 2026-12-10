@@ -2,7 +2,6 @@ import { mkdir, writeFile, rename } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@plugins/database/server";
-import { awakeClock } from "@plugins/packages/plugins/deadline/core";
 import { spawnCaptured } from "@plugins/infra/plugins/spawn/core";
 import { GIT } from "@plugins/infra/plugins/paths/server";
 import { latestSupervisedRun } from "@plugins/infra/plugins/jobs/plugins/supervised-job/server";
@@ -303,43 +302,42 @@ async function settleIfEnded(run: ProjectRun): Promise<void> {
 const SETTLE_CHECK_MS = 60_000;
 
 /**
- * Wait for `runId` to finish, at most `timeoutMs` (null: until it does), and
- * answer its row — finished, or still `running` when the bound passed.
+ * Wait for `runId` to finish, or until `until` aborts (null: until it does),
+ * and answer its row — finished, or still `running` when `until` aborted.
  *
  * Woken by the job's `onEnded` in this process; once a minute the row is
  * re-read and checked against its supervised run (`settleIfEnded`) —
  * a bound on a wake-up lost with a backend restart, not polling for the
- * result.
+ * result. Waiting never touches the run: aborting `until` ends only the wait.
  */
 export async function awaitProjectRun(
   runId: ProjectRunId,
-  timeoutMs: number | null,
+  until: AbortSignal | null,
 ): Promise<ProjectRun> {
-  const deadline = timeoutMs === null ? null : awakeClock() + timeoutMs;
   for (;;) {
     let wakeUp: () => void = () => {};
     const woken = new Promise<void>((resolve) => {
       wakeUp = resolve;
     });
     const off = onRunClosed(runId, wakeUp);
+    until?.addEventListener("abort", wakeUp, { once: true });
     try {
       const run = await readRun(runId);
       if (run === null) throw new Error(`No project run ${runId}`);
       if (run.finishedAt !== null) return run;
       await settleIfEnded(run);
-      const left =
-        deadline === null ? SETTLE_CHECK_MS : deadline - awakeClock();
-      if (left <= 0) return run;
+      if (until?.aborted === true) return (await readRun(runId)) ?? run;
       let timer: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([
         woken,
         new Promise<void>((resolve) => {
-          timer = setTimeout(resolve, Math.min(left, SETTLE_CHECK_MS));
+          timer = setTimeout(resolve, SETTLE_CHECK_MS);
         }),
       ]);
       clearTimeout(timer);
     } finally {
       off();
+      until?.removeEventListener("abort", wakeUp);
     }
   }
 }

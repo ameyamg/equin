@@ -74,8 +74,10 @@ export type {
 export {
   isServerReady,
   markServerReady,
+  markServerRetired,
   markServerSettled,
   serverBootState,
+  serverRetiredSignal,
 } from "./readiness";
 export { hostHttpRoutes, LIVE_STATE_SOCKET_ACCESS } from "./host-routes";
 export { bootBrowserHost } from "./browser-host";

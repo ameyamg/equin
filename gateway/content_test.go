@@ -116,3 +116,20 @@ func TestAppFrameAncestors(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+// The gateway's own words to a backend (the boot tier, the retire notice) are
+// stripped on the content host too: its requests reach a backend, and an
+// agent-written page could otherwise retire main (its run tools would then
+// answer "still running" at once until the next restart).
+func TestContentHostStripsGatewayOnlyHeaders(t *testing.T) {
+	req := contentReq(http.MethodPost, "p.content.localhost:9000", "/equin/api/health/retired")
+	req.Header.Set(retireNoticeHeader, "1")
+	req.Header.Set(bootTierHeader, "foreground")
+	newTestProxy(t, "").ServeHTTP(httptest.NewRecorder(), req)
+	if got := req.Header.Get(retireNoticeHeader); got != "" {
+		t.Fatalf("%s = %q, want stripped", retireNoticeHeader, got)
+	}
+	if got := req.Header.Get(bootTierHeader); got != "" {
+		t.Fatalf("%s = %q, want stripped", bootTierHeader, got)
+	}
+}

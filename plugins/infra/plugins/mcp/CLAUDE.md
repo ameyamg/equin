@@ -103,6 +103,37 @@ notice when due, the SDK's 15 s keep-alives, the reply. The request's
 
 - A long tool still owes a deadline of its own that names what it waited on.
 
+## A tool whose work outlives the request: `Mcp.runTool`
+
+A tool call is a request to ONE backend, and main's backend is swapped out on
+every push. A call still open at the swap is waited for (the gateway's drain,
+at most 30 s — on main, the old slot held all that time) and then cut, its
+answer lost: on 2026-12-10 three `run_project_command` calls held two main
+switches 30 s each and were all cut, though the project run they waited on
+went on in its own process (report-1795631244-jxa565).
+
+So work that can take minutes is a RUN — a supervised job that outlives any
+backend — and the tool only waits on it, declared with
+`Mcp.runTool({ name, description, inputSchema, when?, start, resume, wait })`
+(`server/internal/run-tool.ts`):
+
+- `start(args, ctx)` starts or joins the run (`{ kind: "run", runId }`), or
+  answers at once (`{ kind: "answer", text }`: a refusal);
+- `resume(runId, ctx)` checks a `runId` the agent passed back is its own;
+- `wait(runId, until)` waits until the run ends (`done`) or `until` aborts
+  (`running`, where it stands) — never cancelling the run.
+
+The framework adds the `runId` parameter and owns the wait: at most 9 minutes
+(awake time), and **at once when the gateway swaps the backend out**
+(server-core's `serverRetiredSignal`, set by the gateway's retire notice —
+`framework/http-router`'s `RETIRE_NOTICE_PATH`). Either way the answer says
+the run goes on and to call again with its `runId`; the new backend answers
+that call. A run tool's handler has no wait of its own to write, so it cannot
+hold a request past a switch. Users: `run_project_command`. Next: `land`
+(repo workspaces — its check waits inside the call) and `generate_image`,
+each of which held a main switch's drain (20 s and 18 s, 2026-12-09/10);
+their work must first become a run of its own.
+
 ## A listen stream is standing
 
 A 2026-07-28 client opens a `subscriptions/listen` stream as soon as the
@@ -192,7 +223,7 @@ and without it no tool set can be computed.
 
 ## Plugin reference
 
-- Description: Registers the MCP agent-instructions config (the hint appended to a tool's refusal) for Settings → Config. The MCP contribution API, SDK-free: Mcp.tool / Mcp.scope register a tool or THE scope resolver (no server instructions: context about an agent is a conversations/system-prompt section) into the in-process registry the desktop half (machine/) serves over HTTP — so a plugin contributing to the MCP server stays portable. Registers the agent-instructions config (the hint appended to a tool's refusal). Owns mcp_listed_tools (the tools last listed to each conversation — what its client holds) and toolCallableBy(conversationId, toolRegistration): whether a conversation's agent can call a tool now (listed to it and its when still true), or why not.
+- Description: Registers the MCP agent-instructions config (the hint appended to a tool's refusal) for Settings → Config. The MCP contribution API, SDK-free: Mcp.tool / Mcp.scope register a tool or THE scope resolver, and Mcp.runTool a tool whose work is a run outliving the request (start / resume / wait — the framework owns the wait: at most 9 minutes, and it answers at once with the run id to wait on again when the gateway swaps the backend out, so no tool call holds an old backend's drain) (no server instructions: context about an agent is a conversations/system-prompt section) into the in-process registry the desktop half (machine/) serves over HTTP — so a plugin contributing to the MCP server stays portable. Registers the agent-instructions config (the hint appended to a tool's refusal). Owns mcp_listed_tools (the tools last listed to each conversation — what its client holds) and toolCallableBy(conversationId, toolRegistration): whether a conversation's agent can call a tool now (listed to it and its when still true), or why not.
 - Load-bearing: yes
 - Web:
   - Contributes: `ConfigV2.WebRegister` "agent-instructions"
@@ -210,6 +241,9 @@ and without it no tool set can be computed.
   - Exports (types):
     - `McpCallerContext`
     - `McpConversationTool`
+    - `McpRunStart`
+    - `McpRunTool`
+    - `McpRunWait`
     - `McpScope`
     - `McpScopeResolver`
     - `McpTool`

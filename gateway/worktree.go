@@ -948,6 +948,10 @@ func (w *Worktree) Restart(ctx context.Context, cand *DeploySpec) error {
 		slog.Info("hot restart: cut the old backend's WebSocket connections and standing responses; clients will reconnect",
 			"worktree", w.Name, "wsConns", n.ws, "standing", n.standing)
 	}
+	// Tell it, so a request it holds whose work is not its own to finish (a
+	// tool call waiting on a run) answers now instead of holding the drain
+	// (retire_notice.go).
+	go noticeRetired(w.Name, oldBk.socketPath)
 	go w.drainAfterPredecessor(oldBk)
 	return nil
 }

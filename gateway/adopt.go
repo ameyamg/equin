@@ -174,6 +174,9 @@ func (w *Worktree) adoptDraining(c *child, tag childTag) {
 	bk := w.adoptedBackend(c, tag)
 	// A stop of a backend that is not serving: its exit is no crash.
 	slog.Info("adopt: a backend the predecessor was draining; draining it here", "worktree", w.Name, "pid", c.Pid)
+	// Swapped out by the predecessor, which may predate the retire notice:
+	// tell it again (idempotent), so a request waiting on a run answers now.
+	go noticeRetired(w.Name, tag.Socket)
 	go w.drainAfterPredecessor(bk)
 }
 

@@ -51,8 +51,10 @@ must run after a cancelled await belongs in a `finally`.
     - `apps/sonata/audio/soundfont`
     - `framework/browser-server`
     - `framework/browser-server/host-storage`
+    - `framework/server-core`
     - `infra/endpoints`
     - `infra/health/backend-held`
+    - `infra/mcp`
     - `media/player`
     - `primitives/css/scroll`
     - `reports/crash`

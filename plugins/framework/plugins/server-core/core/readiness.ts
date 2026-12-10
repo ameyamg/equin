@@ -1,3 +1,4 @@
+import { createCancellation } from "@plugins/packages/plugins/cancellation/core";
 import { recordReadyInstant } from "./profiler";
 
 // Server readiness flag. Flipped once the `onReadyBlocking` barrier completes
@@ -35,4 +36,28 @@ export function markServerSettled(): void {
 export function serverBootState(): "booting" | "ready" | "settled" {
   if (settled) return "settled";
   return ready ? "ready" : "booting";
+}
+
+// Retired: the gateway has swapped this backend out (its retire notice,
+// `framework/http-router`'s RETIRE_NOTICE_PATH). No new request reaches it;
+// the requests it holds are waited for at most 30 s, then it is stopped. Only
+// a serving backend is ever retired — an exec child, a browser host or a test
+// never is, and their signal never aborts.
+const retired = createCancellation(
+  "this backend's requests: the gateway swapped it out",
+);
+
+/** Record the gateway's retire notice. Idempotent. */
+export function markServerRetired(): void {
+  if (!retired.signal.aborted) retired.cancel();
+}
+
+/**
+ * Aborted once the gateway has swapped this backend out. A request that waits
+ * on work this process does not own to the end (a run that outlives any
+ * backend) stops waiting on it and answers what it has, so the old backend's
+ * drain — on main, its slot — is not held by it.
+ */
+export function serverRetiredSignal(): AbortSignal {
+  return retired.signal;
 }

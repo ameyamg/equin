@@ -143,13 +143,15 @@ export interface McpToolRegistration extends Registration {
  * typed from its own kind: `unattached: true` makes `ctx.conversationId`
  * `string | null`, anything else keeps it a `string`.
  */
-function tool<T extends z.ZodRawShape>(
+export function tool<T extends z.ZodRawShape>(
   decl: McpConversationTool<T>,
 ): McpToolRegistration;
-function tool<T extends z.ZodRawShape>(
+export function tool<T extends z.ZodRawShape>(
   decl: McpUnattachedTool<T>,
 ): McpToolRegistration;
-function tool<T extends z.ZodRawShape>(decl: McpTool<T>): McpToolRegistration {
+export function tool<T extends z.ZodRawShape>(
+  decl: McpTool<T>,
+): McpToolRegistration {
   return {
     toolName: decl.name,
     _kind: "mcp-tool",
@@ -165,24 +167,21 @@ function tool<T extends z.ZodRawShape>(decl: McpTool<T>): McpToolRegistration {
   };
 }
 
-export const Mcp = {
-  tool,
-  /**
-   * Registers THE scope resolver ({@link McpScopeResolver}). Returns a
-   * {@link Registration} token; a second resolver throws at register time.
-   */
-  scope(resolver: McpScopeResolver): Registration {
-    return {
-      _kind: "mcp-scope",
-      _factory: "mcpScope",
-      _doc: { label: "scope" },
-      register() {
-        if (scopeRegistry.resolver) {
-          throw new Error("MCP scope resolver already registered");
-        }
-        scopeRegistry.resolver = resolver;
-        scopeRegistry.declaredIn = registeringPlugin();
-      },
-    };
-  },
-};
+/**
+ * Registers THE scope resolver ({@link McpScopeResolver}). Returns a
+ * {@link Registration} token; a second resolver throws at register time.
+ */
+export function scope(resolver: McpScopeResolver): Registration {
+  return {
+    _kind: "mcp-scope",
+    _factory: "mcpScope",
+    _doc: { label: "scope" },
+    register() {
+      if (scopeRegistry.resolver) {
+        throw new Error("MCP scope resolver already registered");
+      }
+      scopeRegistry.resolver = resolver;
+      scopeRegistry.declaredIn = registeringPlugin();
+    },
+  };
+}

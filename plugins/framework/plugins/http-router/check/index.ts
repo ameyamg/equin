@@ -4,6 +4,10 @@ import type { Check } from "@plugins/framework/plugins/tooling/core";
 import { getWorktreeRoot } from "@plugins/infra/plugins/spawn/core";
 // Own plugin, so relative.
 import { STANDING_RESPONSE_HEADER } from "../core/standing";
+import {
+  RETIRE_NOTICE_HEADER,
+  RETIRE_NOTICE_PATH,
+} from "../core/retire-notice";
 
 const GATEWAY_FILE = "gateway/standing.go";
 
@@ -39,4 +43,45 @@ const gatewayInSyncCheck: Check = {
   },
 };
 
-export default [gatewayInSyncCheck];
+const RETIRE_FILE = "gateway/retire_notice.go";
+const GO_RETIRE_HEADER = /\bretireNoticeHeader\s*=\s*"([^"]+)"/;
+const GO_RETIRE_PATH = /\bretireNoticePath\s*=\s*"([^"]+)"/;
+
+/**
+ * The retire notice is sent by the gateway (Go) and read by every backend
+ * (TypeScript). A drift is silent: the backend answers the notice 404 (read as
+ * an older backend), never learns it was swapped out, and every long tool call
+ * holds the old backend the drain's full 30 s again.
+ */
+const retireNoticeInSyncCheck: Check = {
+  id: "http-router:retire-notice-in-sync",
+  description:
+    "The gateway's retire notice (retireNoticeHeader / retireNoticePath in gateway/retire_notice.go) must be the one backends read (RETIRE_NOTICE_HEADER / RETIRE_NOTICE_PATH in framework/http-router/core)",
+  async run() {
+    const root = await getWorktreeRoot();
+    const text = await readFile(join(root, RETIRE_FILE), "utf8");
+    const header = GO_RETIRE_HEADER.exec(text)?.[1];
+    const path = GO_RETIRE_PATH.exec(text)?.[1];
+    const problems: string[] = [];
+    if (header?.toLowerCase() !== RETIRE_NOTICE_HEADER.toLowerCase())
+      problems.push(
+        header === undefined
+          ? `${RETIRE_FILE} declares no \`retireNoticeHeader = "…"\``
+          : `the gateway's retireNoticeHeader is "${header}" but RETIRE_NOTICE_HEADER is "${RETIRE_NOTICE_HEADER}"`,
+      );
+    if (path !== RETIRE_NOTICE_PATH)
+      problems.push(
+        path === undefined
+          ? `${RETIRE_FILE} declares no \`retireNoticePath = "…"\``
+          : `the gateway's retireNoticePath is "${path}" but RETIRE_NOTICE_PATH is "${RETIRE_NOTICE_PATH}"`,
+      );
+    if (problems.length === 0) return { ok: true };
+    return {
+      ok: false,
+      message: problems.join("; "),
+      hint: `Make ${RETIRE_FILE} and plugins/framework/plugins/http-router/core/retire-notice.ts agree — otherwise no backend hears it was swapped out.`,
+    };
+  },
+};
+
+export default [gatewayInSyncCheck, retireNoticeInSyncCheck];

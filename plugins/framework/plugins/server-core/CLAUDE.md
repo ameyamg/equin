@@ -634,6 +634,7 @@ The server itself is spawned and supervised by the gateway; never start it manua
     - `network/live/resource-protocol.RESOURCE_HTTP_ROUTE`
     - `network/live/resource-runtime.createResourceRuntime`
     - `network/live/resource-runtime.ResourceGuardError`
+    - `packages/cancellation.createCancellation`
     - `packages/error-subject.crashFieldsOf`
     - `packages/sleep-clock/history.awakeMsSince`
     - `packages/sleep-clock/history.readInstalledSleepClock`
@@ -768,6 +769,7 @@ The server itself is spawned and supervised by the gateway; never start it manua
     - `loadResourceFresh`
     - `machineCollectedDir`
     - `markServerReady`
+    - `markServerRetired`
     - `markServerSettled`
     - `measureSubscribeCycle`
     - `notificationsWsHandler`
@@ -808,6 +810,7 @@ The server itself is spawned and supervised by the gateway; never start it manua
     - `serverErrorSink`
     - `serverFatalSink`
     - `serverReportSink`
+    - `serverRetiredSignal`
     - `setClientBuildIdentity`
     - `setClientBuildObserver`
     - `setEpochHandoffHooks`

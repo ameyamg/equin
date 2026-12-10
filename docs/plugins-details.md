@@ -39404,6 +39404,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `answerThrowWith`
           - `createRequestHandler`
           - `readServerTiming`
+          - `RETIRE_NOTICE_HEADER`
+          - `RETIRE_NOTICE_PATH`
           - `SERVER_TIMING_METRIC`
           - `serverTimingValue`
           - `standingResponse`
@@ -39649,6 +39651,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live/resource-protocol.RESOURCE_HTTP_ROUTE`
           - `network/live/resource-runtime.createResourceRuntime`
           - `network/live/resource-runtime.ResourceGuardError`
+          - `packages/cancellation.createCancellation`
           - `packages/error-subject.crashFieldsOf`
           - `packages/sleep-clock/history.awakeMsSince`
           - `packages/sleep-clock/history.readInstalledSleepClock`
@@ -39783,6 +39786,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `loadResourceFresh`
           - `machineCollectedDir`
           - `markServerReady`
+          - `markServerRetired`
           - `markServerSettled`
           - `measureSubscribeCycle`
           - `notificationsWsHandler`
@@ -39823,6 +39827,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `serverErrorSink`
           - `serverFatalSink`
           - `serverReportSink`
+          - `serverRetiredSignal`
           - `setClientBuildIdentity`
           - `setClientBuildObserver`
           - `setEpochHandoffHooks`
@@ -47124,7 +47129,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/deps/rust`
               - `infra/deps/updates`
               - `infra/launcher`
-    - **`mcp`** — Registers the MCP agent-instructions config (the hint appended to a tool's refusal) for Settings → Config. The MCP contribution API, SDK-free: Mcp.tool / Mcp.scope register a tool or THE scope resolver (no server instructions: context about an agent is a conversations/system-prompt section) into the in-process registry the desktop half (machine/) serves over HTTP — so a plugin contributing to the MCP server stays portable. Registers the agent-instructions config (the hint appended to a tool's refusal). Owns mcp_listed_tools (the tools last listed to each conversation — what its client holds) and toolCallableBy(conversationId, toolRegistration): whether a conversation's agent can call a tool now (listed to it and its when still true), or why not.
+    - **`mcp`** — Registers the MCP agent-instructions config (the hint appended to a tool's refusal) for Settings → Config. The MCP contribution API, SDK-free: Mcp.tool / Mcp.scope register a tool or THE scope resolver, and Mcp.runTool a tool whose work is a run outliving the request (start / resume / wait — the framework owns the wait: at most 9 minutes, and it answers at once with the run id to wait on again when the gateway swaps the backend out, so no tool call holds an old backend's drain) (no server instructions: context about an agent is a conversations/system-prompt section) into the in-process registry the desktop half (machine/) serves over HTTP — so a plugin contributing to the MCP server stays portable. Registers the agent-instructions config (the hint appended to a tool's refusal). Owns mcp_listed_tools (the tools last listed to each conversation — what its client holds) and toolCallableBy(conversationId, toolRegistration): whether a conversation's agent can call a tool now (listed to it and its when still true), or why not.
       - Web:
         - Contributes: `ConfigV2.WebRegister` "agent-instructions"
         - Uses: `config_v2.ConfigV2`
@@ -47141,6 +47146,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (types):
           - `McpCallerContext`
           - `McpConversationTool`
+          - `McpRunStart`
+          - `McpRunTool`
+          - `McpRunWait`
           - `McpScope`
           - `McpScopeResolver`
           - `McpTool`
@@ -52477,8 +52485,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/sonata/audio/soundfont`
           - `framework/browser-server`
           - `framework/browser-server/host-storage`
+          - `framework/server-core`
           - `infra/endpoints`
           - `infra/health/backend-held`
+          - `infra/mcp`
           - `media/player`
           - `primitives/css/scroll`
           - `reports/crash`

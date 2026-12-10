@@ -38,17 +38,18 @@ protocol" (block-1d402271-d3b7-4b0d-94ee-448d83435a07), phase 1.
   (`project_runs_inflight_uniq`, the claiming INSERT): an agent's request
   joins the running one; a land waits it out and starts its own (its tree
   must be the one checked).
-- **Waiting** — `awaitProjectRun(runId, timeoutMs | null)`: woken in process
+- **Waiting** — `awaitProjectRun(runId, until: AbortSignal | null)`: woken in process
   by `onEnded`; once a minute the row is checked against its supervised run
   and closed from the run dir if that run ended (`settleIfEnded`, the same
   close, first writer wins) — the bound on a wake-up lost to a restart, not a
   poll for the result.
 - **`run_project_command`** (MCP, repo conversations only) — runs a declared
-  command (default `check`) as `agent`, waits up to 9 minutes and answers the
-  verdict (the structured result, else the log's tail), or its run id: called
-  again with `runId`, it resumes the wait. Claude Code's MCP timeouts do not
-  bound it (a call's answer opens at once, `infra/mcp`); a backend restart
-  does, which the run id survives.
+  command (default `check`) as `agent` and answers the verdict (the
+  structured result, else the log's tail), or its run id: called again with
+  `runId`, it resumes the wait. Declared with `Mcp.runTool` (`infra/mcp`):
+  the framework owns the wait — at most 9 minutes, and at once when the
+  gateway swaps the backend out (a main switch), so a call never holds the
+  old backend's drain; the run is a supervised job and goes on either way.
 - **The land** (`repo/machine/internal/land-tool.ts`) waits out any run still
   in the checkout, runs `check` through this runner (`purpose: land`) and,
   once landed, stamps the run's `landedSha`.

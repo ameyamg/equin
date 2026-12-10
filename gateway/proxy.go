@@ -62,6 +62,14 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The gateway's own words to a backend, on its own dials only — never a
+	// client's to send, on any host (the content host's requests reach a
+	// backend too): the boot tier, on a booting backend's readiness probe
+	// (waitReady), and the retire notice, to a backend it swapped out
+	// (retire_notice.go).
+	r.Header.Del(bootTierHeader)
+	r.Header.Del(retireNoticeHeader)
+
 	// A content host is a world of its own (content.go): stamped `content`,
 	// routed by path, nothing but declared content routes. Ahead of everything
 	// else — `<item>.content.localhost` would otherwise read as a namespace,
@@ -77,9 +85,6 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	principal := principalOf(r, p.publicHosts)
 	r.Header.Del(principalHeader)
 	r.Header.Set(principalHeader, principal)
-	// The boot tier is the gateway's word to a booting backend, on its own
-	// readiness probe only (waitReady) — never a client's to send.
-	r.Header.Del(bootTierHeader)
 	// No socket is open to a foreign page (WebSockets ignore the same-origin
 	// policy). A visitor's upgrade goes on: the backend admits it only on a
 	// socket a deployed site serves its visitors.

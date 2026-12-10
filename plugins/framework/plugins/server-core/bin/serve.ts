@@ -17,6 +17,8 @@ import {
   reportServerError,
   markServerReady,
   markServerSettled,
+  markServerRetired,
+  serverRetiredSignal,
   handOffEpoch,
   whenReplaySettled,
 } from "@plugins/framework/plugins/server-core/core";
@@ -74,7 +76,11 @@ import { writeBootStartEvent } from "@plugins/debug/plugins/boot-events/server";
 import { recordRefusal } from "@plugins/debug/plugins/http-refusals/server";
 import { markOwnBootUnsettled } from "@plugins/debug/plugins/boot-events/machine";
 import { claimSchemaOwnerBoot } from "@plugins/database/machine";
-import { createRequestHandler } from "@plugins/framework/plugins/http-router/core";
+import {
+  createRequestHandler,
+  RETIRE_NOTICE_HEADER,
+  RETIRE_NOTICE_PATH,
+} from "@plugins/framework/plugins/http-router/core";
 import {
   channelFileSink,
   logEnvelope,
@@ -362,6 +368,24 @@ export async function serve({
           `[boot] scheduling tier on the gateway's word: ${moved.kind === "unsupported" ? `unsupported (${moved.reason})` : moved.kind}`,
         );
         recordMemoryCheckpoint("left-darwinbg");
+      }
+
+      // The gateway's retire notice: it swapped this backend out. Ahead of
+      // the routes — a plain flag no plugin owns — and only on the gateway's
+      // own dial: the gateway strips the header from every request it proxies.
+      if (req.headers.get(RETIRE_NOTICE_HEADER) !== null) {
+        if (
+          req.method !== "POST" ||
+          new URL(req.url).pathname !== RETIRE_NOTICE_PATH
+        )
+          return new Response(null, { status: 400 });
+        if (!serverRetiredSignal().aborted) {
+          console.log(
+            "[server] the gateway swapped this backend out (retire notice): requests waiting on work that outlives it answer now",
+          );
+          markServerRetired();
+        }
+        return new Response(null, { status: 204 });
       }
 
       // Still loading the plugin graph: no route exists yet, the readiness
