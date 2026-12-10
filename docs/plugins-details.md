@@ -80041,7 +80041,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Uses: `framework/tooling/collected-dir.defineCollectedDir`
         - Exports (values): `viteCollectedDir`
-    - **`github-issue`** — File on GitHub: a button in the Wish popover's footer, beside Launch, that opens GitHub's new-issue form on the product's repository prefilled with the drafted wish, the page it is about and the environment (equin version — release, commit, commits ahead of / behind the trunk — system and browser), then clears the draft.
+    - **`github-issue`** — File on GitHub: a button in the Wish popover's footer, beside Launch, that opens GitHub's new-issue form on the product's repository prefilled with the drafted wish, the page it is about and the environment (equin version — release, commit, commits ahead of / behind the trunk — system and browser); the draft stays until the user clears it.
       - Web:
         - Contributes: `WishSlots.FooterAction` "github-issue" → `FileOnGithubButton`
         - Uses:

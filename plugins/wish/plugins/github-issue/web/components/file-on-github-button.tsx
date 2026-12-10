@@ -14,7 +14,7 @@ const githubIcon = brand("github");
  * Sends the drafted wish to GitHub instead of an agent here: a real
  * `<a target="_blank">` to the repository's new-issue form, prefilled with the
  * wish (picks made readable, titled from its first line) and the page it is
- * about (only when the draft's URL capture is on), closed by the environment a maintainer asks for first: the equin
+ * about (unless the draft is about no page — the menu-bar tray's Wish), closed by the environment a maintainer asks for first: the equin
  * version (release, commit, commits ahead of / behind the trunk), the system
  * and the browser. The browser opens the tab on the user's click. The click
  * leaves the draft alone: opening a link says nothing about an issue having

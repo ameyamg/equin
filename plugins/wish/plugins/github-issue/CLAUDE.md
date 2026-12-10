@@ -15,9 +15,11 @@ and GitHub applies it only for a filer with triage rights (anyone else files
 unlabelled). It is a real `<a target="_blank">`: only the user's click opens
 GitHub. The click leaves the draft alone: opening a link says
 nothing about an issue having been filed, so the draft stays until the user
-dismisses it. With the draft's URL capture off, the page URL is left out of the
-link entirely — the `Page:` line and the `url` of each pick's `<ui-context>`
-tag (`omitPickUrls`); the tooltip previews the title, label and that choice.
+dismisses it. A draft about no page (`pageUrl` null — only the menu-bar
+tray's Wish, `NO_DRAFT_PAGE`; there is no switch to withhold the page) leaves
+the page out of the link entirely — the `Page:` line, and the `url` and
+`record` of each `<ui-context>` tag in it (`omitPickUrls`); the tooltip
+previews the title, label and whether the page URL is included.
 Disabled while the draft is
 empty.
 
@@ -51,7 +53,7 @@ Browser: Chrome 142 on macOS
 
 ## Plugin reference
 
-- Description: File on GitHub: a button in the Wish popover's footer, beside Launch, that opens GitHub's new-issue form on the product's repository prefilled with the drafted wish, the page it is about and the environment (equin version — release, commit, commits ahead of / behind the trunk — system and browser), then clears the draft.
+- Description: File on GitHub: a button in the Wish popover's footer, beside Launch, that opens GitHub's new-issue form on the product's repository prefilled with the drafted wish, the page it is about and the environment (equin version — release, commit, commits ahead of / behind the trunk — system and browser); the draft stays until the user clears it.
 - Web:
   - Contributes: `WishSlots.FooterAction` "github-issue" → `FileOnGithubButton`
   - Uses:

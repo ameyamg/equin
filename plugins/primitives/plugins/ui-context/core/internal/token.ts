@@ -282,7 +282,7 @@ export function parseUiContext(tag: string): UiContextMeta | null {
 
 /**
  * `tag` without its `url` and `record` attributes — for text that leaves the
- * app (an issue link) when the author chose not to share the page. Both name
+ * app (an issue link) for a draft about no page (the menu-bar tray). Both name
  * the author's data: the page's address, and the id of the row the pick sat
  * in. Every other coordinate stays, `record-title` too (the row's name, what
  * the author saw — like the label). The result no longer parses as a token
