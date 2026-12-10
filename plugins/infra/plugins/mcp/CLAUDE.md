@@ -283,8 +283,10 @@ and without it no tool set can be computed.
     - `McpCatalogTool`
     - `McpDegraded`
     - `McpHealth`
+    - `RunStillRunning`
   - Exports (values):
     - `agentToolName`
+    - `formatRunStillRunning`
     - `MCP_HEALTH_MAX_DEGRADED`
     - `MCP_SERVER_NAME`
     - `MCP_UNATTACHED_ID`
@@ -297,6 +299,8 @@ and without it no tool set can be computed.
     - `mcpPromptsConfig`
     - `mcpRequest`
     - `mcpStream`
+    - `readRunStillRunning`
+    - `RUN_TOOL_RESUME_PARAM`
 - Cross-plugin:
   - Imported by: 38 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×11

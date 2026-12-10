@@ -2688,6 +2688,10 @@
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-page-tools-write-note",
       "version": "0.0.1",
     },
+    "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/project-tools": {
+      "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-project-tools",
+      "version": "0.0.1",
+    },
     "plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/query-db": {
       "name": "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-query-db",
       "version": "0.0.1",
@@ -10356,6 +10360,8 @@
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-page-tools-read-page": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-page-tools-read-page@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/page-tools/plugins/read-page"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-page-tools-write-note": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-page-tools-write-note@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/page-tools/plugins/write-note"],
+
+    "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-project-tools": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-project-tools@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/project-tools"],
 
     "@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-query-db": ["@equin/plugin-conversations-conversation-view-jsonl-viewer-tool-call-query-db@workspace:plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/plugins/query-db"],
 

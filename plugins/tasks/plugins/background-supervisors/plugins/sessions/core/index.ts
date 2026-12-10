@@ -19,3 +19,14 @@ export {
   type ReadBacklog,
   type ReadBacklogLine,
 } from "./internal/backlog-text";
+export {
+  formatAdoptTaskAnswer,
+  formatRouteTaskAnswer,
+  readAdoptTaskAnswer,
+  readRouteTaskAnswer,
+} from "./internal/session-tool-answer";
+export type {
+  AdoptTaskAnswer,
+  ReadSessionToolAnswer,
+  RouteTaskAnswer,
+} from "./internal/session-tool-answer";

@@ -30,13 +30,13 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
   - Slots:
     - `renderer`
     - `JsonlViewerTool.Footer`
-  - Slot contributors: 33 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `renderer` ×32
+  - Slot contributors: 34 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `renderer` ×33
     - `JsonlViewerTool.Footer` ← `debug.browser-recordings`
   - Contributes:
     - `JsonlViewer.EventRenderer` "tool-call" → `ToolCallRow`
     - `JsonlRowActions.Item` "copy-tool-result" → `CopyToolResultAction`
-  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations/conversation-view/jsonl-viewer` ×4
     - `primitives/collapsible` ×4
     - `conversations/conversation-view/jsonl-viewer/row-actions` ×3
@@ -46,7 +46,9 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
     - `primitives/slot-render` ×2
     - `conversations/conversation-view/jsonl-viewer/missing-renderers.useReportMissingRenderer`
     - `primitives/copy-to-clipboard.CopyButton`
+    - `primitives/css/badge.Badge`
     - `primitives/css/bouncing-dots.BouncingDots`
+    - `primitives/css/cluster.Cluster`
     - `primitives/css/fill.Fill`
     - `primitives/css/line.Line`
     - `primitives/css/rigid.rigidClass`
@@ -67,6 +69,8 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
     - `ToolSectionStatus`
   - Exports (values):
     - `JsonlViewerTool`
+    - `RunStillRunningPart`
+    - `runToolNote`
     - `ToolCallCard`
     - `ToolCallFrame`
     - `ToolCode`
@@ -111,8 +115,8 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-caption`
-  - Imported by: 37 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×34
+  - Imported by: 38 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×35
     - `apps/places/places-map`
     - `debug/browser-recordings`
     - `reports/tool-input-drift`
@@ -129,6 +133,7 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
   - **`main-write`** — Renders request_main_write, request_box_window and request_account_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve…
   - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the…
   - **`page-tools`** [3 sub-plugins] — Shared appearance for the equin page MCP tool rows (read_page / write_agent_note / edit_page): the page-identity chip, the apply-report chips, the markdown body, and the refusal block. Contributes…
+  - **`project-tools`** — Renders a repo workspace's project tool calls: run_project_command (the command with its outcome pill — passed, failed with its exit, timed out… — and the call's duration in the row; inside, the…
   - **`query-db`** — Renders query_db MCP tool calls: the SQL on one line (highlighted inside), the database when one was named, the row count in the note, and the rows as a compact table; a failed query turns the card…
   - **`read`** — Renders Read tool calls with syntax-highlighted file content, line-number gutter, and image thumbnails.
   - **`runtime-profile`** — Renders get_runtime_profile MCP tool calls: the target worktree, kind and limit in the summary, and the slowest routes, queries and loaders as one compact table per span kind.

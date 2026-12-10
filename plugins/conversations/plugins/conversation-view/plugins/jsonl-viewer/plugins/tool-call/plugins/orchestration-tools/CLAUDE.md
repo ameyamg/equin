@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a background supervisor's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body) and update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text). A refusal turns the card to its error tone and shows the tool's reason.
+- Description: Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a background supervisor's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body), update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text), turn_for (one line: handed back to the supervisor, or waiting on the user and what for; not recorded when `user` named nothing), become_supervisor (a Supervisor pill and the agent's reason, switched or refused; inside, the reason in full), adopt_task (the task's chip and how it was adopted — after which tasks, armed with which model or not armed) and route_task (the task's chip → the background supervisor it went to). A refusal turns the card to its error tone and shows the tool's reason.
 - Web:
   - Contributes:
     - `renderer` "edit_task$" → `ParsedToolView`
@@ -16,6 +16,10 @@
     - `renderer` "close_task$" → `ParsedToolView`
     - `renderer` "open_decision$" → `ParsedToolView`
     - `renderer` "update_decision$" → `ParsedToolView`
+    - `renderer` "__turn_for$" → `ParsedToolView`
+    - `renderer` "__become_supervisor$" → `ParsedToolView`
+    - `renderer` "__adopt_task$" → `ParsedToolView`
+    - `renderer` "__route_task$" → `ParsedToolView`
   - Uses:
     - `active-data/id-chip.IdChip`
     - `conversations/conversation-view.useConversationOpener`

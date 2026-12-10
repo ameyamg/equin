@@ -19,7 +19,7 @@ import {
   startProjectRun,
 } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/machine";
 import { projectRunIdKind } from "@plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/core";
-import { repoLandIdKind, type RepoLandId } from "../../core";
+import { LAND_CHECK_FAILED, repoLandIdKind, type RepoLandId } from "../../core";
 import { repoLandLocksDir, repoLandsDir } from "../../data-dirs";
 import { land, type LandCheck } from "./land";
 
@@ -125,7 +125,7 @@ function runnerCheck(
     if (run.status === "passed") return { kind: "passed", runId: run.id };
     return {
       kind: "refused",
-      reason: `The check failed: ${await describeFinishedRun(run)}`,
+      reason: `${LAND_CHECK_FAILED}${await describeFinishedRun(run)}`,
     };
   };
 }

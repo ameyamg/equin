@@ -1,5 +1,9 @@
 import { readFile } from "@plugins/packages/plugins/timed-fs/core";
-import { describeProjectRunResult, type ProjectRun } from "../../core";
+import {
+  describeProjectRunResult,
+  formatProjectCommandAnswer,
+  type ProjectRun,
+} from "../../core";
 
 /** The most of a run's log an answer quotes (its tail). */
 const LOG_TAIL_CHARS = 6_000;
@@ -25,9 +29,25 @@ export async function logTail(run: ProjectRun): Promise<string> {
  * diagnosis lives at the end of a log).
  */
 export async function describeFinishedRun(run: ProjectRun): Promise<string> {
-  const head = `\`${run.command}\` (${run.commandLine}) ${run.status}${run.exitCode === null ? "" : ` (exit ${run.exitCode})`} — run ${run.id}, log ${run.logPath}.`;
-  if (run.result !== null)
-    return `${head}\n\n${describeProjectRunResult(run.result)}${run.status === "passed" ? "" : `\n\nIts output (tail):\n${await logTail(run)}`}`;
-  const why = run.message === null ? "" : `\n${run.message}`;
-  return `${head}${why}\n\nIts output (tail):\n${await logTail(run)}`;
+  const detail =
+    run.result !== null
+      ? { kind: "result" as const, text: describeProjectRunResult(run.result) }
+      : run.message !== null
+        ? { kind: "message" as const, text: run.message }
+        : null;
+  // A passed run's structured result is the whole story; otherwise the
+  // diagnosis lives at the end of its log.
+  const output =
+    run.result !== null && run.status === "passed" ? null : await logTail(run);
+  return formatProjectCommandAnswer({
+    kind: "finished",
+    command: run.command,
+    commandLine: run.commandLine,
+    status: run.status,
+    exitCode: run.exitCode,
+    runId: run.id,
+    logPath: run.logPath,
+    detail,
+    output,
+  });
 }

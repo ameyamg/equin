@@ -163,20 +163,16 @@ once empty.
     - `mcpTool('run_project_command')`
   - Routes: `POST /api/projects/:project/commands/:command/run`
 - Core:
-  - Uses:
-    - `config_v2.defineConfig`
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `fields` ×3
+    - `ids` ×3
+    - `fields/text/config` ×2
+    - `infra/mcp` ×2
     - `config_v2/prompts.promptField`
-    - `fields.FieldsRecord`
-    - `fields.fieldsToZodObject`
-    - `fields.nullable`
+    - `config_v2.defineConfig`
     - `fields/date/config.dateField`
     - `fields/int/config.intField`
     - `fields/json/config.jsonField`
-    - `fields/text/config.enumTextField`
-    - `fields/text/config.textField`
-    - `ids.defineIdKind`
-    - `ids.idKindField`
-    - `ids.IdOf`
     - `infra/endpoints.defineEndpoint`
     - `infra/entities.entityRef`
     - `infra/launcher/env-names.envName`
@@ -186,6 +182,8 @@ once empty.
   - Exports (types):
     - `ProjectAppManifest`
     - `ProjectCommand`
+    - `ProjectCommandAnswer`
+    - `ProjectCommandDetail`
     - `ProjectFileParse`
     - `ProjectManifest`
     - `ProjectRun`
@@ -198,11 +196,13 @@ once empty.
     - `ProjectRunSpec`
     - `ProjectRunStatus`
     - `ProjectRunTarget`
+    - `ReadProjectCommandAnswer`
     - `RunProjectCommandResponse`
   - Exports (values):
     - `commandLine`
     - `describeProjectRunResult`
     - `FAILING_STATUSES`
+    - `formatProjectCommandAnswer`
     - `parseProjectFile`
     - `parseProjectRunResult`
     - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
@@ -228,6 +228,7 @@ once empty.
     - `ProjectRunSchema`
     - `projectRunsEntityRef`
     - `ProjectRunSpecSchema`
+    - `readProjectCommandAnswer`
     - `renderProjectRunFailedTask`
     - `RESULT_ENV`
     - `RUN_FILES`
@@ -241,6 +242,7 @@ once empty.
     - `apps/projects/commands`
     - `apps/projects/family`
     - `apps/projects/play`
+    - `conversations/conversation-view/jsonl-viewer/tool-call/project-tools`
     - `conversations/workspace/repo`
   - Endpoint callers:
     - `commands`

@@ -25457,6 +25457,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `conversations/conversation-view/jsonl-viewer/file-checkpoint`
                   - `conversations/conversation-view/jsonl-viewer/task-notification`
                   - `conversations/conversation-view/jsonl-viewer/tool-call/edit`
+                  - `conversations/conversation-view/jsonl-viewer/tool-call/project-tools`
                   - `conversations/conversation-view/jsonl-viewer/tool-call/read`
                   - `conversations/conversation-view/jsonl-viewer/tool-call/search-tools`
                   - `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`
@@ -25861,13 +25862,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Slots:
                   - `renderer`
                   - `JsonlViewerTool.Footer`
-                - Slot contributors: 33 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
-                  - `renderer` ×32
+                - Slot contributors: 34 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                  - `renderer` ×33
                   - `JsonlViewerTool.Footer` ← `debug.browser-recordings`
                 - Contributes:
                   - `JsonlViewer.EventRenderer` "tool-call" → `ToolCallRow`
                   - `JsonlRowActions.Item` "copy-tool-result" → `CopyToolResultAction`
-                - Uses: 32 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                - Uses: 34 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
                   - `conversations/conversation-view/jsonl-viewer` ×4
                   - `primitives/collapsible` ×4
                   - `conversations/conversation-view/jsonl-viewer/row-actions` ×3
@@ -25877,7 +25878,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `primitives/slot-render` ×2
                   - `conversations/conversation-view/jsonl-viewer/missing-renderers.useReportMissingRenderer`
                   - `primitives/copy-to-clipboard.CopyButton`
+                  - `primitives/css/badge.Badge`
                   - `primitives/css/bouncing-dots.BouncingDots`
+                  - `primitives/css/cluster.Cluster`
                   - `primitives/css/fill.Fill`
                   - `primitives/css/line.Line`
                   - `primitives/css/rigid.rigidClass`
@@ -25898,6 +25901,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ToolSectionStatus`
                 - Exports (values):
                   - `JsonlViewerTool`
+                  - `RunStillRunningPart`
+                  - `runToolNote`
                   - `ToolCallCard`
                   - `ToolCallFrame`
                   - `ToolCode`
@@ -25942,8 +25947,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/type-scale --font-weight-medium`
                   - `ui/tokens/type-scale --font-weight-normal`
                   - `ui/tokens/type-scale --line-height-caption`
-                - Imported by: 37 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
-                  - `conversations` ×34
+                - Imported by: 38 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                  - `conversations` ×35
                   - `apps/places/places-map`
                   - `debug/browser-recordings`
                   - `reports/tool-input-drift`
@@ -26231,7 +26236,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
                       - `primitives/css/text.Text`
-                - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a background supervisor's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body) and update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text). A refusal turns the card to its error tone and shows the tool's reason.
+                - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, prerequisites added or removed, armed or disarmed; the new title, description and dependency chips inside), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a background supervisor's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body), update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text), turn_for (one line: handed back to the supervisor, or waiting on the user and what for; not recorded when `user` named nothing), become_supervisor (a Supervisor pill and the agent's reason, switched or refused; inside, the reason in full), adopt_task (the task's chip and how it was adopted — after which tasks, armed with which model or not armed) and route_task (the task's chip → the background supervisor it went to). A refusal turns the card to its error tone and shows the tool's reason.
                   - Web:
                     - Contributes:
                       - `renderer` "edit_task$" → `ParsedToolView`
@@ -26243,6 +26248,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `renderer` "close_task$" → `ParsedToolView`
                       - `renderer` "open_decision$" → `ParsedToolView`
                       - `renderer` "update_decision$" → `ParsedToolView`
+                      - `renderer` "__turn_for$" → `ParsedToolView`
+                      - `renderer` "__become_supervisor$" → `ParsedToolView`
+                      - `renderer` "__adopt_task$" → `ParsedToolView`
+                      - `renderer` "__route_task$" → `ParsedToolView`
                     - Uses:
                       - `active-data/id-chip.IdChip`
                       - `conversations/conversation-view.useConversationOpener`
@@ -26339,6 +26348,28 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                           - `conversations/conversation-view/jsonl-viewer/tool-call/page-tools.PageToolError`
                           - `conversations/conversation-view/jsonl-viewer/tool-call/page-tools.PageWriteReport`
                           - `primitives/css/spacing.Stack`
+                - **`project-tools`** — Renders a repo workspace's project tool calls: run_project_command (the command with its outcome pill — passed, failed with its exit, timed out… — and the call's duration in the row; inside, the command line, its structured result or why it did not pass, its output's tail and its log, opening in the file preview) and land (the commit's subject with its outcome pill — Landed with the project's new main, Check failed with the check run folded inside, Refused with the reason, Stopped when the land's run died; inside, the commit message). A call answered while its run still goes on (both are run tools) shows the run id and where it stands, and a call waiting on one again says so — the shared run-tool part from tool-call.
+                  - Web:
+                    - Contributes:
+                      - `renderer` "__run_project_command$" → `ParsedToolView`
+                      - `renderer` "__land$" → `ParsedToolView`
+                    - Uses:
+                      - `conversations/conversation-view/jsonl-viewer/file-path.FilePath`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.RunStillRunningPart`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.runToolNote`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCode`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCodeEmpty`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.ToolSection`
+                      - `primitives/css/badge.Badge`
+                      - `primitives/css/badge.BadgeVariant`
+                      - `primitives/css/cluster.Cluster`
+                      - `primitives/css/rigid.rigidClass`
+                      - `primitives/css/spacing.Stack`
+                      - `primitives/css/text.Text`
+                  - Cross-plugin:
+                    - Uses tokens: `ui/tokens/color-palette --destructive`
                 - **`query-db`** — Renders query_db MCP tool calls: the SQL on one line (highlighted inside), the database when one was named, the row count in the note, and the rows as a compact table; a failed query turns the card to its error tone with the database's message.
                   - Web:
                     - Contributes: `renderer` "query_db$" → `ParsedToolView`
@@ -29948,16 +29979,25 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ids.defineIdKind`
               - `ids.IdOf`
               - `infra/endpoints.defineEndpoint`
+              - `infra/mcp.readRunStillRunning`
+              - `infra/mcp.RunStillRunning`
             - Exports (types):
               - `AddProjectBody`
+              - `LandAnswer`
+              - `ReadLandAnswer`
               - `RepoLandId`
             - Exports (values):
               - `AddProjectBodySchema`
               - `addProjectEndpoint`
               - `AddProjectResponseSchema`
+              - `formatLandAnswer`
+              - `LAND_CHECK_FAILED`
+              - `readLandAnswer`
               - `repoLandIdKind`
           - Cross-plugin:
-            - Imported by: `conversations/workspace/launch-option`
+            - Imported by:
+              - `conversations/conversation-view/jsonl-viewer/tool-call/project-tools`
+              - `conversations/workspace/launch-option`
           - Plugins:
             - **`project-runs`** — Registered projects' command runs on the merged run surface: a row opens the run's log (its command's stdout and stderr) in a file preview, and the project / command / purpose / status / commit columns only a project run has (the landed commit shown by default), and a Run on main action on each (the same command again on the project's own checkout, POST /api/projects/:project/commands/:command/run). Registers the prun id kind and the Project protocol instructions config (Settings → Config). Registered projects' command runs, portable half: the project_runs ledger (one row per run of a project's declared command — project, command, who asked, checkout and commit, status, exit code, structured result, log, op, landed commit; one unfinished run per project, command and checkout; kept 90 days), its arm of the merged run space (label `<project> · <command>`, outcome from its status), the prun id kind, the Project protocol instructions config (Settings → Config), the project-run-failed report kind (category project: a command failing on a project's main, one row per project and command, its task naming the run's result or output) and the addressed `project-runs` supervisor event stream it is sent to the project's role on.
               - Web:
@@ -30027,20 +30067,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `mcpTool('run_project_command')`
                 - Routes: `POST /api/projects/:project/commands/:command/run`
               - Core:
-                - Uses:
-                  - `config_v2.defineConfig`
+                - Uses: 21 symbols — full list in [`plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/REFERENCE.md`](../plugins/conversations/plugins/workspace/plugins/repo/plugins/project-runs/REFERENCE.md)
+                  - `fields` ×3
+                  - `ids` ×3
+                  - `fields/text/config` ×2
+                  - `infra/mcp` ×2
                   - `config_v2/prompts.promptField`
-                  - `fields.FieldsRecord`
-                  - `fields.fieldsToZodObject`
-                  - `fields.nullable`
+                  - `config_v2.defineConfig`
                   - `fields/date/config.dateField`
                   - `fields/int/config.intField`
                   - `fields/json/config.jsonField`
-                  - `fields/text/config.enumTextField`
-                  - `fields/text/config.textField`
-                  - `ids.defineIdKind`
-                  - `ids.idKindField`
-                  - `ids.IdOf`
                   - `infra/endpoints.defineEndpoint`
                   - `infra/entities.entityRef`
                   - `infra/launcher/env-names.envName`
@@ -30050,6 +30086,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Exports (types):
                   - `ProjectAppManifest`
                   - `ProjectCommand`
+                  - `ProjectCommandAnswer`
+                  - `ProjectCommandDetail`
                   - `ProjectFileParse`
                   - `ProjectManifest`
                   - `ProjectRun`
@@ -30062,11 +30100,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ProjectRunSpec`
                   - `ProjectRunStatus`
                   - `ProjectRunTarget`
+                  - `ReadProjectCommandAnswer`
                   - `RunProjectCommandResponse`
                 - Exports (values):
                   - `commandLine`
                   - `describeProjectRunResult`
                   - `FAILING_STATUSES`
+                  - `formatProjectCommandAnswer`
                   - `parseProjectFile`
                   - `parseProjectRunResult`
                   - `PROJECT_COMMAND_DEFAULT_TIMEOUT_MINUTES`
@@ -30092,6 +30132,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ProjectRunSchema`
                   - `projectRunsEntityRef`
                   - `ProjectRunSpecSchema`
+                  - `readProjectCommandAnswer`
                   - `renderProjectRunFailedTask`
                   - `RESULT_ENV`
                   - `RUN_FILES`
@@ -30105,6 +30146,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/projects/commands`
                   - `apps/projects/family`
                   - `apps/projects/play`
+                  - `conversations/conversation-view/jsonl-viewer/tool-call/project-tools`
                   - `conversations/workspace/repo`
                 - Endpoint callers:
                   - `commands`
@@ -36558,26 +36600,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `formatDuration`
           - `parseDuration`
       - Cross-plugin:
-        - Imported by:
+        - Imported by: 21 plugins — full list in [`plugins/fields/plugins/duration/REFERENCE.md`](../plugins/fields/plugins/duration/REFERENCE.md)
+          - `debug` ×10
+          - `fields` ×4
+          - `conversations` ×2
+          - `reports` ×2
           - `apps/deploy/site-reports/import`
-          - `conversations/conversation-view/jsonl-viewer/tool-call`
-          - `debug/backend-crash`
-          - `debug/claude-cli-calls`
-          - `debug/profiling/runtime`
-          - `debug/profiling/tab-memory`
-          - `debug/queue`
-          - `debug/service-down`
-          - `debug/slow-ops/cluster`
-          - `debug/slow-ops/pane`
-          - `debug/tests`
-          - `debug/trace/gates`
-          - `fields/duration/config`
-          - `fields/duration/filter`
-          - `fields/duration/storage`
-          - `fields/duration/table`
           - `infra/claude-cli`
-          - `reports`
-          - `reports/engine`
           - `runs`
       - Plugins:
         - **`config`** — Duration field type: the durationField factory for building field records.
@@ -47194,8 +47223,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `McpCatalogTool`
           - `McpDegraded`
           - `McpHealth`
+          - `RunStillRunning`
         - Exports (values):
           - `agentToolName`
+          - `formatRunStillRunning`
           - `MCP_HEALTH_MAX_DEGRADED`
           - `MCP_SERVER_NAME`
           - `MCP_UNATTACHED_ID`
@@ -47208,6 +47239,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `mcpPromptsConfig`
           - `mcpRequest`
           - `mcpStream`
+          - `readRunStillRunning`
+          - `RUN_TOOL_RESUME_PARAM`
       - Cross-plugin:
         - Imported by: 38 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
           - `conversations` ×11
@@ -59487,10 +59520,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 213 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 215 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
               - `apps` ×43
               - `debug` ×43
-              - `conversations` ×32
+              - `conversations` ×34
               - `reports` ×23
               - `tasks` ×14
               - `primitives` ×12
@@ -59635,10 +59668,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 79 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+            - Imported by: 81 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
               - `apps` ×35
               - `debug` ×12
-              - `conversations` ×9
+              - `conversations` ×11
               - `primitives` ×7
               - `plugin-meta` ×6
               - `page` ×2
@@ -60438,9 +60471,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 163 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+            - Imported by: 164 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
               - `apps` ×45
-              - `conversations` ×29
+              - `conversations` ×30
               - `primitives` ×22
               - `debug` ×14
               - `tasks` ×10
@@ -60708,9 +60741,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 514 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 515 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×134
-              - `conversations` ×83
+              - `conversations` ×84
               - `primitives` ×61
               - `debug` ×38
               - `ui` ×33
@@ -61077,9 +61110,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 492 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 493 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×137
-              - `conversations` ×89
+              - `conversations` ×90
               - `primitives` ×52
               - `debug` ×39
               - `page` ×26
@@ -74022,20 +74055,27 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `AdoptBacklogTaskBody`
               - `AdoptBacklogTaskResponse`
+              - `AdoptTaskAnswer`
               - `BacklogLine`
               - `LaunchRoleSessionBody`
               - `LaunchRoleSessionResponse`
               - `ReadBacklog`
               - `ReadBacklogLine`
+              - `ReadSessionToolAnswer`
+              - `RouteTaskAnswer`
             - Exports (values):
               - `adoptBacklogTask`
               - `AdoptBacklogTaskBodySchema`
               - `AdoptBacklogTaskResponseSchema`
+              - `formatAdoptTaskAnswer`
               - `formatBacklog`
+              - `formatRouteTaskAnswer`
               - `launchRoleSession`
               - `LaunchRoleSessionBodySchema`
               - `LaunchRoleSessionResponseSchema`
+              - `readAdoptTaskAnswer`
               - `readBacklog`
+              - `readRouteTaskAnswer`
           - Cross-plugin:
             - Imported by:
               - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
@@ -75261,9 +75301,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`capability`** — The report.required mandate capability as plain data: an agent granted it hands each run back to whoever started it — the run's last message is its outcome report — and, once the user has talked to it, says whom each turn is for (turn_for). A leaf, so every mandate author (the automations) can grant it without a cycle through outcome-report.
           - Core:
             - Uses: `tasks/orchestration/mandate/policy.defineCapability`
-            - Exports (values): `reportRequired`
+            - Exports (types):
+              - `ReadTurnForAnswer`
+              - `TurnForAnswer`
+            - Exports (values):
+              - `formatTurnForAnswer`
+              - `readTurnForAnswer`
+              - `reportRequired`
           - Cross-plugin:
             - Imported by:
+              - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
               - `infra/deps/updates`
               - `tasks/mandate-presets`
               - `tasks/outcome-report`
@@ -75446,7 +75493,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Register: `mcpTool('become_supervisor')`
       - Core:
         - Uses: `tasks/launch-options.defineLaunchOption`
-        - Exports (values): `supervisorLaunchOption`
+        - Exports (types):
+          - `BecomeSupervisorAnswer`
+          - `ReadBecomeSupervisorAnswer`
+        - Exports (values):
+          - `formatBecomeSupervisorAnswer`
+          - `readBecomeSupervisorAnswer`
+          - `supervisorLaunchOption`
+      - Cross-plugin:
+        - Imported by: `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
       - Plugins:
         - **`capability`** — The mandate.escalate capability as plain data: an agent granted it may switch its own task to the supervisor mandate (become_supervisor). A leaf, so mandate-presets can grant it without a cycle through supervisor-run, which imports mandate-presets.
           - Core:
@@ -77302,9 +77357,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 660 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 661 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×181
-          - `conversations` ×129
+          - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
           - `fields` ×45
@@ -78656,9 +78711,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 598 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 599 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×138
-              - `conversations` ×95
+              - `conversations` ×96
               - `primitives` ×89
               - `debug` ×44
               - `page` ×34

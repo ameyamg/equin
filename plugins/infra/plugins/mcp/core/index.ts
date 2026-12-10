@@ -18,3 +18,9 @@ export {
 export type { McpDegraded, McpHealth } from "./internal/health";
 export type { McpCatalog, McpCatalogTool } from "./internal/catalog";
 export { mcpPromptsConfig } from "./internal/prompts";
+export {
+  RUN_TOOL_RESUME_PARAM,
+  formatRunStillRunning,
+  readRunStillRunning,
+} from "./internal/run-answer";
+export type { RunStillRunning } from "./internal/run-answer";

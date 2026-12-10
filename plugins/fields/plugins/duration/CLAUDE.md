@@ -20,26 +20,13 @@
     - `formatDuration`
     - `parseDuration`
 - Cross-plugin:
-  - Imported by:
+  - Imported by: 21 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `debug` ×10
+    - `fields` ×4
+    - `conversations` ×2
+    - `reports` ×2
     - `apps/deploy/site-reports/import`
-    - `conversations/conversation-view/jsonl-viewer/tool-call`
-    - `debug/backend-crash`
-    - `debug/claude-cli-calls`
-    - `debug/profiling/runtime`
-    - `debug/profiling/tab-memory`
-    - `debug/queue`
-    - `debug/service-down`
-    - `debug/slow-ops/cluster`
-    - `debug/slow-ops/pane`
-    - `debug/tests`
-    - `debug/trace/gates`
-    - `fields/duration/config`
-    - `fields/duration/filter`
-    - `fields/duration/storage`
-    - `fields/duration/table`
     - `infra/claude-cli`
-    - `reports`
-    - `reports/engine`
     - `runs`
 - Sub-plugins:
   - **`config`** — Duration field type: the durationField factory for building field records.

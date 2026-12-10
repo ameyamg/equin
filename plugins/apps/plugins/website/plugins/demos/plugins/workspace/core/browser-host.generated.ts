@@ -345,6 +345,7 @@ export const browserHost = {
     "conversations.conversation-view.jsonl-viewer.tool-call.page-tools.edit-page",
     "conversations.conversation-view.jsonl-viewer.tool-call.page-tools.read-page",
     "conversations.conversation-view.jsonl-viewer.tool-call.page-tools.write-note",
+    "conversations.conversation-view.jsonl-viewer.tool-call.project-tools",
     "conversations.conversation-view.jsonl-viewer.tool-call.query-db",
     "conversations.conversation-view.jsonl-viewer.tool-call.read",
     "conversations.conversation-view.jsonl-viewer.tool-call.runtime-profile",

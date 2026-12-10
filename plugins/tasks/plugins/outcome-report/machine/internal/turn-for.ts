@@ -3,24 +3,13 @@ import { sql } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
 import { granted } from "@plugins/tasks/plugins/orchestration/plugins/mandate/server";
-import { reportRequired } from "@plugins/tasks/plugins/outcome-report/plugins/capability/core";
+import {
+  formatTurnForAnswer,
+  reportRequired,
+} from "@plugins/tasks/plugins/outcome-report/plugins/capability/core";
 import { TURN_ADDRESSEES } from "../../core";
 import { _turnAddressees } from "../../server/internal/tables";
 import { TURN_FOR_TOOL } from "./report-line";
-
-/**
- * The choice is defined by what is pending, not by whom the message answers:
- * an agent replying to the user's request reads its turn as "for the user"
- * even when nothing waits on them, and the conversation then sits open with
- * nobody told (conv-1795650215-x3qqxv, ~10 h). So `user` must name the reply
- * or decision it waits for (`awaiting`) — an agent with nothing pending has
- * nothing honest to write there — and every other turn is handed back.
- */
-const NEXT = {
-  user: "Noted: you are waiting on the user. End your turn with the question or decision you named; nobody else is told until the user answers. If nothing you do next needs their answer, call this again with `supervisor`.",
-  supervisor:
-    "Noted: this turn is handed back. Your last message of it is your report to whoever started you — what you did, what is left, what they must know — even when it also answers the user. End your turn with it.",
-} as const;
 
 export const turnForTool = Mcp.tool({
   name: TURN_FOR_TOOL,
@@ -52,10 +41,7 @@ export const turnForTool = Mcp.tool({
       // agent that stops anyway ends undeclared — not handed back).
       return {
         content: [
-          {
-            type: "text",
-            text: "Not recorded: `user` means you are waiting on the user's reply or decision, so name it in `awaiting`. If nothing is pending on them (the work is done, or you are blocked on someone else), call this with `supervisor`. Any earlier choice you made this turn still stands.",
-          },
+          { type: "text", text: formatTurnForAnswer({ kind: "not-recorded" }) },
         ],
       };
     await db
@@ -65,6 +51,10 @@ export const turnForTool = Mcp.tool({
         target: _turnAddressees.conversationId,
         set: { to, awaiting: recorded, declaredAt: sql`now()`, usedAt: null },
       });
-    return { content: [{ type: "text", text: NEXT[to] }] };
+    return {
+      content: [
+        { type: "text", text: formatTurnForAnswer({ kind: "noted", to }) },
+      ],
+    };
   },
 });

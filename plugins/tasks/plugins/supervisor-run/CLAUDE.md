@@ -63,7 +63,15 @@ building blocks:
   - Register: `mcpTool('become_supervisor')`
 - Core:
   - Uses: `tasks/launch-options.defineLaunchOption`
-  - Exports (values): `supervisorLaunchOption`
+  - Exports (types):
+    - `BecomeSupervisorAnswer`
+    - `ReadBecomeSupervisorAnswer`
+  - Exports (values):
+    - `formatBecomeSupervisorAnswer`
+    - `readBecomeSupervisorAnswer`
+    - `supervisorLaunchOption`
+- Cross-plugin:
+  - Imported by: `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
 - Sub-plugins:
   - **`capability`** — The mandate.escalate capability as plain data: an agent granted it may switch its own task to the supervisor mandate (become_supervisor). A leaf, so mandate-presets can grant it without a cycle…
 

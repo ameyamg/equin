@@ -23,7 +23,12 @@ import {
   supervisorOfTask,
   unknownRoleMessage,
 } from "@plugins/tasks/plugins/background-supervisors/server";
-import { formatBacklog, type BacklogLine } from "../../core";
+import {
+  formatAdoptTaskAnswer,
+  formatBacklog,
+  formatRouteTaskAnswer,
+  type BacklogLine,
+} from "../../core";
 import { BacklogSection } from "./backlog-section";
 import {
   adoptIntoSession,
@@ -155,14 +160,13 @@ To queue it behind running work, pass \`after\` (the task ids it waits on — pl
           "your role's backlog (`backlog` lists what is)",
         ),
       );
-    const waits =
-      adopted.after.length > 0
-        ? `, running after ${adopted.after.join(", ")}`
-        : "";
     return text(
-      start.kind === "armed"
-        ? `Adopted ${taskId} into your session (under ${rootTaskId})${waits}, armed with ${start.model}.`
-        : `Adopted ${taskId} into your session (under ${rootTaskId})${waits}, not armed: arm it with \`edit_task start: "armed"\`.`,
+      formatAdoptTaskAnswer({
+        taskId,
+        rootTaskId,
+        after: adopted.after,
+        model: start.kind === "armed" ? start.model : null,
+      }),
     );
   },
 });
@@ -192,6 +196,6 @@ export const routeTaskTool = Mcp.tool({
     if (!role)
       return text(await unknownRoleMessage(input.background_supervisor));
     await setTaskBackgroundSupervisor(taskId, role.id);
-    return text(`Routed ${taskId} to ${role.id}.`);
+    return text(formatRouteTaskAnswer({ taskId, roleId: role.id }));
   },
 });

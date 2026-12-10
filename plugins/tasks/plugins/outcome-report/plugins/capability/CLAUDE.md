@@ -15,9 +15,16 @@ pattern as `push-and-exit/plugins/capabilities`.
 - Description: The report.required mandate capability as plain data: an agent granted it hands each run back to whoever started it — the run's last message is its outcome report — and, once the user has talked to it, says whom each turn is for (turn_for). A leaf, so every mandate author (the automations) can grant it without a cycle through outcome-report.
 - Core:
   - Uses: `tasks/orchestration/mandate/policy.defineCapability`
-  - Exports (values): `reportRequired`
+  - Exports (types):
+    - `ReadTurnForAnswer`
+    - `TurnForAnswer`
+  - Exports (values):
+    - `formatTurnForAnswer`
+    - `readTurnForAnswer`
+    - `reportRequired`
 - Cross-plugin:
   - Imported by:
+    - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
     - `infra/deps/updates`
     - `tasks/mandate-presets`
     - `tasks/outcome-report`

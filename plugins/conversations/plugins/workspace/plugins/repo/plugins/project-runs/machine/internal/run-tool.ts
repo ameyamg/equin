@@ -3,7 +3,11 @@ import {
   findWorkspaceOfConversation,
   workspaceOfConversation,
 } from "@plugins/conversations/plugins/workspace/server";
-import { ProjectCommandNameSchema, projectRunIdKind } from "../../core";
+import {
+  formatProjectCommandAnswer,
+  ProjectCommandNameSchema,
+  projectRunIdKind,
+} from "../../core";
 import { describeFinishedRun, logTail } from "./answer";
 import { projectOf } from "./project-of";
 import { awaitProjectRun, startProjectRun } from "./runs";
@@ -59,7 +63,13 @@ export const runProjectCommandTool = Mcp.runTool({
       { join: true },
     );
     if (started.kind === "refused")
-      return { kind: "answer", text: `Refused: ${started.reason}` };
+      return {
+        kind: "answer",
+        text: formatProjectCommandAnswer({
+          kind: "refused",
+          message: started.reason,
+        }),
+      };
     return { kind: "run", runId: started.run.id };
   },
   async resume(runId, { conversationId }) {
@@ -67,13 +77,19 @@ export const runProjectCommandTool = Mcp.runTool({
     if (!projectRunIdKind.is(runId))
       return {
         kind: "answer",
-        text: `Refused: "${runId}" is not a project run id.`,
+        text: formatProjectCommandAnswer({
+          kind: "refused",
+          message: `"${runId}" is not a project run id.`,
+        }),
       };
     const run = await readRun(runId);
     if (run === null || run.checkout !== ws.path)
       return {
         kind: "answer",
-        text: `Refused: no run ${runId} in your checkout.`,
+        text: formatProjectCommandAnswer({
+          kind: "refused",
+          message: `no run ${runId} in your checkout.`,
+        }),
       };
     return { kind: "run", runId: run.id };
   },

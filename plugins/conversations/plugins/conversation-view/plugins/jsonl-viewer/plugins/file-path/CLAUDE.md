@@ -45,6 +45,7 @@
     - `conversations/conversation-view/jsonl-viewer/file-checkpoint`
     - `conversations/conversation-view/jsonl-viewer/task-notification`
     - `conversations/conversation-view/jsonl-viewer/tool-call/edit`
+    - `conversations/conversation-view/jsonl-viewer/tool-call/project-tools`
     - `conversations/conversation-view/jsonl-viewer/tool-call/read`
     - `conversations/conversation-view/jsonl-viewer/tool-call/search-tools`
     - `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`

@@ -6,7 +6,7 @@ import {
 } from "@plugins/conversations/plugins/workspace/server";
 import { grantOf } from "@plugins/tasks/plugins/orchestration/plugins/mandate/server";
 import { pushPolicy } from "@plugins/conversations/plugins/conversation-view/plugins/push-and-exit/plugins/capabilities/core";
-import { repoLandIdKind } from "../../core";
+import { formatLandAnswer, repoLandIdKind } from "../../core";
 import { repoLandsDir } from "../../data-dirs";
 import { landPolicyRefusal } from "./land-policy";
 import {
@@ -65,7 +65,10 @@ export const landTool = Mcp.runTool({
       await grantOf(pushPolicy, conversationId),
     );
     if (policyRefusal !== null)
-      return { kind: "answer", text: `Refused: ${policyRefusal}` };
+      return {
+        kind: "answer",
+        text: formatLandAnswer({ kind: "refused", message: policyRefusal }),
+      };
     const landId = await requestLand({
       projectId: ws.project,
       checkout: ws.path,
@@ -78,12 +81,21 @@ export const landTool = Mcp.runTool({
   async resume(runId, { conversationId }) {
     const ws = await repoWorkspace(conversationId);
     if (!repoLandIdKind.is(runId))
-      return { kind: "answer", text: `Refused: "${runId}" is not a land id.` };
+      return {
+        kind: "answer",
+        text: formatLandAnswer({
+          kind: "refused",
+          message: `"${runId}" is not a land id.`,
+        }),
+      };
     const spec = await readLandSpec(runId);
     if (spec === null || spec.checkout !== ws.path)
       return {
         kind: "answer",
-        text: `Refused: no land ${runId} of your checkout.`,
+        text: formatLandAnswer({
+          kind: "refused",
+          message: `no land ${runId} of your checkout.`,
+        }),
       };
     return { kind: "run", runId };
   },
@@ -104,16 +116,28 @@ export const landTool = Mcp.runTool({
       case "crashed":
         return {
           kind: "done",
-          answer: `The land ${landId} stopped before it said what it did (${stands.why}). Main may or may not have moved: look at the repository's main (\`git log main\`) — if your commit is not on it, land again.`,
+          answer: formatLandAnswer({
+            kind: "crashed",
+            landId,
+            why: stands.why,
+          }),
         };
       case "ended": {
         const o = stands.outcome;
         if (o.kind === "refused")
-          return { kind: "done", answer: `Refused: ${o.reason}` };
+          return {
+            kind: "done",
+            answer: formatLandAnswer({ kind: "refused", message: o.reason }),
+          };
         await finishLand(landId, o);
         return {
           kind: "done",
-          answer: `Landed: ${o.projectName}'s main is now ${o.sha} ("${o.subject}"), and your task reads done. Write a short summary of what you landed, then end your turn (or call exit_clean when you are finished).`,
+          answer: formatLandAnswer({
+            kind: "landed",
+            projectName: o.projectName,
+            sha: o.sha,
+            subject: o.subject,
+          }),
         };
       }
     }

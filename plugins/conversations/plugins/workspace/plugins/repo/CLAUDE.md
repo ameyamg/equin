@@ -120,16 +120,25 @@ there (`Workspace.define` — a machine barrel may import the parent's
     - `ids.defineIdKind`
     - `ids.IdOf`
     - `infra/endpoints.defineEndpoint`
+    - `infra/mcp.readRunStillRunning`
+    - `infra/mcp.RunStillRunning`
   - Exports (types):
     - `AddProjectBody`
+    - `LandAnswer`
+    - `ReadLandAnswer`
     - `RepoLandId`
   - Exports (values):
     - `AddProjectBodySchema`
     - `addProjectEndpoint`
     - `AddProjectResponseSchema`
+    - `formatLandAnswer`
+    - `LAND_CHECK_FAILED`
+    - `readLandAnswer`
     - `repoLandIdKind`
 - Cross-plugin:
-  - Imported by: `conversations/workspace/launch-option`
+  - Imported by:
+    - `conversations/conversation-view/jsonl-viewer/tool-call/project-tools`
+    - `conversations/workspace/launch-option`
 - Sub-plugins:
   - **`project-runs`** — Registered projects' command runs on the merged run surface: a row opens the run's log (its command's stdout and stderr) in a file preview, and the project / command / purpose / status / commit…
 

@@ -20,6 +20,10 @@ export {
 } from "./internal/input-drift";
 export { ToolNameLabel } from "./components/tool-name-label";
 export {
+  RunStillRunningPart,
+  runToolNote,
+} from "./components/run-still-running";
+export {
   ToolCode,
   ToolCodeEmpty,
   ToolOutput,

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { serverRetiredSignal } from "@plugins/framework/plugins/server-core/core";
 import { armAwakeDeadline } from "@plugins/packages/plugins/deadline/core";
 import { createCancellation } from "@plugins/packages/plugins/cancellation/core";
+import { formatRunStillRunning, RUN_TOOL_RESUME_PARAM } from "../../core";
 import {
   tool,
   type McpConversationTool,
@@ -19,8 +20,7 @@ import {
  */
 export const RUN_TOOL_CALL_WAIT_MS = 9 * 60_000;
 
-/** The parameter a run tool's agent passes to wait on a run again. */
-const RESUME_PARAM = "runId";
+const RESUME_PARAM = RUN_TOOL_RESUME_PARAM;
 
 /** What `start` / `resume` answer: the run to wait on, or an answer at once. */
 export type McpRunStart =
@@ -114,12 +114,19 @@ export async function waitOnRun(
       return typeof outcome.answer === "string"
         ? text(outcome.answer)
         : { content: outcome.answer };
-    const head =
-      why === "retired"
-        ? `Still running: run ${runId}. equin's backend is switching to new code, so this call answers now — the run itself goes on.`
-        : `Still running: run ${runId}, after ${Math.round(opts.waitMs / 60_000)} minutes of waiting.`;
     return text(
-      `${head} Call ${toolName} with ${RESUME_PARAM} "${runId}" to keep waiting (it is not started again).\n\n${outcome.text}`,
+      formatRunStillRunning({
+        toolName,
+        runId,
+        why:
+          why === "retired"
+            ? { kind: "retired" }
+            : {
+                kind: "bound",
+                waitedMinutes: Math.round(opts.waitMs / 60_000),
+              },
+        standing: outcome.text,
+      }),
     );
   } finally {
     disarm();

@@ -12,6 +12,7 @@ import {
 import { readableTitle } from "@plugins/tasks/plugins/tasks-core/core";
 import { supervisorMandate } from "@plugins/tasks/plugins/mandate-presets/core";
 import { recordNotification } from "@plugins/shell/plugins/notifications/server";
+import { formatBecomeSupervisorAnswer } from "../../core";
 import { mandateEscalate } from "@plugins/tasks/plugins/supervisor-run/plugins/capability/core";
 
 function text(t: string) {
@@ -50,7 +51,11 @@ Do not use it for work you can finish yourself in this conversation.`,
     // which never decides its task's.
     if (mandate.stated)
       return text(
-        "Refused: this is a side chat opened beside the conversation running the task — only that conversation may switch the task's mandate.",
+        formatBecomeSupervisorAnswer({
+          kind: "refused",
+          message:
+            "this is a side chat opened beside the conversation running the task — only that conversation may switch the task's mandate.",
+        }),
       );
     const conversation = await getConversation(conversationId);
     if (conversation === null)
@@ -68,8 +73,6 @@ Do not use it for work you can finish yourself in this conversation.`,
       subjectName: readableTitle(task.title) || "Untitled",
       variant: "info",
     });
-    return text(
-      "Switched: your task now states the supervisor mandate. Your new tools and the Supervisor instructions arrive as your next message; read them, then plan the child tasks.",
-    );
+    return text(formatBecomeSupervisorAnswer({ kind: "switched" }));
   },
 });

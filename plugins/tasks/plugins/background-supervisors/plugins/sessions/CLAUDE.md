@@ -83,20 +83,27 @@ a role session's root, so that new task is the role's NEXT session:
   - Exports (types):
     - `AdoptBacklogTaskBody`
     - `AdoptBacklogTaskResponse`
+    - `AdoptTaskAnswer`
     - `BacklogLine`
     - `LaunchRoleSessionBody`
     - `LaunchRoleSessionResponse`
     - `ReadBacklog`
     - `ReadBacklogLine`
+    - `ReadSessionToolAnswer`
+    - `RouteTaskAnswer`
   - Exports (values):
     - `adoptBacklogTask`
     - `AdoptBacklogTaskBodySchema`
     - `AdoptBacklogTaskResponseSchema`
+    - `formatAdoptTaskAnswer`
     - `formatBacklog`
+    - `formatRouteTaskAnswer`
     - `launchRoleSession`
     - `LaunchRoleSessionBodySchema`
     - `LaunchRoleSessionResponseSchema`
+    - `readAdoptTaskAnswer`
     - `readBacklog`
+    - `readRouteTaskAnswer`
 - Cross-plugin:
   - Imported by:
     - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
