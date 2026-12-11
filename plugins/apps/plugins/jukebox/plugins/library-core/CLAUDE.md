@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add, edit, delete). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus).
+- Description: Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add, edit, delete). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs, one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play).
 - Web:
   - Contributes:
     - `IdKinds.Kind` "jart"
@@ -29,6 +29,8 @@
     - `ids.kind` "jtag"
     - `resource.declare` "jukebox.artists.all"
     - `resource.declare` "jukebox.artists.all:rows"
+    - `resource.declare` "jukebox.library-shape"
+    - `resource.declare` "jukebox.playlist"
     - `resource.declare` "jukebox.songs"
     - `resource.declare` "jukebox.songs:count"
     - `resource.declare` "jukebox.songs:groups"
@@ -47,6 +49,7 @@
     - `infra/entities.defineEntity`
     - `integrations/youtube.checkOembed`
     - `network/live.serveCollection`
+    - `network/live.serveValue`
     - `primitives/log-channels.defineLogSink`
     - `tag-tree/engine.defineTagTreeTable`
     - `tag-tree/engine.ensureTagPath`
@@ -61,6 +64,8 @@
   - Resources:
     - `jukebox.artists.all` (keyed)
     - `jukebox.artists.all:rows` (keyed, point)
+    - `jukebox.library-shape` (push, capped: TAG_TREE_MAX, capped: SHAPE_ARTISTS_MAX, capped: TAG_COVERS_MAX)
+    - `jukebox.playlist` (invalidate, capped: PLAYLIST_MAX)
     - `jukebox.songs` (keyed, window)
     - `jukebox.songs:count` (push)
     - `jukebox.songs:groups` (push)
@@ -73,11 +78,11 @@
     - `DELETE /api/jukebox/songs/:id`
     - `POST /api/jukebox/videos/:videoId/refused`
 - Core:
-  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `fields` ×3
     - `ids` ×3
+    - `network/live` ×3
     - `tag-tree/engine` ×3
-    - `network/live` ×2
     - `packages/list-bound` ×2
     - `fields/bool/config.boolField`
     - `fields/date/config.dateField`
@@ -99,6 +104,13 @@
     - `JukeboxSongRecord`
     - `JukeboxTag`
     - `JukeboxTagId`
+    - `LibraryShape`
+    - `LibraryShapeArtist`
+    - `LibraryShapeTag`
+    - `Playlist`
+    - `PlaylistGroup`
+    - `PlaylistQuery`
+    - `PlaylistScope`
     - `UpdateSongBody`
   - Exports (values):
     - `addSong`
@@ -115,6 +127,8 @@
     - `jukeboxArtists`
     - `JukeboxArtistSchema`
     - `jukeboxArtistsEntityRef`
+    - `jukeboxLibraryShape`
+    - `jukeboxPlaylist`
     - `jukeboxSongFields`
     - `jukeboxSongIdKind`
     - `JukeboxSongRecordSchema`
@@ -125,15 +139,21 @@
     - `JukeboxTagSchema`
     - `jukeboxTagsEntityRef`
     - `jukeboxTagTree`
+    - `LibraryShapeSchema`
+    - `PLAYLIST_MAX`
+    - `PLAYLIST_ORDER_FIELDS`
+    - `PlaylistQuerySchema`
     - `reportVideoRefused`
     - `resolveVideoStatus`
     - `songSourceOf`
+    - `TAG_COVERS_MAX`
     - `updateSong`
     - `UpdateSongBodySchema`
 - Cli:
   - Uses: `framework/server-core.runExec`
 - Cross-plugin:
   - Imported by:
+    - `apps/jukebox/library`
     - `apps/jukebox/player`
     - `apps/jukebox/shell`
 

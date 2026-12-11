@@ -26,6 +26,7 @@ import { useGroupingRegistry } from "../grouping-slot";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import { IDENTITY_GROUPING } from "./identity-grouping";
+import { bucketIdentity } from "./bucket-identity";
 import { useFlatRows } from "./use-flat-rows";
 import { makeSortComparator } from "./sort-rows";
 import { foldSections, makeFoldKeep } from "./fold-sections";
@@ -48,6 +49,15 @@ import { bodyRowMatcher, useRowFilter } from "./use-row-filter";
  *  stays collapsed whichever way the sections were computed. */
 export const NULL_GROUP_KEY = " __dataview_none__";
 
+/**
+ * Is this the one "None" section — the rows with no value of the grouped
+ * field? (A consumer acting on a section's value reads it as no value, never
+ * by its key, which is the partition's own.)
+ */
+export function isNoneSection(section: { key: string | null }): boolean {
+  return section.key === NULL_GROUP_KEY;
+}
+
 /** The one label of the one "None" section. */
 export const NULL_GROUP_LABEL = "None";
 
@@ -58,9 +68,15 @@ export const NULL_GROUP_LABEL = "None";
  * ordinal.
  */
 export function nullGroupLabel(field: FieldDef<unknown>): string {
+  // A read option set names it once ready (the identity grouping reads the
+  // same two, so a value's section and the no-value one agree).
+  const options =
+    field.options ??
+    (field.optionsResult?.status === "ready"
+      ? field.optionsResult.options
+      : undefined);
   return (
-    field.options?.find((o) => o.value === NULL_OPTION_KEY)?.label ??
-    NULL_GROUP_LABEL
+    options?.find((o) => o.value === NULL_OPTION_KEY)?.label ?? NULL_GROUP_LABEL
   );
 }
 
@@ -81,30 +97,6 @@ export function isGroupableField<TRow>(
 ): boolean {
   if (!field.value) return false;
   return field.groupable ?? hasGrouping(field.type ?? "text");
-}
-
-/**
- * A bucket's identity as its section carries it: the glyph and colour its
- * grouping copied off the value (an enum option's `icon` / `tint`, a tag's
- * `swatch`), or `undefined` when it declared none — so a section with no
- * identity has no `identity` key at all, and its header draws no chip or dot.
- * An ancestor (`GroupBucketAncestor`) carries only a `swatch`.
- */
-export function bucketIdentity(
-  bucket: Pick<GroupBucket, "icon" | "tint" | "swatch">,
-): DataViewSectionIdentity | undefined {
-  if (
-    bucket.icon === undefined &&
-    bucket.tint === undefined &&
-    bucket.swatch === undefined
-  ) {
-    return undefined;
-  }
-  return {
-    ...(bucket.icon === undefined ? {} : { icon: bucket.icon }),
-    ...(bucket.tint === undefined ? {} : { tint: bucket.tint }),
-    ...(bucket.swatch === undefined ? {} : { swatch: bucket.swatch }),
-  };
 }
 
 /** What `partitionIntoSections` needs beyond the rows: the injected grouping
@@ -273,7 +265,7 @@ export function partitionIntoSections<TRow>(
   const node = (
     entry: Pick<
       GroupBucket,
-      "key" | "label" | "order" | "icon" | "tint" | "swatch"
+      "key" | "label" | "order" | "icon" | "tint" | "swatch" | "image"
     >,
     above: readonly string[],
   ): Bucket => {

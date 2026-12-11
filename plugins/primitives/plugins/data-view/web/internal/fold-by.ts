@@ -13,6 +13,7 @@ import {
 } from "../../core";
 import type { FoldKeep } from "./fold-sections";
 import { IDENTITY_GROUPING } from "./identity-grouping";
+import { bucketIdentity } from "./bucket-identity";
 
 /** The value a row folds under: its bucket's key, words and identity. */
 export interface FoldBucket {
@@ -78,16 +79,7 @@ export function planFoldBuckets<TRow>(
     if (value == null) return null;
     const bucket = bucketOf(value, reader(row));
     if (!bucket) return null;
-    const identity =
-      bucket.icon === undefined &&
-      bucket.tint === undefined &&
-      bucket.swatch === undefined
-        ? undefined
-        : {
-            ...(bucket.icon === undefined ? {} : { icon: bucket.icon }),
-            ...(bucket.tint === undefined ? {} : { tint: bucket.tint }),
-            ...(bucket.swatch === undefined ? {} : { swatch: bucket.swatch }),
-          };
+    const identity = bucketIdentity(bucket);
     return {
       key: bucket.key,
       label: bucket.label,

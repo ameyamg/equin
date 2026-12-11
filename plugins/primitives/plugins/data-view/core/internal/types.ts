@@ -709,6 +709,11 @@ export interface FieldOption {
    *  carries it to its bucket (`GroupBucket.swatch`) has the section header draw
    *  it as a dot before the label. */
   swatch?: string;
+  /** The value's picture, as an image URL (an artist's photo, a person's
+   *  avatar): a grouping carries it to its bucket (`GroupBucket.image`) and
+   *  the section header draws it as a round avatar before the label — in
+   *  place of the glyph or the colour dot. */
+  image?: string;
 }
 
 /**
@@ -1304,6 +1309,9 @@ export interface DataViewSectionIdentity {
   icon?: IconRef;
   tint?: ColorTokenRef;
   swatch?: string;
+  /** The value's picture (an image URL): the header draws it as a round
+   *  avatar, which wins over the glyph and the colour. */
+  image?: string;
 }
 
 /**

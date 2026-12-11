@@ -28,11 +28,8 @@ import type { LiveGroupColumn } from "./live-fields";
 import { NO_VIEWPORT } from "./pages-viewport";
 import { NO_PLACEHOLDERS } from "./pages-paging";
 import { useLivePagesPaging } from "./use-live-pages-paging";
-import {
-  bucketIdentity,
-  NULL_GROUP_KEY,
-  nullGroupLabel,
-} from "./use-data-view-sections";
+import { bucketIdentity } from "./bucket-identity";
+import { NULL_GROUP_KEY, nullGroupLabel } from "./use-data-view-sections";
 
 // A live source grouped by a groupable column, server-sectioned
 // (research/2026-10-08-primitives-data-view-live-server-sections.md): ONE

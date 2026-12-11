@@ -52,8 +52,8 @@ the forms above — or, if the control does not open a browser tab, another glyp
     - `NewTabLink`
     - `NewTabMenuItem`
 - Cross-plugin:
-  - Imported by: 29 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×16
+  - Imported by: 30 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×17
     - `conversations` ×3
     - `primitives` ×3
     - `page` ×2

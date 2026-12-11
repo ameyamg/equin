@@ -1,3 +1,4 @@
+import { ActiveStateProvider } from "../internal/active-state";
 import {
   ControlSizeProvider,
   railEmptyProps,
@@ -1857,13 +1858,15 @@ function DataViewBodyInner<TRow>(
   // outside the claim below); everything the surface draws — rows, aside, a
   // nested DataView — sits under that bar, so none of it is one.
   const framed = (node: ReactNode): ReactNode => (
-    <TopChromeTaken>
-      {LoadedFrame === undefined ? (
-        node
-      ) : (
-        <LoadedFrame loaded={loadedWindow}>{node}</LoadedFrame>
-      )}
-    </TopChromeTaken>
+    <ActiveStateProvider state={activeState}>
+      <TopChromeTaken>
+        {LoadedFrame === undefined ? (
+          node
+        ) : (
+          <LoadedFrame loaded={loadedWindow}>{node}</LoadedFrame>
+        )}
+      </TopChromeTaken>
+    </ActiveStateProvider>
   );
   if (sectionHidden) {
     return framed(

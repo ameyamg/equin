@@ -793,7 +793,9 @@ interface GroupByRule {
 `groupable: true` on a type without groupings uses **the identity grouping**
 (`web/internal/identity-grouping.ts`, `{ id: "value" }`: one section per distinct
 value, ordered by `compareValues`, a value the field has an option for — `options`
-or a ready `optionsResult` — labelled by it with its icon / tint / swatch) — also what a legacy `groupBy: "<fieldId>"`
+or a ready `optionsResult` — labelled by it with its icon / tint / swatch, or its
+`image`: a picture URL drawn as a round avatar in the group header, an artist's
+face) — also what a legacy `groupBy: "<fieldId>"`
 reads as (`readGroupBy`).
 
 ### A declared value order is read everywhere
@@ -1639,6 +1641,11 @@ For a surface whose view IS its canvas (a map; reference `floating-toolbar`, Pla
   - a left column beside an in-flow band, OUTSIDE the scroller.
 
   Rendered inside a `DataViewControlsProvider` (`useDataViewControls()`).
+- **`useDataViewActiveState()`** — the active view's applied state (sort,
+  filter, grouping), read-only, anywhere inside a DataView: its rows, item
+  actions and group headers (which `useDataViewControls` — the toolbar's — does
+  not reach). For a row action that acts in the view's order or within the
+  row's group (Jukebox's Play: the rest of the list from this row on).
 - **`asideEnd?: ReactNode`** — the right-edge mirror, below the band; overlay only.
 - **A surface with an in-flow aside owns its scroller**: the root fills its
   parent (`h-full`, like an overlay surface — the host gives it a definite
@@ -3154,8 +3161,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewSlots.Control` ← `primitives.data-view`
     - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
     - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-  - Contributes: 139 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.WebRegister` ×129
+  - Contributes: 142 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.WebRegister` ×132
     - `DataViewSlots.Control` ×4
     - `DataViewSlots.Setting` ×4
     - `IdKinds.Kind` ×2
@@ -3419,6 +3426,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `isElidedRead`
     - `isFilterGroup`
     - `isGroupableField`
+    - `isNoneSection`
     - `leadingSlot`
     - `liveDataSource`
     - `makeSortComparator`
@@ -3443,6 +3451,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `ToolbarLine`
     - `treeAliases`
     - `UNGROUPED_FOLD_KEY`
+    - `useDataViewActiveState`
     - `useDataViewControls`
     - `useDataViewSections`
     - `useDataViewViews`
@@ -3482,8 +3491,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `useViewRowCounts`
     - `wearsTimeInk`
 - Server:
-  - Contributes: 131 contributions — full list in [REFERENCE.md](./REFERENCE.md)
-    - `ConfigV2.Register` ×129
+  - Contributes: 134 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+    - `ConfigV2.Register` ×132
     - `ids.kind` ×2
   - Uses:
     - `config_v2.getAllDescriptors`
@@ -3718,8 +3727,8 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `ui/tokens/type-scale` ×6
     - `ui/tokens/shadow` ×5
     - `ui/tokens/shape` ×3
-  - Imported by: 148 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×41
+  - Imported by: 149 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×42
     - `fields` ×40
     - `debug` ×18
     - `primitives` ×11

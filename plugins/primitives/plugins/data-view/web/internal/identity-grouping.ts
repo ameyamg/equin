@@ -57,6 +57,7 @@ export const IDENTITY_GROUPING: FieldGrouping = {
         ...(option?.icon === undefined ? {} : { icon: option.icon }),
         ...(option?.tint === undefined ? {} : { tint: option.tint }),
         ...(option?.swatch === undefined ? {} : { swatch: option.swatch }),
+        ...(option?.image === undefined ? {} : { image: option.image }),
         // A value absent from `values` cannot happen (the planner is handed
         // every non-null value), so this is a floor, not a policy.
         order: orderByKey.get(key) ?? Number.MAX_SAFE_INTEGER,

@@ -146,6 +146,11 @@ export interface GroupBucket {
    *  is the user's rather than a declared token. Reaches its section as
    *  `DataViewSection.identity.swatch`. */
   readonly swatch?: string;
+  /** The bucket's picture (an option's `image`: an artist's photo, an
+   *  account's avatar) — an image URL its section header draws as a round
+   *  avatar before the label, in place of the glyph or the dot. Reaches its
+   *  section as `DataViewSection.identity.image`. */
+  readonly image?: string;
 }
 
 /** One ancestor of a nested {@link GroupBucket}: a section with its own

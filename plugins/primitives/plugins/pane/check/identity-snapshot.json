@@ -583,9 +583,27 @@
       "parent": null
     },
     {
+      "paneId": "jukebox-artist",
+      "segment": "artist/:artistId",
+      "appIndex": false,
+      "parent": null
+    },
+    {
       "paneId": "jukebox-home",
       "segment": "",
       "appIndex": true,
+      "parent": null
+    },
+    {
+      "paneId": "jukebox-songs",
+      "segment": "songs",
+      "appIndex": false,
+      "parent": null
+    },
+    {
+      "paneId": "jukebox-tag",
+      "segment": "tag/:tagId",
+      "appIndex": false,
       "parent": null
     },
     {

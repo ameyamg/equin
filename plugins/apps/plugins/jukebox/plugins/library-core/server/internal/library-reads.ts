@@ -1,0 +1,222 @@
+import { sql, type SQL } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@plugins/database/server";
+import { executeRows } from "@plugins/database/plugins/sql-rows/core";
+import { serveValue } from "@plugins/network/plugins/live/server";
+import {
+  DEAD_VIDEO_STATUSES,
+  jukeboxArtistIdKind,
+  jukeboxSongIdKind,
+  jukeboxTagIdKind,
+  jukeboxLibraryShape,
+  jukeboxPlaylist,
+  PLAYLIST_MAX,
+  TAG_COVERS_MAX,
+  type LibraryShape,
+  type Playlist,
+  type PlaylistQuery,
+} from "../../core";
+import {
+  _jukeboxArtists,
+  _jukeboxSongs,
+  _jukeboxTags,
+  _jukeboxVideos,
+} from "./tables";
+
+// The library's shape and its playlists: hand-written SQL over the whole
+// library (a few thousand songs), each read declaring every table it reads,
+// so any write to one recomputes it.
+
+const READS = {
+  tables: [_jukeboxSongs, _jukeboxArtists, _jukeboxTags, _jukeboxVideos],
+} as const;
+
+/** A song's video plays: it has one, and no source said it is dead. */
+const PLAYABLE = sql.raw(
+  `s.youtube_id IS NOT NULL AND (v.status IS NULL OR v.status NOT IN (${DEAD_VIDEO_STATUSES.map((s) => `'${s}'`).join(", ")}))`,
+);
+
+/** Every (tag, ancestor-or-self) pair of the tree — how a tag reaches its subtree. */
+const TAG_ANCESTRY = sql`tag_anc(tag_id, anc_id) AS (
+    SELECT id, id FROM jukebox_tags
+    UNION ALL
+    SELECT ta.tag_id, t.parent_id FROM tag_anc ta
+      JOIN jukebox_tags t ON t.id = ta.anc_id
+     WHERE t.parent_id IS NOT NULL
+  )`;
+
+const ShapeTagRow = z.object({
+  id: jukeboxTagIdKind.schema,
+  songs: z.number().int(),
+  artists: z.number().int(),
+  covers: z.array(z.string()).nullable(),
+});
+
+const ShapeArtistRow = z.object({
+  id: jukeboxArtistIdKind.schema,
+  songs: z.number().int(),
+  inbox: z.number().int(),
+  tags: z.array(
+    z.object({ id: jukeboxTagIdKind.schema, songs: z.number().int() }),
+  ),
+  cover: z.string().nullable(),
+});
+
+async function loadLibraryShape(): Promise<LibraryShape> {
+  const tags = await executeRows(db, {
+    query: sql`WITH RECURSIVE ${TAG_ANCESTRY},
+      song_tag AS (
+        SELECT DISTINCT ta.anc_id AS tag_id, s.id AS song_id, s.artist_id,
+               s.added_at, CASE WHEN ${PLAYABLE} THEN s.youtube_id END AS playable
+          FROM jukebox_songs s
+          LEFT JOIN jukebox_videos v ON v.video_id = s.youtube_id
+          CROSS JOIN LATERAL jsonb_array_elements_text(s.tags) AS st(tag_id)
+          JOIN tag_anc ta ON ta.tag_id = st.tag_id
+      )
+      SELECT tag_id AS id,
+             count(*)::int AS songs,
+             count(DISTINCT artist_id)::int AS artists,
+             (array_agg(playable ORDER BY added_at DESC)
+                FILTER (WHERE playable IS NOT NULL))[1:${TAG_COVERS_MAX}] AS covers
+        FROM song_tag
+       GROUP BY tag_id`,
+    row: ShapeTagRow,
+  });
+  const artists = await executeRows(db, {
+    query: sql`SELECT a.id,
+             count(*)::int AS songs,
+             (count(*) FILTER (WHERE s.inbox))::int AS inbox,
+             coalesce((SELECT jsonb_agg(jsonb_build_object('id', tc.tag_id, 'songs', tc.songs)
+                                        ORDER BY tc.songs DESC, tc.tag_id)
+                         FROM (SELECT t.tag_id, count(DISTINCT s2.id)::int AS songs
+                                 FROM jukebox_songs s2
+                                CROSS JOIN LATERAL jsonb_array_elements_text(s2.tags) AS t(tag_id)
+                                WHERE s2.artist_id = a.id
+                                GROUP BY t.tag_id) tc), '[]'::jsonb) AS tags,
+             (array_agg(s.youtube_id ORDER BY s.added_at DESC)
+                FILTER (WHERE ${PLAYABLE}))[1] AS cover
+        FROM jukebox_artists a
+        JOIN jukebox_songs s ON s.artist_id = a.id
+        LEFT JOIN jukebox_videos v ON v.video_id = s.youtube_id
+       GROUP BY a.id`,
+    row: ShapeArtistRow,
+  });
+  return {
+    // No playable song: no cover (an aggregate over no row is NULL).
+    tags: tags.map((t) => ({ ...t, covers: t.covers ?? [] })),
+    artists,
+  };
+}
+
+export const jukeboxLibraryShapeServed = serveValue(jukeboxLibraryShape, {
+  source: "db",
+  reads: {
+    ...READS,
+    reason:
+      "the shape counts every song by tag and artist, and a cover drops a song the ledger finds dead",
+  },
+  loader: loadLibraryShape,
+});
+
+// ── Playlists ────────────────────────────────────────────────────────────────
+
+/**
+ * The song's genre, spelled exactly as the songs window's `genre` (library-core
+ * server/internal/resources.ts): the root among its first tag and that tag's
+ * two ancestors — so a genre group's play holds the songs the group shows.
+ */
+const GENRE = sql`(SELECT CASE WHEN t1.parent_id IS NULL THEN t1.name
+                               WHEN t2.parent_id IS NULL THEN t2.name
+                               ELSE t3.name END
+                     FROM jukebox_tags t1
+                     LEFT JOIN jukebox_tags t2 ON t2.id = t1.parent_id
+                     LEFT JOIN jukebox_tags t3 ON t3.id = t2.parent_id
+                    WHERE t1.id = s.primary_tag_id)`;
+
+function scopeWhere(scope: PlaylistQuery["scope"]): SQL {
+  switch (scope.kind) {
+    case "all":
+      return sql`true`;
+    case "artist":
+      return sql`s.artist_id = ${scope.artistId}`;
+    case "tag":
+      return sql`EXISTS (SELECT 1 FROM jsonb_array_elements_text(s.tags) AS st(tag_id)
+                   JOIN tag_anc ta ON ta.tag_id = st.tag_id
+                  WHERE ta.anc_id = ${scope.tagId})`;
+  }
+}
+
+function groupWhere(group: PlaylistQuery["group"]): SQL {
+  if (group === undefined) return sql`true`;
+  if (group.by === "addedAt") {
+    return sql`s.added_at >= ${group.from}::timestamptz AND s.added_at < ${group.to}::timestamptz`;
+  }
+  const column =
+    group.by === "artist"
+      ? sql`a.name`
+      : group.by === "genre"
+        ? GENRE
+        : sql`s.source`;
+  return group.value === null
+    ? sql`${column} IS NULL`
+    : sql`${column} = ${group.value}`;
+}
+
+function orderBy(order: PlaylistQuery["order"]): SQL {
+  if (order === undefined) return sql`s.added_at DESC, s.id`;
+  const column = {
+    title: sql`s.title`,
+    artist: sql`a.name`,
+    genre: GENRE,
+    source: sql`s.source`,
+    addedAt: sql`s.added_at`,
+  }[order.field];
+  // Nulls last both ways, as the song view's keyset order reads them.
+  return order.direction === "asc"
+    ? sql`${column} ASC NULLS LAST, s.id`
+    : sql`${column} DESC NULLS LAST, s.id`;
+}
+
+const PlaylistRow = z.object({
+  id: jukeboxSongIdKind.schema,
+  title: z.string(),
+  artist: z.string().nullable(),
+  youtube_id: z.string(),
+  total: z.number().int(),
+});
+
+async function loadPlaylist(query: PlaylistQuery): Promise<Playlist> {
+  const rows = await executeRows(db, {
+    query: sql`WITH RECURSIVE ${TAG_ANCESTRY}
+      SELECT s.id, s.title, a.name AS artist, s.youtube_id,
+             (count(*) OVER ())::int AS total
+        FROM jukebox_songs s
+        LEFT JOIN jukebox_artists a ON a.id = s.artist_id
+        LEFT JOIN jukebox_videos v ON v.video_id = s.youtube_id
+       WHERE ${PLAYABLE}
+         AND ${scopeWhere(query.scope)}
+         AND ${groupWhere(query.group)}
+       ORDER BY ${orderBy(query.order)}
+       LIMIT ${PLAYLIST_MAX}`,
+    row: PlaylistRow,
+  });
+  return {
+    songs: rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      artist: r.artist,
+      youtubeId: r.youtube_id,
+    })),
+    total: rows[0]?.total ?? 0,
+  };
+}
+
+export const jukeboxPlaylistServed = serveValue(jukeboxPlaylist, {
+  source: "db",
+  reads: {
+    ...READS,
+    reason:
+      "a playlist is the scope's playable songs: any song, artist, tag or video verdict can move it",
+  },
+  loader: loadPlaylist,
+});

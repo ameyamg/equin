@@ -122,6 +122,7 @@
 - Cross-plugin:
   - Imported by:
     - `apps-core/app-category`
+    - `apps/jukebox/library`
     - `apps/jukebox/library-core`
     - `apps/mail/cache`
     - `apps/mail/threads`

@@ -1,0 +1,35 @@
+// @hash 6ec84829688d
+// One list and one gallery of the scope's songs, newest saved first.
+// An artist's view is one list: no grouping.
+{
+  "views": [
+    {
+      "id": "list",
+      "name": "List",
+      "icon": "view-list",
+      "view": {
+        "type": "list",
+        // The prototype's row, the artist left out: it is this view's own.
+        "properties": [
+          { "id": "title" },
+          { "id": "tags" },
+          { "id": "addedAt" }
+        ],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }]
+      }
+    },
+    {
+      "id": "gallery",
+      "name": "Gallery",
+      "icon": "grid-view",
+      "view": {
+        "type": "gallery",
+        "properties": [{ "id": "title" }],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }]
+      }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

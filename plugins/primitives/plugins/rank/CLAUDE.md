@@ -141,8 +141,8 @@ import { withRank } from "@plugins/primitives/plugins/rank/server";
     - `rankText`
     - `withRank`
 - Cross-plugin:
-  - Imported by: 30 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×9
+  - Imported by: 31 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×10
     - `conversations` ×5
     - `primitives` ×4
     - `config_v2` ×2

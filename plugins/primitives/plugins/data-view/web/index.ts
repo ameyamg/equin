@@ -90,6 +90,7 @@ export type {
 } from "./slots";
 export { getDataViewDescriptor } from "./internal/descriptors";
 export { useDataViewControls } from "./components/controls/controls-context";
+export { useDataViewActiveState } from "./internal/active-state";
 export {
   DataViewViewChip,
   DataViewViewList,
@@ -205,6 +206,7 @@ export type { GroupedSectionsProps } from "./internal/grouped-sections";
 export { useGroupByController } from "./internal/use-group-by-controller";
 export type { GroupByController } from "./internal/use-group-by-controller";
 export { liveDataSource } from "./internal/live-data-source";
+export { isNoneSection } from "./internal/use-data-view-sections";
 export { applyFilter } from "./internal/evaluate-filter";
 export type {
   LoweredFilter,

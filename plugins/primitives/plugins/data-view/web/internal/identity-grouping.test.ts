@@ -40,4 +40,18 @@ describe("IDENTITY_GROUPING", () => {
       }),
     ).toEqual(["low", "mid", "high", "aaa", "zzz"]);
   });
+
+  test("a section takes its option's picture (an artist's avatar)", () => {
+    const bucket = IDENTITY_GROUPING.plan({
+      now: 0,
+      format: FORMAT,
+      values: ["a"],
+      field: {
+        id: "f",
+        label: "F",
+        options: [{ value: "a", label: "A", image: "https://x/a.jpg" }],
+      } as FieldDef<unknown>,
+    });
+    expect(bucket("a")!.image).toBe("https://x/a.jpg");
+  });
 });

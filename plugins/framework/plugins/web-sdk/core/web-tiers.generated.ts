@@ -156,6 +156,7 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/isle/plugins/dev",
   "apps/plugins/isle/plugins/renderer",
   "apps/plugins/isle/plugins/world-view",
+  "apps/plugins/jukebox/plugins/library",
   "apps/plugins/jukebox/plugins/player",
   "apps/plugins/keyboard-party/plugins/isle-building",
   "apps/plugins/mail/plugins/deliveries",

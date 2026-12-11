@@ -43,6 +43,7 @@ export const DATA_VIEW_PARTS = [
   "dv.group",
   "dv.group-header",
   "dv.group-chip",
+  "dv.group-avatar",
   "dv.group-label",
   "dv.group-count",
   "dv.group-summary",

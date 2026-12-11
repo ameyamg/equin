@@ -52,3 +52,19 @@ export {
   resolveVideoStatus,
   reportVideoRefused,
 } from "./internal/video-status";
+export {
+  jukeboxLibraryShape,
+  LibraryShapeSchema,
+  type LibraryShape,
+  type LibraryShapeTag,
+  type LibraryShapeArtist,
+  TAG_COVERS_MAX,
+  jukeboxPlaylist,
+  PlaylistQuerySchema,
+  type PlaylistQuery,
+  type PlaylistScope,
+  type PlaylistGroup,
+  PLAYLIST_ORDER_FIELDS,
+  PLAYLIST_MAX,
+  type Playlist,
+} from "./internal/library-reads";

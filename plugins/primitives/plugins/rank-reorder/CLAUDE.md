@@ -225,6 +225,7 @@ It must NOT import `tree` or `data-view` — the dependency graph stays a DAG
     - `ui/tokens/shadow --shadow`
     - `ui/tokens/shape --radius`
   - Imported by:
+    - `apps/jukebox/library`
     - `primitives/data-view`
     - `primitives/data-view/icons`
     - `primitives/data-view/list`

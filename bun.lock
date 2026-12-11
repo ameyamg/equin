@@ -934,6 +934,10 @@
       "name": "@equin/plugin-apps-jukebox",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/jukebox/plugins/library": {
+      "name": "@equin/plugin-apps-jukebox-library",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/jukebox/plugins/library-core": {
       "name": "@equin/plugin-apps-jukebox-library-core",
       "version": "0.0.1",
@@ -9614,6 +9618,8 @@
     "@equin/plugin-apps-isle-world-view": ["@equin/plugin-apps-isle-world-view@workspace:plugins/apps/plugins/isle/plugins/world-view"],
 
     "@equin/plugin-apps-jukebox": ["@equin/plugin-apps-jukebox@workspace:plugins/apps/plugins/jukebox"],
+
+    "@equin/plugin-apps-jukebox-library": ["@equin/plugin-apps-jukebox-library@workspace:plugins/apps/plugins/jukebox/plugins/library"],
 
     "@equin/plugin-apps-jukebox-library-core": ["@equin/plugin-apps-jukebox-library-core@workspace:plugins/apps/plugins/jukebox/plugins/library-core"],
 

@@ -80,13 +80,34 @@ function SectionSwatch({ color }: { color: string }): ReactNode {
 }
 
 /**
- * What precedes the label: the identity chip when the section's value has a
+ * The section value's picture (`identity.image` — an artist's photo) as a
+ * round avatar the size of the identity chip, cropped to fill. Decorative:
+ * the label names the section.
+ */
+function GroupAvatar({ src }: { src: string }): ReactNode {
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden
+      loading="lazy"
+      decoding="async"
+      {...dataPart("dv.group-avatar")}
+      className={cn("size-group-chip rounded-full object-cover", rigidClass())}
+    />
+  );
+}
+
+/**
+ * What precedes the label: the section value's picture when it has one, else
+ * the identity chip when the section's value has a
  * glyph, else its colour dot when it has only a colour — a section with no
  * identity draws nothing.
  */
 function identityMark(section: DataViewSection<unknown>): ReactNode {
   const identity = section.identity;
   if (identity === undefined) return null;
+  if (identity.image !== undefined) return <GroupAvatar src={identity.image} />;
   const color = identityColor(identity);
   if (identity.icon !== undefined) {
     return <GroupChip icon={identity.icon} color={color} />;

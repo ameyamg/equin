@@ -425,6 +425,7 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `apps/flashcards/home`
     - `apps/flashcards/round`
     - `apps/flashcards/selector`
+    - `apps/jukebox/library`
     - `apps/pages/page-tree`
     - `page/editor`
     - `primitives/data-view`

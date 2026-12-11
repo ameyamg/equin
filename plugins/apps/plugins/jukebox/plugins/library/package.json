@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-jukebox-library",
+  "description": "The Jukebox library: the sidebar's songs entry and tag tree (artists nested under their tags), and the song view — a DataView over the songs, scoped to all songs, a tag or an artist, with its header, row actions and group play.",
+  "private": true,
+  "version": "0.0.1"
+}
