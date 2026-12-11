@@ -1,13 +1,13 @@
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
-import type { PromptEditorActionProps } from "@plugins/primitives/plugins/prompt-editor/web";
+import type { VoiceInputProps } from "./voice-input-props";
 import { useSpeechRecognition } from "./use-speech-recognition";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 
 const micIcon = symbol("mic");
 
 /** The mic on the browser's own speech service (Web Speech). */
-export function BrowserVoiceButton({ insertText }: PromptEditorActionProps) {
+export function BrowserVoiceButton({ insertText }: VoiceInputProps) {
   const { isListening, error, toggle, isSupported } =
     useSpeechRecognition(insertText);
 

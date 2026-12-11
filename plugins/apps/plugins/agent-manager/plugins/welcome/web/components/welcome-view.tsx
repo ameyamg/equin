@@ -205,13 +205,15 @@ function HomePrompt() {
           />
         }
         barEnd={
+          <LaunchOptionPills
+            side="end"
+            values={options}
+            onChange={setPicked}
+            disabled={false}
+          />
+        }
+        submit={
           <>
-            <LaunchOptionPills
-              side="end"
-              values={options}
-              onChange={setPicked}
-              disabled={false}
-            />
             {/* Round, and filled only once there is something to send — empty,
               it is the disabled glyph, so the field reads as waiting for words.
               One rung above the bar's compact density: it is the field's one

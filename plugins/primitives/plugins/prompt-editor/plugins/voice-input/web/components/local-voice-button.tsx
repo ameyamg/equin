@@ -1,7 +1,7 @@
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
-import type { PromptEditorActionProps } from "@plugins/primitives/plugins/prompt-editor/web";
+import type { VoiceInputProps } from "./voice-input-props";
 import { PARAKEET_ENGINE } from "@plugins/media/plugins/speech/core";
 import {
   useSpeechSession,
@@ -21,9 +21,7 @@ const ENGINE = PARAKEET_ENGINE.id;
  * opt-in that downloads them; then it starts and stops dictation sessions,
  * the words not settled yet drawn faintly beside it.
  */
-export default function LocalVoiceButton({
-  insertText,
-}: PromptEditorActionProps) {
+export default function LocalVoiceButton({ insertText }: VoiceInputProps) {
   const { setup, install } = useSpeechSetup(ENGINE);
   const session = useSpeechSession({ engine: ENGINE, onFinal: insertText });
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();

@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. Registers the Voice input engine setting (browser | on-device) for Settings → Config.
+- Description: Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. The same mic is exported as DictationButton for any TextEditor bottom bar (the composer draws it beside its send control). Registers the Voice input engine setting (browser | on-device) for Settings → Config.
 - Web:
   - Contributes:
     - `ConfigV2.WebRegister` "config"
@@ -28,6 +28,8 @@
     - `primitives/overlay/cursor-menu.CursorAnchor`
     - `primitives/overlay/cursor-menu.CursorAnchoredMenu`
     - `primitives/prompt-editor.PromptEditorSlots`
+    - `primitives/text-editor.useInsertMarkdown`
+  - Exports (values): `DictationButton`
 - Server:
   - Contributes: `ConfigV2.Register` "config"
   - Uses: `config_v2.ConfigV2`
@@ -43,6 +45,7 @@
     - `ui/tokens/color-palette --destructive`
     - `ui/tokens/color-palette --toolbar-foreground`
     - `ui/tokens/shape --spacing`
+  - Imported by: `primitives/text-editor/composer`
 - Exemptions:
   - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/use-speech-recognition.ts` (debt)
 

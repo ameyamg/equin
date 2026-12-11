@@ -133,29 +133,29 @@ export function TaskDraftComposer({
         />
       }
       barEnd={
-        <>
-          {defaults && (
-            <LaunchOptionPills
-              side="end"
-              values={launchOptions}
-              defaults={defaults}
-              onChange={onLaunchOptionsChange}
-              disabled={disabled}
-            />
-          )}
-          {submit && (
-            <IconButton
-              ref={submitRef}
-              icon={launchIcon}
-              label="Launch"
-              shortcut="mod+enter"
-              variant="default"
-              loading={submit.pending}
-              disabled={disabled || text.trim() === ""}
-              onClick={onSubmitChord}
-            />
-          )}
-        </>
+        defaults && (
+          <LaunchOptionPills
+            side="end"
+            values={launchOptions}
+            defaults={defaults}
+            onChange={onLaunchOptionsChange}
+            disabled={disabled}
+          />
+        )
+      }
+      submit={
+        submit && (
+          <IconButton
+            ref={submitRef}
+            icon={launchIcon}
+            label="Launch"
+            shortcut="mod+enter"
+            variant="default"
+            loading={submit.pending}
+            disabled={disabled || text.trim() === ""}
+            onClick={onSubmitChord}
+          />
+        )
       }
     />
   );

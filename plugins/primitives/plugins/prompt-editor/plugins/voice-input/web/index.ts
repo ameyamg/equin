@@ -4,9 +4,11 @@ import { PromptEditorSlots } from "@plugins/primitives/plugins/prompt-editor/web
 import { voiceInputConfig } from "../core";
 import { VoiceInputButton } from "./components/voice-input-button";
 
+export { DictationButton } from "./components/dictation-button";
+
 export default {
   description:
-    "Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once.",
+    "Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. The same mic is exported as DictationButton for any TextEditor bottom bar (the composer draws it beside its send control).",
   contributions: [
     ConfigV2.WebRegister({ descriptor: voiceInputConfig }),
     PromptEditorSlots.FloatingAction({

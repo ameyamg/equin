@@ -164,13 +164,15 @@ export function NewAppPage() {
                     />
                   }
                   barEnd={
+                    <LaunchOptionPills
+                      side="end"
+                      values={options}
+                      onChange={setPicked}
+                      disabled={false}
+                    />
+                  }
+                  submit={
                     <>
-                      <LaunchOptionPills
-                        side="end"
-                        values={options}
-                        onChange={setPicked}
-                        disabled={false}
-                      />
                       {/* The field's one action, a rung above the bar's pills. */}
                       <ControlSizeProvider size="md">
                         <Button

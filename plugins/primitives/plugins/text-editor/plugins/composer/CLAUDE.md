@@ -56,6 +56,7 @@ should look different wears a sub-theme over them — see the
     - `primitives/css/ui-kit.cn`
     - `primitives/css/ui-kit.controlsGapClassFor`
     - `primitives/css/ui-kit.ControlSizeProvider`
+    - `primitives/prompt-editor/voice-input.DictationButton`
     - `primitives/text-editor.TextEditor`
     - `primitives/text-editor.TextEditorOptions`
     - `primitives/text-editor.TextEditorText`

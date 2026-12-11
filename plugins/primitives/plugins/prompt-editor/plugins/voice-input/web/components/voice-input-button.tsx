@@ -11,7 +11,7 @@ import {
   CursorAnchoredMenu,
   type CursorAnchor,
 } from "@plugins/primitives/plugins/overlay/plugins/cursor-menu/web";
-import type { PromptEditorActionProps } from "@plugins/primitives/plugins/prompt-editor/web";
+import type { VoiceInputProps } from "./voice-input-props";
 import { VOICE_INPUT_ENGINES, voiceInputConfig } from "../../core";
 import { BrowserVoiceButton } from "./browser-voice-button";
 
@@ -25,7 +25,7 @@ const LocalVoiceButton = lazyComponent(() => import("./local-voice-button"), {
  * The mic: the engine the Voice input engine setting picks. A right click
  * opens a menu switching that setting — the same one Settings → Config shows.
  */
-export function VoiceInputButton(props: PromptEditorActionProps) {
+export function VoiceInputButton(props: VoiceInputProps) {
   const config = useConfigResult(voiceInputConfig);
   const setConfig = useSetConfig(voiceInputConfig);
   const [menu, setMenu] = useState<CursorAnchor | null>(null);

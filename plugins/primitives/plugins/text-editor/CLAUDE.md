@@ -191,10 +191,10 @@ start matching across lines.
     - `ui/tokens/type-scale --font-size-body`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-body`
-  - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 25 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×10
+    - `primitives` ×5
     - `tasks` ×5
-    - `primitives` ×4
     - `active-data` ×2
     - `apps/website/improve`
     - `hints/ask`

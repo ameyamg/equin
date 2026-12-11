@@ -69454,7 +69454,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/conversation-view/push-and-exit`
           - `primitives/prompt-editor/voice-input`
       - Plugins:
-        - **`voice-input`** — Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. Registers the Voice input engine setting (browser | on-device) for Settings → Config.
+        - **`voice-input`** — Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. The same mic is exported as DictationButton for any TextEditor bottom bar (the composer draws it beside its send control). Registers the Voice input engine setting (browser | on-device) for Settings → Config.
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "config"
@@ -69478,6 +69478,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/overlay/cursor-menu.CursorAnchor`
               - `primitives/overlay/cursor-menu.CursorAnchoredMenu`
               - `primitives/prompt-editor.PromptEditorSlots`
+              - `primitives/text-editor.useInsertMarkdown`
+            - Exports (values): `DictationButton`
           - Server:
             - Contributes: `ConfigV2.Register` "config"
             - Uses: `config_v2.ConfigV2`
@@ -69493,6 +69495,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --destructive`
               - `ui/tokens/color-palette --toolbar-foreground`
               - `ui/tokens/shape --spacing`
+            - Imported by: `primitives/text-editor/composer`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/use-speech-recognition.ts` (debt)
     - **`rank`** — Fractional-indexing rank primitive. THE authoritative source for sortable rank strings — use nextRankIn()/nextRankUnder() from the server barrel for new insertions; use rankAdjacentTo() from the server barrel to resolve a DnD move's anchor. Never use floats or integers. THE authoritative source for sortable rank strings. Use nextRankIn() for flat tables, nextRankUnder() for parent-scoped lists. Re-exports rankText column type. Never use floats or integers for ordering.
@@ -70567,10 +70570,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/text-editor/REFERENCE.md`](../plugins/primitives/plugins/text-editor/REFERENCE.md)
+        - Imported by: 25 plugins — full list in [`plugins/primitives/plugins/text-editor/REFERENCE.md`](../plugins/primitives/plugins/text-editor/REFERENCE.md)
           - `conversations` ×10
+          - `primitives` ×5
           - `tasks` ×5
-          - `primitives` ×4
           - `active-data` ×2
           - `apps/website/improve`
           - `hints/ask`
@@ -70650,6 +70653,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.controlsGapClassFor`
               - `primitives/css/ui-kit.ControlSizeProvider`
+              - `primitives/prompt-editor/voice-input.DictationButton`
               - `primitives/text-editor.TextEditor`
               - `primitives/text-editor.TextEditorOptions`
               - `primitives/text-editor.TextEditorText`

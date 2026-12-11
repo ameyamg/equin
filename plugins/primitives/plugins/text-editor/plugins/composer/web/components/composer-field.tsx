@@ -16,6 +16,7 @@ import {
   type TextEditorText,
 } from "@plugins/primitives/plugins/text-editor/web";
 import { AttachFilesButton } from "@plugins/primitives/plugins/text-editor/plugins/paste-images/web";
+import { DictationButton } from "@plugins/primitives/plugins/prompt-editor/plugins/voice-input/web";
 
 /**
  * Every `TextEditor` prop except `bottomSlot`: the composer IS the bottom slot,
@@ -35,6 +36,11 @@ export type ComposerFieldProps = TextEditorText &
     barStart: React.ReactNode;
     /** Trailing half of the bar, pushed flush right. */
     barEnd?: React.ReactNode;
+    /**
+     * The field's one action (send, create, launch), drawn last — after the
+     * mic, so the mic sits between the trailing pills and it.
+     */
+    submit?: React.ReactNode;
   };
 
 /**
@@ -49,9 +55,12 @@ export type ComposerFieldProps = TextEditorText &
  * they do in a bare editor; the composer only decides what sits under the prose.
  *
  * The bar always leads with the "+" picker, so a composer attaches files as
- * well as images. A paste or a drop is not the composer's: every `TextEditor`
- * takes those. For a plain answer or note field (no controls to configure it),
- * use `TextEditor` itself — never a composer with an empty bar.
+ * well as images. Its trailing half always ends with the mic
+ * (prompt-editor/voice-input), so every composer takes a spoken prompt too
+ * (then `submit`, the field's one action).
+ * A paste or a drop is not the composer's: every `TextEditor` takes those.
+ * For a plain answer or note field (no controls to configure it), use
+ * `TextEditor` itself — never a composer with an empty bar.
  *
  * Every other `TextEditor` prop is forwarded untouched.
  */
@@ -61,6 +70,7 @@ const BAR_SIZE = "sm";
 export function ComposerField({
   barStart,
   barEnd,
+  submit,
   ...editor
 }: ComposerFieldProps) {
   return (
@@ -91,17 +101,23 @@ export function ComposerField({
               "[&_svg]:opacity-70",
               insetClass({ x: "xs", y: "xs" }),
             )}
-            >
-              <AttachFilesButton
-                disabled={editor.disabled}
-                onError={editor.onError}
-              />
-              {barStart}
-              {/* The empty flexible cell: everything after it sits flush
+          >
+            <AttachFilesButton
+              disabled={editor.disabled}
+              onError={editor.onError}
+            />
+            {barStart}
+            {/* The empty flexible cell: everything after it sits flush
                     right, in its own track rather than floating over the
                     leading half. */}
-              <Fill />
-            <Line className={controlsGapClassFor(BAR_SIZE)}>{barEnd}</Line>
+            <Fill />
+            <Line className={controlsGapClassFor(BAR_SIZE)}>
+              {barEnd}
+              {/* The mic: dictate the prompt instead of typing it. Right of
+                    the trailing pills, left of the field's one action. */}
+              {!editor.disabled && <DictationButton />}
+              {submit}
+            </Line>
           </Stack>
         </ControlSizeProvider>
       }
