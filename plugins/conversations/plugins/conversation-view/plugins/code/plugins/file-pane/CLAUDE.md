@@ -13,7 +13,7 @@
   - Contributes:
     - `Pane.Register` "file-peek"
     - `filePeekPane.Actions` "renderer-tabs" → `FilePeekTabs`
-  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 29 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/file-viewer` ×6
     - `primitives/pane` ×6
     - `apps/file-explorer/browser` ×3
@@ -22,7 +22,6 @@
     - `network/live/live-state` ×2
     - `primitives/path-bar` ×2
     - `conversations/conversation-view/code.useEditedFile`
-    - `primitives/copy-to-clipboard.CopyButton`
     - `primitives/css/fill.fillClasses`
     - `primitives/css/placeholder.Placeholder`
     - `primitives/file-links.FileLinksWorkspaceProvider`
@@ -32,10 +31,7 @@
     - `FilePaneView`
     - `filePeekPane`
 - Cross-plugin:
-  - Uses tokens:
-    - `ui/tokens/color-palette --foreground`
-    - `ui/tokens/color-palette --muted-foreground`
-    - `ui/tokens/shape --spacing`
+  - Uses tokens: `ui/tokens/shape --spacing`
   - Imported by:
     - `conversations/conversation-view/artifacts/research`
     - `conversations/conversation-view/artifacts/skill`

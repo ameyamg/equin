@@ -24,6 +24,7 @@ import {
   type BreadcrumbProps,
 } from "@plugins/primitives/plugins/breadcrumb/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
+import { CopyButton } from "@plugins/primitives/plugins/copy-to-clipboard/web";
 import { FloatingSurface } from "@plugins/primitives/plugins/overlay/plugins/floating-surface/web";
 import {
   hoverRevealGroup,
@@ -84,11 +85,13 @@ export interface PathBarProps {
   /** The current place's weight, forwarded to the trail (`Breadcrumb.leafWeight`). */
   leafWeight?: BreadcrumbProps["leafWeight"];
   /**
-   * Controls set right after the current place (a copy button), forwarded to
-   * the trail (`Breadcrumb.actions`) so they sit against the crumbs, ahead of
-   * the slack. Crumb mode only.
+   * What the bar's Copy path button copies — set right after the current
+   * place, against the crumbs. Default `path`; a bar that shows a path other
+   * than the one its readers use (a host path for a workspace-relative one)
+   * names the latter. Every path bar has the button, so no caller can leave
+   * it out.
    */
-  actions?: ReactNode;
+  copyText?: string;
   className?: string;
 }
 
@@ -115,7 +118,7 @@ export function PathBar({
   shortcut = true,
   text: trailText,
   leafWeight,
-  actions,
+  copyText,
   className,
 }: PathBarProps): ReactNode {
   const separator = source.separator ?? "/";
@@ -283,7 +286,14 @@ export function PathBar({
           segments={crumbs}
           text={trailText}
           leafWeight={leafWeight}
-          actions={actions}
+          actions={
+            <CopyButton
+              text={copyText ?? path}
+              aspect="inline"
+              className="text-muted-foreground hover:text-foreground"
+              tooltip="Copy path"
+            />
+          }
         />
         <IconButton
           icon={editIcon}

@@ -16,8 +16,8 @@
 - Cross-plugin:
   - Imported by: 46 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×15
-    - `conversations` ×7
-    - `primitives` ×6
+    - `primitives` ×7
+    - `conversations` ×6
     - `page` ×4
     - `debug` ×3
     - `infra` ×3

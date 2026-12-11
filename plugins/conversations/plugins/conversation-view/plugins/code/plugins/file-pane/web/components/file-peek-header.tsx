@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { FilepathBreadcrumb } from "@plugins/primitives/plugins/filepath-breadcrumb/web";
-import { CopyButton } from "@plugins/primitives/plugins/copy-to-clipboard/web";
 import { fillClasses } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import {
   PathBar,
@@ -127,14 +126,7 @@ function HostPathBar({
       activationFor={(target) => activationFor(target, fs)}
       // A side pane beside other surfaces: ⌘L stays the surface's own.
       shortcut={false}
-      actions={
-        <CopyButton
-          text={copyText}
-          aspect="inline"
-          className="text-muted-foreground hover:text-foreground"
-          tooltip="Copy path"
-        />
-      }
+      copyText={copyText}
       // The whole title cell, so the trail measures the room the row gives it.
       className={fillClasses("x")}
     />

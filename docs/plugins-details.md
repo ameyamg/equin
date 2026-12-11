@@ -24193,7 +24193,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes:
                   - `Pane.Register` "file-peek"
                   - `filePeekPane.Actions` "renderer-tabs" → `FilePeekTabs`
-                - Uses: 30 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/code/plugins/file-pane/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/code/plugins/file-pane/REFERENCE.md)
+                - Uses: 29 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/code/plugins/file-pane/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/code/plugins/file-pane/REFERENCE.md)
                   - `primitives/file-viewer` ×6
                   - `primitives/pane` ×6
                   - `apps/file-explorer/browser` ×3
@@ -24202,7 +24202,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `network/live/live-state` ×2
                   - `primitives/path-bar` ×2
                   - `conversations/conversation-view/code.useEditedFile`
-                  - `primitives/copy-to-clipboard.CopyButton`
                   - `primitives/css/fill.fillClasses`
                   - `primitives/css/placeholder.Placeholder`
                   - `primitives/file-links.FileLinksWorkspaceProvider`
@@ -24212,10 +24211,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `FilePaneView`
                   - `filePeekPane`
               - Cross-plugin:
-                - Uses tokens:
-                  - `ui/tokens/color-palette --foreground`
-                  - `ui/tokens/color-palette --muted-foreground`
-                  - `ui/tokens/shape --spacing`
+                - Uses tokens: `ui/tokens/shape --spacing`
                 - Imported by:
                   - `conversations/conversation-view/artifacts/research`
                   - `conversations/conversation-view/artifacts/skill`
@@ -59875,8 +59871,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by: 46 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
           - `apps` ×15
-          - `conversations` ×7
-          - `primitives` ×6
+          - `primitives` ×7
+          - `conversations` ×6
           - `page` ×4
           - `debug` ×3
           - `infra` ×3
@@ -67604,11 +67600,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Core:
         - Exports (types): `Passthrough`
         - Exports (values): `splitPassthrough`
-    - **`path-bar`** — Dolphin-style editable path bar: a breadcrumb (primitives/breadcrumb) that flips to a mono text field on a press of its empty space, the pencil or ⌘L, with a folder-completion combobox (↑/↓, Tab completes, Enter commits, Esc/blur revert, an invalid path stays in the field marked bad). Generic over a PathBarSource (segments / useComplete — a hook reading the typed text's completions live — / validate), so it imports no filesystem.
+    - **`path-bar`** — Dolphin-style editable path bar: a breadcrumb (primitives/breadcrumb) with a Copy path button after the current place (copying `path`, or `copyText`) that flips to a mono text field on a press of its empty space, the pencil or ⌘L, with a folder-completion combobox (↑/↓, Tab completes, Enter commits, Esc/blur revert, an invalid path stays in the field marked bad). Generic over a PathBarSource (segments / useComplete — a hook reading the typed text's completions live — / validate), so it imports no filesystem.
       - Web:
         - Uses:
           - `primitives/breadcrumb.Breadcrumb`
           - `primitives/breadcrumb.BreadcrumbProps`
+          - `primitives/copy-to-clipboard.CopyButton`
           - `primitives/css/rigid.rigidClass`
           - `primitives/css/spacing.Stack`
           - `primitives/css/text.Text`
@@ -67638,6 +67635,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --accent`
           - `ui/tokens/color-palette --accent-foreground`
           - `ui/tokens/color-palette --destructive`
+          - `ui/tokens/color-palette --foreground`
           - `ui/tokens/color-palette --muted`
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/density --control-height-lg`
@@ -79215,9 +79213,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 600 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 599 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×138
-              - `conversations` ×96
+              - `conversations` ×95
               - `primitives` ×89
               - `debug` ×45
               - `page` ×34
