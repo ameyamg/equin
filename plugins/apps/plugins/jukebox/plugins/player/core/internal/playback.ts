@@ -17,6 +17,20 @@ export const jukeboxPlayback = liveValue("jukebox.playback", {
   schema: PlaybackSchema,
 });
 
+/**
+ * A page's presence, as the server's live connection knows it: the page
+ * playing the Jukebox holds `{ pageId }` subscribed. The subscription is what
+ * the server watches: it ends when the page unsubscribes, or when its socket
+ * closed and the tab did not come back within the live runtime's reconnect
+ * linger (`SOCKET_LINGER_MS`) — a reconnect replays it and it never ends. Its
+ * end marks the page, if still playing, paused (`applyPageGone`). The value:
+ * whether the server counts this page as the active one.
+ */
+export const jukeboxPagePresence = liveValue("jukebox.page-presence", {
+  schema: z.object({ holdsPlace: z.boolean() }),
+  params: ["pageId"],
+});
+
 /** The write's ack token (`currentTxId`); null when nothing was written. */
 const WatermarkSchema = z.string().nullable();
 

@@ -29,13 +29,16 @@ export {
   type QueueWindow,
 } from "./internal/schema";
 export {
+  applyPageGone,
   applyPlayerOp,
   applyQueueOp,
   currentOfWindow,
   positionAt,
   queueWindowOf,
+  SERVER_CHANGED_BY,
 } from "./internal/ops";
 export {
+  jukeboxPagePresence,
   jukeboxPlayback,
   jukeboxPlayerOp,
   jukeboxQueueOp,

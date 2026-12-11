@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import {
+  applyPageGone,
   applyPlayerOp,
   applyQueueOp,
   currentOfWindow,
   positionAt,
   queueWindowOf,
+  SERVER_CHANGED_BY,
 } from "./ops";
 import { currentEntry, EMPTY_QUEUE, playList, type QueueSong } from "./queue";
 import { WINDOW_AFTER, WINDOW_BEFORE, type ActivePlayer } from "./schema";
@@ -194,5 +196,36 @@ describe("applyPlayerOp", () => {
   it("positionAt adds the time since while playing", () => {
     expect(positionAt(playingA, 3_000)).toBe(12);
     expect(positionAt({ ...playingA, playing: false }, 3_000)).toBe(10);
+  });
+});
+
+describe("applyPageGone", () => {
+  const playing: ActivePlayer = {
+    pageId: "a",
+    device: "Chrome on macOS",
+    playing: true,
+    position: { key: 3, seconds: 10, at: 1_000 },
+    changedBy: "a",
+  };
+
+  it("the playing page gone reads paused where its song got to, written by the server", () => {
+    const r = applyPageGone(playing, "a", 4_000);
+    expect(r).toEqual({
+      kind: "changed",
+      active: {
+        ...playing,
+        playing: false,
+        position: { key: 3, seconds: 13, at: 4_000 },
+        changedBy: SERVER_CHANGED_BY,
+      },
+    });
+  });
+
+  it("another page gone, a paused page gone, or no page: unchanged", () => {
+    expect(applyPageGone(playing, "b", 4_000).kind).toBe("unchanged");
+    expect(applyPageGone({ ...playing, playing: false }, "a", 4_000).kind).toBe(
+      "unchanged",
+    );
+    expect(applyPageGone(null, "a", 4_000).kind).toBe("unchanged");
   });
 });

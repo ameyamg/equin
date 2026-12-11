@@ -22,7 +22,12 @@ import { type TestDb } from "@plugins/database/plugins/db-test-fixture/server/te
 import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/plugins/migrated/server/testing";
 import type { QueueSong } from "../../core";
 import { WINDOW_BEFORE } from "../../core/internal/schema";
-import { loadPlayback, writePlayerOp, writeQueueOp } from "./playback";
+import {
+  loadPlayback,
+  writePageGone,
+  writePlayerOp,
+  writeQueueOp,
+} from "./playback";
 
 const song = (n: number): QueueSong => ({
   id: `jsong-${n}`,
@@ -153,6 +158,32 @@ describe("the shared playback", () => {
       pageId: "a",
       playing: false,
       changedBy: "b",
+      position: { seconds: 7, at: 3_000 },
+    });
+  });
+
+  test("the playing page gone marks it paused; another page gone changes nothing", async () => {
+    await writePlayerOp(
+      t.db,
+      {
+        pageId: "a",
+        op: {
+          kind: "report",
+          device: "d",
+          playing: true,
+          key: null,
+          seconds: 5,
+        },
+      },
+      1_000,
+    );
+    expect((await writePageGone(t.db, "b", 2_000)).watermark).toBeNull();
+    expect((await writePageGone(t.db, "a", 3_000)).watermark).not.toBeNull();
+    const p = await loadPlayback(t.db);
+    expect(p.active).toMatchObject({
+      pageId: "a",
+      playing: false,
+      changedBy: "server",
       position: { seconds: 7, at: 3_000 },
     });
   });

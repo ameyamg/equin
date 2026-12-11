@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: The Jukebox player: one play queue for every tab and device (the server's jukebox.playback, read live), and one YouTube player per page — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. Every page shows the shared queue and drives it (play a list from a song, play next, add to queue, previous / next, jump — each move awaited until this page reads it back before sound starts); one page makes the sound: the page whose player plays reports itself (device, playing, where in which song) and becomes the active page, another page starting the Jukebox takes the sound from it (the page it took it from pauses), a page not playing pauses the active page remotely, and its player bar says 'Playing on <device>' with Play here — the song starts there where the other page is now; a page whose music stops, or that goes away (a beacon on pagehide), releases its place. Asked to play with nothing ever queued, the player shuffles the whole library; the player bar under every view (JukeboxShell.Footer: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video — the video only where it plays); the queue panel; the media session with next / previous, and the music button's title, offer and ⏮ / ⏭ (the source's useTrackSkip), all from the shared queue; YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks — on the page playing them — marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: the one shared playback every tab and device shows and drives — the jukebox_playback row (the whole queue, and the page making sound as it last reported itself: its device, playing or paused, and where in which entry), served as jukebox.playback (a window of 50 entries before the one playing and 250 from it, the queue's length, the active page); POST /api/jukebox/playback/queue moves the queue with the core's reducer under a row lock (play a list, queue a song, next / previous from the entry still playing — so a second 'ended' or a double click is no step —, jump to an entry by key, a refused entry skipped; the queue running out marks the playing page paused) and POST /api/jukebox/playback/player takes a page's report of itself playing (it becomes the active page), a remote pause / resume, and the active page's release; both answer the write's transaction id to await. Registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
+- Description: The Jukebox player: one play queue for every tab and device (the server's jukebox.playback, read live), and one YouTube player per page — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. Every page shows the shared queue and drives it (play a list from a song, play next, add to queue, previous / next, jump — each move awaited until this page reads it back before sound starts); one page makes the sound: the page whose player plays reports itself (device, playing, where in which song) and becomes the active page, another page starting the Jukebox takes the sound from it (the page it took it from pauses), a page not playing pauses the active page remotely, and its player bar says 'Playing on <device>' with Play here — the song starts there where the other page is now; a page whose music stops, or that goes away (a beacon on pagehide), releases its place. Asked to play with nothing ever queued, the player shuffles the whole library; the player bar under every view (JukeboxShell.Footer: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video — the video only where it plays); the queue panel; the media session with next / previous, and the music button's title, offer and ⏮ / ⏭ (the source's useTrackSkip), all from the shared queue; YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks — on the page playing them — marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: the one shared playback every tab and device shows and drives — the jukebox_playback row (the whole queue, and the page making sound as it last reported itself: its device, playing or paused, and where in which entry), served as jukebox.playback (a window of 50 entries before the one playing and 250 from it, the queue's length, the active page); POST /api/jukebox/playback/queue moves the queue with the core's reducer under a row lock (play a list, queue a song, next / previous from the entry still playing — so a second 'ended' or a double click is no step —, jump to an entry by key, a refused entry skipped; the queue running out marks the playing page paused) and POST /api/jukebox/playback/player takes a page's report of itself playing (it becomes the active page), a remote pause / resume, and the active page's release; both answer the write's transaction id to await. jukebox.page-presence ({ pageId }) is held subscribed by the page playing: its subscription ending — the page's socket gone past the live runtime's reconnect linger, never on a reconnect within it — marks that page paused if it still plays, so no page shows 'Playing on' a page that crashed, went offline or slept. Registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
 - Web:
   - Contributes:
     - `ConfigV2.WebRegister` "config"
@@ -43,6 +43,7 @@
 - Server:
   - Contributes:
     - `ConfigV2.Register` "config"
+    - `resource.declare` "jukebox.page-presence"
     - `resource.declare` "jukebox.playback"
   - Uses:
     - `config_v2.ConfigV2`
@@ -55,7 +56,9 @@
     - `infra/endpoints.implement`
     - `network/live.serveValue`
   - DB schema: `plugins/apps/plugins/jukebox/plugins/player/server/internal/tables.ts`
-  - Resources: `jukebox.playback` (push, capped: WINDOW_BEFORE + WINDOW_AFTER)
+  - Resources:
+    - `jukebox.page-presence` (push)
+    - `jukebox.playback` (push, capped: WINDOW_BEFORE + WINDOW_AFTER)
   - Routes:
     - `POST /api/jukebox/playback/queue`
     - `POST /api/jukebox/playback/player`
@@ -85,12 +88,14 @@
   - Exports (values):
     - `ActivePlayerSchema`
     - `advance`
+    - `applyPageGone`
     - `applyPlayerOp`
     - `applyQueueOp`
     - `currentEntry`
     - `currentOfWindow`
     - `EMPTY_QUEUE`
     - `enqueue`
+    - `jukeboxPagePresence`
     - `jukeboxPlayback`
     - `jukeboxPlayerOp`
     - `jukeboxQueueOp`
@@ -104,6 +109,7 @@
     - `QueueStateSchema`
     - `queueWindowOf`
     - `realListenClock`
+    - `SERVER_CHANGED_BY`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --background`

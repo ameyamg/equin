@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { currentTxId, type DbExecutor } from "@plugins/database/server";
 import {
+  applyPageGone,
   applyPlayerOp,
   applyQueueOp,
   EMPTY_QUEUE,
@@ -28,6 +29,17 @@ export async function loadPlayback(db: NodePgDatabase): Promise<Playback> {
     queue: queueWindowOf(row?.queue ?? EMPTY_QUEUE),
     active: row?.active ?? null,
   };
+}
+
+/** Whether page `pageId` is the active page. */
+export async function holdsPlace(
+  db: NodePgDatabase,
+  pageId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ active: _jukeboxPlayback.active })
+    .from(_jukeboxPlayback);
+  return row?.active?.pageId === pageId;
 }
 
 interface Locked {
@@ -102,6 +114,23 @@ export async function writePlayerOp(
   return db.transaction(async (tx) => {
     const row = await lockRow(tx);
     const step = applyPlayerOp(row.active, body.pageId, body.op, now);
+    if (step.kind === "unchanged") return { watermark: null };
+    return { watermark: await writeRow(tx, { active: step.active }) };
+  });
+}
+
+/**
+ * The server lost page `pageId`'s live connection: if it is the page playing,
+ * it now reads paused (`applyPageGone`). `now`: epoch ms.
+ */
+export async function writePageGone(
+  db: NodePgDatabase,
+  pageId: string,
+  now: number,
+): Promise<{ watermark: string | null }> {
+  return db.transaction(async (tx) => {
+    const row = await lockRow(tx);
+    const step = applyPageGone(row.active, pageId, now);
     if (step.kind === "unchanged") return { watermark: null };
     return { watermark: await writeRow(tx, { active: step.active }) };
   });

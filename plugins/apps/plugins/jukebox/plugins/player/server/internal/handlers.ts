@@ -1,8 +1,20 @@
 import { db } from "@plugins/database/server";
 import { implement } from "@plugins/infra/plugins/endpoints/server";
 import { serveValue } from "@plugins/network/plugins/live/server";
-import { jukeboxPlayback, jukeboxPlayerOp, jukeboxQueueOp } from "../../core";
-import { loadPlayback, writePlayerOp, writeQueueOp } from "./playback";
+import {
+  jukeboxPagePresence,
+  jukeboxPlayback,
+  jukeboxPlayerOp,
+  jukeboxQueueOp,
+} from "../../core";
+import {
+  holdsPlace,
+  loadPlayback,
+  writePageGone,
+  writePlayerOp,
+  writeQueueOp,
+} from "./playback";
+import { pagePresenceOptions } from "./presence";
 import { _jukeboxPlayback } from "./tables";
 
 export const jukeboxPlaybackServed = serveValue(jukeboxPlayback, {
@@ -20,4 +32,17 @@ export const handleQueueOp = implement(jukeboxQueueOp, ({ body }) =>
 
 export const handlePlayerOp = implement(jukeboxPlayerOp, ({ body }) =>
   writePlayerOp(db, body, Date.now()),
+);
+
+/** A page's presence ended, now: if it was playing, it now reads paused. */
+function pageGone(pageId: string): Promise<unknown> {
+  return writePageGone(db, pageId, Date.now());
+}
+
+export const jukeboxPagePresenceServed = serveValue(
+  jukeboxPagePresence,
+  pagePresenceOptions({
+    holdsPlace: (pageId) => holdsPlace(db, pageId),
+    gone: pageGone,
+  }),
 );

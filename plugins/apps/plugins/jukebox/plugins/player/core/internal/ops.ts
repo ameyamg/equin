@@ -139,6 +139,43 @@ export function applyPlayerOp(
 }
 
 /**
+ * Who wrote an active record the server changed itself — the playing page's
+ * connection gone (`applyPageGone`). No page has this id, so the page, if it
+ * comes back, follows the record as another page's word: it pauses.
+ */
+export const SERVER_CHANGED_BY = "server";
+
+/**
+ * The active page after the server lost page `pageId`'s live connection (its
+ * presence subscription ended past the reconnect linger: the page crashed,
+ * lost its network, or its machine slept): if it was playing, it now reads
+ * paused where its song had got to, so no other page shows "Playing on" a page
+ * that is gone. Anything else is `unchanged`. `now`: epoch ms.
+ */
+export function applyPageGone(
+  active: ActivePlayer | null,
+  pageId: string,
+  now: number,
+): { kind: "changed"; active: ActivePlayer } | { kind: "unchanged" } {
+  if (active === null || active.pageId !== pageId || !active.playing) {
+    return { kind: "unchanged" };
+  }
+  return {
+    kind: "changed",
+    active: {
+      ...active,
+      playing: false,
+      position: {
+        ...active.position,
+        seconds: positionAt(active, now),
+        at: now,
+      },
+      changedBy: SERVER_CHANGED_BY,
+    },
+  };
+}
+
+/**
  * Where the active page's song is at `now` (epoch ms): its reported position,
  * plus the time since while it plays.
  */

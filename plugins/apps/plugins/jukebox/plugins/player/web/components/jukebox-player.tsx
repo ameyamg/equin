@@ -43,7 +43,11 @@ import {
   type ActivePlayer,
 } from "../../core";
 import { deviceLabel, PAGE_ID } from "../internal/page";
-import { usePlayback, usePlaybackWrites } from "../internal/playback";
+import {
+  useHoldPagePresence,
+  usePlayback,
+  usePlaybackWrites,
+} from "../internal/playback";
 import {
   parkingElement,
   placeStage,
@@ -74,7 +78,11 @@ import { useJukeboxTransport } from "../internal/transport";
  * - Starting a song another page was playing (Play here) starts it where
  *   that page is now; a page whose player comes back picks up where it was.
  * - Its music stopping here, or the page going away (`pagehide`, a beacon),
- *   releases its place.
+ *   releases its place. A page that goes without a word (crashed, offline,
+ *   asleep) is released by the server: the player holds this page's presence
+ *   subscribed, and its end past the live reconnect linger marks the page
+ *   paused (a reconnect within it keeps the place). Coming back, the page
+ *   follows that record: it pauses.
  * - A song that ends moves the queue on (the Mix moves by itself).
  * - A video YouTube refuses is reported (the dead-video ledger checks it
  *   with oEmbed too), marked in the queue and skipped; in the Mix, skipped.
@@ -103,6 +111,7 @@ export function JukeboxPlayer({
   });
   const transport = useJukeboxTransport();
   const writes = usePlaybackWrites();
+  useHoldPagePresence();
   const report = useReportVideoRefused();
   const state = useYouTubePlayerState(controller);
   const latest = useLatestRef(playback);

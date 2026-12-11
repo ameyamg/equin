@@ -4,6 +4,7 @@ import { useLive } from "@plugins/network/plugins/live/web";
 import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { useAwaitResourceWrite } from "@plugins/network/plugins/live/plugins/optimistic-mutation/web";
 import {
+  jukeboxPagePresence,
   jukeboxPlayback,
   jukeboxPlayerOp,
   jukeboxQueueOp,
@@ -18,6 +19,17 @@ import { PAGE_ID } from "./page";
 /** The shared playback — the queue around its song, and the page playing it — live. */
 export function usePlayback(): ResourceResult<Playback> {
   return useLive(jukeboxPlayback);
+}
+
+/**
+ * Hold this page's presence (`jukebox.page-presence`) on the server for as
+ * long as the caller is mounted: the page whose player plays. The server marks
+ * the page paused once this subscription ends — the page unmounted it, or the
+ * page's socket closed and the tab did not reconnect within the live
+ * runtime's linger (crashed, offline, asleep). The value itself is never read.
+ */
+export function useHoldPagePresence(): void {
+  useLive(jukeboxPagePresence, { pageId: PAGE_ID });
 }
 
 export interface PlaybackWrites {

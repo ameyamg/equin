@@ -31,3 +31,8 @@ export {
 export type { FedChange, RoutedTable, RoutedTableSpec } from "./routed-fixture";
 export { createHarness } from "../test-support";
 export type { Harness } from "../test-support";
+// How long a closed socket's subs linger for their tab's reconnect, and the
+// hand-advanced clock to step past it — for a suite outside the runtime whose
+// behaviour rides the linger (a `whileSubscribed` stop as a presence signal).
+export { SOCKET_LINGER_MS } from "../runtime";
+export { withFakeClock, type FakeClock } from "./fake-clock";

@@ -1233,8 +1233,10 @@ Out of reach at this seam (DB-backed harness instead):
     - `hashSnapEncoder` — The portable 64-bit hash encoder: the runtime's default `snapHash`.
     - `identityPlan` — The plan `compileWindowQuery` emits for a single-table window / point set / alias: one identity route `base` on `table`, gating on `cols`, read by every tuple in the membership role.
     - `makeClientView`
+    - `SOCKET_LINGER_MS`
     - `wholeReach` — The reach plan of a non-keyed value reading each of `tables` whole: one `full` route per table, read by every tuple — so a change to any of them recomputes each tracked tuple (and a param-less persisted / cascading entry's `{}`) FULL.
-    - Types: `ClientView`, `DeriveFrame`, `DeriveSourceFrame`, `FedChange`, `Harness`, `KeyedSnapshot`, `RecordedFrame`, `RoutedTable`, `RoutedTableSpec`
+    - `withFakeClock` — Run the current test's `body` under the fake clock.
+    - Types: `ClientView`, `DeriveFrame`, `DeriveSourceFrame`, `FakeClock`, `FedChange`, `Harness`, `KeyedSnapshot`, `RecordedFrame`, `RoutedTable`, `RoutedTableSpec`
 - Sub-plugins:
   - **`routing`** [exempt] — Scoped change routing, as a leaf with no imports: the TableChange every producer hands the router, the route / reach plans a query compiler mints (mintRoutePlan / mintReachPlan, branded so only they…
 
