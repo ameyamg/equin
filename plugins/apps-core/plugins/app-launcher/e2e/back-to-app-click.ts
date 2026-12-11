@@ -9,7 +9,11 @@
 //
 // Usage:
 //   ./equin run plugins/apps-core/plugins/app-launcher/e2e/back-to-app-click.ts \
-//     [--path /about/demo/at/desktop/sonata] [--rounds 5] [--viewport 1440x900]
+//     [--path /about/demo/at/desktop/sonata] [--rounds 5] [--viewport 1440x900] \
+//     [--windows 4] [--probe 1] [--trace 1]
+// With --trace 1 and
+// BTC_TRACE_CATEGORIES=devtools.timeline,disabled-by-default-devtools.timeline.stack
+// it also prints each recalc a script forced, with the script's stack.
 
 import {
   arg,
@@ -18,6 +22,7 @@ import {
   withBrowser,
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import { z } from "zod";
+import { openLauncherGrid } from "./grid";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 
 export const e2e = {
@@ -32,6 +37,10 @@ export const e2e = {
 
 const url = pageUrl(arg("path", "/about/demo/at/desktop/sonata"));
 const rounds = numArg("rounds", 5);
+// --windows N: open N windows of the app before going full screen (Alt+N, the
+// desktop's new window) — the fullscreen-switch budget run, which files most
+// of the report's occurrences, clicks with 4.
+const windows = numArg("windows", 1);
 const stub = arg("stub", "") === "1";
 // --probe 1: time every layout-reading DOM call after the click and print the
 // ones that took ≥ 2 ms (a forced style/layout) with their stack.
@@ -54,6 +63,18 @@ const TraceEventSchema = z.object({
         .object({
           dirtyObjects: z.number().optional(),
           totalObjects: z.number().optional(),
+          // Present on a recalc a script forced (with the
+          // disabled-by-default-devtools.timeline.stack category).
+          stackTrace: z
+            .array(
+              z.object({
+                functionName: z.string(),
+                url: z.string(),
+                lineNumber: z.number(),
+                columnNumber: z.number(),
+              }),
+            )
+            .optional(),
         })
         .optional(),
     })
@@ -98,22 +119,23 @@ const results: Round[] = await withBrowser(async (h) => {
   const out: Round[] = [];
   for (let i = 0; i < rounds; i++) {
     await page.goto(url, { waitUntil: "load" });
-    const full = page.getByRole("button", { name: "Full screen" }).first();
+    const full = page.getByRole("button", { name: "Full screen" }).last();
     await full.waitFor({ timeout: 60_000 });
     await page.waitForTimeout(2000);
-    await full.click();
-    const launcher = page.locator('button[aria-label="All apps"]').first();
-    const back = page
-      .getByRole("button", { name: /^Back to Desktop$/ })
-      .first();
-    // The launcher opens on hover once its app has settled: move away and
-    // back until the menu shows.
-    for (let tries = 0; !(await back.isVisible()); tries++) {
-      if (tries === 10) throw new Error("launcher menu never opened");
-      await page.mouse.move(700, 450);
-      await launcher.hover();
-      await page.waitForTimeout(1000);
+    for (let open = 1; open < windows; open++) {
+      await page.locator("[data-floating-window-id]").first().click();
+      await page.keyboard.press("Alt+n");
+      await page
+        .locator("[data-floating-window-id]")
+        .nth(open)
+        .waitFor({ timeout: 30_000 });
+      await page.waitForTimeout(2000);
     }
+    await full.click();
+    await page.waitForTimeout(1000);
+    const grid = await openLauncherGrid(page);
+    const back = grid.getByRole("button", { name: /^Back to Desktop$/ });
+    await back.waitFor({ timeout: 30_000 });
     await page.waitForTimeout(1500);
     await page.evaluate((stub) => {
       const w = window as unknown as Record<string, unknown>;
@@ -175,6 +197,18 @@ const results: Round[] = await withBrowser(async (h) => {
         proto[m] = time(m, proto[m]!);
       }
       HTMLElement.prototype.focus = time("focus", HTMLElement.prototype.focus);
+      HTMLElement.prototype.blur = time("blur", HTMLElement.prototype.blur);
+      for (const m of ["getAnimations", "animate", "scrollIntoView"] as const) {
+        const proto = Element.prototype as unknown as Record<
+          string,
+          (...a: unknown[]) => unknown
+        >;
+        proto[m] = time(m, proto[m]!);
+      }
+      Document.prototype.getAnimations = time(
+        "document.getAnimations",
+        Document.prototype.getAnimations,
+      );
       for (const [proto, props] of [
         [
           HTMLElement.prototype,
@@ -282,6 +316,27 @@ const results: Round[] = await withBrowser(async (h) => {
               .join(", "),
         );
       }
+      // The recalcs a script forced (they carry its stack), biggest first.
+      for (const e of events
+        .filter(
+          (e) =>
+            e.ph === "X" &&
+            (e.name === "UpdateLayoutTree" || e.name === "Layout") &&
+            (e.dur ?? 0) >= 2000 &&
+            e.args?.beginData?.stackTrace !== undefined,
+        )
+        .sort((a, b) => (b.dur ?? 0) - (a.dur ?? 0))
+        .slice(0, 6))
+        console.log(
+          `forced ${e.name} ${((e.dur ?? 0) / 1000).toFixed(0)} ms (${e.args?.elementCount ?? "?"} elements):\n` +
+            e
+              .args!.beginData!.stackTrace!.slice(0, 10)
+              .map(
+                (f) =>
+                  `    at ${f.functionName || "(anonymous)"} ${f.url.split("/").slice(-3).join("/")}:${f.lineNumber}:${f.columnNumber}`,
+              )
+              .join("\n"),
+        );
       traced.layouts = passes
         .sort((a, b) => (b.dur ?? 0) - (a.dur ?? 0))
         .slice(0, 4)

@@ -23,6 +23,7 @@ import {
 } from "react";
 import { createHoverIntent } from "../../core";
 import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
+import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 
 const DEFAULT_OPEN_DELAY = 120;
 const DEFAULT_CLOSE_DELAY = 200;
@@ -140,6 +141,20 @@ export function HoverPopover({
     intent.cancel();
     setOpen(false);
   };
+  // An item inside acted and the panel closes with it: the item usually goes
+  // away in the same commit (a "Back to <app>" line has nothing to go back to
+  // once it switched), and Chrome removing the FOCUSED element forces the
+  // style and layout of everything that commit dirtied, inside the click
+  // (13–22 ms on a 4-window desktop switch, report-1796597581-e8nnxm). Let go
+  // of the focus now, while the document is still clean. Where it lands is
+  // unchanged: an acted close is not a keyboard close, so `finalFocus` returns
+  // nothing and focus would end on the body anyway.
+  const closeAfterAct = useEventCallback(() => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && popupRef.current?.contains(focused))
+      focused.blur();
+    close();
+  });
 
   const onZoneEnter = (e: PointerEvent) => {
     if (!isFingerPointer(e.pointerType)) intent.enter();
@@ -220,7 +235,9 @@ export function HoverPopover({
         onPointerEnter={onZoneEnter}
         onPointerLeave={onZoneLeave}
       >
-        {typeof content === "function" ? content({ close }) : content}
+        {typeof content === "function"
+          ? content({ close: closeAfterAct })
+          : content}
       </PopoverContent>
     </Popover>
   );

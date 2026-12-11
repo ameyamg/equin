@@ -166,6 +166,22 @@ boundary-legal barrel and the dependency is visible to the boundary checker.
 (only `cn` reads the registry; the `app-css-utilities-in-sync` check reads `app.css`
 via the codegen generator).
 
+## A closing popup never takes focus back (patched base-ui)
+
+`patches/@base-ui%2Freact@*.patch` changes one line of base-ui's
+`FloatingFocusManager`: when the focused control inside a popup goes away, it
+restores focus into the popup only while the popup is still **open**. Upstream
+does it while the popup is closing too. A click that closes a popover and also
+unmounts the clicked control (the launcher's "Back to Desktop") then focused
+the dying popup inside the click's own task, which forced the style and layout
+of everything that commit dirtied: 43–102 ms on a 4-window desktop switch, up
+to 688 ms under load (report-1796597581-e8nnxm). A closing popup's own
+return-focus, which runs when it unmounts, still places focus as its
+`finalFocus` says. The dependency updater holds a patched package back until
+its patch is ported (`infra/deps/npm`), so an upgrade cannot drop it silently.
+Drop the patch once upstream skips the restore for a closing popup (tracked on
+the Backlog page).
+
 ## shadcn CLI
 
 `components.json` lives at this plugin's root with `@plugins/...` aliases pointing

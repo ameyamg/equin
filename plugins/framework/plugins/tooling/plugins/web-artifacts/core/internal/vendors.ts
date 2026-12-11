@@ -10,8 +10,10 @@
 // interop); ESM entries get a plain `export *` (+ `default` when present).
 //
 // Content-addressing: the SET is the unit — keyed by every entry's resolved
-// package version + wrapper + esbuild version + flags. Lazy: rebuilt only when
-// the key changes (a new dep, a version bump, a flag change).
+// package version + wrapper + esbuild version + flags + every patch bun
+// applies to npm code (`patchedDependencies`: a patched package keeps its
+// version, so its version alone would ship the unpatched bytes). Lazy: rebuilt
+// only when the key changes (a new dep, a version bump, a flag change, a patch).
 
 import { mkdirSync, rmSync, utimesSync } from "node:fs";
 import {
@@ -31,6 +33,7 @@ import { init as cjsInit, parse as cjsParse } from "cjs-module-lexer";
 import { init as esInit, parse as esParse } from "es-module-lexer/minimal";
 import * as esbuild from "esbuild";
 import { sha256Hex } from "../hash";
+import type { RepoSnapshot } from "@plugins/framework/plugins/tooling/core";
 import { publishDir, WEB_ARTIFACTS_DIR, type CachePrunePolicy } from "./store";
 import { packageAssetPath, rewritePackageAssetUrls } from "./package-assets";
 import {
@@ -466,6 +469,21 @@ export function vendorSetPath(setHash: string): AppPath {
   return joinAppPath(VENDORS_ROOT, vendorSetDirName(setHash));
 }
 
+/** Where bun reads `patchedDependencies`' patches. */
+const PATCHES_DIR = "patches";
+
+/**
+ * Every patch bun applies to npm code, as `[file, blob id]`, read off the
+ * build's repo snapshot like every other address input: a patched package
+ * keeps its version, so without these the set's key would not move when a
+ * patch does, and the page would keep the unpatched bytes. All of them, not
+ * only the set's own packages': a patch can land in a package the set bundles
+ * only transitively, which the key's entries never name.
+ */
+function npmPatches(repo: RepoSnapshot): [string, string][] {
+  return repo.under(PATCHES_DIR).map((file) => [file, repo.blobOf(file)]);
+}
+
 /**
  * Resolve the vendor set's content key WITHOUT building: each request's entry
  * file, package version, module format, and interop wrapper, hashed into the
@@ -480,6 +498,8 @@ export async function resolveVendorSet(opts: {
   builderSource: string;
   /** Repo root — names the worktree's resolution cache and gates it on `bun.lock`. */
   root: AppPath;
+  /** The pass's repo snapshot: the `patches/` the key hashes are read off it. */
+  repo: RepoSnapshot;
 }): Promise<{
   resolved: ResolvedVendor[];
   setHash: string;
@@ -497,6 +517,7 @@ export async function resolveVendorSet(opts: {
       minify: opts.minify,
       esbuild: esbuild.version,
       entries: resolved.map((r) => [r.spec, r.version, r.cjs, r.wrapper]),
+      patches: npmPatches(opts.repo),
     }),
   );
   return { resolved, setHash, stats };
@@ -535,6 +556,7 @@ export async function ensureVendorSet(opts: {
   builderVersion: number;
   builderSource: string;
   root: AppPath;
+  repo: RepoSnapshot;
   /** Pin the set into the build's lease before it is read or published (`lease.ts`). */
   pin: (paths: readonly AppPath[]) => Promise<void>;
 }): Promise<{ meta: VendorSetMeta; stats: VendorResolveStats }> {

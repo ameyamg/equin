@@ -549,6 +549,13 @@ Key invariants:
   includes it too — changing scanner/compose/vite/vendor semantics can never
   silently reuse stale artifacts. `BUILDER_VERSION` remains only as a forced-bump
   lever.
+- **A patched npm package moves the vendor set.** The set's key names each
+  entry's package version, which a bun patch (`patchedDependencies`) leaves
+  as it was, so the key also hashes every file under `patches/`, read off
+  the pass's repo snapshot (`npmPatches`, `vendors.ts`) — all of them, since a patch can land in a
+  package the set bundles only transitively. Before, the first patch of a
+  browser package (`@base-ui/react`, report-1796597581-e8nnxm) built and
+  served the unpatched set.
 - **The global stylesheet is compiled from the artifacts' candidates, never a
   scan.** Each artifact records the Tailwind candidates of exactly the files its
   address hashed (`tailwindCandidates` in its meta, `internal/tailwind-candidates.ts`);

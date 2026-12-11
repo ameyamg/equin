@@ -530,6 +530,7 @@ async function runPipeline(
       builderVersion: BUILDER_VERSION,
       builderSource: plan.identity.sourceDigest,
       root,
+      repo: sources.snapshot,
       pin: (paths) => lease.pin(paths),
     });
     log(

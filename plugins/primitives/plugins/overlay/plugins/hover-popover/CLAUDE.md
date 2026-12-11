@@ -16,6 +16,14 @@ hover). For a click-to-open popover use `overlay/popover`'s `InlinePopover`.
   the next tap clicks.
 - The trigger's click is never a toggle: base-ui's `trigger-press` is ignored.
   A click acts, and closes the panel.
+- **An item that acted lets go of focus before the panel closes.** The
+  `close` handed to `content` blurs the focused control inside the panel
+  first. That control often goes away in the same commit (a "Back to <app>"
+  line with nowhere left to go back to), and Chrome removing the *focused*
+  element forces the style and layout of everything that commit dirtied,
+  inside the click (13–22 ms on a 4-window desktop switch). Where focus ends is
+  unchanged: an acted close is not a keyboard close, so nothing returns it to
+  the trigger.
 - **On a phone** it stays beside its trigger (`phone="anchored"`), unlike a
   plain popover, which turns into a bottom sheet there: a sheet's scrim would
   cover the trigger the next tap follows (and, under a mouse in a narrow
@@ -40,6 +48,7 @@ close, re-entry always cancels the pending close). `floating-action`'s
     - `primitives/css/ui-kit.PopoverWidth`
     - `primitives/dom/input-mode.isFingerPointer`
     - `primitives/dom/scroll-reveal.focusElement`
+    - `primitives/latest-ref.useEventCallback`
   - Exports (types):
     - `HoverPopoverApi`
     - `HoverPopoverProps`

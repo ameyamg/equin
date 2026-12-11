@@ -323,6 +323,7 @@ export async function computeExpectedComposition(opts: {
     builderVersion: BUILDER_VERSION,
     builderSource: fleet.builderSource,
     root: opts.repo.root,
+    repo: opts.repo,
   });
   const vendorMeta = readVendorSetMeta(setHash);
   if (vendorMeta === null) {
@@ -405,6 +406,7 @@ export async function readFleetVendorMeta(opts: {
     builderVersion: BUILDER_VERSION,
     builderSource: fleet.builderSource,
     root: opts.repo.root,
+    repo: opts.repo,
   });
   const meta = readVendorSetMeta(setHash);
   if (meta === null) {
