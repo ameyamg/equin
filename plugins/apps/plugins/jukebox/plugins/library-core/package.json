@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-jukebox-library-core",
+  "description": "Contract layer for the Jukebox app: the songs / artists / tag-tree entities, the live songs, artists and tags collections, the song write endpoints, and `./equin jukebox import` (a generic songs file, idempotent by url).",
+  "private": true,
+  "version": "0.0.1"
+}

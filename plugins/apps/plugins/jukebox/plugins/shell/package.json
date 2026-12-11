@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-jukebox-shell",
+  "description": "The Jukebox app's identity (defineApp: id, name, base path, icon, category), its rail entry and frame, and the placeholder index pane.",
+  "private": true,
+  "version": "0.0.1"
+}

@@ -1,0 +1,40 @@
+import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
+import { useLive } from "@plugins/network/plugins/live/web";
+import type { ResourceResult } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { useTagTree } from "@plugins/tag-tree/plugins/engine/web";
+import {
+  addSong,
+  deleteSong,
+  jukeboxArtists,
+  jukeboxTagTree,
+  updateSong,
+  type JukeboxArtist,
+  type JukeboxTag,
+} from "../../core";
+
+/** Every artist, live, by name. */
+export function useJukeboxArtists(): ResourceResult<JukeboxArtist[]> {
+  return useLive(jukeboxArtists);
+}
+
+/**
+ * The whole tag tree, live, as flat rows (rank order; `parentId` links them).
+ * Its writes are `useTagTreeActions(jukeboxTagTree)` (the tag-tree engine).
+ */
+export function useJukeboxTags(): ResourceResult<JukeboxTag[]> {
+  return useTagTree(jukeboxTagTree);
+}
+
+/** Save a link as a song (into the inbox). Branch on `added` / `already-saved`. */
+export function useAddSong() {
+  return useEndpointMutation(addSong);
+}
+
+/** Edit a song: title, artist (by name; null clears), tags, inbox. */
+export function useUpdateSong() {
+  return useEndpointMutation(updateSong);
+}
+
+export function useDeleteSong() {
+  return useEndpointMutation(deleteSong);
+}

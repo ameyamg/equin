@@ -1,0 +1,70 @@
+import { sql } from "drizzle-orm";
+import { serveCollection } from "@plugins/network/plugins/live/server";
+import {
+  expr,
+  type LookupJoin,
+} from "@plugins/network/plugins/live/plugins/query-resource/core";
+import { jukeboxArtists, jukeboxSongs, jukeboxTags } from "../../core";
+import { _jukeboxArtists, _jukeboxSongs, _jukeboxTags } from "./tables";
+
+// The song's artist, N:1 on `artist_id` — LEFT: a song may have none.
+const artistLookup: LookupJoin<"artist", typeof _jukeboxArtists> = {
+  kind: "lookup",
+  alias: "artist",
+  table: _jukeboxArtists,
+  pk: _jukeboxArtists.id,
+  on: { from: "base", col: _jukeboxSongs.artistId },
+  required: false,
+};
+
+// The song's first tag and its two ancestors, chained LEFT lookups on the tag
+// tree: the genre is the root among them. Real joins, so a tag rename or move
+// is routed to the songs it re-genres.
+const tagLookup: LookupJoin<"tag", typeof _jukeboxTags> = {
+  kind: "lookup",
+  alias: "tag",
+  table: _jukeboxTags,
+  pk: _jukeboxTags.id,
+  on: { from: "base", col: _jukeboxSongs.primaryTagId },
+  required: false,
+};
+const parentTagLookup: LookupJoin<"parentTag", typeof _jukeboxTags> = {
+  kind: "lookup",
+  alias: "parentTag",
+  table: _jukeboxTags,
+  pk: _jukeboxTags.id,
+  on: { from: "tag", col: _jukeboxTags.parentId },
+  required: false,
+};
+const grandTagLookup: LookupJoin<"grandTag", typeof _jukeboxTags> = {
+  kind: "lookup",
+  alias: "grandTag",
+  table: _jukeboxTags,
+  pk: _jukeboxTags.id,
+  on: { from: "parentTag", col: _jukeboxTags.parentId },
+  required: false,
+};
+
+export const jukeboxSongsServed = serveCollection(jukeboxSongs, {
+  from: _jukeboxSongs,
+  joins: [artistLookup, tagLookup, parentTagLookup, grandTagLookup],
+  columns: {
+    artist: (j) => j.artist.name,
+    // The root among the first tag and its ancestors. A tree deeper than
+    // three levels names the third level's tag: the jukebox tree is two deep
+    // (genre › mood / scene).
+    genre: (j) =>
+      expr(
+        sql`CASE WHEN ${j.tag.parentId} IS NULL THEN ${j.tag.name} WHEN ${j.parentTag.parentId} IS NULL THEN ${j.parentTag.name} ELSE ${j.grandTag.name} END`,
+        { decoder: String, sqlType: "text" },
+      ),
+  },
+});
+
+export const jukeboxArtistsServed = serveCollection(jukeboxArtists, {
+  from: _jukeboxArtists,
+});
+
+export const jukeboxTagsServed = serveCollection(jukeboxTags, {
+  from: _jukeboxTags,
+});

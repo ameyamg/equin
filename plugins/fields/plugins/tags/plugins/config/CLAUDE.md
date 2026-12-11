@@ -66,6 +66,7 @@ property of the thing being filtered. Say it in the field's `description`.
     - `apps/events/events-core`
     - `apps/events/sources/coworkmeet`
     - `apps/events/sources/salsanueva`
+    - `apps/jukebox/library-core`
     - `apps/places/places-core`
     - `page/tags`
     - `plugin-meta/composition`

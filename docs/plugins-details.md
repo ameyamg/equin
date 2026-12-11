@@ -8843,6 +8843,152 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SNOW_SETTINGS`
               - `snowSeasonAt`
               - `snowSettingOf`
+    - **`jukebox`** — Jukebox — a music listening library: songs (mostly YouTube links) organised by one nested tag tree and by artist, played through YouTube.
+      - Plugins:
+        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add, edit, delete). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, and importSongs (a generic songs file, idempotent by link).
+          - Web:
+            - Contributes:
+              - `IdKinds.Kind` "jart"
+              - `IdKinds.Kind` "jsong"
+              - `IdKinds.Kind` "jtag"
+            - Uses:
+              - `ids.IdKinds`
+              - `infra/endpoints.useEndpointMutation`
+              - `network/live.useLive`
+              - `tag-tree/engine.useTagTree`
+            - Exports (values):
+              - `useAddSong`
+              - `useDeleteSong`
+              - `useJukeboxArtists`
+              - `useJukeboxTags`
+              - `useUpdateSong`
+          - Server:
+            - Contributes:
+              - `ids.kind` "jart"
+              - `ids.kind` "jsong"
+              - `ids.kind` "jtag"
+              - `resource.declare` "jukebox.artists.all"
+              - `resource.declare` "jukebox.artists.all:rows"
+              - `resource.declare` "jukebox.songs"
+              - `resource.declare` "jukebox.songs:count"
+              - `resource.declare` "jukebox.songs:groups"
+              - `resource.declare` "jukebox.songs:rows"
+              - `resource.declare` "jukebox.tags.all"
+              - `resource.declare` "jukebox.tags.all:rows"
+              - `tag-tree.tree` "jukebox"
+            - Uses:
+              - `database.db`
+              - `database.DbExecutor`
+              - `ids.IdKinds`
+              - `infra/endpoints.HttpError`
+              - `infra/endpoints.implement`
+              - `infra/entities.defaultNow`
+              - `infra/entities.defineEntity`
+              - `network/live.serveCollection`
+              - `tag-tree/engine.defineTagTreeTable`
+              - `tag-tree/engine.ensureTagPath`
+              - `tag-tree/engine.ServedTagTree`
+              - `tag-tree/engine.serveTagTree`
+              - `tag-tree/engine.TagTrees`
+            - DB schema: `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/tables.ts`
+            - Exports (types): `ImportSongsResult`
+            - Exports (values):
+              - `importSongs`
+              - `jukeboxTagTreeServed`
+            - Resources:
+              - `jukebox.artists.all` (keyed)
+              - `jukebox.artists.all:rows` (keyed, point)
+              - `jukebox.songs` (keyed, window)
+              - `jukebox.songs:count` (push)
+              - `jukebox.songs:groups` (push)
+              - `jukebox.songs:rows` (keyed, point)
+              - `jukebox.tags.all` (keyed)
+              - `jukebox.tags.all:rows` (keyed, point)
+            - Routes:
+              - `POST /api/jukebox/songs`
+              - `PATCH /api/jukebox/songs/:id`
+              - `DELETE /api/jukebox/songs/:id`
+          - Core:
+            - Uses: 21 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+              - `fields` ×3
+              - `ids` ×3
+              - `tag-tree/engine` ×3
+              - `network/live` ×2
+              - `packages/list-bound` ×2
+              - `fields/bool/config.boolField`
+              - `fields/date/config.dateField`
+              - `fields/tags/config.tagsField`
+              - `fields/text/config.textField`
+              - `infra/endpoints.defineEndpoint`
+              - `infra/entities.entityRef`
+              - `integrations/youtube.youtubeVideoId`
+              - `packages/floor-compat.parseUrl`
+            - Exports (types):
+              - `AddSongBody`
+              - `AddSongResult`
+              - `ImportFile`
+              - `ImportSong`
+              - `JukeboxArtist`
+              - `JukeboxArtistId`
+              - `JukeboxSong`
+              - `JukeboxSongId`
+              - `JukeboxSongRecord`
+              - `JukeboxTag`
+              - `JukeboxTagId`
+              - `UpdateSongBody`
+            - Exports (values):
+              - `addSong`
+              - `AddSongBodySchema`
+              - `AddSongResultSchema`
+              - `artistKey`
+              - `deleteSong`
+              - `ImportFileSchema`
+              - `ImportSongSchema`
+              - `jukeboxArtistFields`
+              - `jukeboxArtistIdKind`
+              - `jukeboxArtists`
+              - `JukeboxArtistSchema`
+              - `jukeboxArtistsEntityRef`
+              - `jukeboxSongFields`
+              - `jukeboxSongIdKind`
+              - `JukeboxSongRecordSchema`
+              - `jukeboxSongs`
+              - `jukeboxSongsEntityRef`
+              - `jukeboxTagIdKind`
+              - `jukeboxTags`
+              - `JukeboxTagSchema`
+              - `jukeboxTagsEntityRef`
+              - `jukeboxTagTree`
+              - `songSourceOf`
+              - `updateSong`
+              - `UpdateSongBodySchema`
+          - Cli:
+            - Uses: `framework/server-core.runExec`
+          - Cross-plugin:
+            - Imported by: `apps/jukebox/shell`
+        - **`shell`** — The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer) and its placeholder index pane: the library's songs, inbox, artists and tags, counted live.
+          - Web:
+            - Slots: `jukebox-home.actions`
+            - Slot contributors: `jukebox-home.actions` ← `primitives.pane`
+            - Contributes:
+              - `Apps.App` "Jukebox" → `JukeboxLayout`
+              - `Pane.Register` "jukebox-home"
+            - Uses:
+              - `apps-core.Apps`
+              - `layouts/full-pane.FullPane`
+              - `network/live.useLive`
+              - `network/live/live-state.foldResource`
+              - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+              - `primitives/pane.defineRoute`
+              - `primitives/pane.Pane`
+              - `primitives/pane.PaneChrome`
+          - Core:
+            - Uses:
+              - `primitives/pane.defineApp`
+              - `ui/icons.symbol`
+            - Exports (values): `jukeboxApp`
     - **`keyboard-party`** — Keyboard Party — a keyboard toy for a small child: every key answers with its own animation and sound.
       - Exemptions:
         - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `.` (debt)
@@ -18333,8 +18479,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Apps.TabBar`
       - `Apps.TabBarActions`
       - `Apps.Overlay`
-    - Slot contributors: 33 contributors — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
-      - `Apps.App` ×26
+    - Slot contributors: 34 contributors — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+      - `Apps.App` ×27
       - `Apps.Overlay` ×2
       - `Apps.AppFamily` ← `apps.projects.shell`
       - `Apps.RailFraming` ← `apps-core.app-rail-framing`
@@ -18439,8 +18585,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `familyMemberKey`
       - `familyMemberPath`
   - Cross-plugin:
-    - Imported by: 73 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
-      - `apps` ×36
+    - Imported by: 74 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+      - `apps` ×37
       - `apps-core` ×18
       - `ui` ×6
       - `companions` ×4
@@ -30968,8 +31114,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 234 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×69
+    - Imported by: 235 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×70
       - `tasks` ×26
       - `conversations` ×24
       - `infra` ×19
@@ -36619,9 +36765,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 168 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 169 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
-      - `apps` ×37
+      - `apps` ×38
       - `conversations` ×14
       - `tasks` ×10
       - `infra` ×6
@@ -36794,8 +36940,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `boolField`
               - `boolSample`
           - Cross-plugin:
-            - Imported by: 99 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
-              - `apps` ×35
+            - Imported by: 100 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
+              - `apps` ×36
               - `debug` ×14
               - `backup` ×11
               - `conversations` ×7
@@ -37065,8 +37211,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `DateFieldDef`
             - Exports (values): `dateField`
           - Cross-plugin:
-            - Imported by: 86 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
-              - `apps` ×29
+            - Imported by: 87 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
+              - `apps` ×30
               - `conversations` ×13
               - `tasks` ×9
               - `infra` ×7
@@ -38934,6 +39080,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/events/events-core`
               - `apps/events/sources/coworkmeet`
               - `apps/events/sources/salsanueva`
+              - `apps/jukebox/library-core`
               - `apps/places/places-core`
               - `page/tags`
               - `plugin-meta/composition`
@@ -39035,8 +39182,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 139 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
-              - `apps` ×44
+            - Imported by: 140 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+              - `apps` ×45
               - `conversations` ×26
               - `tasks` ×18
               - `infra` ×8
@@ -39471,10 +39618,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `readMergeMarkers`
           - `resolveGitDir`
       - Cross-plugin:
-        - Imported by: 48 plugins — full list in [`plugins/framework/plugins/cli/REFERENCE.md`](../plugins/framework/plugins/cli/REFERENCE.md)
+        - Imported by: 49 plugins — full list in [`plugins/framework/plugins/cli/REFERENCE.md`](../plugins/framework/plugins/cli/REFERENCE.md)
           - `framework` ×30
           - `infra` ×8
-          - `apps` ×3
+          - `apps` ×4
           - `plugin-meta` ×2
           - `conversations/workspace/repo/project-runs`
           - `installer/window`
@@ -40594,9 +40741,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenReplaySettled`
           - `withNotifyBatch`
       - Cross-plugin:
-        - Imported by: 148 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 149 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
-          - `apps` ×21
+          - `apps` ×22
           - `debug` ×17
           - `tasks` ×16
           - `conversations` ×14
@@ -43153,8 +43300,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 64 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `IdKinds.Kind` ×50
+    - Slot contributors: 65 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `IdKinds.Kind` ×51
       - `IdKinds.Presenter` ×14
     - Exports (types):
       - `IdPresenter`
@@ -43211,8 +43358,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 80 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `apps` ×33
+    - Imported by: 81 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `apps` ×34
       - `conversations` ×10
       - `tasks` ×8
       - `infra` ×4
@@ -45019,8 +45166,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 333 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×114
+        - Imported by: 334 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×115
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
@@ -45139,8 +45286,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `entityRef`
           - `wireSchema`
       - Cross-plugin:
-        - Imported by: 71 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
-          - `apps` ×20
+        - Imported by: 72 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
+          - `apps` ×21
           - `conversations` ×10
           - `infra` ×7
           - `page` ×7
@@ -48314,10 +48461,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `worktreeDataDir`
           - `worktreesDir`
       - Cross-plugin:
-        - Imported by: 167 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
+        - Imported by: 168 plugins — full list in [`plugins/infra/plugins/paths/REFERENCE.md`](../plugins/infra/plugins/paths/REFERENCE.md)
           - `infra` ×40
           - `framework` ×29
-          - `apps` ×25
+          - `apps` ×26
           - `debug` ×15
           - `conversations` ×10
           - `build` ×8
@@ -49337,10 +49484,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 127 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+        - Imported by: 128 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
           - `infra` ×36
           - `framework` ×34
-          - `apps` ×14
+          - `apps` ×15
           - `database` ×7
           - `debug` ×5
           - `conversations` ×4
@@ -51089,6 +51236,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/chord/song-index`
           - `apps/chord/trainer`
           - `apps/chord/video-availability`
+          - `apps/jukebox/library-core`
           - `apps/sonata/recording`
           - `apps/sonata/sources/ultimate-guitar`
           - `apps/sonata/sources/ultimate-guitar/alignment`
@@ -51192,6 +51340,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/home/shell`
           - `apps/image-studio/shell`
           - `apps/isle/shell`
+          - `apps/jukebox/shell`
           - `apps/places/shell`
           - `apps/prototypes/shell`
           - `apps/sonata/shell`
@@ -52597,8 +52746,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 421 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×122
+        - Imported by: 423 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×124
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
@@ -53051,8 +53200,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 369 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×109
+            - Imported by: 370 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×110
               - `conversations` ×50
               - `debug` ×32
               - `tasks` ×31
@@ -53341,8 +53490,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `liveSetOverBudgetSink`
               - `SQL_TYPE_RE`
           - Cross-plugin:
-            - Imported by: 40 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
-              - `apps` ×12
+            - Imported by: 41 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
+              - `apps` ×13
               - `conversations` ×4
               - `infra` ×4
               - `page` ×4
@@ -53800,8 +53949,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `waitForFlock`
     - **`floor-compat`** — Floor-safe spellings of built-ins newer than the browser floor (framework/tooling/lint/browser-floor), each answering as the built-in does: canParseUrl (URL.canParse), parseUrl (URL.parse), jsonResponse (Response.json), promiseWithResolvers (Promise.withResolvers), anySignal (AbortSignal.any), bytesToBase64 / base64ToBytes (Uint8Array toBase64 / fromBase64, without Buffer). Plain JS on every host.
       - Cross-plugin:
-        - Imported by: 25 plugins — full list in [`plugins/packages/plugins/floor-compat/REFERENCE.md`](../plugins/packages/plugins/floor-compat/REFERENCE.md)
-          - `apps` ×8
+        - Imported by: 26 plugins — full list in [`plugins/packages/plugins/floor-compat/REFERENCE.md`](../plugins/packages/plugins/floor-compat/REFERENCE.md)
+          - `apps` ×9
           - `conversations` ×3
           - `framework` ×2
           - `infra` ×2
@@ -53959,8 +54108,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 165 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
-          - `apps` ×45
+        - Imported by: 166 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+          - `apps` ×46
           - `debug` ×21
           - `conversations` ×19
           - `infra` ×17
@@ -54812,10 +54961,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withChangedFilesWork`
           - `withFsCallTally`
       - Cross-plugin:
-        - Imported by: 212 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
+        - Imported by: 213 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
           - `infra` ×60
           - `framework` ×34
-          - `apps` ×22
+          - `apps` ×23
           - `debug` ×17
           - `conversations` ×15
           - `backup` ×11
@@ -60166,8 +60315,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/sidebar-palette --sidebar-accent`
           - `ui/tokens/sidebar-palette --sidebar-foreground`
           - `ui/tokens/sidebar-palette --sidebar-icon`
-        - Imported by: 37 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
-          - `apps` ×27
+        - Imported by: 38 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+          - `apps` ×28
           - `tasks` ×4
           - `apps-core` ×2
           - `conversations` ×2
@@ -61883,8 +62032,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 517 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×134
+            - Imported by: 518 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×135
               - `conversations` ×84
               - `primitives` ×61
               - `debug` ×39
@@ -62252,8 +62401,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 498 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×139
+            - Imported by: 499 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×140
               - `conversations` ×90
               - `primitives` ×53
               - `debug` ×40
@@ -67818,9 +67967,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`pane`** — Unified pane primitive: Pane.define and chrome components.
       - Web:
         - Slots: `Pane.Register`
-        - Slot contributors: 115 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `Pane.Register` ×115
-        - Contributes: 151 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Slot contributors: 116 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `Pane.Register` ×116
+        - Contributes: 152 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `FileBrowserHeader` "title" → `PaneTitleItem`
           - `FilePreviewHeader` "title" → `PaneTitleItem`
           - `SlotRender.ListMiddleware`
@@ -67897,6 +68046,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `icons.actions` "title" → `PaneTitleItem`
           - `imagePeekPane.Actions` "title" → `PaneTitleItem`
           - `isle.actions` "title" → `PaneTitleItem`
+          - `jukebox-home.actions` "title" → `PaneTitleItem`
           - `liveStateEmitPane.Actions` "title" → `PaneTitleItem`
           - `liveStateHealthPane.Actions` "title" → `PaneTitleItem`
           - `logChannelPane.Actions` "title" → `PaneTitleItem`
@@ -68154,8 +68304,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 239 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `apps` ×92
+        - Imported by: 240 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `apps` ×93
           - `conversations` ×33
           - `debug` ×31
           - `active-data` ×14
@@ -70881,8 +71031,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 345 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×345
+    - Contributes: 346 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×346
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -70908,8 +71058,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 344 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×344
+    - Contributes: 345 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×345
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -74119,6 +74269,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps-core/app-category`
+          - `apps/jukebox/library-core`
           - `apps/mail/cache`
           - `apps/mail/threads`
           - `apps/places/fixtures`
@@ -78593,8 +78744,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 669 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×186
+        - Imported by: 670 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×187
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51

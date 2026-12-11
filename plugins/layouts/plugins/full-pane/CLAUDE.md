@@ -88,6 +88,7 @@ declared on the pane.**
     - `apps/home/shell`
     - `apps/image-studio/shell`
     - `apps/isle/shell`
+    - `apps/jukebox/shell`
     - `apps/places/shell`
     - `apps/prototypes/shell`
     - `apps/sonata/shell`

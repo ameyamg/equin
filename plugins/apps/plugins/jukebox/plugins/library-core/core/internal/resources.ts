@@ -1,0 +1,101 @@
+import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
+import { nullable } from "@plugins/fields/core";
+import {
+  liveCollection,
+  type LiveRowsCollection,
+} from "@plugins/network/plugins/live/core";
+import {
+  defineTagTree,
+  TAG_TREE_MAX,
+} from "@plugins/tag-tree/plugins/engine/core";
+import {
+  jukeboxArtistsEntityRef,
+  jukeboxSongsEntityRef,
+  jukeboxTagsEntityRef,
+} from "./entity-refs";
+
+/**
+ * The songs, live, as a window the song DataView pages through (a few
+ * thousand songs: never read whole). Besides the song's own listed fields it
+ * computes two single-valued fields a DataView groups by — a song's `tags`
+ * are a list, which no grouping takes:
+ *
+ * - `artist` — the artist's name (joined on `artistId`); null when unknown.
+ * - `genre` — the name of the ROOT of the song's first tag (Electro for a song
+ *   tagged Synthwave under Electro); null for an untagged song.
+ *
+ * Both are joins, so an artist rename or a tag rename / move reaches every
+ * row through the change feed.
+ */
+export const jukeboxSongs = liveCollection("jukebox.songs", {
+  from: jukeboxSongsEntityRef,
+  pick: ["title", "source", "tags", "inbox", "addedAt"],
+  fields: {
+    artist: nullable(textField({ label: "Artist" })),
+    genre: nullable(textField({ label: "Genre" })),
+  },
+  carry: { pick: ["id", "url", "youtubeId", "artistId"] },
+  id: "id",
+  sortable: ["title", "artist", "genre", "source", "addedAt"],
+  default: { orderBy: [["addedAt", "desc"]], limit: 100 },
+  maxLimit: 500,
+  count: true,
+});
+
+/** A song as the library reads it. */
+export type JukeboxSong =
+  typeof jukeboxSongs extends LiveRowsCollection<infer R> ? R : never;
+
+/**
+ * Every artist, live, whole: the sidebar nests artists under tags and the
+ * inbox suggests from all of them.
+ */
+export const jukeboxArtists = liveCollection("jukebox.artists.all", {
+  from: jukeboxArtistsEntityRef,
+  pick: ["name", "createdAt"],
+  carry: { pick: ["id", "nameKey"] },
+  id: "id",
+  all: {
+    orderBy: [["name", "asc"]],
+    unbounded: {
+      reason:
+        "a person's own artists, every one of them nested in the sidebar's tag tree",
+      // The imported bookmarks hold 272.
+      budget: 2000,
+    },
+  },
+});
+
+/**
+ * The tag tree, live, as flat rows in rank order — read whole, capped at the
+ * engine's `TAG_TREE_MAX`. The tag-tree spelling written out (the resource
+ * scanners read only an inline literal).
+ */
+export const jukeboxTags = liveCollection("jukebox.tags.all", {
+  from: jukeboxTagsEntityRef,
+  pick: ["name"],
+  carry: {
+    pick: [
+      "id",
+      "parentId",
+      "color",
+      "childColors",
+      "icon",
+      "rank",
+      "createdAt",
+      "updatedAt",
+    ],
+  },
+  id: "id",
+  all: {
+    orderBy: [["rank", "asc"]],
+    max: TAG_TREE_MAX,
+  },
+});
+
+/** The Jukebox tag tree: the `:tree` id `jukebox` of the tag-tree endpoints. */
+export const jukeboxTagTree = defineTagTree({
+  id: "jukebox",
+  entity: jukeboxTagsEntityRef,
+  collection: jukeboxTags,
+});

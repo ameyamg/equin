@@ -1,4 +1,4 @@
-// @hash 109235cfa86d
+// @hash 2c69ed12e491
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -19,6 +19,7 @@
     "apps.home.shell:home",
     "apps.image-studio.shell:image-studio",
     "apps.isle.shell:isle",
+    "apps.jukebox.shell:jukebox",
     "apps.keyboard-party.shell:keyboard-party",
     "apps.mail.shell:mail",
     "apps.pages.shell:pages",

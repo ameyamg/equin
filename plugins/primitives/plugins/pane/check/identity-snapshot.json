@@ -583,6 +583,12 @@
       "parent": null
     },
     {
+      "paneId": "jukebox-home",
+      "segment": "",
+      "appIndex": true,
+      "parent": null
+    },
+    {
       "paneId": "live-state-health",
       "segment": "live-state",
       "appIndex": false,

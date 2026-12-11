@@ -13,6 +13,7 @@ export interface CollectedEntry {
 }
 
 export const cliEntries: CollectedEntry[] = [
+  { pluginPath: "apps/plugins/jukebox/plugins/library-core", id: "apps.jukebox.library-core", loader: () => import("@plugins/apps/plugins/jukebox/plugins/library-core/cli"), dependsOn: [] },
   { pluginPath: "apps/plugins/places/plugins/mapstr-import", id: "apps.places.mapstr-import", loader: () => import("@plugins/apps/plugins/places/plugins/mapstr-import/cli"), dependsOn: [] },
   { pluginPath: "apps/plugins/prototypes/plugins/commands", id: "apps.prototypes.commands", loader: () => import("@plugins/apps/plugins/prototypes/plugins/commands/cli"), dependsOn: [] },
   { pluginPath: "apps/plugins/website/plugins/promo-film", id: "apps.website.promo-film", loader: () => import("@plugins/apps/plugins/website/plugins/promo-film/cli"), dependsOn: ["infra/plugins/launcher/plugins/gateway-port"] },

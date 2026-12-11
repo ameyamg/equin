@@ -26,6 +26,7 @@
 //   - apps/plugins/home/plugins/app-cards: dependency closure (imported by an eager plugin)
 //   - apps/plugins/home/plugins/new-app: dependency closure (imported by an eager plugin)
 //   - apps/plugins/home/plugins/tour: watched boot slot Core.Root
+//   - apps/plugins/jukebox/plugins/library-core: dependency closure (imported by an eager plugin)
 //   - apps/plugins/keyboard-party/plugins/party: dependency closure (imported by an eager plugin)
 //   - apps/plugins/mail/plugins/avatars: dependency closure (imported by an eager plugin)
 //   - apps/plugins/mail/plugins/cache: dependency closure (imported by an eager plugin)

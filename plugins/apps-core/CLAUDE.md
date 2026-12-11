@@ -167,8 +167,8 @@ boot-critical value (`apps-core.family-members`).
     - `Apps.TabBar`
     - `Apps.TabBarActions`
     - `Apps.Overlay`
-  - Slot contributors: 33 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Apps.App` ×26
+  - Slot contributors: 34 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Apps.App` ×27
     - `Apps.Overlay` ×2
     - `Apps.AppFamily` ← `apps.projects.shell`
     - `Apps.RailFraming` ← `apps-core.app-rail-framing`
@@ -273,8 +273,8 @@ boot-critical value (`apps-core.family-members`).
     - `familyMemberKey`
     - `familyMemberPath`
 - Cross-plugin:
-  - Imported by: 73 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×36
+  - Imported by: 74 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×37
     - `apps-core` ×18
     - `ui` ×6
     - `companions` ×4

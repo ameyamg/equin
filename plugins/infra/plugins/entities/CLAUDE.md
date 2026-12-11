@@ -290,8 +290,8 @@ so a stray `defineEntity(` outside a schema-glob file is flagged.
     - `entityRef`
     - `wireSchema`
 - Cross-plugin:
-  - Imported by: 71 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×20
+  - Imported by: 72 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×21
     - `conversations` ×10
     - `infra` ×7
     - `page` ×7
