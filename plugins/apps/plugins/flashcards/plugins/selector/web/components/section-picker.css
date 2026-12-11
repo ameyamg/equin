@@ -2,18 +2,7 @@
    caret, tri-state box, title with its example and card count, the known
    bar and its percentage. The whole name is the box's button. */
 
-/* A long deck's sections scroll in their own box, so the faces and Play
-   below them stay on screen. */
-.fc-sections {
-  display: flex;
-  flex-direction: column;
-  max-height: 45dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* Room for the rows' hover bleed (margin 0 -6px) inside the scroll box. */
-  padding: 0 6px;
-  margin: 0 -6px;
-}
+.fc-sections { display: flex; flex-direction: column; }
 
 .fc-section {
   display: grid;

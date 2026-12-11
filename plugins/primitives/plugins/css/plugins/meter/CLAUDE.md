@@ -88,6 +88,7 @@ sidebar's icon rail. 1em square by default; size it as a glyph
     - `apps/deploy/remote-deploy/site-live`
     - `apps/file-explorer/places`
     - `apps/flashcards/home`
+    - `apps/flashcards/selector`
     - `apps/sonata/playback-history`
     - `conversations/runtime-sdk`
     - `debug/billing`

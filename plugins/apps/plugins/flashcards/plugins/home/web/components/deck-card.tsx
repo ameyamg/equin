@@ -1,44 +1,34 @@
 import type { ReactElement, ReactNode } from "react";
-import {
-  directionProblem,
-  updateDeckSettingsEndpoint,
-  ROUND_SIZE_MAX,
-  type DeckId,
-  type NodeId,
+import type {
+  DeckId,
+  NodeId,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
-import { useCardKindParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import {
   deckOrder,
-  startRoundEndpoint,
   type DeckProgress,
 } from "@plugins/apps/plugins/flashcards/plugins/memory/core";
-import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
+import { useStartRound } from "@plugins/apps/plugins/flashcards/plugins/round/web";
+import {
+  DeckSelector,
+  RoundSizeStepper,
+  useDeckDetail,
+  type DeckRow,
+  type NodeRow,
+} from "@plugins/apps/plugins/flashcards/plugins/selector/web";
 import {
   useCombinedResources,
   ResourceErrorInline,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Meter } from "@plugins/primitives/plugins/css/plugins/meter/web";
-import { NumberStepper } from "@plugins/primitives/plugins/css/plugins/number-stepper/web";
 import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { closeChecked } from "@plugins/primitives/plugins/tree/core";
-import { useToast } from "@plugins/shell/plugins/notifications/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
-import {
-  useDeckDetail,
-  type DeckRow,
-  type NodeRow,
-} from "../internal/deck-reads";
-import { FacePicker } from "./face-picker";
-import { SectionPicker } from "./section-picker";
 import "./deck-card.css";
 
 const chevronIcon = symbol("chevron-right");
 const playIcon = symbol("play-arrow");
-
-/** The deck's round-size step (the prototype's − / +). */
-const SIZE_STEP = 5;
 
 /**
  * One deck (the prototype's `.deck`): its name, what is picked, how much of
@@ -63,10 +53,6 @@ export function DeckCard({
     progress: detail.progress,
     generations: detail.generations,
   });
-  const settings = useEndpointMutation(updateDeckSettingsEndpoint);
-  const save = (body: Parameters<typeof settings.mutateAsync>[0]["body"]) =>
-    settings.mutateAsync({ params: { deckId: deck.id }, body });
-
   if (all.status === "loading" || all.status === "error")
     return (
       <div className="fc-deck">
@@ -126,26 +112,16 @@ export function DeckCard({
       <KnownStrip progress={progress} />
       {open ? (
         <div className="fc-deck-body">
-          <SectionPicker
-            kind={deck.kind}
+          <DeckSelector
+            deck={deck}
             nodes={nodes}
             picked={picked}
             progress={progress}
             generations={generations}
-            onPick={(next) => save({ pickedNodeIds: [...next] as NodeId[] })}
           />
-          <DeckFaces deck={deck} onSave={save} />
           <div className="fc-deck-foot">
             <span className="fc-deck-count">{cardCount} cards selected</span>
-            <NumberStepper
-              className="fc-deck-size"
-              value={deck.roundSize}
-              min={1}
-              max={ROUND_SIZE_MAX}
-              step={SIZE_STEP}
-              label="Cards per round"
-              onChange={(roundSize) => void save({ roundSize })}
-            />
+            <RoundSizeStepper deck={deck} />
             {play}
           </div>
         </div>
@@ -223,40 +199,7 @@ function pickedSummary(
   return names.length === 0 ? "Nothing selected" : names.join(" · ");
 }
 
-/** The Show / Recall pickers, for a kind that draws its faces as chips. */
-function DeckFaces({
-  deck,
-  onSave,
-}: {
-  deck: DeckRow;
-  onSave: (body: {
-    showFaces: string[];
-    recallFaces: string[];
-  }) => Promise<unknown>;
-}): ReactNode {
-  const parts = useCardKindParts(deck.kind);
-  if (parts?.FaceChip === undefined) return null;
-  return (
-    <FacePicker
-      faces={parts.kind.faces}
-      Chip={parts.FaceChip}
-      show={deck.showFaces}
-      recall={deck.recallFaces}
-      onChange={(next) => {
-        if (directionProblem(next) !== null)
-          throw new Error(
-            `face picker made no direction: ${directionProblem(next)}`,
-          );
-        void onSave({
-          showFaces: [...next.show],
-          recallFaces: [...next.recall],
-        });
-      }}
-    />
-  );
-}
-
-/** Play: a round of the deck's last mode and size, started at once. */
+/** Play: a round of the deck's last mode and size, started at once and opened. */
 function PlayButton({
   deckId,
   mode,
@@ -270,26 +213,12 @@ function PlayButton({
   disabled: boolean;
   children: ReactNode;
 }): ReactElement {
-  const start = useEndpointMutation(startRoundEndpoint);
-  const toast = useToast();
+  const start = useStartRound();
   return (
     <Button
       className="fc-play"
       disabled={disabled}
-      onClick={async () => {
-        const res = await start.mutateAsync({
-          params: { deckId },
-          body: { mode, size },
-        });
-        // The round screen (task-1796950989-1pb9x3) opens the started round.
-        if (res.kind === "nothing-to-ask")
-          toast({
-            type: "flashcards-nothing-to-ask",
-            category: "other",
-            title: "Nothing to ask in what is picked",
-            description: "Pick a section with cards, or another mode.",
-          });
-      }}
+      onClick={() => start(deckId, mode, size)}
     >
       <Icon icon={playIcon} className="fc-play-icon" />
       {children}

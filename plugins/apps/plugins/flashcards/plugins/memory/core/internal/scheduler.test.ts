@@ -4,6 +4,8 @@ import {
   MAX_STEP,
   isReady,
   nextMemory,
+  nextStep,
+  restLabel,
   restMs,
   type Memory,
 } from "./scheduler";
@@ -84,5 +86,36 @@ describe("nextMemory", () => {
     const m = nextMemory(mem(0), ev("far", true));
     expect(m.step).toBe(0);
     expect(days(m)).toBe(1);
+  });
+});
+
+describe("what an answer will do", () => {
+  test("nextStep agrees with nextMemory", () => {
+    for (const step of [null, 0, 1, 3, 6])
+      for (const answer of ["wrong", "right", "far"] as const)
+        for (const missedThisRound of [false, true]) {
+          const next = nextStep(step, { answer, missedThisRound });
+          const m = nextMemory(step === null ? null : mem(step), {
+            answer,
+            missedThisRound,
+            roundId: r1,
+            at,
+          });
+          expect(next.step).toBe(m.step);
+          expect(next.restMs).toBe(
+            m.restUntil === null ? null : m.restUntil.getTime() - at.getTime(),
+          );
+        }
+  });
+  test("rests in words", () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(restLabel)).toEqual([
+      "until tomorrow",
+      "1 day",
+      "3 days",
+      "1 week",
+      "3 weeks",
+      "2 months",
+      "6 months",
+    ]);
   });
 });

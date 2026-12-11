@@ -63,17 +63,48 @@ export function nextMemory(prev: Memory | null, ev: AnswerEvent): Memory {
     lastAnsweredAt: ev.at,
     lastMissedRoundId: prev?.lastMissedRoundId ?? null,
   };
+  const next = nextStep(prev?.step ?? null, ev);
   if (ev.answer === "wrong")
     return { ...base, step: 0, restUntil: null, lastMissedRoundId: ev.roundId };
-  if (ev.missedThisRound)
-    return { ...base, step: 0, restUntil: restAt(ev.at, 0) };
-  const from = prev?.step ?? 0;
-  const step = Math.min(MAX_STEP, from + (ev.answer === "far" ? FAR_STEPS : 1));
-  return { ...base, step, restUntil: restAt(ev.at, step) };
+  if (next.restMs === null)
+    throw new Error("flashcards: a right answer always rests");
+  return {
+    ...base,
+    step: next.step,
+    restUntil: new Date(ev.at.getTime() + next.restMs),
+  };
 }
 
-const restAt = (at: Date, step: number) =>
-  new Date(at.getTime() + restMs(step));
+/**
+ * Where one answer takes a card on the rest ladder (`nextMemory`'s rule, for
+ * a surface saying what an answer will do before it is given): its next step
+ * and how long it then rests — null for wrong (it stays in the round).
+ * `prevStep` is null for a card never answered in this direction.
+ */
+export function nextStep(
+  prevStep: number | null,
+  ev: Pick<AnswerEvent, "answer" | "missedThisRound">,
+): { step: number; restMs: number | null } {
+  if (ev.answer === "wrong") return { step: 0, restMs: null };
+  if (ev.missedThisRound) return { step: 0, restMs: restMs(0) };
+  const from = prevStep ?? 0;
+  const step = Math.min(MAX_STEP, from + (ev.answer === "far" ? FAR_STEPS : 1));
+  return { step, restMs: restMs(step) };
+}
+
+/**
+ * A step's rest in words, as the answer buttons say it: step 0 rests
+ * "until tomorrow", the ladder's rungs "1 day" … "6 months".
+ */
+export function restLabel(step: number): string {
+  if (step === 0) return "until tomorrow";
+  const days = restMs(step) / DAY_MS;
+  if (days % 30 === 0) return plural(days / 30, "month");
+  if (days % 7 === 0) return plural(days / 7, "week");
+  return plural(days, "day");
+}
+
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
 /** Whether the card's rest is over (a missed card still waiting is ready). */
 export function isReady(m: Memory, now: Date): boolean {

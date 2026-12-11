@@ -1,0 +1,31 @@
+/* What a card shows and what is recalled (the prototype's .pair and its
+   .chip): a label per side, then its faces as pills. */
+
+.fc-faces {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 8px 10px;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.fc-faces-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* A face (.chip): a pill on the card, ink-filled while picked. */
+.fc-faces-chips [aria-pressed] {
+  height: 34px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.fc-faces-chips [aria-pressed="true"] {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+}

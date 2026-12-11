@@ -13,6 +13,7 @@ import {
   type CardId,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import {
+  deckOrder,
   flashcardsProgress,
   flashcardsRound,
   isKnown,
@@ -36,7 +37,7 @@ export async function loadRoundView(rawId: string): Promise<RoundView> {
     .where(eq(_flashcardsRounds.id, roundId));
   if (round === undefined)
     throw new Error(`flashcards.round: no round ${roundId}`);
-  const [answers, alive] = await Promise.all([
+  const [answers, alive, steps] = await Promise.all([
     db
       .select({
         seq: _flashcardsAnswers.seq,
@@ -53,6 +54,20 @@ export async function loadRoundView(rawId: string): Promise<RoundView> {
           .select({ id: _flashcardsCards.id })
           .from(_flashcardsCards)
           .where(inArray(_flashcardsCards.id, round.items)),
+    round.items.length === 0
+      ? Promise.resolve([] as { cardId: CardId; step: number }[])
+      : db
+          .select({
+            cardId: _flashcardsMemory.cardId,
+            step: _flashcardsMemory.step,
+          })
+          .from(_flashcardsMemory)
+          .where(
+            and(
+              eq(_flashcardsMemory.direction, round.direction),
+              inArray(_flashcardsMemory.cardId, round.items),
+            ),
+          ),
   ]);
   const aliveIds = new Set(alive.map((r) => r.id));
   return {
@@ -69,6 +84,7 @@ export async function loadRoundView(rawId: string): Promise<RoundView> {
     },
     answers: answers.map((a) => ({ ...a, at: a.at.getTime() })),
     goneCardIds: round.items.filter((id) => !aliveIds.has(id)),
+    steps,
   };
 }
 
@@ -79,6 +95,7 @@ export async function loadDeckProgress(rawId: string): Promise<DeckProgress> {
     .select({
       showFaces: _flashcardsDecks.showFaces,
       recallFaces: _flashcardsDecks.recallFaces,
+      pickedNodeIds: _flashcardsDecks.pickedNodeIds,
     })
     .from(_flashcardsDecks)
     .where(eq(_flashcardsDecks.id, deckId));
@@ -90,13 +107,18 @@ export async function loadDeckProgress(rawId: string): Promise<DeckProgress> {
   });
   const [nodes, placements, memory, [open]] = await Promise.all([
     db
-      .select({ id: _flashcardsNodes.id, parentId: _flashcardsNodes.parentId })
+      .select({
+        id: _flashcardsNodes.id,
+        parentId: _flashcardsNodes.parentId,
+        rank: _flashcardsNodes.rank,
+      })
       .from(_flashcardsNodes)
       .where(eq(_flashcardsNodes.deckId, deckId)),
     db
       .select({
         cardId: _flashcardsPlacements.cardId,
         nodeId: _flashcardsPlacements.nodeId,
+        rank: _flashcardsPlacements.rank,
       })
       .from(_flashcardsPlacements)
       .where(eq(_flashcardsPlacements.deckId, deckId)),
@@ -124,10 +146,16 @@ export async function loadDeckProgress(rawId: string): Promise<DeckProgress> {
   ]);
   const known = new Set(memory.filter((m) => isKnown(m)).map((m) => m.cardId));
   const { sections, deck: tally } = sectionProgress(nodes, placements, known);
+  const seen = new Set(memory.map((m) => m.cardId));
+  const picked = deckOrder(nodes, placements, new Set(deck.pickedNodeIds));
   return {
     direction,
     sections: [...sections].map(([nodeId, t]) => ({ nodeId, ...t })),
     deck: tally,
+    picked: {
+      unseen: picked.filter((id) => !seen.has(id)).length,
+      known: picked.filter((id) => known.has(id)).length,
+    },
     openRoundId: open?.id ?? null,
   };
 }
@@ -135,9 +163,14 @@ export async function loadDeckProgress(rawId: string): Promise<DeckProgress> {
 export const roundServed = serveValue(flashcardsRound, {
   source: "db",
   reads: {
-    tables: [_flashcardsRounds, _flashcardsAnswers, _flashcardsCards],
+    tables: [
+      _flashcardsRounds,
+      _flashcardsAnswers,
+      _flashcardsCards,
+      _flashcardsMemory,
+    ],
     reason:
-      "a round's row, its answers, and which of its cards are still in the deck (a deleted card leaves the queue)",
+      "a round's row, its answers, which of its cards are still in the deck (a deleted card leaves the queue), and their steps in its direction",
   },
   loader: ({ roundId }) => loadRoundView(roundId),
 });
@@ -153,7 +186,7 @@ export const progressServed = serveValue(flashcardsProgress, {
       _flashcardsRounds,
     ],
     reason:
-      "a deck's direction, its tree and where its cards sit, what is known in that direction, and its running round",
+      "a deck's direction and picked sections, its tree and where its cards sit, what is known in that direction, and its running round",
   },
   loader: ({ deckId }) => loadDeckProgress(deckId),
 });

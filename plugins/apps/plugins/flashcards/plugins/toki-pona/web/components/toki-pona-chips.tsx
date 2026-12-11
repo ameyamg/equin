@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import { TOKI_FACES } from "../../core";
+import type { CardJson } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { sitelenPonaText, TOKI_FACES, TokiPonaPayloadSchema } from "../../core";
 import { declareNasinNanpa } from "../internal/font";
 import { PONA_SITELEN_SITELEN_SVG } from "../internal/pona-sample";
 import "./toki-pona-face.css";
@@ -45,4 +46,24 @@ export function TokiPonaNodeExample({
   declareNasinNanpa();
   const toki = example.split(" — ")[0]!.replace(/[.!?:]$/, "");
   return <span className="fc-tp-node-example">{toki}</span>;
+}
+
+/**
+ * A card named in a list (the prototype's finish screen, `.missed > span`):
+ * its sitelen pona glyph, then the text itself.
+ */
+export function TokiPonaCardChip({
+  payload,
+}: {
+  payload: CardJson;
+  derived: CardJson | null;
+}): ReactElement {
+  declareNasinNanpa();
+  const card = TokiPonaPayloadSchema.parse(payload);
+  return (
+    <>
+      <span className="fc-tp-chip-glyph">{sitelenPonaText(card.toki)}</span>
+      {card.toki}
+    </>
+  );
 }

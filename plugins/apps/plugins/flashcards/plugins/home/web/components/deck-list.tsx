@@ -6,7 +6,10 @@ import {
 } from "@plugins/primitives/plugins/data-view/web";
 import type { HostedToolbarParts } from "@plugins/primitives/plugins/data-view/core";
 import { flashcardsDecks } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
-import { useDecks, type DeckRow } from "../internal/deck-reads";
+import {
+  useDecks,
+  type DeckRow,
+} from "@plugins/apps/plugins/flashcards/plugins/selector/web";
 import { DeckCard } from "./deck-card";
 
 const DECKS_VIEW = defineDataView("flashcards.decks");

@@ -290,12 +290,20 @@ not gated — they need their own entries or runs, and the list says so.
 descendants**, so a badge drawn on a sample picture, the tile's corners and
 its fill stay chrome to measure. There is no other way to drop a kind from
 coverage: a mock element the app does not draw is a difference (map it; its
-app side matching nothing fails the run), and a mock that no longer says what
-the app should be is updated. What the app draws and the mock does not is
+app side matching nothing fails the run, unless it is a declared `mockOnly`,
+below), and a mock that no longer says what the app should be is updated. What the app draws and the mock does not is
 declared in `appOnly` (`app` selector, optional `when` / `scene`, a required
 `note`): its whole subtree leaves the app's coverage and is printed on every
 run as a `DIFFERENCE, drawn by the app only` line and a verdict note — the
 mapping says it out loud, the run never passes it silently.
+
+Its mirror is `mockOnly` (`mock` selector, optional `when` / `scene`, a
+required `note`): what the mock draws and the app deliberately does not — a
+part of a later mock pass the user has not approved yet, or one the user
+decided against (a key hint the plan says never to show). Its subtree leaves
+the mock's coverage and is printed as a `DIFFERENCE, drawn by the mock only`
+line and a verdict note on every run. It is for a decision, never for a part
+not built yet by oversight: that one is mapped and fails.
 
 Values neither side's DOM can say (an unnamed svg's glyph) print `?`, are
 counted neither off nor ok, and are named in a verdict note.

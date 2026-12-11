@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-round",
+  "description": "The Flashcards round: the study screen (a bare card, reveal, Wrong / Right / Not soon), its settings side pane and the finish screen.",
+  "private": true,
+  "version": "0.0.1"
+}

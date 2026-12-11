@@ -229,7 +229,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-size",
+      "app": ".fc-deck-foot .fc-size",
       "label": "size stepper",
       "mock": ".deck-foot .count",
       "props": [

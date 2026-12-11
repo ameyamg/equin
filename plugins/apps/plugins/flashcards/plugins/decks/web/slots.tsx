@@ -1,7 +1,7 @@
 import type { ComponentType, ReactElement } from "react";
 import { defineDispatchSlot } from "@plugins/primitives/plugins/slot-render/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
-import type { CardFaceProps, CardKind } from "../core";
+import type { CardFaceProps, CardJson, CardKind } from "../core";
 
 /**
  * The card kinds, web half. OPEN: decks are data, card kinds are code — a
@@ -23,6 +23,15 @@ export interface CardKindParts {
    * (Toki Pona: the sentence in sitelen pona). Absent: not drawn.
    */
   readonly NodeExample?: ComponentType<{ example: string }>;
+  /**
+   * A card named in a list of cards (the finish screen's "took more than
+   * one try"): small, inline (Toki Pona: its sitelen pona glyph and the
+   * word). Absent: the kind's `summary`.
+   */
+  readonly CardChip?: ComponentType<{
+    payload: CardJson;
+    derived: CardJson | null;
+  }>;
 }
 
 export const Flashcards = {

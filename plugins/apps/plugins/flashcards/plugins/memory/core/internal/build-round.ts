@@ -77,12 +77,12 @@ export interface BuildRoundInput {
 }
 
 /**
- * The cards a new round asks, in order:
+ * The cards a new round asks, in order: the deck's last round's misses
+ * first (in deck order, resting or not), whatever the mode, then:
  * - New: cards never answered in this direction, in deck order;
  * - Rehearse: ready cards (rest over), the most overdue relative to their
  *   rest's length first (a missed card still waiting first of all);
- * - Mix: the last round's misses (in deck order), then ready cards (as
- *   Rehearse), then new ones to fill the count.
+ * - Mix: ready cards (as Rehearse), then new ones to fill the count.
  * Empty when the mode has nothing to ask.
  */
 export function buildRound(input: BuildRoundInput): CardId[] {
@@ -107,24 +107,26 @@ export function buildRound(input: BuildRoundInput): CardId[] {
     );
     return rows.map((r) => r.id);
   };
-  let order: CardId[];
+  // The last round's misses lead every mode: the finish screen says they
+  // come first whichever mode is picked next.
+  const misses =
+    input.lastRoundId === null
+      ? []
+      : cards.filter(
+          (id) => memory.get(id)?.lastMissedRoundId === input.lastRoundId,
+        );
+  let rest: CardId[];
   switch (input.mode) {
     case "new":
-      order = fresh;
+      rest = fresh;
       break;
     case "rehearse":
-      order = ready();
+      rest = ready();
       break;
-    case "mix": {
-      const misses =
-        input.lastRoundId === null
-          ? []
-          : cards.filter(
-              (id) => memory.get(id)?.lastMissedRoundId === input.lastRoundId,
-            );
-      order = [...new Set([...misses, ...ready(), ...fresh])];
+    case "mix":
+      rest = [...ready(), ...fresh];
       break;
-    }
   }
+  const order = [...new Set([...misses, ...rest])];
   return order.slice(0, size);
 }

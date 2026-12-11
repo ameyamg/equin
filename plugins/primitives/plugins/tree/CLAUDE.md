@@ -423,6 +423,8 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `ui/tokens/shape` ×3
   - Imported by:
     - `apps/flashcards/home`
+    - `apps/flashcards/round`
+    - `apps/flashcards/selector`
     - `apps/pages/page-tree`
     - `page/editor`
     - `primitives/data-view`

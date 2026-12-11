@@ -529,6 +529,12 @@
       "parent": null
     },
     {
+      "paneId": "flashcards-round",
+      "segment": "round/:roundId",
+      "appIndex": false,
+      "parent": "flashcards-home"
+    },
+    {
       "paneId": "folder-peek",
       "segment": "folder/:dir;fs",
       "appIndex": false,

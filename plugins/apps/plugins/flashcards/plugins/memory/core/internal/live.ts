@@ -50,6 +50,18 @@ export const RoundViewSchema = z.object({
   answers: cappedList(RoundAnswerSchema, { max: ANSWERS_PER_ROUND_MAX }),
   /** The round's cards no longer in the deck (deleted while it ran): `roundState`'s `exists` is "not in here". */
   goneCardIds: cappedList(cardIdKind.schema, { max: ROUND_SIZE_MAX }),
+  /**
+   * Each round card's step on the rest ladder in the round's direction, now
+   * (a card never answered in it is absent) — what its answers will do
+   * (`nextStep`).
+   */
+  steps: cappedList(
+    z.object({
+      cardId: cardIdKind.schema,
+      step: z.number().int().min(0),
+    }),
+    { max: ROUND_SIZE_MAX },
+  ),
 });
 export type RoundView = z.infer<typeof RoundViewSchema>;
 
@@ -80,6 +92,14 @@ export const DeckProgressSchema = z.object({
   }),
   /** Every card of the deck. */
   deck: TallySchema,
+  /**
+   * The picked sections' cards in the deck's current direction: how many
+   * were never answered in it, and how many are known.
+   */
+  picked: z.object({
+    unseen: z.number().int().min(0),
+    known: z.number().int().min(0),
+  }),
   /** The deck's round still running (to resume), or null. */
   openRoundId: roundIdKind.schema.nullable(),
 });

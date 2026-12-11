@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-selector",
+  "description": "What a Flashcards round asks, picked on a deck: the section tree and the faces shown and recalled, and the round's size — one control for home and the round's settings pane.",
+  "private": true,
+  "version": "0.0.1"
+}

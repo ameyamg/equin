@@ -35,6 +35,7 @@ export function SectionPicker({
   picked,
   progress,
   generations,
+  examples,
   onPick,
 }: {
   kind: string;
@@ -42,10 +43,12 @@ export function SectionPicker({
   picked: ReadonlySet<string>;
   progress: DeckProgress;
   generations: readonly GenerationRow[];
+  /** Draw each section's example (the kind's `NodeExample`) after its title. */
+  examples: boolean;
   onPick: (next: ReadonlySet<string>) => void;
 }): ReactElement {
   const parts = useCardKindParts(kind);
-  const Example = parts?.NodeExample;
+  const Example = examples ? parts?.NodeExample : undefined;
   const generates = parts?.kind.generates;
   const lastGeneration = new Map(
     generations.map((g) => [g.nodeId, g] as const),

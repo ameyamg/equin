@@ -1,0 +1,1459 @@
+{
+  "proto": "proto-1796941087-qzib19",
+  "appSetup": [
+    {
+      "scene": "card",
+      "goto": "/flashcards",
+      "note": "the decks"
+    },
+    {
+      "scene": "card",
+      "click": ".fc-play",
+      "note": "Play starts a round of the deck's last mode and opens it"
+    },
+    {
+      "scene": "card-revealed",
+      "goto": "/flashcards",
+      "note": "the decks"
+    },
+    {
+      "scene": "card-revealed",
+      "click": ".fc-play",
+      "note": "Play starts a round of the deck's last mode and opens it"
+    },
+    {
+      "scene": "card-revealed",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "card-revealed",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "card-revealed",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "card-revealed",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "card-revealed",
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer: the pointer stays on the card, off the answer buttons"
+    },
+    {
+      "scene": "card-settings",
+      "goto": "/flashcards",
+      "note": "the decks"
+    },
+    {
+      "scene": "card-settings",
+      "click": ".fc-play",
+      "note": "Play starts a round of the deck's last mode and opens it"
+    },
+    {
+      "scene": "card-settings",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "card-settings",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "card-settings",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "card-settings",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "card-settings",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "card-settings",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "card-settings",
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer: the pointer stays on the card, off the answer buttons"
+    },
+    {
+      "scene": "card-settings",
+      "click": "[aria-label=Settings]"
+    },
+    {
+      "scene": "done",
+      "goto": "/flashcards",
+      "note": "the decks"
+    },
+    {
+      "scene": "done",
+      "click": ".fc-play",
+      "note": "Play starts a round of the deck's last mode and opens it"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=wrong]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=wrong]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "done",
+      "click": "[data-answer=right]"
+    }
+  ],
+  "mockOnly": [
+    {
+      "scene": "card-revealed",
+      "mock": ".ask-btn",
+      "note": "the ask-about-this-card button: its design is not approved yet; the ask-thread step adds it (the card already keeps its room at the foot)"
+    },
+    {
+      "scene": "card-settings",
+      "mock": ".ask-btn",
+      "note": "the ask-about-this-card button: its design is not approved yet; the ask-thread step adds it (the card already keeps its room at the foot)"
+    },
+    {
+      "mock": "kbd",
+      "note": "key hints: the plan (research/2026-12-11-apps-flashcards.md, Theme and UI) and the task say no visible key hints"
+    },
+    {
+      "scene": "card-revealed",
+      "mock": ".also .spk",
+      "note": "the listen button: audio is out of the plan's scope"
+    },
+    {
+      "scene": "card-settings",
+      "mock": ".also .spk",
+      "note": "the listen button: audio is out of the plan's scope"
+    },
+    {
+      "scene": "card",
+      "mock": ".shell > .pane",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
+    },
+    {
+      "scene": "card-revealed",
+      "mock": ".shell > .pane",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
+    }
+  ],
+  "parts": [
+    {
+      "app": ".fc-study",
+      "label": "study column",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ],
+      "scene": "card"
+    },
+    {
+      "app": ".fc-study-bar",
+      "label": "top bar",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "card"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ],
+      "scene": "card"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ],
+      "scene": "card"
+    },
+    {
+      "app": ".fc-segs",
+      "label": "segments",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "card"
+    },
+    {
+      "app": ".fc-segs i",
+      "label": "segment",
+      "mock": ".segs i",
+      "props": [
+        "box",
+        "border-radius",
+        "background-color"
+      ],
+      "scene": "card"
+    },
+    {
+      "app": ".fc-card",
+      "label": "card",
+      "mock": ".card",
+      "props": [
+        "box",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "card"
+    },
+    {
+      "app": ".fc-study",
+      "label": "study column (card-revealed)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-study-bar",
+      "label": "top bar (card-revealed)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (card-revealed)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (card-revealed)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-segs",
+      "label": "segments (card-revealed)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-segs i",
+      "label": "segment (card-revealed)",
+      "mock": ".segs i",
+      "props": [
+        "box",
+        "border-radius",
+        "background-color"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-card",
+      "label": "card (card-revealed)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "card-revealed",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": ".fc-study",
+      "label": "study column (card-settings)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-study-bar",
+      "label": "top bar (card-settings)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (card-settings)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (card-settings)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-segs",
+      "label": "segments (card-settings)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-segs i",
+      "label": "segment (card-settings)",
+      "mock": ".segs i",
+      "props": [
+        "box",
+        "border-radius",
+        "background-color"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-card",
+      "label": "card (card-settings)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "card-settings",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": ".fc-segs i[data-state=ok]",
+      "label": "segment right",
+      "mock": ".segs i.ok",
+      "props": [
+        "height",
+        "background-color"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-card > * > .fc-tp-word",
+      "label": "card face (word)",
+      "mock": ".card > .f-word",
+      "props": [
+        "type",
+        "color"
+      ],
+      "scene": "card"
+    },
+    {
+      "app": "[data-answer=show]",
+      "label": "show answer",
+      "mock": ".ab.show",
+      "props": [
+        "box",
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type"
+      ],
+      "scene": "card",
+      "note": "children not judged: the mock's key hint (kbd, declared mockOnly) sits after the label and shifts it left; the app, with no key hints, centres the label alone"
+    },
+    {
+      "app": ".fc-answers",
+      "label": "answers",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ],
+      "scene": "card-revealed",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": "[data-answer=wrong]",
+      "label": "wrong",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "card-revealed",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": "[data-answer=right]",
+      "label": "right",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "card-revealed",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": "[data-answer=far]",
+      "label": "not soon",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "card-revealed",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": ".fc-card > * > .fc-tp-word",
+      "label": "card face (word) (card-revealed)",
+      "mock": ".card > .f-word",
+      "props": [
+        "type",
+        "color"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-ans",
+      "label": "answer",
+      "mock": ".ans",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "gap"
+      ],
+      "scene": "card-revealed",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": ".fc-ans > * > .fc-tp-english",
+      "label": "answer face (English)",
+      "mock": ".ans > .f-en",
+      "props": [
+        "type",
+        "color"
+      ],
+      "scene": "card-revealed"
+    },
+    {
+      "app": ".fc-also",
+      "label": "other faces",
+      "mock": ".also",
+      "props": [
+        "gap",
+        "color"
+      ],
+      "scene": "card-revealed",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": ".fc-also .fc-tp-sitelen-pona",
+      "label": "other face: sitelen pona",
+      "mock": ".also .f-sp",
+      "props": [
+        "font-size",
+        "line-height",
+        "color"
+      ],
+      "scene": "card-revealed",
+      "note": "font-family not judged: a one-word face is one ligature, read as an icon (no words)"
+    },
+    {
+      "app": ".fc-side",
+      "label": "side pane",
+      "mock": ".pane",
+      "props": [
+        "box"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side-in",
+      "label": "side pane body",
+      "mock": ".pane-in",
+      "props": [
+        "box",
+        "padding",
+        "border",
+        "background-color"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side-title",
+      "label": "side pane title",
+      "mock": ".pane-head b",
+      "props": [
+        "type",
+        "color",
+        "x",
+        "y"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side-head .fc-icon-btn",
+      "label": "side pane close",
+      "mock": ".pane-head .icon-btn",
+      "props": [
+        "box",
+        "color",
+        "children"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side .fc-section[data-parent]",
+      "label": "section row",
+      "mock": ".pane .tn.parent",
+      "props": [
+        "box",
+        "type",
+        "color",
+        "gap"
+      ],
+      "scene": "card-settings",
+      "note": "children not judged here: a section's percent is the build's real progress (its text width moves the gap before it); home-toki judges the same row's children"
+    },
+    {
+      "app": ".fc-side .fc-section:not([data-parent])",
+      "label": "lesson row",
+      "mock": ".pane .tn.kid",
+      "props": [
+        "box",
+        "type",
+        "color",
+        "gap",
+        "children"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side .fc-section-box",
+      "label": "check box",
+      "mock": ".pane .tn .cb",
+      "props": [
+        "box",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side .fc-section-pct",
+      "label": "section percent",
+      "mock": ".pane .tn .pc",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side .fc-section > [role=meter]",
+      "label": "section bar",
+      "mock": ".pane .tn .bar",
+      "props": [
+        "box",
+        "border-radius",
+        "background-color"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side .fc-section > [role=meter] > [data-meter-fill]",
+      "label": "section bar fill",
+      "mock": ".pane .tn .bar i",
+      "props": [
+        "height",
+        "background-color"
+      ],
+      "scene": "card-settings"
+    },
+    {
+      "app": ".fc-side .fc-faces-label",
+      "label": "face side label",
+      "mock": ".pane .pair > span",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ],
+      "scene": "card-settings",
+      "note": "the deck's tree is the build's real deck (15 lessons) where the mock's is a short sample, so what its length moves (the y below it) is not judged; home-toki judges the same picker"
+    },
+    {
+      "app": ".fc-side [data-slot=toggle-chip][aria-pressed=true]",
+      "label": "face chip on",
+      "mock": ".pane .pair .chip.on",
+      "props": [
+        "padding",
+        "border",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "card-settings",
+      "slot": "toggle-chip",
+      "note": "the deck's tree is the build's real deck (15 lessons) where the mock's is a short sample, so what its length moves (the y below it) is not judged; home-toki judges the same picker"
+    },
+    {
+      "app": ".fc-side [data-slot=toggle-chip][aria-pressed=false]",
+      "label": "face chip off",
+      "mock": ".pane .pair .chip:not(.on)",
+      "props": [
+        "padding",
+        "border",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "card-settings",
+      "slot": "toggle-chip",
+      "note": "the deck's tree is the build's real deck (15 lessons) where the mock's is a short sample, so what its length moves (the y below it) is not judged; home-toki judges the same picker"
+    },
+    {
+      "app": ".fc-side-row",
+      "label": "cards per round",
+      "mock": ".pane .rowr",
+      "props": [
+        "type",
+        "color",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "card-settings",
+      "note": "the deck's tree is the build's real deck (15 lessons) where the mock's is a short sample, so what its length moves (the y below it) is not judged; home-toki judges the same picker"
+    },
+    {
+      "app": ".fc-side-row .fc-size",
+      "label": "size stepper",
+      "mock": ".pane .rowr .count",
+      "props": [
+        "padding",
+        "border-radius",
+        "background-color",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "card-settings",
+      "note": "the deck's tree is the build's real deck (15 lessons) where the mock's is a short sample, so what its length moves (the y below it) is not judged; home-toki judges the same picker"
+    },
+    {
+      "app": ".fc-done",
+      "label": "finish column",
+      "mock": ".done",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-tick",
+      "label": "tick",
+      "mock": ".tick",
+      "props": [
+        "box",
+        "border-radius",
+        "background-color",
+        "color",
+        "children"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-done-title",
+      "label": "cards done",
+      "mock": ".done h1",
+      "props": [
+        "type",
+        "color"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-done-sum",
+      "label": "took more than one try",
+      "mock": ".done > .muted",
+      "props": [
+        "type",
+        "color"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-missed",
+      "label": "missed cards",
+      "mock": ".missed",
+      "props": [
+        "gap",
+        "y",
+        "height"
+      ],
+      "scene": "done",
+      "note": "the missed cards are the round's own (their names set the chips' widths), so x and width are not judged"
+    },
+    {
+      "app": ".fc-missed-card",
+      "label": "missed card",
+      "mock": ".missed > span",
+      "props": [
+        "y",
+        "height",
+        "padding",
+        "border",
+        "border-radius",
+        "background-color",
+        "color"
+      ],
+      "scene": "done",
+      "note": "the missed cards are the round's own: their glyphs and names set the chip's width and its first child; the glyph is judged below"
+    },
+    {
+      "app": ".fc-next",
+      "label": "continue",
+      "mock": ".next",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-next-head",
+      "label": "continue with",
+      "mock": ".next-h",
+      "props": [
+        "box",
+        "type",
+        "color",
+        "gap"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-next-head .fc-size",
+      "label": "size stepper (done)",
+      "mock": ".next-h .count",
+      "props": [
+        "box",
+        "padding",
+        "border-radius",
+        "background-color",
+        "children"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-modes",
+      "label": "modes",
+      "mock": ".modes",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-mode:not([data-last])",
+      "label": "mode",
+      "mock": ".mode:not(.last)",
+      "props": [
+        "box",
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-mode[data-last]",
+      "label": "last mode",
+      "mock": ".mode.last",
+      "props": [
+        "box",
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type"
+      ],
+      "scene": "done",
+      "note": "children not judged: the mock's last mode carries its key hint (kbd, declared mockOnly), absolutely placed in the corner; the label is judged by the mode entry"
+    },
+    {
+      "app": ".fc-next-note",
+      "label": "misses first",
+      "mock": ".next > .muted",
+      "props": [
+        "type",
+        "color"
+      ],
+      "scene": "done"
+    },
+    {
+      "app": ".fc-back-home",
+      "label": "home",
+      "mock": ".back-home",
+      "props": [
+        "box",
+        "type",
+        "color"
+      ],
+      "scene": "done"
+    },
+    {
+      "scene": "card",
+      "label": "pane content surface (card)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "card-revealed",
+      "label": "pane content surface (card-revealed)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "card-settings",
+      "label": "pane content surface (card-settings)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "done",
+      "label": "pane content surface (done)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "card",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (card)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-revealed",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (card-revealed)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (card-settings)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-card > * > .fc-tp-sitelen-pona",
+      "label": "card face (sitelen pona)",
+      "mock": ".card > .f-sp",
+      "props": [
+        "color"
+      ],
+      "note": "its glyph size follows the round's card (a word 132 px, a sentence 68: data-long), so only its colour is judged; the sizes are the toki-pona exhibit's"
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-answers",
+      "label": "answers (card-settings)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "card-settings",
+      "app": "[data-answer=wrong]",
+      "label": "wrong (card-settings)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "card-settings",
+      "app": "[data-answer=right]",
+      "label": "right (card-settings)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "card-settings",
+      "app": "[data-answer=far]",
+      "label": "not soon (card-settings)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-ans",
+      "label": "answer (card-settings)",
+      "mock": ".ans",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "gap"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-ans > * > .fc-tp-english",
+      "label": "answer face (English) (card-settings)",
+      "mock": ".ans > .f-en",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-also .fc-tp-word",
+      "label": "other face: word",
+      "mock": ".also > .f-word",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]) > [role=meter] > [data-meter-fill]",
+      "label": "lesson bar fill",
+      "mock": ".pane .tn.kid .bar i",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section[data-parent] .fc-section-caret-icon",
+      "label": "section caret",
+      "mock": ".pane .tn.parent .car svg",
+      "props": [
+        "width",
+        "height",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section[data-parent] .fc-section-title",
+      "label": "section name",
+      "mock": ".pane .tn.parent .nm > span:not(.n)",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section[data-parent] .fc-section-n",
+      "label": "section count",
+      "mock": ".pane .tn.parent .nm .n",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]) .fc-section-box",
+      "label": "lesson check box",
+      "mock": ".pane .tn.kid .cb",
+      "props": [
+        "box",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]) .fc-section-title",
+      "label": "lesson name",
+      "mock": ".pane .tn.kid .nm > span:not(.n)",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]) .fc-section-n",
+      "label": "lesson count",
+      "mock": ".pane .tn.kid .nm .n",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]) > [role=meter]",
+      "label": "lesson bar",
+      "mock": ".pane .tn.kid .bar",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]) .fc-section-pct",
+      "label": "lesson percent",
+      "mock": ".pane .tn.kid .pc",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side [data-slot=toggle-chip][aria-pressed=true] .fc-tp-chip-sp",
+      "label": "chip glyph on",
+      "mock": ".pane .chip.on > .sp",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side [data-slot=toggle-chip][aria-pressed=false] .fc-tp-chip-sp",
+      "label": "chip glyph off",
+      "mock": ".pane .chip:not(.on) > .sp",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side [data-slot=toggle-chip][aria-pressed=true] .fc-tp-chip-word",
+      "label": "chip word on",
+      "mock": ".pane .chip.on > i",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side [data-slot=toggle-chip][aria-pressed=false] .fc-tp-chip-word",
+      "label": "chip word off",
+      "mock": ".pane .chip:not(.on) > i",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-tp-chip-ss svg",
+      "label": "chip picture",
+      "mock": ".pane .chip .ss svg",
+      "props": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-box",
+      "label": "lesson check box (off)",
+      "mock": ".pane .tn.kid:not(.on) .cb",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ],
+      "note": "its y follows how many lessons the real deck lists before it"
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-title",
+      "label": "lesson name (off)",
+      "mock": ".pane .tn.kid:not(.on) .nm > span:not(.n)",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-n",
+      "label": "lesson count (off)",
+      "mock": ".pane .tn.kid:not(.on) .nm .n",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) > [role=meter]",
+      "label": "lesson bar (off)",
+      "mock": ".pane .tn.kid:not(.on) .bar",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-pct",
+      "label": "lesson percent (off)",
+      "mock": ".pane .tn.kid:not(.on) .pc",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-tp-chip-ss svg > g > svg",
+      "label": "chip picture glyph",
+      "mock": ".pane .chip .ss svg > g > svg",
+      "props": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "scene": "card-settings",
+      "app": ".fc-side .fc-tp-chip-ss svg > g > svg > svg",
+      "label": "chip picture inner",
+      "mock": ".pane .chip .ss svg > g > svg > svg",
+      "props": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "scene": "done",
+      "app": ".fc-missed-card .fc-tp-chip-glyph",
+      "label": "missed card glyph",
+      "mock": ".missed > span > .sp",
+      "props": [
+        "font-size",
+        "color"
+      ],
+      "note": "font-family not judged: a one-word card's glyph is one ligature, which the reader takes for an icon (no words); a sentence's reads nasin-nanpa"
+    },
+    {
+      "scene": "done",
+      "app": ".fc-mode[data-last] small",
+      "label": "last mode note",
+      "mock": ".mode.last > small",
+      "props": [
+        "type",
+        "color"
+      ]
+    }
+  ],
+  "appOnly": [
+    {
+      "scene": "card",
+      "app": ".fc-side",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
+    },
+    {
+      "scene": "card-revealed",
+      "app": ".fc-side",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
+    },
+    {
+      "app": "div.overflow-hidden.part-reset.bleed-stop.bg-background",
+      "note": "the surface's pane frame, painted in the shell's background and covered whole by the pane body (mapped as pane content surface, the mock's page background): none of it shows"
+    }
+  ],
+  "sampleContent": [
+    {
+      "scene": "card-settings",
+      "mock": ".pane .tn.kid:not(.on) .bar i",
+      "note": "an unpicked lesson's known fill: the mock's sample progress; on the build, unpicked lessons hold the real deck's progress (none yet). The picked lessons' fill is judged (lesson bar fill)"
+    },
+    {
+      "scene": "card-revealed",
+      "mock": ".also .f-ss, .also .f-ss *",
+      "app": ".fc-also .fc-tp-sitelen-sitelen, .fc-also .fc-tp-sitelen-sitelen *",
+      "note": "the card's sitelen sitelen picture in the also row: its width is the word's own glyph (and its height whether the card is a word or a sentence), so it is the round's content, not the design"
+    },
+    {
+      "scene": "card-settings",
+      "mock": ".also .f-ss, .also .f-ss *",
+      "app": ".fc-also .fc-tp-sitelen-sitelen, .fc-also .fc-tp-sitelen-sitelen *",
+      "note": "the card's sitelen sitelen picture in the also row: its width is the word's own glyph (and its height whether the card is a word or a sentence), so it is the round's content, not the design"
+    }
+  ]
+}

@@ -86,38 +86,7 @@
   background: var(--card);
 }
 .fc-deck-count { font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
-.fc-deck-size button { font-size: 15px; }
-.fc-deck-size { margin-left: auto; }
-
-/* The Show / Recall rows (.pair). */
-.fc-faces {
-  display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 8px 10px;
-  align-items: center;
-  margin-top: 16px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--muted-foreground);
-}
-.fc-faces-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-/* A face (.chip): a pill on the card, ink-filled while picked. */
-.fc-faces-chips [aria-pressed] {
-  height: 34px;
-  padding: 6px 12px;
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--muted-foreground);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
-}
-.fc-faces-chips [aria-pressed="true"] {
-  border-color: var(--foreground);
-  background: var(--foreground);
-  color: var(--background);
-}
+.fc-deck-foot .fc-size { margin-left: auto; }
 
 /* Play (.btn.primary): the accent with a darker ledge under it, pressed
    flat. */
@@ -134,3 +103,15 @@
 }
 .fc-play:active { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
 .fc-play svg { width: 12px; height: 12px; }
+
+/* A long deck's sections scroll in their own box on the deck card, so the
+   faces and Play below them stay on screen (the round's settings pane
+   scrolls whole instead). */
+.fc-deck-body .fc-sections {
+  max-height: 45dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the rows' hover bleed (margin 0 -6px) inside the scroll box. */
+  padding: 0 6px;
+  margin: 0 -6px;
+}

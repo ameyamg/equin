@@ -584,10 +584,12 @@ async function runCoverage(
   if (!mockFrame) throw new Error("frame A (the mock) has no live iframe");
   const sample = mapping?.sampleContent ?? [];
   const appOnly = mapping?.appOnly ?? [];
+  const mockOnly = mapping?.mockOnly ?? [];
   const mock = await measureCoverage(
     { frame: mockFrame, root: null },
     "mock",
     sample.map((s) => s.mock),
+    mockOnly.map((m) => m.mock),
   );
   const app = await measureCoverage(
     await appMetricsScope(page),
@@ -596,7 +598,14 @@ async function runCoverage(
     appOnly.map((a) => a.app),
   );
   console.log(
-    coverageText(mock, "mock", new Map(sample.map((s) => [s.mock, s.note]))),
+    coverageText(
+      mock,
+      "mock",
+      new Map([
+        ...sample.map((s): [string, string] => [s.mock, s.note]),
+        ...mockOnly.map((m): [string, string] => [m.mock, m.note]),
+      ]),
+    ),
   );
   console.log(
     coverageText(
@@ -645,11 +654,19 @@ async function runCoverage(
       appLeft === 0,
       `${appLeft} of ${app.total} drawn by the app and read by no entry — listed above`,
     );
-    const declared = app.appOnly.filter((a) => a.count > 0);
+    const declared = app.sideOnly.filter((a) => a.count > 0);
     if (declared.length > 0) {
       r.note(
         `${declared.length} declared app-only difference(s) the mock does not draw: ${declared
           .map((a) => a.selector)
+          .join(", ")}`,
+      );
+    }
+    const absent = mock.sideOnly.filter((m) => m.count > 0);
+    if (absent.length > 0) {
+      r.note(
+        `${absent.length} declared mock-only difference(s) the app does not draw: ${absent
+          .map((m) => m.selector)
           .join(", ")}`,
       );
     }

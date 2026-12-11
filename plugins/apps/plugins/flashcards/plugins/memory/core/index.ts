@@ -6,6 +6,8 @@ export {
   isReady,
   MAX_STEP,
   nextMemory,
+  nextStep,
+  restLabel,
   REST_LADDER_DAYS,
   restMs,
   type Answer,

@@ -7569,6 +7569,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/generate`
               - `apps/flashcards/home`
               - `apps/flashcards/memory`
+              - `apps/flashcards/round`
+              - `apps/flashcards/selector`
               - `apps/flashcards/toki-pona`
             - Endpoint callers: `generate`
         - **`generate`** — More cards for a lesson, web half: GenerateMore — the "10 more" chip on a lesson row (shown on hover; "writing…" while the cards are written, "Retry" with its reason after a failure, which is also toasted) — and useGenerations, a deck's lessons' last generations read live. More cards for a lesson, the record: flashcards_generations (each lesson's last press of "10 more" — running, done with how many were added and refused, or failed with why), served live as flashcards.generations per deck; POST /api/flashcards/nodes/:nodeId/generate, which marks the lesson running and enqueues flashcards.generate-more — the deck's card kind writes the cards (its server half's generate, from the lesson's notes, the cards before it and the ones the user has met), and the first ten that pass the kind's payload check, are not in the deck yet and render are added to the lesson as generated cards in one deck write. A failure, the Claude usage limit included, is written on the row, never swallowed.
@@ -7644,43 +7646,41 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --destructive`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
-            - Imported by: `apps/flashcards/home`
+            - Imported by: `apps/flashcards/selector`
         - **`home`** — The Flashcards home pane, the app's index (/flashcards): every deck as a card (a DataView list) — its name, the sections picked, how much of it is known and Play, which starts a round at once; open, a card shows what to study: the section tree as tri-state boxes with each section's known bar (any sections, any order, several at once), the kind's Show / Recall faces, the number of cards and Play. Every choice is saved on the deck.
           - Web:
             - Slots: `flashcards-home.actions`
             - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "flashcards-home"
-            - Uses: 21 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md)
-              - `apps/flashcards/generate` ×3
-              - `network/live/live-state` ×3
-              - `primitives/pane` ×3
-              - `primitives/data-view` ×2
-              - `apps/flashcards/decks.useCardKindParts`
-              - `infra/endpoints.useEndpointMutation`
-              - `network/live.useLive`
+            - Uses:
+              - `apps/flashcards/round.useStartRound`
+              - `apps/flashcards/selector.DeckRow`
+              - `apps/flashcards/selector.DeckSelector`
+              - `apps/flashcards/selector.NodeRow`
+              - `apps/flashcards/selector.RoundSizeStepper`
+              - `apps/flashcards/selector.useDeckDetail`
+              - `apps/flashcards/selector.useDecks`
+              - `network/live/live-state.matchResource`
+              - `network/live/live-state.ResourceErrorInline`
+              - `network/live/live-state.useCombinedResources`
               - `primitives/css/meter.Meter`
-              - `primitives/css/number-stepper.NumberStepper`
-              - `primitives/css/toggle-chip.ToggleChip`
               - `primitives/css/ui-kit.Button`
+              - `primitives/data-view.DataView`
+              - `primitives/data-view.defineDataView`
               - `primitives/loading.Loading`
-              - `shell/notifications.useToast`
+              - `primitives/pane.Pane`
+              - `primitives/pane.PaneChrome`
               - `ui/icons.Icon`
           - Cross-plugin:
             - Uses tokens:
-              - `ui/tokens/color-palette --background`
-              - `ui/tokens/color-palette --border`
               - `ui/tokens/color-palette --card`
               - `ui/tokens/color-palette --card-foreground`
-              - `ui/tokens/color-palette --foreground`
-              - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
               - `ui/tokens/font-family --font-serif`
               - `ui/tokens/shadow --shadow-lg`
           - Exemptions:
-            - Exempts itself from:
-              - `surface-parts:no-spacing-in-feature-css` — `web/components/deck-card.css` (local-part)
-              - `surface-parts:no-spacing-in-feature-css` — `web/components/section-picker.css` (local-part)
+            - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/deck-card.css` (local-part)
         - **`isle-building`** — Flashcards' building on Isle: the card box — a great index-card box in night-dark lacquer with its lid thrown back, cream cards standing in it between coloured dividers, a persimmon door in its front. Every so often a card rises out of the front, shows a sitelen pona glyph, turns over to its meaning and is filed further back to rest (or, missed, dropped back in front).
           - Web:
             - Contributes: `Isle.Building` "flashcards"
@@ -7768,10 +7768,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isReady`
               - `MAX_STEP`
               - `nextMemory`
+              - `nextStep`
               - `REASK_MAX_GAP`
               - `REASK_MIN_GAP`
               - `reaskGap`
               - `REST_LADDER_DAYS`
+              - `restLabel`
               - `restMs`
               - `RoundAnswerSchema`
               - `roundIdKind`
@@ -7784,6 +7786,86 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/flashcards/generate`
               - `apps/flashcards/home`
+              - `apps/flashcards/round`
+              - `apps/flashcards/selector`
+        - **`round`** — The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, or cleared after a miss), the settings button; a bare card revealed by a click or Space; Wrong / Right / Not soon, each saying what it will do (the scheduler's own rule); keys 1 / ←, 2 / → / Space, 3 / ↑, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
+          - Web:
+            - Slots: `roundPane.Actions`
+            - Slot contributors: `roundPane.Actions` ← `primitives.pane`
+            - Contributes: `Pane.Register` "flashcards-round"
+            - Uses: 23 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/round/REFERENCE.md)
+              - `primitives/pane` ×5
+              - `apps/flashcards/selector` ×4
+              - `apps/flashcards/decks` ×2
+              - `network/live/live-state` ×2
+              - `infra/endpoints.useEndpointMutation`
+              - `network/live.useLive`
+              - `primitives/css/center.Center`
+              - `primitives/css/scroll.Scroll`
+              - `primitives/css/ui-kit.Button`
+              - `primitives/link-gesture.gestureOf`
+              - `primitives/loading.Loading`
+              - `primitives/shortcuts.useSurfaceShortcuts`
+              - `shell/notifications.useToast`
+              - `ui/icons.Icon`
+            - Exports (values):
+              - `roundPane`
+              - `useStartRound`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --background`
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --card-foreground`
+              - `ui/tokens/color-palette --destructive`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --info`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/color-palette --success`
+              - `ui/tokens/font-family --font-serif`
+              - `ui/tokens/shadow --shadow-lg`
+            - Imported by: `apps/flashcards/home`
+          - Exemptions:
+            - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/round.css` (local-part)
+        - **`selector`** — What a Flashcards round asks, picked on a deck — one control for home's deck card and the round's settings pane: DeckSelector (the section tree as tri-state boxes, each section with its card count and known bar, any of them at once; then the kind's Show / Recall faces as chips, every press a direction) and RoundSizeStepper (cards per round), each choice saved on the deck as it is made; and the deck reads both screens share (useDecks, useDeckDetail: a deck's sections, placements and progress, live).
+          - Web:
+            - Uses:
+              - `apps/flashcards/decks.useCardKindParts`
+              - `apps/flashcards/generate.GenerateMore`
+              - `apps/flashcards/generate.GenerationRow`
+              - `apps/flashcards/generate.useGenerations`
+              - `infra/endpoints.useEndpointMutation`
+              - `network/live.useLive`
+              - `primitives/css/meter.Meter`
+              - `primitives/css/number-stepper.NumberStepper`
+              - `primitives/css/toggle-chip.ToggleChip`
+              - `primitives/css/ui-kit.cn`
+              - `ui/icons.Icon`
+            - Exports (types):
+              - `DeckRow`
+              - `NodeRow`
+            - Exports (values):
+              - `DeckSelector`
+              - `RoundSizeStepper`
+              - `useDeckDetail`
+              - `useDecks`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --background`
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+            - Imported by:
+              - `apps/flashcards/home`
+              - `apps/flashcards/round`
+          - Exemptions:
+            - Exempts itself from:
+              - `surface-parts:no-spacing-in-feature-css` — `web/components/section-picker.css` (local-part)
+              - `surface-parts:no-spacing-in-feature-css` — `web/components/face-picker.css` (local-part)
         - **`shell`** — The Flashcards app's rail entry and frame: the standard sidebar-less app shell around the full-pane renderer (the home pane's header carries the app launcher), and the app's own theme measured off the prototype — its warm dark palette (the light one kept as the light side), the persimmon accent, the system face and Fraunces for display.
           - Web:
             - Contributes:
@@ -7799,8 +7881,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Core:
             - Uses:
               - `primitives/pane.defineApp`
+              - `primitives/pane.defineRoute`
               - `ui/icons.symbol`
-            - Exports (values): `flashcardsApp`
+            - Exports (values):
+              - `flashcardsApp`
+              - `flashcardsHomeRoute`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/density --chrome-pane-h`
@@ -7809,7 +7894,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/flashcards/home`
               - `apps/flashcards/isle-building`
-        - **`toki-pona`** — The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word — its face chips ("pona" in each face, for the Show / Recall pickers) and a lesson's example in sitelen pona.
+              - `apps/flashcards/round`
+        - **`toki-pona`** — The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word — its face chips ("pona" in each face, for the Show / Recall pickers), a lesson's example in sitelen pona, and a card named in a list (its glyph and its text).
           - Web:
             - Contributes: `Flashcards.CardKind` "toki-pona" → `TokiPonaFace`
             - Uses:
@@ -44933,8 +45019,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 332 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×113
+        - Imported by: 333 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×114
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
@@ -52511,8 +52597,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 420 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×121
+        - Imported by: 421 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×122
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
@@ -52965,8 +53051,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 368 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×108
+            - Imported by: 369 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×109
               - `conversations` ×50
               - `debug` ×32
               - `tasks` ×31
@@ -60643,8 +60729,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CenterProps`
             - Exports (values): `Center`
           - Cross-plugin:
-            - Imported by: 161 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
-              - `apps` ×55
+            - Imported by: 162 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
+              - `apps` ×56
               - `primitives` ×32
               - `page` ×18
               - `conversations` ×13
@@ -61264,6 +61350,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/remote-deploy/site-live`
               - `apps/file-explorer/places`
               - `apps/flashcards/home`
+              - `apps/flashcards/selector`
               - `apps/sonata/playback-history`
               - `conversations/runtime-sdk`
               - `debug/billing`
@@ -61324,7 +61411,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --ring`
-            - Imported by: `apps/flashcards/home`
+            - Imported by: `apps/flashcards/selector`
         - **`overlay`** — In-flow positioning layout primitive: <Overlay behind above clickThrough> paints full-bleed layers under/over its content within its own box, plus the click-through-toggle idiom.
           - Web:
             - Uses:
@@ -61661,9 +61748,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useScrollsSideways`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-sm`
-            - Imported by: 107 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
+            - Imported by: 108 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
               - `conversations` ×31
-              - `apps` ×24
+              - `apps` ×25
               - `primitives` ×19
               - `debug` ×9
               - `page` ×5
@@ -62522,8 +62609,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 526 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×137
+            - Imported by: 528 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×139
               - `primitives` ×119
               - `conversations` ×54
               - `page` ×27
@@ -66310,8 +66397,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 97 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
-          - `apps` ×22
+        - Imported by: 98 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+          - `apps` ×23
           - `conversations` ×21
           - `primitives` ×21
           - `tasks` ×8
@@ -66400,8 +66487,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 262 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×86
+        - Imported by: 263 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×87
           - `conversations` ×26
           - `ui` ×25
           - `debug` ×21
@@ -67731,9 +67818,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`pane`** — Unified pane primitive: Pane.define and chrome components.
       - Web:
         - Slots: `Pane.Register`
-        - Slot contributors: 114 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `Pane.Register` ×114
-        - Contributes: 150 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Slot contributors: 115 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `Pane.Register` ×115
+        - Contributes: 151 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `FileBrowserHeader` "title" → `PaneTitleItem`
           - `FilePreviewHeader` "title" → `PaneTitleItem`
           - `SlotRender.ListMiddleware`
@@ -67850,6 +67937,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `renderProfilerPane.Actions` "title" → `PaneTitleItem`
           - `reportDetailPane.Actions` "title" → `PaneTitleItem`
           - `reportsPane.Actions` "title" → `PaneTitleItem`
+          - `roundPane.Actions` "title" → `PaneTitleItem`
           - `scoreboardPane.Actions` "title" → `PaneTitleItem`
           - `screenshotPane.Actions` "title" → `PaneTitleItem`
           - `serverDetailPane.Actions` "title" → `PaneTitleItem`
@@ -68066,8 +68154,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 238 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `apps` ×91
+        - Imported by: 239 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `apps` ×92
           - `conversations` ×33
           - `debug` ×31
           - `active-data` ×14
@@ -69108,8 +69196,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSurfaceShortcuts`
           - `useSurfaceSignal`
       - Cross-plugin:
-        - Imported by: 42 plugins — full list in [`plugins/primitives/plugins/shortcuts/REFERENCE.md`](../plugins/primitives/plugins/shortcuts/REFERENCE.md)
-          - `apps` ×19
+        - Imported by: 43 plugins — full list in [`plugins/primitives/plugins/shortcuts/REFERENCE.md`](../plugins/primitives/plugins/shortcuts/REFERENCE.md)
+          - `apps` ×20
           - `primitives` ×12
           - `tasks` ×4
           - `apps-core` ×2
@@ -70190,6 +70278,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape` ×3
         - Imported by:
           - `apps/flashcards/home`
+          - `apps/flashcards/round`
+          - `apps/flashcards/selector`
           - `apps/pages/page-tree`
           - `page/editor`
           - `primitives/data-view`
@@ -70791,8 +70881,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 344 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×344
+    - Contributes: 345 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×345
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -70818,8 +70908,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 343 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×343
+    - Contributes: 344 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×344
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -78503,8 +78593,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 667 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×184
+        - Imported by: 669 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×186
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
@@ -79857,8 +79947,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 604 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×141
+            - Tokens used by: 606 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×143
               - `conversations` ×95
               - `primitives` ×90
               - `debug` ×45
@@ -80114,9 +80204,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `FontFamilyTokenValues`
             - Exports (values): `fontFamilyGroup`
           - Cross-plugin:
-            - Tokens used by: 174 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
+            - Tokens used by: 175 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
               - `conversations` ×40
-              - `apps` ×33
+              - `apps` ×34
               - `plugin-meta` ×23
               - `debug` ×20
               - `primitives` ×15
@@ -80412,8 +80502,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ShadowParamsSchema`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --popover`
-            - Tokens used by: 63 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
-              - `apps` ×29
+            - Tokens used by: 64 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
+              - `apps` ×30
               - `primitives` ×13
               - `ui` ×6
               - `page` ×3

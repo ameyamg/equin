@@ -814,6 +814,14 @@
       "name": "@equin/plugin-apps-flashcards-memory",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/flashcards/plugins/round": {
+      "name": "@equin/plugin-apps-flashcards-round",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/flashcards/plugins/selector": {
+      "name": "@equin/plugin-apps-flashcards-selector",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/flashcards/plugins/shell": {
       "name": "@equin/plugin-apps-flashcards-shell",
       "version": "0.0.1",
@@ -9522,6 +9530,10 @@
     "@equin/plugin-apps-flashcards-isle-building": ["@equin/plugin-apps-flashcards-isle-building@workspace:plugins/apps/plugins/flashcards/plugins/isle-building"],
 
     "@equin/plugin-apps-flashcards-memory": ["@equin/plugin-apps-flashcards-memory@workspace:plugins/apps/plugins/flashcards/plugins/memory"],
+
+    "@equin/plugin-apps-flashcards-round": ["@equin/plugin-apps-flashcards-round@workspace:plugins/apps/plugins/flashcards/plugins/round"],
+
+    "@equin/plugin-apps-flashcards-selector": ["@equin/plugin-apps-flashcards-selector@workspace:plugins/apps/plugins/flashcards/plugins/selector"],
 
     "@equin/plugin-apps-flashcards-shell": ["@equin/plugin-apps-flashcards-shell@workspace:plugins/apps/plugins/flashcards/plugins/shell"],
 

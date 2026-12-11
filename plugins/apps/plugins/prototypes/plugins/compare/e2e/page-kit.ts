@@ -533,8 +533,8 @@ export interface CoverageInPage {
   kinds: CoverageKind[];
   /** The mapping's sample-content selectors, and how many visible elements each took out. */
   sampleContent: { selector: string; count: number }[];
-  /** The mapping's app-only selectors (things the mock does not draw), and how many visible elements each took out with their subtrees. */
-  appOnly: { selector: string; count: number }[];
+  /** The mapping's selectors for what this side draws and the other does not (appOnly on the app, mockOnly on the mock), and how many visible elements each took out with their subtrees. */
+  sideOnly: { selector: string; count: number }[];
   /** ::before / ::after drawing something: no selector reaches them, so nothing measures them. */
   pseudo: { display: string; count: number }[];
   /** Kinds a `:hover` rule restyles, and whether a hover entry measured one hovered. */
@@ -550,7 +550,8 @@ export interface CoverageInPage {
  * measuring pass on each entry's element, its words element and its drawn
  * children). Elements a `sampleContent` selector matches are left out —
  * those elements only, never their descendants, so a badge on a sample
- * picture still counts. An `appOnly` selector leaves out its whole subtree.
+ * picture still counts. A `sideOnly` selector (the mapping's `appOnly` on the
+ * app, `mockOnly` on the mock) leaves out its whole subtree.
  */
 export function coverageInPage(arg: {
   /** The counterpart drawn inline in the page (an exhibit): its frame screen; null = the whole document. */
@@ -558,8 +559,8 @@ export function coverageInPage(arg: {
   coverAttr: string;
   hoverCoverAttr: string;
   sampleContent: string[];
-  /** Whole subtrees left out: what the app draws and the mock does not (declared, a difference). */
-  appOnly: string[];
+  /** Whole subtrees left out: what this side draws and the other does not (declared, a difference). */
+  sideOnly: string[];
   /** Read the document's :hover rules (the mock's: its CSS is the design). */
   hoverRules: boolean;
 }): CoverageInPage {
@@ -577,7 +578,7 @@ export function coverageInPage(arg: {
     }
     return { selector, count };
   });
-  const appOnly = arg.appOnly.map((selector) => {
+  const sideOnly = arg.sideOnly.map((selector) => {
     let count = 0;
     for (const el of scope.querySelectorAll(selector)) {
       if (!kit.visible(el)) continue;
@@ -694,7 +695,7 @@ export function coverageInPage(arg: {
   return {
     kinds: [...kinds.values()],
     sampleContent,
-    appOnly,
+    sideOnly,
     pseudo: [...pseudo.values()],
     hover: [...hover.values()],
     unreadableSheets,

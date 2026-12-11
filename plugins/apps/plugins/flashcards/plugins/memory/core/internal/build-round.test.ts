@@ -93,12 +93,23 @@ describe("buildRound", () => {
   ]);
   const base = { cards, memory, lastRoundId: last, now, size: 10 };
 
-  test("New: never answered, in deck order", () => {
-    expect(buildRound({ ...base, mode: "new" })).toEqual([s2]);
+  test("New: the last round's misses, then never answered, in deck order", () => {
+    expect(buildRound({ ...base, mode: "new" })).toEqual([cat, s2]);
+    expect(buildRound({ ...base, mode: "new", lastRoundId: null })).toEqual([
+      s2,
+    ]);
   });
 
-  test("Rehearse: ready cards, most overdue for their rest first", () => {
-    expect(buildRound({ ...base, mode: "rehearse" })).toEqual([s1, red, blue]);
+  test("Rehearse: the last round's misses, then ready cards, most overdue for their rest first", () => {
+    expect(buildRound({ ...base, mode: "rehearse" })).toEqual([
+      cat,
+      s1,
+      red,
+      blue,
+    ]);
+    expect(
+      buildRound({ ...base, mode: "rehearse", lastRoundId: null }),
+    ).toEqual([s1, red, blue]);
   });
 
   test("Mix: last round's misses, then ready, then new", () => {

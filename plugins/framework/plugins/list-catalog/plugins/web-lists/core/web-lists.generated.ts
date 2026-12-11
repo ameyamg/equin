@@ -102,6 +102,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"apps.file-explorer.shell.toolbar","plugin":"apps.file-explorer.shell","key":"toolbar","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.flashcards.decks.card-kind","plugin":"apps.flashcards.decks","key":"card-kind","meta":{"kind":"dispatch","reorderable":false,"layoutNodes":false},"inMain":true},
   {"id":"apps.flashcards.home.flashcards-home.actions","plugin":"apps.flashcards.home","key":"flashcards-home.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"apps.flashcards.round.flashcards-round.actions","plugin":"apps.flashcards.round","key":"flashcards-round.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.home.new-app.new-app.actions","plugin":"apps.home.new-app","key":"new-app.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.home.shell.home-root.actions","plugin":"apps.home.shell","key":"home-root.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.home.shell.section","plugin":"apps.home.shell","key":"section","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},

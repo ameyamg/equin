@@ -1,6 +1,7 @@
 import type { ComponentType, ReactElement, ReactNode } from "react";
 import type { CardFace } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { ToggleChip } from "@plugins/primitives/plugins/css/plugins/toggle-chip/web";
+import "./face-picker.css";
 
 type Side = "show" | "recall";
 interface Direction {

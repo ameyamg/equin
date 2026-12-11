@@ -1,10 +1,9 @@
 import type { ReactElement } from "react";
+import { Pane, PaneChrome } from "@plugins/primitives/plugins/pane/web";
 import {
-  Pane,
-  PaneChrome,
-  defineRoute,
-} from "@plugins/primitives/plugins/pane/web";
-import { flashcardsApp } from "@plugins/apps/plugins/flashcards/plugins/shell/core";
+  flashcardsApp,
+  flashcardsHomeRoute,
+} from "@plugins/apps/plugins/flashcards/plugins/shell/core";
 import { DeckList } from "./deck-list";
 
 /**
@@ -16,7 +15,7 @@ import { DeckList } from "./deck-list";
  */
 export const homePane = Pane.define({
   title: flashcardsApp.name,
-  route: defineRoute({ id: "flashcards-home", segment: "" }),
+  route: flashcardsHomeRoute,
   app: flashcardsApp,
   appIndex: true,
   component: HomePane,

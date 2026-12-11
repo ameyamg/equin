@@ -230,6 +230,8 @@ otherwise. Ids are kept, so restored cards keep their memory. Restore through
     - `apps/flashcards/generate`
     - `apps/flashcards/home`
     - `apps/flashcards/memory`
+    - `apps/flashcards/round`
+    - `apps/flashcards/selector`
     - `apps/flashcards/toki-pona`
   - Endpoint callers: `generate`
 

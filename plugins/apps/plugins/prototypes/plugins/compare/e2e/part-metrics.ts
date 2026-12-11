@@ -329,6 +329,23 @@ const AppOnlySchema = z
   })
   .strict();
 
+const MockOnlySchema = z
+  .object({
+    /**
+     * CSS selector in the mock's document: a thing the mock draws and the app
+     * deliberately does not (its subtree with it) — a part of the design not
+     * built yet, or one the user decided against.
+     */
+    mock: z.string().min(1),
+    /** Only under these mock picks. */
+    when: SetupWhen,
+    /** Only on this scene (`--scene`). */
+    scene: z.string().min(1).optional(),
+    /** Why the app does not draw it: printed as a difference on every run. */
+    note: z.string().min(1),
+  })
+  .strict();
+
 const MappingSchema = z
   .object({
     proto: z.string(),
@@ -346,6 +363,12 @@ const MappingSchema = z
      * silently.
      */
     appOnly: z.array(AppOnlySchema).optional(),
+    /**
+     * What the mock draws and the app deliberately does not — a difference,
+     * declared so the mock's coverage can be complete; printed on every run,
+     * never passed silently.
+     */
+    mockOnly: z.array(MockOnlySchema).optional(),
     parts: z.array(EntrySchema).min(1),
   })
   .strict();
@@ -363,6 +386,8 @@ export interface LoadedMapping {
   sampleContent: { mock: string; app?: string; note: string }[];
   /** The app-only selectors that apply to this run, with their notes. */
   appOnly: { app: string; note: string }[];
+  /** The mock-only selectors that apply to this run, with their notes. */
+  mockOnly: { mock: string; note: string }[];
 }
 
 /** Every `when` name / value must be a declared option (and value). */
@@ -555,10 +580,16 @@ export function loadMapping(
     problems.push(...sceneProblems(`appOnly.${i}`, c.scene));
     if (matches(c.when, c.scene)) appOnly.push({ app: c.app, note: c.note });
   });
+  const mockOnly: { mock: string; note: string }[] = [];
+  (mapping.mockOnly ?? []).forEach((c, i) => {
+    problems.push(...whenProblems(`mockOnly.${i}`, c.when, options));
+    problems.push(...sceneProblems(`mockOnly.${i}`, c.scene));
+    if (matches(c.when, c.scene)) mockOnly.push({ mock: c.mock, note: c.note });
+  });
   if (problems.length > 0) {
     usage(`--metrics ${path}:\n  ${problems.join("\n  ")}`);
   }
-  return { targets, appSetup, sampleContent, appOnly };
+  return { targets, appSetup, sampleContent, appOnly, mockOnly };
 }
 
 // --- measuring ------------------------------------------------------------
@@ -1167,7 +1198,8 @@ export async function measureCoverage(
   scope: MetricsScope,
   side: "mock" | "app",
   sampleContent: readonly string[],
-  appOnly: readonly string[] = [],
+  /** What this side draws and the other does not (appOnly / mockOnly): whole subtrees left out. */
+  sideOnly: readonly string[] = [],
 ): Promise<Coverage> {
   await scope.frame.evaluate(installPageKit, MAX_CHILDREN_IN_PAGE);
   const res = await scope.frame.evaluate(coverageInPage, {
@@ -1175,7 +1207,7 @@ export async function measureCoverage(
     coverAttr: COVER_ATTR,
     hoverCoverAttr: HOVER_COVER_ATTR,
     sampleContent: [...sampleContent],
-    appOnly: [...appOnly],
+    sideOnly: [...sideOnly],
     hoverRules: side === "mock",
   });
   await scope.frame.evaluate(
@@ -1234,9 +1266,9 @@ export function coverageText(
       `  sample content, not measured: ${s.selector} ×${s.count} — ${notes.get(s.selector) ?? ""}`,
     );
   }
-  for (const s of c.appOnly) {
+  for (const s of c.sideOnly) {
     out.push(
-      `  DIFFERENCE, drawn by the app only (declared appOnly): ${s.selector} ×${s.count} — ${notes.get(s.selector) ?? ""}`,
+      `  DIFFERENCE, drawn by the ${side} only (declared ${side}Only): ${s.selector} ×${s.count} — ${notes.get(s.selector) ?? ""}`,
     );
   }
   if (c.pseudo.length > 0) {
