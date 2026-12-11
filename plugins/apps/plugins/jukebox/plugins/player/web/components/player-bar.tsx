@@ -21,10 +21,11 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { jukeboxSongs } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { useAddSong } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
-import { currentEntry, playableOf, type QueueSong } from "../../core";
+import { currentOfWindow, playableOf, type QueueSong } from "../../core";
 import { jukeboxPlayerConfig } from "../../shared/config";
 import { usePlayerState } from "../internal/pick-state";
-import { usePlayback } from "../internal/store";
+import { usePlayback } from "../internal/playback";
+import { usePlayerController } from "../internal/store";
 import {
   useJukeboxTransport,
   type JukeboxTransport,
@@ -40,6 +41,7 @@ const queueIcon = symbol("queue-music");
 const videoIcon = symbol("smart-display");
 const autoplayIcon = symbol("all-inclusive");
 const saveIcon = symbol("add");
+const playHereIcon = symbol("devices");
 
 /** What the bar shows as playing: the queue's song, or the Mix's pick. */
 interface NowShown {
@@ -52,116 +54,155 @@ interface NowShown {
 
 /**
  * The player bar, under every Jukebox view (`JukeboxShell.Footer`): what
- * plays (thumbnail — it toggles the video —, title, artist), ⏮ ▶ ⏭, where it
- * plays from ("Playing from Electro · 3 / 40", or "∞ YouTube autoplay · after
- * <song>"), ＋ Save on a Mix pick not in the library, the Autoplay switch,
- * the queue and the video. Reports the app on screen to the music service.
+ * plays — the shared queue's song, whichever tab or device plays it —
+ * (thumbnail — it toggles the video on the page playing it —, title, artist),
+ * ⏮ ▶ ⏭ (driving the music wherever it plays), where it plays from ("Playing
+ * from Electro · 3 / 40", or "∞ YouTube autoplay · after <song>"), where it
+ * plays when another page plays it ("Playing on Chrome on macOS", with Play
+ * here), ＋ Save on a Mix pick not in the library, the Autoplay switch, the
+ * queue and the video. Reports the app on screen to the music service.
  */
 export function PlayerBar(): ReactNode {
   const transport = useJukeboxTransport({ shown: useSurfaceShown() });
-  const { queue, controller } = usePlayback();
+  const read = usePlayback();
+  const controller = usePlayerController();
   const pick = usePlayerState(controller);
-  const [video, setVideo] = useState(false);
-  const entry = currentEntry(queue);
-
-  if (entry === null) return <IdleBar transport={transport} />;
-
-  const inMix = queue.mix !== null;
-  const now: NowShown = inMix
-    ? {
-        title:
-          pick.kind === "ready" && pick.title !== null
-            ? pick.title
-            : "Finding what YouTube plays next…",
-        artist: pick.kind === "ready" ? pick.channel : null,
-        youtubeId: pick.kind === "loading" ? null : pick.videoId,
-        pickId: pick.kind === "loading" ? null : pick.videoId,
-      }
-    : {
-        title: entry.song.title,
-        artist: entry.song.artist,
-        youtubeId: entry.song.youtubeId,
-        pickId: null,
-      };
-
-  return (
-    <Stack gap="none">
-      {video ? (
-        <Stack direction="row" gap="none" justify="end">
-          <VideoCard />
-        </Stack>
-      ) : null}
-      <Bar tier="subpane" className="border-t border-border bg-background">
-        <Line className="w-full gap-md">
-          <button
-            type="button"
-            className={`${rigidClass()} aspect-video w-20 rounded-md bg-muted`}
-            aria-label={video ? "Hide the video" : "Show the video"}
-            onClick={() => setVideo((v) => !v)}
-          >
-            {now.youtubeId !== null ? (
-              <img
-                src={youtubeThumbnailUrl(now.youtubeId, "mq")}
-                alt=""
-                className="size-full rounded-md object-cover"
-              />
-            ) : null}
-          </button>
-          <Fill>
-            <Stack gap="none">
-              <Line>
-                <Text variant="label">{now.title}</Text>
-              </Line>
-              <Line>
-                <Text variant="caption" tone="muted">
-                  {now.artist ?? "Unknown artist"}
-                </Text>
-              </Line>
+  const [videoAsked, setVideo] = useState(false);
+  return matchResource(read, {
+    loading: () => null,
+    ready: ({ queue }) => {
+      const entry = currentOfWindow(queue);
+      if (entry === null) return <IdleBar transport={transport} />;
+      // The video is this page's player's: shown only where it plays.
+      const video = videoAsked && controller !== null;
+      const mix = queue.mix;
+      // The Mix's pick is known only on the page playing it.
+      const now: NowShown =
+        mix !== null
+          ? controller !== null
+            ? {
+                title:
+                  pick.kind === "ready" && pick.title !== null
+                    ? pick.title
+                    : "Finding what YouTube plays next…",
+                artist: pick.kind === "ready" ? pick.channel : null,
+                youtubeId: pick.kind === "loading" ? null : pick.videoId,
+                pickId: pick.kind === "loading" ? null : pick.videoId,
+              }
+            : {
+                title: "YouTube autoplay",
+                artist: null,
+                youtubeId: mix.seed.youtubeId,
+                pickId: null,
+              }
+          : {
+              title: entry.song.title,
+              artist: entry.song.artist,
+              youtubeId: entry.song.youtubeId,
+              pickId: null,
+            };
+      const elsewhere = transport.elsewhere;
+      return (
+        <Stack gap="none">
+          {video ? (
+            <Stack direction="row" gap="none" justify="end">
+              <VideoCard />
             </Stack>
-          </Fill>
-          <IconButton
-            icon={previousIcon}
-            label="Previous"
-            onClick={transport.previous}
-          />
-          <IconButton
-            icon={transport.playing ? pauseIcon : playIcon}
-            label={transport.playing ? "Pause" : "Play"}
-            onClick={transport.toggle}
-          />
-          <IconButton icon={nextIcon} label="Next" onClick={transport.next} />
-          <Fill>
-            <Line>
-              <Text variant="caption" tone="muted">
-                {queue.mix !== null
-                  ? `∞ YouTube autoplay · after ${queue.mix.seed.title}`
-                  : `Playing from ${queue.scope ?? "Queue"} · ${queue.index + 1} / ${queue.entries.length}`}
-              </Text>
-            </Line>
-          </Fill>
-          {now.pickId !== null ? (
-            <SaveButton videoId={now.pickId} title={now.title} />
           ) : null}
-          <AutoplaySwitch />
-          <InlinePopover
-            side="top"
-            align="end"
-            width="lg"
-            layout="fill"
-            trigger={<IconButton icon={queueIcon} label="Queue" />}
-          >
-            <QueuePanel transport={transport} />
-          </InlinePopover>
-          <IconButton
-            icon={videoIcon}
-            label={video ? "Hide the video" : "Show the video"}
-            active={video}
-            onClick={() => setVideo((v) => !v)}
-          />
-        </Line>
-      </Bar>
-    </Stack>
-  );
+          <Bar tier="subpane" className="border-t border-border bg-background">
+            <Line className="w-full gap-md">
+              <button
+                type="button"
+                className={`${rigidClass()} aspect-video w-20 rounded-md bg-muted`}
+                aria-label={video ? "Hide the video" : "Show the video"}
+                disabled={controller === null}
+                onClick={() => setVideo((v) => !v)}
+              >
+                {now.youtubeId !== null ? (
+                  <img
+                    src={youtubeThumbnailUrl(now.youtubeId, "mq")}
+                    alt=""
+                    className="size-full rounded-md object-cover"
+                  />
+                ) : null}
+              </button>
+              <Fill>
+                <Stack gap="none">
+                  <Line>
+                    <Text variant="label">{now.title}</Text>
+                  </Line>
+                  <Line>
+                    <Text variant="caption" tone="muted">
+                      {now.artist ?? "Unknown artist"}
+                    </Text>
+                  </Line>
+                </Stack>
+              </Fill>
+              <IconButton
+                icon={previousIcon}
+                label="Previous"
+                onClick={transport.previous}
+              />
+              <IconButton
+                icon={transport.playingAnywhere ? pauseIcon : playIcon}
+                label={transport.playingAnywhere ? "Pause" : "Play"}
+                onClick={transport.toggle}
+              />
+              <IconButton
+                icon={nextIcon}
+                label="Next"
+                onClick={transport.next}
+              />
+              <Fill>
+                <Stack gap="none">
+                  <Line>
+                    <Text variant="caption" tone="muted">
+                      {queue.mix !== null
+                        ? `∞ YouTube autoplay · after ${queue.mix.seed.title}`
+                        : `Playing from ${queue.scope ?? "Queue"} · ${queue.index + 1} / ${queue.total}`}
+                    </Text>
+                  </Line>
+                  {elsewhere !== null && elsewhere.playing ? (
+                    <Line>
+                      <Text variant="caption" tone="muted">
+                        Playing on {elsewhere.device}
+                      </Text>
+                    </Line>
+                  ) : null}
+                </Stack>
+              </Fill>
+              {elsewhere !== null && elsewhere.playing ? (
+                <Button variant="ghost" onClick={transport.play}>
+                  <Icon icon={playHereIcon} /> Play here
+                </Button>
+              ) : null}
+              {now.pickId !== null ? (
+                <SaveButton videoId={now.pickId} title={now.title} />
+              ) : null}
+              <AutoplaySwitch />
+              <InlinePopover
+                side="top"
+                align="end"
+                width="lg"
+                layout="fill"
+                trigger={<IconButton icon={queueIcon} label="Queue" />}
+              >
+                <QueuePanel transport={transport} />
+              </InlinePopover>
+              {controller !== null ? (
+                <IconButton
+                  icon={videoIcon}
+                  label={video ? "Hide the video" : "Show the video"}
+                  active={video}
+                  onClick={() => setVideo((v) => !v)}
+                />
+              ) : null}
+            </Line>
+          </Bar>
+        </Stack>
+      );
+    },
+  });
 }
 
 /** ∞ Autoplay: when the queue ends, YouTube's Mix keeps playing. */

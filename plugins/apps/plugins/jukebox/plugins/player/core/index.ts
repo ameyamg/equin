@@ -18,3 +18,27 @@ export {
   realListenClock,
   type ListenClock,
 } from "./internal/listen-tracker";
+export {
+  ActivePlayerSchema,
+  QueueStateSchema,
+  type ActivePlayer,
+  type Playback,
+  type PlayerOp,
+  type QueueOp,
+  type QueueOutcome,
+  type QueueWindow,
+} from "./internal/schema";
+export {
+  applyPlayerOp,
+  applyQueueOp,
+  currentOfWindow,
+  positionAt,
+  queueWindowOf,
+} from "./internal/ops";
+export {
+  jukeboxPlayback,
+  jukeboxPlayerOp,
+  jukeboxQueueOp,
+  type JukeboxPlayerOpBody,
+  type JukeboxQueueOpBody,
+} from "./internal/playback";

@@ -306,8 +306,8 @@ built on them — see
     - `useTransport`
     - `useTransportScoped`
 - Cross-plugin:
-  - Imported by: 45 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×10
+  - Imported by: 46 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×11
     - `primitives` ×7
     - `conversations` ×5
     - `network` ×5

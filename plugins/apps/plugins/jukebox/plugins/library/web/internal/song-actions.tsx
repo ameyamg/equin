@@ -100,7 +100,7 @@ export function PlayNextAction({ row }: ItemActionProps<JukeboxSong>) {
       label="Play next"
       onClick={(e) => {
         e.stopPropagation();
-        playNext(song);
+        return playNext(song);
       }}
     />
   );
@@ -117,7 +117,7 @@ export function AddToQueueAction({ row }: ItemActionProps<JukeboxSong>) {
       label="Add to queue"
       onClick={(e) => {
         e.stopPropagation();
-        addToQueue(song);
+        return addToQueue(song);
       }}
     />
   );

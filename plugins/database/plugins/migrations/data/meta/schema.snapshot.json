@@ -1,6 +1,6 @@
 {
-  "id": "b5edabf0-085f-48aa-a6ff-b9af53f76eb7",
-  "prevId": "b4db0748-c27c-4a2e-a78c-21296fb8e11d",
+  "id": "b1ed3ced-744f-4dbc-91fe-5b854937d4ff",
+  "prevId": "b5edabf0-085f-48aa-a6ff-b9af53f76eb7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6643,6 +6643,57 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.jukebox_playback": {
+      "name": "jukebox_playback",
+      "schema": "",
+      "columns": {
+        "singleton": {
+          "name": "singleton",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "queue": {
+          "name": "queue",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active": {
+          "name": "active",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "jukebox_playback_one_row": {
+          "name": "jukebox_playback_one_row",
+          "value": "\"jukebox_playback\".\"singleton\""
+        }
+      },
       "isRLSEnabled": false
     },
     "public.mail_avatar_contacts": {

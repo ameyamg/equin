@@ -667,6 +667,7 @@ that drops it from the overlay — is emitted on `clientLatencySink`
     - `writeRowsAcross`
 - Cross-plugin:
   - Imported by:
+    - `apps/jukebox/player`
     - `apps/mail/threads`
     - `apps/sonata/track-mixer`
     - `page/editor`

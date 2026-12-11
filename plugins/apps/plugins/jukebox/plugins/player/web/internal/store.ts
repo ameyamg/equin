@@ -1,67 +1,37 @@
 import { useSyncExternalStore } from "react";
 import type { YouTubePlayerController } from "@plugins/integrations/plugins/youtube/web";
-import type { QueueState } from "../../core";
-import { readSavedQueue, saveQueue } from "./saved-queue";
 
 /**
- * The page's Jukebox playback: one queue for the whole page (every tab and
- * window of it — the app's views come and go, the queue stays), the
- * controller of the YouTube player while one is mounted (`JukeboxPlayer`, at
- * the page root, only while the source is current), and the stage the
- * player's iframe lives in.
+ * This page's part of the Jukebox's playback — what is page-local by nature
+ * (the queue itself is shared, read live: `./playback`): the controller of the
+ * YouTube player while one is mounted (`JukeboxPlayer`, at the page root, only
+ * while the source is current), and the stage the player's iframe lives in.
  */
 
-interface PlaybackSnapshot {
-  readonly queue: QueueState;
-  /** The mounted player's controller; null while no player is mounted. */
-  readonly controller: YouTubePlayerController | null;
-}
-
-// eslint-disable-next-line scoped-store/no-module-mutable-store -- intentionally page-global: ONE jukebox queue per page, outliving the app's views (the point of background playback), held as one immutable snapshot like music/background's
-let snap: PlaybackSnapshot | null = null;
+// eslint-disable-next-line scoped-store/no-module-mutable-store -- intentionally page-global: ONE YouTube player per page, outliving the app's views (the point of background playback), as music/background's
+let controller: YouTubePlayerController | null = null;
 const listeners = new Set<() => void>();
-
-function emit() {
-  for (const l of listeners) l();
-}
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-/** The page's playback, starting from the last queue this browser played (`saved-queue`). */
-function getSnapshot(): PlaybackSnapshot {
-  snap ??= { queue: readSavedQueue(), controller: null };
-  return snap;
-}
+const getController = () => controller;
 
-export function usePlayback(): PlaybackSnapshot {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-}
-
-export function peekQueue(): QueueState {
-  return getSnapshot().queue;
+/** The mounted player's controller; null while no player is mounted. */
+export function usePlayerController(): YouTubePlayerController | null {
+  return useSyncExternalStore(subscribe, getController, getController);
 }
 
 export function peekController(): YouTubePlayerController | null {
-  return getSnapshot().controller;
+  return controller;
 }
 
-/** Move the queue; it is kept as the last one played (`saved-queue`). */
-export function setQueue(queue: QueueState): void {
-  const now = getSnapshot();
-  if (queue === now.queue) return;
-  snap = { ...now, queue };
-  saveQueue(queue);
-  emit();
-}
-
-export function setController(controller: YouTubePlayerController | null) {
-  const now = getSnapshot();
-  if (controller === now.controller) return;
-  snap = { ...now, controller };
-  emit();
+export function setController(next: YouTubePlayerController | null) {
+  if (next === controller) return;
+  controller = next;
+  for (const l of listeners) l();
 }
 
 // ── The stage ────────────────────────────────────────────────────────────────

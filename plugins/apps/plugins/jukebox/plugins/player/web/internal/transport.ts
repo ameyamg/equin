@@ -1,24 +1,25 @@
-import { useConfig } from "@plugins/config_v2/web";
 import { useMusicSource } from "@plugins/music/plugins/background/web";
+import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import {
-  advance,
-  currentEntry,
-  enqueue,
-  jump,
-  playList,
-  previous,
+  currentOfWindow,
+  type ActivePlayer,
+  type Playback,
   type QueueSong,
 } from "../../core";
-import { jukeboxPlayerConfig } from "../../shared/config";
+import { PAGE_ID } from "./page";
+import { usePlayback, usePlaybackWrites } from "./playback";
 import { JUKEBOX_MUSIC_SOURCE } from "./source";
-import { peekController, peekQueue, setQueue, usePlayback } from "./store";
+import { peekController } from "./store";
 
 /**
  * Everything that moves the Jukebox's playback — what the library starts
  * playback with, and what the player bar, the queue panel, the media session
- * and the player itself drive it with. Playing and pausing go through the
- * background music service (the Jukebox is its `jukebox` source), so one
- * music plays at a time and it outlives the app's views.
+ * and the player itself drive it with. The queue is shared by every tab and
+ * device (`jukebox.playback`), so a move here moves the music wherever it
+ * plays. Playing and pausing HERE go through the background music service
+ * (the Jukebox is its `jukebox` source), so one music plays at a time and it
+ * outlives the app's views; a page that does not make the sound pauses the
+ * page that does through the shared playback.
  */
 export interface JukeboxTransport {
   /** Play `songs` from `start` — the queue becomes them, "Playing from `scope`". */
@@ -26,29 +27,42 @@ export interface JukeboxTransport {
     songs: readonly QueueSong[],
     start: number,
     scope: string | null,
-  ): void;
+  ): Promise<void>;
   /** Queue a song right after the one playing (plays now on an empty queue). */
-  playNext(song: QueueSong): void;
+  playNext(song: QueueSong): Promise<void>;
   /** Queue a song at the end (plays now on an empty queue). */
-  addToQueue(song: QueueSong): void;
-  /** Play (resume what the service holds paused, else start the Jukebox). */
+  addToQueue(song: QueueSong): Promise<void>;
+  /** Play here (resume what the service holds paused, else start the Jukebox). */
   play(): void;
-  pause(): void;
-  /** Play / pause. */
-  toggle(): void;
+  /** Pause — here, or the page playing elsewhere. */
+  pause(): Promise<void>;
+  /** Play / pause — the music wherever it plays; with none playing, here. */
+  toggle(): Promise<void>;
   /** The next song; past the queue's end, the Mix (Autoplay) or the end. */
-  next(): void;
+  next(): Promise<void>;
   /** The song before; from the Mix's first pick, back to the queue. */
-  previous(): void;
-  /** Play the queue entry at `index`. */
-  jump(index: number): void;
-  /** Play the Mix's pick at `index` (its playlist index). */
+  previous(): Promise<void>;
+  /** Play the queue entry `key`. */
+  jump(key: number): Promise<void>;
+  /** Play the Mix's pick at `index` (its playlist index) — on the page playing it. */
   playMixAt(index: number): void;
-  /** The song ended or was refused: move on as `next` does. */
-  ended(): void;
-  /** The service's view of the Jukebox: current, and playing. */
+  /** Entry `key` ended or was refused (`refused`): move on as `next` does. */
+  ended(key: number, how: "ended" | "refused"): Promise<void>;
+  /** The service's view of the Jukebox here: current, and playing. */
   readonly isCurrent: boolean;
   readonly playing: boolean;
+  /** The page making the sound when it is another one (else null). */
+  readonly elsewhere: ActivePlayer | null;
+  /** Music plays — here, or on the page playing elsewhere. */
+  readonly playingAnywhere: boolean;
+}
+
+/** The active page when it is not this one. */
+export function activeElsewhere(
+  playback: Playback | null,
+): ActivePlayer | null {
+  const active = playback?.active ?? null;
+  return active !== null && active.pageId !== PAGE_ID ? active : null;
 }
 
 /**
@@ -60,60 +74,101 @@ export function useJukeboxTransport(
   opts: { readonly shown: boolean } = { shown: false },
 ): JukeboxTransport {
   const music = useMusicSource(JUKEBOX_MUSIC_SOURCE, opts);
-  const { autoplay } = useConfig(jukeboxPlayerConfig);
-  // Re-render on queue changes, so `next` / `previous` read the latest.
-  usePlayback();
+  const writes = usePlaybackWrites();
+  const read = usePlayback();
+  const playback = read.status === "ready" ? read.data : null;
+  // Actions read the latest pushed playback, never the render's.
+  const latest = useLatestRef(playback);
 
+  const loaded = (): Playback => {
+    const now = latest.current;
+    if (now === null)
+      throw new Error("jukebox: the playback is not loaded yet");
+    return now;
+  };
+  /** Another page makes the sound: a move there plays there, not here. */
+  const soundsElsewhere = () =>
+    activeElsewhere(latest.current)?.playing === true;
   const startIfIdle = (wasEmpty: boolean) => {
+    if (soundsElsewhere()) return;
     if (wasEmpty || !music.isCurrent) music.play();
   };
-  const moveOn = () => {
-    const q = peekQueue();
-    if (q.mix !== null) {
-      // The Mix's picks are the player's; before its playlist has loaded
-      // there is nothing to move to yet.
-      const controller = peekController();
-      const at = controller?.getSnapshot();
-      if (at !== undefined && at.kind !== "loading" && at.playlist !== null) {
-        controller?.next();
-      }
-      return;
-    }
-    const r = advance(q, autoplay);
-    setQueue(r.state);
-    if (r.kind === "end") music.pause();
+  const isEmpty = () => {
+    const now = latest.current;
+    return now === null || currentOfWindow(now.queue) === null;
+  };
+  const stopIfEnded = (outcome: string) => {
+    if (outcome === "end" && music.isCurrent) music.pause();
   };
 
+  const elsewhere = activeElsewhere(playback);
   return {
     isCurrent: music.isCurrent,
     playing: music.playing,
-    playList: (songs, start, scope) => {
-      setQueue(playList(peekQueue(), songs, start, scope));
-      music.play();
+    elsewhere,
+    playingAnywhere: music.playing || elsewhere?.playing === true,
+    playList: async (songs, start, scope) => {
+      await writes.queue({
+        kind: "play-list",
+        songs: [...songs],
+        start,
+        scope,
+      });
+      if (!soundsElsewhere()) music.play();
     },
-    playNext: (song) => {
-      const wasEmpty = currentEntry(peekQueue()) === null;
-      setQueue(enqueue(peekQueue(), song, "next"));
+    playNext: async (song) => {
+      const wasEmpty = isEmpty();
+      await writes.queue({ kind: "enqueue", song, where: "next" });
       startIfIdle(wasEmpty);
     },
-    addToQueue: (song) => {
-      const wasEmpty = currentEntry(peekQueue()) === null;
-      setQueue(enqueue(peekQueue(), song, "end"));
+    addToQueue: async (song) => {
+      const wasEmpty = isEmpty();
+      await writes.queue({ kind: "enqueue", song, where: "end" });
       startIfIdle(wasEmpty);
     },
     play: () => (music.isCurrent ? music.resume() : music.play()),
-    pause: () => music.pause(),
-    toggle: () => {
+    pause: async () => {
       if (music.playing) music.pause();
-      else if (music.isCurrent) music.resume();
+      else if (soundsElsewhere()) {
+        await writes.player({ kind: "set-playing", playing: false });
+      }
+    },
+    toggle: async () => {
+      if (music.playing) music.pause();
+      else if (soundsElsewhere()) {
+        await writes.player({ kind: "set-playing", playing: false });
+      } else if (music.isCurrent) music.resume();
       else music.play();
     },
-    next: moveOn,
-    ended: moveOn,
-    previous: () => {
-      const q = peekQueue();
+    next: async () => {
+      const { queue } = loaded();
+      if (queue.mix !== null) {
+        // The Mix's picks are its player's — the page playing it moves them;
+        // before its playlist has loaded there is nothing to move to yet.
+        const controller = peekController();
+        const at = controller?.getSnapshot();
+        if (at !== undefined && at.kind !== "loading" && at.playlist !== null) {
+          controller?.next();
+        }
+        return;
+      }
+      const entry = currentOfWindow(queue);
+      if (entry === null) return;
+      stopIfEnded(await writes.queue({ kind: "next", from: entry.key }));
+    },
+    ended: async (key, how) => {
+      stopIfEnded(
+        await writes.queue(
+          how === "ended"
+            ? { kind: "next", from: key }
+            : { kind: "refused", key },
+        ),
+      );
+    },
+    previous: async () => {
+      const { queue } = loaded();
       const controller = peekController();
-      if (q.mix !== null && controller !== null) {
+      if (queue.mix !== null && controller !== null) {
         const pick = controller.getSnapshot();
         const at =
           pick.kind === "loading" ? null : (pick.playlist?.index ?? null);
@@ -123,16 +178,18 @@ export function useJukeboxTransport(
           return;
         }
       }
-      setQueue(previous(q));
+      const entry = currentOfWindow(queue);
+      if (entry === null) return;
+      await writes.queue({ kind: "previous", from: entry.key });
     },
-    jump: (index) => {
-      setQueue(jump(peekQueue(), index));
-      music.play();
+    jump: async (key) => {
+      await writes.queue({ kind: "jump", key });
+      if (!soundsElsewhere()) music.play();
     },
     playMixAt: (index) => {
       const controller = peekController();
       if (controller === null)
-        throw new Error("jukebox: no player for the Mix");
+        throw new Error("jukebox: no player for the Mix on this page");
       controller.playAt(index);
     },
   };

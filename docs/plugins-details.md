@@ -9531,6 +9531,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/jukebox/library`
               - `apps/jukebox/listen`
               - `apps/jukebox/player`
+            - Endpoint callers: `player`
         - **`listen`** — The Jukebox's Listen home — the app's index pane and the sidebar's Listen entry: a hero with the library's counts, Shuffle everything and Rediscover (songs saved before 2017, shuffled); Stations, one card per genre (root tag) with its cover mosaic and song count, opening the genre, a Shuffle on hover; and a shelf per saved view (This month, years ago — while it holds a song —, Forgotten gems, Recently saved): a dozen of its songs (a pick that changes daily, the latest saves in order), each playing the shelf from it, under a title that opens the whole view ('See all N ›').
           - Web:
             - Slots: `jukebox-home.actions`
@@ -9566,21 +9567,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
-        - **`player`** — The Jukebox player: one YouTube player for the app — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. A page-global queue (play a list from a song, play next, add to queue, previous / next, jump), kept in this browser as the last queue played (a window around its song) and restored on the next page load, so the music button's panel always offers the Jukebox — and, asked to play with nothing ever queued, the player shuffles the whole library; the player bar under every view (JukeboxShell.Footer: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video); the queue panel; the media session with next / previous, and the music button's ⏮ / ⏭ (the source's useTrackSkip); YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
+        - **`player`** — The Jukebox player: one play queue for every tab and device (the server's jukebox.playback, read live), and one YouTube player per page — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. Every page shows the shared queue and drives it (play a list from a song, play next, add to queue, previous / next, jump — each move awaited until this page reads it back before sound starts); one page makes the sound: the page whose player plays reports itself (device, playing, where in which song) and becomes the active page, another page starting the Jukebox takes the sound from it (the page it took it from pauses), a page not playing pauses the active page remotely, and its player bar says 'Playing on <device>' with Play here — the song starts there where the other page is now; a page whose music stops, or that goes away (a beacon on pagehide), releases its place. Asked to play with nothing ever queued, the player shuffles the whole library; the player bar under every view (JukeboxShell.Footer: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video — the video only where it plays); the queue panel; the media session with next / previous, and the music button's title, offer and ⏮ / ⏭ (the source's useTrackSkip), all from the shared queue; YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks — on the page playing them — marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: the one shared playback every tab and device shows and drives — the jukebox_playback row (the whole queue, and the page making sound as it last reported itself: its device, playing or paused, and where in which entry), served as jukebox.playback (a window of 50 entries before the one playing and 250 from it, the queue's length, the active page); POST /api/jukebox/playback/queue moves the queue with the core's reducer under a row lock (play a list, queue a song, next / previous from the entry still playing — so a second 'ended' or a double click is no step —, jump to an entry by key, a refused entry skipped; the queue running out marks the playing page paused) and POST /api/jukebox/playback/player takes a page's report of itself playing (it becomes the active page), a remote pause / resume, and the active page's release; both answer the write's transaction id to await. Registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "config"
               - `BackgroundMusic.Source` "jukebox"
               - `JukeboxShell.Footer` → `PlayerBar`
-            - Uses: 33 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
+            - Uses: 39 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
+              - `integrations/youtube` ×5
               - `apps/jukebox/library-core` ×3
               - `config_v2` ×3
-              - `integrations/youtube` ×3
+              - `infra/endpoints` ×2
               - `music/background` ×2
               - `network/live/live-state` ×2
+              - `primitives/latest-ref` ×2
               - `apps-core/tabs.useSurfaceShown`
               - `apps/jukebox/shell.JukeboxShell`
               - `media/media-session.useMediaSession`
+              - `network/live/optimistic-mutation.useAwaitResourceWrite`
               - `network/live.useLive`
               - `primitives/bar.Bar`
               - `primitives/css/center.Center`
@@ -9592,40 +9596,76 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.Button`
-              - `primitives/dom/web-storage.defineStore`
               - `primitives/icon-button.IconButton`
-              - `primitives/latest-ref.useLatestRef`
+              - `primitives/networking.useTransport`
               - `primitives/overlay/popover.InlinePopover`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
             - Exports (types): `JukeboxPlayer`
             - Exports (values): `useJukeboxPlayer`
           - Server:
-            - Contributes: `ConfigV2.Register` "config"
-            - Uses: `config_v2.ConfigV2`
+            - Contributes:
+              - `ConfigV2.Register` "config"
+              - `resource.declare` "jukebox.playback"
+            - Uses:
+              - `config_v2.ConfigV2`
+              - `database.currentTxId`
+              - `database.db`
+              - `database.DbExecutor`
+              - `database/derived-updated-at.derivedUpdatedAt`
+              - `database/derived-updated-at.deriveUpdatedAt`
+              - `database/sql-column.parsedJson`
+              - `infra/endpoints.implement`
+              - `network/live.serveValue`
+            - DB schema: `plugins/apps/plugins/jukebox/plugins/player/server/internal/tables.ts`
+            - Resources: `jukebox.playback` (push, capped: WINDOW_BEFORE + WINDOW_AFTER)
+            - Routes:
+              - `POST /api/jukebox/playback/queue`
+              - `POST /api/jukebox/playback/player`
           - Core:
             - Uses:
               - `apps/jukebox/library-core.isDeadVideo`
               - `apps/jukebox/library-core.ListenKind`
               - `apps/jukebox/library-core.listenPlayThreshold`
+              - `infra/endpoints.defineEndpoint`
+              - `network/live.liveValue`
+              - `packages/list-bound.cappedList`
             - Exports (types):
+              - `ActivePlayer`
               - `Advance`
+              - `JukeboxPlayerOpBody`
+              - `JukeboxQueueOpBody`
               - `ListenClock`
               - `Playable`
+              - `Playback`
+              - `PlayerOp`
               - `QueueEntry`
+              - `QueueOp`
+              - `QueueOutcome`
               - `QueueSong`
               - `QueueState`
+              - `QueueWindow`
             - Exports (values):
+              - `ActivePlayerSchema`
               - `advance`
+              - `applyPlayerOp`
+              - `applyQueueOp`
               - `currentEntry`
+              - `currentOfWindow`
               - `EMPTY_QUEUE`
               - `enqueue`
+              - `jukeboxPlayback`
+              - `jukeboxPlayerOp`
+              - `jukeboxQueueOp`
               - `jump`
               - `ListenTracker`
               - `markRefused`
               - `playableOf`
               - `playList`
+              - `positionAt`
               - `previous`
+              - `QueueStateSchema`
+              - `queueWindowOf`
               - `realListenClock`
           - Cross-plugin:
             - Uses tokens:
@@ -31841,8 +31881,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 239 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×73
+    - Imported by: 240 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×74
       - `tasks` ×26
       - `conversations` ×24
       - `infra` ×19
@@ -32260,6 +32300,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/chord/curriculum`
           - `apps/chord/song-index`
           - `apps/deploy/site-feeds/box`
+          - `apps/jukebox/player`
           - `apps/mail/compose`
           - `apps/mail/sorting`
           - `apps/website/promo-film/seed`
@@ -33068,8 +33109,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`sql-column`** — Decoded columns: `parsedText` / `parsedJson` derive a column's type from a zod schema that really decodes it — on every read and every write — so a column can no longer declare a string-literal union, or a jsonb shape, that nothing verifies. `withWire` declares a column type's JSON wire form (a codec applied in JS by whatever projects the column onto the wire), carried on the built column's type so a row schema must match it.
       - Cross-plugin:
-        - Imported by: 50 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
-          - `apps` ×20
+        - Imported by: 51 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
+          - `apps` ×21
           - `fields` ×6
           - `infra` ×6
           - `conversations` ×3
@@ -45903,8 +45944,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 337 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×117
+        - Imported by: 338 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×118
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
@@ -54142,6 +54183,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `writeRowsAcross`
           - Cross-plugin:
             - Imported by:
+              - `apps/jukebox/player`
               - `apps/mail/threads`
               - `apps/sonata/track-mixer`
               - `page/editor`
@@ -54916,8 +54958,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 169 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
-          - `apps` ×49
+        - Imported by: 170 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+          - `apps` ×50
           - `debug` ×21
           - `conversations` ×19
           - `infra` ×17
@@ -66213,9 +66255,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SCOPE_PATTERN`
               - `SCOPE_SEPARATOR`
           - Cross-plugin:
-            - Imported by: 64 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
+            - Imported by: 63 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
               - `primitives` ×18
-              - `apps` ×16
+              - `apps` ×15
               - `conversations` ×6
               - `apps-core` ×3
               - `network` ×2
@@ -68102,8 +68144,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useTransport`
           - `useTransportScoped`
       - Cross-plugin:
-        - Imported by: 45 plugins — full list in [`plugins/primitives/plugins/networking/REFERENCE.md`](../plugins/primitives/plugins/networking/REFERENCE.md)
-          - `apps` ×10
+        - Imported by: 46 plugins — full list in [`plugins/primitives/plugins/networking/REFERENCE.md`](../plugins/primitives/plugins/networking/REFERENCE.md)
+          - `apps` ×11
           - `primitives` ×7
           - `conversations` ×5
           - `network` ×5

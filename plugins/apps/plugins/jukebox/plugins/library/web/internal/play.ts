@@ -51,7 +51,7 @@ export function usePlayScope(): (request: PlayRequest) => Promise<void> {
           `This song is not in ${name}'s playlist (its video may have just been found dead)`,
         );
       }
-      playList(songs, start, name);
+      await playList(songs, start, name);
     },
     [read, playList],
   );
