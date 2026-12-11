@@ -27,7 +27,7 @@ import {
   type Layout,
   type Square,
 } from "./layout";
-import { applyMove, type MoveTarget } from "./move";
+import type { MoveTarget } from "./move";
 import {
   plotBoxes,
   plotById,
@@ -68,15 +68,12 @@ export interface Lift {
   readonly targets: readonly MoveTarget[];
   /**
    * A drop with the building's door at (x, y), judged by what the island draws
-   * now — fast enough to ask as the pointer moves.
+   * now — fast enough to ask as the pointer moves. The only judgment: the
+   * island laid out with the building there paints no road over it
+   * (`layoutWorld` keeps every road's paint off every building's ground), so
+   * what this answers is what a drop does.
    */
   at(x: number, y: number): Drop;
-  /**
-   * `target` judged by the island as it will be drawn once the move is made
-   * (its roads laid again round the building's new place). One layout: ask
-   * once the pointer rests, and before writing.
-   */
-  confirm(target: MoveTarget): Drop;
 }
 
 /** How near (px) a dropped building may come to the home dock's root. */
@@ -475,33 +472,5 @@ export function liftBuilding(
     });
   };
 
-  const confirm = (target: MoveTarget): Drop => {
-    if (target.kind === "stay") return ok(target);
-    const next = applyMove(placement, residents, appId, target);
-    const L = layoutWorld(M, next, residents);
-    // each building that moved: its painted ground clear of every road as now
-    // laid but its own lane (which leaves from its door), and of the squares
-    const moved: [Resident, Plot][] = [
-      [app, plotById(next, next.occupant[appId])!],
-    ];
-    if (target.kind === "plot" && target.other)
-      moved.push([
-        byId.get(target.other)!,
-        plotById(next, next.occupant[target.other])!,
-      ]);
-    for (const [r, p] of moved) {
-      const G = at(p.x, p.y, groundOf(r));
-      const own = `:${M.seed}:${p.id}`;
-      for (const rd of L.roads)
-        if (
-          !rd.key.endsWith(own) &&
-          rd.samples.some((s) => toBox(s.x, s.y, G) < s.r)
-        )
-          return no({ kind: "road" });
-      if (L.squares.some((q) => onSquare(q, G))) return no({ kind: "square" });
-    }
-    return ok(target);
-  };
-
-  return { appId, from, targets, at: atPoint, confirm };
+  return { appId, from, targets, at: atPoint };
 }

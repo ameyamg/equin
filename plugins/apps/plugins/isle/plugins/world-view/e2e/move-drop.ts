@@ -1,8 +1,10 @@
 // Moving a building by hand, where the island LOOKS free (task-1796955922-fe9j84):
 // Image Studio is lifted, held over Files (refused: "Over Files" — shot
-// zoomed out and in), dropped on the Fairground south-west of Files and Mail,
-// then lifted again and dropped on Brindle Isle below the Market Green label.
-// Each drop must POST /api/isle/plots/move for image-studio and be `applied`.
+// zoomed out and in), dropped below Debug's lane where it once snapped home
+// shown free (the island laid a lane over it at release: that drop alone must
+// land), then on the Fairground south-west of Files and Mail, then on Brindle
+// Isle below the Market Green label. Each drop must POST
+// /api/isle/plots/move for image-studio and be `applied`.
 //
 // The camera is driven by the wheel only (no drag: its inertia is not
 // predictable) and tracked here with the engine's own formulas — the camera
@@ -63,6 +65,8 @@ const BRINDLE: [number, number][] = [
   [6450, 1575],
   [6525, 1525],
 ];
+/** Shown free, and once laid with a lane over it so the drop snapped home (task-1796955922-fe9j84). */
+const ONCE_SNAPPED: [number, number] = [3104, 1608];
 /** A point over Files' painted ground. */
 const OVER_FILES = (x: number, y: number): [number, number] => [x + 40, y - 30];
 
@@ -231,9 +235,9 @@ try {
     /** Lifts the building whose door is at (wx, wy): held on its body until the cursor grabs. */
     async function lift(wx: number, wy: number): Promise<void> {
       for (const dy of [-50, -90, -20, -130]) {
+        // a grab point off screen (a building at the view's edge): the next one
         const s = cam.screen(wx, wy + dy);
-        if (!onScreen(s))
-          throw new Error(`the building is off screen at ${JSON.stringify(s)}`);
+        if (!onScreen(s)) continue;
         await page.mouse.move(s.x, s.y);
         await page.mouse.down();
         await page.waitForTimeout(500);
@@ -258,19 +262,23 @@ try {
       await page.mouse.move(s.x, s.y, { steps: 25 });
       await page.waitForTimeout(1000);
       await page.screenshot({ path: `${out}/${shot}-held.png` });
-      const res = page
-        .waitForResponse(
+      // a drop that lands sends its move on release; a refused one sends none.
+      // Wait for the request, not the answer: a busy server answering late is
+      // still a move made (and must be awaited before the rows are restored)
+      const req = page
+        .waitForRequest(
           (r) =>
-            r.url().includes("/api/isle/plots/move") &&
-            r.request().method() === "POST",
-          { timeout: 6000 },
+            r.url().includes("/api/isle/plots/move") && r.method() === "POST",
+          { timeout: 3000 },
         )
         .catch((err: unknown) => {
           if (err instanceof Error && err.name === "TimeoutError") return null;
           throw err;
         });
       await page.mouse.up();
-      const r = await res;
+      const sent = await req;
+      const r = sent ? await sent.response() : null;
+      if (sent && !r) throw new Error(`${shot}: the move call got no answer`);
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${out}/${shot}-after.png` });
       if (!r) return null;
@@ -352,8 +360,15 @@ try {
     if (none) throw new Error("a drop over Files was written");
     await wheel(VIEW.width / 2, VIEW.height / 2, 120, 4);
 
-    // 2. the Fairground, south-west of Files and Mail
-    const fair = await dropSomewhere(studio, FAIRGROUND, "2-fairground");
+    // 2. where a drop shown free once snapped home: it must land, first try
+    const snapped = await dropSomewhere(
+      studio,
+      [ONCE_SNAPPED],
+      "2-once-snapped",
+    );
+
+    // 2b. the Fairground, south-west of Files and Mail
+    const fair = await dropSomewhere(snapped, FAIRGROUND, "2b-fairground");
 
     // 3. Brindle Isle, below Market Green. Both in view at z ≈ 0.25 with the
     // camera between them: in about the centre, then out about a point chosen

@@ -137,6 +137,8 @@ function roadSamples(
   wear: number,
   head: Flare,
   tail: Flare,
+  /** How far (px) (x, y) is from the nearest painted ground this road may not cover. */
+  keepOff: (x: number, y: number) => number,
 ): { samples: RoadSample[]; bbox: Box } {
   const total = arcsOf(pts).at(-1) ?? 0;
   let done = 0;
@@ -192,7 +194,8 @@ function roadSamples(
     y: s.y,
     ux: s.ux,
     uy: s.uy,
-    r: s.r,
+    // squeezing past a building it narrows: its paint never covers the ground
+    r: Math.min(s.r, Math.max(0, keepOff(s.x, s.y) - ROAD_KEEP)),
     bridge:
       s.wet ||
       out[Math.max(0, i - 4)]!.wet ||
@@ -208,6 +211,8 @@ interface RawRoad {
   readonly R: number;
 }
 interface WornRoad extends RawRoad {
+  /** The plot whose door this lane leaves (null for any other road): the one building it may cross. */
+  readonly own: string | null;
   readonly wear: number;
   readonly head: Flare;
   readonly tail: Flare;
@@ -221,6 +226,53 @@ const LANE_CLEAR = 12;
 export const LANE_REACH = 1400;
 /** How far (px) in front of its building's wall a lane keeps while it crosses its own yard. */
 const YARD_OUT = 20;
+/**
+ * How far (px) a lane's line keeps from another building's painted ground when
+ * the ground bands leave it no other way (a building dropped by hand where a
+ * lane used to pass): it squeezes by, narrowed (`ROAD_KEEP`) as it goes.
+ */
+const LANE_SQUEEZE = 9;
+/** How far (px) a road's painted edge keeps from a building's painted ground (its own lane from its own building aside). */
+const ROAD_KEEP = 1;
+
+/** A building's painted ground on the island (`footprint.ground` at its plot): what no road is painted over. */
+interface Ground {
+  readonly plot: string;
+  readonly box: Box;
+}
+
+/** The bands (by index) routed line `pts` runs within `r` px of. */
+function bandsAstride(
+  bands: readonly Box[],
+  pts: readonly Pt[],
+  r: number,
+): Set<number> {
+  const out = new Set<number>();
+  if (!pts.length) return out;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [x, y] of pts) {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  }
+  bands.forEach((b, n) => {
+    if (b[0] > x1 + r || b[2] < x0 - r || b[1] > y1 + r || b[3] < y0 - r)
+      return;
+    for (const [x, y] of pts) {
+      const dx = x < b[0] ? b[0] - x : x > b[2] ? x - b[2] : 0;
+      const dy = y < b[1] ? b[1] - y : y > b[3] ? y - b[3] : 0;
+      if (dx * dx + dy * dy < r * r) {
+        out.add(n);
+        return;
+      }
+    }
+  });
+  return out;
+}
 
 /**
  * The routed roads worn into footpaths (`footpath.ts`): each drawn into a road
@@ -236,11 +288,17 @@ function wornRoads(
   roads: readonly RawRoad[],
   laneOf: ReadonlyMap<string, { plot: Plot; band: number }>,
   bands: readonly Box[],
+  grounds: readonly Ground[],
   height: (x: number, y: number) => number,
   squares: readonly Square[],
 ): WornRoad[] {
   const net: PathNet = pathNet();
   const near = boxField(bands, WORN_REACH.main + 30);
+  const groundField = boxField(
+    grounds.map((g) => g.box),
+    LANE_SQUEEZE + 1,
+  );
+  const groundIndex = new Map(grounds.map((g, i) => [g.plot, i]));
   const wet = (pts: readonly Pt[]) => {
     let n = 0;
     for (let i = 0; i < pts.length; i += 2)
@@ -277,6 +335,20 @@ function wornRoads(
     if (r.kind === "link" || r.pts.length < 3) pts = [...r.pts];
     else {
       const base = drawnInto(resampled(r.pts, 8), net, 0);
+      // A road keeps off a band by wearing no further from its routed line
+      // than that line keeps from it — which only holds for a band the line
+      // clears. A band astride the line (a building dropped by hand where the
+      // road had been worn away from its route) cannot be kept off that way:
+      // capping the wear there would pull the road straight back under it. So
+      // the road wears as if that band were not there — round it, where it ran
+      // before the building came — and `ROAD_KEEP` narrows what still grazes.
+      const astride = bandsAstride(bands, base, r.R);
+      const field = astride.size
+        ? boxField(
+            bands.filter((_, n) => !astride.has(n)),
+            WORN_REACH.main + 30,
+          )
+        : near;
       pts = worn(
         base,
         (i) =>
@@ -284,7 +356,7 @@ function wornRoads(
             0,
             Math.min(
               WORN_REACH.main,
-              near.dist(base[i]![0], base[i]![1]) - r.R,
+              field.dist(base[i]![0], base[i]![1]) - r.R,
             ),
           ),
         360,
@@ -383,9 +455,17 @@ function wornRoads(
           door[1] < B[1] ? B[1] - door[1] : door[1] > B[3] ? door[1] - B[3] : 0,
         ) < far,
     );
-    const way = (nearer
-      ? cheapestWay(door, free, goal, LANE_REACH)
-      : first) ?? [...r.pts];
+    const own = groundIndex.get(ground.plot.id) ?? -1;
+    // no way clear of the bands (a building dropped by hand where this lane
+    // used to pass): the way that squeezes by the buildings' painted ground —
+    // never the stored lane, which may run under them now
+    const squeeze = (x: number, y: number) =>
+      height(x, y) > 0.08 &&
+      groundField.dist(x, y, own) >= LANE_SQUEEZE &&
+      ((Math.abs(x - ground.plot.x) < 14 && y >= ground.plot.y) ||
+        ownRoom(x, y, YARD_OUT) >= LANE_CLEAR);
+    const way = (nearer ? cheapestWay(door, free, goal, LANE_REACH) : first) ??
+      cheapestWay(door, squeeze, goal, LANE_REACH) ?? [...r.pts];
     const end = way[way.length - 1]!;
     const joined = net.nearest(end[0], end[1], 2)?.tag ?? -1;
     if (joined >= 0) users.set(joined, (users.get(joined) ?? 0) + 1);
@@ -427,6 +507,7 @@ function wornRoads(
         ...r,
         key: r.pts.length < 3 ? r.key : `${r.key}:${shapeHash(m)}`,
         pts: m,
+        own: null,
         wear: 1,
         head: r.kind === "link" ? NO_FLARE : { k: 0.22, over: 46 },
         tail: r.kind === "link" ? NO_FLARE : { k: 0.22, over: 46 },
@@ -446,6 +527,7 @@ function wornRoads(
       // its shape is part of its name: a lane laid another way is another road to draw
       key: `ln:${shapeHash(pts)}:${r.key.slice(3)}`,
       pts,
+      own: laneOf.get(r.key)!.plot.id,
       kind: len > 300 ? "lane" : "spur",
       wear,
       // trodden wide before the door, and where it joins the road
@@ -546,6 +628,7 @@ export function layoutWorld(
   /** Each lane road's plot (and its band's index), and every shown plot's ground band (what a road keeps off). */
   const laneOf = new Map<string, { plot: Plot; band: number }>();
   const bands: Box[] = [];
+  const grounds: Ground[] = [];
   const squares: Square[] = [];
   const lots: Plot[] = [];
   const buildings: PlacedBuilding[] = [];
@@ -698,6 +781,7 @@ export function layoutWorld(
       const appId = occupantOf.get(p.id);
       const app = appId ? byId.get(appId) : undefined;
       if (appId && app) {
+        grounds.push({ plot: p.id, box: placed(p, app.footprint.ground) });
         buildings.push({
           appId,
           plot: p,
@@ -713,16 +797,27 @@ export function layoutWorld(
     }
   }
   const height = (x: number, y: number) => M.heightAt(x, y, islands);
+  const keep = boxField(
+    grounds.map((g) => g.box),
+    40,
+  );
+  const groundIdx = new Map(grounds.map((g, i) => [g.plot, i]));
   const built = wornRoads(
     chained(roads, (r) => laneOf.has(r.key), finalSquares),
     laneOf,
     bands,
+    grounds,
     height,
     finalSquares,
-  ).map((r): Road => ({
-    ...r,
-    ...roadSamples(r.pts, r.R, height, r.wear, r.head, r.tail),
-  }));
+  ).map(({ own, ...r }): Road => {
+    const mine = own === null ? -1 : (groundIdx.get(own) ?? -1);
+    return {
+      ...r,
+      ...roadSamples(r.pts, r.R, height, r.wear, r.head, r.tail, (x, y) =>
+        keep.dist(x, y, mine),
+      ),
+    };
+  });
   const bounds = islands.map((I) => I.bounds);
   const rect: Box = [
     Math.min(...bounds.map((b) => b[0])) - 300,

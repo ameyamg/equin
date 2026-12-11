@@ -7,7 +7,7 @@ import {
 import { liftBuilding, type Drop } from "./drop";
 import fixture from "./drop.fixture.json";
 import { layoutWorld, lotPatch, SQUARE_FLAT, SQUARE_PAVED } from "./layout";
-import { applyMove } from "./move";
+import { applyMove, type MoveTarget } from "./move";
 import {
   placeResidents,
   plotById,
@@ -123,6 +123,49 @@ function really(d: Drop & { kind: "refused" }, x: number, y: number): boolean {
   }
 }
 
+const byId = new Map(residents.map((r) => [r.id, r]));
+const onSquare = (q: { x: number; y: number; r: number }, G: Box) => {
+  const rx = q.r * SQUARE_PAVED;
+  const ry = rx * SQUARE_FLAT;
+  const px = Math.max(G[0], Math.min(q.x, G[2]));
+  const py = Math.max(G[1], Math.min(q.y, G[3]));
+  return ((px - q.x) / rx) ** 2 + ((py - q.y) / ry) ** 2 < 1;
+};
+
+/**
+ * What paints over a building's ground in a laid-out island: a road but its
+ * own lane (which leaves from its door), or a square — one line each, empty
+ * when every building stands on its own ground.
+ */
+function paintedOver(
+  seed: number,
+  W: ReturnType<typeof layoutWorld>,
+  who: ReadonlyMap<string, Resident>,
+): string[] {
+  const bad: string[] = [];
+  for (const b of W.buildings) {
+    const G = place(b.x, b.y, who.get(b.appId)!.footprint.ground);
+    const own = `:${seed}:${b.plot.id}`;
+    for (const rd of W.roads) {
+      if (rd.key.endsWith(own)) continue;
+      const s = rd.samples.find((q) => dist(q.x, q.y, G) < q.r);
+      if (s)
+        bad.push(
+          `${rd.key} over ${b.appId} at (${s.x.toFixed(0)}, ${s.y.toFixed(0)}): r ${s.r.toFixed(1)}, ${dist(s.x, s.y, G).toFixed(1)} px off its ground`,
+        );
+    }
+    if (W.squares.some((q) => onSquare(q, G)))
+      bad.push(`a square over ${b.appId}`);
+  }
+  return bad;
+}
+
+/** What paints over a building once the mover is dropped on `target`: what a drop shows as free must stay free. */
+function afterDrop(target: MoveTarget): string[] {
+  const next = applyMove(P, residents, MOVER, target);
+  return paintedOver(M.seed, layoutWorld(M, next, residents), byId);
+}
+
 /** The first accepted drop on a grid over a box, or null. */
 function firstOk(x0: number, y0: number, x1: number, y1: number, step = 25) {
   for (let y = y0; y <= y1; y += step)
@@ -147,7 +190,7 @@ describe("dropping a building where it looks free (world 1/9)", () => {
     expect(d.target.kind).toBe("new");
     expect([d.target.plot.x, d.target.plot.y]).toEqual([x, y]);
     // and it holds once the island is laid again round it
-    expect(lift.confirm(d.target).kind).toBe("ok");
+    expect(afterDrop(d.target)).toEqual([]);
   });
 
   test("Brindle Isle, below the Market Green label, takes it", () => {
@@ -157,7 +200,7 @@ describe("dropping a building where it looks free (world 1/9)", () => {
     expect(hit).not.toBeNull();
     const { d } = hit!;
     if (d.kind !== "ok") throw new Error("unreachable");
-    expect(lift.confirm(d.target).kind).toBe("ok");
+    expect(afterDrop(d.target)).toEqual([]);
   });
 
   test("the sea, a road, a square and a building refuse it, naming them", () => {
@@ -220,4 +263,49 @@ describe("dropping a building where it looks free (world 1/9)", () => {
     expect(its).toBeDefined();
     expect(plotsClash(its, landed!)).toBe(false);
   });
+});
+
+// What the user is shown while holding a building is the only judgment: a
+// release writes it. So every drop `at` accepts must lay out with no road or
+// square painted over any building's ground (the moved one included).
+describe("a drop that looks free is free (world 1/9)", () => {
+  // a layout is ~50 ms: every fourth accepted drop of a 72 px grid (~80
+  // layouts) — the grid the drops refused only at release were found on
+  test("accepted new plots on a grid over the islands hold once laid out", () => {
+    const bad: string[] = [];
+    let ok = 0;
+    for (let y = 600; y <= 3400; y += 72)
+      for (let x = 800; x <= 7400; x += 72) {
+        const d = lift.at(x, y);
+        if (d.kind !== "ok" || ok++ % 4) continue;
+        for (const b of afterDrop(d.target))
+          bad.push(`drop at (${x}, ${y}): ${b}`);
+      }
+    expect(ok).toBeGreaterThan(250);
+    expect(bad).toEqual([]);
+  }, 30_000);
+
+  test("every lot and swap it is offered holds once laid out", () => {
+    const bad: string[] = [];
+    for (const t of lift.targets)
+      for (const b of afterDrop(t)) bad.push(`${t.kind} ${t.plot.id}: ${b}`);
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("no road is painted over a building's ground", () => {
+  test("world 1/9 as stored", () => {
+    expect(paintedOver(M.seed, layoutWorld(M, P, residents), byId)).toEqual([]);
+  });
+
+  test.each([1, 2, 3, 5, 8])(
+    "seed %i, every resident placed by the island",
+    (seed) => {
+      const W = new WorldModel(seed);
+      const placed = placeResidents(W, { plots: {}, occupant: {} }, residents);
+      expect(
+        paintedOver(seed, layoutWorld(W, placed, residents), byId),
+      ).toEqual([]);
+    },
+  );
 });

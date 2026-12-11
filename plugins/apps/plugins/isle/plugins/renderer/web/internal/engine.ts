@@ -300,20 +300,16 @@ interface Moving {
   readonly lift: Lift;
   /** What a drop now does: lands on one of `lift.targets` or a new plot under it, or is refused (and why). */
   verdict: Drop | null;
-  /** The drop last judged, by drop cell (the pointer moves far more often than it changes cell); `confirmed` once judged by the island as it will be laid out. */
-  fresh: { readonly key: string; d: Drop; confirmed: boolean } | null;
+  /** The drop last judged, by drop cell (the pointer moves far more often than it changes cell). */
+  fresh: { readonly key: string; readonly d: Drop } | null;
   /** The camera the verdict was picked under (a zoom or an edge-scroll moves the ghost too). */
   cam: { x: number; y: number; z: number };
-  /** The pending confirm of a resting drop. */
-  rest: number | null;
 }
 
 /** A drop this close (world px) to an existing plot lands on it rather than on a new plot. */
 const MOVE_SNAP = 90;
 /** The cell (world px) a drop point is rounded to before a new plot is looked for. */
 const MOVE_CELL = 12;
-/** How long (ms) a drop must rest on a cell before it is checked against the island laid out with it. */
-const MOVE_REST_MS = 140;
 /** What a refused drop says, by why. */
 const REFUSED_TEXT: Record<Exclude<DropRefusal["kind"], "building">, string> = {
   water: "In the water",
@@ -2875,7 +2871,6 @@ export class IsleEngine {
       verdict: null,
       fresh: null,
       cam: { x: this.cam.x, y: this.cam.y, z: this.cam.z },
-      rest: null,
     };
     this.hovered = null;
     this.hidden = new Set([b.appId]);
@@ -2899,8 +2894,8 @@ export class IsleEngine {
   /**
    * What a drop at the ghost does: an existing plot right under it (its own,
    * a lot, a swap), else a new plot exactly where it is held — wherever it
-   * looks free (`Lift.at`), and once it rests there, as the island will be
-   * laid out with it (`Lift.confirm`) — or refused, saying why.
+   * looks free (`Lift.at`) — or refused, saying why. What it shows is what a
+   * release does: there is no second judgment at the drop.
    */
   private pickTarget(): void {
     const m = this.moving!;
@@ -2922,30 +2917,8 @@ export class IsleEngine {
     const cx = Math.round(gp.x / MOVE_CELL) * MOVE_CELL;
     const cy = Math.round(gp.y / MOVE_CELL) * MOVE_CELL;
     const key = `${cx},${cy}`;
-    if (m.fresh?.key !== key) {
-      const fresh = { key, d: m.lift.at(cx, cy), confirmed: false };
-      m.fresh = fresh;
-      if (m.rest !== null) window.clearTimeout(m.rest);
-      m.rest =
-        fresh.d.kind === "ok"
-          ? window.setTimeout(() => {
-              m.rest = null;
-              if (this.moving !== m || m.fresh !== fresh) return;
-              this.confirmFresh(m);
-            }, MOVE_REST_MS)
-          : null;
-    }
+    if (m.fresh?.key !== key) m.fresh = { key, d: m.lift.at(cx, cy) };
     m.verdict = m.fresh.d;
-  }
-
-  /** The drop under the ghost, checked against the island as it will be laid out with it. */
-  private confirmFresh(m: Moving): void {
-    const f = m.fresh;
-    if (!f || f.confirmed) return;
-    f.confirmed = true;
-    const was = f.d;
-    if (was.kind === "ok") f.d = m.lift.confirm(was.target);
-    if (m.verdict === was) m.verdict = f.d;
   }
 
   /** Why a held building cannot be dropped where it is, in words, by it (screen px, any zoom). */
@@ -2981,12 +2954,6 @@ export class IsleEngine {
     const m = this.moving;
     if (!m) return;
     const gp = this.ghostAt();
-    if (m.rest !== null) window.clearTimeout(m.rest);
-    // let go before its rest was checked: checked now, once
-    if (commit && m.fresh && m.verdict === m.fresh.d) this.confirmFresh(m);
-    // a lot or a swap: checked against the island laid out with it, as a new plot is
-    if (commit && m.verdict?.kind === "ok" && m.verdict.target.kind === "plot")
-      m.verdict = m.lift.confirm(m.verdict.target);
     this.moving = null;
     this.canvas.style.cursor = "grab";
     const t = performance.now() / 1000;
