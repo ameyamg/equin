@@ -22033,28 +22033,30 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks/task-draft-form.DraftPageProvider`
               - `tasks/task-draft-form.NO_DRAFT_PAGE`
               - `wish.WishField`
-    - **`panel`** — The panel every companion draws (the menu-bar tray and the browser extension). CompanionPanel is a companion's whole page — the panel filling its window, its body the host's own section slot passed as `sections` (each companion orders its own), showing no toasts; what only the host can do comes in as props (corner clip style, onContentHeight for a window that fits the content, onAttention for an icon dot or badge, headless children). PanelSection is the one labelled section (a caption title, then its body), so section titles match everywhere; PanelTile the one icon tile a row leads with (a glyph on a squircle of one categorical colour, lit from the top-left), so tiles match too. CompanionHeader (the logo and a status line joined from every Companion.Status part, pending until each part is known) and CompanionFooter ('Running · <host>', opening equin through the host's `open`, else a plain link). The companion themes: a native menu's look (system font, 13px rows, a 2–16px spacing ramp, the menu palette) in light and dark, one per window material — `companion` (translucent: light, the panel at 86% over a vibrancy window, the menu bar) and `companion-solid` (an opaque window with nothing to blur, the Chrome popup: light, the solid #e2e6ea panel) — selected per companion app, which declares colorMode 'system' so it follows the OS.
+    - **`panel`** — The panel every companion draws (the menu-bar tray and the browser extension). CompanionPanel is a companion's whole page — the panel filling its window, its body the host's own section slot passed as `sections` (each companion orders its own), showing no toasts; what only the host can do comes in as props (corner clip style, onContentHeight for a window that fits the content, onAttention for an icon dot or badge, headless children). PanelSection is the one labelled section (a caption title that folds its body, the fold kept per label in local storage across openings, then its body), so section titles match everywhere; PanelTile the one icon tile a row leads with (a glyph on a squircle of one categorical colour, lit from the top-left), so tiles match too. CompanionHeader (the logo and a status line joined from every Companion.Status part, pending until each part is known) and CompanionFooter ('Running · <host>', opening equin through the host's `open`, else a plain link). The companion themes: a native menu's look (system font, 13px rows, a 2–16px spacing ramp, the menu palette) in light and dark, one per window material — `companion` (translucent: light, the panel at 86% over a vibrancy window, the menu bar) and `companion-solid` (an opaque window with nothing to blur, the Chrome popup: light, the solid #e2e6ea panel) — selected per companion app, which declares colorMode 'system' so it follows the OS.
       - Web:
         - Slots: `Companion.Status`
         - Slot contributors: `Companion.Status` ← `conversations.companion-status`
         - Contributes:
           - `ThemeEngine.Theme` "Companion (solid)"
           - `ThemeEngine.Theme` "Companion"
-        - Uses:
+        - Uses: 28 symbols — full list in [`plugins/companions/plugins/panel/REFERENCE.md`](../plugins/companions/plugins/panel/REFERENCE.md)
+          - `primitives/collapsible` ×4
+          - `primitives/css/spacing` ×3
+          - `primitives/hover-reveal` ×2
           - `primitives/css/clip.Clip`
           - `primitives/css/fill.Fill`
           - `primitives/css/rigid.rigidClass`
           - `primitives/css/row.Row`
           - `primitives/css/scroll.Scroll`
-          - `primitives/css/spacing.Inset`
-          - `primitives/css/spacing.insetClass`
-          - `primitives/css/spacing.Stack`
           - `primitives/css/status-dot.StatusDot`
           - `primitives/css/surface.Surface`
           - `primitives/css/text.Text`
           - `primitives/css/ui-kit.cn`
           - `primitives/dom/element-size.useResizeObserver`
           - `primitives/dom/render-mode.useBrowserValue`
+          - `primitives/dom/web-storage.defineStore`
+          - `primitives/kept-state.useDraft`
           - `primitives/loading.Loading`
           - `primitives/slot-render.defineRenderSlot`
           - `shell/toast.useSuppressToasts`
@@ -22087,6 +22089,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/color-palette --popover`
           - `ui/tokens/density --space-md`
           - `ui/tokens/material --window-fill`
+          - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-semibold`
         - Imported by:
@@ -60308,7 +60311,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-caption`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-caption`
-        - Imported by: 67 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
+        - Imported by: 68 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
           - `conversations` ×16
           - `ui` ×13
           - `apps` ×12
@@ -60317,6 +60320,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `review` ×3
           - `tasks` ×2
           - `auth`
+          - `companions/panel`
           - `debug/read-set`
           - `infra/claude-cli/sign-in`
           - `page/code-block`
@@ -65154,7 +65158,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SCOPE_PATTERN`
               - `SCOPE_SEPARATOR`
           - Cross-plugin:
-            - Imported by: 62 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
+            - Imported by: 63 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
               - `primitives` ×18
               - `apps` ×15
               - `conversations` ×6
@@ -65165,6 +65169,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks` ×2
               - `ui` ×2
               - `build`
+              - `companions/panel`
               - `config_v2`
               - `framework/browser-server/demo/scope`
               - `hints/ask`
@@ -65888,13 +65893,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hoverRevealTargetWithGroupFocus`
           - `useHoverReveal`
       - Cross-plugin:
-        - Imported by: 46 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
+        - Imported by: 47 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
           - `apps` ×14
           - `page` ×9
           - `primitives` ×9
           - `ui` ×4
           - `conversations` ×3
           - `fields` ×3
+          - `companions/panel`
           - `integrations/youtube`
           - `layouts/miller`
           - `plugin-meta/exhibits`
@@ -66040,7 +66046,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 151 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+        - Imported by: 152 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
           - `apps` ×44
           - `primitives` ×29
           - `conversations` ×14
@@ -66056,6 +66062,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `search` ×2
           - `active-data/task`
           - `build`
+          - `companions/panel`
           - `config_v2/fields`
           - `hints/ask`
           - `integrations/google-maps`

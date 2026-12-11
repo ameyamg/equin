@@ -49,13 +49,14 @@ remove button — the user is editing that row. The reveal ends when focus leave
     - `hoverRevealTargetWithGroupFocus`
     - `useHoverReveal`
 - Cross-plugin:
-  - Imported by: 46 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 47 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×14
     - `page` ×9
     - `primitives` ×9
     - `ui` ×4
     - `conversations` ×3
     - `fields` ×3
+    - `companions/panel`
     - `integrations/youtube`
     - `layouts/miller`
     - `plugin-meta/exhibits`

@@ -13,7 +13,10 @@ pick which companions they appear in.
   (headless extras: a mount slot, a self-reload).
 - **`PanelSection label`** — the one labelled section. A section with a title
   uses it, never its own caption, so titles match across sections and
-  companions.
+  companions. The title folds the section (chevron on hover, kept while
+  folded); what is folded is kept per label in local storage
+  (`companions.panel.collapsed`), since a companion's window opens fresh each
+  time and view state would die with it.
 - **`CompanionHeader`** / **`CompanionFooter open`** — contributed by each
   companion to its own slot (the footer wrapped with the host's `open`, or
   `null` for a plain link).
@@ -33,28 +36,30 @@ pick which companions they appear in.
 
 ## Plugin reference
 
-- Description: The panel every companion draws (the menu-bar tray and the browser extension). CompanionPanel is a companion's whole page — the panel filling its window, its body the host's own section slot passed as `sections` (each companion orders its own), showing no toasts; what only the host can do comes in as props (corner clip style, onContentHeight for a window that fits the content, onAttention for an icon dot or badge, headless children). PanelSection is the one labelled section (a caption title, then its body), so section titles match everywhere; PanelTile the one icon tile a row leads with (a glyph on a squircle of one categorical colour, lit from the top-left), so tiles match too. CompanionHeader (the logo and a status line joined from every Companion.Status part, pending until each part is known) and CompanionFooter ('Running · <host>', opening equin through the host's `open`, else a plain link). The companion themes: a native menu's look (system font, 13px rows, a 2–16px spacing ramp, the menu palette) in light and dark, one per window material — `companion` (translucent: light, the panel at 86% over a vibrancy window, the menu bar) and `companion-solid` (an opaque window with nothing to blur, the Chrome popup: light, the solid #e2e6ea panel) — selected per companion app, which declares colorMode 'system' so it follows the OS.
+- Description: The panel every companion draws (the menu-bar tray and the browser extension). CompanionPanel is a companion's whole page — the panel filling its window, its body the host's own section slot passed as `sections` (each companion orders its own), showing no toasts; what only the host can do comes in as props (corner clip style, onContentHeight for a window that fits the content, onAttention for an icon dot or badge, headless children). PanelSection is the one labelled section (a caption title that folds its body, the fold kept per label in local storage across openings, then its body), so section titles match everywhere; PanelTile the one icon tile a row leads with (a glyph on a squircle of one categorical colour, lit from the top-left), so tiles match too. CompanionHeader (the logo and a status line joined from every Companion.Status part, pending until each part is known) and CompanionFooter ('Running · <host>', opening equin through the host's `open`, else a plain link). The companion themes: a native menu's look (system font, 13px rows, a 2–16px spacing ramp, the menu palette) in light and dark, one per window material — `companion` (translucent: light, the panel at 86% over a vibrancy window, the menu bar) and `companion-solid` (an opaque window with nothing to blur, the Chrome popup: light, the solid #e2e6ea panel) — selected per companion app, which declares colorMode 'system' so it follows the OS.
 - Web:
   - Slots: `Companion.Status`
   - Slot contributors: `Companion.Status` ← `conversations.companion-status`
   - Contributes:
     - `ThemeEngine.Theme` "Companion (solid)"
     - `ThemeEngine.Theme` "Companion"
-  - Uses:
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/collapsible` ×4
+    - `primitives/css/spacing` ×3
+    - `primitives/hover-reveal` ×2
     - `primitives/css/clip.Clip`
     - `primitives/css/fill.Fill`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/row.Row`
     - `primitives/css/scroll.Scroll`
-    - `primitives/css/spacing.Inset`
-    - `primitives/css/spacing.insetClass`
-    - `primitives/css/spacing.Stack`
     - `primitives/css/status-dot.StatusDot`
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`
     - `primitives/css/ui-kit.cn`
     - `primitives/dom/element-size.useResizeObserver`
     - `primitives/dom/render-mode.useBrowserValue`
+    - `primitives/dom/web-storage.defineStore`
+    - `primitives/kept-state.useDraft`
     - `primitives/loading.Loading`
     - `primitives/slot-render.defineRenderSlot`
     - `shell/toast.useSuppressToasts`
@@ -87,6 +92,7 @@ pick which companions they appear in.
     - `ui/tokens/color-palette --popover`
     - `ui/tokens/density --space-md`
     - `ui/tokens/material --window-fill`
+    - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
     - `ui/tokens/type-scale --font-weight-semibold`
   - Imported by:
