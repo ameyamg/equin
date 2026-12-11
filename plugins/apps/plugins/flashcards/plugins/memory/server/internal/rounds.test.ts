@@ -73,6 +73,9 @@ afterAll(async () => {
   await t?.drop();
 });
 
+/** The cards the first round asked (New draws them at random), in its order. */
+let asked: readonly CardId[] = [];
+
 /** The round's state as the server derives it. */
 async function stateOf(roundId: Parameters<typeof finishRound>[1]) {
   const [round] = await db
@@ -91,7 +94,10 @@ describe("rounds on a real database", () => {
     const started = await startRound(db, deckId, "new", 3, now);
     if (started.kind !== "started") throw new Error("nothing to ask");
     const { round, state } = await stateOf(started.roundId);
-    expect(round.items).toEqual(cards.slice(0, 3));
+    // New draws 3 of the 4 never-seen cards, at random.
+    expect(round.items).toHaveLength(3);
+    expect(new Set(round.items).size).toBe(3);
+    for (const id of round.items) expect(cards).toContain(id);
     expect(round.direction).toBe(DIRECTION);
     const [deck] = await db
       .select()
@@ -99,12 +105,13 @@ describe("rounds on a real database", () => {
       .where(eq(_flashcardsDecks.id, deckId));
     expect(deck).toMatchObject({ lastMode: "new", roundSize: 3 });
 
-    // Miss the first card, answer everything else right.
+    // Miss the first card asked, answer everything else right.
+    const first = round.items[0]!;
     let s = state;
     let missed = false;
     while (!s.done) {
       const head = s.queue[0]!;
-      const answer = head === cards[0] && !missed ? "wrong" : "right";
+      const answer = head === first && !missed ? "wrong" : "right";
       if (answer === "wrong") missed = true;
       const out = await answerCard(
         db,
@@ -129,20 +136,22 @@ describe("rounds on a real database", () => {
     }
     const { round: done } = await stateOf(started.roundId);
     expect(done.finishedAt).not.toBeNull();
-    expect(s.missed.has(cards[0]!)).toBe(true);
+    expect(s.missed.has(first)).toBe(true);
 
     const memory = await db
       .select()
       .from(_flashcardsMemory)
       .where(eq(_flashcardsMemory.direction, DIRECTION));
     const of = (id: CardId) => memory.find((m) => m.cardId === id)!;
-    expect(of(cards[0]!)).toMatchObject({
+    expect(of(first)).toMatchObject({
       step: 0,
       lastAnswer: "right",
       lastMissedRoundId: started.roundId,
     });
-    expect(of(cards[1]!)).toMatchObject({ step: 1, lastMissedRoundId: null });
-    expect(of(cards[1]!).restUntil!.getTime() - now.getTime()).toBe(86_400_000);
+    const second = round.items[1]!;
+    expect(of(second)).toMatchObject({ step: 1, lastMissedRoundId: null });
+    expect(of(second).restUntil!.getTime() - now.getTime()).toBe(86_400_000);
+    asked = round.items;
 
     // A finished round refuses answers.
     expect(
@@ -150,7 +159,7 @@ describe("rounds on a real database", () => {
         await answerCard(
           db,
           started.roundId,
-          { seq: 99, cardId: cards[0]!, answer: "right", amends: null },
+          { seq: 99, cardId: first, answer: "right", amends: null },
           now,
         )
       ).kind,
@@ -192,6 +201,8 @@ describe("rounds on a real database", () => {
     const started = await startRound(db, other, "new", 4, now);
     if (started.kind !== "started") throw new Error("nothing to ask");
     const id = started.roundId;
+    // The cards in the order the round asks them (New draws them at random).
+    const asked = (await stateOf(id)).round.items;
     const memoryOf = async (cardId: CardId) =>
       (
         await db
@@ -206,12 +217,12 @@ describe("rounds on a real database", () => {
           await answerCard(
             db,
             id,
-            { seq, cardId: own[seq]!, answer: "right", amends: null },
+            { seq, cardId: asked[seq]!, answer: "right", amends: null },
             now,
           )
         ).kind,
       ).toBe("recorded");
-    expect((await memoryOf(own[0]!)).step).toBe(1);
+    expect((await memoryOf(asked[0]!)).step).toBe(1);
 
     // Not soon instead: three steps from the step before (never answered → 3).
     expect(
@@ -219,19 +230,19 @@ describe("rounds on a real database", () => {
         await answerCard(
           db,
           id,
-          { seq: 2, cardId: own[0]!, answer: "far", amends: 0 },
+          { seq: 2, cardId: asked[0]!, answer: "far", amends: 0 },
           now,
         )
       ).kind,
     ).toBe("recorded");
-    expect((await memoryOf(own[0]!)).step).toBe(3);
+    expect((await memoryOf(asked[0]!)).step).toBe(3);
     // The old seq no longer names its clearing answer.
     expect(
       (
         await answerCard(
           db,
           id,
-          { seq: 3, cardId: own[0]!, answer: "right", amends: 0 },
+          { seq: 3, cardId: asked[0]!, answer: "right", amends: 0 },
           now,
         )
       ).kind,
@@ -243,21 +254,21 @@ describe("rounds on a real database", () => {
         await answerCard(
           db,
           id,
-          { seq: 3, cardId: own[1]!, answer: "wrong", amends: 1 },
+          { seq: 3, cardId: asked[1]!, answer: "wrong", amends: 1 },
           now,
         )
       ).kind,
     ).toBe("recorded");
-    const m = await memoryOf(own[1]!);
+    const m = await memoryOf(asked[1]!);
     expect(m).toMatchObject({
       step: 0,
       restUntil: null,
       lastMissedRoundId: id,
     });
     const { state } = await stateOf(id);
-    expect(state.queue).toContain(own[1]!);
-    expect(state.missed.has(own[1]!)).toBe(true);
-    expect(state.cleared.map((c) => c.cardId)).toEqual([own[0]!]);
+    expect(state.queue).toContain(asked[1]!);
+    expect(state.missed.has(asked[1]!)).toBe(true);
+    expect(state.cleared.map((c) => c.cardId)).toEqual([asked[0]!]);
     await finishRound(db, id, now);
   });
 
@@ -265,12 +276,13 @@ describe("rounds on a real database", () => {
     const mix = await startRound(db, deckId, "mix", 2, after(1));
     if (mix.kind !== "started") throw new Error("nothing to ask");
     const { round } = await stateOf(mix.roundId);
-    // cards[0] was missed last round; nothing else is ready (all rest a day); then new.
-    expect(round.items).toEqual([cards[0]!, cards[3]!]);
+    const unasked = cards.find((id) => !asked.includes(id))!;
+    // The first card was missed last round; nothing else is ready (all rest a day); then new.
+    expect(round.items).toEqual([asked[0]!, unasked]);
 
     const fresh = await startRound(db, deckId, "new", 10, after(2));
     if (fresh.kind !== "started") throw new Error("nothing to ask");
-    expect((await stateOf(fresh.roundId)).round.items).toEqual([cards[3]!]);
+    expect((await stateOf(fresh.roundId)).round.items).toEqual([unasked]);
     expect((await stateOf(mix.roundId)).round.finishedAt).not.toBeNull();
 
     // Nothing is ready to rehearse today: nothing is written.
@@ -282,7 +294,7 @@ describe("rounds on a real database", () => {
     const rehearse = await startRound(db, deckId, "rehearse", 10, later);
     if (rehearse.kind !== "started") throw new Error("nothing to ask");
     expect(new Set((await stateOf(rehearse.roundId)).round.items)).toEqual(
-      new Set(cards.slice(0, 3)),
+      new Set(asked),
     );
     await finishRound(db, rehearse.roundId, later);
     const open = await db

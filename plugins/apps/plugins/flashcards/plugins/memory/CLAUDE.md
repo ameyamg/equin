@@ -28,9 +28,11 @@ counts, no streaks, no timers anywhere.
   `reaskGap(seed, seq)` cards later, missed.
 - `deckOrder(nodes, placements, picked)` — the picked sections' cards (a
   picked section counts with everything under it), depth first by rank, each
-  card once. `buildRound({ mode, size, cards, memory, lastRoundId, now })`:
+  card once. `buildRound({ mode, size, cards, memory, lastRoundId, now, seed })`:
   the deck's previous round's misses first in every mode (the finish screen
-  promises it), then New = never answered in this direction, deck order;
+  promises it), then New = never answered in this direction, drawn at random
+  by the round's seed from every picked section (so a round is not always the
+  first section's next cards; the drawn items are stored, so a reload resumes);
   Rehearse = ready (rest over, or missed and waiting), most overdue relative
   to its rest first; Mix = ready, then new.
 - `nextStep(prevStep, { answer, missedThisRound })` — `nextMemory`'s rule

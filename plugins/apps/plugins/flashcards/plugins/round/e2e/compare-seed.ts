@@ -8,10 +8,11 @@
 //
 // What it does, on the worktree database only (openDeployDb refuses main):
 //   1. the Toki Pona deck (the oldest of its kind with a picked section) forgets every round, answer,
-//      card memory and ask thread — so a round of New is its first 10 cards
-//      in deck order;
-//   2. starts that round (size 10, as the mock) and renames it to
-//      COMPARE_ROUND with seed 1, so a miss goes back the same gap every run;
+//      card memory and ask thread;
+//   2. starts that round (size 10, as the mock), renames it to
+//      COMPARE_ROUND with seed 1, so a miss goes back the same gap every run,
+//      and sets its cards to the picked sections' first 10 in deck order (a
+//      real round of New draws them at random);
 //   3. answers it through the answer endpoint up to the scene's card (the
 //      mock's `at`), or to the end for `done` (the mock's ok ok no ok no ok…);
 //   4. writes the scene's threads straight into flashcards_ask_messages (the
@@ -29,10 +30,14 @@ import {
 } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 import {
+  deckOrder,
   roundState,
   type LoggedAnswer,
 } from "@plugins/apps/plugins/flashcards/plugins/memory/core";
-import type { CardId } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import type {
+  CardId,
+  NodeId,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import type { AskReply } from "@plugins/apps/plugins/flashcards/plugins/ask/core";
 
 export const e2e = {
@@ -184,7 +189,32 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
   return (text === "" ? undefined : JSON.parse(text)) as T;
 }
 
-/** Starts a round of Mix on the forgotten deck and renames it `id`, seed 1. */
+/** The picked sections' first 10 cards, in deck order. */
+async function firstTen(): Promise<CardId[]> {
+  const [picked] = await db.query<{ ids: NodeId[] }>(
+    `select picked_node_ids as ids from flashcards_decks where id = $1`,
+    [deck!.id],
+  );
+  const nodes = await db.query<{
+    id: NodeId;
+    parentId: NodeId | null;
+    rank: string;
+  }>(
+    `select id, parent_id as "parentId", rank from flashcards_nodes where deck_id = $1`,
+    [deck!.id],
+  );
+  const placements = await db.query<{
+    cardId: CardId;
+    nodeId: NodeId;
+    rank: string;
+  }>(
+    `select card_id as "cardId", node_id as "nodeId", rank from flashcards_placements where deck_id = $1`,
+    [deck!.id],
+  );
+  return deckOrder(nodes, placements, new Set(picked!.ids)).slice(0, 10);
+}
+
+/** Starts a round of Mix on the forgotten deck, renames it `id` (seed 1) and gives it the deck's first 10 cards. */
 async function startRound(id: string): Promise<CardId[]> {
   // Mix, the mock's mode (the finish screen marks it): on a deck that
   // remembers nothing it asks the same cards as New.
@@ -195,8 +225,8 @@ async function startRound(id: string): Promise<CardId[]> {
   if (started.kind !== "started")
     throw new Error(`start round: ${started.kind}`);
   const [row] = await db.query<{ items: CardId[] }>(
-    `update flashcards_rounds set id = $2, seed = 1 where id = $1 returning items`,
-    [started.roundId, id],
+    `update flashcards_rounds set id = $2, seed = 1, items = $3 where id = $1 returning items`,
+    [started.roundId, id, JSON.stringify(await firstTen())],
   );
   return row!.items;
 }

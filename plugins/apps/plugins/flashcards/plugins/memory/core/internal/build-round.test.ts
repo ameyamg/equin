@@ -5,7 +5,7 @@ import {
   type CardId,
   type NodeId,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
-import { buildRound, deckOrder } from "./build-round";
+import { buildRound, deckOrder, seededShuffle } from "./build-round";
 import { roundIdKind } from "./id-kinds";
 import { sectionProgress } from "./progress";
 import type { Memory } from "./scheduler";
@@ -91,9 +91,9 @@ describe("buildRound", () => {
     // Missed, never answered right since: most urgent.
     [s1, resting({ step: 0, restUntil: null, lastMissedRoundId: older })],
   ]);
-  const base = { cards, memory, lastRoundId: last, now, size: 10 };
+  const base = { cards, memory, lastRoundId: last, now, size: 10, seed: 7 };
 
-  test("New: the last round's misses, then never answered, in deck order", () => {
+  test("New: the last round's misses, then never answered", () => {
     expect(buildRound({ ...base, mode: "new" })).toEqual([cat, s2]);
     expect(buildRound({ ...base, mode: "new", lastRoundId: null })).toEqual([
       s2,
@@ -128,11 +128,35 @@ describe("buildRound", () => {
     ]);
   });
 
+  test("New draws its cards at random from every picked section, the same for the same seed", () => {
+    const fresh = { ...base, mode: "new" as const, memory: new Map(), size: 3 };
+    expect(buildRound(fresh)).toEqual(seededShuffle(cards, 7).slice(0, 3));
+    expect(buildRound(fresh)).toEqual(buildRound(fresh));
+    // Over many seeds, the first card drawn is not always the deck's first,
+    // and every card is drawn first some time.
+    const firsts = new Set(
+      Array.from(
+        { length: 200 },
+        (_, seed) => buildRound({ ...fresh, seed })[0],
+      ),
+    );
+    expect(firsts).toEqual(new Set(cards));
+  });
+
+  test("seededShuffle: a permutation, fixed by its seed", () => {
+    const xs = Array.from({ length: 50 }, (_, i) => i);
+    const a = seededShuffle(xs, 42);
+    expect([...a].sort((p, q) => p - q)).toEqual(xs);
+    expect(seededShuffle(xs, 42)).toEqual(a);
+    expect(seededShuffle(xs, 43)).not.toEqual(a);
+    expect(xs).toEqual(Array.from({ length: 50 }, (_, i) => i));
+  });
+
   test("the count bounds every mode; nothing to ask is empty", () => {
     expect(buildRound({ ...base, mode: "mix", size: 2 })).toEqual([cat, s1]);
     expect(
       buildRound({ ...base, mode: "new", memory: new Map(), size: 3 }),
-    ).toEqual([red, blue, cat]);
+    ).toHaveLength(3);
     expect(
       buildRound({ ...base, mode: "rehearse", memory: new Map() }),
     ).toEqual([]);

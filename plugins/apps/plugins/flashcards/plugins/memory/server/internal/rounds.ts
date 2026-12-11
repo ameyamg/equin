@@ -35,7 +35,7 @@ import {
 export type Db = NodePgDatabase;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-/** A 32-bit seed for a round's re-ask gaps. */
+/** A 32-bit seed for a round's draw of new cards and its re-ask gaps. */
 const newSeed = () => (Math.random() * 2 ** 32) | 0;
 
 /** Memory rows of `cardIds` in `direction`, by card. */
@@ -108,6 +108,7 @@ export async function startRound(
         .limit(1),
     ]);
     const cards = deckOrder(nodes, placements, new Set(deck.pickedNodeIds));
+    const seed = newSeed();
     const items = buildRound({
       mode,
       size,
@@ -115,6 +116,7 @@ export async function startRound(
       memory: await memoryOf(tx, direction, cards),
       lastRoundId: last?.id ?? null,
       now,
+      seed,
     });
     if (items.length === 0) return { kind: "nothing-to-ask" as const };
 
@@ -135,7 +137,7 @@ export async function startRound(
       showFaces: deck.showFaces,
       recallFaces: deck.recallFaces,
       direction,
-      seed: newSeed(),
+      seed,
       items,
       startedAt: now,
     });

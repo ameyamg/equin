@@ -3,6 +3,7 @@ import type {
   NodeId,
   RoundMode,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { mulberry32 } from "@plugins/packages/plugins/seeded-random/core";
 import type { RoundId } from "./id-kinds";
 import { isReady, type Memory } from "./scheduler";
 
@@ -74,12 +75,27 @@ export interface BuildRoundInput {
   /** The deck's previous round, whose misses Mix asks first; null before the first round. */
   readonly lastRoundId: RoundId | null;
   readonly now: Date;
+  /** The round's seed: which new cards it draws, and in what order. */
+  readonly seed: number;
+}
+
+/** `items` shuffled (Fisher–Yates) by `seed`: the same order for the same seed. */
+export function seededShuffle<T>(items: readonly T[], seed: number): T[] {
+  const random = mulberry32(seed >>> 0);
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
 }
 
 /**
  * The cards a new round asks, in order: the deck's last round's misses
  * first (in deck order, resting or not), whatever the mode, then:
- * - New: cards never answered in this direction, in deck order;
+ * - New: cards never answered in this direction, drawn at random (by the
+ *   round's seed) from every picked section — never the first section's
+ *   cards round after round;
  * - Rehearse: ready cards (rest over), the most overdue relative to their
  *   rest's length first (a missed card still waiting first of all);
  * - Mix: ready cards (as Rehearse), then new ones to fill the count.
@@ -88,7 +104,10 @@ export interface BuildRoundInput {
 export function buildRound(input: BuildRoundInput): CardId[] {
   const { cards, memory, now } = input;
   const size = Math.max(0, Math.floor(input.size));
-  const fresh = cards.filter((id) => !memory.has(id));
+  const fresh = seededShuffle(
+    cards.filter((id) => !memory.has(id)),
+    input.seed,
+  );
   const ready = () => {
     const overdue = (m: Memory) => {
       if (m.restUntil === null) return Number.POSITIVE_INFINITY;
