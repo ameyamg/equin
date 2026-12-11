@@ -81767,6 +81767,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/shell`
               - `apps/file-explorer/browser`
               - `apps/file-explorer/shell`
+              - `apps/flashcards/shell`
               - `apps/home/shell`
               - `apps/image-studio/shell`
               - `apps/mail/shell`

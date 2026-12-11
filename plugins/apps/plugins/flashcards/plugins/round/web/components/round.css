@@ -10,7 +10,6 @@
   display: flex;
   height: 100%;
   font-size: 15px;
-  line-height: 1.45;
   color: var(--foreground);
   background: var(--background);
 }
@@ -150,7 +149,6 @@
   gap: 1px;
   font-size: 16px;
   font-weight: 700;
-  line-height: 1.45;
   background: var(--card);
   border: 1.5px solid var(--border);
   cursor: pointer;
@@ -248,7 +246,7 @@
   .fc-round[data-asking] .fc-round-main { filter: brightness(0.6); }
 }
 .fc-side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.fc-side-title { font-family: var(--font-serif); font-size: 20px; font-weight: 600; line-height: 1.45; }
+.fc-side-title { font-family: var(--font-serif); font-size: 20px; font-weight: 600; }
 .fc-side-row { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; font-size: 14px; }
 
 /* ---------- the finish screen (.done) ---------- */
@@ -262,7 +260,6 @@
   padding: 24px;
   text-align: center;
   font-size: 15px;
-  line-height: 1.45;
 }
 .fc-tick {
   width: 64px;
@@ -281,7 +278,6 @@
   font-family: var(--font-serif);
   font-weight: 500;
   font-size: 30px;
-  line-height: 1.45;
   margin: 0;
   letter-spacing: -0.02em;
 }

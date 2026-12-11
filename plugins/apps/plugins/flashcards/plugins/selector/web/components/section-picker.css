@@ -17,7 +17,6 @@
   padding: 0 6px;
   margin: 0 -6px;
   font-size: 14px;
-  line-height: 1.45;
   position: relative;
 }
 /* "10 more" sits over the row's right end, left of the known bar (the prototype's .gen). */
@@ -70,7 +69,6 @@
   place-items: center;
   font-size: 12px;
   font-weight: 800;
-  line-height: 1.45;
   color: transparent;
   transition: background-color 0.1s;
 }

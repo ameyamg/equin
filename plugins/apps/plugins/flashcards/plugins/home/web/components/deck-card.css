@@ -53,7 +53,6 @@
   display: block;
   margin-top: 3px;
   font-size: 13px;
-  line-height: 1.45;
   color: var(--muted-foreground);
   white-space: nowrap;
   overflow: hidden;
@@ -88,7 +87,7 @@
   margin-bottom: -20px;
   background: var(--card);
 }
-.fc-deck-count { font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
+.fc-deck-count { font-size: 13px; color: var(--muted-foreground); }
 .fc-deck-count[data-blocked] { color: var(--foreground); font-weight: 600; }
 .fc-deck-foot .fc-size { margin-left: auto; }
 

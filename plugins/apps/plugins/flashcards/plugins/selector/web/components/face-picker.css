@@ -8,7 +8,6 @@
   align-items: center;
   margin-top: 16px;
   font-size: 13px;
-  line-height: 1.45;
   color: var(--muted-foreground);
 }
 .fc-faces-chips { display: flex; flex-wrap: wrap; gap: 6px; }

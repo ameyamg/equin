@@ -14,6 +14,11 @@
       "scene": "home-ml",
       "click": ".fc-deck[data-name='ML interview'] .fc-deck-info",
       "note": "the mock's home-ml scene opens the ML interview deck — on the build, the mock's sample seeded by qa/e2e/ml-sample.ts; the app opens it by its head"
+    },
+    {
+      "scene": "home-ml",
+      "click": ".fc-deck[data-open] .fc-section:nth-child(3 of .fc-section[data-parent]) .fc-section-caret",
+      "note": "the mock's home-ml shows Transformers & LLMs folded (its sample's open set); the app opens every top section, so the run folds the seeded deck's third top section, Transformers & LLMs, by its caret"
     }
   ],
   "parts": [
@@ -392,11 +397,10 @@
       "mock": ".deck-body",
       "props": [
         "x",
-        "y",
         "width",
         "padding"
       ],
-      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its height is not compared"
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
     },
     {
       "scene": "home-ml",
@@ -404,12 +408,14 @@
       "label": "section row (home-ml)",
       "mock": ".tn.parent",
       "props": [
-        "box",
         "type",
         "color",
-        "gap"
+        "gap",
+        "x",
+        "width",
+        "height"
       ],
-      "note": "Its children are not compared: the row's last child is the known percentage, right-aligned, whose width is the sample's (the mock's 55%, the app's 0% on a fresh deck); the caret, box, count and percentage are compared by their own entries."
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
     },
     {
       "scene": "home-ml",
@@ -451,12 +457,15 @@
       "label": "check box (home-ml)",
       "mock": ".tn .cb",
       "props": [
-        "box",
         "border",
         "background-color",
         "color",
-        "type"
-      ]
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
     },
     {
       "scene": "home-ml",
@@ -475,10 +484,13 @@
       "label": "section bar (home-ml)",
       "mock": ".tn .bar",
       "props": [
-        "box",
         "border-radius",
-        "background-color"
-      ]
+        "background-color",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
     },
     {
       "scene": "home-ml",
@@ -531,7 +543,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]) > [role=meter] > [data-meter-fill]",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all) > [role=meter] > [data-meter-fill]",
       "label": "lesson bar fill",
       "mock": ".deck-body .tn.kid .bar i",
       "props": [
@@ -541,7 +553,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]) .fc-section-box",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all) .fc-section-box",
       "label": "lesson check box",
       "mock": ".deck-body .tn.kid .cb",
       "props": [
@@ -554,7 +566,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]) .fc-section-title",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all) .fc-section-title",
       "label": "lesson name",
       "mock": ".deck-body .tn.kid .nm > span:not(.n)",
       "props": [
@@ -564,7 +576,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]) .fc-section-n",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all) .fc-section-n",
       "label": "lesson count",
       "mock": ".deck-body .tn.kid .nm .n",
       "props": [
@@ -574,7 +586,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]) > [role=meter]",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all) > [role=meter]",
       "label": "lesson bar",
       "mock": ".deck-body .tn.kid .bar",
       "props": [
@@ -586,7 +598,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]) .fc-section-pct",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all) .fc-section-pct",
       "label": "lesson percent",
       "mock": ".deck-body .tn.kid .pc",
       "props": [
@@ -646,7 +658,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-box",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-section-box",
       "label": "lesson check box (off)",
       "mock": ".deck-body .tn.kid:not(.on) .cb",
       "props": [
@@ -662,7 +674,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-title",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-section-title",
       "label": "lesson name (off)",
       "mock": ".deck-body .tn.kid:not(.on) .nm > span:not(.n)",
       "props": [
@@ -672,7 +684,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-n",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-section-n",
       "label": "lesson count (off)",
       "mock": ".deck-body .tn.kid:not(.on) .nm .n",
       "props": [
@@ -682,7 +694,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) > [role=meter]",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) > [role=meter]",
       "label": "lesson bar (off)",
       "mock": ".deck-body .tn.kid:not(.on) .bar",
       "props": [
@@ -694,7 +706,7 @@
     },
     {
       "scene": "home-toki",
-      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-pct",
+      "app": ".fc-deck-body .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-section-pct",
       "label": "lesson percent (off)",
       "mock": ".deck-body .tn.kid:not(.on) .pc",
       "props": [
@@ -756,7 +768,7 @@
       "scene": "home-toki",
       "label": "lesson example (off)",
       "mock": ".tn.kid:not(.on) .nm .sp",
-      "app": ".fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-tp-node-example",
+      "app": ".fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-tp-node-example",
       "props": [
         "type",
         "color"
@@ -844,6 +856,425 @@
         "background-color"
       ],
       "note": "the closed ML interview deck under the open Toki Pona one: its y follows how many lessons the real Toki Pona deck lists above it (15, the mock's sample 9), so y is not compared"
+    },
+    {
+      "scene": "home-ml",
+      "label": "open deck card (home-ml)",
+      "mock": ".deck.open",
+      "app": ".fc-deck[data-open]",
+      "props": [
+        "x",
+        "width",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "open deck name (home-ml)",
+      "mock": ".deck.open .deck-name",
+      "app": ".fc-deck[data-open] .fc-deck-name",
+      "props": [
+        "type",
+        "color",
+        "x",
+        "children"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "open deck summary (home-ml)",
+      "mock": ".deck.open .deck-sum",
+      "app": ".fc-deck[data-open] .fc-deck-sum",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "open deck known strip (home-ml)",
+      "mock": ".deck.open .deck-bar",
+      "app": ".fc-deck[data-open] > [role=meter]",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "background-color"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "open deck known strip fill (home-ml)",
+      "mock": ".deck.open .deck-bar i",
+      "app": ".fc-deck[data-open] > [role=meter] > [data-meter-fill]",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "foot play (home-ml)",
+      "mock": ".deck-foot .btn.primary",
+      "app": ".fc-deck[data-open] .fc-deck-foot .fc-play",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "box-shadow",
+        "children"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson check box (home-ml)",
+      "mock": ".deck-body .tn.kid.on .cb",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=on]) .fc-section-box",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson name (home-ml)",
+      "mock": ".deck-body .tn.kid.on .nm > span:not(.n)",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=on]) .fc-section-title",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson count (home-ml)",
+      "mock": ".deck-body .tn.kid.on .nm .n",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=on]) .fc-section-n",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson bar (home-ml)",
+      "mock": ".deck-body .tn.kid.on .bar",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=on]) > [role=meter]",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson bar fill (home-ml)",
+      "mock": ".deck-body .tn.kid.on .bar i",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=on]) > [role=meter] > [data-meter-fill]",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson percent (home-ml)",
+      "mock": ".deck-body .tn.kid.on .pc",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=on]) .fc-section-pct",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson check box (off) (home-ml)",
+      "mock": ".deck-body .tn.kid:not(.on) .cb",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-section-box",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson name (off) (home-ml)",
+      "mock": ".deck-body .tn.kid:not(.on) .nm > span:not(.n)",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-section-title",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson count (off) (home-ml)",
+      "mock": ".deck-body .tn.kid:not(.on) .nm .n",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-section-n",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson bar (off) (home-ml)",
+      "mock": ".deck-body .tn.kid:not(.on) .bar",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) > [role=meter]",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "lesson percent (off) (home-ml)",
+      "mock": ".deck-body .tn.kid:not(.on) .pc",
+      "app": ".fc-deck[data-open] .fc-section:not([data-parent], .fc-section-all):has(.fc-section-box[data-state=off]) .fc-section-pct",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "folded section row (home-ml)",
+      "mock": ".tn.parent:not(.exp)",
+      "app": ".fc-deck[data-open] .fc-section[data-parent][aria-expanded=false]",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "type",
+        "color",
+        "gap"
+      ],
+      "note": "the app's database lists the user's own Interview deck above the seeded ML interview (the mock's second deck is its third), so the open deck and everything in it sit one deck lower: y is not compared in this scene (it is in home-toki, where the open deck is the first on both sides). Its children are compared by the entries below (the percentage's width is the sample's)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "folded section caret (home-ml)",
+      "mock": ".tn.parent:not(.exp) .car svg",
+      "app": ".fc-deck[data-open] .fc-section[data-parent][aria-expanded=false] .fc-section-caret svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "folded section box (home-ml)",
+      "mock": ".tn.parent:not(.exp) .cb",
+      "app": ".fc-deck[data-open] .fc-section[data-parent][aria-expanded=false] .fc-section-box",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "folded section title (home-ml)",
+      "mock": ".tn.parent:not(.exp) .nm > span:first-child",
+      "app": ".fc-deck[data-open] .fc-section[data-parent][aria-expanded=false] .fc-section-title",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "folded section count (home-ml)",
+      "mock": ".tn.parent:not(.exp) .nm .n",
+      "app": ".fc-deck[data-open] .fc-section[data-parent][aria-expanded=false] .fc-section-n",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "folded section bar (home-ml)",
+      "mock": ".tn.parent:not(.exp) .bar",
+      "app": ".fc-deck[data-open] .fc-section[data-parent][aria-expanded=false] > [role=meter]",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "folded section bar fill (home-ml)",
+      "mock": ".tn.parent:not(.exp) .bar i",
+      "app": ".fc-deck[data-open] .fc-section[data-parent][aria-expanded=false] > [role=meter] > [data-meter-fill]",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "folded section percent (home-ml)",
+      "mock": ".tn.parent:not(.exp) .pc",
+      "app": ".fc-deck[data-open] .fc-section[data-parent][aria-expanded=false] .fc-section-pct",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "label": "all row",
+      "mock": ".tn.all",
+      "app": ".fc-deck[data-open] .fc-section-all",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "border-radius",
+        "type",
+        "color",
+        "gap"
+      ],
+      "note": "the whole deck's box (select or clear every section), ruled off from the tree by its ::after, which no selector reaches; the rows under it are placed by the section entries' y (home-toki)"
+    },
+    {
+      "scene": "home-toki",
+      "label": "all box",
+      "mock": ".tn.all .cb",
+      "app": ".fc-deck[data-open] .fc-section-all .fc-section-box",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "label": "all label",
+      "mock": ".tn.all .nm > span:not(.n)",
+      "app": ".fc-deck[data-open] .fc-section-all .fc-section-title",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "label": "all count",
+      "mock": ".tn.all .nm .n",
+      "app": ".fc-deck[data-open] .fc-section-all .fc-section-n",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "all row (home-ml)",
+      "mock": ".tn.all",
+      "app": ".fc-deck[data-open] .fc-section-all",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "border-radius",
+        "type",
+        "color",
+        "gap"
+      ],
+      "note": "the whole deck's box (select or clear every section), ruled off from the tree by its ::after, which no selector reaches; the rows under it are placed by the section entries' y (home-toki)"
+    },
+    {
+      "scene": "home-ml",
+      "label": "all box (home-ml)",
+      "mock": ".tn.all .cb",
+      "app": ".fc-deck[data-open] .fc-section-all .fc-section-box",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "all label (home-ml)",
+      "mock": ".tn.all .nm > span:not(.n)",
+      "app": ".fc-deck[data-open] .fc-section-all .fc-section-title",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "label": "all count (home-ml)",
+      "mock": ".tn.all .nm .n",
+      "app": ".fc-deck[data-open] .fc-section-all .fc-section-n",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
     }
   ],
   "mockOnly": [
@@ -868,6 +1299,11 @@
       "scene": "home-toki",
       "mock": ".tn.kid:not(.on) .bar i",
       "note": "an unpicked lesson's known fill: the mock's sample progress; the seeded deck knows nothing yet. The picked lessons' fill is judged (lesson bar fill)"
+    },
+    {
+      "scene": "home-ml",
+      "mock": ".tn.kid:not(.on) .bar i",
+      "note": "an unpicked lesson's known fill: the mock's sample progress; the seeded deck knows nothing yet. The picked lessons' fill is judged (lesson bar fill (home-ml))"
     }
   ]
 }

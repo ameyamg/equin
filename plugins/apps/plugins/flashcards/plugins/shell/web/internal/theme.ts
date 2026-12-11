@@ -5,6 +5,7 @@ import { fontFamilyGroup } from "@plugins/ui/plugins/tokens/plugins/font-family/
 import { iconsGroup } from "@plugins/ui/plugins/tokens/plugins/icons/core";
 import { shadowGroup } from "@plugins/ui/plugins/tokens/plugins/shadow/core";
 import { surfacePartsGroup } from "@plugins/ui/plugins/tokens/plugins/surface-parts/core";
+import { typeScaleGroup } from "@plugins/ui/plugins/tokens/plugins/type-scale/core";
 
 /*
  * The Flashcards look: the approved prototype (proto-1796941087-qzib19). Each
@@ -108,6 +109,14 @@ const fontFamily = fontFamilyGroup.fragment(
 );
 
 /**
+ * The mockup's `body` line (`line-height: 1.45`): the line every element
+ * inherits when no role sets its own, so a Flashcards rule sizing plain text
+ * gets the mock's line without restating it. A role (a `Button`'s control
+ * words, a `ToggleChip`'s tag) keeps its own line height.
+ */
+const typeScale = typeScaleGroup.fragment(both({ lineHeightBase: "1.45" }));
+
+/**
  * The home column (`.home`): at most 620px wide with its 20px insets
  * (border-box), 64px under.
  */
@@ -160,5 +169,13 @@ const icons = iconsGroup.fragment(both({ iconFamily: "flashcards" }));
 export const flashcardsTheme = defineTheme({
   id: "flashcards",
   label: "Flashcards",
-  fragments: [colorPalette, density, fontFamily, icons, shadow, surfaceParts],
+  fragments: [
+    colorPalette,
+    density,
+    fontFamily,
+    icons,
+    shadow,
+    surfaceParts,
+    typeScale,
+  ],
 });
