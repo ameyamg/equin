@@ -218,7 +218,7 @@ const NO_FLARE: Flare = { k: 0, over: 1 };
 const WORN_REACH = { main: 150, lane: 48 } as const;
 /** How far (px) a lane keeps from a plot's ground band, and how far a door looks for a road. */
 const LANE_CLEAR = 12;
-const LANE_REACH = 1400;
+export const LANE_REACH = 1400;
 /** How far (px) in front of its building's wall a lane keeps while it crosses its own yard. */
 const YARD_OUT = 20;
 
@@ -743,6 +743,20 @@ export function layoutWorld(
     rect,
   };
 }
+
+/**
+ * An empty lot's fenced patch, world px: what is painted, what the hero stands
+ * on or a click lands on to give it back to nature, and what a dropped
+ * building may not cover.
+ */
+export function lotPatch(p: Plot): Box {
+  const w = (p.g[2] - p.g[0]) * 0.72;
+  return [p.x - w / 2, p.y - 70, p.x + w / 2, p.y + 4];
+}
+
+/** A drawn square's paved edge: its ring of flagstones reaches `r × SQUARE_PAVED` across, `× SQUARE_FLAT` of that down. */
+export const SQUARE_PAVED = 1.06;
+export const SQUARE_FLAT = 0.92;
 
 /** A stable small number per road key (for per-road variation in the renderer). */
 export const roadHash = (key: string): number => fnv1a32(key) % 9973;

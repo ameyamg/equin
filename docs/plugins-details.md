@@ -9021,6 +9021,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/isle/buildings.GROUND_BAND`
               - `apps/isle/buildings.Setting`
               - `apps/isle/buildings.SETTINGS`
+              - `apps/isle/buildings.SIGN_POST`
               - `apps/isle/buildings.signSpotOn`
               - `apps/isle/buildings.SignSpots`
               - `packages/seeded-random.mulberry32`
@@ -9028,6 +9029,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `CoastPoint`
               - `DistrictLabel`
+              - `Drop`
+              - `DropRefusal`
               - `Ferry`
               - `Hill`
               - `IslandKind`
@@ -9037,6 +9040,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `IslandShape`
               - `IslandShapeData`
               - `Layout`
+              - `Lift`
               - `MoveTarget`
               - `Pier`
               - `PlacedBuilding`
@@ -9080,8 +9084,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `labelSpotScore`
               - `LAKE`
               - `layoutWorld`
-              - `moveTargets`
-              - `newPlotAt`
+              - `liftBuilding`
+              - `lotPatch`
               - `NO_GROUP`
               - `pickLabelSpot`
               - `placeResidents`
@@ -9102,6 +9106,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Slot`
               - `smoothstep`
               - `spline`
+              - `SQUARE_FLAT`
+              - `SQUARE_PAVED`
               - `unplacedResidents`
               - `vnoise`
               - `WALK_CELL`

@@ -303,7 +303,7 @@ function GrowthCanvas(props: {
   });
   const onMove = useEventCallback((appId: string, target: MoveTarget) =>
     props.onMove(
-      applyMove(model, world.placement, residentsOf(world.apps), appId, target),
+      applyMove(world.placement, residentsOf(world.apps), appId, target),
     ),
   );
 

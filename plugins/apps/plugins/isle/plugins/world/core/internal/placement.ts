@@ -231,7 +231,14 @@ export function unplacedResidents(
   });
 }
 
-/** Places every resident that has no plot yet. Pure: returns a new placement. */
+/**
+ * Places every resident that has no plot yet. Pure: returns a new placement.
+ * By the TIDY rules (`sites.ts`: ground bands apart, margins off the roads,
+ * inside a district's territory, no building hiding another's sign, on the
+ * spots a district's rows and gaps offer): an island that lays itself out
+ * should look laid out. A move by hand follows only what is drawn instead
+ * (`drop.ts`) — the user's eye is the judge there.
+ */
 export function placeResidents(
   M: WorldModel,
   placement: Placement,

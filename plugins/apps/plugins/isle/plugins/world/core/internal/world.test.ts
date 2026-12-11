@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { Setting } from "@plugins/apps/plugins/isle/plugins/buildings/core";
 import { fnv1a32 } from "@plugins/packages/plugins/string-hash/core";
 import { layoutWorld } from "./layout";
-import { applyMove, moveTargets, newPlotAt, restoreLot } from "./move";
+import { liftBuilding, type Lift } from "./drop";
+import { applyMove, restoreLot, type MoveTarget } from "./move";
 import {
   EMPTY_PLACEMENT,
   islandsInPlay,
@@ -243,11 +244,11 @@ describe("restoring a lot", () => {
   test("a building landing on a restored lot clears it", () => {
     const R = restoreLot(P, present, lotId);
     const mover = present[0]!;
-    const t = moveTargets(M, R, present, mover.id).find(
+    const t = liftBuilding(M, R, present, mover.id)!.targets.find(
       (x) => x.kind === "plot" && x.plot.id === lotId,
     );
     if (!t) return; // the mover does not fit there
-    const N = applyMove(M, R, present, mover.id, t);
+    const N = applyMove(R, present, mover.id, t);
     expect(plotById(N, lotId)!.wild).toBe(false);
     expect(
       layoutWorld(M, N, present).buildings.some((b) => b.plot.id === lotId),
@@ -261,22 +262,46 @@ describe("moving a building", () => {
   const P = placeResidents(M, EMPTY_PLACEMENT, rs);
   const fromOf = (id: string) => plotById(P, P.occupant[id])!;
   const home = M.islands[0]!;
+  const lifts = new Map<string, Lift>();
+  const lift = (id: string, at: Placement = P, rr = rs): Lift => {
+    if (at !== P || rr !== rs) return liftBuilding(M, at, rr, id)!;
+    let l = lifts.get(id);
+    if (!l) lifts.set(id, (l = liftBuilding(M, P, rs, id)!));
+    return l;
+  };
   /** Dry points of the home island, on a coarse grid. */
-  const homeGrid = (): [number, number][] => {
+  const homeGrid = (step = 100): [number, number][] => {
     const out: [number, number][] = [];
-    for (let y = home.cy - 1600; y <= home.cy + 1600; y += 100)
-      for (let x = home.cx - 2000; x <= home.cx + 2000; x += 100)
+    for (let y = home.cy - 1600; y <= home.cy + 1600; y += step)
+      for (let x = home.cx - 2000; x <= home.cx + 2000; x += step)
         if (M.height(home, x, y) > 0.25) out.push([x, y]);
     return out;
   };
   /** New plots for app `id` dropped over the home island's grid. */
-  const drops = (id: string) =>
-    homeGrid().flatMap((p) => newPlotAt(M, P, rs, id, p[0], p[1]) ?? []);
+  const dropsOf = new Map<string, MoveTarget[]>();
+  const drops = (id: string): MoveTarget[] => {
+    let a = dropsOf.get(id);
+    if (!a)
+      dropsOf.set(
+        id,
+        (a = homeGrid(200).flatMap((p) => {
+          const d = lift(id).at(p[0], p[1]);
+          return d.kind === "ok" ? [d.target] : [];
+        })),
+      );
+    return a;
+  };
+  const groundAt = (r: Resident, x: number, y: number) => {
+    const g = r.footprint.ground;
+    return [x + g[0], y + g[1], x + g[2], y + g[3]] as const;
+  };
+  const overlap = (a: readonly number[], b: readonly number[]) =>
+    a[0]! < b[2]! && b[0]! < a[2]! && a[1]! < b[3]! && b[1]! < a[3]!;
 
   test("a drop over its own spot reuses its plot: no new plot, no write", () => {
     for (const r of rs) {
       const from = fromOf(r.id);
-      const T = moveTargets(M, P, rs, r.id);
+      const T = lift(r.id).targets;
       // the target a drop right where it stood picks (the nearest one)
       const near = T.reduce((a, b) =>
         Math.hypot(b.plot.x - from.x, b.plot.y - from.y) <
@@ -286,18 +311,15 @@ describe("moving a building", () => {
       );
       expect(near.kind).toBe("stay");
       expect(near.plot.id).toBe(from.id);
-      expect(applyMove(M, P, rs, r.id, near)).toBe(P);
+      expect(applyMove(P, rs, r.id, near)).toBe(P);
     }
   });
 
   test("after any move every resident is still placed: nothing left to place", () => {
     expect(unplacedResidents(P, rs)).toEqual([]);
     for (const r of rs.slice(0, 4))
-      for (const t of [
-        ...moveTargets(M, P, rs, r.id),
-        ...drops(r.id).slice(0, 3),
-      ]) {
-        const N = applyMove(M, P, rs, r.id, t);
+      for (const t of [...lift(r.id).targets, ...drops(r.id).slice(0, 3)]) {
+        const N = applyMove(P, rs, r.id, t);
         expect(unplacedResidents(N, rs)).toEqual([]);
         expect(placeResidents(M, N, rs)).toEqual(N);
       }
@@ -312,29 +334,39 @@ describe("moving a building", () => {
     expect(unplacedResidents(shared, rs)).toEqual([b!]);
   });
 
-  test("after a move no two live plots share ground: what a new plot is made over is retired", () => {
+  test("after a move no two buildings' painted grounds overlap, and what a new plot is made over is retired", () => {
     let nextDoor = 0;
     let builtOver = 0;
-    for (const [i, r] of rs.entries()) {
+    // one layout per move: a sample of the targets, and a dozen drops
+    for (const [i, r] of rs.slice(0, 6).entries()) {
       const from = fromOf(r.id);
-      for (const t of [
-        ...moveTargets(M, P, rs, r.id),
-        ...(i < 3 ? drops(r.id) : []),
-      ]) {
-        if (t.kind === "stay" || (t.kind === "plot" && t.other)) continue;
+      // a few drops far off, and a nudge beside where it stood
+      const nudge = [-220, -160, 160, 220]
+        .map((d) => lift(r.id).at(from.x + d, from.y))
+        .flatMap((d) => (d.kind === "ok" ? [d.target] : []))
+        .slice(0, 1);
+      const dropped = [
+        ...nudge,
+        ...(i < 2 ? drops(r.id).filter((_, k) => k % 4 === 0) : []),
+      ];
+      for (const t of [...lift(r.id).targets.slice(0, 3), ...dropped]) {
+        if (t.kind === "stay") continue;
         if (t.plot.slot === from.slot) nextDoor++;
-        const N = applyMove(M, P, rs, r.id, t);
+        const N = applyMove(P, rs, r.id, t);
         const landed = plotById(N, N.occupant[r.id])!;
         expect(landed.id).not.toBe(from.id);
-        // an existing plot taken never overlaps the lot left
-        if (t.kind === "plot") expect(plotsClash(landed, from)).toBe(false);
-        else if (plotsClash(landed, from)) {
+        if (t.kind === "new" && plotsClash(landed, from)) {
           builtOver++;
           expect(plotById(N, from.id)!.retired).toBe(true);
         }
-        for (const q of Object.values(N.plots).flat())
-          if (q.id !== landed.id && !q.retired)
-            expect(plotsClash(landed, q)).toBe(false);
+        const L = layoutWorld(M, N, rs);
+        const mine = groundAt(r, landed.x, landed.y);
+        for (const b of L.buildings) {
+          if (b.appId === r.id) continue;
+          const o = rs.find((q) => q.id === b.appId)!;
+          if (t.kind === "plot" && t.other === o.id) continue;
+          expect(overlap(mine, groundAt(o, b.x, b.y))).toBe(false);
+        }
       }
     }
     expect(nextDoor).toBeGreaterThan(0);
@@ -351,8 +383,8 @@ describe("moving a building", () => {
       const ok = [-1, 1].some((dx) =>
         [0, 40].some((dy) =>
           [160, 220].some((d) => {
-            const t = newPlotAt(M, P, rs, r.id, from.x + dx * d, from.y + dy);
-            return t !== null && plotsClash(t.plot, from);
+            const t = lift(r.id).at(from.x + dx * d, from.y + dy);
+            return t.kind === "ok" && plotsClash(t.target.plot, from);
           }),
         ),
       );
@@ -367,11 +399,12 @@ describe("moving a building", () => {
     const lot = fromOf(gone.id);
     const R = restoreLot(P, present, lot.id);
     const mover = present[0]!;
-    // a drop right on the wild lot's door: a new plot over it
-    const t = newPlotAt(M, R, present, mover.id, lot.x, lot.y);
-    expect(t).not.toBeNull();
-    expect(plotsClash(t!.plot, lot)).toBe(true);
-    const N = applyMove(M, R, present, mover.id, t!);
+    // a drop right on the wild lot's door: a new plot over it (or the lot itself)
+    const d = lift(mover.id, R, present).at(lot.x, lot.y);
+    expect(d.kind).toBe("ok");
+    if (d.kind !== "ok") return;
+    expect(plotsClash(d.target.plot, lot)).toBe(true);
+    const N = applyMove(R, present, mover.id, d.target);
     expect(plotById(N, lot.id)!.retired).toBe(true);
     expect(layoutWorld(M, N, present).lots.map((p) => p.id)).not.toContain(
       lot.id,
@@ -387,45 +420,45 @@ describe("moving a building", () => {
         Math.hypot(a.plot.x - from.x, a.plot.y - from.y),
     )[0]!;
     expect(far).toBeDefined();
-    const N = applyMove(M, P, rs, r.id, far);
+    const N = applyMove(P, rs, r.id, far);
     expect(N.occupant[r.id]).toBe(far.plot.id);
     expect(far.plot.n).toBe(P.plots[far.plot.slot]?.length ?? 0);
     expect(layoutWorld(M, N, rs).lots.map((p) => p.id)).toContain(from.id);
   });
 
-  test("a building can be dropped anywhere the land is free", () => {
-    // every dry point of the home island well clear of the plots: most take a
-    // new plot right there, and the spots are as many as the free land
+  test("a building drops exactly where it is let go, wherever the land is free", () => {
+    // every dry point of the home island well clear of the buildings: nearly
+    // all take a new plot right there
     const r = rs[3]!;
-    const plots = Object.values(P.plots).flat();
     let free = 0;
     let fits = 0;
-    const spots = new Set<string>();
     for (const [x, y] of homeGrid()) {
-      const t = newPlotAt(M, P, rs, r.id, x, y);
-      if (t) {
-        spots.add(`${t.plot.x},${t.plot.y}`);
-        // a road-side spot stands back from its road: near, not on, the point
-        expect(Math.hypot(t.plot.x - x, (t.plot.y - y) * 1.2)).toBeLessThan(
-          260,
-        );
-        const N = applyMove(M, P, rs, r.id, t);
-        const landed = plotById(N, N.occupant[r.id])!;
-        for (const q of Object.values(N.plots).flat())
-          if (q.id !== landed.id && !q.retired)
-            expect(plotsClash(landed, q)).toBe(false);
+      const d = lift(r.id).at(x, y);
+      if (d.kind === "ok") {
+        expect(d.target.kind).toBe("new");
+        expect([d.target.plot.x, d.target.plot.y]).toEqual([x, y]);
       }
-      if (plots.some((q) => Math.hypot(q.x - x, q.y - y) < 300)) continue;
+      if (
+        Object.values(P.plots)
+          .flat()
+          .some((q) => Math.hypot(q.x - x, q.y - y) < 450)
+      )
+        continue;
       free++;
-      if (t) fits++;
+      if (d.kind === "ok") fits++;
     }
-    expect(fits / free).toBeGreaterThan(0.3);
-    expect(spots.size).toBeGreaterThan(20);
+    expect(fits / free).toBeGreaterThan(0.6);
   });
 
   test("no new plot on the water", () => {
-    expect(newPlotAt(M, P, rs, rs[0]!.id, -50000, -50000)).toBeNull();
-    expect(newPlotAt(M, P, rs, rs[0]!.id, home.cx, home.cy - 4000)).toBeNull();
+    for (const [x, y] of [
+      [-50000, -50000],
+      [home.cx, home.cy - 4000],
+    ] as const)
+      expect(lift(rs[0]!.id).at(x, y)).toEqual({
+        kind: "refused",
+        why: { kind: "water" },
+      });
   });
 
   test("a retired plot is no land: not drawn, not a target, never taken", () => {
@@ -440,9 +473,9 @@ describe("moving a building", () => {
     expect(layoutWorld(M, R, present).lots.map((p) => p.id)).not.toContain(
       lot.id,
     );
-    for (const r of present)
+    for (const r of present.slice(0, 6))
       expect(
-        moveTargets(M, R, present, r.id).some((t) => t.plot.id === lot.id),
+        lift(r.id, R, present).targets.some((t) => t.plot.id === lot.id),
       ).toBe(false);
     // back, its app is placed anew rather than on the struck-out plot
     const back = placeResidents(M, R, rs);

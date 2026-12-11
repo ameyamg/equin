@@ -22,15 +22,18 @@ No DOM, no canvas. A port of the prototype `proto-1794374690-9xmb84`'s `islands.
   another only when no spot of its own fits. A new island only when the revealed sites are all taken (home
   holds five districts — the default tree's five roots). A plot keeps the `group` / `region` it was made
   for (append-only: re-filing never moves a building).
-- `moveTargets` / `newPlotAt` / `applyMove` — moving a building by hand. `moveTargets` lists the
-  existing plots it may go to; the first is always `stay` (its own plot: a drop over its old spot reuses
-  it, nothing written), then lots it fits and swaps. `newPlotAt(x, y)` is a drop anywhere else: the
-  nearest spot to the point, on any revealed island's land, where it stands clear and its door's lane
-  reaches a road (null on water or where nothing fits) — the renderer asks it live under the cursor.
-  The plot it leaves is an empty lot in the way of every existing plot it takes but a swap. A NEW plot
-  may be made over it and over any empty `wild` lot (drawn as bare land — the drop must match what the
-  user sees); `applyMove` then retires each of those the new plot overlaps, so no two live plots share
-  ground. `restoreLot` gives an empty lot back to nature (`wild`).
+- `liftBuilding` / `applyMove` — moving a building by hand (`drop.ts`). A hand move answers only to what
+  the island DRAWS, not to placement's tidy rules: `liftBuilding(world, placement, residents, appId)` → a
+  `Lift`, judged against the layout with the building lifted. `targets` lists existing plots it may go to
+  (`stay` first — a drop over its old spot, nothing written — then empty lots and swaps its painted ground
+  fits). `at(x, y)` is a drop anywhere else, asked live under the cursor: a NEW plot exactly at the point,
+  or a `DropRefusal` naming what is drawn there — the sea, a road at its painted width (or the trunk a new
+  district would lay), a square's paving, the dock, another building's painted ground or signpost (`Over
+  <app>`), an empty lot's fenced patch, or a door with no way to a road. Nothing else refuses it.
+  `confirm(target)` re-judges against the layout as it will be after the move (roads relaid) — the engine
+  asks it once the pointer rests and before writing. `applyMove` then retires each clearable plot the new
+  one overlaps, so no two live plots share ground. `restoreLot` gives an empty lot back to nature (`wild`).
+  New apps are still placed by the tidy rules (`placeResidents`), clear of a hand-moved building's plot.
 - A plot is never deleted (ids are positional, `<district>:<n>`). One built over (by a move's new plot,
   or a duplicate made before 2026-11-15) is `retired`: kept for its place, but no land at all (never
   drawn, never taken, in no one's way).
@@ -71,6 +74,7 @@ never moves a plot (40 → 41, 14 → 142 one by one); no plot clashes at 14 / 4
     - `apps/isle/buildings.GROUND_BAND`
     - `apps/isle/buildings.Setting`
     - `apps/isle/buildings.SETTINGS`
+    - `apps/isle/buildings.SIGN_POST`
     - `apps/isle/buildings.signSpotOn`
     - `apps/isle/buildings.SignSpots`
     - `packages/seeded-random.mulberry32`
@@ -78,6 +82,8 @@ never moves a plot (40 → 41, 14 → 142 one by one); no plot clashes at 14 / 4
   - Exports (types):
     - `CoastPoint`
     - `DistrictLabel`
+    - `Drop`
+    - `DropRefusal`
     - `Ferry`
     - `Hill`
     - `IslandKind`
@@ -87,6 +93,7 @@ never moves a plot (40 → 41, 14 → 142 one by one); no plot clashes at 14 / 4
     - `IslandShape`
     - `IslandShapeData`
     - `Layout`
+    - `Lift`
     - `MoveTarget`
     - `Pier`
     - `PlacedBuilding`
@@ -130,8 +137,8 @@ never moves a plot (40 → 41, 14 → 142 one by one); no plot clashes at 14 / 4
     - `labelSpotScore`
     - `LAKE`
     - `layoutWorld`
-    - `moveTargets`
-    - `newPlotAt`
+    - `liftBuilding`
+    - `lotPatch`
     - `NO_GROUP`
     - `pickLabelSpot`
     - `placeResidents`
@@ -152,6 +159,8 @@ never moves a plot (40 → 41, 14 → 142 one by one); no plot clashes at 14 / 4
     - `Slot`
     - `smoothstep`
     - `spline`
+    - `SQUARE_FLAT`
+    - `SQUARE_PAVED`
     - `unplacedResidents`
     - `vnoise`
     - `WALK_CELL`

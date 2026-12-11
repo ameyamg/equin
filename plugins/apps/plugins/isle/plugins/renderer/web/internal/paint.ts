@@ -4,10 +4,12 @@
 // a blank stake), and the signposts drawn over everything. Each takes
 // `snow`: December's look of the same thing, on the snowy meadow.
 
-import type { Box } from "@plugins/apps/plugins/isle/plugins/buildings/core";
 import {
   hash,
+  lotPatch,
   roadHash,
+  SQUARE_FLAT,
+  SQUARE_PAVED,
   vnoise,
   type Plot,
   type Road,
@@ -588,14 +590,14 @@ export function paintBridges(
 function squareRing(q: Square): (grow: number) => Path2D {
   const rnd = seeded(strHash(`sqr:${q.key}`));
   const n = 18;
-  const f = Array.from({ length: n }, () => 0.94 + rnd() * 0.12);
+  const f = Array.from({ length: n }, () => SQUARE_PAVED - 0.12 + rnd() * 0.12);
   return (grow) =>
     ring(
       f.map((k, i) => {
         const a = (i / n) * 6.2832;
         return [
           q.x + Math.cos(a) * (q.r * k + grow),
-          q.y + Math.sin(a) * (q.r * k + grow) * 0.92,
+          q.y + Math.sin(a) * (q.r * k + grow) * SQUARE_FLAT,
         ] as const;
       }),
     );
@@ -866,15 +868,6 @@ export function paintSquare(g: Ctx, q: Square, snow: boolean): void {
     g.fillStyle = SNOW;
     g.fill(caps);
   }
-}
-
-/**
- * An empty lot's fenced patch, world px: what is painted, and what the hero
- * stands on or a click lands on to give it back to nature.
- */
-export function lotPatch(p: Plot): Box {
-  const w = (p.g[2] - p.g[0]) * 0.72;
-  return [p.x - w / 2, p.y - 70, p.x + w / 2, p.y + 4];
 }
 
 /**

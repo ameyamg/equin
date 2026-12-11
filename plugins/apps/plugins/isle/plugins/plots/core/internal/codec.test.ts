@@ -6,8 +6,7 @@ import {
 import {
   WorldModel,
   applyMove,
-  moveTargets,
-  newPlotAt,
+  liftBuilding,
   placeResidents,
   residentOf,
   type Resident,
@@ -118,24 +117,41 @@ describe("isle plots codec", () => {
       ),
     );
     const before = placementOfRows(db.rows());
-    const targets = moveTargets(M, before, apps, "app-0");
+    const targets = liftBuilding(M, before, apps, "app-0")!.targets;
     expect(targets.length).toBeGreaterThan(0);
     const at = Object.values(before.plots)
       .flat()
       .find((p) => p.id === before.occupant["app-1"])!;
-    // a drop beside another building: a new plot near it
-    const dropped = newPlotAt(M, before, apps, "app-0", at.x + 300, at.y + 200);
+    // a drop beside another building: a new plot near it, where it is free
+    const near = [
+      [300, 200],
+      [-300, 200],
+      [300, -200],
+      [-300, -200],
+      [450, 0],
+      [-450, 0],
+    ]
+      .map(([dx, dy]) =>
+        liftBuilding(M, before, apps, "app-0")!.at(at.x + dx!, at.y + dy!),
+      )
+      .find((d) => d.kind === "ok");
+    expect(near).toBeDefined();
+    const dropped = near?.kind === "ok" ? near.target : undefined;
     for (const t of [dropped, targets.find((x) => x.kind === "plot")]) {
       if (!t) continue;
       const cur = placementOfRows(db.rows());
+      const lift = liftBuilding(M, cur, apps, "app-0")!;
+      const d = t.kind === "new" ? lift.at(t.plot.x, t.plot.y) : undefined;
       const fresh =
         t.kind === "new"
-          ? newPlotAt(M, cur, apps, "app-0", t.plot.x, t.plot.y)
-          : moveTargets(M, cur, apps, "app-0").find(
+          ? d?.kind === "ok"
+            ? d.target
+            : undefined
+          : lift.targets.find(
               (x) => x.kind === t.kind && x.plot.id === t.plot.id,
             );
       if (!fresh) continue;
-      const next = applyMove(M, cur, apps, "app-0", fresh);
+      const next = applyMove(cur, apps, "app-0", fresh);
       expect(db.apply(placementWrites(cur, next), true)).toBe("applied");
       const back = placementOfRows(db.rows());
       expect(back.occupant["app-0"]).toBe(fresh.plot.id);

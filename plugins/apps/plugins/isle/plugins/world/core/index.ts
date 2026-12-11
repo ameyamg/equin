@@ -37,7 +37,13 @@ export {
   pickLabelSpot,
 } from "./internal/labels";
 export type { DistrictLabel, IslandLabel } from "./internal/labels";
-export { layoutWorld, roadHash } from "./internal/layout";
+export {
+  layoutWorld,
+  lotPatch,
+  roadHash,
+  SQUARE_FLAT,
+  SQUARE_PAVED,
+} from "./internal/layout";
 export type {
   Ferry,
   Layout,
@@ -49,7 +55,9 @@ export type {
   Square,
 } from "./internal/layout";
 export { fbm, hash, smoothstep, vnoise } from "./internal/noise";
-export { applyMove, moveTargets, newPlotAt, restoreLot } from "./internal/move";
+export { liftBuilding } from "./internal/drop";
+export type { Drop, DropRefusal, Lift } from "./internal/drop";
+export { applyMove, restoreLot } from "./internal/move";
 export type { MoveTarget } from "./internal/move";
 export {
   districtRegion,

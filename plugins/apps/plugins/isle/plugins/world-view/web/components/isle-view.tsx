@@ -276,7 +276,7 @@ export function IsleView() {
   const onMove = useEventCallback((appId: string, target: MoveTarget) => {
     if (world.kind !== "ready") return;
     const rs = world.residents.map((r) => residentOf(r.app, r.app.spec));
-    const next = applyMove(world.model, world.placement, rs, appId, target);
+    const next = applyMove(world.placement, rs, appId, target);
     move.mutate(
       {
         body: {

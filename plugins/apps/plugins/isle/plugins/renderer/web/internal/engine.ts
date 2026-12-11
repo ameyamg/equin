@@ -31,8 +31,8 @@ import {
   hash,
   islandLabels,
   layoutWorld,
-  moveTargets,
-  newPlotAt,
+  liftBuilding,
+  lotPatch,
   pickLabelSpot,
   plotBox,
   residentOf,
@@ -42,8 +42,11 @@ import {
   walkable,
   walkGrid,
   type DistrictLabel,
+  type Drop,
+  type DropRefusal,
   type Island,
   type Layout,
+  type Lift,
   type MoveTarget,
   type Placement,
   type Pt,
@@ -84,7 +87,6 @@ import {
   drawSign,
   SIGN_LIGHT,
   paintBridges,
-  lotPatch,
   paintLot,
   paintLotSprouts,
   paintRoads,
@@ -294,18 +296,33 @@ interface Moving {
   sx: number;
   sy: number;
   readonly off: { x: number; y: number };
-  /** Its own plot, the lots it fits and the plots it can swap with. */
-  readonly targets: readonly MoveTarget[];
-  /** Where a drop now lands: one of `targets`, a new plot under the cursor, or nowhere. */
-  target: MoveTarget | null;
-  /** The new plot last looked for, by drop cell (the pointer moves far more often than it changes cell). */
-  fresh: { readonly key: string; readonly t: MoveTarget | null } | null;
+  /** Where it may go: its own plot, the lots it fits, the plots it can swap with, a drop anywhere that looks free. */
+  readonly lift: Lift;
+  /** What a drop now does: lands on one of `lift.targets` or a new plot under it, or is refused (and why). */
+  verdict: Drop | null;
+  /** The drop last judged, by drop cell (the pointer moves far more often than it changes cell); `confirmed` once judged by the island as it will be laid out. */
+  fresh: { readonly key: string; d: Drop; confirmed: boolean } | null;
+  /** The camera the verdict was picked under (a zoom or an edge-scroll moves the ghost too). */
+  cam: { x: number; y: number; z: number };
+  /** The pending confirm of a resting drop. */
+  rest: number | null;
 }
 
 /** A drop this close (world px) to an existing plot lands on it rather than on a new plot. */
 const MOVE_SNAP = 90;
 /** The cell (world px) a drop point is rounded to before a new plot is looked for. */
 const MOVE_CELL = 12;
+/** How long (ms) a drop must rest on a cell before it is checked against the island laid out with it. */
+const MOVE_REST_MS = 140;
+/** What a refused drop says, by why. */
+const REFUSED_TEXT: Record<Exclude<DropRefusal["kind"], "building">, string> = {
+  water: "In the water",
+  road: "On the road",
+  square: "On the square",
+  dock: "On the dock",
+  lot: "On an empty lot",
+  "no-way-out": "No way to a road",
+};
 /** Where the hero stands to climb into a well: this far in front of its anchor. */
 const WELL_FRONT = 30;
 /**
@@ -2846,16 +2863,19 @@ export class IsleEngine {
     if (!M || !placement) return null;
     this.drag = null;
     const w = this.toWorld(sx, sy);
-    const targets = moveTargets(M, placement, this.residents, b.appId);
+    const lift = liftBuilding(M, placement, this.residents, b.appId);
+    if (!lift) return null;
     this.moving = {
       b,
       from: { x: b.x, y: b.y },
       sx,
       sy,
       off: { x: b.x - w.x, y: b.y - w.y },
-      targets,
-      target: null,
+      lift,
+      verdict: null,
       fresh: null,
+      cam: { x: this.cam.x, y: this.cam.y, z: this.cam.z },
+      rest: null,
     };
     this.hovered = null;
     this.hidden = new Set([b.appId]);
@@ -2871,55 +2891,116 @@ export class IsleEngine {
     return { x: w.x + m.off.x, y: w.y + m.off.y };
   }
 
+  /** Where a drop now lands, or null (refused, or not judged yet). */
+  private moveTarget(m: Moving): MoveTarget | null {
+    return m.verdict?.kind === "ok" ? m.verdict.target : null;
+  }
+
   /**
-   * Where a drop at the ghost lands: an existing plot right under it (its own,
-   * a lot, a swap), else a new plot wherever the land under it takes one.
+   * What a drop at the ghost does: an existing plot right under it (its own,
+   * a lot, a swap), else a new plot exactly where it is held — wherever it
+   * looks free (`Lift.at`), and once it rests there, as the island will be
+   * laid out with it (`Lift.confirm`) — or refused, saying why.
    */
   private pickTarget(): void {
     const m = this.moving!;
-    const M = this.M;
-    const placement = this.placement;
+    m.cam = { x: this.cam.x, y: this.cam.y, z: this.cam.z };
     const gp = this.ghostAt();
     let best: MoveTarget | null = null;
     let bd = MOVE_SNAP;
-    for (const c of m.targets) {
+    for (const c of m.lift.targets) {
       const d = Math.hypot(c.plot.x - gp.x, (c.plot.y - gp.y) * 1.2);
       if (d < bd) {
         bd = d;
         best = c;
       }
     }
-    if (!best && M && placement) {
-      const cx = Math.round(gp.x / MOVE_CELL) * MOVE_CELL;
-      const cy = Math.round(gp.y / MOVE_CELL) * MOVE_CELL;
-      const key = `${cx},${cy}`;
-      if (m.fresh?.key !== key)
-        m.fresh = {
-          key,
-          t: newPlotAt(M, placement, this.residents, m.b.appId, cx, cy),
-        };
-      best = m.fresh.t;
+    if (best) {
+      m.verdict = { kind: "ok", target: best };
+      return;
     }
-    m.target = best;
+    const cx = Math.round(gp.x / MOVE_CELL) * MOVE_CELL;
+    const cy = Math.round(gp.y / MOVE_CELL) * MOVE_CELL;
+    const key = `${cx},${cy}`;
+    if (m.fresh?.key !== key) {
+      const fresh = { key, d: m.lift.at(cx, cy), confirmed: false };
+      m.fresh = fresh;
+      if (m.rest !== null) window.clearTimeout(m.rest);
+      m.rest =
+        fresh.d.kind === "ok"
+          ? window.setTimeout(() => {
+              m.rest = null;
+              if (this.moving !== m || m.fresh !== fresh) return;
+              this.confirmFresh(m);
+            }, MOVE_REST_MS)
+          : null;
+    }
+    m.verdict = m.fresh.d;
+  }
+
+  /** The drop under the ghost, checked against the island as it will be laid out with it. */
+  private confirmFresh(m: Moving): void {
+    const f = m.fresh;
+    if (!f || f.confirmed) return;
+    f.confirmed = true;
+    const was = f.d;
+    if (was.kind === "ok") f.d = m.lift.confirm(was.target);
+    if (m.verdict === was) m.verdict = f.d;
+  }
+
+  /** Why a held building cannot be dropped where it is, in words, by it (screen px, any zoom). */
+  private drawDropRefusal(): void {
+    const m = this.moving;
+    const v = m?.verdict;
+    if (!m || v?.kind !== "refused") return;
+    const why = v.why;
+    const text =
+      why.kind === "building"
+        ? `Over ${this.apps.get(why.appId)?.name ?? "a building"}`
+        : REFUSED_TEXT[why.kind];
+    const gp = this.ghostAt();
+    const s = this.toScreen(gp.x, gp.y);
+    const g = this.g;
+    g.save();
+    g.font = "600 13px Nunito, sans-serif";
+    const w = g.measureText(text).width + 20;
+    const x = s.x - w / 2;
+    const y = s.y + 18;
+    g.fillStyle = "rgba(120,28,22,.92)";
+    g.beginPath();
+    g.roundRect(x, y, w, 24, 12);
+    g.fill();
+    g.fillStyle = "#fff6ec";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, s.x, y + 12.5);
+    g.restore();
   }
 
   private drop(commit: boolean): void {
     const m = this.moving;
     if (!m) return;
     const gp = this.ghostAt();
+    if (m.rest !== null) window.clearTimeout(m.rest);
+    // let go before its rest was checked: checked now, once
+    if (commit && m.fresh && m.verdict === m.fresh.d) this.confirmFresh(m);
+    // a lot or a swap: checked against the island laid out with it, as a new plot is
+    if (commit && m.verdict?.kind === "ok" && m.verdict.target.kind === "plot")
+      m.verdict = m.lift.confirm(m.verdict.target);
     this.moving = null;
     this.canvas.style.cursor = "grab";
     const t = performance.now() / 1000;
+    const target = this.moveTarget(m);
     // dropped back over its own plot: it settles home, nothing is written
-    if (commit && m.target && m.target.kind !== "stay") {
+    if (commit && target && target.kind !== "stay") {
       this.settling = {
         b: m.b,
         from: gp,
-        to: { x: m.target.plot.x, y: m.target.plot.y },
+        to: { x: target.plot.x, y: target.plot.y },
         t0: t,
-        awaiting: m.target.plot.id,
+        awaiting: target.plot.id,
       };
-      this.hooks.onMove(m.b.appId, m.target);
+      this.hooks.onMove(m.b.appId, target);
     } else
       this.settling = { b: m.b, from: gp, to: m.from, t0: t, awaiting: null };
   }
@@ -3322,22 +3403,28 @@ export class IsleEngine {
       if (v.e?.o) g.drawImage(v.e.o, v.sx, v.sy, v.w, v.h);
     world2screen();
     g.lineCap = "round";
-    // where a lifted building may go
+    // where a lifted building may go (the camera moved — an edge-scroll, a
+    // zoom — and the ghost with it: judged again where it now is)
+    const mc = this.moving?.cam;
+    if (mc && (mc.x !== cam.x || mc.y !== cam.y || mc.z !== cam.z))
+      this.pickTarget();
     if (this.moving) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 5);
-      const mt = this.moving.target;
+      const mt = this.moveTarget(this.moving);
       const shown =
         mt && mt.kind === "new"
-          ? [...this.moving.targets, mt]
-          : this.moving.targets;
+          ? [...this.moving.lift.targets, mt]
+          : this.moving.lift.targets;
+      // as thick on screen zoomed out as in: a target must read from afar
+      const px = 1 / Math.min(1, z);
       for (const c of shown) {
         const p = c.plot;
         const on = c === mt;
         const B = plotBox(p);
         const swap = c.kind === "plot" && c.other !== null;
         g.save();
-        g.setLineDash(on ? [] : [7, 6]);
-        g.lineWidth = on ? 2.6 : 1.6;
+        g.setLineDash(on ? [] : [7 * px, 6 * px]);
+        g.lineWidth = (on ? 2.6 : 1.6) * px;
         g.strokeStyle = on
           ? `rgba(255,246,220,${0.85 + 0.15 * pulse})`
           : swap
@@ -3686,11 +3773,19 @@ export class IsleEngine {
     // the lifted building, under the cursor (its shadow red where it cannot stand)
     if (this.moving) {
       const gp = this.ghostAt();
-      g.fillStyle = this.moving.target
-        ? "rgba(20,24,16,.25)"
-        : "rgba(170,40,30,.35)";
+      const refused = this.moving.verdict?.kind === "refused";
+      g.fillStyle = refused ? "rgba(170,40,30,.45)" : "rgba(20,24,16,.25)";
       g.beginPath();
-      g.ellipse(gp.x + 10, gp.y + 6, this.moving.b.w * 0.55, 16, 0, 0, 7);
+      // no thinner on screen zoomed out than in
+      g.ellipse(
+        gp.x + 10,
+        gp.y + 6,
+        this.moving.b.w * 0.55,
+        16 / Math.min(1, z),
+        0,
+        0,
+        7,
+      );
       g.fill();
       g.globalAlpha = 0.92;
       this.art.draw(g, this.moving.b, gp.x, gp.y - 14);
@@ -3888,6 +3983,7 @@ export class IsleEngine {
     // map labels under the speech bubbles: a line being said is read over the district name it passes
     this.drawLabels(dt, z, night);
     this.drawChatter(t, z);
+    this.drawDropRefusal();
     if (!this.opts.reducedMotion && this.snow) {
       world2screen();
       drawSnow(g, x0, y0, x1, y1, z, t, SNOW_LIGHT[this.time]);
@@ -4495,7 +4591,6 @@ export class IsleEngine {
       if (ex || ey) {
         cam.x += (ex * 8 * dt) / cam.z;
         cam.y += (ey * 8 * dt) / cam.z;
-        this.pickTarget();
       }
     }
     const hero = this.hero;
