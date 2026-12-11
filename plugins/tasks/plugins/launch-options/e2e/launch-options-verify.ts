@@ -57,7 +57,6 @@ import {
   DEFAULT_MODEL_CHOICE,
   choiceLabel,
 } from "@plugins/conversations/plugins/model-provider/core";
-import { EFFORT_UNSET_LABEL } from "@plugins/conversations/plugins/effort-provider/core";
 import type { Locator, Page } from "playwright";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 
@@ -101,7 +100,8 @@ interface ExpectedOption {
 
 /**
  * Auto-start and the thinking mode share the `run` pill, auto-start leading it,
- * so its label is the fused trigger's name. The supervisor mode and the
+ * so its label is the fused trigger's name; an unset thinking mode lends no
+ * unset word, so the trigger reads just the model. The supervisor mode and the
  * preprompt share the `brief` pill, the supervisor leading it; both are unset on
  * a fresh card and lend no unset word, so that pill rests as its bare icon.
  */
@@ -128,7 +128,7 @@ const OPTIONS: ExpectedOption[] = [
     control: "Task thinking mode",
     label: "Thinking mode",
     pill: "Auto-start",
-    value: EFFORT_UNSET_LABEL,
+    value: null,
   },
 ];
 

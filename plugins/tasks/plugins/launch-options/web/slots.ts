@@ -93,8 +93,9 @@ export interface LaunchOptionPill<V> {
    */
   Value: ComponentType<{ value: NonNullable<V> }>;
   /**
-   * What a FUSED pill prints for this option while its value is unset — "Auto"
-   * for a thinking mode, "Off" for auto-start.
+   * What a FUSED pill prints for this option while its value is unset — "Off"
+   * for auto-start (an unset thinking mode lends none: the pill reads just the
+   * model).
    *
    * It exists because a fused pill shows **every** member: two options behind
    * one trigger, and the one that is unset simply vanishing, is a control the

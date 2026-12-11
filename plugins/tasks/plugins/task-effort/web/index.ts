@@ -1,9 +1,6 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 import { TaskLaunch } from "@plugins/tasks/plugins/launch-options/web";
-import {
-  EFFORT_REGISTRY,
-  EFFORT_UNSET_LABEL,
-} from "@plugins/conversations/plugins/effort-provider/core";
+import { EFFORT_REGISTRY } from "@plugins/conversations/plugins/effort-provider/core";
 import { effortLaunchOption } from "../core";
 import { EffortLaunchControl } from "./components/effort-control";
 import { EffortPillValue, EffortPillMenu } from "./components/effort-pill";
@@ -31,9 +28,8 @@ export default {
       pill: {
         icon: symbol("signal-cellular-alt"),
         Value: EffortPillValue,
-        // Fused with the model, so it is always on screen: unset it reads
-        // "Auto" rather than disappearing out from under the user.
-        unsetLabel: EFFORT_UNSET_LABEL,
+        // No `unsetLabel`: Auto is the ordinary case, so the fused pill reads
+        // just the model — the thinking mode stays one click away in its menu.
         MenuGroup: EffortPillMenu,
         cluster: "run",
         side: "end",

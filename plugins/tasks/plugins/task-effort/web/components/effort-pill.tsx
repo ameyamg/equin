@@ -9,8 +9,8 @@ import type { LaunchControlProps } from "@plugins/tasks/plugins/launch-options/w
 
 /**
  * The chosen thinking mode as the pill's text. Never rendered while no mode is
- * picked — there the bar paints the option's `unsetLabel` (or, on a solo pill,
- * its placeholder) instead — so this only ever sees a level the user picked.
+ * picked — there the bar paints nothing for it (it lends no `unsetLabel`), so
+ * the pill reads just the model — so this only ever sees a level the user picked.
  */
 export function EffortPillValue({ value }: { value: EffortLevel }) {
   return <>{EFFORT_REGISTRY[value].label}</>;
