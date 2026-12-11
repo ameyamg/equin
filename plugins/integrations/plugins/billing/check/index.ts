@@ -62,7 +62,7 @@ const noUndeclaredHost: Check = {
       ok: false,
       message: `${offenders.length} third-party host(s) no external service declares:\n    ${offenders.join("\n    ")}`,
       hint: [
-        "Declare the service where its client lives: `defineExternalService({ id, provider, account, hosts: [<host>], consoleUrl, billing })` (integrations/billing) and list `ExternalService(handle)` in the plugin's server contributions — `billing: { meters }` when it costs money, `{ free: \"<why it costs nothing>\" }` when not — then send the calls through the handle's `fetch`.",
+        'Declare the service where its client lives: `defineExternalService({ id, provider, account, hosts: [<host>], consoleUrl, cost, limits })` (integrations/billing) and list `ExternalService(handle)` in the plugin\'s server contributions — `cost: { meters }` when it costs money, `{ free: "<why it costs nothing>" }` when not, and `limits: { meters }` (its quotas and rate limits) or `{ none: "<why>" }` — then send the calls through the handle\'s `fetch`.',
         `A host that is only a link shown to the user (never fetched) is exempted by the plugin that names it: \`${RULE}\` in its exempt/index.ts, with the reason.`,
         "Compensates for: global fetch is reachable from every module and cannot be removed; a URL built at run time slips past this scan (the egress audit reports it at the call).",
       ].join("\n"),

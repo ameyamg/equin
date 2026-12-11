@@ -274,6 +274,25 @@ function unleveledState(row: MeterRow, now: Date): Unleveled {
   switch (decl.source) {
     case "counted": {
       const key = periodKey(decl.period, now);
+      if (decl.by === "window") {
+        // The stored count is the day's busiest window (a peak, not a sum).
+        const current = row.counted !== null && row.counted.periodKey === key;
+        const resetsAt = periodResetsAt(decl.period, key);
+        return {
+          kind: "reading",
+          reading: {
+            kind: "quota",
+            used: current ? row.counted!.units : 0,
+            limit: decl.limit,
+            unit: decl.unit,
+            resetsAt: resetsAt === null ? null : resetsAt.toISOString(),
+            // A peak has no pace: the next window can be anything.
+            forecastAtReset: null,
+          },
+          at: current ? row.counted!.updatedAt : null,
+          unconfirmedSince: null,
+        };
+      }
       if (decl.by === "client") {
         const current = row.counted !== null && row.counted.periodKey === key;
         return {

@@ -55,7 +55,11 @@ export const placesService = defineExternalService({
   account: "cloud-billing",
   hosts: ["places.googleapis.com"],
   consoleUrl: "https://console.cloud.google.com/google/maps-apis/metrics",
-  billing: {
+  cost: {
+    uncounted:
+      "Billed per call past each SKU's free monthly cap (its limits), to the Cloud billing account: equin steps down at the budgets the user set (budgetRung), which may sit above the free cap. No meter here counts that spend yet; it draws on the Developer Program credit (google-cloud-credit), and Cloud spend from the BigQuery export is phase 3.",
+  },
+  limits: {
     meters: Object.fromEntries(
       BUDGETED.map(({ sku, field }) => [
         sku,

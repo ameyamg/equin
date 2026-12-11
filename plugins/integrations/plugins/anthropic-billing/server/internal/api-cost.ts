@@ -42,7 +42,7 @@ export const anthropicApi = defineExternalService({
   account: "console",
   hosts: ["api.anthropic.com"],
   consoleUrl: "https://console.anthropic.com/settings/billing",
-  billing: {
+  cost: {
     meters: {
       "cost-month": live({
         kind: "spend",
@@ -53,6 +53,10 @@ export const anthropicApi = defineExternalService({
           "the cost report is in daily buckets and lags the usage it prices, so four reads a day follow it as closely as it moves",
       }),
     },
+  },
+  limits: {
+    uncounted:
+      "The Admin API rate-limits its callers without publishing a figure for the cost report; equin reads it four times a day.",
   },
 });
 

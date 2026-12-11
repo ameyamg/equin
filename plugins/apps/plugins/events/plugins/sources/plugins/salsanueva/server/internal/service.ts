@@ -7,7 +7,10 @@ export const salsanuevaService = defineExternalService({
   account: "public",
   hosts: ["salsanueva.fr"],
   consoleUrl: "https://salsanueva.fr/",
-  billing: {
+  cost: {
     free: "The school's public website API, read as its pages do: no account, nothing billed.",
+  },
+  limits: {
+    none: "A public website API that publishes no limit, read a few times a day.",
   },
 });

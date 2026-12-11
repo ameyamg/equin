@@ -13,7 +13,10 @@ export const resendService = defineExternalService({
   account: "team",
   hosts: ["api.resend.com"],
   consoleUrl: "https://resend.com/settings/billing",
-  billing: {
+  cost: {
+    free: "Resend's free plan: 3,000 emails a month and 100 a day (its limits), no card on file — a call past them is refused, never billed.",
+  },
+  limits: {
     meters: {
       "emails-month": quota({
         label: "Emails this month",

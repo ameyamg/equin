@@ -7,7 +7,10 @@ export const dmdaService = defineExternalService({
   account: "public",
   hosts: ["www.desmotsetdesarts.com"],
   consoleUrl: "https://www.desmotsetdesarts.com/",
-  billing: {
+  cost: {
     free: "The association's public website, read as its pages do: no account, nothing billed.",
+  },
+  limits: {
+    none: "A public website that publishes no limit, read a few times a day.",
   },
 });

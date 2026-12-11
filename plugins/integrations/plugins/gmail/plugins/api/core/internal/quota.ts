@@ -1,8 +1,12 @@
 // Gmail's quota, as Google publishes it
-// (developers.google.com/workspace/gmail/api/reference/quota, read 2026-11-26).
+// (developers.google.com/workspace/gmail/api/reference/quota, read 2026-11-26;
+// re-read 2026-12-11: per-minute limits only, no daily limit for the REST API).
 
 /** Gmail's per-user, per-project budget: quota units per rolling minute. */
 export const GMAIL_USER_UNITS_PER_MINUTE = 6_000;
+
+/** Gmail's per-project budget: quota units per minute, every user of the Cloud project together. */
+export const GMAIL_PROJECT_UNITS_PER_MINUTE = 1_200_000;
 
 /**
  * Calls per HTTP batch. Google allows 100 and recommends 50 or fewer, but runs

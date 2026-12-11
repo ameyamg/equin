@@ -7,7 +7,11 @@ export const coworkmeetService = defineExternalService({
   account: "public",
   hosts: ["zouzqrendnialuqtmorh.supabase.co", "www.coworkmeet.fr"],
   consoleUrl: "https://www.coworkmeet.fr/",
-  billing: {
+  cost: {
     free: "Read with the site's own public (anon) key, as its pages do: the association's project, nothing billed to equin.",
+  },
+  limits: {
+    uncounted:
+      "The site's Supabase project applies its own anonymous-key rate limits, which it does not publish; equin reads it a few times a day.",
   },
 });

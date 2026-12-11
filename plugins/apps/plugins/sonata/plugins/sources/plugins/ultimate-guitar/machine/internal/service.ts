@@ -7,7 +7,11 @@ export const ultimateGuitarService = defineExternalService({
   account: "anonymous",
   hosts: ["api.ultimate-guitar.com"],
   consoleUrl: "https://www.ultimate-guitar.com/",
-  billing: {
+  cost: {
     free: "Read anonymously, as UG's own mobile app does: no account, no key, nothing billed.",
+  },
+  limits: {
+    uncounted:
+      "Ultimate Guitar throttles anonymous clients without publishing a figure; equin reads one tab per song a person opens.",
   },
 });

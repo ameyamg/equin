@@ -43,7 +43,18 @@ export const githubService = declareExternalService({
   account: "personal",
   transport: "subprocess",
   consoleUrl: "https://github.com/settings/billing",
-  billing: {
+  cost: {
+    meters: {
+      spend: live({
+        kind: "spend",
+        label: "GitHub billed this month",
+        period: month("UTC"),
+        everyMinutes: EVERY_MINUTES,
+        cadence: CADENCE,
+      }),
+    },
+  },
+  limits: {
     meters: {
       "actions-compute": live({
         kind: "quota",
@@ -56,13 +67,6 @@ export const githubService = declareExternalService({
         kind: "quota",
         label:
           "GitHub Actions & Packages storage (MB, averaged over the month so far)",
-        everyMinutes: EVERY_MINUTES,
-        cadence: CADENCE,
-      }),
-      spend: live({
-        kind: "spend",
-        label: "GitHub billed this month",
-        period: month("UTC"),
         everyMinutes: EVERY_MINUTES,
         cadence: CADENCE,
       }),

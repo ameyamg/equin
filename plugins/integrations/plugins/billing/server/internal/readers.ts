@@ -71,8 +71,8 @@ export function defineBillingReader<
   meter: LiveMeterId<M>,
   read: (ctx: ReadContext) => Promise<ReadResult>,
 ): BillingReaderEntry {
-  const { id, billing } = service.entry;
-  const decl: MeterDecl | undefined = billing.meters[meter];
+  const { id, meters } = service.entry;
+  const decl: MeterDecl | undefined = meters[meter];
   // The id's type admits live meters only; a cast past it lands here.
   if (decl === undefined || decl.source !== "live")
     throw new Error(`[billing] ${id}.${meter} is not a live meter`);
@@ -167,9 +167,7 @@ function describeMeter(meter: string): {
     (s) => s.id === meter.slice(0, dot),
   );
   const decl =
-    service === undefined || "free" in service.billing
-      ? undefined
-      : service.billing.meters[meter.slice(dot + 1)];
+    service === undefined ? undefined : service.meters[meter.slice(dot + 1)];
   if (service === undefined || decl === undefined)
     throw new Error(`[billing] ${meter} is not a declared meter`);
   if (decl.source !== "live")

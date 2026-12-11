@@ -7,7 +7,11 @@ export const npmRegistryService = defineExternalService({
   account: "public",
   hosts: ["registry.npmjs.org"],
   consoleUrl: "https://www.npmjs.com/",
-  billing: {
+  cost: {
     free: "Public package metadata: anonymous reads of the npm registry cost nothing.",
+  },
+  limits: {
+    uncounted:
+      "The npm registry rate-limits anonymous reads without publishing a figure; the dependency check reads each package once a run.",
   },
 });

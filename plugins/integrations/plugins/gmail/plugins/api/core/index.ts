@@ -1,6 +1,7 @@
 export {
   GMAIL_BATCH_MAX,
   GMAIL_QUOTA,
+  GMAIL_PROJECT_UNITS_PER_MINUTE,
   GMAIL_USER_UNITS_PER_MINUTE,
   type GmailFormat,
   type GmailMethod,
@@ -10,6 +11,7 @@ export {
   describeQuotaSpenders,
   type GmailPriority,
   type PacerClock,
+  type PacerMeter,
   type PacerWaitReason,
   type QuotaPacer,
   type QuotaPacerOptions,

@@ -64,9 +64,17 @@ export function judgeEgress(
     (s) => s.transport === "http" && hostMatches(s.hosts, host),
   );
   if (owner === undefined) return { kind: "undeclared" };
-  return "free" in owner.billing
-    ? { kind: "free", service: owner.id }
-    : { kind: "bypass", service: owner.id };
+  // A call around the client is a bypass when the service has something to
+  // count: money it costs, or a limit equin counts itself (by its client, its
+  // pacer or an owner's ledger). A free service whose limits nobody counts
+  // loses nothing to it (its refusals are recorded only through its client:
+  // a gap, not a bypass).
+  const counts =
+    !("free" in owner.cost) ||
+    Object.values(owner.meters).some((m) => m.source === "counted");
+  return counts
+    ? { kind: "bypass", service: owner.id }
+    : { kind: "free", service: owner.id };
 }
 
 /**
@@ -139,7 +147,7 @@ function renderUndeclared(row: ReportRow): {
     description: [
       `\`${d.caller}\` made an HTTP call to **${d.host}**, which no external service in the catalogue declares (integrations/billing).`,
       "",
-      "Declare it where its client lives: `defineExternalService({ id, provider, account, hosts: [host], consoleUrl, billing })` and list `ExternalService(handle)` in the plugin's contributions — `billing: { meters }` if it costs money, `{ free: \"<why it costs nothing>\" }` if not — then send its calls through the handle's `fetch`.",
+      'Declare it where its client lives: `defineExternalService({ id, provider, account, hosts: [host], consoleUrl, cost, limits })` and list `ExternalService(handle)` in the plugin\'s contributions — `cost: { meters }` if it costs money, `{ free: "<why it costs nothing>" }` if not; `limits: { meters }` for the quotas and rate limits it calls under, `{ none: "<why>" }` if nothing limits it — then send its calls through the handle\'s `fetch`.',
       "",
       "The audit only reports today; once the census is clean it refuses undeclared hosts.",
       "",

@@ -46,6 +46,34 @@ export const CountedQuotaDeclSchema = z.object({
 });
 export type CountedQuotaDecl = z.infer<typeof CountedQuotaDeclSchema>;
 
+/**
+ * A rate limit: at most `limit` `unit`s in any `windowSeconds`, `per` what
+ * (one Google account, the Cloud project) — a provider's short-window limit,
+ * which nothing spends for good: the window slides. Counted by the service's
+ * own pacer over the shared sliding window (`createRateWindow`); what is kept
+ * is each day's busiest window (`period`, a UTC day), so the page shows how
+ * close the day came to the limit. Nothing refuses a call at it through
+ * billing — the pacer holds calls until the window has room, and a call the
+ * provider refuses anyway files `billing-refused`.
+ */
+export const RateMeterDeclSchema = z.object({
+  kind: z.literal("quota"),
+  source: z.literal("counted"),
+  by: z.literal("window"),
+  label: LabelSchema,
+  unit: z.string().min(1),
+  limit: z.number().int().positive(),
+  windowSeconds: z.number().int().positive(),
+  /** What one window is per, in words ("per Google account"). */
+  per: z.string().trim().min(1),
+  /** The period a peak is kept for: each UTC day. */
+  period: PeriodSchema,
+});
+export type RateMeterDecl = z.infer<typeof RateMeterDeclSchema>;
+
+/** The period a rate meter keeps its busiest window for. */
+const RATE_PEAK_PERIOD: Period = { kind: "day", zone: "UTC" };
+
 /** What an adapter meter's own ledger is, in words, shown beside it. */
 const LedgerSchema = z.string().trim().min(1);
 
@@ -142,6 +170,7 @@ export type LiveMeterDecl = z.infer<typeof LiveMeterDeclSchema>;
 /** A meter's declaration, by how it is read. Live meters come with their readers. */
 export const MeterDeclSchema = z.union([
   CountedQuotaDeclSchema,
+  RateMeterDeclSchema,
   AdaptedQuotaDeclSchema,
   AdaptedSpendDeclSchema,
   ManualMeterDeclSchema,
@@ -180,18 +209,67 @@ export function quota(spec: {
 }
 
 /**
+ * A rate limit equin paces itself under: at most `limit` `unit`s in any
+ * `windowSeconds`, `per` what. Its client charges it through
+ * `service.rate("<meter>")`; the page shows each day's busiest window.
+ */
+export function rate(spec: {
+  label: string;
+  unit: string;
+  limit: number;
+  windowSeconds: number;
+  per: string;
+}): RateMeterDecl {
+  for (const [what, n] of [
+    ["limit", spec.limit],
+    ["windowSeconds", spec.windowSeconds],
+  ] as const)
+    if (!Number.isSafeInteger(n) || n <= 0)
+      throw new Error(
+        `rate: ${what} must be a positive whole number, got ${n}`,
+      );
+  return RateMeterDeclSchema.parse({
+    ...spec,
+    kind: "quota",
+    source: "counted",
+    by: "window",
+    period: RATE_PEAK_PERIOD,
+  });
+}
+
+/**
+ * What a service's `cost` meters may be: money — a plan, a balance, a spend.
+ * Its `limits` are the caps it calls under — quotas and rate limits — so a
+ * service that costs nothing still answers what limits it.
+ */
+export const COST_KINDS = ["plan", "balance", "spend"] as const;
+export type CostKind = (typeof COST_KINDS)[number];
+/** The kinds a service's `limits` meters may be. */
+export const LIMIT_KINDS = ["quota"] as const;
+export type LimitKind = (typeof LIMIT_KINDS)[number];
+
+/** A meter of money: what a service's `cost` declares. */
+export type CostMeterDecl = MeterDecl & { kind: CostKind };
+/** A cap a service calls under: what a service's `limits` declares. */
+export type LimitMeterDecl = MeterDecl & { kind: LimitKind };
+
+/**
  * A meter of `kind` the user types in, with why no code can read it. Its
  * value is whatever was typed last on the page (Debug → Subscriptions &
  * quotas).
  */
-export function manual(spec: {
-  kind: MeterKind;
+export function manual<K extends MeterKind>(spec: {
+  kind: K;
   label: string;
   why: string;
   /** Ask again after this many days without a new value (a monthly credit: 31). */
   confirmEveryDays?: number;
-}): ManualMeterDecl {
-  return ManualMeterDeclSchema.parse({ ...spec, source: "manual" });
+}): ManualMeterDecl & { kind: K } {
+  // The kind is the one given: a cost meter's set reads it.
+  return ManualMeterDeclSchema.parse({
+    ...spec,
+    source: "manual",
+  }) as ManualMeterDecl & { kind: K };
 }
 
 /** What {@link live} takes: a live declaration of its kind, less its source. */

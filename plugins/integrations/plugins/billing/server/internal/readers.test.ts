@@ -15,7 +15,17 @@ const svc = declareExternalService({
   account: "main",
   transport: "none",
   consoleUrl: "https://acme.test/billing",
-  billing: {
+  limits: {
+    meters: {
+      minutes: live({
+        kind: "quota",
+        label: "Acme minutes",
+        everyMinutes: 360,
+        cadence: "t",
+      }),
+    },
+  },
+  cost: {
     meters: {
       balance: live({
         kind: "balance",
@@ -28,12 +38,6 @@ const svc = declareExternalService({
         kind: "spend",
         label: "Acme spend",
         period: month("UTC"),
-        everyMinutes: 360,
-        cadence: "t",
-      }),
-      minutes: live({
-        kind: "quota",
-        label: "Acme minutes",
         everyMinutes: 360,
         cadence: "t",
       }),
@@ -137,7 +141,7 @@ describe("dueMeters", () => {
 });
 
 describe("liveReports", () => {
-  const decls = svc.entry.billing.meters;
+  const decls = svc.entry.meters;
   const now = new Date("2026-12-11T12:00:00Z");
   test("a refused or unreadable read files billing-read-failed", () => {
     const [r] = liveReports(
@@ -268,7 +272,8 @@ describe("a paid service read back by a live meter", () => {
         account: "main",
         hosts: ["api.acme.dev", "*.cdn.acme.dev"],
         consoleUrl: "https://acme.dev/billing",
-        billing: {
+        limits: { none: "test" },
+        cost: {
           meters: {
             balance: live({
               kind: "balance",
@@ -304,7 +309,8 @@ describe("a paid service read back by a live meter", () => {
         account: "a",
         hosts: ["https://api.bad.dev"],
         consoleUrl: "https://bad.dev",
-        billing: { free: "test" },
+        cost: { free: "test" },
+        limits: { none: "test" },
       }),
     ).toThrow(/host/);
   });

@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import type { MeterRow } from "./live";
 import { meterState, meterStatus, unconfirmedAt } from "./live";
-import { adaptedQuota, adaptedSpend, live, manual, quota } from "./meters";
+import {
+  adaptedQuota,
+  adaptedSpend,
+  live,
+  manual,
+  quota,
+  rate,
+} from "./meters";
 import { money } from "./money";
 import { day, month } from "./period";
 
@@ -542,5 +549,69 @@ describe("a live reading not refreshed", () => {
       unconfirmedSince: "2026-12-11T12:00:00.000Z",
     });
     expect(meterStatus(late)).toBe("unconfirmed");
+  });
+});
+
+describe("a rate meter", () => {
+  const decl = rate({
+    label: "Units per user per minute",
+    unit: "units",
+    limit: 6000,
+    windowSeconds: 60,
+    per: "per account",
+  });
+  const rateRow = (counted: MeterRow["counted"]): MeterRow =>
+    ({ ...row(counted), id: "gmail.user-rate", meter: decl }) as MeterRow;
+  const now = new Date("2026-12-11T12:00:00Z");
+
+  test("reads the day's busiest window against its limit, resetting at the UTC day", () => {
+    const s = meterState(
+      rateRow({
+        periodKey: "2026-12-11",
+        units: 4200,
+        updatedAt: "2026-12-11T11:00:00.000Z",
+      }),
+      now,
+    );
+    expect(s).toMatchObject({
+      kind: "reading",
+      level: "ok",
+      reading: {
+        kind: "quota",
+        used: 4200,
+        limit: 6000,
+        resetsAt: "2026-12-12T00:00:00.000Z",
+        forecastAtReset: null,
+      },
+    });
+  });
+
+  test("an earlier day's peak reads zero today", () => {
+    const s = meterState(
+      rateRow({
+        periodKey: "2026-12-10",
+        units: 6000,
+        updatedAt: "2026-12-10T11:00:00.000Z",
+      }),
+      now,
+    );
+    expect(s).toMatchObject({ reading: { used: 0 }, at: null });
+  });
+
+  test("a full window warns (calls waited) and never reads as spent", () => {
+    for (const [units, status] of [
+      [4900, "ok"],
+      [6000, "warn"],
+    ] as const) {
+      const s = meterState(
+        rateRow({
+          periodKey: "2026-12-11",
+          units,
+          updatedAt: "2026-12-11T11:00:00.000Z",
+        }),
+        now,
+      );
+      expect(meterStatus(s)).toBe(status);
+    }
   });
 });

@@ -22,6 +22,9 @@ import { createGmailClient, type GmailListQuery } from "../server";
 
 const pacer = createQuotaPacer();
 const gmail = createGmailClient({
+  // A probe boots no external-service catalogue, so it calls Google
+  // directly instead of through the `gmail` client.
+  fetch: (url, init) => fetch(url, init),
   accessToken: async (o?: { refused?: string }) => {
     const t = await getGmailToken({ refused: o?.refused });
     if (!t.ok) throw new Error(`No Gmail token: ${t.message}`);

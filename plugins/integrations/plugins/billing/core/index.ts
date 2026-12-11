@@ -38,6 +38,10 @@ export {
   PlanReadingSchema,
   quota,
   QuotaReadingSchema,
+  rate,
+  RateMeterDeclSchema,
+  COST_KINDS,
+  LIMIT_KINDS,
   READ_FAILURES,
   ReadingSchema,
   ReadResultSchema,
@@ -58,11 +62,17 @@ export {
   type PlanCycle,
   type PlanReading,
   type QuotaReading,
+  type RateMeterDecl,
+  type CostKind,
+  type CostMeterDecl,
+  type LimitKind,
+  type LimitMeterDecl,
   type ReadFailure,
   type Reading,
   type ReadResult,
   type SpendReading,
 } from "./internal/meters";
+export { createRateWindow, type RateWindow } from "./internal/rate-window";
 export {
   METER_LEVELS,
   meterLevel,

@@ -436,3 +436,44 @@ describe("createQuotaPacer", () => {
     );
   });
 });
+
+describe("the pacer's meter", () => {
+  test("is told each charge and the demand a full minute held", async () => {
+    const c = fakeClock();
+    const charged: [number, number][] = [];
+    const held: number[] = [];
+    const pacer = createQuotaPacer({
+      unitsPerMinute: 100,
+      clock: c.clock,
+      meter: {
+        charged: (units, windowUnits) => charged.push([units, windowUnits]),
+        held: (demand) => held.push(demand),
+      },
+    });
+    await pacer.acquire(90, { priority: "foreground" });
+    const waiting = track(pacer.acquire(20, { priority: "foreground" }));
+    // The minute is full: the call waits, and the meter reads 110 of 100.
+    expect(held).toEqual([110]);
+    await c.advance(60_000);
+    expect(waiting.done).toBe(true);
+    expect(charged).toEqual([
+      [90, 90],
+      [20, 20],
+    ]);
+  });
+
+  test("a wait on Google's pause is not this minute's demand", async () => {
+    const c = fakeClock();
+    const held: number[] = [];
+    const pacer = createQuotaPacer({
+      unitsPerMinute: 100,
+      clock: c.clock,
+      meter: { charged: () => {}, held: (d) => held.push(d) },
+    });
+    pacer.pause(5_000);
+    const waiting = track(pacer.acquire(10, { priority: "foreground" }));
+    await c.advance(5_000);
+    expect(waiting.done).toBe(true);
+    expect(held).toEqual([]);
+  });
+});

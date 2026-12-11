@@ -1,3 +1,4 @@
+import { createRateWindow } from "@plugins/integrations/plugins/billing/core";
 import { GMAIL_USER_UNITS_PER_MINUTE } from "./quota";
 
 /**
@@ -66,6 +67,23 @@ export type QuotaPacerOptions = {
    */
   speculativeShare?: number;
   clock?: PacerClock;
+  /**
+   * The account's rate meters (`gmail.user-rate`, its day's busiest minute on
+   * Debug → Subscriptions & quotas, and the project's), told what the window
+   * held. Absent in a probe script or a test.
+   */
+  meter?: PacerMeter;
+};
+
+/**
+ * What a pacer tells its rate meters: each admitted charge with the units
+ * the window holds after it, and — when a call has to wait for this minute —
+ * the units it asked of the window, its own included (above the limit: the
+ * minute was full, so calls waited).
+ */
+export type PacerMeter = {
+  charged(units: number, windowUnits: number): void;
+  held(demandUnits: number): void;
 };
 
 export type QuotaPacerStats = {
@@ -214,15 +232,11 @@ export function createQuotaPacer(opts: QuotaPacerOptions = {}): QuotaPacer {
         ? limit * share
         : limit * speculative;
 
-  const charges: {
-    at: number;
-    units: number;
+  /** The one 60 s window (billing's shared primitive), each charge tagged with its tier and caller. */
+  const slide = createRateWindow<{
     priority: GmailPriority;
     by: string | null;
-  }[] = [];
-  let windowUnits = 0;
-  /** Background's own charges in the window: what its share counts. */
-  let backgroundUnits = 0;
+  }>({ windowSeconds: WINDOW_MS / 1000 });
   let spentUnits = 0;
   let pausedUntil = 0;
   const queues: Record<GmailPriority, Waiter[]> = {
@@ -233,51 +247,19 @@ export function createQuotaPacer(opts: QuotaPacerOptions = {}): QuotaPacer {
   const anyQueued = () => PRIORITIES.some((p) => queues[p].length > 0);
   let timer: { handle: unknown; at: number } | null = null;
 
-  function prune(now: number) {
-    while (charges.length > 0 && charges[0]!.at + WINDOW_MS <= now) {
-      const c = charges.shift()!;
-      windowUnits -= c.units;
-      if (c.priority === "background") backgroundUnits -= c.units;
-    }
-  }
-
   function charge(
     now: number,
     units: number,
     priority: GmailPriority,
     by: string | null,
   ) {
-    charges.push({ at: now, units, priority, by });
-    windowUnits += units;
-    if (priority === "background") backgroundUnits += units;
+    const windowUnits = slide.add(now, units, { priority, by });
     spentUnits += units;
+    opts.meter?.charged(units, windowUnits);
   }
 
-  /**
-   * When `units` more fit under `cap` counting only `counted` charges (now if
-   * they already do), as the oldest charges leave the window.
-   */
-  function roomAt(
-    units: number,
-    cap: number,
-    used: number,
-    counted: (c: (typeof charges)[number]) => boolean,
-    now: number,
-  ): number {
-    let left = used;
-    if (left + units <= cap) return now;
-    for (const c of charges) {
-      if (!counted(c)) continue;
-      left -= c.units;
-      if (left + units <= cap) return c.at + WINDOW_MS;
-    }
-    // Unreachable: acquire refuses a call larger than its cap.
-    throw new Error(`quota pacer: ${units} units can never fit under ${cap}`);
-  }
-
-  const every = () => true;
-  const ownBackground = (c: (typeof charges)[number]) =>
-    c.priority === "background";
+  const ownBackground = (t: { priority: GmailPriority }) =>
+    t.priority === "background";
 
   /** When `priority`'s head of `units` is admissible: now, or the instant room opens. */
   function admissibleAt(
@@ -287,20 +269,14 @@ export function createQuotaPacer(opts: QuotaPacerOptions = {}): QuotaPacer {
   ): number {
     switch (priority) {
       case "foreground":
-        return roomAt(units, limit, windowUnits, every, now);
+        return slide.roomAt(now, units, limit);
       case "background":
         return Math.max(
-          roomAt(
-            units,
-            capOf("background"),
-            backgroundUnits,
-            ownBackground,
-            now,
-          ),
-          roomAt(units, limit, windowUnits, every, now),
+          slide.roomAt(now, units, capOf("background"), ownBackground),
+          slide.roomAt(now, units, limit),
         );
       case "speculative":
-        return roomAt(units, capOf("speculative"), windowUnits, every, now);
+        return slide.roomAt(now, units, capOf("speculative"));
     }
   }
 
@@ -347,7 +323,6 @@ export function createQuotaPacer(opts: QuotaPacerOptions = {}): QuotaPacer {
       if (anyQueued()) arm(pausedUntil);
       return;
     }
-    prune(now);
     for (;;) {
       // Strictly by priority: a head that does not fit holds every tier
       // below it too, so a lower tier never takes the room it waits for.
@@ -410,7 +385,10 @@ export function createQuotaPacer(opts: QuotaPacerOptions = {}): QuotaPacer {
         signal?.addEventListener("abort", onAbort, { once: true });
         queues[priority].push(waiter);
         pump();
-        // Still queued after the pump: it waits for room.
+        // Still queued after the pump: it waits for room. Held by this
+        // minute (not a pause): what it asked of the window is the meter's.
+        if (!settled && clock.now() >= pausedUntil)
+          opts.meter?.held(slide.total(clock.now()) + units);
         if (!settled && onQueued) {
           const now = clock.now();
           // The pacer's clock is monotonic (not the wall clock): `until` is
@@ -433,9 +411,8 @@ export function createQuotaPacer(opts: QuotaPacerOptions = {}): QuotaPacer {
     capacity: capOf,
     stats() {
       const now = clock.now();
-      prune(now);
       return {
-        windowUnits,
+        windowUnits: slide.total(now),
         spentUnits,
         queued: {
           foreground: queues.foreground.length,
@@ -447,10 +424,10 @@ export function createQuotaPacer(opts: QuotaPacerOptions = {}): QuotaPacer {
     },
     spenders() {
       const now = clock.now();
-      prune(now);
       const by = new Map<string, QuotaSpender>();
-      for (const c of charges) {
-        const key = `${c.priority}\0${c.by ?? ""}`;
+      for (const c of slide.charges(now)) {
+        const { priority, by: caller } = c.tag;
+        const key = `${priority}\0${caller ?? ""}`;
         const s = by.get(key);
         if (s) {
           s.units += c.units;
@@ -458,8 +435,8 @@ export function createQuotaPacer(opts: QuotaPacerOptions = {}): QuotaPacer {
         } else {
           // Charges are in admission order: the first seen is the oldest.
           by.set(key, {
-            by: c.by,
-            priority: c.priority,
+            by: caller,
+            priority,
             units: c.units,
             calls: 1,
             oldestMs: now - c.at,

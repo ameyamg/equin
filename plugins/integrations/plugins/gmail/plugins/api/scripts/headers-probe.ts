@@ -18,6 +18,9 @@ const id = i >= 0 ? process.argv[i + 1] : undefined;
 if (!id) throw new Error("--message <gmail message id> is required");
 
 const gmail = createGmailClient({
+  // A probe boots no external-service catalogue, so it calls Google
+  // directly instead of through the `gmail` client.
+  fetch: (url, init) => fetch(url, init),
   accessToken: async (o?: { refused?: string }) => {
     const t = await getGmailToken({ refused: o?.refused });
     if (!t.ok) throw new Error(`No Gmail token: ${t.message}`);

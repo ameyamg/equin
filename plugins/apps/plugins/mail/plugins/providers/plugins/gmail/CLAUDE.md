@@ -287,6 +287,7 @@ what moved). Design §5, task 8.
     - `integrations/gmail.getGmailToken`
     - `integrations/gmail/api.createGmailClient`
     - `integrations/gmail/api.GmailClient`
+    - `integrations/gmail/api.gmailPacerMeter`
     - `integrations/google-pubsub.createPubSubClient`
     - `integrations/google-pubsub.getPubSubToken`
     - `integrations/google-pubsub.PubSubClient`

@@ -147,3 +147,11 @@ Debug → **Subscriptions & quotas** (`DebugApp.Sidebar` + `Pane.Register`, as i
 
 - **Claude weekly limit:** manual, or inferred from `rate_limit` events (nothing reads it today)?
 - **Later home:** should the page also appear under Settings → Accounts for non-developers once it is stable?
+
+## Addendum 2026-12-11: limits asked apart from cost (task-1796995178-xarryw)
+
+The user asked why Gmail's per-user rate was never caught. Cause: `billing` asked only "does it cost money?" (`{ meters } | { free }`), so Gmail truthfully answered `free` and its limits were never asked for. What landed (all three picked by the user):
+
+1. **`cost` and `limits`, both required.** `cost: { meters } | { uncounted: why } | { free: why }` (money: plan, balance, spend) and `limits: { meters } | { uncounted: why } | { none: why }` (caps: quotas). The kind split is a type error and a throw. `uncounted` is a deviation from the asked shape: many services have a published limit that no meter can count yet (their callers use raw `fetch`, or equin's use never comes near). Writing that limit as `none` would be false. So the limit is said in words, and the refusal safety net covers it. The cost side got `uncounted` too, after review: Places bills past its free caps and no meter counts that spend yet, so `free` would have been the very conflation this removed. Every declaration was migrated with its real answer.
+2. **Rate meters.** `rate({ label, unit, limit, windowSeconds, per })` is a `quota` with `by: "window"`. The pacer admits calls on billing's shared `createRateWindow` and tells the meter each window's units, plus the demand of a call that a full minute held. A minute that made calls wait therefore reads past the limit and warns. The meter keeps each UTC day's busiest window in `billing_counts`, using `greatest`. Gmail is now its own service (`gmail`, integrations/gmail/api) with `user-rate` (6,000/min) and `project-rate` (1,200,000/min). Google states no daily REST limit (quota page, 2026-12-11), so none is declared.
+3. **`billing-refused`.** Every client reports a 429, or a 403 naming a rate or quota limit, once per service × UTC day. `refused()` covers refusals inside a 200 (Gmail batch parts).

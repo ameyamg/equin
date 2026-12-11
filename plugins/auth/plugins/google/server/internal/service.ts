@@ -3,11 +3,12 @@ import { defineExternalService } from "@plugins/integrations/plugins/billing/ser
 /**
  * Google's APIs reached with the user's own Google connection (one OAuth
  * client, one token): sign-in and token refresh (accounts.google.com,
- * oauth2 / openidconnect.googleapis.com, central's descriptor), Gmail, Drive
+ * oauth2 / openidconnect.googleapis.com, central's descriptor), Drive
  * (backups), People (Mail's sender photos), and Pub/Sub (Gmail's push).
  * One service because one connection and one Cloud project carry them all;
- * the Places API and the Gemini API bill per call and are services of their
- * own (`google-maps-places`, `gemini`).
+ * Gmail, whose limits equin paces under, is its own (`gmail`,
+ * integrations/gmail/api), and the Places API and the Gemini API bill per
+ * call and are services of their own (`google-maps-places`, `gemini`).
  *
  * The callers still call `fetch` themselves (the central half cannot import
  * this server barrel): the hosts are listed so the catalogue accounts for
@@ -22,12 +23,15 @@ export const googleApisService = defineExternalService({
     "oauth2.googleapis.com",
     "openidconnect.googleapis.com",
     "www.googleapis.com",
-    "gmail.googleapis.com",
     "people.googleapis.com",
     "pubsub.googleapis.com",
   ],
   consoleUrl: "https://console.cloud.google.com/apis/dashboard",
-  billing: {
-    free: "OAuth, Gmail, Drive, People and Calendar API calls cost nothing: Google meters them only against the Cloud project's per-minute quotas; Drive storage is the user's own Google One plan. Pub/Sub carries only Gmail's change notifications, a few KB a day, far inside its free 10 GiB a month.",
+  cost: {
+    free: "OAuth, Drive, People and Calendar API calls cost nothing: Google meters them only against the Cloud project's per-minute quotas; Drive storage is the user's own Google One plan. Pub/Sub carries only Gmail's change notifications, a few KB a day, far inside its free 10 GiB a month.",
+  },
+  limits: {
+    uncounted:
+      "Each Google API has per-minute quotas per user and per project (Drive 12,000 queries a minute per user, People and Pub/Sub their own), which equin's occasional calls (sign-in, backups, sender photos, Gmail's push) never come near; its callers do not send through this client (central cannot import it), so no meter counts them. Gmail, the one heavy caller, is the `gmail` service with its limits as meters.",
   },
 });

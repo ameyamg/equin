@@ -7,7 +7,11 @@ export const litellmPricesService = defineExternalService({
   account: "public",
   hosts: ["raw.githubusercontent.com"],
   consoleUrl: "https://github.com/BerriAI/litellm",
-  billing: {
+  cost: {
     free: "A public repository file served by GitHub's raw host: anonymous, nothing billed.",
+  },
+  limits: {
+    uncounted:
+      "GitHub's raw host throttles heavy readers without publishing a figure; equin reads the one price file a day.",
   },
 });

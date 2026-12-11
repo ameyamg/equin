@@ -57,9 +57,9 @@ export function defineBillingAdapter<
     read: () => Promise<AdaptedStates<AdaptedMeterId<M>>>;
   },
 ): BillingAdapterEntry {
-  const { id, billing } = service.entry;
+  const { id, meters } = service.entry;
   const kinds = new Map(
-    Object.entries(billing.meters).flatMap(([key, m]) =>
+    Object.entries(meters).flatMap(([key, m]) =>
       m.source === "counted" && m.by === "adapter" ? [[key, m.kind]] : [],
     ),
   );

@@ -54,6 +54,8 @@ export function sourceHint(item: BillingItem): string {
   if (decl.source === "manual") return decl.why;
   if (decl.source === "counted" && decl.by === "adapter")
     return `equin counts it itself: ${decl.ledger}.`;
+  if (decl.source === "counted" && decl.by === "window")
+    return `A rate limit: ${decl.limit.toLocaleString("en-US")} ${decl.unit} in any ${decl.windowSeconds} s, ${decl.per}. equin's own pacer holds calls under it; this is the day's busiest window.`;
   return SOURCE_HINT[decl.source];
 }
 

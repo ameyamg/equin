@@ -10684,6 +10684,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `integrations/gmail.getGmailToken`
                   - `integrations/gmail/api.createGmailClient`
                   - `integrations/gmail/api.GmailClient`
+                  - `integrations/gmail/api.gmailPacerMeter`
                   - `integrations/google-pubsub.createPubSubClient`
                   - `integrations/google-pubsub.getPubSubToken`
                   - `integrations/google-pubsub.PubSubClient`
@@ -50883,13 +50884,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `integrations/billing.defineExternalService`
           - `integrations/billing.ExternalService`
           - `integrations/billing.ReadContext`
-    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence }) — a balance also declares its lowBelow floor, a spend its period) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed (never for a missing credential: that meter reads not set up) or billing-level (a spend keyed per period); POST /api/billing/live-held marks a live meter not used (never read) or takes it back. A paid service whose meters are all live or adapter-read gets a client with no charge. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
+    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, cost, limits }) with both answers required and asked apart — cost { meters } (plans, balances, spend) or { free: why }, limits { meters } (quotas, rate limits) or { none: why }, so a free service still declares what limits it — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence }) — a balance also declares its lowBelow floor, a spend its period) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed (never for a missing credential: that meter reads not set up) or billing-level (a spend keyed per period); POST /api/billing/live-held marks a live meter not used (never read) or takes it back. A service whose meters are all live, adapter-read, typed or rate meters gets a client with no charge. Rate meters (rate({ label, unit, limit, windowSeconds, per })) are charged by the service's own pacer through service.rate(meter).observe(windowUnits) over the shared sliding window (core createRateWindow), keeping each UTC day's busiest window in billing_counts. Every client files billing-refused (one report per service and UTC day) when its provider refuses a call for rate or quota (a 429, a 403 naming a rate or quota limit), declared limit or not. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
       - Server:
         - Contributes:
           - `report-kind` "billing-level"
           - `report-kind` "billing-overage"
           - `report-kind` "billing-quota"
           - `report-kind` "billing-read-failed"
+          - `report-kind` "billing-refused"
           - `report-kind` "billing-unconfirmed"
           - `report-kind` "egress-bypass"
           - `report-kind` "egress-undeclared-host"
@@ -50915,18 +50917,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AdaptedMeterId`
           - `AdaptedStates`
           - `AnyExternalService`
-          - `Billing`
           - `BillingAdapterEntry`
           - `BillingReaderEntry`
           - `Charge`
+          - `Cost`
+          - `CostMeters`
           - `CountedMeterId`
           - `DeclaredService`
-          - `FreeService`
+          - `ExternalServiceClient`
+          - `LimitMeters`
+          - `Limits`
           - `LiveMeterId`
           - `MeteredEntry`
           - `MeteredFetchResult`
-          - `MeteredService`
           - `MeteringDeps`
+          - `RateMeter`
+          - `RateMeterId`
           - `ReadContext`
           - `RuntimeHosts`
           - `ServiceEntry`
@@ -50940,6 +50946,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `BILLING_OVERAGE_REPORT_KIND`
           - `BILLING_QUOTA_REPORT_KIND`
           - `BILLING_READ_FAILED_REPORT_KIND`
+          - `BILLING_REFUSED_REPORT_KIND`
           - `BILLING_UNCONFIRMED_REPORT_KIND`
           - `BillingAdapter`
           - `BillingReader`
@@ -50985,9 +50992,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AdaptedState`
           - `BalanceReading`
           - `BillingMeterHistory`
+          - `CostKind`
+          - `CostMeterDecl`
           - `CountedQuotaDecl`
           - `CountState`
           - `Currency`
+          - `LimitKind`
+          - `LimitMeterDecl`
           - `LiveMeterDecl`
           - `LiveSpec`
           - `LiveState`
@@ -51008,6 +51019,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PlanReading`
           - `QuotaCrossing`
           - `QuotaReading`
+          - `RateMeterDecl`
+          - `RateWindow`
           - `ReadFailure`
           - `Reading`
           - `ReadResult`
@@ -51024,13 +51037,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `billingMeterHistory`
           - `BillingMeterHistorySchema`
           - `billingMeters`
+          - `COST_KINDS`
           - `CountedQuotaDeclSchema`
           - `CountStateSchema`
+          - `createRateWindow`
           - `CURRENCIES`
           - `CUSTOM_SERVICE`
           - `day`
           - `deleteCustomItem`
           - `formatMoney`
+          - `LIMIT_KINDS`
           - `live`
           - `LIVE_MIN_EVERY_MINUTES`
           - `LiveMeterDeclSchema`
@@ -51066,6 +51082,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `QUOTA_CROSSINGS`
           - `quotaCrossings`
           - `QuotaReadingSchema`
+          - `rate`
+          - `RateMeterDeclSchema`
           - `READ_FAILURES`
           - `ReadingSchema`
           - `ReadResultSchema`
@@ -51080,9 +51098,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unconfirmedAt`
           - `WARN_FRACTION`
       - Cross-plugin:
-        - Imported by: 28 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
+        - Imported by: 29 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
+          - `integrations` ×9
           - `apps` ×8
-          - `integrations` ×8
           - `infra` ×5
           - `auth` ×2
           - `media` ×2
@@ -51355,10 +51373,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `GMAIL_SCOPES`
           - `GOOGLE_PROVIDER_ID`
       - Plugins:
-        - **`api`** — Stateless typed Gmail REST client: createGmailClient({ accessToken, pacer }) — profile, labels, threads, messages, history (an expired cursor is a typed outcome), drafts, send (multipart upload), attachments, modify and watch; reads batched ≤20 per HTTP request (past that Google refuses parts for rate) with a per-id result; every call charged on the account's quota pacer before it is sent and retried within a bound on Google's 429 / 5xx / rate-limit 403; every answer zod-parsed.
-          - Cross-plugin:
-            - Imported by: `apps/mail/providers/gmail`
+        - **`api`** — Stateless typed Gmail REST client: createGmailClient({ accessToken, pacer }) — profile, labels, threads, messages, history (an expired cursor is a typed outcome), drafts, send (multipart upload), attachments, modify and watch; reads batched ≤20 per HTTP request (past that Google refuses parts for rate) with a per-id result; every call charged on the account's quota pacer before it is sent and retried within a bound on Google's 429 / 5xx / rate-limit 403; every answer zod-parsed. Declares the gmail external service (free; limits: user-rate 6,000 units per user per minute and project-rate 1,200,000 per project per minute, rate meters the pacer feeds through gmailPacerMeter: each charge, and the demand of a call a full minute held); every request goes through its client, so a rate refusal — a whole request's or a batch part's — files billing-refused.
           - Server:
+            - Contributes: `external-services` "gmail"
+            - Uses:
+              - `integrations/billing.defineExternalService`
+              - `integrations/billing.ExternalService`
             - Exports (types):
               - `GmailBatchResult`
               - `GmailCallOptions`
@@ -51375,7 +51395,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `createGmailClient`
               - `GMAIL_API_ROOT`
+              - `gmailPacerMeter`
+              - `gmailService`
           - Core:
+            - Uses: `integrations/billing.createRateWindow`
             - Exports (types):
               - `BatchRequestPart`
               - `BatchResponsePart`
@@ -51401,6 +51424,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `GmailThreadRef`
               - `GmailWatch`
               - `PacerClock`
+              - `PacerMeter`
               - `PacerWaitReason`
               - `QuotaPacer`
               - `QuotaPacerOptions`
@@ -51420,6 +51444,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `encodeBatch`
               - `encodeRelatedUpload`
               - `GMAIL_BATCH_MAX`
+              - `GMAIL_PROJECT_UNITS_PER_MINUTE`
               - `GMAIL_QUOTA`
               - `GMAIL_USER_UNITS_PER_MINUTE`
               - `GmailApiError`
@@ -51449,6 +51474,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThreadRefSchema`
               - `ThreadSchema`
               - `WatchResponseSchema`
+          - Cross-plugin:
+            - Imported by: `apps/mail/providers/gmail`
     - **`google-api`** — How every Google API refuses, read one way: readGoogleApiError(status, body) turns Google's JSON error envelope (or a body that is not one) into a GoogleApiRefusal — status, reason (the legacy errors[0].reason first, then the ErrorInfo reason, then the status), message — and, when the API is turned off in the OAuth client's Google Cloud project (SERVICE_DISABLED / accessNotConfigured), the disabled service: its id, title, project and the console link that turns it on. GoogleServiceDisabledError is the typed outcome a client throws for it: a setup state only the user can fix, never a transient failure to retry.
       - Cross-plugin:
         - Imported by:
@@ -54589,14 +54616,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `createCoalescer`
           - `createKeyedCoalescer`
       - Cross-plugin:
-        - Imported by: 33 plugins — full list in [`plugins/packages/plugins/coalesce/REFERENCE.md`](../plugins/packages/plugins/coalesce/REFERENCE.md)
+        - Imported by: 34 plugins — full list in [`plugins/packages/plugins/coalesce/REFERENCE.md`](../plugins/packages/plugins/coalesce/REFERENCE.md)
           - `infra` ×11
           - `apps` ×6
           - `debug` ×5
           - `conversations` ×4
+          - `integrations` ×2
           - `database/migrations/schema-question`
           - `framework/tooling/web-artifacts`
-          - `integrations/github-events`
           - `packages/watched-memo`
           - `plugin-meta/plugin-tree`
           - `reports/outbox`

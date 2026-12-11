@@ -7,7 +7,10 @@ export const tweakcnService = defineExternalService({
   account: "public",
   hosts: ["tweakcn.com"],
   consoleUrl: "https://tweakcn.com/",
-  billing: {
+  cost: {
     free: "A public, keyless registry read: no account, nothing billed.",
+  },
+  limits: {
+    none: "A public registry that publishes no limit, read once per theme a person imports.",
   },
 });

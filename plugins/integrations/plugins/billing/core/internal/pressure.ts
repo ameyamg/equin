@@ -49,10 +49,16 @@ export type MeterLevel = (typeof METER_LEVELS)[number];
  * floor (`lowBelow`): `warn` once what is left is at or below it, `limit` at
  * nothing left — so a balance with no total (topped up at will) still has an
  * edge. The declaration is required: the floor is the meter's, not the
- * reading's.
+ * reading's. A rate meter (its day's busiest window) warns only at its
+ * limit, and never reads `limit`: the window slides, nothing is spent.
  */
 export function meterLevel(decl: MeterDecl, reading: Reading): MeterLevel {
   const p = pressure(reading);
+  // A rate meter's reading is the day's busiest window: at the limit, calls
+  // waited for the window to slide (the pacer holds them) — worth a look,
+  // never "spent". A call the provider refused files its own report.
+  if (decl.source === "counted" && decl.by === "window")
+    return p !== null && p >= 1 ? "warn" : "ok";
   const floor = floorLevel(decl, reading);
   if ((p !== null && p >= 1) || floor === "limit") return "limit";
   if ((p !== null && p >= WARN_FRACTION) || floor === "warn") return "warn";

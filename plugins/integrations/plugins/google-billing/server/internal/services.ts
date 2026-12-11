@@ -11,7 +11,7 @@ export const googleAiPro = declareExternalService({
   account: "google-one",
   transport: "none",
   consoleUrl: "https://one.google.com/settings",
-  billing: {
+  cost: {
     meters: {
       plan: manual({
         kind: "plan",
@@ -19,6 +19,9 @@ export const googleAiPro = declareExternalService({
         why: "Google One has no API for a plan's price or renewal: type them from its settings page.",
       }),
     },
+  },
+  limits: {
+    none: "A plan equin never calls: nothing limits equin's calls through it.",
   },
 });
 
@@ -36,7 +39,7 @@ export const cloudCredit = declareExternalService({
   account: "cloud-billing",
   transport: "none",
   consoleUrl: "https://console.cloud.google.com/billing",
-  billing: {
+  cost: {
     meters: {
       "developer-program": manual({
         kind: "balance",
@@ -45,5 +48,8 @@ export const cloudCredit = declareExternalService({
         confirmEveryDays: 31,
       }),
     },
+  },
+  limits: {
+    none: "A credit equin never calls: it is drawn down by the Cloud usage of the billing account's projects, whose own limits are their services'.",
   },
 });

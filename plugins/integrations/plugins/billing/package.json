@@ -1,6 +1,6 @@
 {
   "name": "@equin/plugin-integrations-billing",
-  "description": "What third-party services cost: the meter model and the external-service catalogue every paid integration declares into, with the metered client that is their only way to call.",
+  "description": "What third-party services cost and what limits them, asked apart: the meter model and the external-service catalogue every integration declares into (rate limits on a shared sliding window, every provider refusal reported), with the metered client that is their only way to call.",
   "private": true,
   "version": "0.0.1"
 }

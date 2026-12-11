@@ -7,7 +7,11 @@ export const pypiService = defineExternalService({
   account: "public",
   hosts: ["pypi.org"],
   consoleUrl: "https://pypi.org/",
-  billing: {
+  cost: {
     free: "Public package metadata: anonymous reads of PyPI cost nothing.",
+  },
+  limits: {
+    uncounted:
+      "PyPI rate-limits its JSON API without publishing a figure; the updater reads each package once a run.",
   },
 });

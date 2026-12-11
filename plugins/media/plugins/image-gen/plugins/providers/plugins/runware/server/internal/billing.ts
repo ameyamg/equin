@@ -47,7 +47,7 @@ export const runwareService = defineExternalService({
   // api.runware.ai, and the image hosts a collected task's URLs point at (im.runware.ai).
   hosts: ["api.runware.ai", "*.runware.ai"],
   consoleUrl: RUNWARE_DASHBOARD_URL,
-  billing: {
+  cost: {
     meters: {
       balance: live({
         kind: "balance",
@@ -67,6 +67,9 @@ export const runwareService = defineExternalService({
         billed: true,
       }),
     },
+  },
+  limits: {
+    none: "Runware publishes no rate limit or quota: the prepaid balance (a cost meter) is the only cap, and its floor warns before it runs out.",
   },
 });
 

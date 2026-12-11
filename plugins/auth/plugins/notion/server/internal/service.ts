@@ -11,7 +11,11 @@ export const notionService = defineExternalService({
   account: "workspace",
   hosts: ["api.notion.com"],
   consoleUrl: "https://www.notion.so/my-integrations",
-  billing: {
+  cost: {
     free: "Notion's API is free on every plan: calls are only rate-limited (about three a second per integration), never billed.",
+  },
+  limits: {
+    uncounted:
+      "Notion rate-limits each integration to about three requests a second on average (429 rate_limited past it); its callers do not send through this client yet, so no meter counts them.",
   },
 });

@@ -26,7 +26,10 @@ export const deployedSites = defineExternalService({
       ).length > 0,
   },
   consoleUrl: "https://dash.cloudflare.com/",
-  billing: {
+  cost: {
     free: "The user's own sites, on their own box behind Cloudflare's free plan: a request to them is billed by no one.",
+  },
+  limits: {
+    none: "The user's own sites: only Cloudflare's own protections apply, and equin's probe is one request per check.",
   },
 });

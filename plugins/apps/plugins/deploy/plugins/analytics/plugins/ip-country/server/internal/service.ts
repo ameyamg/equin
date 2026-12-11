@@ -7,7 +7,10 @@ export const dbIpService = defineExternalService({
   account: "public",
   hosts: ["download.db-ip.com"],
   consoleUrl: "https://db-ip.com/db/download/ip-to-country-lite",
-  billing: {
+  cost: {
     free: "The Lite database is a free monthly download under CC BY 4.0: no account, no key.",
+  },
+  limits: {
+    none: "One download a month of a public file: no quota applies.",
   },
 });

@@ -30,7 +30,7 @@ export const claudeCodeService = declareExternalService({
   account: "claude",
   transport: "subprocess",
   consoleUrl: "https://claude.ai/settings/usage",
-  billing: {
+  cost: {
     meters: {
       "api-spend": adaptedSpend({
         label: "Claude Code at API prices",
@@ -40,6 +40,10 @@ export const claudeCodeService = declareExternalService({
         billed: false,
       }),
     },
+  },
+  limits: {
+    uncounted:
+      "Claude Code runs under the Claude Max plan's limits (the 5-hour session window and the weekly limit), which no API tells equin: the weekly one is typed with the plan (claude-max's extra quota).",
   },
 });
 

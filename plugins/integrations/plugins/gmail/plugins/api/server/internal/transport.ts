@@ -29,6 +29,7 @@ import {
   type QuotaPacer,
 } from "../../core";
 import { readGoogleApiError } from "@plugins/integrations/plugins/google-api/core";
+import { gmailService } from "./service";
 
 /**
  * The waits a Gmail call is metered as, each named by its layer in the trace
@@ -117,7 +118,11 @@ export type GmailTransportOptions = {
   accessToken: (o?: { refused?: string; write?: string }) => Promise<string>;
   /** The account's ONE pacer (`createQuotaPacer`), shared by all its callers. */
   pacer: QuotaPacer;
-  /** Tests replay recorded answers through this. Default: global `fetch`. */
+  /**
+   * Tests replay recorded answers through this. Default: the `gmail`
+   * service's client (integrations/billing) — in its egress scope, and
+   * filing `billing-refused` when Google refuses a request for rate.
+   */
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Tests shorten the per-request bound. Default: {@link gmailRequestBudgetMs}. */
   requestBudgetMs?: (bodyBytes: number) => number;
@@ -300,7 +305,9 @@ export function createGmailTransport(
   opts: GmailTransportOptions,
 ): GmailTransport {
   const doFetch =
-    opts.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
+    opts.fetch ??
+    ((url: string, init: RequestInit) =>
+      gmailService.fetch(new Request(url, init)));
   const attempts = opts.retry?.attempts ?? 5;
   const delay =
     opts.retry?.delay ??
@@ -578,6 +585,14 @@ export function createGmailTransport(
           continue;
         }
         const error = apiError(itemWhat, part.status, part.body);
+        // Refused inside a 200: the client saw only the envelope.
+        if (error.rateLimited)
+          gmailService.refused(
+            new Request(`${GMAIL_API_ROOT}${items[index]!.part.path}`, {
+              method: items[index]!.part.method,
+            }),
+            { status: part.status, detail: part.body },
+          );
         if (error.transient && !last) {
           retry.push(index);
           rateLimited ||= error.rateLimited;

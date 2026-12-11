@@ -37,7 +37,7 @@ export const geminiService = defineExternalService({
   account: "cloud-billing",
   hosts: ["generativelanguage.googleapis.com"],
   consoleUrl: "https://aistudio.google.com/billing",
-  billing: {
+  cost: {
     meters: {
       "image-spend": adaptedSpend({
         label: "Gemini image generation",
@@ -47,6 +47,10 @@ export const geminiService = defineExternalService({
         billed: true,
       }),
     },
+  },
+  limits: {
+    uncounted:
+      "Gemini's per-project rate limits (requests a minute and a day, by model and billing tier, 429 RESOURCE_EXHAUSTED past them) are not counted: equin generates an image at a time, on a person's ask.",
   },
 });
 

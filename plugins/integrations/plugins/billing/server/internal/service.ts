@@ -4,20 +4,58 @@ import {
   reportServer,
   type ServerReport,
 } from "@plugins/framework/plugins/server-core/core";
-import { CUSTOM_SERVICE, type MeterDecl } from "../../core";
+import {
+  COST_KINDS,
+  CUSTOM_SERVICE,
+  LIMIT_KINDS,
+  type CostMeterDecl,
+  type LimitMeterDecl,
+  type MeterDecl,
+} from "../../core";
 import { chargeMeters, type CountedCharge } from "./count";
 import { hostMatches, inServiceScope } from "./egress-scope";
+import { rateMeter, type RateMeter } from "./rate";
+import { refusalOf, refusedReport } from "./refusals";
 import { crossingReports, refusalReport } from "./reports";
 
 // ── The catalogue ────────────────────────────────────────────────────────────
 
 /**
- * What a service costs: the meters it draws from, or — for a service that
- * costs nothing — why. Required, no default: every service answers it.
+ * What a service costs: the money meters it draws from (plans, balances,
+ * spend), or — for a service that costs nothing — why. Required, no default.
  */
-export type Billing =
-  | { readonly meters: Readonly<Record<string, MeterDecl>> }
+export type Cost<C> =
+  | { readonly meters: C }
+  /**
+   * It is billed, and no meter here counts it yet (Places past each SKU's
+   * free cap, billed to the Cloud billing account): what it costs and where
+   * the bill shows, in words.
+   */
+  | { readonly uncounted: string }
   | { readonly free: string };
+
+/**
+ * What limits a service's calls. Required, no default, and asked apart from
+ * its cost — a service that costs nothing still has limits (Gmail's units
+ * per user per minute), so `free` can never stand in for `unlimited`:
+ * - `{ meters }`: the caps it calls under, as meters equin keeps (quotas its
+ *   client counts, rate limits its pacer charges, quotas read live or by an
+ *   adapter);
+ * - `{ uncounted: "<the limit, and why equin does not count it>" }`: the
+ *   provider limits it, and no meter keeps it yet (its callers do not go
+ *   through the client, or equin's use never comes near) — said, so the gap
+ *   is written down; a refusal for it still files `billing-refused`;
+ * - `{ none: "<why>" }`: nothing limits it that equin could hit.
+ */
+export type Limits<L> =
+  | { readonly meters: L }
+  | { readonly uncounted: string }
+  | { readonly none: string };
+
+/** A service's cost meters, by meter key. */
+export type CostMeters = Readonly<Record<string, CostMeterDecl>>;
+/** A service's limit meters, by meter key. */
+export type LimitMeters = Readonly<Record<string, LimitMeterDecl>>;
 
 /** One external service as the catalogue lists it — plain data (a type, so it is `ListData`). */
 export type ServiceEntry = {
@@ -45,7 +83,18 @@ export type ServiceEntry = {
   readonly runtimeHosts?: string;
   /** The provider's billing page for this account. */
   readonly consoleUrl: string;
-  readonly billing: Billing;
+  /** Its cost answer: the keys of its cost meters, or why it costs nothing. */
+  readonly cost:
+    | { readonly meters: readonly string[] }
+    | { readonly uncounted: string }
+    | { readonly free: string };
+  /** Its limits answer: the keys of its limit meters, or why it has none. */
+  readonly limits:
+    | { readonly meters: readonly string[] }
+    | { readonly uncounted: string }
+    | { readonly none: string };
+  /** Every meter it declares — its cost and its limit meters — by key. */
+  readonly meters: Readonly<Record<string, MeterDecl>>;
 };
 
 /** How equin reaches a service. */
@@ -100,17 +149,36 @@ export type MeteredFetchResult =
       resetsAt: string | null;
     };
 
+/** The ids of a meter set's rate meters — what a pacer charges through `rate`. */
+export type RateMeterId<M> = {
+  [K in keyof M & string]: M[K] extends { source: "counted"; by: "window" }
+    ? K
+    : never;
+}[keyof M & string];
+
 /**
- * A paid service. When it has counted meters, its client counts every call
- * on the meters it charges; when its meters are all read some other way (a
- * live reader asks the provider for the balance, an adapter reads the
- * owner's ledger), its client takes no charge — the provider bills the call,
- * and the meter reads it back.
+ * A service's only client. When its limits have client-counted quotas, every
+ * call charges them; otherwise (it costs nothing, or its meters are read some
+ * other way — a live reader, an adapter, a user's entry) its `fetch` takes no
+ * charge. Either way the client sends inside the service's egress scope and
+ * files `billing-refused` when the provider refuses a call for rate or quota.
+ * `rate(meter)` is the handle its pacer charges a rate meter through.
  */
-export type MeteredService<M> = AnyExternalService & {
+// Not `AnyExternalService &`: intersecting its `entry: ServiceEntry` would
+// give `meters` a string index, and every meter-id type over it would be
+// `never`. The handle still is one (its entry is a ServiceEntry).
+export type ExternalServiceClient<C, L> = {
   readonly id: string;
-  readonly entry: MeteredEntry<M>;
-} & ([CountedMeterId<M>] extends [never]
+  readonly entry: MeteredEntry<C & L>;
+  /** The handle a pacer charges `meter` (a `rate(…)` limit) through. */
+  rate(meter: RateMeterId<L>): RateMeter;
+  /**
+   * Record a refusal for rate or quota the provider answered inside a
+   * response its `fetch` passed as fine (one part of a batch answered 200):
+   * the same `billing-refused` a refused call files.
+   */
+  refused(request: Request, refusal: { status: number; detail: string }): void;
+} & ([CountedMeterId<L>] extends [never]
     ? {
         /** Send `request` to one of the service's hosts. */
         fetch(request: Request): Promise<Response>;
@@ -119,26 +187,19 @@ export type MeteredService<M> = AnyExternalService & {
         /**
          * Send `request`, counting `charge` first (so counts err high, never
          * low). `charge` names at least one of the service's counted meters:
-         * a paid call with no meter has no spelling. A blocking quota the
-         * charge would pass refuses it, typed — nothing is sent and nothing
-         * counted.
+       * a call with no meter has no spelling. A blocking quota the charge
+       * would pass refuses it, typed — nothing is sent and nothing counted.
          */
         fetch(
           request: Request,
           opts: {
             charge: readonly [
-              Charge<CountedMeterId<M>>,
-              ...Charge<CountedMeterId<M>>[],
+            Charge<CountedMeterId<L>>,
+            ...Charge<CountedMeterId<L>>[],
             ];
           },
         ): Promise<MeteredFetchResult>;
       });
-
-/** A service that costs nothing: its client takes no charge. */
-export interface FreeService extends AnyExternalService {
-  readonly id: string;
-  fetch(request: Request): Promise<Response>;
-}
 
 /**
  * The hosts of a service whose hosts are the user's own data, known only at
@@ -182,67 +243,83 @@ const defaultDeps = (): MeteringDeps => ({
 });
 
 /**
- * Declare an external service and get its only client. `billing` is required:
- * `{ meters }` for a paid service (each call charges them), `{ free: why }`
- * for one that costs nothing. The owning plugin also lists
- * `ExternalService(handle)` in its server contributions — the catalogue.
+ * Declare an external service and get its only client. Both answers are
+ * required: `cost` — `{ meters }` (plans, balances, spend) or `{ free: why }`
+ * — and `limits` — `{ meters }` (quotas its client counts, rate limits its
+ * pacer charges, quotas read live or by an adapter) or `{ none: why }`. The
+ * owning plugin also lists `ExternalService(handle)` in its server
+ * contributions — the catalogue.
  *
  * `deps` is for tests (a throwaway database, a fake network, a catalogue).
  */
 export function defineExternalService<
-  const M extends Readonly<Record<string, MeterDecl>>,
+  const S extends ServiceSpec & {
+    cost: Cost<CostMeters>;
+    limits: Limits<LimitMeters>;
+  },
 >(
-  spec: ServiceSpec & { billing: { meters: M } },
-  deps?: Partial<MeteringDeps>,
-): MeteredService<M>;
-export function defineExternalService(
-  spec: ServiceSpec & { billing: { free: string } },
-  deps?: Partial<MeteringDeps>,
-): FreeService;
-export function defineExternalService(
-  spec: ServiceSpec & { billing: Billing },
+  spec: S,
   deps: Partial<MeteringDeps> = {},
-): AnyExternalService & {
-  readonly id: string;
-  readonly fetch: (...args: never[]) => Promise<unknown>;
-} {
+): ExternalServiceClient<MetersOf<S["cost"]>, MetersOf<S["limits"]>> {
+  type C = MetersOf<S["cost"]>;
+  type L = MetersOf<S["limits"]>;
   const entry = entryOf(spec);
   const allows = Array.isArray(spec.hosts)
     ? null
     : (spec.hosts as RuntimeHosts).allows;
   const run = (): MeteringDeps => ({ ...defaultDeps(), ...deps });
-  const send = (request: Request, d: MeteringDeps): Promise<Response> =>
-    inServiceScope(entry.id, () => d.fetch(request));
-  if ("free" in entry.billing) {
-    return {
-      id: entry.id,
-      entry,
-      fetch: async (request: Request) => {
-        const d = run();
-        await assertCallable(entry, allows, request, d);
-        return send(request, d);
-      },
-    };
-  }
-  const meters = entry.billing.meters;
-  // Not free (checked above): the entry carries the meter set.
-  const metered = entry as MeteredEntry<Record<string, MeterDecl>>;
+  const send = async (request: Request, d: MeteringDeps): Promise<Response> => {
+    const response = await inServiceScope(entry.id, () => d.fetch(request));
+    const refusal = await refusalOf(response);
+    if (refusal !== null)
+      d.report(refusedReport(entry, request, refusal, d.now()));
+    return response;
+  };
+  const refused = (
+    request: Request,
+    refusal: { status: number; detail: string },
+  ): void => {
+    const d = run();
+    d.report(refusedReport(entry, request, refusal, d.now()));
+  };
+  const rates = new Map<string, RateMeter>();
+  const rate = (meter: string): RateMeter => {
+    const decl = entry.meters[meter];
+    if (decl === undefined || decl.source !== "counted" || decl.by !== "window")
+      throw new Error(
+        `[billing] ${entry.id}: "${meter}" is not one of its rate meters`,
+      );
+    let handle = rates.get(meter);
+    if (handle === undefined) {
+      handle = rateMeter(`${entry.id}.${meter}`, decl, run);
+      rates.set(meter, handle);
+    }
+    return handle;
+  };
+  const meters = entry.meters;
   const counted = Object.values(meters).some(
     (m) => m.source === "counted" && m.by === "client",
   );
+  // The overloads of the client's fetch are told apart by the declared meter
+  // types (ExternalServiceClient); the runtime follows the same rule.
+  type Client = ExternalServiceClient<C, L>;
   if (!counted)
     return {
       id: entry.id,
-      entry: metered,
+      entry: entry as MeteredEntry<C & L>,
+      rate,
+      refused,
       fetch: async (request: Request) => {
         const d = run();
         await assertCallable(entry, allows, request, d);
         return send(request, d);
       },
-    };
+    } as unknown as Client;
   return {
     id: entry.id,
-    entry: metered,
+    entry: entry as MeteredEntry<C & L>,
+    rate,
+    refused,
     fetch: async (
       request: Request,
       opts: { charge: readonly Charge<string>[] } | undefined,
@@ -267,7 +344,7 @@ export function defineExternalService(
         // The charge's type admits counted meters only; a cast past it lands here.
         if (decl.source !== "counted" || decl.by !== "client")
           throw new Error(
-            `[billing] ${entry.id}: meter "${c.meter}" is ${decl.source === "counted" ? "counted by an adapter" : decl.source}, not counted by this client — a call cannot charge it`,
+            `[billing] ${entry.id}: meter "${c.meter}" is ${decl.source === "counted" ? `counted by its ${decl.by}` : decl.source}, not counted by this client — a call cannot charge it`,
           );
         return { meter: `${entry.id}.${c.meter}`, decl, units: c.units };
       });
@@ -285,7 +362,7 @@ export function defineExternalService(
         d.report(report);
       return { ok: true, response: await send(request, d) };
     },
-  };
+  } as unknown as Client;
 }
 
 /** A declared host: `api.example.com`, or `*.example.com` (any subdomain). */
@@ -303,45 +380,53 @@ const ID = /^[a-z0-9-]+$/;
  * `ExternalService(handle)` like any other.
  */
 export function declareExternalService<
-  const M extends Readonly<Record<string, MeterDecl>>,
->(
-  spec: Omit<ServiceSpec, "hosts"> & {
+  const S extends Omit<ServiceSpec, "hosts"> & {
     transport: "subprocess" | "none";
-    billing: { meters: M & NoClientMeters<M> };
+    cost: Cost<CostMeters>;
+    limits: Limits<Readonly<Record<string, NoClientLimitDecl>>>;
   },
-): DeclaredService<M> {
-  for (const [key, m] of Object.entries(spec.billing.meters))
-    if (m.source === "counted" && m.by === "client")
+>(spec: S): DeclaredService<MetersOf<S["cost"]> & MetersOf<S["limits"]>> {
+  type C = MetersOf<S["cost"]>;
+  type L = MetersOf<S["limits"]>;
+  const entry = entryOf({ ...spec, hosts: [] }, spec.transport);
+  for (const [key, m] of Object.entries(entry.meters))
+    if (m.source === "counted" && (m.by === "client" || m.by === "window"))
       throw new Error(
-        `[billing] ${spec.id}: meter "${key}" is counted by a client, and a ${spec.transport} service has none`,
+        `[billing] ${spec.id}: meter "${key}" is counted by a ${m.by === "client" ? "client" : "pacer"}, and a ${spec.transport} service has none`,
       );
-  return {
-    id: spec.id,
-    // entryOf copies `billing.meters` as given: the set is M.
-    entry: entryOf({ ...spec, hosts: [] }, spec.transport) as MeteredEntry<M>,
-  };
+  // entryOf copies the meters as given: the set is C & L.
+  return { id: spec.id, entry: entry as MeteredEntry<C & L> };
 }
 
-/** A meter set with no client-counted meter (a service with no client). */
-type NoClientMeters<M> = {
-  [K in keyof M]: M[K] extends { source: "counted"; by: "client" }
-    ? never
-    : M[K];
-};
+/** A meter set with no meter a client or pacer counts (a service with no client). */
+type NoClientLimitDecl = Exclude<
+  LimitMeterDecl,
+  { source: "counted"; by: "client" | "window" }
+>;
 
-/** A service with no client: its meters are read by an adapter or typed by the user. */
-export interface DeclaredService<M> extends AnyExternalService {
+/** The meter set of a cost or limits answer: its `meters`, or none. */
+type MetersOf<A> = A extends { readonly meters: infer M }
+  ? M
+  : Record<never, never>;
+
+/** A service with no client: its meters are read by an adapter or a reader, or typed by the user. */
+export interface DeclaredService<
+  M extends Readonly<Record<string, MeterDecl>>,
+> extends AnyExternalService {
   readonly id: string;
   readonly entry: MeteredEntry<M>;
 }
 
-/** A paid service's entry, its meter set typed (what an adapter is typed against). */
-export type MeteredEntry<M> = ServiceEntry & {
-  readonly billing: { readonly meters: M };
+/** A service's entry, its meter set typed (what an adapter or a reader is typed against). */
+export type MeteredEntry<M> = Omit<ServiceEntry, "meters"> & {
+  readonly meters: M;
 };
 
 function entryOf(
-  spec: ServiceSpec & { billing: Billing },
+  spec: ServiceSpec & {
+    cost: Cost<Readonly<Record<string, MeterDecl>>>;
+    limits: Limits<Readonly<Record<string, MeterDecl>>>;
+  },
   transport: ServiceTransport = "http",
 ): ServiceEntry {
   if (!ID.test(spec.id))
@@ -352,12 +437,6 @@ function entryOf(
     throw new Error(
       `[billing] service id "${CUSTOM_SERVICE}" is reserved for the items the user adds on the page`,
     );
-  if (!("free" in spec.billing))
-    for (const key of Object.keys(spec.billing.meters))
-      if (!ID.test(key))
-        throw new Error(
-          `[billing] ${spec.id}: meter "${key}" must be lowercase letters, digits and dashes (it is part of "<service>.<meter>" and the count key)`,
-        );
   const runtime = Array.isArray(spec.hosts)
     ? null
     : (spec.hosts as RuntimeHosts).runtime;
@@ -373,16 +452,55 @@ function entryOf(
       throw new Error(
         `[billing] ${spec.id}: host "${host}" must be a lowercase host name, or *.<domain> for its subdomains (no scheme, port or path)`,
       );
-  if ("free" in spec.billing) {
-    if (spec.billing.free.trim() === "")
+  const meters: Record<string, MeterDecl> = {};
+  const answer = (
+    side: "cost" | "limits",
+    set: Readonly<Record<string, MeterDecl>>,
+    kinds: readonly string[],
+  ): readonly string[] => {
+    const keys = Object.keys(set);
+    if (keys.length === 0)
       throw new Error(
-        `[billing] ${spec.id}: a free service says why it costs nothing`,
+        side === "cost"
+          ? `[billing] ${spec.id}: cost { meters } names at least one meter (a service that costs nothing is { free: "<why>" })`
+          : `[billing] ${spec.id}: limits { meters } names at least one meter (a service nothing limits is { none: "<why>" })`,
       );
-  } else if (Object.keys(spec.billing.meters).length === 0) {
-    throw new Error(
-      `[billing] ${spec.id}: a paid service draws from at least one meter (a service that costs nothing is { free: "<why>" })`,
-    );
-  }
+    for (const key of keys) {
+      const m = set[key]!;
+      if (!ID.test(key))
+        throw new Error(
+          `[billing] ${spec.id}: meter "${key}" must be lowercase letters, digits and dashes (it is part of "<service>.<meter>" and the count key)`,
+        );
+      if (key in meters)
+        throw new Error(
+          `[billing] ${spec.id}: meter "${key}" is declared both as a cost and as a limit`,
+        );
+      // The types admit only these kinds; a cast past them lands here.
+      if (!kinds.includes(m.kind))
+        throw new Error(
+          `[billing] ${spec.id}: meter "${key}" is a ${m.kind}, and a service's ${side} are ${kinds.join(" / ")} meters`,
+        );
+      meters[key] = m;
+    }
+    return keys;
+  };
+  const why = (side: string, text: string): string => {
+    if (text.trim() === "")
+      throw new Error(`[billing] ${spec.id}: its ${side} answer says why`);
+    return text;
+  };
+  const cost: ServiceEntry["cost"] =
+    "free" in spec.cost
+      ? { free: why("cost", spec.cost.free) }
+      : "uncounted" in spec.cost
+        ? { uncounted: why("cost", spec.cost.uncounted) }
+        : { meters: answer("cost", spec.cost.meters, COST_KINDS) };
+  const limits: ServiceEntry["limits"] =
+    "none" in spec.limits
+      ? { none: why("limits", spec.limits.none) }
+      : "uncounted" in spec.limits
+        ? { uncounted: why("limits", spec.limits.uncounted) }
+        : { meters: answer("limits", spec.limits.meters, LIMIT_KINDS) };
   return {
     id: spec.id,
     provider: spec.provider,
@@ -391,10 +509,9 @@ function entryOf(
     hosts: [...hosts],
     ...(runtime === null ? {} : { runtimeHosts: runtime }),
     consoleUrl: spec.consoleUrl,
-    billing:
-      "free" in spec.billing
-        ? { free: spec.billing.free }
-        : { meters: { ...spec.billing.meters } },
+    cost,
+    limits,
+    meters,
   };
 }
 

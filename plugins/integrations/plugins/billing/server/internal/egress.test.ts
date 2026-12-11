@@ -7,6 +7,7 @@ import {
   judgeEgress,
 } from "./egress";
 import type { ServiceEntry } from "./service";
+import { adaptedQuota, month, rate } from "../../core";
 
 const entry = (id: string, hosts: string[], paid: boolean): ServiceEntry => ({
   id,
@@ -15,7 +16,9 @@ const entry = (id: string, hosts: string[], paid: boolean): ServiceEntry => ({
   transport: "http",
   hosts,
   consoleUrl: "https://x.dev",
-  billing: paid ? { meters: {} } : { free: "test" },
+  cost: paid ? { meters: [] } : { free: "test" },
+  limits: { none: "test" },
+  meters: {},
 });
 const catalogue = [
   entry("paid", ["api.paid.dev", "*.img.paid.dev"], true),
@@ -55,6 +58,36 @@ describe("judgeEgress", () => {
       "through-client",
     );
     expect(judgeEgress([own], "site.example", null).kind).toBe("undeclared");
+  });
+  test("a free service whose limits equin counts is a bypass raw (Places, Gmail)", () => {
+    const places: ServiceEntry = {
+      ...entry("places", ["places.api.dev"], false),
+      cost: { uncounted: "billed past its free caps" },
+      limits: { meters: ["sku"] },
+      meters: {
+        sku: adaptedQuota({
+          label: "SKU",
+          unit: "calls",
+          period: month("UTC"),
+          ledger: "a ledger",
+        }),
+      },
+    };
+    const gmail: ServiceEntry = {
+      ...entry("gmail", ["gmail.api.dev"], false),
+      limits: { meters: ["user-rate"] },
+      meters: {
+        "user-rate": rate({
+          label: "Units a minute",
+          unit: "units",
+          limit: 6000,
+          windowSeconds: 60,
+          per: "per account",
+        }),
+      },
+    };
+    expect(judgeEgress([places], "places.api.dev", null).kind).toBe("bypass");
+    expect(judgeEgress([gmail], "gmail.api.dev", null).kind).toBe("bypass");
   });
   test("a free host is fine raw; an unknown one is undeclared", () => {
     expect(judgeEgress(catalogue, "registry.free.dev", null).kind).toBe("free");

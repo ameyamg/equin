@@ -18,13 +18,15 @@ import { sql } from "drizzle-orm";
 import type { ServerReport } from "@plugins/framework/plugins/server-core/core";
 import { type TestDb } from "@plugins/database/plugins/db-test-fixture/server/testing";
 import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/plugins/migrated/server/testing";
-import { day, month, quota } from "../../core";
+import { day, live, manual, month, quota, rate } from "../../core";
 import { CallNotSentError, defineExternalService } from "./service";
 
 let t: TestDb;
 let sent: Request[];
 let reports: ServerReport[];
 let now: Date;
+/** What the fake provider answers: 200 unless a test says otherwise. */
+let answer: () => Response;
 
 beforeAll(async () => {
   t = await createMigratedTestDb({ prefix: "billing_service" });
@@ -39,13 +41,14 @@ beforeEach(async () => {
   sent = [];
   reports = [];
   now = new Date("2026-12-11T12:00:00Z");
+  answer = () => new Response("{}", { status: 200 });
 });
 
 const deps = () => ({
   db: t.db,
   fetch: async (request: Request) => {
     sent.push(request);
-    return new Response("{}", { status: 200 });
+    return answer();
   },
   now: () => now,
   report: (r: ServerReport) => {
@@ -62,7 +65,8 @@ const mail = () =>
       account: "team",
       hosts: ["api.acme.test"],
       consoleUrl: "https://acme.test/billing",
-      billing: {
+      cost: { free: "test" },
+      limits: {
         meters: {
           month: quota({
             label: "Test quota",
@@ -199,7 +203,8 @@ describe("service.fetch", () => {
         account: "x",
         hosts: ["stray.test"],
         consoleUrl: "https://stray.test",
-        billing: { free: "test" },
+        cost: { free: "test" },
+        limits: { none: "test" },
       },
       deps(),
     );
@@ -225,7 +230,8 @@ describe("service.fetch", () => {
         account: "a",
         hosts: ["bad.test"],
         consoleUrl: "https://bad.test",
-        billing: {
+        cost: { free: "test" },
+        limits: {
           meters: {
             "a.b": quota({
               label: "Test quota",
@@ -257,7 +263,8 @@ describe("service.fetch", () => {
         account: "equin",
         hosts: ["maps.test"],
         consoleUrl: "https://console.test",
-        billing: {
+        cost: { free: "test" },
+        limits: {
           meters: {
             loads: quota({
               label: "Test quota",
@@ -308,7 +315,8 @@ describe("service.fetch", () => {
           allows: (host) => Promise.resolve(host === "site.test"),
         },
         consoleUrl: "https://own.test",
-        billing: { free: "the user's own sites" },
+        cost: { free: "the user's own sites" },
+        limits: { none: "test" },
       },
       deps(),
     );
@@ -333,7 +341,8 @@ describe("service.fetch", () => {
         account: "public",
         hosts: ["free.test"],
         consoleUrl: "https://free.test",
-        billing: { free: "a public API with no quota" },
+        cost: { free: "a public API with no quota" },
+        limits: { none: "test" },
       },
       deps(),
     );
@@ -349,5 +358,260 @@ describe("service.fetch", () => {
     void (() => mail().fetch(req(), { charge: [] }));
     // @ts-expect-error — a meter the service does not declare
     void (() => mail().fetch(req(), { charge: [{ meter: "week", units: 1 }] }));
+  });
+});
+
+describe("cost and limits", () => {
+  const spec = {
+    id: "free-api",
+    provider: "acme",
+    account: "public",
+    hosts: ["free.test"],
+    consoleUrl: "https://free.test",
+  };
+
+  test("are both answered, apart: a free service still declares its limits", () => {
+    const svc = defineExternalService(
+      {
+        ...spec,
+        cost: { free: "no call is billed" },
+        limits: {
+          meters: {
+            rate: rate({
+              label: "Units a minute",
+              unit: "units",
+              limit: 100,
+              windowSeconds: 60,
+              per: "per account",
+            }),
+          },
+        },
+      },
+      deps(),
+    );
+    expect(svc.entry.cost).toEqual({ free: "no call is billed" });
+    expect(svc.entry.limits).toEqual({ meters: ["rate"] });
+    expect(Object.keys(svc.entry.meters)).toEqual(["rate"]);
+  });
+
+  test("a meter of the wrong side is refused (money is cost, caps are limits)", () => {
+    expect(() =>
+      defineExternalService(
+        {
+          ...spec,
+          cost: {
+            meters: {
+              // @ts-expect-error — a quota is a limit, not a cost
+              q: quota({
+                label: "Q",
+                unit: "u",
+                limit: 1,
+                period: day("UTC"),
+                onLimit: "block",
+              }),
+            },
+          },
+          limits: { none: "test" },
+        },
+        deps(),
+      ),
+    ).toThrow(/a quota, and a service's cost are plan \/ balance \/ spend/);
+    expect(() =>
+      defineExternalService(
+        {
+          ...spec,
+          cost: { free: "test" },
+          limits: {
+            meters: {
+              // @ts-expect-error — a plan is a cost, not a limit
+              p: manual({ kind: "plan", label: "P", why: "no API" }),
+            },
+          },
+        },
+        deps(),
+      ),
+    ).toThrow(/a plan, and a service's limits are quota meters/);
+  });
+
+  test("one key on both sides, an empty set and an empty why are refused", () => {
+    const q = quota({
+      label: "Q",
+      unit: "u",
+      limit: 1,
+      period: day("UTC"),
+      onLimit: "block",
+    });
+    const spend = live({
+      kind: "spend",
+      label: "S",
+      period: month("UTC"),
+      everyMinutes: 60,
+      cadence: "t",
+    });
+    expect(() =>
+      defineExternalService(
+        {
+          ...spec,
+          cost: { meters: { x: spend } },
+          limits: { meters: { x: q } },
+        },
+        deps(),
+      ),
+    ).toThrow(/declared both as a cost and as a limit/);
+    expect(() =>
+      defineExternalService(
+        { ...spec, cost: { free: "t" }, limits: { meters: {} } },
+        deps(),
+      ),
+    ).toThrow(/limits \{ meters \} names at least one meter/);
+    expect(() =>
+      defineExternalService(
+        { ...spec, cost: { free: "t" }, limits: { uncounted: " " } },
+        deps(),
+      ),
+    ).toThrow(/its limits answer says why/);
+  });
+});
+
+describe("provider refusals", () => {
+  const free = () =>
+    defineExternalService(
+      {
+        id: "free-api",
+        provider: "acme",
+        account: "public",
+        hosts: ["free.test"],
+        consoleUrl: "https://free.test",
+        cost: { free: "test" },
+        limits: { uncounted: "60 requests an hour" },
+      },
+      deps(),
+    );
+
+  test("a 429 files billing-refused, keyed per service and UTC day", async () => {
+    answer = () => new Response("slow down", { status: 429 });
+    const res = await free().fetch(
+      new Request("https://free.test/v1/x?key=secret"),
+    );
+    // The caller still reads the whole answer.
+    expect(await res.text()).toBe("slow down");
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({
+      kind: "billing-refused",
+      data: {
+        service: "free-api",
+        day: "2026-12-11",
+        status: 429,
+        endpoint: "GET free.test/v1/x",
+        declared: "limits not counted: 60 requests an hour",
+      },
+    });
+  });
+
+  test("a 403 is a refusal only when it names a rate or quota limit", async () => {
+    answer = () =>
+      new Response(
+        JSON.stringify({
+          error: {
+            code: 403,
+            message: "User rate limit exceeded",
+            errors: [{ reason: "userRateLimitExceeded" }],
+          },
+        }),
+        { status: 403 },
+      );
+    await free().fetch(new Request("https://free.test/"));
+    answer = () =>
+      new Response(
+        JSON.stringify({
+          error: { code: 403, message: "Insufficient Permission" },
+        }),
+        { status: 403 },
+      );
+    await free().fetch(new Request("https://free.test/"));
+    expect(
+      reports.map((r) => [r.kind, (r.data as { status: number }).status]),
+    ).toEqual([["billing-refused", 403]]);
+  });
+
+  test("refused() records a refusal answered inside a 200 (a batch part)", () => {
+    free().refused(new Request("https://free.test/part", { method: "GET" }), {
+      status: 429,
+      detail: "rateLimitExceeded",
+    });
+    expect(reports[0]).toMatchObject({
+      kind: "billing-refused",
+      data: { endpoint: "GET free.test/part", detail: "rateLimitExceeded" },
+    });
+  });
+});
+
+describe("rate meters", () => {
+  const svc = () =>
+    defineExternalService(
+      {
+        id: "free-api",
+        provider: "acme",
+        account: "public",
+        hosts: ["free.test"],
+        consoleUrl: "https://free.test",
+        cost: { free: "test" },
+        limits: {
+          meters: {
+            "user-rate": rate({
+              label: "Units a minute",
+              unit: "units",
+              limit: 100,
+              windowSeconds: 60,
+              per: "per account",
+            }),
+          },
+        },
+      },
+      deps(),
+    );
+  const stored = async () =>
+    (
+      await t.db.execute<{ count_key: string; units: number }>(
+        sql.raw(
+          "SELECT count_key, units FROM billing_counts ORDER BY count_key",
+        ),
+      )
+    ).rows;
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+
+  test("observe keeps the day's busiest window, never a sum", async () => {
+    const meter = svc().rate("user-rate");
+    expect(meter.limit).toBe(100);
+    meter.observe(40);
+    await settle();
+    meter.observe(70);
+    meter.observe(30);
+    await settle();
+    expect(await stored()).toEqual([
+      { count_key: "free-api.user-rate@2026-12-11", units: 70 },
+    ]);
+    now = new Date("2026-12-12T00:00:01Z");
+    meter.observe(5);
+    await settle();
+    expect((await stored()).map((r) => [r.count_key, r.units])).toEqual([
+      ["free-api.user-rate@2026-12-11", 70],
+      ["free-api.user-rate@2026-12-12", 5],
+    ]);
+  });
+
+  test("another process's higher peak is kept (greatest wins)", async () => {
+    const a = svc().rate("user-rate");
+    const b = svc().rate("user-rate");
+    a.observe(90);
+    await settle();
+    b.observe(60);
+    await settle();
+    expect((await stored())[0]!.units).toBe(90);
+  });
+
+  test("only a declared rate meter has a handle", () => {
+    // @ts-expect-error — not one of its rate meters
+    expect(() => svc().rate("other")).toThrow(/not one of its rate meters/);
   });
 });

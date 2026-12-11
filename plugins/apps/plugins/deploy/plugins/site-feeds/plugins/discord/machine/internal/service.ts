@@ -9,7 +9,11 @@ export const discordService = defineExternalService({
   // discordapp.com, and their ptb. / canary. clients.
   hosts: ["discord.com", "*.discord.com", "discordapp.com", "*.discordapp.com"],
   consoleUrl: "https://discord.com/developers/docs/resources/webhook",
-  billing: {
+  cost: {
     free: "Webhooks are free: Discord bills no API call, it only rate-limits them.",
+  },
+  limits: {
+    uncounted:
+      "Discord rate-limits each webhook (a few requests every couple of seconds, 30 messages a minute per channel, answered 429 with a retry-after); equin posts one message per site event, so no meter counts them.",
   },
 });

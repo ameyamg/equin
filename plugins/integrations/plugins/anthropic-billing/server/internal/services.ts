@@ -13,7 +13,7 @@ export const claudeMax = declareExternalService({
   account: "claude",
   transport: "none",
   consoleUrl: "https://claude.ai/settings/billing",
-  billing: {
+  cost: {
     meters: {
       plan: manual({
         kind: "plan",
@@ -21,6 +21,10 @@ export const claudeMax = declareExternalService({
         why: "claude.ai has no API for a plan's price, renewal or weekly limit: type them from its billing and usage settings.",
       }),
     },
+  },
+  limits: {
+    uncounted:
+      "The plan's 5-hour session window and weekly limit: no API tells them, so the weekly one is typed with the plan (its extra quota) and the session window is not counted.",
   },
 });
 
@@ -35,7 +39,7 @@ export const consoleCredits = declareExternalService({
   account: "console",
   transport: "none",
   consoleUrl: "https://console.anthropic.com/settings/billing",
-  billing: {
+  cost: {
     meters: {
       credits: manual({
         kind: "balance",
@@ -43,5 +47,8 @@ export const consoleCredits = declareExternalService({
         why: "No Anthropic API reports the credit balance (the Admin API reports only what was spent, read as Anthropic API this month): type it from the Console's billing page.",
       }),
     },
+  },
+  limits: {
+    none: "A credit equin never calls: the API's own rate limits are per model and per organisation tier, and equin's Claude Code runs on the Max plan, not these credits.",
   },
 });

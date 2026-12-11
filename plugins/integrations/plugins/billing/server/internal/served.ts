@@ -141,11 +141,9 @@ async function adaptedStates(): Promise<Map<string, AdaptedState>> {
 export async function loadMeters(): Promise<MeterRow[]> {
   const services = ExternalService.getContributions();
   const liveIds = services.flatMap((service) =>
-    "free" in service.billing
-      ? []
-      : Object.entries(service.billing.meters).flatMap(([key, meter]) =>
-          meter.source === "live" ? [`${service.id}.${key}`] : [],
-        ),
+    Object.entries(service.meters).flatMap(([key, meter]) =>
+      meter.source === "live" ? [`${service.id}.${key}`] : [],
+    ),
   );
   const [counts, entries, custom, adapted, reads] = await Promise.all([
     latestCounts(),
@@ -155,9 +153,7 @@ export async function loadMeters(): Promise<MeterRow[]> {
     latestReads(liveIds),
   ]);
   const declared = services.flatMap((service) =>
-    "free" in service.billing
-      ? []
-      : Object.entries(service.billing.meters).map(([key, meter]): MeterRow => {
+    Object.entries(service.meters).map(([key, meter]): MeterRow => {
           const id = `${service.id}.${key}`;
           const state = adapted.get(id) ?? null;
           if (

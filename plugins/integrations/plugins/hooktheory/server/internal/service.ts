@@ -10,7 +10,10 @@ export const hooktheoryService = defineExternalService({
   account: "user",
   hosts: ["api.hooktheory.com"],
   consoleUrl: "https://www.hooktheory.com/",
-  billing: {
+  cost: {
     free: "Hooktheory's API charges nothing per call: it reads with the user's own Hooktheory account (any plan, the free one included).",
+  },
+  limits: {
+    none: "Hooktheory publishes no rate limit or quota for its API, and equin's calls are one person browsing songs.",
   },
 });

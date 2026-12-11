@@ -16,7 +16,7 @@ const service = declareExternalService({
   account: "a",
   transport: "subprocess",
   consoleUrl: "https://example.com/billing",
-  billing: {
+  limits: {
     meters: {
       calls: adaptedQuota({
         label: "Calls",
@@ -24,6 +24,10 @@ const service = declareExternalService({
         period: month("UTC"),
         ledger: "a test ledger",
       }),
+    },
+  },
+  cost: {
+    meters: {
       spend: adaptedSpend({
         label: "Spend",
         period: month("UTC"),
@@ -57,7 +61,7 @@ describe("defineBillingAdapter", () => {
         },
       }),
     });
-    expect(adapter.meters).toEqual(["calls", "spend"]);
+    expect([...adapter.meters].sort()).toEqual(["calls", "spend"]);
     expect(Object.keys(await adapter.read())).toEqual(["calls", "spend"]);
   });
 
@@ -92,12 +96,13 @@ describe("defineBillingAdapter", () => {
         account: "a",
         transport: "none",
         consoleUrl: "https://example.com",
-        billing: {
+        cost: { free: "test" },
+        limits: {
           meters: {
-            // @ts-expect-error — a client-counted quota on a service with no client
             q: {
               kind: "quota",
               source: "counted",
+              // @ts-expect-error — a client-counted quota on a service with no client
               by: "client",
               label: "Q",
               unit: "u",

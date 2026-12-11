@@ -85,14 +85,14 @@ is bounded by construction.
     - `createCoalescer`
     - `createKeyedCoalescer`
 - Cross-plugin:
-  - Imported by: 33 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 34 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×11
     - `apps` ×6
     - `debug` ×5
     - `conversations` ×4
+    - `integrations` ×2
     - `database/migrations/schema-question`
     - `framework/tooling/web-artifacts`
-    - `integrations/github-events`
     - `packages/watched-memo`
     - `plugin-meta/plugin-tree`
     - `reports/outbox`

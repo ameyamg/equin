@@ -7,6 +7,7 @@ import {
 } from "@plugins/integrations/plugins/gmail/plugins/api/core";
 import {
   createGmailClient,
+  gmailPacerMeter,
   type GmailClient,
 } from "@plugins/integrations/plugins/gmail/plugins/api/server";
 import { getGmailToken } from "@plugins/integrations/plugins/gmail/server";
@@ -62,7 +63,10 @@ export function createAccountPacer(clock?: PacerClock): QuotaPacer {
         SPECULATIVE_UNITS) /
       GMAIL_USER_UNITS_PER_MINUTE,
     speculativeShare: SPECULATIVE_UNITS / GMAIL_USER_UNITS_PER_MINUTE,
-    ...(clock === undefined ? {} : { clock }),
+    // The `gmail` service's rate meters: the day's busiest minute shows on
+    // Debug → Subscriptions & quotas. A test's pacer (its own clock) counts
+    // nothing there.
+    ...(clock === undefined ? { meter: gmailPacerMeter } : { clock }),
   });
 }
 

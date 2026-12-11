@@ -11,8 +11,12 @@ export const cloudflareService = defineExternalService({
   account: "account",
   hosts: ["api.cloudflare.com"],
   consoleUrl: "https://dash.cloudflare.com/?to=/:account/billing",
-  billing: {
+  cost: {
     free: "Cloudflare's API is free on every plan: equin reads zones and Email Routing and edits Cache Rules and purges by tag, none of which is billed per call (only rate-limited, 1,200 calls per 5 minutes).",
+  },
+  limits: {
+    uncounted:
+      "Cloudflare allows 1,200 API requests per five minutes per user (429 past it); equin's zone, Email Routing and cache calls are a handful per deploy, and their callers do not send through this client yet, so no meter counts them.",
   },
 });
 
@@ -29,7 +33,10 @@ export const cloudflareDnsService = defineExternalService({
   hosts: ["cloudflare-dns.com"],
   consoleUrl:
     "https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/",
-  billing: {
+  cost: {
     free: "Cloudflare's public resolver takes no account and costs nothing.",
+  },
+  limits: {
+    none: "The public resolver publishes no per-client limit, and equin asks it a few names per check.",
   },
 });
