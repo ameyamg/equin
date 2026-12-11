@@ -21,6 +21,26 @@ export interface YTVideoRequest {
   startSeconds?: number;
 }
 
+export interface YTPlaylistRequest {
+  /** The playlist id (`PL…`, or a Mix's `RD<videoId>`). */
+  list: string;
+  listType: "playlist";
+  /** The playlist entry to start at, 0-based. */
+  index?: number;
+  startSeconds?: number;
+}
+
+/**
+ * `getVideoData()` — not in the documented reference, but present on every
+ * player (the embed's own title bar reads it). Fields are empty strings until
+ * the video's metadata has loaded.
+ */
+export interface YTVideoData {
+  video_id: string;
+  title: string;
+  author: string;
+}
+
 export interface YTPlayer {
   playVideo(): void;
   pauseVideo(): void;
@@ -52,6 +72,18 @@ export interface YTPlayer {
   unMute(): void;
   loadVideoById(request: YTVideoRequest): void;
   cueVideoById(request: YTVideoRequest): void;
+  /** Load a playlist and play it from `index`. */
+  loadPlaylist(request: YTPlaylistRequest): void;
+  /** Cue a playlist at `index`, waiting for `playVideo()`. */
+  cuePlaylist(request: YTPlaylistRequest): void;
+  nextVideo(): void;
+  previousVideo(): void;
+  playVideoAt(index: number): void;
+  /** The playlist's video ids in order; `null` when no playlist is loaded (or not yet). */
+  getPlaylist(): string[] | null;
+  /** The index of the playlist entry playing; -1 without a playlist. */
+  getPlaylistIndex(): number;
+  getVideoData(): YTVideoData;
   getIframe(): HTMLIFrameElement;
   destroy(): void;
 }

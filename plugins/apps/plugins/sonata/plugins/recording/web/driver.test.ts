@@ -51,6 +51,9 @@ class FakeController {
 const READY: YouTubePlayerState = {
   kind: "ready",
   videoId: "QDYfEBY9NM4",
+  title: null,
+  channel: null,
+  playlist: null,
   playing: false,
   started: false,
   duration: 243,
@@ -67,7 +70,14 @@ describe("createVideoDriver", () => {
     c.set({ isAdvancing: true });
     c.set({ isAdvancing: true }); // no change
     c.set({ isPlaying: false, isAdvancing: false });
-    c.set({ snapshot: { kind: "error", videoId: READY.videoId, code: 150 } });
+    c.set({
+      snapshot: {
+        kind: "error",
+        videoId: "QDYfEBY9NM4",
+        code: 150,
+        playlist: null,
+      },
+    });
     expect(seen).toEqual([
       "paused",
       "stalled",

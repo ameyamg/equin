@@ -11,3 +11,4 @@ export {
 } from "./internal/embed-status";
 export type { CodeVerdict, EmbedStatus } from "./internal/embed-status";
 export { snapPlaybackRate } from "./internal/playback-rate";
+export { youtubeMixList } from "./internal/mix";

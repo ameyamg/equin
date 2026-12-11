@@ -1,5 +1,10 @@
 import { snapPlaybackRate } from "../../core";
-import type { YTNamespace, YTPlayer, YTPlayerStateCodes } from "./iframe-api";
+import type {
+  YTNamespace,
+  YTPlayer,
+  YTPlayerStateCodes,
+  YTPlaylistRequest,
+} from "./iframe-api";
 
 /** A stretch of the video, in seconds: `[start, end)`. */
 export interface YouTubeRange {
@@ -17,13 +22,41 @@ export interface YouTubeAudio {
   muted: boolean;
 }
 
+/**
+ * A YouTube playlist to play instead of one video — a `PL…` list, or a video's
+ * Mix (`youtubeMixList(videoId)` from core), the continuation youtube.com plays.
+ */
+export interface YouTubePlaylist {
+  list: string;
+  /** The entry to start at, 0-based (a Mix's 0 is its seed video). */
+  index: number;
+}
+
+/** Where a playing playlist is: its video ids in order and the one playing. */
+export interface YouTubePlaylistPosition {
+  list: string;
+  ids: readonly string[];
+  /** The entry playing — `ids[index]` is the state's `videoId`. */
+  index: number;
+}
+
 /** What the player reports about itself, for rendering. */
 export type YouTubePlayerState =
-  /** The API script or the player iframe is not ready yet. */
+  /**
+   * The API script or the player iframe is not ready yet — or, for a
+   * playlist, the playlist has not loaded yet (no entry known).
+   */
   | { kind: "loading" }
   | {
       kind: "ready";
+      /** The video the player holds — for a playlist, the entry playing now. */
       videoId: string;
+      /** The video's title, or `null` until the player has its metadata. */
+      title: string | null;
+      /** The video's channel name, or `null` until the player has its metadata. */
+      channel: string | null;
+      /** For a playlist, where it is; `null` for a single video. */
+      playlist: YouTubePlaylistPosition | null;
       /** Playing, or buffering on the way to playing. */
       playing: boolean;
       /**
@@ -35,7 +68,14 @@ export type YouTubePlayerState =
       duration: number | null;
     }
   /** YouTube refused this video. `code` is the IFrame API's error code. */
-  | { kind: "error"; videoId: string; code: number };
+  | {
+      kind: "error";
+      /** The refused video; `null` when YouTube refused a playlist before it loaded any entry. */
+      videoId: string | null;
+      code: number;
+      /** For a playlist, where it is (`next()` skips the refused entry); `null` for a single video. */
+      playlist: YouTubePlaylistPosition | null;
+    };
 
 /** The IFrame API's player states, by name. */
 export type YouTubePlaybackState =
@@ -56,9 +96,14 @@ export interface YouTubePlayerCallbacks {
   onStateChange?: (state: YouTubePlaybackState) => void;
 }
 
+/** One video, or a playlist. */
+export type YouTubeMedia =
+  { kind: "video"; videoId: string } | ({ kind: "playlist" } & YouTubePlaylist);
+
 /** What `<YouTubePlayer>` asks the controller to show. */
 export interface YouTubeSource {
-  videoId: string;
+  media: YouTubeMedia;
+  /** Always `null` for a playlist. */
   loop: YouTubeRange | null;
   autoplay: boolean;
   /** `null` leaves the audio as YouTube has it. */
@@ -102,6 +147,18 @@ export interface YouTubePlayerController {
    * promise, which resolves to where the LAST of them lands.
    */
   setPlaybackRate(rate: number): Promise<number>;
+
+  /**
+   * Playlist navigation: play the next / previous entry, or the entry at
+   * `index` (of the state's `playlist.ids`). Each plays — it is the viewer
+   * picking a song. The state's `videoId` follows once the player reports the
+   * new entry. Throw `YouTubePlayerNotReadyError` until the state is `ready`
+   * (or `error`) with a `playlist`, and a plain `Error` when the player holds
+   * a single video.
+   */
+  next(): void;
+  previous(): void;
+  playAt(index: number): void;
 
   /** `useSyncExternalStore` pair for the player's state. */
   subscribe(listener: () => void): () => void;
@@ -155,8 +212,19 @@ interface Attached {
   codes: YTPlayerStateCodes;
   /** `true` once the IFrame API's `onReady` has fired. */
   ready: boolean;
-  /** The video the player holds (last loaded or cued). */
+  /** What was last loaded or cued: one video, or a playlist. */
+  media: YouTubeMedia | null;
+  /**
+   * The video the player holds (last loaded or cued). For a playlist, the
+   * entry playing — followed from the player on every report, `null` until
+   * the playlist has loaded.
+   */
   videoId: string | null;
+  /** For a playlist, its ids and the entry playing; `null` until loaded (and for a video). */
+  playlist: { ids: readonly string[]; index: number } | null;
+  /** `getVideoData()`'s title and channel for `videoId`, `null` until known. */
+  title: string | null;
+  channel: string | null;
   duration: number | null;
   readyAnnounced: boolean;
   playingAnnounced: boolean;
@@ -220,11 +288,7 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
     this.source = source;
     const a = this.attached;
     if (a === null || !a.ready) return;
-    if (
-      previous === null ||
-      previous.videoId !== source.videoId ||
-      a.videoId !== source.videoId
-    ) {
+    if (previous === null || !sameMedia(a.media, source.media)) {
       this.load(a, source);
       return;
     }
@@ -287,7 +351,11 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
       player,
       codes: yt.PlayerState,
       ready: false,
+      media: null,
       videoId: null,
+      playlist: null,
+      title: null,
+      channel: null,
       duration: null,
       readyAnnounced: false,
       playingAnnounced: false,
@@ -400,6 +468,25 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
     return pending.promise;
   }
 
+  next(): void {
+    this.requirePlaylist("next").player.nextVideo();
+  }
+
+  previous(): void {
+    this.requirePlaylist("previous").player.previousVideo();
+  }
+
+  playAt(index: number): void {
+    const a = this.requirePlaylist("playAt");
+    const ids = a.playlist?.ids ?? [];
+    if (!Number.isInteger(index) || index < 0 || index >= ids.length) {
+      throw new RangeError(
+        `playAt(${index}): the playlist has ${ids.length} entries`,
+      );
+    }
+    a.player.playVideoAt(index);
+  }
+
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {
@@ -429,30 +516,95 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
     return a;
   }
 
+  /**
+   * A playlist entry is about to change it under the controller: the next one
+   * plays (whatever the iframe reports on the way), and the pass and loop
+   * timer of the entry leaving go with it.
+   */
+  private requirePlaylist(method: string): Attached {
+    const a = this.requireReady(method);
+    if (a.media?.kind !== "playlist") {
+      throw new Error(
+        `YouTubePlayerController.${method}() needs a playlist — the player holds a single video`,
+      );
+    }
+    if (a.playlist === null) throw new YouTubePlayerNotReadyError(method);
+    this.clearBoundary();
+    this.pass = null;
+    a.held = null;
+    a.playSent = true;
+    return a;
+  }
+
   private load(a: Attached, source: YouTubeSource): void {
     this.clearBoundary();
     this.pass = null;
-    a.videoId = source.videoId;
-    a.duration = null;
-    a.readyAnnounced = false;
-    a.playingAnnounced = false;
-    a.error = null;
+    const { media } = source;
+    a.media = media;
+    a.playlist = null;
+    this.resetVideo(a, media.kind === "video" ? media.videoId : null);
     a.playing = false;
     a.advancing = false;
     a.held = null;
     a.playSent = false;
-    a.anchor = null;
-    const request = {
-      videoId: source.videoId,
-      startSeconds: source.loop?.start ?? 0,
-    };
+    const startSeconds = source.loop?.start ?? 0;
     if (source.autoplay) {
       a.cueInFlight = false;
-      a.player.loadVideoById(request);
-    } else this.cue(a, request.startSeconds);
+      if (media.kind === "video") {
+        a.player.loadVideoById({ videoId: media.videoId, startSeconds });
+      } else a.player.loadPlaylist(playlistRequest(media, media.index, 0));
+    } else this.cue(a, startSeconds);
     // Re-stated on every load: the level is the app's, not the video's.
     this.applyAudio(a);
     this.emit();
+  }
+
+  /** A new video in the player: forget everything known about the last one. */
+  private resetVideo(a: Attached, videoId: string | null): void {
+    a.videoId = videoId;
+    a.title = null;
+    a.channel = null;
+    a.duration = null;
+    a.readyAnnounced = false;
+    a.playingAnnounced = false;
+    a.error = null;
+    a.anchor = null;
+  }
+
+  /**
+   * Read which entry of the playlist the player holds, and its title and
+   * channel. A playlist moves by itself (an entry ends, the next loads), so
+   * every report is checked: a new entry is a new video — its duration,
+   * announcements and anchor start over, as on a load. The entry is read from
+   * `getPlaylist()[getPlaylistIndex()]`, which the iframe only answers once
+   * the playlist has loaded.
+   */
+  private follow(a: Attached): void {
+    if (a.media?.kind === "playlist") {
+      const ids = a.player.getPlaylist();
+      const index = a.player.getPlaylistIndex();
+      const id = ids?.[index];
+      if (ids !== null && id !== undefined) {
+        if (
+          a.playlist === null ||
+          a.playlist.index !== index ||
+          !sameIds(a.playlist.ids, ids)
+        ) {
+          a.playlist = { ids: [...ids], index };
+        }
+        if (id !== a.videoId) {
+          this.clearBoundary();
+          this.pass = null;
+          this.resetVideo(a, id);
+        }
+      }
+    }
+    if (a.videoId === null || (a.title !== null && a.channel !== null)) return;
+    const data = a.player.getVideoData();
+    // Right after a load the iframe can still answer for the video before.
+    if (data.video_id !== a.videoId) return;
+    a.title = data.title === "" ? null : data.title;
+    a.channel = data.author === "" ? null : data.author;
   }
 
   /** Set the player's volume and mute to the source's. A no-op without one. */
@@ -482,6 +634,7 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
     if (a === null) return;
     const { codes } = a;
     this.clearBoundary();
+    this.follow(a);
     // Pin the time as of now under the OLD state before `advancing` flips, so
     // a resume does not extrapolate across the pause.
     const pinned = this.mediaTime(a);
@@ -525,6 +678,7 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
     const a = this.attached;
     if (a === null) return;
     this.clearBoundary();
+    this.follow(a);
     a.error = code;
     a.playing = false;
     a.advancing = false;
@@ -535,6 +689,15 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
 
   private refreshDuration(a: Attached): void {
     if (a.duration !== null) return;
+    // A playlist's new entry is reported before the iframe has its metadata:
+    // `getDuration()` can still answer the entry before's length (a seek near
+    // that "end" lands past the real one — YouTube answers error 5).
+    if (
+      a.media?.kind === "playlist" &&
+      a.player.getVideoData().video_id !== a.videoId
+    ) {
+      return;
+    }
     const d = a.player.getDuration();
     if (!(d > 0)) return;
     a.duration = d;
@@ -611,7 +774,7 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
    * player with no video — YouTube answers error 2.
    */
   private seekPlayer(a: Attached, seconds: number): void {
-    if (this.unstarted(a) && a.videoId !== null) {
+    if (this.unstarted(a) && a.media !== null) {
       if (a.cueInFlight) a.held = { seconds, play: a.held?.play ?? false };
       else this.cue(a, seconds);
     } else {
@@ -628,12 +791,25 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
     this.readPlayhead(seconds);
   }
 
-  /** Cue the video at `seconds`; commands to it are held until the iframe reports it. */
+  /**
+   * Cue the video at `seconds` — for a playlist, the playlist at the entry it
+   * holds (else its start entry); commands to it are held until the iframe
+   * reports it.
+   */
   private cue(a: Attached, seconds: number): void {
-    if (a.videoId === null) return;
+    const media = a.media;
+    if (media === null) return;
+    if (media.kind === "playlist") {
+      a.cueInFlight = true;
+      a.cuedAt = seconds;
+      a.player.cuePlaylist(
+        playlistRequest(media, a.playlist?.index ?? media.index, seconds),
+      );
+      return;
+    }
     a.cueInFlight = true;
     a.cuedAt = seconds;
-    a.player.cueVideoById({ videoId: a.videoId, startSeconds: seconds });
+    a.player.cueVideoById({ videoId: media.videoId, startSeconds: seconds });
   }
 
   /** The cue landed: send what was asked meanwhile, in order — a re-cue at a new time first (held again), then the play. */
@@ -745,15 +921,32 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
 
   private computeSnapshot(): YouTubePlayerState {
     const a = this.attached;
-    if (a === null || !a.ready || a.videoId === null)
-      return { kind: "loading" };
-    if (a.error !== null) {
-      return { kind: "error", videoId: a.videoId, code: a.error };
-    }
+    if (a === null || !a.ready || a.media === null) return { kind: "loading" };
     const prev = this.snapshot;
+    const playlist = this.playlistPosition(a, prev);
+    if (a.error !== null) {
+      if (
+        prev.kind === "error" &&
+        prev.videoId === a.videoId &&
+        prev.code === a.error &&
+        prev.playlist === playlist
+      ) {
+        return prev;
+      }
+      return { kind: "error", videoId: a.videoId, code: a.error, playlist };
+    }
+    if (
+      a.videoId === null ||
+      (a.media.kind === "playlist" && playlist === null)
+    ) {
+      return { kind: "loading" };
+    }
     if (
       prev.kind === "ready" &&
       prev.videoId === a.videoId &&
+      prev.title === a.title &&
+      prev.channel === a.channel &&
+      prev.playlist === playlist &&
       prev.playing === a.playing &&
       prev.started === a.playingAnnounced &&
       prev.duration === a.duration
@@ -763,10 +956,32 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
     return {
       kind: "ready",
       videoId: a.videoId,
+      title: a.title,
+      channel: a.channel,
+      playlist,
       playing: a.playing,
       started: a.playingAnnounced,
       duration: a.duration,
     };
+  }
+
+  /** The playlist position to publish — the previous snapshot's object while unchanged. */
+  private playlistPosition(
+    a: Attached,
+    prev: YouTubePlayerState,
+  ): YouTubePlaylistPosition | null {
+    const media = a.media;
+    if (media?.kind !== "playlist" || a.playlist === null) return null;
+    const before = prev.kind === "loading" ? null : prev.playlist;
+    if (
+      before !== null &&
+      before.list === media.list &&
+      before.index === a.playlist.index &&
+      before.ids === a.playlist.ids
+    ) {
+      return before;
+    }
+    return { list: media.list, ids: a.playlist.ids, index: a.playlist.index };
   }
 
   // ── playhead: one read per animation frame while playing and watched ──────
@@ -803,6 +1018,24 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
       this.frame = null;
     }
   }
+}
+
+function playlistRequest(
+  playlist: YouTubePlaylist,
+  index: number,
+  startSeconds: number,
+): YTPlaylistRequest {
+  return { list: playlist.list, listType: "playlist", index, startSeconds };
+}
+
+function sameMedia(a: YouTubeMedia | null, b: YouTubeMedia): boolean {
+  if (a === null) return false;
+  if (a.kind === "video") return b.kind === "video" && a.videoId === b.videoId;
+  return b.kind === "playlist" && a.list === b.list && a.index === b.index;
+}
+
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 
 function sameAudio(a: YouTubeAudio | null, b: YouTubeAudio | null): boolean {

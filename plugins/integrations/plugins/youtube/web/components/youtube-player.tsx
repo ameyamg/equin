@@ -19,23 +19,47 @@ import {
   YouTubePlayerControllerImpl,
   type YouTubePlayerCallbacks,
   type YouTubeAudio,
+  type YouTubeMedia,
   type YouTubePlayerController,
+  type YouTubePlaylist,
   type YouTubeRange,
 } from "../internal/controller";
 import { useYouTubePlayerState } from "../internal/hooks";
 import { loadYouTubeIframeApi } from "../internal/iframe-api";
 
-export interface YouTubePlayerProps extends YouTubePlayerCallbacks {
+/**
+ * What the player plays: one video (with an optional loop), or a playlist —
+ * which moves by itself from entry to entry, and is driven with the
+ * controller's `next()` / `previous()` / `playAt()`. Switching between the two
+ * (or to another video or playlist) loads it in place.
+ */
+export type YouTubePlayerMedia =
+  | {
+      videoId: string;
+      /**
+       * The stretch to repeat, in seconds, or `null` to play straight through.
+       * Changing it on the same video moves the loop without reloading.
+       */
+      loop: YouTubeRange | null;
+      playlist?: never;
+    }
+  | {
+      /**
+       * A playlist — `{ list: youtubeMixList(videoId), index: 1 }` continues
+       * after a video the way youtube.com does. The state's `videoId` follows
+       * the entry playing.
+       */
+      playlist: YouTubePlaylist;
+      videoId?: never;
+      loop?: never;
+    };
+
+export type YouTubePlayerProps = YouTubePlayerCallbacks &
+  YouTubePlayerMedia & {
   /** From `useYouTubePlayer()`; one controller binds to one mounted player. */
-  controller: YouTubePlayerController;
-  videoId: string;
-  /**
-   * The stretch to repeat, in seconds, or `null` to play straight through.
-   * Changing it on the same video moves the loop without reloading.
-   */
-  loop: YouTubeRange | null;
-  /**
-   * Start each newly loaded video by itself (browsers allow this once the page
+    controller: YouTubePlayerController;
+    /**
+     * Start each newly loaded video by itself (browsers allow this once the page
    * has been interacted with). Otherwise a new video is cued at the loop start
    * and waits for `controller.play()`. Read when a video loads.
    */
@@ -57,7 +81,7 @@ export interface YouTubePlayerProps extends YouTubePlayerCallbacks {
    */
   controls?: boolean;
   className?: string;
-}
+  };
 
 /**
  * An embedded YouTube player bound to `controller`. The iframe fills this
@@ -71,6 +95,7 @@ export function YouTubePlayer({
   controller,
   videoId,
   loop,
+  playlist,
   autoplay = false,
   audio,
   controls = false,
@@ -90,13 +115,15 @@ export function YouTubePlayer({
     onStateChange,
   });
 
+  const list = playlist?.list ?? null;
+  const index = playlist?.index ?? null;
   const loopStart = loop?.start ?? null;
   const loopEnd = loop?.end ?? null;
   const volume = audio?.volume ?? null;
   const muted = audio?.muted ?? null;
   useEffect(() => {
     impl.setSource({
-      videoId,
+      media: mediaOf(videoId, list, index),
       loop:
         loopStart === null || loopEnd === null
           ? null
@@ -104,7 +131,7 @@ export function YouTubePlayer({
       autoplay,
       audio: volume === null || muted === null ? null : { volume, muted },
     });
-  }, [impl, videoId, loopStart, loopEnd, autoplay, volume, muted]);
+  }, [impl, videoId, list, index, loopStart, loopEnd, autoplay, volume, muted]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -162,14 +189,18 @@ export function YouTubePlayer({
  */
 function OpenOnYouTube({
   controller,
-  videoId,
+  videoId: asked,
 }: {
   controller: YouTubePlayerControllerImpl;
-  videoId: string;
+  /** The video asked for; `undefined` for a playlist, whose entry playing is the state's. */
+  videoId: string | undefined;
 }) {
   const state = useYouTubePlayerState(controller);
   const started = state.kind === "ready" && state.started;
+  const videoId = asked ?? (state.kind === "loading" ? null : state.videoId);
   const [at, setAt] = useState<number | null>(null);
+  // A playlist that has not loaded an entry yet: nothing to show or open.
+  if (videoId === null) return <div className={layerClasses()} />;
   const readPlayhead = () =>
     setAt(
       controller.getSnapshot().kind === "ready"
@@ -213,6 +244,19 @@ function OpenOnYouTube({
       </Layer>
     </a>
   );
+}
+
+/** The props' media as the controller's source. */
+function mediaOf(
+  videoId: string | undefined,
+  list: string | null,
+  index: number | null,
+): YouTubeMedia {
+  if (videoId !== undefined) return { kind: "video", videoId };
+  if (list === null || index === null) {
+    throw new Error("YouTubePlayer: give it a videoId or a playlist");
+  }
+  return { kind: "playlist", list, index };
 }
 
 function asImpl(

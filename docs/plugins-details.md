@@ -41811,7 +41811,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 231 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+            - Imported by: 232 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
               - `apps` ×71
               - `primitives` ×36
               - `conversations` ×27
@@ -41836,6 +41836,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `build`
               - `database/admin`
               - `installer/window`
+              - `integrations/youtube`
               - `map/google`
               - `release`
               - `reorder/node-types`
@@ -41886,7 +41887,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `waitForNotBusy`
                   - `waitForScreenReady`
               - Cross-plugin:
-                - Imported by: 78 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
+                - Imported by: 79 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/REFERENCE.md)
                   - `apps` ×26
                   - `primitives` ×14
                   - `conversations` ×11
@@ -41897,6 +41898,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `build`
                   - `config_v2`
                   - `framework/tooling/e2e-harness`
+                  - `integrations/youtube`
                   - `media/image-gen/images`
                   - `network/live`
                   - `reports/main-thread-stall`
@@ -51162,7 +51164,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `sendEmail`
       - Cross-plugin:
         - Imported by: `apps/deploy/site-messages/intake`
-    - **`youtube`** — Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop autoplay audio onReady onPlaying onError onStateChange/> bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
+    - **`youtube`** — Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop | playlist autoplay audio onReady onPlaying onError onStateChange/> (one video on an optional loop, or a playlist — a video's Mix via youtubeMixList — whose entry playing the state follows: videoId, title, channel, playlist ids and index) bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took, next / previous / playAt in a playlist), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
       - Server:
         - Contributes: `external-services` "youtube"
         - Uses: `integrations/billing.defineExternalService`
@@ -51193,8 +51195,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `YouTubePlaybackState`
           - `YouTubePlayerCallbacks`
           - `YouTubePlayerController`
+          - `YouTubePlayerMedia`
           - `YouTubePlayerProps`
           - `YouTubePlayerState`
+          - `YouTubePlaylist`
+          - `YouTubePlaylistPosition`
           - `YouTubeRange`
           - `YTNamespace`
           - `YTPlayer`
@@ -51218,6 +51223,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `statusFromOembedCode`
           - `statusFromPlayerCode`
           - `VideoIdSchema`
+          - `youtubeMixList`
           - `youtubeThumbnailUrl`
           - `youtubeVideoId`
           - `youtubeWatchUrl`

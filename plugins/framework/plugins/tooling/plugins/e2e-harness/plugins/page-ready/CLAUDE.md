@@ -43,7 +43,7 @@ may import no `e2e` barrel — hence a `core/` of its own).
     - `waitForNotBusy`
     - `waitForScreenReady`
 - Cross-plugin:
-  - Imported by: 78 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 79 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×26
     - `primitives` ×14
     - `conversations` ×11
@@ -54,6 +54,7 @@ may import no `e2e` barrel — hence a `core/` of its own).
     - `build`
     - `config_v2`
     - `framework/tooling/e2e-harness`
+    - `integrations/youtube`
     - `media/image-gen/images`
     - `network/live`
     - `reports/main-thread-stall`

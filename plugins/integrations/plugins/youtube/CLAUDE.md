@@ -14,7 +14,7 @@ sub-plugin downloads a video's audio on the server; `song-videos` answers
 
 ```tsx
 const player = useYouTubePlayer();              // stable controller for this component
-const state = useYouTubePlayerState(player);    // loading | ready { videoId, playing, started, duration } | error { code }
+const state = useYouTubePlayerState(player);    // loading | ready { videoId, title, channel, playlist, playing, started, duration } | error { videoId, code, playlist }
 
 <div className="aspect-video w-48">             {/* the size is yours; the iframe fills it */}
   <YouTubePlayer
@@ -68,6 +68,45 @@ playing), `playRange(start, end)`, `seek(seconds)`, `getCurrentTime()`,
   moves) and resolves when `onPlaybackRateChange` reports it. Requests before
   that share one promise, resolving to where the last lands; a rate the player
   never takes never resolves — the caller keeps showing the rate it plays.
+
+## Playlists and Mixes
+
+Instead of `videoId` + `loop`, give the player a `playlist` — a `PL…` list, or
+a video's Mix (`youtubeMixList(videoId)`, core: `RD` + the id), the endless
+continuation youtube.com plays after it:
+
+```tsx
+<YouTubePlayer controller={player} playlist={{ list: youtubeMixList(lastSong), index: 1 }} autoplay />
+// index 0 of a Mix is its seed: 1 continues after a seed that just played.
+
+player.next(); player.previous(); player.playAt(i);    // each plays
+state.playlist   // { list, ids, index } — ids[index] === state.videoId; null for a single video
+```
+
+- **The state follows the entry playing.** A playlist moves by itself, so on
+  every report the controller reads `getPlaylist()[getPlaylistIndex()]`; a new
+  entry is a new video: `videoId`, `title`, `channel`, `duration`, `started`
+  and the once-per-video `onReady` / `onPlaying` start over. The snapshot
+  stays `loading` until the playlist has loaded an entry (no empty `ids`).
+- **`title` / `channel`** (`getVideoData()`) are on every `ready` state, a
+  single video's too — `null` until the player has the metadata, and never
+  the video before's (a read naming another id is ignored). Read on each
+  player report, so a cued entry may keep `null` until it is played.
+- **`duration` waits for the entry's own metadata** too: at an entry change
+  `getDuration()` can still answer the entry before's length.
+- **No loop** on a playlist (the prop is typed out). A refused entry is an
+  `error` state that keeps `playlist`, so the caller can `next()` past it; a
+  playlist refused before any entry loaded is `error` with `videoId: null`.
+- **Seek never plays** holds here too: a cued playlist (no `autoplay`) is
+  re-cued — `cuePlaylist` at the entry it holds — rather than started.
+- Switching `videoId` ↔ `playlist` (or to another list / start index) loads
+  the new media in place, like a new `videoId`. Navigation on a single video
+  throws; before the playlist has loaded it throws `YouTubePlayerNotReadyError`.
+- Exhibit `youtube/mix` plays a seed, hands over to its Mix, and drives it;
+  `e2e/mix-verify.ts --headed` checks it. In the harness's Chrome YouTube
+  refuses a Mix entry (error 5) within ~30 s of play or on a seek — the raw
+  IFrame API too, a single video unaffected — so a natural advance is only
+  seen in a real browser.
 
 ## The media clock
 
@@ -163,7 +202,7 @@ calls the controller makes; `@types/youtube` is not a dependency.
 
 ## Plugin reference
 
-- Description: Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop autoplay audio onReady onPlaying onError onStateChange/> bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
+- Description: Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop | playlist autoplay audio onReady onPlaying onError onStateChange/> (one video on an optional loop, or a playlist — a video's Mix via youtubeMixList — whose entry playing the state follows: videoId, title, channel, playlist ids and index) bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took, next / previous / playAt in a playlist), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
 - Server:
   - Contributes: `external-services` "youtube"
   - Uses: `integrations/billing.defineExternalService`
@@ -194,8 +233,11 @@ calls the controller makes; `@types/youtube` is not a dependency.
     - `YouTubePlaybackState`
     - `YouTubePlayerCallbacks`
     - `YouTubePlayerController`
+    - `YouTubePlayerMedia`
     - `YouTubePlayerProps`
     - `YouTubePlayerState`
+    - `YouTubePlaylist`
+    - `YouTubePlaylistPosition`
     - `YouTubeRange`
     - `YTNamespace`
     - `YTPlayer`
@@ -219,6 +261,7 @@ calls the controller makes; `@types/youtube` is not a dependency.
     - `statusFromOembedCode`
     - `statusFromPlayerCode`
     - `VideoIdSchema`
+    - `youtubeMixList`
     - `youtubeThumbnailUrl`
     - `youtubeVideoId`
     - `youtubeWatchUrl`
