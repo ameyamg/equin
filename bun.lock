@@ -822,6 +822,10 @@
       "name": "@equin/plugin-apps-flashcards-memory",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/flashcards/plugins/presets": {
+      "name": "@equin/plugin-apps-flashcards-presets",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/flashcards/plugins/qa": {
       "name": "@equin/plugin-apps-flashcards-qa",
       "version": "0.0.1",
@@ -9579,6 +9583,8 @@
     "@equin/plugin-apps-flashcards-isle-building": ["@equin/plugin-apps-flashcards-isle-building@workspace:plugins/apps/plugins/flashcards/plugins/isle-building"],
 
     "@equin/plugin-apps-flashcards-memory": ["@equin/plugin-apps-flashcards-memory@workspace:plugins/apps/plugins/flashcards/plugins/memory"],
+
+    "@equin/plugin-apps-flashcards-presets": ["@equin/plugin-apps-flashcards-presets@workspace:plugins/apps/plugins/flashcards/plugins/presets"],
 
     "@equin/plugin-apps-flashcards-qa": ["@equin/plugin-apps-flashcards-qa@workspace:plugins/apps/plugins/flashcards/plugins/qa"],
 

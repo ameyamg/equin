@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-presets",
+  "description": "Flashcards presets: a deck's selection of sections saved under a name, so the same subset is picked again in one press — the table, the live read with how much of each preset is known, and the save / delete endpoints.",
+  "private": true,
+  "version": "0.0.1"
+}

@@ -7535,7 +7535,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --success`
               - `ui/tokens/font-family --font-serif`
             - Imported by: `apps/flashcards/round`
-            - Endpoint callers: `generate`
+            - Endpoint callers:
+              - `generate`
+              - `presets`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/ask.css` (local-part)
         - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind's server half (its payload check and what it derives on write); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
@@ -7707,6 +7709,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/generate`
               - `apps/flashcards/home`
               - `apps/flashcards/memory`
+              - `apps/flashcards/presets`
               - `apps/flashcards/qa`
               - `apps/flashcards/round`
               - `apps/flashcards/selector`
@@ -7792,8 +7795,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Slots: `flashcards-home.actions`
             - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "flashcards-home"
-            - Uses: 23 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md)
-              - `apps/flashcards/selector` ×6
+            - Uses: 24 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/home/REFERENCE.md)
+              - `apps/flashcards/selector` ×7
               - `network/live/live-state` ×3
               - `primitives/data-view` ×2
               - `primitives/pane` ×2
@@ -7936,8 +7939,59 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/ask`
               - `apps/flashcards/generate`
               - `apps/flashcards/home`
+              - `apps/flashcards/presets`
               - `apps/flashcards/round`
               - `apps/flashcards/selector`
+        - **`presets`** — Flashcards presets, web half: registers the fcpreset id kind. The selector reads a deck's presets live (flashcards.presets) and saves / deletes them through core's endpoints. Flashcards presets, the record: flashcards_presets (a deck's selection of sections saved under a name — one preset per name per deck, at most PRESETS_PER_DECK_MAX a deck), served live as flashcards.presets per deck with each preset's cards and how many are known in the deck's current direction; PUT /api/flashcards/decks/:deckId/presets saves the sections sent under a name (a name the deck has replaces that preset's sections) and DELETE /api/flashcards/presets/:presetId deletes one. Applying a preset is the deck settings endpoint's (decks): it only picks sections.
+          - Web:
+            - Contributes: `IdKinds.Kind` "fcpreset"
+            - Uses: `ids.IdKinds`
+          - Server:
+            - Contributes:
+              - `ids.kind` "fcpreset"
+              - `resource.declare` "flashcards.presets"
+            - Uses:
+              - `apps/flashcards/decks._flashcardsDecks`
+              - `apps/flashcards/decks._flashcardsNodes`
+              - `apps/flashcards/decks._flashcardsPlacements`
+              - `apps/flashcards/memory._flashcardsMemory`
+              - `database.db`
+              - `database/sql-column.parsedJson`
+              - `ids.idColumn`
+              - `ids.IdKinds`
+              - `ids.idRef`
+              - `infra/endpoints.HttpError`
+              - `infra/endpoints.implement`
+              - `network/live.serveValue`
+            - DB schema: `plugins/apps/plugins/flashcards/plugins/presets/server/internal/tables.ts`
+            - Exports (values): `_flashcardsPresets`
+            - Resources: `flashcards.presets` (push, capped: PRESETS_PER_DECK_MAX, capped: NODES_PER_DECK_MAX)
+            - Routes:
+              - `PUT /api/flashcards/decks/:deckId/presets`
+              - `DELETE /api/flashcards/presets/:presetId`
+          - Core:
+            - Uses:
+              - `apps/flashcards/decks.nodeIdKind`
+              - `apps/flashcards/decks.NODES_PER_DECK_MAX`
+              - `ids.defineIdKind`
+              - `ids.IdOf`
+              - `infra/endpoints.defineEndpoint`
+              - `network/live.liveValue`
+              - `packages/list-bound.cappedList`
+            - Exports (types):
+              - `Preset`
+              - `PresetId`
+            - Exports (values):
+              - `deletePresetEndpoint`
+              - `flashcardsPresets`
+              - `PRESET_NAME_MAX`
+              - `presetIdKind`
+              - `PresetNodeIdsSchema`
+              - `PRESETS_PER_DECK_MAX`
+              - `PresetSchema`
+              - `savePresetEndpoint`
+          - Cross-plugin:
+            - Imported by: `apps/flashcards/selector`
         - **`qa`** — The question & answer card kind, web half: the question alone on the card; on reveal, the figure (an allow-listed inline SVG coloured by the theme) above the answer (a line or bullets, bold and line breaks drawn from parsed runs, never as HTML), then Explain (plain words) and Details (expert notes and related terms), folded, one open at a time. No face picker: the kind asks one way. The question & answer card kind, server half: the kind a deck may be (its payload checked on every write — the answer's marks, the figure's allow-list); it derives nothing; and the interview-flashcards/v2 source format flashcards_import_deck reads as is (the tree and its cards converted to a deck document, a card's id its key).
           - Web:
             - Contributes: `Flashcards.CardKind` "question-answer" → `QaFace`
@@ -8039,7 +8093,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by: `apps/flashcards/home`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/round.css` (local-part)
-        - **`selector`** — What a Flashcards round asks, picked on a deck — one control for home's deck card and the round's settings pane: DeckSelector (the section tree as tri-state boxes, each section with its card count and known bar, any of them at once; then the kind's Show / Recall faces as chips, every press a direction) and RoundSizeStepper (cards per round), each choice saved on the deck as it is made; and the deck reads both screens share (useDecks, useDeckDetail: a deck's sections, placements and progress, live).
+        - **`selector`** — What a Flashcards round asks, picked on a deck — one control for home's deck card and the round's settings pane: DeckSelector (the section tree as tri-state boxes, each section with its card count and known bar, any of them at once; then the kind's Show / Recall faces as chips, every press a direction; above the tree the deck's presets as chips — a selection saved under a name with its known share, pressed to pick it again, the one the selection is filled, and Save as preset for a selection that is none) and RoundSizeStepper (cards per round), each choice saved on the deck as it is made; and the deck reads both screens share (useDecks, useDeckDetail: a deck's sections, placements, progress and presets, live; presetOf: the preset a selection is).
           - Web:
             - Uses:
               - `apps/flashcards/decks.useCardKindParts`
@@ -8052,6 +8106,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/number-stepper.NumberStepper`
               - `primitives/css/toggle-chip.ToggleChip`
               - `primitives/css/ui-kit.cn`
+              - `primitives/css/ui-kit.Input`
+              - `primitives/icon-button.IconButton`
+              - `shell/notifications.useToast`
               - `ui/icons.Icon`
             - Exports (types):
               - `DeckRow`
@@ -8059,6 +8116,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PlacementRow`
             - Exports (values):
               - `DeckSelector`
+              - `presetOf`
               - `RoundSizeStepper`
               - `useDeckDetail`
               - `useDecks`
@@ -8077,6 +8135,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from:
               - `surface-parts:no-spacing-in-feature-css` — `web/components/section-picker.css` (local-part)
               - `surface-parts:no-spacing-in-feature-css` — `web/components/face-picker.css` (local-part)
+              - `surface-parts:no-spacing-in-feature-css` — `web/components/preset-bar.css` (local-part)
         - **`shell`** — The Flashcards app's rail entry and frame: the standard sidebar-less app shell around the full-pane renderer (the home pane's header carries the app launcher), and the app's own theme measured off the prototype — its warm dark palette (the light one kept as the light side), the persimmon accent, the system face and Fraunces for display.
           - Web:
             - Contributes:
@@ -31681,8 +31740,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 237 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×71
+    - Imported by: 238 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×72
       - `tasks` ×26
       - `conversations` ×24
       - `infra` ×19
@@ -32907,8 +32966,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`sql-column`** — Decoded columns: `parsedText` / `parsedJson` derive a column's type from a zod schema that really decodes it — on every read and every write — so a column can no longer declare a string-literal union, or a jsonb shape, that nothing verifies. `withWire` declares a column type's JSON wire form (a codec applied in JS by whatever projects the column onto the wire), carried on the built column's type so a row schema must match it.
       - Cross-plugin:
-        - Imported by: 49 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
-          - `apps` ×19
+        - Imported by: 50 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
+          - `apps` ×20
           - `fields` ×6
           - `infra` ×6
           - `conversations` ×3
@@ -43875,8 +43934,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 66 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `IdKinds.Kind` ×52
+    - Slot contributors: 67 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `IdKinds.Kind` ×53
       - `IdKinds.Presenter` ×14
     - Exports (types):
       - `IdPresenter`
@@ -43933,8 +43992,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 82 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `apps` ×35
+    - Imported by: 83 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `apps` ×36
       - `conversations` ×10
       - `tasks` ×8
       - `infra` ×4
@@ -45742,8 +45801,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 336 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×116
+        - Imported by: 337 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×117
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
@@ -53333,8 +53392,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 430 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×130
+        - Imported by: 431 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×131
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
@@ -54696,8 +54755,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 168 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
-          - `apps` ×48
+        - Imported by: 169 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+          - `apps` ×49
           - `debug` ×21
           - `conversations` ×19
           - `infra` ×17
@@ -66758,8 +66817,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `IconButton`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 169 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
-          - `apps` ×61
+        - Imported by: 170 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+          - `apps` ×62
           - `primitives` ×26
           - `conversations` ×21
           - `tasks` ×12
@@ -66880,8 +66939,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 154 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
-          - `apps` ×46
+        - Imported by: 155 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+          - `apps` ×47
           - `primitives` ×29
           - `conversations` ×14
           - `fields` ×11
@@ -74216,8 +74275,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 96 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
-          - `apps` ×25
+        - Imported by: 97 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+          - `apps` ×26
           - `conversations` ×19
           - `tasks` ×14
           - `debug` ×5

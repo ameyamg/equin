@@ -1,6 +1,6 @@
 {
-  "id": "5ed235d0-5e88-432d-9d9f-7a37d0a61f99",
-  "prevId": "4cd42d5a-cf6c-4933-86bd-7d20e2300b2d",
+  "id": "d37dbfbd-b7c9-4928-8113-7c7cebf058f1",
+  "prevId": "5ed235d0-5e88-432d-9d9f-7a37d0a61f99",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5976,6 +5976,86 @@
         "flashcards_rounds_deck_id_flashcards_decks_id_fk": {
           "name": "flashcards_rounds_deck_id_flashcards_decks_id_fk",
           "tableFrom": "flashcards_rounds",
+          "tableTo": "flashcards_decks",
+          "columnsFrom": [
+            "deck_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.flashcards_presets": {
+      "name": "flashcards_presets",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "deck_id": {
+          "name": "deck_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "node_ids": {
+          "name": "node_ids",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "flashcards_presets_deck_name_idx": {
+          "name": "flashcards_presets_deck_name_idx",
+          "columns": [
+            {
+              "expression": "deck_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "flashcards_presets_deck_id_flashcards_decks_id_fk": {
+          "name": "flashcards_presets_deck_id_flashcards_decks_id_fk",
+          "tableFrom": "flashcards_presets",
           "tableTo": "flashcards_decks",
           "columnsFrom": [
             "deck_id"

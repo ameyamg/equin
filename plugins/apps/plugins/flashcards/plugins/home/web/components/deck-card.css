@@ -60,6 +60,9 @@
   text-overflow: ellipsis;
 }
 
+/* The preset the selection is, named before its sections (.deck-sum b). */
+.fc-deck-sum-preset { color: var(--foreground); font-weight: 600; }
+
 .fc-deck-body {
   padding: 16px 22px 20px;
   animation: fc-deck-fadein 0.25s;

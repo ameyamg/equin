@@ -14,6 +14,8 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import type { DeckRow, NodeRow } from "../internal/deck-reads";
 import { FacePicker } from "./face-picker";
 import type { GenerationRow } from "@plugins/apps/plugins/flashcards/plugins/generate/web";
+import type { Preset } from "@plugins/apps/plugins/flashcards/plugins/presets/core";
+import { PresetBar } from "./preset-bar";
 import { SectionPicker } from "./section-picker";
 import "./deck-selector.css";
 
@@ -34,7 +36,8 @@ function useDeckSettingsSave(deckId: DeckId) {
 
 /**
  * What a round of the deck asks (the prototype's `selector()`): the section
- * tree as tri-state boxes with each section's known bar, then — for a kind
+ * deck's presets (saved selections) as chips, the section tree as tri-state
+ * boxes with each section's known bar, then — for a kind
  * that draws its faces as chips — the faces shown and recalled. The one
  * control for it, on a deck card at home and in the round's settings pane;
  * every choice is saved on the deck as it is made.
@@ -45,6 +48,7 @@ export function DeckSelector({
   picked,
   progress,
   generations,
+  presets,
   examples = true,
 }: {
   deck: DeckRow;
@@ -54,12 +58,21 @@ export function DeckSelector({
   progress: DeckProgress;
   /** Each lesson's last "10 more" (its chip on the lesson's row). */
   generations: readonly GenerationRow[];
+  /** The deck's saved selections (the chips above the tree). */
+  presets: readonly Preset[];
   /** Draw each section's example after its title (home does; the narrow settings pane does not). */
   examples?: boolean;
 }): ReactElement {
   const save = useDeckSettingsSave(deck.id);
   return (
     <>
+      <PresetBar
+        deckId={deck.id}
+        nodes={nodes}
+        picked={picked}
+        presets={presets}
+        onPick={(next) => void save({ pickedNodeIds: [...next] as NodeId[] })}
+      />
       <SectionPicker
         kind={deck.kind}
         nodes={nodes}

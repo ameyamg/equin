@@ -1,0 +1,111 @@
+/* The deck's presets (the prototype's .presets / .preset): a row of pills
+   above the section tree — a preset's name and known share (pressed: its
+   sections are picked again) with its delete, the one the selection is
+   ink-filled; then the dashed "Save as preset", which turns into the name
+   field. */
+
+.fc-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+.fc-preset {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  max-width: 100%;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  transition: color 0.12s, border-color 0.12s, background-color 0.12s;
+}
+.fc-preset:hover { color: var(--foreground); border-color: var(--foreground); }
+.fc-preset[data-on] {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--background);
+}
+
+.fc-preset-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  min-width: 0;
+  padding: 0 2px 0 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.fc-preset-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-preset-pct {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-preset-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  padding: 0;
+  border-width: 0;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.45;
+  cursor: pointer;
+}
+.fc-preset-remove:hover,
+.fc-preset-remove:focus-visible {
+  opacity: 1;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.fc-preset-remove svg { width: 10px; height: 10px; }
+
+.fc-preset-new {
+  gap: 6px;
+  padding: 0 12px 0 10px;
+  border-style: dashed;
+  cursor: pointer;
+}
+.fc-preset-new-icon { width: 12px; height: 12px; }
+
+.fc-preset-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 3px 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--foreground);
+  background: var(--card);
+}
+.fc-preset-form input {
+  width: 170px;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.fc-preset-form input::placeholder { color: var(--muted-foreground); font-weight: 500; }
+.fc-preset-save {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--foreground);
+  color: var(--background);
+  cursor: pointer;
+}
+.fc-preset-save-icon { width: 12px; height: 12px; }

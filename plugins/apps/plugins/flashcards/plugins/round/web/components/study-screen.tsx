@@ -1,3 +1,4 @@
+import type { Preset } from "@plugins/apps/plugins/flashcards/plugins/presets/core";
 import type { GenerationRow } from "@plugins/apps/plugins/flashcards/plugins/generate/web";
 import { useState, type ReactElement } from "react";
 import type {
@@ -55,6 +56,8 @@ export interface RoundData {
   readonly progress: DeckProgress;
   /** Each lesson's last "10 more" (the settings pane's lesson rows). */
   readonly generations: readonly GenerationRow[];
+  /** The deck's saved selections (the settings pane's chips). */
+  readonly presets: readonly Preset[];
   /** The stored answers, then the ones given here not stored yet. */
   readonly answers: readonly LoggedAnswer[];
   readonly state: RoundState;

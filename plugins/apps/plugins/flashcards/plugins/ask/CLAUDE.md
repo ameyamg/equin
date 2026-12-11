@@ -192,7 +192,9 @@ close button.
     - `ui/tokens/color-palette --success`
     - `ui/tokens/font-family --font-serif`
   - Imported by: `apps/flashcards/round`
-  - Endpoint callers: `generate`
+  - Endpoint callers:
+    - `generate`
+    - `presets`
 - Exemptions:
   - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/ask.css` (local-part)
 

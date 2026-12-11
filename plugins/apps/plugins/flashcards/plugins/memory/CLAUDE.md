@@ -185,6 +185,7 @@ the direction is a deck setting.
     - `apps/flashcards/ask`
     - `apps/flashcards/generate`
     - `apps/flashcards/home`
+    - `apps/flashcards/presets`
     - `apps/flashcards/round`
     - `apps/flashcards/selector`
 

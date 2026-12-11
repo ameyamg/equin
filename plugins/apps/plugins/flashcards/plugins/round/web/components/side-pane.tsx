@@ -104,7 +104,7 @@ function SettingsContent({
   onClose: () => void;
   barBand: boolean;
 }): ReactElement {
-  const { deck, nodes, progress, generations } = data;
+  const { deck, nodes, progress, generations, presets } = data;
   return (
     <>
       <div
@@ -127,6 +127,7 @@ function SettingsContent({
         picked={closeChecked(nodes, deck.pickedNodeIds)}
         progress={progress}
         generations={generations}
+        presets={presets}
         examples={false}
       />
       <div className="fc-side-row">

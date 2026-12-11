@@ -285,6 +285,7 @@ shown as its sections and card counts against the deck now).
     - `apps/flashcards/generate`
     - `apps/flashcards/home`
     - `apps/flashcards/memory`
+    - `apps/flashcards/presets`
     - `apps/flashcards/qa`
     - `apps/flashcards/round`
     - `apps/flashcards/selector`

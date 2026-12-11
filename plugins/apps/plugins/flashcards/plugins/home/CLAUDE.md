@@ -18,8 +18,8 @@ restorable) instead of Play.
   - Slots: `flashcards-home.actions`
   - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
   - Contributes: `Pane.Register` "flashcards-home"
-  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps/flashcards/selector` ×6
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps/flashcards/selector` ×7
     - `network/live/live-state` ×3
     - `primitives/data-view` ×2
     - `primitives/pane` ×2

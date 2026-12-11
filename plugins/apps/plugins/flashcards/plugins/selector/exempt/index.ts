@@ -17,4 +17,12 @@ export default [
     reason:
       "The Show / Recall rows (prototype proto-1796941087-qzib19, .pair): a two-column grid of a side's label and its face pills, set 16px under the section tree — a labelled chip grid no shared part draws.",
   },
+  {
+    rule: "surface-parts:no-spacing-in-feature-css",
+    paths: ["web/components/preset-bar.css"],
+    kind: "local-part",
+    part: "PresetBar",
+    reason:
+      "The presets row (prototype proto-1796941087-qzib19, .presets / .preset): pills of two buttons (apply with its known share, delete), a dashed Save pill and the name field that replaces it, 12px above the section tree — a chip no shared part draws.",
+  },
 ] satisfies Exemptions;

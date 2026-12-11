@@ -69,6 +69,7 @@ function RoundWithDeck({ view }: { view: RoundView }): ReactElement {
     placements: detail.placements,
     progress: detail.progress,
     generations: detail.generations,
+    presets: detail.presets,
   });
   const answers = usePendingAnswers(view);
 
@@ -97,6 +98,7 @@ function RoundWithDeck({ view }: { view: RoundView }): ReactElement {
     placements: all.data.placements,
     progress: all.data.progress,
     generations: all.data.generations,
+    presets: all.data.presets,
     answers: answers.list,
     state,
   };

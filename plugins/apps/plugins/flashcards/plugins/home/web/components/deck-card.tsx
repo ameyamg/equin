@@ -10,6 +10,7 @@ import {
 import { useStartRound } from "@plugins/apps/plugins/flashcards/plugins/round/web";
 import {
   DeckSelector,
+  presetOf,
   RoundSizeStepper,
   useDeckDetail,
   type DeckRow,
@@ -53,6 +54,7 @@ export function DeckCard({
     placements: detail.placements,
     progress: detail.progress,
     generations: detail.generations,
+    presets: detail.presets,
   });
   if (all.status === "loading" || all.status === "error")
     return (
@@ -62,6 +64,7 @@ export function DeckCard({
             deck={deck}
             open={open}
             onToggle={onToggle}
+            preset={null}
             summary={null}
           />
         </div>
@@ -78,7 +81,7 @@ export function DeckCard({
       </div>
     );
 
-  const { nodes, placements, progress, generations } = all.data;
+  const { nodes, placements, progress, generations, presets } = all.data;
   const picked = closeChecked(nodes, deck.pickedNodeIds);
   const cardCount = deckOrder(nodes, placements, picked as Set<NodeId>).length;
   // Why Play cannot start, said where the user looks: closed, Play opens
@@ -119,6 +122,7 @@ export function DeckCard({
           deck={deck}
           open={open}
           onToggle={onToggle}
+          preset={presetOf(nodes, presets, picked)?.name ?? null}
           summary={pickedSummary(nodes, picked)}
         />
         {open ? (
@@ -140,6 +144,7 @@ export function DeckCard({
             picked={picked}
             progress={progress}
             generations={generations}
+            presets={presets}
           />
           <div className="fc-deck-foot">
             <span
@@ -162,11 +167,14 @@ function DeckInfo({
   deck,
   open,
   onToggle,
+  preset,
   summary,
 }: {
   deck: DeckRow;
   open: boolean;
   onToggle: () => void;
+  /** The preset the picked sections are, by name (said before them), or null. */
+  preset: string | null;
   summary: string | null;
 }): ReactElement {
   return (
@@ -180,7 +188,15 @@ function DeckInfo({
         {deck.name}
         <Icon icon={chevronIcon} className="fc-deck-chevron" />
       </span>
-      <span className="fc-deck-sum">{summary ?? " "}</span>
+      <span className="fc-deck-sum">
+        {preset === null ? null : (
+          <>
+            <b className="fc-deck-sum-preset">{preset}</b>
+            {" · "}
+          </>
+        )}
+        {summary ?? " "}
+      </span>
     </button>
   );
 }
