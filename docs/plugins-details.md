@@ -7818,6 +7818,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shadow --shadow-lg`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/deck-card.css` (local-part)
+        - **`icons`** — Contributes the flashcards icon family (flashcardsIcons) to Icons.Family, so a scope whose iconFamily is flashcards — the Flashcards theme's — draws its glyphs.
+          - Web:
+            - Contributes: `Icons.Family` "Flashcards"
+            - Uses: `ui/icons.Icons`
+          - Core:
+            - Uses: `ui/icons.defineIconFamily`
+            - Exports (types): `FlashcardsGlyph`
+            - Exports (values): `flashcardsIcons`
         - **`isle-building`** — Flashcards' building on Isle: the card box — a great index-card box in night-dark lacquer with its lid thrown back, cream cards standing in it between coloured dividers, a persimmon door in its front. Every so often a card rises out of the front, shows a sitelen pona glyph, turns over to its meaning and is filed further back to rest (or, missed, dropped back in front).
           - Web:
             - Contributes: `Isle.Building` "flashcards"
@@ -79346,6 +79354,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Icons.Root` ← `ui.icons.sprites`
           - `Icons.Root` ← `ui.tokens.icons`
           - `Icons.Family` ← `apps.agent-manager.icons`
+          - `Icons.Family` ← `apps.flashcards.icons`
           - `Icons.Family` ← `apps.prototypes.icons`
           - `Icons.Family` ← `apps.sonata.primitives.icons`
           - `Icons.Family` ← `ui.icons`
@@ -79388,8 +79397,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 678 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×195
+        - Imported by: 679 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×196
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
@@ -81100,6 +81109,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/agent-manager/shell`
               - `apps/browser/shell`
               - `apps/file-explorer/shell`
+              - `apps/flashcards/shell`
               - `apps/image-studio/shell`
               - `apps/pages/shell`
               - `apps/prototypes/shell`

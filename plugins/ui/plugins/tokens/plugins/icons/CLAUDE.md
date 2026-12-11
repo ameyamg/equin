@@ -72,6 +72,7 @@ primitive.
     - `apps/agent-manager/shell`
     - `apps/browser/shell`
     - `apps/file-explorer/shell`
+    - `apps/flashcards/shell`
     - `apps/image-studio/shell`
     - `apps/pages/shell`
     - `apps/prototypes/shell`

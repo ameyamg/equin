@@ -810,6 +810,10 @@
       "name": "@equin/plugin-apps-flashcards-home",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/flashcards/plugins/icons": {
+      "name": "@equin/plugin-apps-flashcards-icons",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/flashcards/plugins/isle-building": {
       "name": "@equin/plugin-apps-flashcards-isle-building",
       "version": "0.0.1",
@@ -9569,6 +9573,8 @@
     "@equin/plugin-apps-flashcards-generate": ["@equin/plugin-apps-flashcards-generate@workspace:plugins/apps/plugins/flashcards/plugins/generate"],
 
     "@equin/plugin-apps-flashcards-home": ["@equin/plugin-apps-flashcards-home@workspace:plugins/apps/plugins/flashcards/plugins/home"],
+
+    "@equin/plugin-apps-flashcards-icons": ["@equin/plugin-apps-flashcards-icons@workspace:plugins/apps/plugins/flashcards/plugins/icons"],
 
     "@equin/plugin-apps-flashcards-isle-building": ["@equin/plugin-apps-flashcards-isle-building@workspace:plugins/apps/plugins/flashcards/plugins/isle-building"],
 

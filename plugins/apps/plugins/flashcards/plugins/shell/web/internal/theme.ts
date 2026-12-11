@@ -2,6 +2,7 @@ import { both, defineTheme } from "@plugins/ui/plugins/theme-engine/core";
 import { colorPaletteGroup } from "@plugins/ui/plugins/tokens/plugins/color-palette/core";
 import { densityGroup } from "@plugins/ui/plugins/tokens/plugins/density/core";
 import { fontFamilyGroup } from "@plugins/ui/plugins/tokens/plugins/font-family/core";
+import { iconsGroup } from "@plugins/ui/plugins/tokens/plugins/icons/core";
 import { shadowGroup } from "@plugins/ui/plugins/tokens/plugins/shadow/core";
 import { surfacePartsGroup } from "@plugins/ui/plugins/tokens/plugins/surface-parts/core";
 
@@ -145,6 +146,13 @@ const shadow = shadowGroup.fragment({
 });
 
 /**
+ * Line icons as the mockup draws them (2.2 stroke, round caps): the app's own
+ * family (`flashcardsIcons`, flashcards/icons), which falls back to each
+ * symbol's Lucide counterpart for the names it does not draw.
+ */
+const icons = iconsGroup.fragment(both({ iconFamily: "flashcards" }));
+
+/**
  * The Flashcards app's own theme. Selected for the app in
  * `config/ui/theme-engine/@app/flashcards/theme.jsonc`. A group it does not
  * mention paints that group's schema defaults.
@@ -152,5 +160,5 @@ const shadow = shadowGroup.fragment({
 export const flashcardsTheme = defineTheme({
   id: "flashcards",
   label: "Flashcards",
-  fragments: [colorPalette, density, fontFamily, shadow, surfaceParts],
+  fragments: [colorPalette, density, fontFamily, icons, shadow, surfaceParts],
 });
