@@ -35,9 +35,36 @@ export function isInternalHost(host: string): boolean {
   // A single-label name (`agent-browser`) resolves only through this machine's
   // own resolver (hosts file, a container network): never the public DNS.
   if (!h.includes(".") && !h.includes(":")) return true;
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return true; // IPv4 literal
-  if (h.includes(":")) return true; // IPv6 literal
-  return false;
+  return isIpLiteral(h);
+}
+
+/** Whether `host` is an IPv4 or IPv6 literal (brackets allowed). */
+export function isIpLiteral(host: string): boolean {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, "");
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(":");
+}
+
+/**
+ * The host a call is really for, to judge it by: its URL's host — or, for a
+ * dial pinned to an IP literal that names its host in a `Host` header
+ * (safeFetch's SSRF-guarded dials), that host when a declared service owns
+ * it, so a declared service reached through safeFetch is judged (and its
+ * refusals recorded) like any other call. A pinned dial to a host no service
+ * declares stays judged by its IP (internal): those are user-given URLs
+ * (bookmarks, mail images), not integrations, and stay out of the census.
+ */
+export function logicalHost(
+  catalogue: readonly ServiceEntry[],
+  urlHost: string,
+  hostHeader: string | null,
+): string {
+  if (hostHeader === null || !isIpLiteral(urlHost)) return urlHost;
+  const named = hostHeader.trim().toLowerCase().replace(/:\d+$/, "");
+  return catalogue.some(
+    (s) => s.transport === "http" && hostMatches(s.hosts, named),
+  )
+    ? named
+    : urlHost;
 }
 
 /**
@@ -67,8 +94,9 @@ export function judgeEgress(
   // A call around the client is a bypass when the service has something to
   // count: money it costs, or a limit equin counts itself (by its client, its
   // pacer or an owner's ledger). A free service whose limits nobody counts
-  // loses nothing to it (its refusals are recorded only through its client:
-  // a gap, not a bypass).
+  // loses nothing to it: the audit records its refusals as it does a
+  // client's. Phase 3 moves those raw callers onto their clients, then
+  // refuses any raw call to a declared host.
   const counts =
     !("free" in owner.cost) ||
     Object.values(owner.meters).some((m) => m.source === "counted");

@@ -43,44 +43,64 @@ export async function refusalOf(
 }
 
 const RefusedSchema = z.object({
-  service: z.string(),
-  /** The UTC day it was refused on: one report per service and day. */
+  /** The declared service refused, or `null` for a host no service declares. */
+  service: z.string().nullable(),
+  /** The UTC day it was refused on: one report per service (or host) and day. */
   day: z.string(),
   status: z.number().int(),
   /** The refused request's host and path (no query: it may carry a key). */
   endpoint: z.string(),
   detail: z.string(),
-  /** What the service declares it calls under: its limit meters' labels, or why it has none. */
-  declared: z.string(),
-  consoleUrl: z.string(),
+  /**
+   * What the service declares it calls under (its limit meters' labels, or
+   * why it has none), or `null` for an undeclared host.
+   */
+  declared: z.string().nullable(),
+  consoleUrl: z.string().nullable(),
+  /**
+   * Who sent it: `client` (the service's own client), or the module that
+   * called `fetch` around every client — the egress audit saw it.
+   */
+  caller: z.string().default("client"),
 });
 type RefusedData = z.infer<typeof RefusedSchema>;
 
 const UTC_DAY = day("UTC");
 
-/** The report one refused call files. */
+/** What a refusal is about: a declared service, or a host none declares. */
+export type RefusedSubject = { service: ServiceEntry } | { host: string };
+
+/** What the declared service says it calls under, in words. */
+function declaredOf(service: ServiceEntry): string {
+  return "none" in service.limits
+    ? `no limits: ${service.limits.none}`
+    : "uncounted" in service.limits
+      ? `limits not counted: ${service.limits.uncounted}`
+      : service.limits.meters.map((m) => service.meters[m]!.label).join("; ");
+}
+
+/**
+ * The report one refused call files. `caller` is `client` for a call its
+ * service's client sent, else the module the egress audit named.
+ */
 export function refusedReport(
-  service: ServiceEntry,
-  request: Request,
+  subject: RefusedSubject,
+  request: { method: string; url: string },
   refusal: { status: number; detail: string },
   now: Date,
+  caller = "client",
 ): ServerReport {
   const url = new URL(request.url);
+  const service = "service" in subject ? subject.service : null;
   const data: RefusedData = {
-    service: service.id,
+    service: service?.id ?? null,
     day: periodKey(UTC_DAY, now),
     status: refusal.status,
     endpoint: `${request.method} ${url.host}${url.pathname}`,
     detail: refusal.detail.slice(0, DETAIL_MAX),
-    declared:
-      "none" in service.limits
-        ? `no limits: ${service.limits.none}`
-        : "uncounted" in service.limits
-          ? `limits not counted: ${service.limits.uncounted}`
-          : service.limits.meters
-              .map((m) => service.meters[m]!.label)
-              .join("; "),
-    consoleUrl: service.consoleUrl,
+    declared: service === null ? null : declaredOf(service),
+    consoleUrl: service?.consoleUrl ?? null,
+    caller,
   };
   return {
     kind: BILLING_REFUSED_REPORT_KIND,
@@ -89,24 +109,39 @@ export function refusedReport(
   };
 }
 
+/** The service refused, or the undeclared host. */
+const subjectOf = (d: RefusedData): string =>
+  d.service ?? d.endpoint.split(" ")[1]!.split("/")[0]!.replace(/:\d+$/, "");
+
 const headline = (d: RefusedData): string =>
-  `${d.service} was refused for rate or quota (${d.status}) on ${d.day}`;
+  `${subjectOf(d)} was refused for rate or quota (${d.status}) on ${d.day}`;
 
 function renderTask(row: ReportRow): { title: string; description: string } {
   const d = RefusedSchema.parse(row.data);
   return {
     title: `[billing] ${headline(d)}`,
     description: [
-      `The provider of the external service \`${d.service}\` refused a call for rate or quota: \`${d.endpoint}\` answered ${d.status}.`,
+      d.service === null
+        ? `A host no external service declares refused a call for rate or quota: \`${d.endpoint}\` answered ${d.status}.`
+        : `The provider of the external service \`${d.service}\` refused a call for rate or quota: \`${d.endpoint}\` answered ${d.status}.`,
       "",
       "```",
       d.detail,
       "```",
       "",
-      `- What the service declares it calls under: ${d.declared}`,
-      `- Provider console: ${d.consoleUrl}`,
+      d.caller === "client"
+        ? "- Sent through the service's client."
+        : `- Sent by \`${d.caller}\` with a raw \`fetch\`, around every client (seen by the egress audit).`,
+      ...(d.service === null
+        ? [
+            "- No service declares this host: declare it (`defineExternalService`, integrations/billing) with the limits it calls under.",
+          ]
+        : [
+            `- What the service declares it calls under: ${d.declared}`,
+            `- Provider console: ${d.consoleUrl}`,
+          ]),
       "",
-      "Find which limit it hit. One the service does not declare goes into its `limits` (a `rate(…)` or `quota(…)` meter its client counts), so the next time it shows as pressure before it is a refusal. One it declares and still hit: find what spent it (a burst, a loop, a retry storm, another process on the same account) before raising anything.",
+      "Find which limit it hit. One the service does not declare goes into its `limits` (a `rate(…)` or `quota(…)` meter its client counts — a raw caller moves onto the client first), so the next time it shows as pressure before it is a refusal. One it declares and still hit: find what spent it (a burst, a loop, a retry storm, another process on the same account) before raising anything.",
       "",
       `**Refusals that day:** ${row.count}`,
       `**First seen:** ${row.firstSeenAt.toISOString()}`,
@@ -119,7 +154,7 @@ function renderTask(row: ReportRow): { title: string; description: string } {
 export const billingRefusedKind = ReportKind({
   kind: BILLING_REFUSED_REPORT_KIND,
   schema: RefusedSchema,
-  fingerprint: (d: RefusedData) => `${d.service}@${d.day}`,
+  fingerprint: (d: RefusedData) => `${subjectOf(d)}@${d.day}`,
   meta: {
     tag: "[billing]",
     notif: "A provider refused a call for rate or quota",
