@@ -48,16 +48,29 @@ function flat(doc: DeckDocument): FlatDocument {
   return r.doc;
 }
 
-function sync(before: DeckState, doc: DeckDocument) {
+function sync(before: DeckState, doc: DeckDocument, removeCards = 0) {
   const f = flat(doc);
   const derived = new Map(
     [...payloadsToDerive(before, f, kind).keys()].map(
       (k) => [k, null] as const,
     ),
   );
-  const r = syncToDocument(before, f, kind, derived);
+  const r = syncToDocument(before, f, kind, derived, { removeCards });
   if (!r.ok) throw new Error(r.problem);
   return r;
+}
+
+/** The refusal syncing `doc` into `before` answers with `removeCards`. */
+function refusal(before: DeckState, doc: DeckDocument, removeCards: number) {
+  const f = flat(doc);
+  const derived = new Map(
+    [...payloadsToDerive(before, f, kind).keys()].map(
+      (k) => [k, null] as const,
+    ),
+  );
+  const r = syncToDocument(before, f, kind, derived, { removeCards });
+  if (r.ok) throw new Error("expected a refusal");
+  return r.problem;
 }
 
 const doc1: DeckDocument = {
@@ -144,8 +157,10 @@ describe("syncToDocument", () => {
     const first = sync(empty(), doc1).state;
     const idOf = (key: string) =>
       [...first.cards.values()].find((c) => c.payload["key"] === key)!.id;
-    const { state, kept } = sync(first, {
-      sections: [
+    const { state, kept } = sync(
+      first,
+      {
+        sections: [
         {
           title: "Math",
           sections: [
@@ -155,9 +170,11 @@ describe("syncToDocument", () => {
             },
           ],
         },
-        { title: "Systems", cards: [card("cap"), card("raft")] },
-      ],
-    });
+          { title: "Systems", cards: [card("cap"), card("raft")] },
+        ],
+      },
+      1,
+    );
     expect(kept).toBe(3);
     expect(state.cards.has(idOf("svd"))).toBe(true);
     expect(state.cards.get(idOf("svd"))!.payload["back"]).toBe("new back");
@@ -178,7 +195,9 @@ describe("syncToDocument", () => {
       sections: [{ title: "Systems", cards: [card("cap", "edited")] }],
     });
     expect([...payloadsToDerive(first, f, kind).keys()]).toEqual(["cap"]);
-    expect(syncToDocument(first, f, kind, new Map()).ok).toBe(false);
+    expect(
+      syncToDocument(first, f, kind, new Map(), { removeCards: 3 }).ok,
+    ).toBe(false);
   });
 
   test("a payload read back with its keys in another order (jsonb's) is unchanged", () => {
@@ -196,5 +215,30 @@ describe("syncToDocument", () => {
       ),
     };
     expect(payloadsToDerive(reordered, flat(doc1), kind).size).toBe(0);
+  });
+});
+
+describe("removing cards is stated, never implied", () => {
+  test("an empty document is refused on a deck with cards, naming the count", () => {
+    const first = sync(empty(), doc1).state;
+    const problem = refusal(first, { sections: [] }, 0);
+    expect(problem).toContain("removes 4 of the deck's 4 cards");
+    expect(problem).toContain("removeCards: 4");
+    expect(problem).toContain("svd?");
+  });
+
+  test("a removal is refused unless removeCards is its exact count", () => {
+    const first = sync(empty(), doc1).state;
+    const smaller: DeckDocument = {
+      sections: [{ title: "Systems", cards: [card("cap")] }],
+    };
+    expect(refusal(first, smaller, 2)).toContain("(`removeCards` said 2)");
+    expect(sync(first, smaller, 3).state.cards.size).toBe(1);
+    expect(refusal(first, doc1, 1)).toContain("removes no card");
+  });
+
+  test("an empty document empties the deck only when told the count", () => {
+    const first = sync(empty(), doc1).state;
+    expect(sync(first, { sections: [] }, 4).state.cards.size).toBe(0);
   });
 });

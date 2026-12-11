@@ -2,8 +2,13 @@ import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
 import { readFile, stat } from "@plugins/packages/plugins/timed-fs/core";
-import { DeckDocumentSchema } from "../../core";
-import { describeDiff, importDeck } from "../../server";
+import { DeckDocumentSchema, type DeckDocument } from "../../core";
+import {
+  describeDiff,
+  importDeck,
+  sourceFormatOf,
+  sourceFormats,
+} from "../../server";
 
 /** The largest deck document read (a 3,000-card deck with 240 figures is ~5 MB). */
 const DOCUMENT_BYTES_MAX = 16 * 1024 * 1024;
@@ -28,6 +33,59 @@ function nesting(value: unknown): number {
   return deepest;
 }
 
+/** At most this many schema problems are named. */
+const ISSUES_SHOWN = 20;
+
+type Read =
+  | { ok: true; document: DeckDocument; kind?: string }
+  | { ok: false; problems: readonly string[] };
+
+/**
+ * The deck document a parsed file is: converted by the source format its
+ * `"format"` field names, else read as a deck document itself.
+ */
+function readDocument(json: unknown): Read {
+  const format =
+    typeof json === "object" && json !== null && "format" in json
+      ? json.format
+      : undefined;
+  if (format !== undefined) {
+    const known = sourceFormats().map((f) => f.id);
+    const source = typeof format === "string" ? sourceFormatOf(format) : null;
+    if (source === null)
+      return {
+        ok: false,
+        problems: [
+          `the file's format ${JSON.stringify(format)} is none the app reads (${known.join(", ") || "none here"}); a deck document has no \`format\` field`,
+        ],
+      };
+    const converted = source.toDocument(json);
+    if (!converted.ok)
+      return {
+        ok: false,
+        problems: converted.problems.map((p) => `${source.id}: ${p}`),
+      };
+    const doc = DeckDocumentSchema.safeParse(converted.document);
+    if (!doc.success)
+      throw new Error(
+        `flashcards: source format ${source.id} made no deck document: ${doc.error.message}`,
+      );
+    return { ok: true, document: doc.data, kind: source.kind };
+  }
+  const doc = DeckDocumentSchema.safeParse(json);
+  if (!doc.success)
+    return {
+      ok: false,
+      problems: [
+        "not a deck document:",
+        ...doc.error.issues
+          .slice(0, ISSUES_SHOWN)
+          .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`),
+      ],
+    };
+  return { ok: true, document: doc.data };
+}
+
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
 /**
@@ -38,11 +96,19 @@ const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
  */
 export const importDeckTool = Mcp.tool({
   name: "flashcards_import_deck",
-  description: `Make a Flashcards deck exactly the content of a deck document — a JSON file on this computer — in ONE transaction and one history version (restorable). For a whole deck or a big change: thousands of cards go through one call, never through \`flashcards_write_deck\` ops.
+  description: `Make a Flashcards deck exactly the content of a file on this computer, in ONE transaction and one history version (restorable). For a whole deck or a big change: thousands of cards go through one call, never through \`flashcards_write_deck\` ops.
 
-The file (\`file\`: an absolute path) is \`{ "sections": [Section, …] }\`, Section = \`{ "title", "example"?, "notes"?, "sections"?: [Section, …], "cards"?: [payload, …] }\` — the section tree in order, each section's cards as payloads of the deck's card kind (\`flashcards_write_deck\` lists each kind's payload). A card in two sections is written in both, with the same payload.
+The file (\`file\`: an absolute path) is either a deck document or a file in a source format the app reads (below), named by its top-level \`"format"\` field — import such a file AS IS: never convert it yourself. A deck document is \`{ "sections": [Section, …] }\`, Section = \`{ "title", "example"?, "notes"?, "sections"?: [Section, …], "cards"?: [payload, …] }\` — the section tree in order, each section's cards as payloads of the deck's card kind (\`flashcards_write_deck\` lists each kind's payload). A card in two sections is written in both, with the same payload.
 
-Importing again keeps progress: a section is matched by its title path (sibling titles must differ), a card by its kind's identity (a question & answer card: its \`key\`, else its question) — a matched card keeps its id and the user's memory of it, its payload replaced. Whatever the document no longer holds is REMOVED (a removed card's memory with it); the answer counts what was added, changed, removed and kept. Any refused payload refuses the whole import, naming the section and card: then nothing is written. \`create: { kind }\` creates the deck \`deck\` names.`,
+Importing again keeps progress: a section is matched by its title path (sibling titles must differ), a card by its kind's identity (a question & answer card: its \`key\`, else its question) — a matched card keeps its id and the user's memory of it, its payload replaced. Whatever the file no longer holds is removed — and a removed card's memory is deleted with it, which restoring the deck's history does NOT bring back (the card returns, unlearned). So an import removes cards only when \`removeCards\` is exactly how many it removes: without it, an import that would remove any is refused, naming the count and the cards. Pass \`removeCards\` only when the user's file really dropped those cards (an empty or cut-short file removes everything it lost). The answer counts what was added, changed, removed and kept. Any refused payload refuses the whole import, naming the section and card: then nothing is written. \`create: { kind }\` creates the deck \`deck\` names.`,
+  liveDescription: async () => {
+    const formats = sourceFormats();
+    if (formats.length === 0) return "Source formats here: none.";
+    return [
+      "Source formats here (the file's `format` field):",
+      ...formats.map((f) => `- \`${f.id}\` (${f.kind} cards): ${f.label}`),
+    ].join("\n");
+  },
   inputSchema: {
     deck: z.string().min(1),
     create: z
@@ -52,7 +118,17 @@ Importing again keeps progress: a section is matched by its title path (sibling 
     file: z
       .string()
       .min(1)
-      .describe("Absolute path of the deck document (JSON)."),
+      .describe(
+        "Absolute path of the file (JSON): a deck document, or a file in a source format.",
+      ),
+    removeCards: z
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .describe(
+        "Exactly how many of the deck's cards this import removes, with their memory. Leave out unless a refusal named that count and the removal is meant.",
+      ),
   },
   async handler(input) {
     if (!isAbsolute(input.file))
@@ -78,18 +154,17 @@ Importing again keeps progress: a section is matched by its title path (sibling 
       return text(
         `Refused — ${input.file} nests ${depth} levels deep; a deck document nests at most ${DOCUMENT_NESTING_MAX} (sections inside sections, then a card's own fields).`,
       );
-    const doc = DeckDocumentSchema.safeParse(json);
-    if (!doc.success)
+    const read = readDocument(json);
+    if (!read.ok)
       return text(
-        `Refused — not a deck document:\n${doc.error.issues
-          .slice(0, 20)
-          .map((i) => `- ${i.path.join(".") || "(root)"}: ${i.message}`)
-          .join("\n")}`,
+        `Refused — nothing was written:\n${read.problems.map((p) => `- ${p}`).join("\n")}`,
       );
     const out = await importDeck({
       deck: input.deck,
       ...(input.create === undefined ? {} : { create: input.create }),
-      document: doc.data,
+      document: read.document,
+      ...(read.kind === undefined ? {} : { documentKind: read.kind }),
+      removeCards: input.removeCards ?? 0,
       by: "flashcards_import_deck",
     });
     if (out.kind === "refused")

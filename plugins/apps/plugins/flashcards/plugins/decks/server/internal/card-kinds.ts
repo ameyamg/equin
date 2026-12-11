@@ -1,5 +1,5 @@
 import { defineServerContribution } from "@plugins/framework/plugins/server-core/core";
-import type { CardJson, CardKind } from "../../core";
+import type { CardJson, CardKind, DeckSourceFormat } from "../../core";
 
 /** What a kind derived for one payload, or why that payload is refused. */
 export type DeriveResult =
@@ -76,7 +76,30 @@ export const FlashcardsServer = {
         "a kind's server half may live in a machine/ half a browser host does not boot; a deck of a kind not here is refused, never written",
     },
   }),
+  /**
+   * `FlashcardsServer.SourceFormat({ format })` — every file format
+   * `flashcards_import_deck` reads besides the deck document, found by the
+   * file's `"format"` field (`sourceFormatOf`), never named by the tool.
+   */
+  SourceFormat: defineServerContribution<{ format: DeckSourceFormat }>(
+    "flashcards.source-format",
+    { docLabel: (f) => f.format.id },
+  ),
 };
+
+/** The source format a file's `"format"` field names, or null when none here reads it. */
+export function sourceFormatOf(id: string): DeckSourceFormat | null {
+  return (
+    FlashcardsServer.SourceFormat.getContributions().find(
+      (f) => f.format.id === id,
+    )?.format ?? null
+  );
+}
+
+/** Every source format declared here. */
+export function sourceFormats(): DeckSourceFormat[] {
+  return FlashcardsServer.SourceFormat.getContributions().map((f) => f.format);
+}
 
 /** The server half of kind `id`, or null when no plugin here declares it. */
 export function cardKindOf(id: string): ServerCardKind | null {

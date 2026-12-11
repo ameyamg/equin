@@ -7613,6 +7613,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FlashcardsServer`
               - `importDeck`
               - `readDeckState`
+              - `sourceFormatOf`
+              - `sourceFormats`
               - `writeDeck`
             - Register:
               - `defineHistorySource('flashcards-deck')`
@@ -7662,11 +7664,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DeckDocumentSection`
               - `DeckId`
               - `DeckSnapshot`
+              - `DeckSourceFormat`
               - `Direction`
               - `DirectionKey`
               - `NodeId`
               - `PayloadCheck`
               - `RoundMode`
+              - `SourceConversion`
             - Exports (values):
               - `CARD_ORIGINS`
               - `cardFields`
@@ -7930,18 +7934,26 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/home`
               - `apps/flashcards/round`
               - `apps/flashcards/selector`
-        - **`qa`** — The question & answer card kind, web half: the question alone on the card; on reveal, the figure (an allow-listed inline SVG coloured by the theme) above the answer (a line or bullets, bold and line breaks drawn from parsed runs, never as HTML), then Explain (plain words) and Details (expert notes and related terms), folded, one open at a time. No face picker: the kind asks one way. The question & answer card kind, server half: the kind a deck may be (its payload checked on every write — the answer's marks, the figure's allow-list); it derives nothing.
+        - **`qa`** — The question & answer card kind, web half: the question alone on the card; on reveal, the figure (an allow-listed inline SVG coloured by the theme) above the answer (a line or bullets, bold and line breaks drawn from parsed runs, never as HTML), then Explain (plain words) and Details (expert notes and related terms), folded, one open at a time. No face picker: the kind asks one way. The question & answer card kind, server half: the kind a deck may be (its payload checked on every write — the answer's marks, the figure's allow-list); it derives nothing; and the interview-flashcards/v2 source format flashcards_import_deck reads as is (the tree and its cards converted to a deck document, a card's id its key).
           - Web:
             - Contributes: `Flashcards.CardKind` "question-answer" → `QaFace`
             - Uses:
               - `apps/flashcards/decks.Flashcards`
               - `primitives/css/text.Text`
           - Server:
-            - Contributes: `flashcards.card-kind` "question-answer"
+            - Contributes:
+              - `flashcards.card-kind` "question-answer"
+              - `flashcards.source-format` "interview-flashcards/v2"
             - Uses: `apps/flashcards/decks.FlashcardsServer`
           - Core:
             - Uses:
+              - `apps/flashcards/decks.CARDS_PER_DECK_MAX`
+              - `apps/flashcards/decks.DeckDocumentSection`
+              - `apps/flashcards/decks.DeckSourceFormat`
               - `apps/flashcards/decks.defineCardKind`
+              - `apps/flashcards/decks.NODES_PER_DECK_MAX`
+              - `apps/flashcards/decks.PLACEMENTS_PER_DECK_MAX`
+              - `apps/flashcards/decks.SourceConversion`
               - `packages/list-bound.cappedList`
             - Exports (types):
               - `MarkedParse`
@@ -7953,6 +7965,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `FIGURE_VARIABLES`
               - `figureMarkup`
               - `figureProblem`
+              - `INTERVIEW_FORMAT_ID`
+              - `interviewFormat`
+              - `interviewPayload`
+              - `interviewToDocument`
               - `markedPlainText`
               - `parseMarked`
               - `QA_FACES`

@@ -29,10 +29,21 @@ cards, drawn as the prototype `proto-1796941087-qzib19` draws its ML cards
   else the question — what `flashcards_import_deck` matches a card by, so a
   re-import keeps its memory even when its question is reworded.
 
-A big deck comes in through `flashcards_import_deck` (decks' machine half):
-convert the source to a deck document in scratch and import the file. The
-e2e `e2e/import-verify.ts` imports a generated 2,990-card deck, re-imports
-it edited, and checks what is kept.
+A big deck comes in through `flashcards_import_deck` (decks' machine half).
+**The user's interview file** (`interview-flashcards/v2`: `domains` — the
+tree, each node's `cardIds` — and `cards`) is read as is: `core/interview-format.ts`
+(tested on a made-up fixture) converts it — one section per tree node in the
+tree's order, a card's `id` its `key`, its `front` the question — and refuses a
+file whose tree and cards disagree (a card missing, listed twice, at another
+path, or a `cardCount` off), so a cut-short file is never a smaller deck. To
+re-import an updated file: `flashcards_import_deck({ deck: "Interview", file:
+"<the file>" })`; unchanged cards keep their progress, and if the file dropped
+cards the call is refused naming them — pass `removeCards: <n>` only when the
+user means it. The user's file is private: never copy it into the repo. Any
+other source: write a deck document in scratch (or add a source format
+here). The e2e `e2e/import-verify.ts` (auto; it deletes its decks) imports a
+generated 2,990-card deck, re-imports it edited, checks what is kept and that
+removals must be stated, then imports a small interview file.
 
 `e2e/ml-sample.ts` seeds the build's "ML interview" deck from the
 prototype's own sample cards (read from its `index.html`) for the compare
@@ -42,18 +53,26 @@ scenes `home-ml` and `card-ml*`, and clears its memory.
 
 ## Plugin reference
 
-- Description: The question & answer card kind, web half: the question alone on the card; on reveal, the figure (an allow-listed inline SVG coloured by the theme) above the answer (a line or bullets, bold and line breaks drawn from parsed runs, never as HTML), then Explain (plain words) and Details (expert notes and related terms), folded, one open at a time. No face picker: the kind asks one way. The question & answer card kind, server half: the kind a deck may be (its payload checked on every write — the answer's marks, the figure's allow-list); it derives nothing.
+- Description: The question & answer card kind, web half: the question alone on the card; on reveal, the figure (an allow-listed inline SVG coloured by the theme) above the answer (a line or bullets, bold and line breaks drawn from parsed runs, never as HTML), then Explain (plain words) and Details (expert notes and related terms), folded, one open at a time. No face picker: the kind asks one way. The question & answer card kind, server half: the kind a deck may be (its payload checked on every write — the answer's marks, the figure's allow-list); it derives nothing; and the interview-flashcards/v2 source format flashcards_import_deck reads as is (the tree and its cards converted to a deck document, a card's id its key).
 - Web:
   - Contributes: `Flashcards.CardKind` "question-answer" → `QaFace`
   - Uses:
     - `apps/flashcards/decks.Flashcards`
     - `primitives/css/text.Text`
 - Server:
-  - Contributes: `flashcards.card-kind` "question-answer"
+  - Contributes:
+    - `flashcards.card-kind` "question-answer"
+    - `flashcards.source-format` "interview-flashcards/v2"
   - Uses: `apps/flashcards/decks.FlashcardsServer`
 - Core:
   - Uses:
+    - `apps/flashcards/decks.CARDS_PER_DECK_MAX`
+    - `apps/flashcards/decks.DeckDocumentSection`
+    - `apps/flashcards/decks.DeckSourceFormat`
     - `apps/flashcards/decks.defineCardKind`
+    - `apps/flashcards/decks.NODES_PER_DECK_MAX`
+    - `apps/flashcards/decks.PLACEMENTS_PER_DECK_MAX`
+    - `apps/flashcards/decks.SourceConversion`
     - `packages/list-bound.cappedList`
   - Exports (types):
     - `MarkedParse`
@@ -65,6 +84,10 @@ scenes `home-ml` and `card-ml*`, and clears its memory.
     - `FIGURE_VARIABLES`
     - `figureMarkup`
     - `figureProblem`
+    - `INTERVIEW_FORMAT_ID`
+    - `interviewFormat`
+    - `interviewPayload`
+    - `interviewToDocument`
     - `markedPlainText`
     - `parseMarked`
     - `QA_FACES`

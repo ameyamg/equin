@@ -273,6 +273,17 @@ export interface ImportDeckInput {
   deck: string;
   create?: { kind: string };
   document: DeckDocument;
+  /**
+   * The card kind the document's cards are, when it says (a source format's):
+   * a deck of another kind is refused.
+   */
+  documentKind?: string;
+  /**
+   * How many of the deck's cards this import removes — 0 when it must remove
+   * none. Any other count refuses the import, naming the cards
+   * (`syncToDocument`): a removed card takes the user's memory of it.
+   */
+  removeCards: number;
   /** Who imports, as the history version's label starts. */
   by: string;
 }
@@ -298,6 +309,10 @@ export async function importDeck(
   const target = await resolveTarget(input.deck, input.create);
   if (target.kind === "refused") return target;
   const kind = target.serverKind;
+  if (input.documentKind !== undefined && input.documentKind !== target.kindId)
+    return refused(
+      `the file's cards are ${input.documentKind} cards; deck "${input.deck}" is a ${target.kindId} deck`,
+    );
   const flat = flattenDocument(input.document, kind.kind);
   if (!flat.ok) return refused(...flat.problems);
   const current =
@@ -330,7 +345,9 @@ export async function importDeck(
 
   let kept = 0;
   const outcome = await commitDeck(target, input.deck, input.by, (before) => {
-    const synced = syncToDocument(before, flat.doc, kind.kind, derived);
+    const synced = syncToDocument(before, flat.doc, kind.kind, derived, {
+      removeCards: input.removeCards,
+    });
     if (!synced.ok) return synced;
     kept = synced.kept;
     return { ok: true, state: synced.state, refs: {} };

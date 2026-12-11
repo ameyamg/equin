@@ -63,3 +63,7 @@ export {
   type DeckDocument,
   type DeckDocumentSection,
 } from "./internal/deck-document";
+export type {
+  DeckSourceFormat,
+  SourceConversion,
+} from "./internal/source-format";

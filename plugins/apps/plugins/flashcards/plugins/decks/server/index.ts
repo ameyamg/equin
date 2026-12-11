@@ -27,6 +27,8 @@ export {
   type GenerateInput,
   type RefusedCard,
   type ServerCardKind,
+  sourceFormatOf,
+  sourceFormats,
 } from "./internal/card-kinds";
 export {
   describeDiff,

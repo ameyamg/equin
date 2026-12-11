@@ -183,18 +183,26 @@ export function payloadsToDerive(
 export type SyncResult =
   { ok: true; state: DeckState; kept: number } | { ok: false; problem: string };
 
+/** How many removed cards a refusal names; the rest are counted. */
+const REMOVED_SHOWN = 10;
+
 /**
  * The deck `before` made exactly the document: a section keeps its id when
  * its title path is unchanged, a card when its identity is (so its memory),
  * with its derived data while its payload is unchanged. What the document
- * no longer holds is removed. Pure: `derived` holds, by identity, what was
- * derived for every payload `payloadsToDerive` named.
+ * no longer holds is removed — and a removed card takes the user's memory of
+ * it, which no restore brings back — so the caller states how many cards it
+ * removes (`removeCards`, 0 for none): any other count is refused, naming
+ * the cards. An empty or truncated document is that case, never a silent
+ * wipe. Pure: `derived` holds, by identity, what was derived for every
+ * payload `payloadsToDerive` named.
  */
 export function syncToDocument(
   before: DeckState,
   doc: FlatDocument,
   kind: CardKind,
   derived: ReadonlyMap<string, CardJson | null>,
+  { removeCards }: { removeCards: number },
 ): SyncResult {
   const nodeByPath = pathsOf(before);
   const cardByIdentity = new Map<string, CardId>();
@@ -262,6 +270,28 @@ export function syncToDocument(
       derived: d,
       origin: existing?.origin ?? "authored",
     });
+  }
+
+  const removed = [...before.cards.values()].filter(
+    (c) => !after.cards.has(c.id),
+  );
+  if (removed.length !== removeCards) {
+    const named = removed
+      .slice(0, REMOVED_SHOWN)
+      .map((c) => `  - ${kind.summary(c.payload)}`);
+    if (removed.length > REMOVED_SHOWN)
+      named.push(`  - … and ${removed.length - REMOVED_SHOWN} more`);
+    return {
+      ok: false,
+      problem:
+        removed.length === 0
+          ? `\`removeCards\` is ${removeCards}, but this import removes no card: leave it out`
+          : [
+              `this import removes ${removed.length} of the deck's ${before.cards.size} cards${removeCards === 0 ? "" : ` (\`removeCards\` said ${removeCards})`}, and with them the user's memory of each — restoring the deck's history brings a card back, not its memory:`,
+              ...named,
+              `If that is meant, import again with \`removeCards: ${removed.length}\`; else fix the document (an empty or cut-short file removes what it no longer holds).`,
+            ].join("\n"),
+    };
   }
 
   // Placements: each section's cards in document order.

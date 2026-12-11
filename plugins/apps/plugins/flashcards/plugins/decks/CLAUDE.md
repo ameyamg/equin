@@ -66,8 +66,15 @@ Consumers (tools, home, round, ask) name no kind.
   one transaction holding the deck's row (`writeDeckState`). Any refusal
   writes nothing.
 
-- `flashcards_import_deck({ deck, create?, file })` (the `machine/` half:
-  it reads a file on this computer) — a whole deck from a **deck document**
+- `flashcards_import_deck({ deck, create?, file, removeCards? })` (the
+  `machine/` half: it reads a file on this computer) — a whole deck from a
+  **source-format file** or a **deck document**. A file with a top-level
+  `"format"` field is converted by the `FlashcardsServer.SourceFormat`
+  contribution of that id (`DeckSourceFormat`, core: `{ id, kind, label,
+  toDocument }`, pure, owned and tested by the kind's plugin — qa's
+  `interview-flashcards/v2`), so an agent imports the user's file as is and
+  keeps no converter of its own; the format's `kind` must be the deck's.
+  Otherwise the file is a deck document
   (`DeckDocumentSchema`, core: `{ sections: [{ title, example?, notes?,
   sections?, cards?: [payload…] }] }`). The way in for a deck too big for
   ops (thousands of cards: an agent cannot write them as tool arguments).
@@ -76,7 +83,12 @@ Consumers (tools, home, round, ask) name no kind.
   differ), cards by their kind's `identity` — a matched card keeps its id,
   so its memory; its derived data is kept while its payload is unchanged
   and derived again otherwise (only those are derived). What the document
-  no longer holds is removed. Ranks are minted deterministically from order,
+  no longer holds is removed — **only when the call says how many**:
+  `removeCards` must equal the count the import removes (absent = 0), else
+  it is refused naming the count and the cards. A removed card's memory
+  rows cascade with it; a history restore brings the card back (same id)
+  but not its memory, so an empty or cut-short file can never wipe a deck by
+  accident. Ranks are minted deterministically from order,
   so re-importing an unchanged document writes nothing. Same transaction and
   history version as a write (`commitDeck`, shared with `writeDeck`).
 
@@ -168,6 +180,8 @@ otherwise. Ids are kept, so restored cards keep their memory. Restore through
     - `FlashcardsServer`
     - `importDeck`
     - `readDeckState`
+    - `sourceFormatOf`
+    - `sourceFormats`
     - `writeDeck`
   - Register:
     - `defineHistorySource('flashcards-deck')`
@@ -217,11 +231,13 @@ otherwise. Ids are kept, so restored cards keep their memory. Restore through
     - `DeckDocumentSection`
     - `DeckId`
     - `DeckSnapshot`
+    - `DeckSourceFormat`
     - `Direction`
     - `DirectionKey`
     - `NodeId`
     - `PayloadCheck`
     - `RoundMode`
+    - `SourceConversion`
   - Exports (values):
     - `CARD_ORIGINS`
     - `cardFields`
