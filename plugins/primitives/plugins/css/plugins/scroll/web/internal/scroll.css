@@ -34,6 +34,15 @@
     left: var(--part-out-edge-start);
     max-width: calc(100cqi - var(--part-out-edge-start) - var(--part-out-edge-end));
   }
+
+  /* A pinned box that stands on the region's edge with its pad
+     (`part-at-edge-pad`: the DataView's toolbar band, whose mask spans the
+     surface) pins on the edge and spans the visible width: it keeps the
+     region's inset itself, as its own padding. */
+  :where([data-scroll-x-path] > .part-at-edge-pad:not([data-scroll-x-path], [data-scrolls-x])) {
+    left: 0px;
+    max-width: 100cqi;
+  }
 }
 
 /* Bleed: a sideways scroller inside a centred column (a markdown table in a

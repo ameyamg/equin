@@ -14,13 +14,13 @@
 // What is swapped: the app stylesheet (the `<link>` to `/assets/style-*.css`)
 // and every plugin stylesheet (`<style>` with no id) that the base deploy has
 // under the same first selector — matched by `--match`, a substring of the
-// sheet's text (default `.part-at-edge`, surface-parts' `parts.css`); repeat
+// sheet's text (default `.part-surface`, surface-parts' `parts.css`); repeat
 // the flag for more sheets.
 //
 // Usage:
 //   ./equin run plugins/primitives/plugins/css/plugins/surface-parts/e2e/css-swap.ts \
 //     --states "$EQUIN_SCRATCH/states.json" --css-from http://equin.localhost:<port> \
-//     [--css-from-path /agents/tasks] [--match .part-at-edge] [--out report.json] [--shots <dir>] [--settle 400]
+//     [--css-from-path /agents/tasks] [--match .part-surface] [--out report.json] [--shots <dir>] [--settle 400]
 //     [--alias <new-class>=<old-class>]
 //
 // `--alias` (repeatable) is for a class this build RENAMED in the DOM: the
@@ -88,7 +88,9 @@ const height = numArg("height", 900);
 const matches = process.argv
   .flatMap((a, i, all) => (a === "--match" ? [all[i + 1] ?? ""] : []))
   .filter((m) => m !== "");
-if (matches.length === 0) matches.push(".part-at-edge");
+// `.part-surface`: the parts' own sheet. Not `.part-at-edge`, which other
+// plugin sheets name too (scroll's rule for a band on the edge placement).
+if (matches.length === 0) matches.push(".part-surface");
 const aliases = process.argv
   .flatMap((a, i, all) => (a === "--alias" ? [all[i + 1] ?? ""] : []))
   .map((pair) => {

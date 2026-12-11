@@ -131,6 +131,7 @@ rail's follower chain, `--part-end` = `--rail-edge`):
 | a paying rail class (`rail-<step>`, `rail-x-<step>`, `rail-x-pane`, `rail-panel`, `rail-document`, `rail-band-region`) | out-edge = its rail, out-fill 0, owed 0 |
 | an owing rail class (`rail-owe-<step>`, `rail-owe-sidebar`), a grid table's rows | out 0, owed = its rail |
 | the control panel (`cp-panel`, an inline `cp-group`) | out-edge = its rail, each side its own |
+| a padding utility (`p-*`, `px-*`, `pl-*`…: a padder that is no region) | out 0 and owed 0, on each side it pads |
 | a pane root, `Part.Pane`'s box, an exhibit stage (`part-owed-floor`) and every theme scope root | owed = the rail's floor chain: the pane's inset, else the chrome pad |
 
 **Who reads the protocol** (the plan,
@@ -143,7 +144,7 @@ primitives off the rail one family at a time):
 | the `text` placement, `part-at-text` (below): DataView's bands, a table's rows, `Loading`'s skeletons, the sidebar's menus | owed |
 | DataTable: its box steps out by out-edge and hands `out-edge + owed` to its rows; an outline pill's and a soft box's margin; a nested section's guides; the closing rule under the last row | out-edge, owed, `--part-end` |
 | a box pinned beside a sideways-scrolling table (`scroll.css`) | out-edge |
-| the `edge` placement with its pad, `part-at-edge-pad` (below): a menu's separator, the strips of the command palette and of a listbox | out-edge |
+| the `edge` placement with its pad, `part-at-edge-pad` (below): a menu's separator, the strips of the command palette and of a listbox, DataView's pinned toolbar band and its fade (the mask spans the surface; the follower inside pays what is owed) | out-edge |
 | the control panel's cancellers: `cp-row`, `cp-rule`, `cp-setting` (they step out to `--cp-panel-pad` short of the edge and pad by their own number; their children reset the distances, a child rule), a band's rule (`cp-band`), a menu's search field (`menu-field`: its room at the sides) | out-edge |
 | still on the rail: bands (`rail-band`: its padding is the text rail, tasks 6 and 7), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant; `menu-field`'s room above itself reads the rail's block pair (the protocol has no block distance: task 6) | |
 
@@ -205,6 +206,26 @@ today:
 
 `part-reset` has zero specificity, so a region class written on the same
 element (a `rail-x-sm` on a `Scroll`) wins and the element is a region.
+
+**A padder also says nothing is owed inside it** (`--part-owed-<side>: 0px` on
+each side it pads; the plan's decision 3, 2026-12-10): it moved its content
+in, so a follower inside it (a DataView's band, a table's rows, a `Loading`
+skeleton, a sidebar menu) does not pay the surface's inset on top of the
+box's padding. Only the padding utilities do: a scroller, a clip and a row
+`Stack` (`part-reset`) leave what is owed alone, so a DataView in a `Scroll`
+in a `fill` pane still pays. Three utilities whose padding is room beside
+their content, not the inset, say `inherit` (what was owed still is):
+`pr-` / `px-floating-bar-room`, `clip-room-for-hit-areas`,
+`rail-text-indent`. A box padded by an ordinary utility whose padding is room
+says the same with `part-owed-keep` on itself (`app.css`; it wins over the
+padder on one element because Tailwind emits a utility that sets only custom
+properties after every padder). One site, as debt: the companions' panel
+(its divider stands on the sections' text edge). It states no number, and the
+spacing lint refuses it in feature code. A sidebar section does not keep: its
+rows share its heading's box (Deploy's prototype, proto-1793181461-uvir4e). The same check holds it, per side; it accepts `inherit`
+from any padder (it cannot tell room from inset), so that word is read by a
+reviewer. Known corner: a `Full`'s direct child that wears a padding utility
+still owes (the `Full`'s own rule is unlayered and wins).
 
 What does **not** reset, so a `Full` below it steps out of the wrong box:
 padding written in raw CSS (a plugin's own `.css`, a `style` object, a

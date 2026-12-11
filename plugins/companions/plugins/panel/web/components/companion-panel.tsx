@@ -6,6 +6,7 @@ import {
   Stack,
   insetClass,
 } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { useResizeObserver } from "@plugins/primitives/plugins/dom/plugins/element-size/web";
 import type { RenderSlot } from "@plugins/primitives/plugins/slot-render/web";
 import { useSuppressToasts } from "@plugins/shell/plugins/toast/web";
@@ -88,7 +89,15 @@ function PanelSections({
   );
   const Sections = sections.Render;
   return (
-    <Stack ref={content} gap="none" className={insetClass({ pad: "sm" })}>
+    // `part-owed-keep`: the stack's padding is room around the sections, each
+    // of which insets its own content; a rule between two sections (the
+    // reorder divider) still pays the surface's inset, so it stands on the
+    // sections' text edge and not on the stack's box.
+    <Stack
+      ref={content}
+      gap="none"
+      className={cn(insetClass({ pad: "sm" }), "part-owed-keep")}
+    >
       <Sections />
     </Stack>
   );

@@ -8,7 +8,11 @@ import type {
 } from "@plugins/framework/plugins/tooling/core";
 import { spacingDeclarations } from "./css-spacing";
 import { debtOnlyShrinks } from "./debt-only-shrinks";
-import { padderCount, paddersWithoutReset } from "./padders";
+import {
+  padderCount,
+  paddersWithoutOwed,
+  paddersWithoutReset,
+} from "./padders";
 import { CSS_RULE } from "./rules";
 
 /**
@@ -25,6 +29,15 @@ import { CSS_RULE } from "./rules";
  * (`rail-lg`, `cp-panel`) is a region: it publishes its rail as the distance
  * (`--part-out-edge-<side>: var(--rail-<side>)`), the one other value allowed.
  *
+ * The same holds for what is OWED (`--part-owed-<side>`, the inset nobody
+ * applied yet): a padder moved its content in, so it says nothing is owed
+ * inside it, or a follower there pays the surface's inset on top of the
+ * box's padding (the plan's trap 1b, decision 3 of
+ * research/2026-12-07-global-one-spacing-system-rail-deletion.md).
+ * `inherit` is accepted from any padder: the check cannot tell room beside
+ * the content from the inset (both are padding), so a padder that says
+ * `inherit` is a statement read by a reviewer, not a proof.
+ *
  * No flaw: CSS has no way to make one `@utility` include another's
  * declarations by construction, so the invariant spans declarations and is
  * checked rather than designed away.
@@ -32,7 +45,7 @@ import { CSS_RULE } from "./rules";
 const paddersReset: Check = {
   id: "surface-parts:padders-reset",
   description:
-    "every inline-padding @utility in app.css resets (or, a rail region class, publishes) the surface parts' step-out distances on each side it pads (--part-out-fill-start/-end, --part-out-edge-start/-end)",
+    "every inline-padding @utility in app.css resets (or, a rail region class, publishes) the surface parts' step-out distances on each side it pads (--part-out-fill-start/-end, --part-out-edge-start/-end), and says what is still owed inside it (--part-owed-start/-end)",
   async run(): Promise<CheckResult> {
     const root = await getWorktreeRoot();
     const css = readFileSync(join(root, APP_STYLESHEET_PATH), "utf8");
@@ -44,11 +57,19 @@ const paddersReset: Check = {
       };
     }
     const missing = paddersWithoutReset(css);
-    if (missing.length === 0) return { ok: true };
+    const owing = paddersWithoutOwed(css);
+    if (missing.length === 0 && owing.length === 0) return { ok: true };
+    const owedMessage =
+      owing.length === 0
+        ? ""
+        : `these @utility blocks pad a side of the inline axis without saying what is still owed inside them on that side: ${owing.join(", ")}`;
+    const owedHint = `For each side padded, add "--part-owed-<side>: 0px;" in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there): the box moved its content in, so a follower inside it (a DataView's band, a table's rows, a Loading skeleton) must not pay the surface's inset on top. A box whose padding is room beside its content and not the inset (a band's room for the floating action bar) says "--part-owed-<side>: inherit" instead: the follower inside still pays. A box that pays what is owed itself (padding exactly var(--part-owed-<side>)) is named in a ":where(.<name>) > *" rule that says 0px.`;
+    if (missing.length === 0)
+      return { ok: false, message: owedMessage, hint: owedHint };
     return {
       ok: false,
-      message: `these @utility blocks pad a side of the inline axis without resetting or publishing the surface parts' step-out distances of that side: ${missing.join(", ")}`,
-      hint: `For each side padded (start: left / inline-start; end: right / inline-end), add "--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px;" in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there). A padder that does not reset lets a Full below it overhang it. A rail region class publishes instead: "--part-out-edge-<side>: var(--rail-<side>)". A box that steps out by var(--part-out-edge-<side>) and pads back exactly that says inherit for both. A box that reads the distance on itself and pads by another number (a control panel's row) says inherit for both and is named in a \":where(.<name>) > *\" rule that resets them to 0px.`,
+      message: `these @utility blocks pad a side of the inline axis without resetting or publishing the surface parts' step-out distances of that side: ${missing.join(", ")}${owedMessage === "" ? "" : `; ${owedMessage}`}`,
+      hint: `${owing.length === 0 ? "" : `${owedHint} `}For each side padded (start: left / inline-start; end: right / inline-end), add "--part-out-fill-<side>: 0px; --part-out-edge-<side>: 0px;" in the block that pads, in ${APP_STYLESHEET_PATH} (see "PART RESET" there). A padder that does not reset lets a Full below it overhang it. A rail region class publishes instead: "--part-out-edge-<side>: var(--rail-<side>)". A box that steps out by var(--part-out-edge-<side>) and pads back exactly that says inherit for both. A box that reads the distance on itself and pads by another number (a control panel's row) says inherit for both and is named in a \":where(.<name>) > *\" rule that resets them to 0px.`,
     };
   },
 };

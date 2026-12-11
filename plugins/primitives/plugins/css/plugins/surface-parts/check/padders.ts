@@ -237,6 +237,59 @@ function answersFor(
   );
 }
 
+/**
+ * The class names whose children are told nothing is owed on a side: named in
+ * a top-level `:where(.a, .b) > * { … }` rule that declares that side's
+ * `--part-owed-*` `0px`.
+ */
+function childOwedResets(css: string): Record<Side, Set<string>> {
+  const out: Record<Side, Set<string>> = { start: new Set(), end: new Set() };
+  const rule = /(?:^|[{};])\s*:where\(([^)]*)\)\s*>\s*\*\s*\{([^{}]*)\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = rule.exec(css)) !== null) {
+    if (!topLevel(css, m.index)) continue;
+    const names = m[1]!
+      .split(",")
+      .map((sel) => /^\s*\.([\w-]+)\s*$/.exec(sel)?.[1])
+      .filter((name): name is string => name !== undefined);
+    const block: Block = { declarations: m[2]! };
+    for (const side of SIDES)
+      if (declares(block, `--part-owed-${side}`, ["0px"]))
+        for (const name of names) out[side].add(name);
+  }
+  return out;
+}
+
+/**
+ * Whether a block that pads a side says what is still OWED inside it on that
+ * side (the inset nobody applied yet). One of:
+ *   - nothing: `--part-owed-<side>: 0px` (a padder moved its content in, so a
+ *     follower inside it must not pay the surface's inset on top; a region
+ *     class says the same);
+ *   - it pays what is owed (the `text` placement): its padding on that side
+ *     is exactly `var(--part-owed-<side>)`, read on itself, and a child rule
+ *     that names the utility says `0px` (`clearedByChildren`);
+ *   - its content edge is the region's (`padsBackStepOut`): what was owed
+ *     still is;
+ *   - what was owed still is, said out loud: `--part-owed-<side>: inherit`.
+ *     For a box whose padding is ROOM beside its content and not the inset (a
+ *     band's room for the floating action bar, a hit area's room cancelled by
+ *     a margin): the follower inside still pays.
+ */
+function answersOwedFor(
+  block: Block,
+  side: Side,
+  clearedByChildren: boolean,
+): boolean {
+  const i = side === "start" ? 0 : 1;
+  return (
+    declares(block, `--part-owed-${side}`, ["0px", "inherit"]) ||
+    padsBackStepOut(block, side) ||
+    (clearedByChildren &&
+      inlinePair(block, "padding")?.[i] === `var(--part-owed-${side})`)
+  );
+}
+
 /** Whether a block moves its content in on the inline axis. */
 function padsInline(block: Block): boolean {
   return paddedSides(block).size > 0;
@@ -259,6 +312,28 @@ export function paddersWithoutReset(css: string): string[] {
           (side) =>
             padded.has(side) &&
             !answersFor(block, side, byChildren[side].has(name)),
+        );
+      }),
+    )
+    .map(({ name }) => name);
+}
+
+/**
+ * The `@utility` names holding a block that pads a side of the inline axis
+ * without saying, in that same block, what is still owed inside it on that
+ * side (`answersOwedFor`).
+ */
+export function paddersWithoutOwed(css: string): string[] {
+  const code = withoutComments(css);
+  const cleared = childOwedResets(code);
+  return utilities(code)
+    .filter(({ name, blocks }) =>
+      blocks.some((block) => {
+        const padded = paddedSides(block);
+        return SIDES.some(
+          (side) =>
+            padded.has(side) &&
+            !answersOwedFor(block, side, cleared[side].has(name)),
         );
       }),
     )

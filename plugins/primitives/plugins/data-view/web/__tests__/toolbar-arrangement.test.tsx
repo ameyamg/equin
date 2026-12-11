@@ -454,14 +454,20 @@ describe("DataViewToolbar arrangements", () => {
 describe("DataViewToolbar: the global floating bar's room", () => {
   const band = (c: HTMLElement) =>
     c.querySelector<HTMLElement>('[data-part~="dv.toolbar"]')!;
+  const room = (c: HTMLElement) =>
+    band(c).querySelector<HTMLElement>(":scope > [class*=floating-bar-room]");
 
   it("the band reserves it for any arrangement, not the arrangement's row", () => {
     const { container } = renderToolbar({
       arrangement: recordingArrangement,
       reservesFloatingBar: true,
     });
-    expect(band(container).className).toContain("pr-floating-bar-room");
+    // The room is one box inside the band: the band's own padding is the
+    // `edge` placement's (its mask spans the region), the anchor names its box.
     expect(band(container).className).toContain("anchor-floating-bar-band");
+    expect(band(container).className).toContain("part-at-edge-pad");
+    expect(band(container).className).not.toContain("floating-bar-room");
+    expect(room(container)?.className).toBe("pr-floating-bar-room");
   });
 
   it("on both sides when the row follows a centred reading column", () => {
@@ -470,8 +476,7 @@ describe("DataViewToolbar: the global floating bar's room", () => {
       reservesFloatingBar: true,
       measured: true,
     });
-    expect(band(container).className).toContain("px-floating-bar-room");
-    expect(band(container).className).not.toContain("pr-floating-bar-room");
+    expect(room(container)?.className).toBe("px-floating-bar-room");
   });
 
   it("not when the band is not the surface's top bar", () => {

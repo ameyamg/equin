@@ -675,3 +675,74 @@ The 7 utilities in `app.css` that still read a rail variable without publishing 
 | `part-owed-floor` | the rail's follower chain | task 10 |
 
 So every remaining reader is either an overlay host's (the text rail, the block pair) or waits for one. Tasks 3, 4 and 5 took the readers that could move alone; what is left is task 6 (large: every popover, menu, listbox, dialog and sheet host on a panel part), then task 7's nine region openers, then task 9's 37 feature tokens, then the delete. Task 2 measured task 6's reach: about 285 popups, of which 120 are control panels (now off the rail's inline pair), 113 menus whose text already stands where a panel part would put it, and 6 hosts that would move by 2 or 8px.
+
+## 2026-12-10: decisions 3 and 4 built, held for the go (task-1796751720-s6eyz3)
+
+Built on top of task 5 (b79cb8ccce), not pushed: both move pixels in main apps.
+
+**Decision 3, as built.** Every padding utility of `app.css` says
+`--part-owed-<side>: 0px` on each side it pads; the `padders-reset` check
+holds it (`paddersWithoutOwed`). Scrollers, clips and row stacks
+(`part-reset`) do not: a DataView in a `Scroll` in a `fill` pane still pays.
+Three utilities whose padding is room beside their content say `inherit`:
+`pr-` / `px-floating-bar-room` (this is how DataView's own padder is handled:
+it is exempt, said out loud, and its toolbar keeps its inset),
+`clip-room-for-hit-areas`, `rail-text-indent`. The check accepts `inherit`
+from any padder: a statement, not a proof.
+
+**Decision 4, as built.** DataView's pinned band and its fade wear
+`part-at-edge-pad`; the floating bar's room moved one box inside the band; a
+band on the edge placement pins at the edge beside a sideways-scrolling table
+(`scroll.css`).
+
+| | measured on the build | moved |
+| --- | --- | --- |
+| Decision 3, css-swap against main's stylesheet, 149 resting states | 128 same, 11 moved, 10 not opened | Debug profiling's two tables (−16px), Debug events-test's toolbar in a padded card (−12px: a real padder above it, not DataView's own, which the plan had guessed), Deploy's sites sidebar menus (−8px, 6 states), the menu-bar panel's divider (8px longer at each end) |
+| the same, 180 popup states | 132 same, 29 moved, 19 not opened | the same sites behind the popups, nothing else |
+| Decision 4, each band with and without the class on the same page, 116 screens, 83 toolbars | 23 bands on 18 screens widen (17 by 16px, 4 by 24px, 2 by 12px on each side) | no other element moves. Fewer than the plan's 39: the states opened here hold fewer cards |
+| edge-parity, 149 states | 0 unexpected (new known kind: what is owed under a padding utility) | |
+| keyboard-scroll, 85 paths | 51 pass, 29 nothing to scroll, 5 fail as on main | |
+
+**After the by-eye read (2026-12-10 and 11).** A second build kept both
+sites where they are on main with an opt-out class (`part-owed-keep`: a
+padded box saying the surface's inset is still owed inside it). The user then
+asked what the Deploy prototype does (D27, proto-1793181461-uvir4e): its
+sidebar has one inset and every line (nav item, heading, site row) is the
+same full-width box: row box at 8, dot at 16, text at 32. That is the first
+build's numbers exactly, so the "worse" read (row text at 32, nav labels at
+40) is what the prototype draws. D27 = A (dec-1796920311-jinsz1): the sidebar
+section does not keep; Deploy's rows move. The class stays on one site, as
+debt: the companions' panel, whose divider has no prototype to follow and
+would be 8px longer at each end (ba-1796919457-z87gkw). The spacing lint
+refuses the class in feature code.
+
+By eye (an independent agent, on the first build): the mask is visibly better where a card's
+border showed beside the toolbar (a site's deployments) and invisible
+elsewhere at rest; Debug's tables better; Deploy's sidebar rows worse for
+their text (32px where the nav labels are at 40px; their highlight now
+matches the nav rows'); the menu-bar divider slightly worse (it overshoots
+the Wish box by about 4px where it sat 4px inside).
+
+Not reached by decision 3, as the plan said: padding written outside a
+utility (Prototypes' `NestedSectionIndent`), and a `Full`'s direct child
+that wears a padding utility (the `Full`'s own rule wins).
+
+Final build, rebased over main (2026-12-11; the review's fixes, the lint and
+the class on the panel only): css-swap 149 resting states: 129 same, 10 moved
+(Deploy's sidebar rows on 8 states, loading and error included; Debug
+profiling; Debug events-test), 10 not opened; 180 popup states: 135 same, 28
+moved (Deploy's sidebar behind 19 popups, Debug profiling behind 9), 17 not
+opened. Pages' sidebar (the same section) and the menu-bar panel: same.
+Toolbar probe: 84 toolbars, 23 bands on 18 screens widen (17 by 16px, 4 by
+24px, 2 by 12px each side), no other element moves. edge-parity 149 states, 0
+unexpected. keyboard-scroll as on main (the same 5 fail). Rail tokens
+unchanged (`app.css` 703, the ratchet 127). An independent review of the
+final diff: no behaviour finding; from it, the comment on why
+`part-owed-keep` wins says the real reason (Tailwind emits a utility that
+sets only custom properties after every padder; source order plays no part).
+`css-swap.ts` now finds the parts' sheet by `.part-surface`: scroll's sheet
+names `.part-at-edge-pad` since this change, and the old marker swapped the
+wrong sheet.
+
+Left before the rail can be deleted: unchanged by this (plan tasks 6 to 10;
+sizes in the task 5 note above).

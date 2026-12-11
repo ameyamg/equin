@@ -1516,10 +1516,12 @@ interface ToolbarParts {
 - **The band, not the arrangement, makes room for the global floating action
   bar.** Where the band is the surface's top bar (a headerless pane at the
   surface's end: `useReservesFloatingBar`, read above the surface's own
-  `TopChromeTaken`), the host's band wears `pr-floating-bar-room
-  anchor-floating-bar-band` in every arrangement, wide or folded (with a
-  `measure`, `px-floating-bar-room`: the room on both sides, so a row centred
-  on the reading column stays centred on it) — so a custom
+  `TopChromeTaken`), the host's band is `anchor-floating-bar-band` and holds
+  one box that wears `pr-floating-bar-room` in every arrangement, wide or
+  folded (with a `measure`, `px-floating-bar-room`: the room on both sides, so
+  a row centred on the reading column stays centred on it; a floating band
+  wears the room itself; the room says `--part-owed-*: inherit`, so the band's
+  follower inside still pays the surface's inset) — so a custom
   arrangement cannot leave its row's end under the bar (Mail's Filter was
   unclickable in solo). Everything the surface draws (rows, aside, a nested
   DataView) is under `TopChromeTaken`, so only the first bar down the tree
@@ -1564,7 +1566,11 @@ interface ToolbarParts {
   applicability/order, and the **compact fold** (`density="compact"` or band under
   `COMPACT_BREAKPOINT` renders it whatever the arrangement). The band also pays the
   surface's inset around the slot (`part-at-text`); the arrangement owns its
-  row box and hands bare content.
+  row box and hands bare content. The pinned band and its fade stand on the
+  region's `edge` with its pad (`part-at-edge-pad`): in a region that paid (a
+  `flow` pane, a card) the mask spans the surface, so a row scrolling under it
+  does not show in the gutter beside it; in a `fill` body the class does
+  nothing.
 - **The band's intrinsic width is form-independent**: its content box is one
   `minmax(0, 1fr)` track (min-content 0) holding a zero-height sizer
   `COMPACT_BREAKPOINT` wide (max-content ≥ the breakpoint). In a host sized

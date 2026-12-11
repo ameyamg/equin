@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { padderCount, paddersWithoutReset } from "./padders";
+import {
+  padderCount,
+  paddersWithoutOwed,
+  paddersWithoutReset,
+} from "./padders";
 
 const START = "--part-out-fill-start: 0px; --part-out-edge-start: 0px;";
 const END = "--part-out-fill-end: 0px; --part-out-edge-end: 0px;";
@@ -189,5 +193,65 @@ describe("paddersWithoutReset", () => {
         `@utility cp-group {\n  &[data-inline] {\n    padding-inline-start: 1rem;\n  }\n}\n@utility after { color: red; }`,
       ),
     ).toEqual(["cp-group"]);
+  });
+});
+
+describe("paddersWithoutOwed", () => {
+  test("a padder that says nothing is owed passes, per side", () => {
+    expect(
+      paddersWithoutOwed(
+        `@utility px-md { padding-inline: 1rem; --part-owed-start: 0px; --part-owed-end: 0px; }
+         @utility pl-md { padding-left: 1rem; --part-owed-start: 0px; }`,
+      ),
+    ).toEqual([]);
+  });
+
+  test("a padder that says nothing about a side it pads is named", () => {
+    expect(
+      paddersWithoutOwed(
+        `@utility px-md { padding-inline: 1rem; --part-owed-start: 0px; }
+         @utility p-md { padding: 1rem; }
+         @utility py-md { padding-block: 1rem; }`,
+      ),
+    ).toEqual(["px-md", "p-md"]);
+  });
+
+  test("room beside the content says inherit", () => {
+    expect(
+      paddersWithoutOwed(
+        `@utility pr-room { padding-right: var(--room, 0px); --part-owed-end: inherit; }`,
+      ),
+    ).toEqual([]);
+  });
+
+  test("a box that pays what is owed needs the child rule that clears it", () => {
+    const follower = `@utility at-text { padding-inline: var(--part-owed-start) var(--part-owed-end); }`;
+    expect(paddersWithoutOwed(follower)).toEqual(["at-text"]);
+    expect(
+      paddersWithoutOwed(
+        `${follower}
+         @layer base { :where(.at-text, .other) > * { --part-owed-start: 0px; --part-owed-end: 0px; } }`,
+      ),
+    ).toEqual([]);
+    // Scoped under another rule, it clears for some hosts only.
+    expect(
+      paddersWithoutOwed(
+        `${follower}
+         .host { :where(.at-text) > * { --part-owed-start: 0px; --part-owed-end: 0px; } }`,
+      ),
+    ).toEqual(["at-text"]);
+  });
+
+  test("a box that pads back what it stepped out by owes what the region did", () => {
+    expect(
+      paddersWithoutOwed(
+        `@utility at-edge-pad {
+           --part-out-fill-start: inherit; --part-out-fill-end: inherit;
+           --part-out-edge-start: inherit; --part-out-edge-end: inherit;
+           margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end));
+           padding-inline: var(--part-out-edge-start) var(--part-out-edge-end);
+         }`,
+      ),
+    ).toEqual([]);
   });
 });

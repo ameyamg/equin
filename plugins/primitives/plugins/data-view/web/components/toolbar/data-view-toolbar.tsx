@@ -324,13 +324,17 @@ export function DataViewToolbar({
   // The band itself makes the floating bar's room — never the arrangement,
   // which only draws its row inside it (a custom one used to forget, and the
   // bar covered its end: Mail's Filter button).
-  const bandReserve =
-    reservesFloatingBar && topBar !== false
-      ? cn(
-          measured ? "px-floating-bar-room" : "pr-floating-bar-room",
-          "anchor-floating-bar-band",
-        )
-      : undefined;
+  // Two classes: the room is padding, the anchor names the band's box. The
+  // pinned band wears the room one box in (below), because its own padding is
+  // the `edge` placement's.
+  const reserves = reservesFloatingBar && topBar !== false;
+  const bandRoom = !reserves
+    ? undefined
+    : measured
+      ? "px-floating-bar-room"
+      : "pr-floating-bar-room";
+  const bandAnchor = reserves ? "anchor-floating-bar-band" : undefined;
+  const bandReserve = reserves ? cn(bandRoom, bandAnchor) : undefined;
   // An overlay arrangement floats the band in BOTH layouts, so the view's inset
   // (the band's measured height) means one thing whatever the width; the
   // compact fold then wears a card of its own (below) rather than floating as
@@ -657,15 +661,26 @@ export function DataViewToolbar({
           {bandContent}
         </Pin>
       ) : (
+        // The pinned band stands on the region's `edge` with its pad
+        // (`part-at-edge-pad`): in a region that paid (a `flow` pane, a card)
+        // its mask spans the surface, so a row scrolling under it does not
+        // show in the gutter beside it; its content stays where it was. In a
+        // region that owes (a `fill` body) the class does nothing and the
+        // follower inside pays. The floating bar's room is one box in: the
+        // band's own padding is the placement's.
         <Sticky
           edge="top"
           mask
           layer="nav"
           ref={bandRef}
-          className={cn(hoverRevealGroup, bandReserve)}
+          className={cn(hoverRevealGroup, "part-at-edge-pad", bandAnchor)}
           {...dataPart("dv.toolbar")}
         >
-          {bandContent}
+          {bandRoom === undefined ? (
+            bandContent
+          ) : (
+            <div className={bandRoom}>{bandContent}</div>
+          )}
         </Sticky>
       )}
       {/* The wide band's fade: content scrolls UNDER the band and dissolves
@@ -683,6 +698,7 @@ export function DataViewToolbar({
           mask="fade"
           layer="raised"
           aria-hidden
+          className="part-at-edge-pad"
           style={{ top: `var(${DATA_VIEW_HEADER_OFFSET_VAR}, 0px)` }}
         />
       ) : null}

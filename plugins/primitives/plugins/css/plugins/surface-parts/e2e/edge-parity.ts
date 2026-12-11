@@ -14,7 +14,7 @@
 // added and no layout is read. Data plays no part.
 //
 // A difference is reported at its ORIGIN: the topmost element that disagrees
-// (its parent agrees), with how many elements below inherit it. Five kinds
+// (its parent agrees), with how many elements below inherit it. Six kinds
 // are known and listed apart:
 //  - the step-out distance under a box that pads or resets without being a
 //    region (a padding utility, `rail-follow`, `part-reset`, a
@@ -26,6 +26,9 @@
 //  - a part's bar: it paid, so the parts owe 0; the rail says nothing there;
 //  - a follower's children: the follower paid, so they owe 0 on the parts
 //    (the rail's first trap, closed since plan task 3's second part).
+//  - what is owed under a padding utility: it moved its content in, so the
+//    parts owe 0 inside it; the rail still hands its region's number down
+//    (the plan's trap 1b, closed by decision 3).
 // Anything else is a region that publishes in one system and not the other:
 // a failure.
 //
@@ -164,6 +167,12 @@ async function probe(page: Page): Promise<Report> {
     // A box that pads or resets without being a region.
     const NO_REGION =
       /^(p[xlrse]?-(?!none)[\w-]+|rail-(follow|band|text-indent)|part-(reset|bar|full|at-text)|cp-(form-box|band|field)|menu-field)$/;
+    // A padding utility, by the side it pads (the room padders say
+    // `inherit` for what is owed and never disagree).
+    const PADS_START =
+      /^(p[xls]?-(?!none)[\w-]+|cp-(form-box|card|row|rule|setting)|rail-band)$/;
+    const PADS_END =
+      /^(p[xre]?-(?!none)[\w-]+|cp-(form-box|card|row|rule|setting)|rail-band)$/;
     const REGION =
       /^(rail-(x-|owe-)?(none|2xs|xs|xsm|sm|smd|md|lg|xl|2xl|panel|document|pane|sidebar)|rail-band-region|cp-panel|cp-group|part-region)$/;
     const describe = (el: Element) => {
@@ -233,6 +242,15 @@ async function probe(page: Page): Promise<Report> {
               getComputedStyle(parent).getPropertyValue(
                 "--part-owed-next-end",
               )) ||
+          // A padder moved its content in: nothing is owed inside it on the
+          // side it pads (the plan's decision 3), and the rail still hands
+          // its region's number down (trap 1b).
+          (key.startsWith("--part-owed") &&
+            topDiff[0] === "0px" &&
+            !classes.some((c) => REGION.test(c)) &&
+            classes.some((c) =>
+              (key.endsWith("-start") ? PADS_START : PADS_END).test(c),
+            )) ||
           // A part's bar paid its inset: the parts owe 0 inside it, the rail
           // says nothing there and still reads the pane's floor.
           (key.startsWith("--part-owed") &&

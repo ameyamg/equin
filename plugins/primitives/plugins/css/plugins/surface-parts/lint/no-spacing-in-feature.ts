@@ -21,6 +21,8 @@ const createRule = lintRuleCreator(import.meta.url);
  *   - no placement class of the edge protocol (`part-at-text`, any
  *     `part-at-*`): a placement is how a primitive or a declared local part
  *     stands on a surface's edge, and it pads;
+ *   - no `part-owed-keep` (a padded box keeping the surface's inset owed
+ *     inside it: a double inset stated by hand);
  *   - no `<Inset>`, no `insetClass()`;
  *   - no `padding*` / `margin*` key in a `style` object.
  *
@@ -59,6 +61,15 @@ const ARBITRARY = /(?:^|:)\[(?:padding|margin)[a-z-]*:/;
 const SPACE = /^-?space-[xy]-./;
 /** A placement of the surface parts' edge protocol (`part-at-text`). */
 const PLACEMENT = /^part-at-./;
+/**
+ * `part-owed-keep`: a padded box saying the surface's inset is still owed
+ * inside it, so a follower there pays on top of the box's padding.
+ * Compensates for: a padding utility cannot tell room around content from the
+ * surface's inset, so one site states it by hand (the companions' panel:
+ * task-1795999952-4462c1). Feature code never writes it: a surface owns its
+ * edge, and a padder clears what is owed.
+ */
+const OWED_KEEP = /^part-owed-keep$/;
 
 /** `padding`, `paddingInline`, `marginTop`, `padding-left`, … as an object key. */
 const STYLE_KEY = /^(?:padding|margin)(?:$|[A-Z-])/;
@@ -71,6 +82,8 @@ function kindOf(token: string): string | null {
   if (SPACE.test(token)) return "a space-between class";
   if (PLACEMENT.test(token))
     return "a placement of the edge protocol (private to primitives and local parts)";
+  if (OWED_KEEP.test(token))
+    return "part-owed-keep (it makes a follower pay the surface's inset on top of this box's padding; put the content in a surface instead)";
   return null;
 }
 
