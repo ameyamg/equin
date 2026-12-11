@@ -24,6 +24,11 @@ import {
 } from "./state";
 import { _flashcardsDecks } from "./tables";
 
+/** The deck `id`'s content as it is now (no lock), or null when there is no such deck. */
+export function readDeckState(id: DeckId): Promise<DeckState | null> {
+  return loadDeckState(db, id, { lock: false });
+}
+
 /** A deck as the tools find it: by id, or by its (unique) name. */
 export async function findDeck(
   ref: string,
@@ -46,6 +51,8 @@ export interface WriteDeckInput {
   deck: string;
   create?: { kind: string };
   ops: readonly DeckOp[];
+  /** Who writes, as the history version's label starts (default the tool's name). */
+  by?: string;
 }
 
 export type WriteDeckOutcome =
@@ -200,7 +207,7 @@ export async function writeDeck(
     (outcome.created || !emptyDiff(outcome.diff))
   )
     await recordVersion(DECK_HISTORY_SOURCE, outcome.deckId, {
-      label: `flashcards_write_deck: ${describeDiff(outcome.diff, outcome.created)}`,
+      label: `${input.by ?? "flashcards_write_deck"}: ${describeDiff(outcome.diff, outcome.created)}`,
     });
   return outcome;
 }

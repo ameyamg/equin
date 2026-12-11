@@ -15,6 +15,44 @@ export type DeriveResult =
 export interface ServerCardKind {
   readonly kind: CardKind;
   readonly derive?: (payloads: readonly CardJson[]) => Promise<DeriveResult[]>;
+  /**
+   * More cards for a lesson, written by a model — present exactly when the
+   * kind declares `generates` (asserted on registration).
+   */
+  readonly generate?: (input: GenerateInput) => Promise<GenerateAnswer>;
+}
+
+/** What a kind's `generate` is given: the lesson and the deck around it. */
+export interface GenerateInput {
+  /** How many new cards to answer (at most; fewer when too few pass the kind's own check). */
+  readonly count: number;
+  readonly lesson: {
+    readonly title: string;
+    readonly notes: string | null;
+    readonly example: string | null;
+  };
+  /** The cards already in the lesson (never written again). */
+  readonly lessonCards: readonly CardJson[];
+  /** The cards of the lessons before it (its earlier siblings, and what is under them). */
+  readonly earlierCards: readonly CardJson[];
+  /** The deck's cards the user has answered at least once, in any direction. */
+  readonly metCards: readonly CardJson[];
+  /** Every card of the deck (what a card may be built from). */
+  readonly deckCards: readonly CardJson[];
+  /** Says who the model call is for (the call log). */
+  readonly source: { readonly deckId: string; readonly nodeId: string };
+}
+
+/** A card a kind's `generate` wrote and threw away, and why. */
+export interface RefusedCard {
+  readonly text: string;
+  readonly reason: string;
+}
+
+/** What a kind's `generate` answered: the payloads to write, and the ones it refused. */
+export interface GenerateAnswer {
+  readonly payloads: readonly CardJson[];
+  readonly refused: readonly RefusedCard[];
 }
 
 /**
@@ -42,11 +80,12 @@ export const FlashcardsServer = {
 
 /** The server half of kind `id`, or null when no plugin here declares it. */
 export function cardKindOf(id: string): ServerCardKind | null {
-  return (
+  const found =
     FlashcardsServer.CardKind.getContributions().find(
       (k) => k.kind.id === id,
-    ) ?? null
-  );
+    ) ?? null;
+  if (found !== null) assertGenerateDeclared(found);
+  return found;
 }
 
 /** Every kind declared here, by id. */
@@ -71,4 +110,16 @@ export async function deriveAll(
       `card kind ${kind.kind.id}: derive answered ${out.length} results for ${payloads.length} payloads`,
     );
   return out;
+}
+
+/**
+ * A kind offers generation on the page (`kind.generates`, core) exactly when
+ * its server half can run it (`generate`).
+ * No flaw: the page half and the server half are two runtimes' contributions.
+ */
+function assertGenerateDeclared(k: ServerCardKind): void {
+  if ((k.kind.generates === undefined) !== (k.generate === undefined))
+    throw new Error(
+      `card kind ${k.kind.id}: \`generates\` (core) and \`generate\` (server) must be declared together`,
+    );
 }

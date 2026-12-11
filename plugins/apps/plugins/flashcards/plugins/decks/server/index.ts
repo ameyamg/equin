@@ -19,10 +19,23 @@ export {
 } from "./internal/tables";
 export {
   CardKindUnavailableError,
+  cardKindOf,
+  deriveAll,
   FlashcardsServer,
   type DeriveResult,
+  type GenerateAnswer,
+  type GenerateInput,
+  type RefusedCard,
   type ServerCardKind,
 } from "./internal/card-kinds";
+export {
+  readDeckState,
+  writeDeck,
+  type WriteDeckInput,
+  type WriteDeckOutcome,
+} from "./internal/write";
+export type { CardState, DeckState, NodeState } from "./internal/state";
+export type { DeckOp } from "./internal/ops";
 
 export default {
   description:

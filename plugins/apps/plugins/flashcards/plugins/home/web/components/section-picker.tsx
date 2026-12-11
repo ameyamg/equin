@@ -1,5 +1,9 @@
 import { useState, type ReactElement } from "react";
 import { useCardKindParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
+import {
+  GenerateMore,
+  type GenerationRow,
+} from "@plugins/apps/plugins/flashcards/plugins/generate/web";
 import type { DeckProgress } from "@plugins/apps/plugins/flashcards/plugins/memory/core";
 import { Meter } from "@plugins/primitives/plugins/css/plugins/meter/web";
 import {
@@ -22,22 +26,30 @@ const byRank = (a: NodeRow, b: NodeRow) =>
  * tri-state boxes — a section and everything in it, any of them, in any
  * order, several at once; nothing is locked — each with how many cards it
  * holds and how much of it is known. A section with sections under it folds.
+ * A lesson (a section with notes) of a kind that writes cards offers "10
+ * more" on hover.
  */
 export function SectionPicker({
   kind,
   nodes,
   picked,
   progress,
+  generations,
   onPick,
 }: {
   kind: string;
   nodes: readonly NodeRow[];
   picked: ReadonlySet<string>;
   progress: DeckProgress;
+  generations: readonly GenerationRow[];
   onPick: (next: ReadonlySet<string>) => void;
 }): ReactElement {
   const parts = useCardKindParts(kind);
   const Example = parts?.NodeExample;
+  const generates = parts?.kind.generates;
+  const lastGeneration = new Map(
+    generations.map((g) => [g.nodeId, g] as const),
+  );
   // Folded sections: this page's, every section open to start with.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const states = checkStates(nodes, picked);
@@ -114,6 +126,13 @@ export function SectionPicker({
                 <span className="fc-section-n">{t.total}</span>
               </span>
             </button>
+            {generates !== undefined && node.notes !== null ? (
+              <GenerateMore
+                nodeId={node.id}
+                what={generates.what}
+                generation={lastGeneration.get(node.id) ?? null}
+              />
+            ) : null}
             <Meter value={share} label={`${node.title}: known`} />
             <span className="fc-section-pct">{pct}%</span>
           </div>

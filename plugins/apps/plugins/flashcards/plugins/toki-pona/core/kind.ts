@@ -87,4 +87,6 @@ export const tokiPonaKind = defineCardKind<TokiPonaPayload>({
   // name's capital counts); meanings may change without making it another card.
   identity: (p) => p.toki.replace(/[.!?:]$/, "").replace(/,/g, ""),
   summary: (p) => `${p.toki} — ${p.meanings.join("; ")}`,
+  // "10 more" on a lesson: sentences written by a model (machine/ half).
+  generates: { what: "sentences" },
 });

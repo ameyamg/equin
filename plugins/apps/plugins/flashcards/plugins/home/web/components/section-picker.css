@@ -26,7 +26,10 @@
   margin: 0 -6px;
   font-size: 14px;
   line-height: 1.45;
+  position: relative;
 }
+/* "10 more" sits over the row's right end, left of the known bar (the prototype's .gen). */
+.fc-section > .fc-gen { position: absolute; right: 142px; }
 .fc-section:hover { background: color-mix(in srgb, var(--muted) 65%, transparent); }
 .fc-section[data-depth="1"] { padding-left: 30px; }
 .fc-section[data-depth="2"] { padding-left: 54px; }

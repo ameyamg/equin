@@ -206,8 +206,8 @@ is reported by the schema file that exports it, which is where its plugin's
     - `storedIdSchema`
     - `UUID_BODY`
 - Cross-plugin:
-  - Imported by: 79 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×32
+  - Imported by: 80 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×33
     - `conversations` ×10
     - `tasks` ×8
     - `infra` ×4

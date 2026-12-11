@@ -44,6 +44,13 @@ export interface CardKindSpec<P extends CardJson> {
   readonly identity: (payload: P) => string;
   /** One line naming the card for an agent (`flashcards_read_deck`). */
   readonly summary: (payload: P) => string;
+  /**
+   * More cards for a lesson, written by a model from the lesson's notes
+   * (Toki Pona: sentences): `what` names them in the UI ("10 more
+   * sentences"). Absent: the kind writes none. Declared here so the page
+   * knows to offer it; the kind's server half implements `generate`.
+   */
+  readonly generates?: { readonly what: string };
 }
 
 /**
@@ -61,6 +68,7 @@ export interface CardKind {
   readonly checkPayload: (raw: unknown) => PayloadCheck;
   readonly identity: (payload: CardJson) => string;
   readonly summary: (payload: CardJson) => string;
+  readonly generates?: CardKindSpec<CardJson>["generates"];
 }
 
 function problemsOf(error: z.ZodError): string[] {
@@ -100,6 +108,7 @@ export function defineCardKind<P extends CardJson>(
     },
     identity: (payload) => spec.identity(parse(payload)),
     summary: (payload) => spec.summary(parse(payload)),
+    ...(spec.generates === undefined ? {} : { generates: spec.generates }),
   };
 }
 

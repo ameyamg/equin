@@ -61,6 +61,7 @@ export function DeckCard({
     nodes: detail.nodes,
     placements: detail.placements,
     progress: detail.progress,
+    generations: detail.generations,
   });
   const settings = useEndpointMutation(updateDeckSettingsEndpoint);
   const save = (body: Parameters<typeof settings.mutateAsync>[0]["body"]) =>
@@ -90,7 +91,7 @@ export function DeckCard({
       </div>
     );
 
-  const { nodes, placements, progress } = all.data;
+  const { nodes, placements, progress, generations } = all.data;
   const picked = closeChecked(nodes, deck.pickedNodeIds);
   const cardCount = deckOrder(nodes, placements, picked as Set<NodeId>).length;
   const play = (
@@ -130,6 +131,7 @@ export function DeckCard({
             nodes={nodes}
             picked={picked}
             progress={progress}
+            generations={generations}
             onPick={(next) => save({ pickedNodeIds: [...next] as NodeId[] })}
           />
           <DeckFaces deck={deck} onSave={save} />

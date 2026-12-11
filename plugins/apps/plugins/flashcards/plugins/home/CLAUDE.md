@@ -9,23 +9,19 @@
   - Slots: `flashcards-home.actions`
   - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
   - Contributes: `Pane.Register` "flashcards-home"
-  - Uses:
+  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps/flashcards/generate` ×3
+    - `network/live/live-state` ×3
+    - `primitives/pane` ×3
+    - `primitives/data-view` ×2
     - `apps/flashcards/decks.useCardKindParts`
     - `infra/endpoints.useEndpointMutation`
     - `network/live.useLive`
-    - `network/live/live-state.matchResource`
-    - `network/live/live-state.ResourceErrorInline`
-    - `network/live/live-state.useCombinedResources`
     - `primitives/css/meter.Meter`
     - `primitives/css/number-stepper.NumberStepper`
     - `primitives/css/toggle-chip.ToggleChip`
     - `primitives/css/ui-kit.Button`
-    - `primitives/data-view.DataView`
-    - `primitives/data-view.defineDataView`
     - `primitives/loading.Loading`
-    - `primitives/pane.defineRoute`
-    - `primitives/pane.Pane`
-    - `primitives/pane.PaneChrome`
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
 - Cross-plugin:

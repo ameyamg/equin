@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-generate",
+  "description": "More cards for a lesson, written by a model: the \"10 more\" button on a lesson row, the job that asks the deck's card kind to write them (from the lesson's notes, the words the user has met and the lesson's cards) and writes the ones that pass as generated cards, and each lesson's last generation (running, done, failed) read live.",
+  "private": true,
+  "version": "0.0.1"
+}

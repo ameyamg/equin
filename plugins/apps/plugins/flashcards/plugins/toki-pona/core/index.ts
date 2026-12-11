@@ -8,3 +8,10 @@ export {
   type TokiPonaPayload,
 } from "./kind";
 export { sitelenPonaText } from "./sitelen-pona";
+export {
+  isWordCard,
+  unknownWords,
+  vocabularyOf,
+  wordsOfText,
+  type Vocabulary,
+} from "./vocabulary";
