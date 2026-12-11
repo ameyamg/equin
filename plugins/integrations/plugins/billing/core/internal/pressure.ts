@@ -1,0 +1,95 @@
+import type { Reading } from "./meters";
+
+// How close a meter is to its edge — one pure reading shared by the server
+// (the reports a crossing files) and the browser (the page's tones), so the
+// two can never disagree.
+
+/** The share of a quota at which it warns. */
+export const WARN_FRACTION = 0.8;
+
+/**
+ * How used up a reading is, 0 = untouched, 1 = at its edge (past 1: over).
+ * A quota's used / limit, a balance's spent share, a spend's share of its
+ * budget, a plan's carried limit. `null` when the reading has no edge (a
+ * spend with no budget, a plan with no limit, a credit of zero).
+ */
+export function pressure(reading: Reading): number | null {
+  switch (reading.kind) {
+    case "quota":
+      return reading.used / reading.limit;
+    case "balance":
+      return reading.total.micros > 0
+        ? 1 - reading.left.micros / reading.total.micros
+        : null;
+    case "spend":
+      return reading.budget !== null && reading.budget.micros > 0
+        ? reading.amount.micros / reading.budget.micros
+        : null;
+    case "plan":
+      return reading.extra === null ? null : pressure(reading.extra);
+    default:
+      return reading satisfies never;
+  }
+}
+
+/** Where a meter stands: fine, near its edge, or at it. */
+export const METER_LEVELS = ["ok", "warn", "limit"] as const;
+export type MeterLevel = (typeof METER_LEVELS)[number];
+
+/**
+ * A reading's level: `limit` at or past its edge, `warn` from
+ * {@link WARN_FRACTION} — or when a quota's forecast passes its limit before
+ * it resets — else `ok`.
+ */
+export function meterLevel(reading: Reading): MeterLevel {
+  const p = pressure(reading);
+  if (p !== null && p >= 1) return "limit";
+  if (p !== null && p >= WARN_FRACTION) return "warn";
+  const q = reading.kind === "plan" ? reading.extra : reading;
+  if (
+    q !== null &&
+    q.kind === "quota" &&
+    q.forecastAtReset !== null &&
+    q.forecastAtReset > q.limit
+  )
+    return "warn";
+  return "ok";
+}
+
+/**
+ * The lines a counted quota can cross within one period, in count units:
+ * `warn` at {@link WARN_FRACTION} of the limit, `limit` once it is all used,
+ * `overage` at the first unit past it (reachable only with `allow-overage`).
+ */
+export const QUOTA_CROSSINGS = ["warn", "limit", "overage"] as const;
+export type QuotaCrossing = (typeof QUOTA_CROSSINGS)[number];
+
+function threshold(crossing: QuotaCrossing, limit: number): number {
+  switch (crossing) {
+    case "warn":
+      return Math.ceil(limit * WARN_FRACTION);
+    case "limit":
+      return limit;
+    case "overage":
+      return limit + 1;
+    default:
+      return crossing satisfies never;
+  }
+}
+
+/**
+ * The lines one increment crossed, going from `before` to `after` units: a
+ * line `t` is crossed when `before < t ≤ after`. Counts only grow within a
+ * period, so each line is crossed by exactly one increment per period — the
+ * one that files its report.
+ */
+export function quotaCrossings(
+  limit: number,
+  before: number,
+  after: number,
+): QuotaCrossing[] {
+  return QUOTA_CROSSINGS.filter((c) => {
+    const t = threshold(c, limit);
+    return before < t && t <= after;
+  });
+}

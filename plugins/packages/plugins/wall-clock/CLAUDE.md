@@ -104,6 +104,7 @@ not state: the same arguments give the same answer with or without it.
     - `apps/events/sources/dmda`
     - `apps/mail/sorting`
     - `apps/website/promo-film/seed`
+    - `integrations/billing`
     - `integrations/google-maps/usage`
     - `network/live`
     - `primitives/file-viewer/calendar`

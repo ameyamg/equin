@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resendService } from "./service";
 
 /** Resend's send endpoint (https://resend.com/docs/api-reference/emails/send-email). */
 export const RESEND_EMAILS_URL = "https://api.resend.com/emails";
@@ -22,8 +23,17 @@ export interface ResendEmail {
  * What Resend answered. A failure is the provider's own words (`error`) and the
  * HTTP status, never an empty id: the caller decides whether to retry.
  */
-export type ResendSendResult =
+export type ResendAnswer =
   { ok: true; id: string } | { ok: false; status: number; error: string };
+
+/**
+ * What a send came to: Resend's answer, or a refusal before anything was
+ * sent — one of the free plan's quotas (`resendService`) is spent until
+ * `resetsAt`.
+ */
+export type ResendSendResult =
+  | ResendAnswer
+  | { ok: false; refused: "quota"; meter: string; resetsAt: string | null };
 
 const SentSchema = z.object({ id: z.string().min(1) });
 /** Resend's error body: `{ statusCode, name, message }`. */
@@ -43,7 +53,7 @@ const BODY_HEAD_CHARS = 300;
 export function parseResendResponse(
   status: number,
   body: string,
-): ResendSendResult {
+): ResendAnswer {
   let json: unknown;
   try {
     json = JSON.parse(body);
@@ -92,7 +102,9 @@ export function resendRequestBody(email: ResendEmail): string {
 }
 
 /**
- * Send one email through Resend. One request, no retry — retrying is the
+ * Send one email through Resend's metered client: each send counts one email
+ * on the month's and the day's quota before it goes, and is refused (nothing
+ * sent) once either is spent. One request, no retry — retrying is the
  * caller's (a job's) policy. No answer at all (DNS, connection, `signal`)
  * throws fetch's own error; an answer is always a {@link ResendSendResult}.
  */
@@ -101,14 +113,23 @@ export async function sendEmail(
   email: ResendEmail,
   opts: { signal?: AbortSignal } = {},
 ): Promise<ResendSendResult> {
-  const res = await fetch(RESEND_EMAILS_URL, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      "content-type": "application/json",
+  const sent = await resendService.fetch(
+    new Request(RESEND_EMAILS_URL, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: resendRequestBody(email),
+      signal: opts.signal,
+    }),
+    {
+      charge: [
+        { meter: "emails-month", units: 1 },
+        { meter: "emails-day", units: 1 },
+      ],
     },
-    body: resendRequestBody(email),
-    signal: opts.signal,
-  });
-  return parseResendResponse(res.status, await res.text());
+  );
+  if (!sent.ok) return sent;
+  return parseResendResponse(sent.response.status, await sent.response.text());
 }

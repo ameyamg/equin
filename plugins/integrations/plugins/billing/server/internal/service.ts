@@ -1,0 +1,265 @@
+import { db as appDb, type Db } from "@plugins/database/server";
+import {
+  defineServerContribution,
+  reportServer,
+  type ServerReport,
+} from "@plugins/framework/plugins/server-core/core";
+import type { MeterDecl } from "../../core";
+import { chargeMeters, type CountedCharge } from "./count";
+import { crossingReports, refusalReport } from "./reports";
+
+// ── The catalogue ────────────────────────────────────────────────────────────
+
+/**
+ * What a service costs: the meters it draws from, or — for a service that
+ * costs nothing — why. Required, no default: every service answers it.
+ */
+export type Billing =
+  | { readonly meters: Readonly<Record<string, MeterDecl>> }
+  | { readonly free: string };
+
+/** One external service as the catalogue lists it — plain data (a type, so it is `ListData`). */
+export type ServiceEntry = {
+  /** The service's id, the first half of each of its meters' ids. */
+  readonly id: string;
+  /** Who bills it (`resend`, `google`). */
+  readonly provider: string;
+  /** Which of the provider's billing accounts it draws from. */
+  readonly account: string;
+  /** Every host its client calls: a request to any other is refused. */
+  readonly hosts: readonly string[];
+  /** The provider's billing page for this account. */
+  readonly consoleUrl: string;
+  readonly billing: Billing;
+};
+
+/** Any service handle, as the catalogue takes it. */
+export interface AnyExternalService {
+  readonly entry: ServiceEntry;
+}
+
+/**
+ * The external-service catalogue: every service equin calls, contributed by
+ * the plugin owning its client (`ExternalService(resend)` in its server
+ * barrel). A data list, so every host reads it whole without starting a
+ * contributor — the meters collection and the metered client's own check.
+ */
+export const ExternalService = defineServerContribution<
+  ServiceEntry,
+  AnyExternalService
+>("external-services", {
+  data: true,
+  project: (service) => service.entry,
+  docLabel: (entry) => entry.id,
+});
+
+// ── The handles ──────────────────────────────────────────────────────────────
+
+/** The ids of a meter set's counted meters — what a call may charge. */
+export type CountedMeterId<M> = {
+  [K in keyof M & string]: M[K] extends { source: "counted" } ? K : never;
+}[keyof M & string];
+
+/** Units one call draws from one counted meter. */
+export interface Charge<Id extends string> {
+  meter: Id;
+  units: number;
+}
+
+/**
+ * What a metered call answered: the provider's response, or a refusal before
+ * anything was sent — a blocking quota spent until `resetsAt`.
+ */
+export type MeteredFetchResult =
+  | { ok: true; response: Response }
+  | {
+      ok: false;
+      refused: "quota";
+      /** The spent meter's id (`<service>.<meter>`). */
+      meter: string;
+      resetsAt: string | null;
+    };
+
+/** A paid service: its client counts every call on the meters it charges. */
+export interface MeteredService<M> extends AnyExternalService {
+  readonly id: string;
+  /**
+   * Send `request`, counting `charge` first (so counts err high, never low).
+   * `charge` names at least one of the service's counted meters: a paid call
+   * with no meter has no spelling. A blocking quota the charge would pass
+   * refuses it, typed — nothing is sent and nothing counted.
+   */
+  fetch(
+    request: Request,
+    opts: {
+      charge: readonly [
+        Charge<CountedMeterId<M>>,
+        ...Charge<CountedMeterId<M>>[],
+      ];
+    },
+  ): Promise<MeteredFetchResult>;
+}
+
+/** A service that costs nothing: its client takes no charge. */
+export interface FreeService extends AnyExternalService {
+  readonly id: string;
+  fetch(request: Request): Promise<Response>;
+}
+
+interface ServiceSpec {
+  id: string;
+  provider: string;
+  account: string;
+  hosts: readonly string[];
+  consoleUrl: string;
+}
+
+/** What a metered call runs on: the database, the network, the clock, the reports, the catalogue. */
+export interface MeteringDeps {
+  db: Db;
+  fetch: (request: Request) => Promise<Response>;
+  now: () => Date;
+  report: (report: ServerReport) => void;
+  /**
+   * The catalogue's service ids. Read from the build's list entries, which
+   * every boot installs; a process that installed none throws here (loud,
+   * never a skipped check).
+   */
+  catalogue: () => readonly string[];
+}
+
+const defaultDeps = (): MeteringDeps => ({
+  db: appDb,
+  fetch: (request) => fetch(request),
+  now: () => new Date(),
+  report: reportServer,
+  catalogue: () => ExternalService.getContributions().map((e) => e.id),
+});
+
+/**
+ * Declare an external service and get its only client. `billing` is required:
+ * `{ meters }` for a paid service (each call charges them), `{ free: why }`
+ * for one that costs nothing. The owning plugin also lists
+ * `ExternalService(handle)` in its server contributions — the catalogue.
+ *
+ * `deps` is for tests (a throwaway database, a fake network, a catalogue).
+ */
+export function defineExternalService<
+  const M extends Readonly<Record<string, MeterDecl>>,
+>(
+  spec: ServiceSpec & { billing: { meters: M } },
+  deps?: Partial<MeteringDeps>,
+): MeteredService<M>;
+export function defineExternalService(
+  spec: ServiceSpec & { billing: { free: string } },
+  deps?: Partial<MeteringDeps>,
+): FreeService;
+export function defineExternalService(
+  spec: ServiceSpec & { billing: Billing },
+  deps: Partial<MeteringDeps> = {},
+): MeteredService<Record<string, MeterDecl>> | FreeService {
+  const entry = entryOf(spec);
+  const run = (): MeteringDeps => ({ ...defaultDeps(), ...deps });
+  if ("free" in entry.billing) {
+    return {
+      id: entry.id,
+      entry,
+      fetch: (request: Request) => {
+        const d = run();
+        assertCallable(entry, request, d);
+        return d.fetch(request);
+      },
+    };
+  }
+  const meters = entry.billing.meters;
+  return {
+    id: entry.id,
+    entry,
+    fetch: async (request, { charge }) => {
+      const d = run();
+      assertCallable(entry, request, d);
+      const now = d.now();
+      const charges: CountedCharge[] = charge.map((c) => {
+        const decl = meters[c.meter];
+        if (decl === undefined)
+          throw new Error(
+            `[billing] ${entry.id}: no meter "${c.meter}" — declared: ${Object.keys(meters).join(", ")}`,
+          );
+        return { meter: `${entry.id}.${c.meter}`, decl, units: c.units };
+      });
+      const outcome = await chargeMeters(d.db, charges, now);
+      if (!outcome.ok) {
+        d.report(refusalReport(entry, outcome.refused));
+        return {
+          ok: false,
+          refused: "quota",
+          meter: outcome.refused.meter,
+          resetsAt: outcome.refused.resetsAt,
+        };
+      }
+      for (const report of crossingReports(entry, outcome.counted))
+        d.report(report);
+      return { ok: true, response: await d.fetch(request) };
+    },
+  };
+}
+
+/** A service or meter id: it is spelled into `<service>.<meter>@<period>`, so no `.` or `@`. */
+const ID = /^[a-z0-9-]+$/;
+
+function entryOf(spec: ServiceSpec & { billing: Billing }): ServiceEntry {
+  if (!ID.test(spec.id))
+    throw new Error(
+      `[billing] service id "${spec.id}" must be lowercase letters, digits and dashes`,
+    );
+  if (!("free" in spec.billing))
+    for (const key of Object.keys(spec.billing.meters))
+      if (!ID.test(key))
+        throw new Error(
+          `[billing] ${spec.id}: meter "${key}" must be lowercase letters, digits and dashes (it is part of "<service>.<meter>" and the count key)`,
+        );
+  if (spec.hosts.length === 0)
+    throw new Error(`[billing] ${spec.id}: a service calls at least one host`);
+  if ("free" in spec.billing) {
+    if (spec.billing.free.trim() === "")
+      throw new Error(
+        `[billing] ${spec.id}: a free service says why it costs nothing`,
+      );
+  } else if (Object.keys(spec.billing.meters).length === 0) {
+    throw new Error(
+      `[billing] ${spec.id}: a paid service draws from at least one meter (a service that costs nothing is { free: "<why>" })`,
+    );
+  }
+  return {
+    id: spec.id,
+    provider: spec.provider,
+    account: spec.account,
+    hosts: [...spec.hosts],
+    consoleUrl: spec.consoleUrl,
+    billing:
+      "free" in spec.billing
+        ? { free: spec.billing.free }
+        : { meters: { ...spec.billing.meters } },
+  };
+}
+
+/**
+ * A call this client may make: to one of its declared hosts, from a service
+ * the catalogue lists (a handle no plugin contributes would be paid for and
+ * never shown).
+ */
+function assertCallable(
+  entry: ServiceEntry,
+  request: Request,
+  deps: MeteringDeps,
+): void {
+  const host = new URL(request.url).hostname;
+  if (!entry.hosts.includes(host))
+    throw new Error(
+      `[billing] ${entry.id} calls ${host}, which it does not declare (hosts: ${entry.hosts.join(", ")})`,
+    );
+  if (!deps.catalogue().includes(entry.id))
+    throw new Error(
+      `[billing] ${entry.id} is called but no plugin contributes it to the catalogue: list ExternalService(<its handle>) in the owning plugin's server contributions`,
+    );
+}

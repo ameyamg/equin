@@ -48,7 +48,12 @@ export async function sendOrRecord(
     throw err;
   }
   if (!result.ok) {
-    const error = `Resend answered ${result.status}: ${result.error}`;
+    // A spent quota is refused before anything is sent; the retry is the
+    // job's, as for a refusal by Resend (the quota may have started over).
+    const error =
+      "refused" in result
+        ? `Not sent: Resend's ${result.meter} quota is spent until ${result.resetsAt ?? "it is raised"}`
+        : `Resend answered ${result.status}: ${result.error}`;
     await recordError(error, final);
     throw new NotifySendError(error);
   }

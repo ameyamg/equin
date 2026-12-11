@@ -11,6 +11,9 @@
 export const serverListEntries: Readonly<
   Record<string, readonly { readonly node: string; readonly entry: unknown }[]>
 > = {
+  "external-services": [
+    { node: "integrations/plugins/resend", entry: {"account":"team","billing":{"meters":{"emails-day":{"kind":"quota","limit":100,"onLimit":"block","period":{"kind":"day","zone":"UTC"},"source":"counted","unit":"emails"},"emails-month":{"kind":"quota","limit":3000,"onLimit":"block","period":{"kind":"month","zone":"UTC"},"source":"counted","unit":"emails"}}},"consoleUrl":"https://resend.com/settings/billing","hosts":["api.resend.com"],"id":"resend","provider":"resend"} },
+  ],
   "fork-data-exclusion": [
     { node: "apps/plugins/chord/plugins/song-index", entry: {"reason":"Song index cache: a worktree loads its own sample from the machine's snapshot file.","table":"chord_sections"} },
     { node: "apps/plugins/chord/plugins/song-index", entry: {"reason":"Song index cache: a worktree loads its own sample from the machine's snapshot file.","table":"chord_loop_windows"} },

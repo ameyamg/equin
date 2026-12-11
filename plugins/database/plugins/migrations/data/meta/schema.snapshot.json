@@ -1,6 +1,6 @@
 {
-  "id": "23b6ae4a-e898-415e-9245-b857b90d185a",
-  "prevId": "e10d671c-44f5-4ac3-9dba-bb9556355e8c",
+  "id": "e671df92-2e2a-4217-8860-62a4fbec4f89",
+  "prevId": "23b6ae4a-e898-415e-9245-b857b90d185a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -18235,6 +18235,72 @@
         }
       },
       "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.billing_counts": {
+      "name": "billing_counts",
+      "schema": "",
+      "columns": {
+        "count_key": {
+          "name": "count_key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "meter": {
+          "name": "meter",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_key": {
+          "name": "period_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "units": {
+          "name": "units",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_counted_at": {
+          "name": "last_counted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "billing_counts_meter_period_idx": {
+          "name": "billing_counts_meter_period_idx",
+          "columns": [
+            {
+              "expression": "meter",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "period_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

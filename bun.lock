@@ -5605,6 +5605,10 @@
       "name": "@equin/plugin-integrations",
       "version": "0.0.1",
     },
+    "plugins/integrations/plugins/billing": {
+      "name": "@equin/plugin-integrations-billing",
+      "version": "0.0.1",
+    },
     "plugins/integrations/plugins/cloudflare": {
       "name": "@equin/plugin-integrations-cloudflare",
       "version": "0.0.1",
@@ -11756,6 +11760,8 @@
     "@equin/plugin-installer-window": ["@equin/plugin-installer-window@workspace:plugins/installer/plugins/window"],
 
     "@equin/plugin-integrations": ["@equin/plugin-integrations@workspace:plugins/integrations"],
+
+    "@equin/plugin-integrations-billing": ["@equin/plugin-integrations-billing@workspace:plugins/integrations/plugins/billing"],
 
     "@equin/plugin-integrations-cloudflare": ["@equin/plugin-integrations-cloudflare@workspace:plugins/integrations/plugins/cloudflare"],
 

@@ -30354,7 +30354,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 228 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 229 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×66
       - `tasks` ×26
       - `conversations` ×24
@@ -30366,11 +30366,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `framework` ×6
       - `build` ×5
       - `primitives` ×4
+      - `integrations` ×3
       - `network` ×3
       - `stats` ×3
       - `apps-core` ×2
       - `backup` ×2
-      - `integrations` ×2
       - `reports` ×2
       - `auth/privileged-access`
       - `code-explorer`
@@ -35959,7 +35959,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 165 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 166 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
       - `apps` ×35
       - `conversations` ×14
@@ -35971,12 +35971,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `apps-core` ×2
       - `backup` ×2
       - `build` ×2
+      - `integrations` ×2
       - `auth/privileged-access`
       - `config_v2`
       - `hints`
       - `history/engine`
       - `ids`
-      - `integrations/github-events`
       - `media/image-gen/images`
       - `network/live`
       - `release`
@@ -37327,7 +37327,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
-            - Imported by: 57 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
+            - Imported by: 58 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
               - `apps` ×16
               - `conversations` ×9
               - `tasks` ×8
@@ -37335,10 +37335,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra` ×5
               - `page` ×4
               - `backup` ×2
+              - `integrations` ×2
               - `active-data`
               - `apps-core/app-launcher`
               - `history/engine`
-              - `integrations/github-events`
               - `media/image-gen/images`
               - `primitives/data-view`
               - `reports`
@@ -38374,7 +38374,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 136 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+            - Imported by: 137 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
               - `apps` ×42
               - `conversations` ×26
               - `tasks` ×18
@@ -38386,11 +38386,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `auth` ×2
               - `build` ×2
               - `fields` ×2
+              - `integrations` ×2
               - `active-data`
               - `backup`
               - `hints`
               - `history/engine`
-              - `integrations/github-events`
               - `media/image-gen/images`
               - `plugin-meta/composition`
               - `release`
@@ -39923,7 +39923,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenReplaySettled`
           - `withNotifyBatch`
       - Cross-plugin:
-        - Imported by: 146 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 147 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
           - `apps` ×20
           - `debug` ×17
@@ -39933,7 +39933,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `reports` ×6
           - `framework` ×5
           - `network` ×5
-          - `integrations` ×3
+          - `integrations` ×4
           - `page` ×3
           - `primitives` ×3
           - `build` ×2
@@ -49300,6 +49300,114 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`integrations`** — Umbrella for third-party service integrations that consume an auth connection (Gmail, …).
   - Plugins:
+    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Serves billing.meters — every declared meter with its newest count — and billing.meter-history (one meter's counts per period).
+      - Server:
+        - Contributes:
+          - `report-kind` "billing-overage"
+          - `report-kind` "billing-quota"
+          - `resource.declare` "billing.meter-history"
+          - `resource.declare` "billing.meters"
+          - `resource.declare` "billing.meters:rows"
+        - Uses:
+          - `database.db`
+          - `database.Db`
+          - `network/live.serveCollection`
+          - `network/live.serveValue`
+          - `reports.ReportKind`
+          - `reports.ReportRow`
+        - DB schema: `plugins/integrations/plugins/billing/server/internal/tables.ts`
+        - Exports (types):
+          - `AnyExternalService`
+          - `Billing`
+          - `Charge`
+          - `CountedMeterId`
+          - `FreeService`
+          - `MeteredFetchResult`
+          - `MeteredService`
+          - `MeteringDeps`
+          - `ServiceEntry`
+        - Exports (values):
+          - `_billingCounts`
+          - `BILLING_OVERAGE_REPORT_KIND`
+          - `BILLING_QUOTA_REPORT_KIND`
+          - `defineExternalService`
+          - `ExternalService`
+        - Resources:
+          - `billing.meter-history` (push, capped: METER_HISTORY_PERIODS)
+          - `billing.meters` (keyed)
+          - `billing.meters:rows` (keyed, point)
+      - Core:
+        - Uses:
+          - `fields.nullable`
+          - `fields/json/config.jsonField`
+          - `fields/text/config.enumTextField`
+          - `fields/text/config.textField`
+          - `network/live.liveCollection`
+          - `network/live.LiveRowsCollection`
+          - `network/live.liveValue`
+          - `packages/list-bound.cappedList`
+          - `packages/wall-clock.wallClockToInstant`
+          - `packages/wall-clock.zoneWallClock`
+        - Exports (types):
+          - `BalanceReading`
+          - `BillingMeterHistory`
+          - `CountedQuotaDecl`
+          - `CountState`
+          - `Currency`
+          - `MeterDecl`
+          - `MeterKind`
+          - `MeterLevel`
+          - `MeterRow`
+          - `MeterSource`
+          - `MeterState`
+          - `Money`
+          - `OnLimit`
+          - `Period`
+          - `PlanReading`
+          - `QuotaCrossing`
+          - `QuotaReading`
+          - `ReadFailure`
+          - `Reading`
+          - `ReadResult`
+          - `SpendReading`
+        - Exports (values):
+          - `BalanceReadingSchema`
+          - `billingMeterHistory`
+          - `BillingMeterHistorySchema`
+          - `billingMeters`
+          - `CountedQuotaDeclSchema`
+          - `CountStateSchema`
+          - `CURRENCIES`
+          - `day`
+          - `METER_HISTORY_PERIODS`
+          - `METER_KINDS`
+          - `METER_LEVELS`
+          - `METER_SOURCES`
+          - `MeterDeclSchema`
+          - `meterLevel`
+          - `METERS_MAX`
+          - `meterState`
+          - `money`
+          - `MoneySchema`
+          - `month`
+          - `NO_PERIOD`
+          - `ON_LIMIT`
+          - `periodKey`
+          - `periodResetsAt`
+          - `PeriodSchema`
+          - `PlanReadingSchema`
+          - `pressure`
+          - `quota`
+          - `QUOTA_CROSSINGS`
+          - `quotaCrossings`
+          - `QuotaReadingSchema`
+          - `READ_FAILURES`
+          - `ReadingSchema`
+          - `ReadResultSchema`
+          - `SpendReadingSchema`
+          - `WARN_FRACTION`
+      - Cross-plugin:
+        - Imported by: `integrations/resend`
     - **`cloudflare`** — Stateless Cloudflare API client: listZones(token) (the zones a token can read), zoneOfHostname(zones, hostname) (the zone a hostname belongs to) and purgeCacheTags(token, zone, tags) (drop what the edge cached under a Cache-Tag) readEmailRouting(token, zone) (a zone's Email Routing settings, address rules and catch-all), and readCacheRules / writeCacheRules(token, zone, rules) (a zone's Cache Rules, read in order or replaced whole), every answer's v4 envelope zod-parsed and a refusal thrown in Cloudflare's own words. Takes the token per call.
       - Cross-plugin:
         - Imported by:
@@ -50045,14 +50153,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `LET_IT_BE_VERSE` — `GET /v1/songs/public/_NgbRXeYgQA?fields=ID,song,jsonData` — the verse of "Let It Be", captured 2026-09-15. `jsonData` is the Hookpad document as a JSON string, editor state (bands, lyrics, cursor, settings, mixer) included; `youtube.id` is a `youtu.be` share link, not a bare id.
           - `TRENDS_NODES_401_HTML` — `GET /v1/trends/nodes?cp=1,4` with no Authorization header, captured 2026-09-16: a 401 whose body is Hooktheory's HTML error page, not its JSON envelope.
           - `UNKNOWN_SECTION_400_JSON` — `GET /v1/songs/public/1?fields=ID,song,jsonData`, captured 2026-09-16: the JSON envelope Hooktheory answers an unknown section id with.
-    - **`resend`** — Stateless Resend client: sendEmail(apiKey, email) makes one POST to Resend's emails API (from, to, reply-to, subject, plain text, optional tags Resend echoes on its webhook events) and answers { ok: true, id } or { ok: false, status, error } with Resend's own words — no answer at all throws. Takes the key per call; never touches auth or storage.
-      - Cross-plugin:
-        - Imported by: `apps/deploy/site-messages/intake`
+    - **`resend`** — Resend client: sendEmail(apiKey, email) makes one POST to Resend's emails API (from, to, reply-to, subject, plain text, optional tags Resend echoes on its webhook events) through its metered external service — every send counts on the free plan's quotas (3,000 emails a month, 100 a day, UTC) and is refused, unsent, once either is spent — and answers { ok: true, id }, { ok: false, status, error } with Resend's own words, or the quota refusal; no answer at all throws. Takes the key per call; never touches auth or storage.
       - Server:
+        - Contributes: `external-services` "resend"
+        - Uses:
+          - `integrations/billing.defineExternalService`
+          - `integrations/billing.ExternalService`
         - Exports (types):
+          - `ResendAnswer`
           - `ResendEmail`
           - `ResendSendResult`
         - Exports (values): `sendEmail`
+      - Cross-plugin:
+        - Imported by: `apps/deploy/site-messages/intake`
     - **`youtube`** — Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop autoplay audio onReady onPlaying onError onStateChange/> bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
       - Web:
         - Uses:
@@ -51609,7 +51722,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 414 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 415 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×117
           - `conversations` ×77
           - `tasks` ×38
@@ -51619,8 +51732,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `page` ×15
           - `primitives` ×13
           - `build` ×10
+          - `integrations` ×6
           - `stats` ×6
-          - `integrations` ×5
           - `apps-core` ×4
           - `auth` ×4
           - `code-explorer` ×4
@@ -52970,16 +53083,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 161 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 162 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×42
           - `debug` ×21
           - `conversations` ×19
           - `infra` ×17
           - `tasks` ×10
           - `build` ×5
+          - `integrations` ×5
           - `stats` ×5
           - `fields` ×4
-          - `integrations` ×4
           - `ui` ×4
           - `page` ×3
           - `plugin-meta` ×3
@@ -53882,6 +53995,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/events/sources/dmda`
           - `apps/mail/sorting`
           - `apps/website/promo-film/seed`
+          - `integrations/billing`
           - `integrations/google-maps/usage`
           - `network/live`
           - `primitives/file-viewer/calendar`
@@ -70267,7 +70381,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `versionSkewExplains`
       - `withoutFitNote`
   - Cross-plugin:
-    - Imported by: 109 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
+    - Imported by: 110 plugins — full list in [`plugins/reports/REFERENCE.md`](../plugins/reports/REFERENCE.md)
       - `reports` ×37
       - `debug` ×25
       - `apps` ×8
@@ -70276,12 +70390,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `database` ×5
       - `build` ×4
       - `framework` ×3
+      - `integrations` ×2
       - `tasks` ×2
       - `active-data/report`
       - `auth`
       - `backup`
       - `companions/browser-extension/recorder`
-      - `integrations/github-events`
       - `network/live/boot-snapshot`
       - `page/place/google`
       - `plugin-meta/plugin-records/write-lost`

@@ -265,7 +265,7 @@ before it) beside the total, worded by `formatReportActivity`
     - `versionSkewExplains`
     - `withoutFitNote`
 - Cross-plugin:
-  - Imported by: 109 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 110 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `reports` ×37
     - `debug` ×25
     - `apps` ×8
@@ -274,12 +274,12 @@ before it) beside the total, worded by `formatReportActivity`
     - `database` ×5
     - `build` ×4
     - `framework` ×3
+    - `integrations` ×2
     - `tasks` ×2
     - `active-data/report`
     - `auth`
     - `backup`
     - `companions/browser-extension/recorder`
-    - `integrations/github-events`
     - `network/live/boot-snapshot`
     - `page/place/google`
     - `plugin-meta/plugin-records/write-lost`
