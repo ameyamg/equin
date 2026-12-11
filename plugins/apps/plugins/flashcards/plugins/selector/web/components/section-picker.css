@@ -26,6 +26,16 @@
 .fc-section[data-depth="1"] { padding-left: 30px; }
 .fc-section[data-depth="2"] { padding-left: 54px; }
 .fc-section[data-parent] { font-weight: 600; }
+/* The whole-deck row (the prototype's .tn.all): muted, ruled off from the tree. */
+.fc-section-all { color: var(--muted-foreground); font-weight: 600; margin-bottom: 4px; }
+.fc-section-all::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -3px;
+  border-bottom: 1px solid var(--border);
+}
 
 .fc-section-caret {
   display: grid;

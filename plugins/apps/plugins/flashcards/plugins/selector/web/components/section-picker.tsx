@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { useCardKindParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import {
   GenerateMore,
@@ -76,9 +76,35 @@ export function SectionPicker({
     }
   };
   walk(null, 0);
+  // The whole deck at once (the prototype's `.tn.all`): the tree's root box.
+  // A pick is closed, so every section is in it exactly when all are picked.
+  const allState: CheckState =
+    nodes.length > 0 && nodes.every((n) => picked.has(n.id))
+      ? "on"
+      : picked.size > 0
+        ? "some"
+        : "off";
+  const allTotal = (children.get(null) ?? []).reduce(
+    (sum, n) => sum + (tally.get(n.id)?.total ?? 0),
+    0,
+  );
 
   return (
     <div className="fc-sections" role="tree">
+      <div role="treeitem" aria-level={1} className="fc-section fc-section-all">
+        <span />
+        <PickButton
+          state={allState}
+          onPress={() =>
+            onPick(
+              allState === "on" ? new Set() : new Set(nodes.map((n) => n.id)),
+            )
+          }
+        >
+          <span className="fc-section-title">All</span>
+          <span className="fc-section-n">{allTotal}</span>
+        </PickButton>
+      </div>
       {lines.map(({ node, depth, parent }) => {
         const state: CheckState = states.get(node.id) ?? "off";
         const t = tally.get(node.id) ?? { known: 0, total: 0 };
@@ -113,26 +139,16 @@ export function SectionPicker({
             ) : (
               <span />
             )}
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={
-                state === "on" ? true : state === "some" ? "mixed" : false
-              }
-              className="fc-section-pick"
-              onClick={() => onPick(toggleChecked(nodes, picked, node.id))}
+            <PickButton
+              state={state}
+              onPress={() => onPick(toggleChecked(nodes, picked, node.id))}
             >
-              <span className="fc-section-box" data-state={state}>
-                {state === "some" ? "–" : "✓"}
-              </span>
-              <span className="fc-section-name">
-                <span className="fc-section-title">{node.title}</span>
-                {Example !== undefined && node.example !== null ? (
-                  <Example example={node.example} />
-                ) : null}
-                <span className="fc-section-n">{t.total}</span>
-              </span>
-            </button>
+              <span className="fc-section-title">{node.title}</span>
+              {Example !== undefined && node.example !== null ? (
+                <Example example={node.example} />
+              ) : null}
+              <span className="fc-section-n">{t.total}</span>
+            </PickButton>
             {generates !== undefined && node.notes !== null ? (
               <GenerateMore
                 nodeId={node.id}
@@ -146,6 +162,32 @@ export function SectionPicker({
         );
       })}
     </div>
+  );
+}
+
+/** A row's tri-state box and its name, pressed as one checkbox. */
+function PickButton({
+  state,
+  onPress,
+  children,
+}: {
+  state: CheckState;
+  onPress: () => void;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={state === "on" ? true : state === "some" ? "mixed" : false}
+      className="fc-section-pick"
+      onClick={onPress}
+    >
+      <span className="fc-section-box" data-state={state}>
+        {state === "some" ? "–" : "✓"}
+      </span>
+      <span className="fc-section-name">{children}</span>
+    </button>
   );
 }
 
