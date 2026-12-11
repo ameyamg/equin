@@ -31,6 +31,7 @@ describe("judgeEgress", () => {
       "93.184.216.34",
       "[::1]",
       "box.internal",
+      "agent-browser",
     ])
       expect(judgeEgress(catalogue, h, null).kind).toBe("internal");
   });
@@ -44,6 +45,16 @@ describe("judgeEgress", () => {
     });
     // Another service's client scope does not cover it.
     expect(judgeEgress(catalogue, "api.paid.dev", "free").kind).toBe("bypass");
+  });
+  test("a runtime-hosts service's client scope covers the host its plugin allowed", () => {
+    const own: ServiceEntry = {
+      ...entry("own", [], false),
+      runtimeHosts: "the user's deployed sites",
+    };
+    expect(judgeEgress([own], "site.example", "own").kind).toBe(
+      "through-client",
+    );
+    expect(judgeEgress([own], "site.example", null).kind).toBe("undeclared");
   });
   test("a free host is fine raw; an unknown one is undeclared", () => {
     expect(judgeEgress(catalogue, "registry.free.dev", null).kind).toBe("free");

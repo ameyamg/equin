@@ -143,12 +143,14 @@ export async function bootBrowserHost(
   const ordered = await bootPluginGraph({
     mode: "browser",
     entries: opts.entries,
-    // Not shipped to a worker yet (the design's stage 2 ships the lists to the
-    // page): no browser host's graph reads a data list today, and one that
-    // does throws, naming the list.
+    // No written table is shipped to a worker; the host starts its whole
+    // registry, so its data lists are what that graph declares (the written
+    // table kept to this registry, entry for entry). `billing.refresh` read
+    // `ExternalService` here and threw, until 2026-12-11
+    // (report-1796954820-y4j22v).
     listEntries: {
-      kind: "not-shipped",
-      reason: "a browser host does not ship the build's list entries yet",
+      kind: "collected",
+      reason: "a browser host ships no written list entries",
     },
   });
 

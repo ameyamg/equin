@@ -57,7 +57,12 @@ export function installEgressAudit(): void {
     init?: Parameters<typeof fetch>[1],
   ): ReturnType<typeof fetch> => {
     const url = urlOf(input);
+    // Bun's `unix` option dials a socket on this machine: the URL's host is
+    // only a label (`http://agent-browser`), nothing leaves the machine.
+    const viaSocket =
+      typeof (init as { unix?: unknown } | undefined)?.unix === "string";
     if (
+      !viaSocket &&
       url !== null &&
       (url.protocol === "https:" || url.protocol === "http:")
     ) {

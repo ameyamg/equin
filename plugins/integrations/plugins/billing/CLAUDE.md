@@ -70,7 +70,12 @@ returns the service's only client. `billing` is required: `{ meters }` or
   has a client with no charge: `fetch(request): Promise<Response>` — the
   provider bills the call and the meter reads it back.
 - `hosts` are host names, or `*.domain` for any subdomain (a provider's
-  per-object hosts).
+  per-object hosts). Hosts no build can name — the user's own, typed at run
+  time (their deployed sites' domains) — are `hosts: { runtime: "<which, in
+  words>", allows(host) }`: the catalogue carries the words
+  (`runtimeHosts`, `hosts` empty) and the client asks `allows` before every
+  call, so it still refuses any other host. Today: `deployed-sites`
+  (`apps/deploy/box-link/link`, the public-path probe).
 - Every client sends inside its service's egress scope, so the egress audit
   tells a call through it from one around it.
 - A request to a host the service does not declare throws; so does a call
@@ -169,8 +174,11 @@ that tells the user what to do. Never a zero for a failure.
   server catalogue, so the id is a string).
 - **Egress audit** (`machine/`, report-only, user decision 2026-12-10): at
   boot it wraps the backend's `fetch` and judges each call
-  (`judgeEgress`): local hosts and IP literals (safeFetch's pinned dials of
-  user-given URLs) are internal; a host no service declares files
+  (`judgeEgress`; a fetch over a Unix socket, Bun's `unix` option, is never
+  judged — its host is a label): local hosts, single-label names (a hosts-file or container
+  name, never public DNS) and IP literals (safeFetch's pinned dials of
+  user-given URLs) are internal; a call inside a runtime-hosts client's scope
+  is through its client (the client asked `allows`); a host no service declares files
   `egress-undeclared-host`; a paid service's host reached outside its
   client's scope files `egress-bypass`. Once per host × caller module per
   process; the fingerprint is host × caller. The census of every host equin
@@ -296,6 +304,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `MeteredService`
     - `MeteringDeps`
     - `ReadContext`
+    - `RuntimeHosts`
     - `ServiceEntry`
     - `ServiceTransport`
   - Exports (values):
@@ -310,6 +319,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `BILLING_UNCONFIRMED_REPORT_KIND`
     - `BillingAdapter`
     - `BillingReader`
+    - `CallNotSentError`
     - `declareExternalService`
     - `defineBillingAdapter`
     - `defineBillingReader`
@@ -446,9 +456,9 @@ report for the period; the next crossing line, or a refusal, still files.
     - `unconfirmedAt`
     - `WARN_FRACTION`
 - Cross-plugin:
-  - Imported by: 27 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 28 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×8
     - `integrations` ×8
-    - `apps` ×7
     - `infra` ×5
     - `auth` ×2
     - `media` ×2

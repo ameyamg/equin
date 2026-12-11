@@ -221,6 +221,7 @@ Tests: `./equin test plugins/apps/plugins/deploy/plugins/box-link/plugins/link`.
   - Contributes:
     - `db-trigger` "box-link.targets"
     - `report-kind` "site-public-path"
+    - `external-services` "deployed-sites"
     - `resource.declare` "deploy.box-links"
     - `resource.declare` "deploy.site-health"
   - Uses:

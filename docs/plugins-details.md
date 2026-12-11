@@ -2901,6 +2901,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes:
                   - `db-trigger` "box-link.targets"
                   - `report-kind` "site-public-path"
+                  - `external-services` "deployed-sites"
                   - `resource.declare` "deploy.box-links"
                   - `resource.declare` "deploy.site-health"
                 - Uses:
@@ -49819,6 +49820,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `MeteredService`
           - `MeteringDeps`
           - `ReadContext`
+          - `RuntimeHosts`
           - `ServiceEntry`
           - `ServiceTransport`
         - Exports (values):
@@ -49833,6 +49835,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `BILLING_UNCONFIRMED_REPORT_KIND`
           - `BillingAdapter`
           - `BillingReader`
+          - `CallNotSentError`
           - `declareExternalService`
           - `defineBillingAdapter`
           - `defineBillingReader`
@@ -49969,9 +49972,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unconfirmedAt`
           - `WARN_FRACTION`
       - Cross-plugin:
-        - Imported by: 27 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
+        - Imported by: 28 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
+          - `apps` ×8
           - `integrations` ×8
-          - `apps` ×7
           - `infra` ×5
           - `auth` ×2
           - `media` ×2

@@ -1034,6 +1034,20 @@ describe.if(IN_CHILD)("the demo's browser host", () => {
     expect(left.rows).toEqual([{ usage_key: "2026-01-01:retention-test" }]);
   });
 
+  test("billing.refresh runs in the worker: the host reads its data lists (report-1796954820-y4j22v)", async () => {
+    const refresh = listRegisteredJobs().find(
+      (j) => j.name === "billing.refresh",
+    );
+    expect(refresh).toBeDefined();
+    await refresh!.enqueue({});
+    await settleJobQueue();
+    const failed = await db.execute<{ last_error: string | null }>(
+      sql`SELECT last_error FROM jobs_in_process_rows
+          WHERE job_name = 'billing.refresh' AND last_error IS NOT NULL`,
+    );
+    expect(failed.rows).toEqual([]);
+  });
+
   // ── Prototypes: the tree a memory data-files root, seeded ──────────────────
   const prototypeSeed = parsePrototypeTree(diskDemoData().prototypes.tree);
   /** The seeded prototypes that mock a real app surface (Menu, Miller columns). */

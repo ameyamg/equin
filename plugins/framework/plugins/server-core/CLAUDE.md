@@ -483,7 +483,12 @@ static options shape what the build does with a kind:
   entry computed from something only known at run time fails boot loudly
   rather than being read wrong. A process that boots nothing reads them with
   `installDeclaredListEntries(namespace)` (`server-core/cli`, `./equin db
-  fork`'s probe). `Kind.from(plugins)` still reads the code side (a check).
+  fork`'s probe). A browser host ships no written table: it starts its WHOLE
+  registry, so its lists are installed from what it just collected
+  (`listEntries: { kind: "collected" }`, `installCollectedListEntries`, right
+  after collecting — refused for a partial start), the same entries the
+  written table kept to that registry holds. `Kind.from(plugins)` still
+  reads the code side (a check).
 - `companions: true` — opens the kind to **companions**: a contribution passing
   `companion: true` ships wherever the kind's declaring plugin ships (the
   closure engine's owner → contributor hard edge, `plugin-meta/closure`). For

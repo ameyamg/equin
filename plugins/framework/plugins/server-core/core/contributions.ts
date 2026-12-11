@@ -491,6 +491,34 @@ export function installListEntries(
   writtenEntries = { table, pluginOf: registry };
 }
 
+/**
+ * Install, as this process's data lists, what its own collected graph
+ * declares to them — for a host that starts EVERY entry of its registry and
+ * has no build-written table shipped to it (a browser host). There the two are
+ * the same set: the written table kept to a registry is what that registry's
+ * plugins declare (`assertWrittenListsMatch` proves it on every desktop boot,
+ * for the same server halves). Right after `collectContributions`, before any
+ * phase hook runs; a data list read at module evaluation, before the graph is
+ * collected, still throws.
+ */
+export function installCollectedListEntries(): void {
+  if (byKind === null)
+    throw new Error(
+      "[lists] installCollectedListEntries before collectContributions",
+    );
+  const table: Record<string, WrittenListEntry[]> = {};
+  const pluginOf = new Map<string, string>();
+  for (const [name, kind] of dataKinds) {
+    const list = byKind.get(kind) ?? [];
+    if (list.length === 0) continue;
+    table[name] = list.map((c) => {
+      pluginOf.set(c._pluginId!, c._pluginId!);
+      return { node: c._pluginId!, entry: ownEntry(c) };
+    });
+  }
+  writtenEntries = { table, pluginOf };
+}
+
 /** Forget the installed list entries. Test support (`core/testing`). */
 export function clearListEntries(): void {
   writtenEntries = null;

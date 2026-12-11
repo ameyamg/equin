@@ -19,7 +19,7 @@ import type { ServerReport } from "@plugins/framework/plugins/server-core/core";
 import { type TestDb } from "@plugins/database/plugins/db-test-fixture/server/testing";
 import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/plugins/migrated/server/testing";
 import { day, month, quota } from "../../core";
-import { defineExternalService } from "./service";
+import { CallNotSentError, defineExternalService } from "./service";
 
 let t: TestDb;
 let sent: Request[];
@@ -51,7 +51,7 @@ const deps = () => ({
   report: (r: ServerReport) => {
     reports.push(r);
   },
-  catalogue: () => ["mail", "maps", "free-api"],
+  catalogue: () => ["mail", "maps", "free-api", "own-sites"],
 });
 
 const mail = () =>
@@ -295,6 +295,34 @@ describe("service.fetch", () => {
     expect((thrown as Error).message).toMatch(/does not declare/);
     expect(sent).toEqual([]);
     expect(await counts()).toEqual({});
+  });
+
+  test("a runtime-hosts service asks its plugin before each call, and refuses any other host", async () => {
+    const own = defineExternalService(
+      {
+        id: "own-sites",
+        provider: "self",
+        account: "own",
+        hosts: {
+          runtime: "the user's deployed sites",
+          allows: (host) => Promise.resolve(host === "site.test"),
+        },
+        consoleUrl: "https://own.test",
+        billing: { free: "the user's own sites" },
+      },
+      deps(),
+    );
+    expect(own.entry.hosts).toEqual([]);
+    expect(own.entry.runtimeHosts).toBe("the user's deployed sites");
+    expect((await own.fetch(new Request("https://site.test/"))).status).toBe(
+      200,
+    );
+    const thrown = await own.fetch(new Request("https://elsewhere.test/")).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect(thrown).toBeInstanceOf(CallNotSentError);
+    expect((thrown as Error).message).toMatch(/does not declare/);
   });
 
   test("a free service takes no charge", async () => {

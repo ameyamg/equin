@@ -7,6 +7,7 @@ import {
   collectContributions,
   declarePartialStart,
   defineServerContribution,
+  installCollectedListEntries,
   installListEntries,
   isPartialStart,
   listEntryJson,
@@ -254,6 +255,30 @@ describe("data lists (`data: true`)", () => {
     ]);
     expect(() => assertWrittenListsMatch(new Set(["b#machine"]))).not.toThrow();
     reset();
+  });
+
+  test("a host starting its whole registry reads its data lists from what it collected", () => {
+    reset();
+    collectContributions([
+      {
+        id: "a",
+        contributions: [Rows({ table: { name: "t1" }, reason: "r1" })],
+      },
+      { id: "c", contributions: [] },
+    ]);
+    expect(() => Rows.getContributions()).toThrow(/installListEntries/);
+    installCollectedListEntries();
+    expect(Rows.getContributions()).toEqual([
+      { reason: "r1", table: "t1", _pluginId: "a" },
+    ]);
+    reset();
+  });
+
+  test("installing collected entries before collecting throws", () => {
+    reset();
+    expect(() => installCollectedListEntries()).toThrow(
+      /before collectContributions/,
+    );
   });
 
   test("an entry that is not plain data is refused, naming where", () => {

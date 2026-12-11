@@ -22,6 +22,7 @@ import {
   collectContributions,
   declarePartialStart,
   definedCompanionKinds,
+  installCollectedListEntries,
   installListEntries,
 } from "./contributions";
 import { declaredHandledSinkIds } from "@plugins/primitives/plugins/report-sink/core";
@@ -129,6 +130,13 @@ export interface ServerRegistryEntry {
  */
 export type ListEntriesSpec =
   | { kind: "written"; entries: WrittenListEntries }
+  /**
+   * What the started graph itself declares, installed right after collecting:
+   * for a host that starts its WHOLE registry (never a partial start) and has
+   * no written table shipped to it — a browser host. Equal to the written
+   * table kept to the same registry (`installCollectedListEntries`).
+   */
+  | { kind: "collected"; reason: string }
   | { kind: "not-shipped"; reason: string };
 
 export type BootSpec = {
@@ -216,6 +224,16 @@ export async function bootPluginGraph(
       contributions: p.contributions,
     })),
   );
+
+  // A host with no written table, starting its whole registry: its data lists
+  // are what it just collected — installed before any phase hook can read one.
+  if (spec.listEntries.kind === "collected") {
+    if (spec.start !== undefined)
+      throw new Error(
+        `[lists] a partial start cannot read its data lists from what it collected (${spec.listEntries.reason}): it started only some contributors`,
+      );
+    installCollectedListEntries();
+  }
 
   // What the started plugins declare to a data list is what the build wrote
   // down for them — else an entry is computed from something only known at

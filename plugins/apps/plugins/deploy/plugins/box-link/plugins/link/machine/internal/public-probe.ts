@@ -31,6 +31,8 @@ import {
   setPublicPath,
 } from "./store";
 import { siteHealthServed } from "./served";
+import { deployedSites } from "./sites-service";
+import { CallNotSentError } from "@plugins/integrations/plugins/billing/server";
 
 // The public-path probe: once a minute, GET each real site's public URL the
 // way visitors reach it (Cloudflare → Caddy → gateway → app), so an outage
@@ -58,11 +60,16 @@ export async function probePublicUrl(url: string): Promise<ProbeAnswer> {
   try {
     // The body is read inside the bound too: headers sent, then a stalled or
     // reset body, is no answer as much as a refused connection.
-    const res = await fetch(url, {
-      signal: awakeTimeoutSignal(PROBE_BOUND_MS),
-      redirect: "manual",
-      headers: { "user-agent": PROBE_USER_AGENT, "cache-control": "no-cache" },
-    });
+    const res = await deployedSites.fetch(
+      new Request(url, {
+        signal: awakeTimeoutSignal(PROBE_BOUND_MS),
+        redirect: "manual",
+        headers: {
+          "user-agent": PROBE_USER_AGENT,
+          "cache-control": "no-cache",
+        },
+      }),
+    );
     return {
       kind: "answered",
       status: res.status,
@@ -70,6 +77,9 @@ export async function probePublicUrl(url: string): Promise<ProbeAnswer> {
       body: await res.text(),
     };
   } catch (err) {
+    // A call the client refused before sending (a host no deployment lists,
+    // its check failing) is a bug of ours, never the site's verdict.
+    if (err instanceof CallNotSentError) throw err;
     // Every way a request gets no whole HTTP answer (DNS, TLS, connect,
     // reset, the bound) is the verdict here, not a bug of this code.
     return {

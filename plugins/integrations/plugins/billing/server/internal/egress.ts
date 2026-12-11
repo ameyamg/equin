@@ -26,12 +26,15 @@ export type EgressVerdict =
 /**
  * A host that is not a third party: this machine, a private address, an IP
  * literal (a dial safeFetch pinned to a user-given URL it already checked),
- * a `.localhost` / `.local` / `.internal` name.
+ * a `.localhost` / `.local` / `.internal` name, a single-label name.
  */
 export function isInternalHost(host: string): boolean {
   const h = host.toLowerCase().replace(/^\[|\]$/g, "");
   if (h === "localhost" || h === "") return true;
   if (/\.(localhost|local|internal)$/.test(h)) return true;
+  // A single-label name (`agent-browser`) resolves only through this machine's
+  // own resolver (hosts file, a container network): never the public DNS.
+  if (!h.includes(".") && !h.includes(":")) return true;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return true; // IPv4 literal
   if (h.includes(":")) return true; // IPv6 literal
   return false;
@@ -49,8 +52,12 @@ export function judgeEgress(
   if (isInternalHost(host)) return { kind: "internal" };
   if (inScope !== null) {
     const own = catalogue.find((s) => s.id === inScope);
-    // The client itself refuses a host it does not declare.
-    if (own !== undefined && hostMatches(own.hosts, host))
+    // The client itself refuses a host it does not declare — a runtime-hosts
+    // client by asking its plugin before every call.
+    if (
+      own !== undefined &&
+      (own.runtimeHosts !== undefined || hostMatches(own.hosts, host))
+    )
       return { kind: "through-client" };
   }
   const owner = catalogue.find(

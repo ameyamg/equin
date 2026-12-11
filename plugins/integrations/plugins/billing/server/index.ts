@@ -31,6 +31,7 @@ import {
 } from "./internal/served";
 
 export {
+  CallNotSentError,
   declareExternalService,
   defineExternalService,
   ExternalService,
@@ -40,6 +41,7 @@ export {
   type ServiceTransport,
   type Billing,
   type Charge,
+  type RuntimeHosts,
   type CountedMeterId,
   type FreeService,
   type MeteredFetchResult,

@@ -36,6 +36,13 @@ export type ServiceEntry = {
   readonly transport: ServiceTransport;
   /** Every host its client calls: a request to any other is refused. Empty unless `http`. */
   readonly hosts: readonly string[];
+  /**
+   * Hosts no build can name — the user's own, known only at run time (their
+   * deployed sites' domains) — in words; present only on such a service,
+   * whose `hosts` is then empty. Its client asks the declaring plugin, per
+   * call, whether the host is one of them (`RuntimeHosts.allows`).
+   */
+  readonly runtimeHosts?: string;
   /** The provider's billing page for this account. */
   readonly consoleUrl: string;
   readonly billing: Billing;
@@ -133,11 +140,22 @@ export interface FreeService extends AnyExternalService {
   fetch(request: Request): Promise<Response>;
 }
 
+/**
+ * The hosts of a service whose hosts are the user's own data, known only at
+ * run time (their deployed sites' domains): what they are, in words (the
+ * catalogue's `runtimeHosts`), and whether a host is one of them now —
+ * asked before every call, so the client still refuses any other host.
+ */
+export interface RuntimeHosts {
+  readonly runtime: string;
+  readonly allows: (host: string) => Promise<boolean>;
+}
+
 interface ServiceSpec {
   id: string;
   provider: string;
   account: string;
-  hosts: readonly string[];
+  hosts: readonly string[] | RuntimeHosts;
   consoleUrl: string;
 }
 
@@ -189,6 +207,9 @@ export function defineExternalService(
   readonly fetch: (...args: never[]) => Promise<unknown>;
 } {
   const entry = entryOf(spec);
+  const allows = Array.isArray(spec.hosts)
+    ? null
+    : (spec.hosts as RuntimeHosts).allows;
   const run = (): MeteringDeps => ({ ...defaultDeps(), ...deps });
   const send = (request: Request, d: MeteringDeps): Promise<Response> =>
     inServiceScope(entry.id, () => d.fetch(request));
@@ -196,9 +217,9 @@ export function defineExternalService(
     return {
       id: entry.id,
       entry,
-      fetch: (request: Request) => {
+      fetch: async (request: Request) => {
         const d = run();
-        assertCallable(entry, request, d);
+        await assertCallable(entry, allows, request, d);
         return send(request, d);
       },
     };
@@ -213,9 +234,9 @@ export function defineExternalService(
     return {
       id: entry.id,
       entry: metered,
-      fetch: (request: Request) => {
+      fetch: async (request: Request) => {
         const d = run();
-        assertCallable(entry, request, d);
+        await assertCallable(entry, allows, request, d);
         return send(request, d);
       },
     };
@@ -235,7 +256,7 @@ export function defineExternalService(
         );
       const { charge } = opts;
       const d = run();
-      assertCallable(entry, request, d);
+      await assertCallable(entry, allows, request, d);
       const now = d.now();
       const charges: CountedCharge[] = charge.map((c) => {
         const decl = meters[c.meter];
@@ -337,9 +358,17 @@ function entryOf(
         throw new Error(
           `[billing] ${spec.id}: meter "${key}" must be lowercase letters, digits and dashes (it is part of "<service>.<meter>" and the count key)`,
         );
-  if (transport === "http" && spec.hosts.length === 0)
+  const runtime = Array.isArray(spec.hosts)
+    ? null
+    : (spec.hosts as RuntimeHosts).runtime;
+  const hosts: readonly string[] = Array.isArray(spec.hosts) ? spec.hosts : [];
+  if (runtime !== null && runtime.trim() === "")
+    throw new Error(
+      `[billing] ${spec.id}: runtime hosts say, in words, which hosts they are`,
+    );
+  if (transport === "http" && hosts.length === 0 && runtime === null)
     throw new Error(`[billing] ${spec.id}: a service calls at least one host`);
-  for (const host of spec.hosts)
+  for (const host of hosts)
     if (!HOST.test(host))
       throw new Error(
         `[billing] ${spec.id}: host "${host}" must be a lowercase host name, or *.<domain> for its subdomains (no scheme, port or path)`,
@@ -359,7 +388,8 @@ function entryOf(
     provider: spec.provider,
     account: spec.account,
     transport,
-    hosts: [...spec.hosts],
+    hosts: [...hosts],
+    ...(runtime === null ? {} : { runtimeHosts: runtime }),
     consoleUrl: spec.consoleUrl,
     billing:
       "free" in spec.billing
@@ -373,18 +403,43 @@ function entryOf(
  * the catalogue lists (a handle no plugin contributes would be paid for and
  * never shown).
  */
-function assertCallable(
+/**
+ * A call its client refused, or could not judge, before sending anything (a
+ * host it does not declare, a service the catalogue lacks, a runtime-hosts
+ * check that threw): a bug of the caller's, never the provider's answer — so
+ * a caller that reads a failed request as a verdict on the provider (a probe)
+ * rethrows this one.
+ */
+export class CallNotSentError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "CallNotSentError";
+  }
+}
+
+async function assertCallable(
   entry: ServiceEntry,
+  allows: RuntimeHosts["allows"] | null,
   request: Request,
   deps: MeteringDeps,
-): void {
+): Promise<void> {
   const host = new URL(request.url).hostname;
-  if (!hostMatches(entry.hosts, host))
-    throw new Error(
-      `[billing] ${entry.id} calls ${host}, which it does not declare (hosts: ${entry.hosts.join(", ")})`,
+  let allowed: boolean;
+  try {
+    allowed =
+      allows === null ? hostMatches(entry.hosts, host) : await allows(host);
+  } catch (err) {
+    throw new CallNotSentError(
+      `[billing] ${entry.id}: could not check whether it may call ${host}`,
+      { cause: err },
+    );
+  }
+  if (!allowed)
+    throw new CallNotSentError(
+      `[billing] ${entry.id} calls ${host}, which it does not declare (hosts: ${entry.runtimeHosts ?? entry.hosts.join(", ")})`,
     );
   if (!deps.catalogue().includes(entry.id))
-    throw new Error(
+    throw new CallNotSentError(
       `[billing] ${entry.id} is called but no plugin contributes it to the catalogue: list ExternalService(<its handle>) in the owning plugin's server contributions`,
     );
 }
