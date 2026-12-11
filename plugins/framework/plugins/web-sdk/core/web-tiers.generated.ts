@@ -174,6 +174,7 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/mail/plugins/sorting/plugins/check",
   "apps/plugins/mail/plugins/thread-chip",
   "apps/plugins/mail/plugins/threads",
+  "apps/plugins/mail/plugins/trips",
   "apps/plugins/mail/plugins/unsubscribe",
   "apps/plugins/mail/plugins/upcoming",
   "apps/plugins/pages/plugins/agent-origin",

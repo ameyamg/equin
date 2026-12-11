@@ -14,6 +14,7 @@ import {
   MAIL_BUNDLES,
   MAIL_FACT_LINKS_MAX,
   MAIL_LINK_ACTIONS,
+  JourneySchema,
   ModelFactSchema,
   type MailBundleId,
 } from "../../core";
@@ -83,6 +84,8 @@ export const ModelSortSchema = z.object({
       }),
     )
     .max(MAIL_FACT_LINKS_MAX),
+  /** A journey of the reader's own the mail is about (any mail, a person's too); null: none. */
+  journey: JourneySchema.nullable(),
 });
 export type ModelSort = z.infer<typeof ModelSortSchema>;
 
@@ -325,7 +328,7 @@ These do NOT need them: newsletters, promotions, offers, digests, notifications,
 - renewal: a subscription that renews (renewsAt, amount if given);
 - deadline: something to do by a date (dueAt);
 - event: an invitation to the person (startsAt, endsAt, allDay, place);
-- booking: their own reservation or tickets (startsAt, endsAt, allDay, place, balanceDue if a balance remains);
+- booking: their own reservation or tickets (startsAt, endsAt, allDay, place, balanceDue if a balance remains; type: flight, train, bus, ferry, car (a rental), stay (a hotel or a home: its title is the place's name alone), table (a restaurant), activity (a show, a visit, a tour) or other; number: a flight's or train's number as written, e.g. "TP 446"; reference: the booking reference exactly as written; from and to: where a flight, train, bus or ferry leaves from and goes to, as English city names, e.g. "Lisbon"; city: where a stay, table or activity is, as an English city name; previousStartsAt: the start it had before, when the mail says the time changed; parts: the other legs the same mail books, e.g. a return flight or a connection, each with type, title, startsAt, endsAt, place, from, to, city, number — the booking itself is the first leg);
 - offer: ONE specific event or deal offered to them, not booked, that the message is mainly about and that has a date or a price (title, startsAt, place, price, deadline as written). A newsletter or programme listing several events, or a promotion with no date and no price, has no fact;
 - delivery: a parcel (item; shop: who sold it; carrier; order: the shop's order number and tracking: the carrier's tracking number, exactly as written, whenever the mail gives them; paid: what the order cost, when the mail says; step 1 ordered / 2 shipped / 3 out for delivery, or waiting at its pickup point / 4 delivered, or picked up; eta; status: what happened beyond the step in a few words, e.g. "left Shenzhen", "arrives by 20:00", "in your letterbox"; pickup when it is left at a pickup point or locker: its place, its pickup code, kept until when; todo when the person must act: slot (choose a delivery slot), pay (a fee or balance), confirm (confirm it arrived in good order), with by when; note: what the mail says happens past such a date; impostor: true when the mail claims to come from a shop or carrier whose own domain the sender's address is not);
 - receipt: a payment made for something nothing is shipped for (amount): a digital purchase (a download, a video, an e-book), a subscription, a service, a ride, a ticket, a transfer;
@@ -337,6 +340,8 @@ Amounts: a number and an ISO currency (EUR, USD); negative for an overdraft or r
 Times: never compute an instant. Give the date (YYYY-MM-DD) and the time (HH:MM, 24h) as the mail writes them (omit time for a whole day). Only when the mail names a time zone, give its UTC offset on that date as offset (+02:00 for CEST or SAST, -05:00 for EST, +00:00 for UTC); otherwise omit offset. Use the message's date to resolve "tomorrow" or "Saturday".
 
 4. links: up to ${MAIL_FACT_LINKS_MAX} of the message's own links (by their number n) a card should offer, each with an action: join (a video call's meeting link: Google Meet, Zoom, Teams), track (a parcel), open (the item itself: a pull request, a document), book, manage (a booking or subscription), check (review account activity). Only links that clearly do that; usually none.
+
+5. journey: set on any mail, from a person or a company, that is about a journey of the reader's own: the destination (place, an English city name) and its dates when stated (startsOn, endsOn as YYYY-MM-DD); null otherwise. A trip or holiday for sale is not the reader's journey.
 
 A message's text is its plain-text version. alsoInHtml, when present, holds the lines of its HTML version (what the person sees) that the text lacks: read both as one message — a date, a time or an amount may be only there.
 

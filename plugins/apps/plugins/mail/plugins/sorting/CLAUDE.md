@@ -371,6 +371,41 @@ clears, delivered or not. Upcoming leaves out the messages the user hid
 (`mail_upcoming_hides`, user data; `POST /api/mail/sorting/upcoming/hide`
 and its undo), apart from Done. The section a parcel is in is the browser's (`parcelState`, by day).
 
+## Trips (`mail.trips`, `core/internal/trips.ts`, `server/internal/trips.ts`)
+
+Trips' data (drawn by `mail/trips`; design
+`research/2026-12-11-apps-mail-trips.md`).
+
+- **What the sorter reads**: a booking also has `type` (flight, train,
+  bus, ferry, car, stay, table, activity, other — required in the model's
+  answer, optional when stored, so older facts parse), `number`,
+  `reference`, `from` / `to` / `city` (English city names),
+  `previousStartsAt` (the mail says the time moved) and `parts` (the other
+  legs one mail books: a return, a connection; ≤ 6). Every sort may carry a
+  `journey` (`mail_message_sorts.journey`: a place and its days): any mail
+  about a journey of the user's own, a friend's as much as a hotel's.
+- **Grouping** (`groupTrips`, pure): reservations (a booking and each part)
+  are one trip when they share a mail or a reference, their spans overlap or
+  lie within a day (a stay spans check-in → check-out), or a leg to X is
+  followed within 30 days by a leg leaving X. A table or activity then joins
+  the trip whose span holds it (in its city, when it names one); a journey
+  mail joins by its place and days and may widen the span. Only a group
+  with a leg or a stay is a trip. Named by the stay's city, else the
+  journey's place, else the first leg's `to`; id `t:<oldest booking
+  message>`.
+- **Items**: one per reservation, keyed by `number`, else by reference,
+  type and route; the newest mail wins. A **changed reservation** keeps
+  `was` (the mail's `previousStartsAt`, else the older mail's other start),
+  who told and when; the newest change is the trip's `news`. A stay adds a
+  check-out item.
+- **Served** like parcels: every booking or journey sort of an account the
+  cache holds, joined with its cached message (Spam, Trash and gone ones
+  out), every trip (a few a year; the view hides past ones), re-read on
+  every `onMailThreadsChanged`. `threadTrips` gives the deriver each
+  thread's `trip`: the Inbox folds a trip's mail under one row (`mail/threads`).
+- **New mail only**: past sorts stay (above), so trips come only from mail
+  sorted after 2026-12-11.
+
 ## The hold: new mail is sorted before it shows (`server/internal/hold.ts`, design §2)
 
 - **What is new**: a message the cache's change sync saw for the first
@@ -457,6 +492,8 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `resource.declare` "mail.parcel-names:rows"
     - `resource.declare` "mail.parcels"
     - `resource.declare` "mail.parcels:rows"
+    - `resource.declare` "mail.trips"
+    - `resource.declare` "mail.trips:rows"
     - `resource.declare` "mail.upcoming"
     - `resource.declare` "mail.upcoming:rows"
   - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
@@ -510,6 +547,8 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `mail.parcel-names:rows` (keyed, point)
     - `mail.parcels` (keyed)
     - `mail.parcels:rows` (keyed, point)
+    - `mail.trips` (keyed)
+    - `mail.trips:rows` (keyed, point)
     - `mail.upcoming` (keyed)
     - `mail.upcoming:rows` (keyed, point)
   - Routes:
@@ -553,6 +592,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `packages/list-bound.cappedList`
   - Exports (types):
     - `GivenWhen`
+    - `MailBookingFact`
     - `MailBundle`
     - `MailBundleId`
     - `MailBundleSettings`
@@ -562,10 +602,12 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `MailFactKind`
     - `MailFactLink`
     - `MailGivenFact`
+    - `MailGivenJourney`
     - `MailInvite`
     - `MailInviteFact`
     - `MailInviteReading`
     - `MailInviteRow`
+    - `MailJourney`
     - `MailLinkAction`
     - `MailMessageSort`
     - `MailMoney`
@@ -583,6 +625,8 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `MailSortState`
     - `MailSortUndo`
     - `MailThreadSort`
+    - `MailTravelType`
+    - `MailTripRow`
     - `MailUpcomingRow`
     - `ModelFact`
     - `ModelWhen`
@@ -595,6 +639,10 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `ParcelState`
     - `ParcelTodo`
     - `SuspiciousDelivery`
+    - `TripDetail`
+    - `TripIcon`
+    - `TripItem`
+    - `TripMail`
     - `UpcomingHideUndo`
     - `UpcomingKind`
   - Exports (values):
@@ -605,8 +653,10 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `factNeedsUntil`
     - `factOfGiven`
     - `factWhen`
+    - `GivenJourneySchema`
     - `GivenWhenSchema`
     - `groupParcels`
+    - `groupTrips`
     - `heldOnArrival`
     - `hideMailUpcoming`
     - `inPersonPlace`
@@ -616,11 +666,15 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `isCalendarAttachment`
     - `isParcelId`
     - `isSortable`
+    - `isTripId`
     - `isUpcomingFact`
+    - `journeyOfGiven`
+    - `JourneySchema`
     - `labelBundle`
     - `labelIsBundled`
     - `labelOfBundle`
     - `listIdOf`
+    - `MAIL_BOOKING_PARTS_MAX`
     - `MAIL_BUNDLE_IDS`
     - `MAIL_BUNDLES`
     - `MAIL_DELIVERY_TODOS`
@@ -634,6 +688,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `MAIL_SORT_BY`
     - `MAIL_SORT_STATES`
     - `MAIL_THREAD_SORT_REFUSALS`
+    - `MAIL_TRAVEL_TYPES`
     - `mailBundlesConfig`
     - `MailFactLinkSchema`
     - `MailFactSchema`
@@ -653,6 +708,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `mailSuspiciousDeliveries`
     - `mailThreadSort`
     - `MailThreadSortSchema`
+    - `mailTrips`
     - `mailUpcoming`
     - `matchRule`
     - `MEMO_AGREE_MIN`
@@ -683,6 +739,13 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `threadDerived`
     - `threadLabelBundle`
     - `threadParcels`
+    - `threadTrips`
+    - `TRIP_ICON_REFS`
+    - `TRIP_ICONS`
+    - `TRIP_ID_PREFIX`
+    - `TRIP_ITEMS_MAX`
+    - `TRIP_MAILS_MAX`
+    - `TripDetailSchema`
     - `trustMailSender`
     - `undoClearMailParcel`
     - `undoHideMailUpcoming`
@@ -701,6 +764,7 @@ sorted two relayed intro emails as Social on the real account, 2026-12-01).
     - `apps/mail/sorting/check`
     - `apps/mail/sorting/rules`
     - `apps/mail/threads`
+    - `apps/mail/trips`
     - `apps/mail/unsubscribe`
     - `apps/mail/upcoming`
 - Sub-plugins:

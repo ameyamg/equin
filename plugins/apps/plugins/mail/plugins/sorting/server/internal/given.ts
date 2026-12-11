@@ -3,11 +3,14 @@ import { db } from "@plugins/database/server";
 import {
   factNeedsUntil,
   factOfGiven,
+  journeyOfGiven,
   MAIL_BUNDLE_IDS,
   type MailBundleId,
   type MailFact,
   type MailFactLink,
   type MailGivenFact,
+  type MailGivenJourney,
+  type MailJourney,
 } from "../../core";
 import { _mailGivenSorts } from "./tables";
 
@@ -24,6 +27,8 @@ export type MailGivenSort = {
   needs: boolean;
   fact?: MailGivenFact;
   links?: readonly MailFactLink[];
+  /** The journey of the user's own it is about, days relative to the message's day. */
+  journey?: MailGivenJourney;
 };
 
 /**
@@ -48,6 +53,7 @@ export async function giveSorts(
       bundle: s.bundle,
       needs: s.needs,
       fact: s.fact ?? null,
+      journey: s.journey ?? null,
       links: [...(s.links ?? [])],
     };
     await db
@@ -64,6 +70,7 @@ export type ResolvedGivenSort = {
   fact: MailFact | null;
   links: MailFactLink[];
   needsUntil: Date | null;
+  journey: MailJourney | null;
 };
 
 /**
@@ -98,6 +105,10 @@ export async function givenSortsOf(
       links: r.links,
       // As stage 2: only what needs the user has an end to it.
       needsUntil: r.needs && fact !== null ? factNeedsUntil(fact) : null,
+      journey:
+        r.journey === null
+          ? null
+          : journeyOfGiven(r.journey, dates.get(r.messageId)!, zone),
     });
   }
   return out;

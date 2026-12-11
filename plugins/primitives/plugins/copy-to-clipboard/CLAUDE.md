@@ -14,8 +14,8 @@
     - `CopyButton`
     - `useCopyToClipboard`
 - Cross-plugin:
-  - Imported by: 46 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×15
+  - Imported by: 47 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×16
     - `primitives` ×7
     - `conversations` ×6
     - `page` ×4

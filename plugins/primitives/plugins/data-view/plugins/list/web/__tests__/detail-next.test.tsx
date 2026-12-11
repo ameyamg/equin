@@ -49,9 +49,11 @@ const RANK = (r: Row): number | null =>
 function DetailList({
   exclusive,
   ranked = false,
+  openRowId,
 }: {
   exclusive: boolean;
   ranked?: boolean;
+  openRowId?: string;
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [last, setLast] = useState<string>("");
@@ -83,6 +85,7 @@ function DetailList({
     options: {
       detailOnActivate: true,
       detailExclusive: exclusive,
+      ...(openRowId === undefined ? {} : { openRowId }),
       detail: (r: Row, controls: ListDetailControls<Row>) => (
         <button
           type="button"
@@ -153,5 +156,25 @@ describe("list detail openNext", () => {
     fireEvent.click(screen.getByRole("button", { name: "next from r3" }));
     expect(openDetails()).toEqual(["next from r1"]);
     expect(last()).toBe("r1");
+  });
+
+  it("openRowId opens that row's detail, again only when the id changes", () => {
+    const tree = (openRowId: string) => (
+      <PluginProvider plugins={[plugin]}>
+        <WithShortcuts>
+          <DetailList exclusive openRowId={openRowId} />
+        </WithShortcuts>
+      </PluginProvider>
+    );
+    const { rerender } = render(tree("r3"));
+    expect(openDetails()).toEqual(["next from r3"]);
+    // The user closes it: the same id asks nothing again.
+    fireEvent.click(screen.getByRole("button", { name: /row 3/ }));
+    rerender(tree("r3"));
+    expect(openDetails()).toEqual([]);
+    // Another id opens that row, in place of any open one.
+    fireEvent.click(screen.getByRole("button", { name: /row 1/ }));
+    rerender(tree("r2"));
+    expect(openDetails()).toEqual(["next from r2"]);
   });
 });

@@ -62,7 +62,18 @@ below (the reader alone, ← back to the list), the stack on a phone.
   Deliveries keeps (a Clear or the parcel's age there changes nothing: the
   user's call, 2026-12-10). Named by its item (`mail.parcel-names`, the
   fold field's options), a delivery glyph, shop · carrier as its hint; its
-  ⋯ menu's Open in Deliveries opens that view. The
+  ⋯ menu's Open in Deliveries opens that view.
+  **A trip is a bundle of its own too** (`t:<id>`, the derived `trip`):
+  a trip's bookings and the mail about it fold under one row, before a
+  parcel — but Direct mail keeps its own row (it shows inside the trip),
+  and a bundled label still wins. Two slots let another plugin draw it
+  (`mail/trips` does): `MailFoldBody` (a dispatch slot keyed by
+  `mailFoldKind(value)` — trip, parcel, label, bundle) is what an open fold
+  row shows instead of its mail, the row opening onto its mail when no
+  contribution matches; `MailReaderNotes` (a render slot: `{ threadId,
+  threadLink, openView }`) draws notes under the reader's fact card.
+  `openView(viewId, rowId?)` opens a view on one of its rows (`openRowId`,
+  carried in the address). The
   Bundle field's options (`sort-fields.tsx`) name each value (a built-in's
   name and glyph, a label's name and colour). The bundle row
   (`components/bundle-row.tsx`, `foldBy.renderRow` / `renderLeading`) is
@@ -239,6 +250,8 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `mailThreadPane.Actions`
     - `ThreadItemActions`
     - `MailSources`
+    - `MailFoldBody`
+    - `MailReaderNotes`
   - Slot contributors:
     - `mail.actions` ← `primitives.pane`
     - `mailThreadPane.Actions` ← `primitives.pane`
@@ -246,7 +259,10 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `ThreadItemActions` ← `apps.mail.unsubscribe`
     - `MailSources` ← `apps.mail.deliveries`
     - `MailSources` ← `apps.mail.threads`
+    - `MailSources` ← `apps.mail.trips`
     - `MailSources` ← `apps.mail.upcoming`
+    - `MailFoldBody` ← `apps.mail.trips`
+    - `MailReaderNotes` ← `apps.mail.trips`
   - Contributes:
     - `Pane.Register` "mail-thread"
     - `Pane.Register` "mail-threads"
@@ -254,7 +270,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MailShell.Provider` → `MailViewsScope`
     - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
     - `MailSources` "Mail" → `ThreadsSource`
-  - Uses: 92 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 94 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×20
     - `primitives/css/ui-kit` ×11
     - `primitives/pane` ×6
@@ -269,6 +285,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `primitives/css/fill` ×2
     - `primitives/css/row` ×2
     - `primitives/css/spacing` ×2
+    - `primitives/slot-render` ×2
     - `tag-tree/picker` ×2
     - `apps/mail/avatars.SenderAvatar`
     - `apps/mail/cache.MailProviderChoice`
@@ -293,8 +310,16 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `primitives/shortcuts.useSurfaceShortcuts`
     - `shell/notifications.useToast`
     - `ui/icons.Icon`
-  - Exports (types): `MailHostProps`
+  - Exports (types):
+    - `MailFoldBodyProps`
+    - `MailFoldKind`
+    - `MailHostProps`
+    - `MailReaderNoteContribution`
+    - `MailReaderNoteProps`
   - Exports (values):
+    - `MailFoldBody`
+    - `mailFoldKind`
+    - `MailReaderNotes`
     - `MailSources`
     - `mailThreadPane`
     - `ThreadItemActions`
@@ -333,6 +358,8 @@ below (the reader alone, ← back to the list), the stack on a phone.
     - `MAIL_INBOX_VIEW_SORTED`
     - `MAIL_PENDING_VIEW`
     - `MAIL_THREADS_SOURCE`
+    - `MAIL_TRIPS_SOURCE`
+    - `MAIL_TRIPS_VIEW`
     - `MAIL_TUCKED_VIEWS`
     - `MAIL_UPCOMING_SOURCE`
     - `MAIL_UPCOMING_VIEW`
@@ -347,6 +374,7 @@ below (the reader alone, ← back to the list), the stack on a phone.
   - Imported by:
     - `apps/mail/deliveries`
     - `apps/mail/thread-chip`
+    - `apps/mail/trips`
     - `apps/mail/unsubscribe`
     - `apps/mail/upcoming`
 

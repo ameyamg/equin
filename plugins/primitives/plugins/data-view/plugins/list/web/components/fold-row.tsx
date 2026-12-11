@@ -145,6 +145,10 @@ export function FoldRow({
         trailing={trailing}
       />
     );
+  // Open onto the surface's own body for the value (`foldBy.renderOpen`), in
+  // place of its members; `undefined`: the members. Asked closed too, so a
+  // row folding away keeps its body (the fold mounts nothing once closed).
+  const openBody = foldBy?.renderOpen?.(group);
   const stack = (
     <Stack
       gap="none"
@@ -161,103 +165,112 @@ export function FoldRow({
         open={open}
         pin={OPEN_ROW_PIN}
         head={
-        <Row
-          data-fold-row={group.valueKey}
-          // Closed, the fold row is where its first member is drawn: it carries
-          // that row's key, so a paged read measuring the rows on screen
-          // (`[data-row-key]`) holds the member's page while the fold row shows.
-          // Open, the member draws itself (one element per key).
-          data-row-key={open ? undefined : (members[0]?.key ?? undefined)}
-          // …and every other member's, so the pages of the rows it counts stay
-          // held while it shows — not only its newest member's. (Open, the
-          // list holds them wherever it is scrolled: `reportFoldedRows`.)
-          {...(open ? {} : heldRowKeysProps(memberKeys(members).slice(1)))}
-          {...dataPart("dv.fold-row")}
-          size={size}
-          onClick={onToggle}
-          aria-expanded={open}
-          {...(leadForm === "lead"
-            ? { lead: <Center as="span">{glyph}</Center>, leadAlign }
-            : { icon: glyph })}
-          {...(actions === null ? {} : { actions })}
-        >
-          {body}
-        </Row>
+          <Row
+            data-fold-row={group.valueKey}
+            // Closed, the fold row is where its first member is drawn: it carries
+            // that row's key, so a paged read measuring the rows on screen
+            // (`[data-row-key]`) holds the member's page while the fold row shows.
+            // Open, the member draws itself (one element per key).
+            data-row-key={open ? undefined : (members[0]?.key ?? undefined)}
+            // …and every other member's, so the pages of the rows it counts stay
+            // held while it shows — not only its newest member's. (Open, the
+            // list holds them wherever it is scrolled: `reportFoldedRows`.)
+            {...(open ? {} : heldRowKeysProps(memberKeys(members).slice(1)))}
+            {...dataPart("dv.fold-row")}
+            size={size}
+            onClick={onToggle}
+            aria-expanded={open}
+            {...(leadForm === "lead"
+              ? { lead: <Center as="span">{glyph}</Center>, leadAlign }
+              : { icon: glyph })}
+            {...(actions === null ? {} : { actions })}
+          >
+            {body}
+          </Row>
         }
       >
-        <Stack gap="none">
-          {folding.drawn.map((member) => (
-            // Each member its own fold: one that leaves the group (marked
-            // done, a Done all) folds away in place, and what is below it
-            // — the card's end, the list under it — follows.
-            <FoldMotion
-              key={member.key}
-              open={!folding.leaving(member.key)}
-              onClosed={() => folding.gone(member.key)}
-            >
-              {/* A hairline above each member, edge to edge of the card. */}
+        {openBody !== undefined ? (
+          <div
+            className="border-t border-border/60"
+            {...dataPart("dv.fold-row-body")}
+          >
+            {openBody}
+          </div>
+        ) : (
+          <Stack gap="none">
+            {folding.drawn.map((member) => (
+              // Each member its own fold: one that leaves the group (marked
+              // done, a Done all) folds away in place, and what is below it
+              // — the card's end, the list under it — follows.
+              <FoldMotion
+                key={member.key}
+                open={!folding.leaving(member.key)}
+                onClosed={() => folding.gone(member.key)}
+              >
+                {/* A hairline above each member, edge to edge of the card. */}
+                <div className="border-t border-border/60">
+                  <Inset l="lg">{renderMember(member)}</Inset>
+                </div>
+              </FoldMotion>
+            ))}
+            {read?.status === "error" ? (
               <div className="border-t border-border/60">
-                <Inset l="lg">{renderMember(member)}</Inset>
+                <Inset l="lg">
+                  <Row
+                    size={size}
+                    onClick={() => void read.refetch()}
+                    // Its glyph, so the failure is a mark in an app sidebar's
+                    // icon rail, not an empty cell.
+                    icon={
+                      <Icon
+                        icon={errorIcon}
+                        aria-hidden
+                        className="text-destructive"
+                      />
+                    }
+                    {...dataPart("dv.fold-row-error")}
+                  >
+                    <Text variant="caption" className="text-destructive">
+                      {`Could not read ${group.label}: ${read.error.message} — retry`}
+                    </Text>
+                  </Row>
+                </Inset>
               </div>
-            </FoldMotion>
-          ))}
-          {read?.status === "error" ? (
-            <div className="border-t border-border/60">
-              <Inset l="lg">
-                <Row
-                  size={size}
-                  onClick={() => void read.refetch()}
-                  // Its glyph, so the failure is a mark in an app sidebar's
-                  // icon rail, not an empty cell.
-                  icon={
-                    <Icon
-                      icon={errorIcon}
-                      aria-hidden
-                      className="text-destructive"
-                    />
-                  }
-                  {...dataPart("dv.fold-row-error")}
-                >
-                  <Text variant="caption" className="text-destructive">
-                    {`Could not read ${group.label}: ${read.error.message} — retry`}
-                  </Text>
-                </Row>
-              </Inset>
-            </div>
-          ) : null}
-          {read?.status === "ready" && read.canGrow ? (
-            <div className="border-t border-border/60">
-              <Inset l="lg">
-                <Row
-                  size={size}
-                  onClick={() => read.loadMore()}
-                  icon={<Icon icon={moreIcon} aria-hidden />}
-                  {...dataPart("dv.fold-row-more")}
-                >
-                  <Text variant="caption" className="text-muted-foreground">
-                    {read.growing ? "Loading…" : "Show more"}
-                  </Text>
-                </Row>
-              </Inset>
-            </div>
-          ) : null}
-          {openAsView && group.more ? (
-            <div className="border-t border-border/60">
-              <Inset l="lg">
-                <Row
-                  size={size}
-                  onClick={() => openAsView(group)}
-                  icon={<Icon icon={openViewIcon} aria-hidden />}
-                  {...dataPart("dv.fold-row-open")}
-                >
-                  <Text variant="caption" className="text-muted-foreground">
-                    {`Open ${group.label} as a view`}
-                  </Text>
-                </Row>
-              </Inset>
-            </div>
-          ) : null}
-        </Stack>
+            ) : null}
+            {read?.status === "ready" && read.canGrow ? (
+              <div className="border-t border-border/60">
+                <Inset l="lg">
+                  <Row
+                    size={size}
+                    onClick={() => read.loadMore()}
+                    icon={<Icon icon={moreIcon} aria-hidden />}
+                    {...dataPart("dv.fold-row-more")}
+                  >
+                    <Text variant="caption" className="text-muted-foreground">
+                      {read.growing ? "Loading…" : "Show more"}
+                    </Text>
+                  </Row>
+                </Inset>
+              </div>
+            ) : null}
+            {openAsView && group.more ? (
+              <div className="border-t border-border/60">
+                <Inset l="lg">
+                  <Row
+                    size={size}
+                    onClick={() => openAsView(group)}
+                    icon={<Icon icon={openViewIcon} aria-hidden />}
+                    {...dataPart("dv.fold-row-open")}
+                  >
+                    <Text variant="caption" className="text-muted-foreground">
+                      {`Open ${group.label} as a view`}
+                    </Text>
+                  </Row>
+                </Inset>
+              </div>
+            ) : null}
+          </Stack>
+        )}
       </PinnedFold>
     </Stack>
   );

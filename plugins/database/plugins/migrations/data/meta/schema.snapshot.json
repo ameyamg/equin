@@ -1,6 +1,6 @@
 {
-  "id": "08966063-d341-45d8-9344-789b82cc4f01",
-  "prevId": "b1ed3ced-744f-4dbc-91fe-5b854937d4ff",
+  "id": "42b1c934-e32f-4dae-bb97-ce6b9cdf9927",
+  "prevId": "08966063-d341-45d8-9344-789b82cc4f01",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -8633,6 +8633,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "journey": {
+          "name": "journey",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "links": {
           "name": "links",
           "type": "jsonb",
@@ -8887,6 +8893,12 @@
         "needs_until": {
           "name": "needs_until",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "journey": {
+          "name": "journey",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

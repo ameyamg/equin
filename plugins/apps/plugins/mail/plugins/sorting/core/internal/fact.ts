@@ -3,6 +3,7 @@ import {
   wallClockToInstant,
   zoneWallClock,
 } from "@plugins/packages/plugins/wall-clock/core";
+import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import type { MailFactKind } from "./rules";
 
 // The facts stage 2 extracts (Mail v2 design §4): one per message at most,
@@ -57,10 +58,42 @@ const MODEL_CODE_VALIDITY = {
     .optional(),
 };
 
+/**
+ * What a travel reservation is (a booking's `type`, a part's): what the
+ * Trips view groups a journey from (`groupTrips`). `table` is a restaurant
+ * reservation, `activity` a show, a visit or a tour.
+ */
+export const MAIL_TRAVEL_TYPES = [
+  "flight",
+  "train",
+  "bus",
+  "ferry",
+  "car",
+  "stay",
+  "table",
+  "activity",
+  "other",
+] as const;
+export type MailTravelType = (typeof MAIL_TRAVEL_TYPES)[number];
+const TravelTypeSchema = z.enum(MAIL_TRAVEL_TYPES);
+
+/** The most legs one booking mail carries beside its own (a return, a connection). */
+export const MAIL_BOOKING_PARTS_MAX = 6;
+
+/**
+ * A stored or given booking's type: optional, so a booking stored before
+ * trips (2026-12-11) still parses. The model always answers one
+ * (`MODEL_TRAVEL_TYPE`).
+ */
+const OPTIONAL_TRAVEL_TYPE = TravelTypeSchema.optional();
+const MODEL_TRAVEL_TYPE = TravelTypeSchema;
+
 function factSchemaOf<
   W extends z.ZodType,
   C extends z.ZodRawShape = ReturnType<typeof expiryOf<W>>,
->(when: W, codeValidity?: C) {
+  T extends z.ZodType = typeof OPTIONAL_TRAVEL_TYPE,
+>(when: W, codeValidity?: C, travelType?: T) {
+  const type = (travelType ?? OPTIONAL_TRAVEL_TYPE) as T;
   return z.discriminatedUnion("kind", [
     z.object({
       kind: z.literal("code"),
@@ -105,6 +138,37 @@ function factSchemaOf<
       place: short(160).optional(),
       balanceDue: z.object({ amount: MoneySchema, dueAt: when }).optional(),
       note: short(160).optional(),
+      /** What is booked: a flight, a train, a stay, a table… */
+      type,
+      /** The flight's or train's number as written ("TP 446"). */
+      number: short(20).optional(),
+      /** The booking reference as written ("K7QX2M"). */
+      reference: short(40).optional(),
+      /** A leg's start and end, as English city names ("Lisbon"). */
+      from: short(80).optional(),
+      to: short(80).optional(),
+      /** Where a stay, a table or an activity is, as an English city name. */
+      city: short(80).optional(),
+      /** The start the mail says it moved from (a schedule change). */
+      previousStartsAt: when.optional(),
+      /**
+       * The other legs the same mail books (a return flight, a
+       * connection): each its own item of the trip.
+       */
+      parts: cappedList(
+        z.object({
+          type: TravelTypeSchema,
+          title: short(120),
+          startsAt: when,
+          endsAt: when.optional(),
+          place: short(160).optional(),
+          from: short(80).optional(),
+          to: short(80).optional(),
+          city: short(80).optional(),
+          number: short(20).optional(),
+        }),
+        { max: MAIL_BOOKING_PARTS_MAX },
+      ).optional(),
     }),
     z.object({
       kind: z.literal("offer"),
@@ -220,10 +284,14 @@ export const ModelWhenSchema = z.object({
 });
 export type ModelWhen = z.infer<typeof ModelWhenSchema>;
 
-/** A fact as the model answers it: times as clock faces, a code's validity in minutes. */
+/**
+ * A fact as the model answers it: times as clock faces, a code's validity
+ * in minutes, a booking's type always given.
+ */
 export const ModelFactSchema = factSchemaOf(
   ModelWhenSchema,
   MODEL_CODE_VALIDITY,
+  MODEL_TRAVEL_TYPE,
 );
 export type ModelFact = z.infer<typeof ModelFactSchema>;
 
@@ -335,14 +403,21 @@ function mapFactWhen<A, B>(f: FactOver<A>, t: (w: A) => B): FactOver<B> {
     case "booking": {
       const balance = g.balanceDue as
         { amount: MailMoney; dueAt: A } | undefined;
+      const parts = g.parts as { startsAt: A; endsAt?: A }[] | undefined;
       out = {
         ...g,
         startsAt: at("startsAt"),
         endsAt: optAt("endsAt"),
+        previousStartsAt: optAt("previousStartsAt"),
         balanceDue:
           balance === undefined
             ? undefined
             : { amount: balance.amount, dueAt: t(balance.dueAt) },
+        parts: parts?.map((p) => ({
+          ...p,
+          startsAt: t(p.startsAt),
+          endsAt: opt(p.endsAt),
+        })),
       };
       break;
     }
@@ -469,6 +544,51 @@ export function factOfGiven(
     ...(w.time === undefined ? {} : { time: w.time }),
   }));
   return storedFactFromFaces(faces, zone);
+}
+
+/**
+ * A journey of the reader's own a mail is about (`mail_message_sorts.journey`):
+ * the destination and its days when the mail says them. Set on ANY mail —
+ * a friend's "see you in Lisbon on the 14th" as much as a hotel's — so the
+ * people's mail about a trip joins it (`groupTrips`), not only its bookings.
+ * Days, never instants: a journey is whole days somewhere.
+ */
+function journeySchemaOf<D extends z.ZodType>(day: D) {
+  return z.object({
+    /** The destination as an English city (or region, country) name. */
+    place: short(80),
+    startsOn: day.optional(),
+    endsOn: day.optional(),
+  });
+}
+
+/** A calendar day, `YYYY-MM-DD`. */
+const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** A journey as the model answers it and as stored: calendar days. */
+export const JourneySchema = journeySchemaOf(DaySchema);
+export type MailJourney = z.infer<typeof JourneySchema>;
+
+/** A given sort's journey: its days relative to the message's day, as `GivenWhen` without a time. */
+export const GivenJourneySchema = journeySchemaOf(
+  z.object({ days: z.number().int() }),
+);
+export type MailGivenJourney = z.infer<typeof GivenJourneySchema>;
+
+/** A given journey as stored: each day `days` after `messageDate`'s own day in `zone`. */
+export function journeyOfGiven(
+  j: MailGivenJourney,
+  messageDate: Date,
+  zone: string,
+): MailJourney {
+  const day = dayIn(messageDate, zone);
+  return JourneySchema.parse({
+    place: j.place,
+    ...(j.startsOn === undefined
+      ? {}
+      : { startsOn: addDays(day, j.startsOn.days) }),
+    ...(j.endsOn === undefined ? {} : { endsOn: addDays(day, j.endsOn.days) }),
+  });
 }
 
 /** `at`'s calendar day in `zone`, `YYYY-MM-DD`. */

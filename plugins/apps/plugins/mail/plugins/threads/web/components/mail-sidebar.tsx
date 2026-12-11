@@ -42,9 +42,11 @@ import {
   MAIL_PENDING_VIEW,
   MAIL_UPCOMING_VIEW,
   MAIL_DELIVERIES_VIEW,
+  MAIL_TRIPS_VIEW,
 } from "../../core";
 import { useUpcomingCount } from "../internal/upcoming-count";
 import { useDeliveriesCount } from "../internal/deliveries-count";
+import { useTripsCount } from "../internal/trips-count";
 import { usePendingCount } from "../internal/pending-count";
 import { useMailboxes, type MailboxesState } from "../internal/mailboxes";
 import { THREADS_VIEW } from "../internal/threads-view";
@@ -99,11 +101,13 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
 
   const upcoming = useUpcomingCount();
   const deliveries = useDeliveriesCount();
+  const trips = useTripsCount();
   const pending = usePendingCount();
   const countFor = useCallback(
     (id: string): number | undefined => {
       if (id === MAIL_UPCOMING_VIEW.id) return upcoming;
       if (id === MAIL_DELIVERIES_VIEW.id) return deliveries;
+      if (id === MAIL_TRIPS_VIEW.id) return trips;
       if (id === MAIL_PENDING_VIEW.id) return pending;
       if (mailboxes.kind !== "ready") return undefined;
       const view = MAIL_BUILT_IN_VIEWS.find((v) => v.id === id);
@@ -113,7 +117,7 @@ function ReadySidebar({ viewModel }: { viewModel: ReadyViewModel }) {
       const n = view.count.of === "unread" ? counts.unread : counts.threads;
       return n === 0 ? undefined : n;
     },
-    [mailboxes, upcoming, deliveries, pending],
+    [mailboxes, upcoming, deliveries, trips, pending],
   );
   // The label views are the label tree; the bundle views their own section.
   const include = useCallback(
@@ -241,16 +245,16 @@ function AccountFooter() {
       title={address}
     >
       <SidebarRailCell>
-      <Center
-        axis="both"
-        aria-hidden
-        className={`size-6 rounded-full ${rigidClass()}`}
-        style={{ background: avatarColor(address) }}
-      >
-        <Text variant="caption" className="font-label-strong text-white">
-          {address.slice(0, 1).toUpperCase()}
-        </Text>
-      </Center>
+        <Center
+          axis="both"
+          aria-hidden
+          className={`size-6 rounded-full ${rigidClass()}`}
+          style={{ background: avatarColor(address) }}
+        >
+          <Text variant="caption" className="font-label-strong text-white">
+            {address.slice(0, 1).toUpperCase()}
+          </Text>
+        </Center>
       </SidebarRailCell>
       <Text variant="caption" tone="faint" className="truncate">
         {address}

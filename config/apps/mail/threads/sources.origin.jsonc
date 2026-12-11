@@ -1,4 +1,4 @@
-// @hash 606d9de9f1d2
+// @hash 6c3cfc657eda
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -9,6 +9,7 @@
   "items": [
     "apps.mail.deliveries:deliveries",
     "apps.mail.threads:mail.threads",
+    "apps.mail.trips:trips",
     "apps.mail.upcoming:upcoming"
   ]
 }

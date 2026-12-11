@@ -1081,6 +1081,10 @@
       "name": "@equin/plugin-apps-mail-threads",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/mail/plugins/trips": {
+      "name": "@equin/plugin-apps-mail-trips",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/mail/plugins/unsubscribe": {
       "name": "@equin/plugin-apps-mail-unsubscribe",
       "version": "0.0.1",
@@ -9722,6 +9726,8 @@
     "@equin/plugin-apps-mail-thread-chip": ["@equin/plugin-apps-mail-thread-chip@workspace:plugins/apps/plugins/mail/plugins/thread-chip"],
 
     "@equin/plugin-apps-mail-threads": ["@equin/plugin-apps-mail-threads@workspace:plugins/apps/plugins/mail/plugins/threads"],
+
+    "@equin/plugin-apps-mail-trips": ["@equin/plugin-apps-mail-trips@workspace:plugins/apps/plugins/mail/plugins/trips"],
 
     "@equin/plugin-apps-mail-unsubscribe": ["@equin/plugin-apps-mail-unsubscribe@workspace:plugins/apps/plugins/mail/plugins/unsubscribe"],
 

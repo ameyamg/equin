@@ -10102,6 +10102,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/sorting/check`
               - `apps/mail/thread-chip`
               - `apps/mail/threads`
+              - `apps/mail/trips`
               - `apps/mail/unsubscribe`
           - Exemptions:
             - Exempts itself from: `timer/no-unlisted-timer` — `server/internal/sync.ts` (sanctioned)
@@ -10953,6 +10954,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/sorting/check`
               - `apps/mail/thread-chip`
               - `apps/mail/threads`
+              - `apps/mail/trips`
           - Exemptions:
             - Exempts itself from: `billing:no-undeclared-host` — `machine/internal/image.ts` (sanctioned)
         - **`shell`** — The Mail app's rail entry and frame: the standard app shell — Mail's sidebar (MailShell.Sidebar: the views and labels) beside the column renderer (the threads list is the index pane, the thread being read the column beside it), both inside MailShell.Provider (app-scoped wrappers: the views the sidebar and the list share), and the app's own dark theme from the approved prototype.
@@ -11039,6 +11041,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "mail.parcel-names:rows"
               - `resource.declare` "mail.parcels"
               - `resource.declare` "mail.parcels:rows"
+              - `resource.declare` "mail.trips"
+              - `resource.declare` "mail.trips:rows"
               - `resource.declare` "mail.upcoming"
               - `resource.declare` "mail.upcoming:rows"
             - Uses: 33 symbols — full list in [`plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/sorting/REFERENCE.md)
@@ -11092,6 +11096,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mail.parcel-names:rows` (keyed, point)
               - `mail.parcels` (keyed)
               - `mail.parcels:rows` (keyed, point)
+              - `mail.trips` (keyed)
+              - `mail.trips:rows` (keyed, point)
               - `mail.upcoming` (keyed)
               - `mail.upcoming:rows` (keyed, point)
             - Routes:
@@ -11135,6 +11141,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `packages/list-bound.cappedList`
             - Exports (types):
               - `GivenWhen`
+              - `MailBookingFact`
               - `MailBundle`
               - `MailBundleId`
               - `MailBundleSettings`
@@ -11144,10 +11151,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailFactKind`
               - `MailFactLink`
               - `MailGivenFact`
+              - `MailGivenJourney`
               - `MailInvite`
               - `MailInviteFact`
               - `MailInviteReading`
               - `MailInviteRow`
+              - `MailJourney`
               - `MailLinkAction`
               - `MailMessageSort`
               - `MailMoney`
@@ -11165,6 +11174,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailSortState`
               - `MailSortUndo`
               - `MailThreadSort`
+              - `MailTravelType`
+              - `MailTripRow`
               - `MailUpcomingRow`
               - `ModelFact`
               - `ModelWhen`
@@ -11177,6 +11188,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ParcelState`
               - `ParcelTodo`
               - `SuspiciousDelivery`
+              - `TripDetail`
+              - `TripIcon`
+              - `TripItem`
+              - `TripMail`
               - `UpcomingHideUndo`
               - `UpcomingKind`
             - Exports (values):
@@ -11187,8 +11202,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `factNeedsUntil`
               - `factOfGiven`
               - `factWhen`
+              - `GivenJourneySchema`
               - `GivenWhenSchema`
               - `groupParcels`
+              - `groupTrips`
               - `heldOnArrival`
               - `hideMailUpcoming`
               - `inPersonPlace`
@@ -11198,11 +11215,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isCalendarAttachment`
               - `isParcelId`
               - `isSortable`
+              - `isTripId`
               - `isUpcomingFact`
+              - `journeyOfGiven`
+              - `JourneySchema`
               - `labelBundle`
               - `labelIsBundled`
               - `labelOfBundle`
               - `listIdOf`
+              - `MAIL_BOOKING_PARTS_MAX`
               - `MAIL_BUNDLE_IDS`
               - `MAIL_BUNDLES`
               - `MAIL_DELIVERY_TODOS`
@@ -11216,6 +11237,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MAIL_SORT_BY`
               - `MAIL_SORT_STATES`
               - `MAIL_THREAD_SORT_REFUSALS`
+              - `MAIL_TRAVEL_TYPES`
               - `mailBundlesConfig`
               - `MailFactLinkSchema`
               - `MailFactSchema`
@@ -11235,6 +11257,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mailSuspiciousDeliveries`
               - `mailThreadSort`
               - `MailThreadSortSchema`
+              - `mailTrips`
               - `mailUpcoming`
               - `matchRule`
               - `MEMO_AGREE_MIN`
@@ -11265,6 +11288,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `threadDerived`
               - `threadLabelBundle`
               - `threadParcels`
+              - `threadTrips`
+              - `TRIP_ICON_REFS`
+              - `TRIP_ICONS`
+              - `TRIP_ID_PREFIX`
+              - `TRIP_ITEMS_MAX`
+              - `TRIP_MAILS_MAX`
+              - `TripDetailSchema`
               - `trustMailSender`
               - `undoClearMailParcel`
               - `undoHideMailUpcoming`
@@ -11283,6 +11313,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/sorting/check`
               - `apps/mail/sorting/rules`
               - `apps/mail/threads`
+              - `apps/mail/trips`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
           - Plugins:
@@ -11464,6 +11495,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `mailThreadPane.Actions`
               - `ThreadItemActions`
               - `MailSources`
+              - `MailFoldBody`
+              - `MailReaderNotes`
             - Slot contributors:
               - `mail.actions` ← `primitives.pane`
               - `mailThreadPane.Actions` ← `primitives.pane`
@@ -11471,7 +11504,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ThreadItemActions` ← `apps.mail.unsubscribe`
               - `MailSources` ← `apps.mail.deliveries`
               - `MailSources` ← `apps.mail.threads`
+              - `MailSources` ← `apps.mail.trips`
               - `MailSources` ← `apps.mail.upcoming`
+              - `MailFoldBody` ← `apps.mail.trips`
+              - `MailReaderNotes` ← `apps.mail.trips`
             - Contributes:
               - `Pane.Register` "mail-thread"
               - `Pane.Register` "mail-threads"
@@ -11479,7 +11515,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MailShell.Provider` → `MailViewsScope`
               - `MailShell.Sidebar` "Mailboxes" → `MailSidebar`
               - `MailSources` "Mail" → `ThreadsSource`
-            - Uses: 92 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
+            - Uses: 94 symbols — full list in [`plugins/apps/plugins/mail/plugins/threads/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/threads/REFERENCE.md)
               - `primitives/data-view` ×20
               - `primitives/css/ui-kit` ×11
               - `primitives/pane` ×6
@@ -11494,6 +11530,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/fill` ×2
               - `primitives/css/row` ×2
               - `primitives/css/spacing` ×2
+              - `primitives/slot-render` ×2
               - `tag-tree/picker` ×2
               - `apps/mail/avatars.SenderAvatar`
               - `apps/mail/cache.MailProviderChoice`
@@ -11518,8 +11555,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/shortcuts.useSurfaceShortcuts`
               - `shell/notifications.useToast`
               - `ui/icons.Icon`
-            - Exports (types): `MailHostProps`
+            - Exports (types):
+              - `MailFoldBodyProps`
+              - `MailFoldKind`
+              - `MailHostProps`
+              - `MailReaderNoteContribution`
+              - `MailReaderNoteProps`
             - Exports (values):
+              - `MailFoldBody`
+              - `mailFoldKind`
+              - `MailReaderNotes`
               - `MailSources`
               - `mailThreadPane`
               - `ThreadItemActions`
@@ -11558,6 +11603,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `MAIL_INBOX_VIEW_SORTED`
               - `MAIL_PENDING_VIEW`
               - `MAIL_THREADS_SOURCE`
+              - `MAIL_TRIPS_SOURCE`
+              - `MAIL_TRIPS_VIEW`
               - `MAIL_TUCKED_VIEWS`
               - `MAIL_UPCOMING_SOURCE`
               - `MAIL_UPCOMING_VIEW`
@@ -11572,8 +11619,44 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/mail/deliveries`
               - `apps/mail/thread-chip`
+              - `apps/mail/trips`
               - `apps/mail/unsubscribe`
               - `apps/mail/upcoming`
+        - **`trips`** — Mail's Trips, browser half: a source of the Mail surface (MailSources) over mail.trips — one card per trip, read out of the travel reservation mails whose dates and places chain together plus the mail people sent about it, in Now and Upcoming, soonest first (the view's locked rule leaves out trips that ended). A card is the prototype's: the trip's tile (its kind of travel on its colour), its name over its dates and nights, on the right how far off it is and under it the latest change to one of its reservations; opened, the itinerary day by day — each reservation's time (the old one struck out when it moved), glyph, title and line (its number, when it lands, where), the amber 'Moved by 45 min · TAP told you today', its mail's ticket and its booking reference (copying itself), a press opening its mail — then 'Mail N' and every mail of the trip as ordinary thread rows, wherever they are filed. The Inbox's trip row opens onto the same body (MailFoldBody), and an open mail of a trip says which trip it belongs to, with Whole trip › opening Trips on it (MailReaderNotes). Listed by Mail's Trips view, after Deliveries, while Mail sorting is on.
+          - Web:
+            - Contributes:
+              - `MailSources` "Trips" → `TripsSource`
+              - `MailFoldBody` → `TripFoldBody`
+              - `MailReaderNotes` → `TripNote`
+            - Uses: 30 symbols — full list in [`plugins/apps/plugins/mail/plugins/trips/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/trips/REFERENCE.md)
+              - `apps/mail/threads` ×4
+              - `primitives/data-view` ×3
+              - `network/live/live-state` ×2
+              - `primitives/css/row` ×2
+              - `primitives/css/ui-kit` ×2
+              - `primitives/hover-reveal` ×2
+              - `apps/mail/reader.MailFileChip`
+              - `apps/mail/sorting.SortedMailCoverage`
+              - `fields/date/format.useDateFormatter`
+              - `network/live.useLive`
+              - `primitives/copy-to-clipboard.useCopyToClipboard`
+              - `primitives/css/center.Center`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/line.Line`
+              - `primitives/css/rigid.rigidClass`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+              - `primitives/link-gesture.activationProps`
+              - `primitives/loading.Loading`
+              - `primitives/relative-time.useNow`
+              - `ui/icons.Icon`
+          - Cross-plugin:
+            - Uses tokens: 21 vars — full list in [`plugins/apps/plugins/mail/plugins/trips/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/trips/REFERENCE.md)
+              - `ui/tokens/color-palette` ×9
+              - `ui/tokens/density` ×7
+              - `ui/tokens/shape` ×2
+              - `ui/tokens/type-scale` ×2
+              - `ui/tokens/categorical --categorical-foreground`
         - **`unsubscribe`** — Mail's Unsubscribe, web half: the thread row's Unsubscribe hover action, before Label, Delete and Done (an Inbox thread whose newest received message offers List-Unsubscribe; never on mail carrying a code or a security alert) — one click and a toast with Undo, the request made by the server only once the undo window is over; a sender with no one-click way opens their page in a new tab; once asked a check (Undo while it waits, then Unsubscribed); the rarely-opened hint (≥ 90% unread over ≥ 10 seen: "you opened 1 of 26") in its tooltip only. Mail's Unsubscribe, server half: the mail_unsubscribes (each request: its sender, how — RFC 8058 one-click POST or an unsubscribe mail — and where it stands) and mail_sender_opens (each received message carrying List-Unsubscribe, read or not: the rarely-opened hint's counts) tables, and the Mail cache's row deriver answering every thread's carried unsubscribe column — how its newest received message's sender can be left (one-click, mailto, or only their page), the sender's seen / opened counts and its latest request's state. POST /api/mail/unsubscribe (a thread's sender left after the undo window — compose's undo-send delay — one standing request per sender) and its undo, and the mail.unsubscribe job that makes it: the one-click POST through this host's MailUnsubscribe.OneClick transport (the computer's; refused up front on a host with none, such as the website's demo), or an unsubscribe mail sent from the account through the provider (unsigned, looked up before any resend); given up, the row says why and a notification links the thread.
           - Web:
             - Contributes:
@@ -38111,8 +38194,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 66 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
-              - `apps` ×26
+            - Imported by: 67 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+              - `apps` ×27
               - `debug` ×9
               - `conversations` ×7
               - `infra` ×6
@@ -53607,8 +53690,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 431 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×131
+        - Imported by: 432 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×132
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
@@ -54062,8 +54145,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 376 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×115
+            - Imported by: 377 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×116
               - `conversations` ×50
               - `debug` ×32
               - `tasks` ×31
@@ -55676,8 +55759,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withForegroundPriority`
     - **`string-hash`** — Portable string hashes in plain JS (no node:crypto, no Bun.hash), so every host — the Bun server, central and a browser page — computes the same value: hash53 (cyrb53, a 53-bit number, optionally seeded), hashHex (two seeded cyrb53s, ~106 bits as hex), hash64 (a 64-bit bigint), fnv1a32 (32-bit FNV-1a, for seeding), sha256Hex (a synchronous SHA-256, identical to node:crypto's hex digest), createSha256 (the same SHA-256, incremental over strings and bytes) and sha1Hex (SHA-1 for values already stored as one).
       - Cross-plugin:
-        - Imported by: 64 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
-          - `apps` ×18
+        - Imported by: 65 plugins — full list in [`plugins/packages/plugins/string-hash/REFERENCE.md`](../plugins/packages/plugins/string-hash/REFERENCE.md)
+          - `apps` ×19
           - `database` ×7
           - `network` ×5
           - `framework` ×4
@@ -61584,8 +61667,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CopyButton`
           - `useCopyToClipboard`
       - Cross-plugin:
-        - Imported by: 46 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
-          - `apps` ×15
+        - Imported by: 47 plugins — full list in [`plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md`](../plugins/primitives/plugins/copy-to-clipboard/REFERENCE.md)
+          - `apps` ×16
           - `primitives` ×7
           - `conversations` ×6
           - `page` ×4
@@ -61744,8 +61827,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CenterProps`
             - Exports (values): `Center`
           - Cross-plugin:
-            - Imported by: 164 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
-              - `apps` ×58
+            - Imported by: 165 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
+              - `apps` ×59
               - `primitives` ×32
               - `page` ×18
               - `conversations` ×13
@@ -62045,8 +62128,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 219 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
-              - `apps` ×71
+            - Imported by: 220 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+              - `apps` ×72
               - `primitives` ×36
               - `conversations` ×28
               - `debug` ×19
@@ -62255,8 +62338,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `LineProps`
             - Exports (values): `Line`
           - Cross-plugin:
-            - Imported by: 164 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
-              - `apps` ×58
+            - Imported by: 165 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
+              - `apps` ×59
               - `primitives` ×24
               - `conversations` ×21
               - `debug` ×10
@@ -62629,8 +62712,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 170 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
-              - `apps` ×51
+            - Imported by: 171 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+              - `apps` ×52
               - `conversations` ×30
               - `primitives` ×22
               - `debug` ×14
@@ -62691,8 +62774,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×4
               - `ui/tokens/sidebar-metrics` ×4
               - `ui/tokens/shape` ×2
-            - Imported by: 85 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
-              - `apps` ×20
+            - Imported by: 86 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
+              - `apps` ×21
               - `ui` ×15
               - `page` ×11
               - `primitives` ×10
@@ -62900,8 +62983,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 524 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×141
+            - Imported by: 525 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×142
               - `conversations` ×84
               - `primitives` ×61
               - `debug` ×39
@@ -63269,8 +63352,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 505 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×147
+            - Imported by: 506 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×148
               - `conversations` ×90
               - `primitives` ×52
               - `debug` ×40
@@ -63627,8 +63710,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 534 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×145
+            - Imported by: 535 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×146
               - `primitives` ×119
               - `conversations` ×54
               - `page` ×27
@@ -64525,8 +64608,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 150 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `apps` ×43
+        - Imported by: 151 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `apps` ×44
           - `fields` ×40
           - `debug` ×18
           - `primitives` ×11
@@ -67004,8 +67087,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hoverRevealTargetWithGroupFocus`
           - `useHoverReveal`
       - Cross-plugin:
-        - Imported by: 49 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
-          - `apps` ×15
+        - Imported by: 50 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
+          - `apps` ×16
           - `page` ×9
           - `primitives` ×9
           - `ui` ×4
@@ -67422,8 +67505,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 101 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
-          - `apps` ×26
+        - Imported by: 102 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+          - `apps` ×27
           - `conversations` ×21
           - `primitives` ×21
           - `tasks` ×8
@@ -67512,8 +67595,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 267 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×91
+        - Imported by: 268 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×92
           - `conversations` ×26
           - `ui` ×25
           - `debug` ×21
@@ -69753,8 +69836,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from: `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
     - **`relative-time`** — Formats a Date as a human-readable relative string (just now, Nm ago, Nh ago, Nd ago — or the short now / Nm / Nh / Nd), and a running duration as a clock (m:ss). Exposes formatRelativeTime(), <RelativeTime date={…} />, formatElapsed(), useNow() and <ElapsedTime since={…} />.
       - Cross-plugin:
-        - Imported by: 91 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
-          - `apps` ×36
+        - Imported by: 92 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
+          - `apps` ×37
           - `debug` ×16
           - `conversations` ×11
           - `tasks` ×6
@@ -70361,8 +70444,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSlotLayout`
           - `useSlotOrder`
       - Cross-plugin:
-        - Imported by: 113 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
-          - `apps` ×41
+        - Imported by: 114 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
+          - `apps` ×42
           - `primitives` ×16
           - `conversations` ×15
           - `apps-core` ×6
@@ -71920,8 +72003,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 356 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×356
+    - Contributes: 357 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×357
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -71947,8 +72030,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 355 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×355
+    - Contributes: 356 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×356
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -79686,8 +79769,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 680 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×197
+        - Imported by: 681 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×198
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
@@ -80921,9 +81004,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `CategoricalTokenValues`
             - Exports (values): `categoricalGroup`
           - Cross-plugin:
-            - Tokens used by: 38 plugins — full list in [`plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md)
+            - Tokens used by: 39 plugins — full list in [`plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/categorical/REFERENCE.md)
+              - `apps` ×10
               - `debug` ×10
-              - `apps` ×9
               - `conversations` ×6
               - `plugin-meta` ×4
               - `primitives` ×4
@@ -81041,8 +81124,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 614 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×151
+            - Tokens used by: 615 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×152
               - `conversations` ×95
               - `primitives` ×90
               - `debug` ×45
@@ -81198,8 +81281,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 381 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×87
+            - Tokens used by: 382 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×88
               - `primitives` ×74
               - `conversations` ×51
               - `ui` ×30
@@ -81673,9 +81756,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 448 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 449 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+              - `apps` ×96
               - `conversations` ×96
-              - `apps` ×95
               - `primitives` ×65
               - `page` ×36
               - `debug` ×28
@@ -81915,8 +81998,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `TypeScaleTokenValues`
             - Exports (values): `typeScaleGroup`
           - Cross-plugin:
-            - Tokens used by: 260 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
-              - `apps` ×75
+            - Tokens used by: 261 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
+              - `apps` ×76
               - `conversations` ×41
               - `primitives` ×40
               - `debug` ×15

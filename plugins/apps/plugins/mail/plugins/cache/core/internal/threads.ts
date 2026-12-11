@@ -216,6 +216,13 @@ export type MailDerivedRow = {
    */
   parcel: string | null;
   /**
+   * The trip the thread's mail belongs to (Mail sorting's `t:<id>`: travel
+   * bookings chained by dates and places, and the mail about them), read by
+   * the fold rule: a trip is its own bundle in the Inbox. Carried for the
+   * fold only: not a column.
+   */
+  trip: string | null;
+  /**
    * The bundle the thread folds under in the Inbox (`MailRowDerivers.Fold`,
    * composed by the cache after every deriver — a deriver never answers it).
    */

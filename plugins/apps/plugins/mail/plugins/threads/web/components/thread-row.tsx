@@ -193,8 +193,8 @@ export function ThreadRow({
   // that still works, an amount due, a date, a parcel's steps…): `mail/facts`.
   const fact =
     column !== undefined ? null : thread.sortState === "sorting" ||
-    thread.sortState === "failed" ||
-    thread.fact !== null ? (
+      thread.sortState === "failed" ||
+      thread.fact !== null ? (
       <ThreadFactMarks fact={thread.fact} sortState={thread.sortState} />
     ) : null;
   const marks =

@@ -30,6 +30,7 @@ import {
   type MailSortBy,
   type MailFact,
   type MailFactLink,
+  type MailJourney,
   type MailSortingStatus,
 } from "../../core";
 import { sortNew, sortingEnabled } from "./deriver";
@@ -255,6 +256,7 @@ export type SortOutcome =
       fact: MailFact | null;
       links: MailFactLink[];
       needsUntil: Date | null;
+      journey: MailJourney | null;
     }
   | { ok: false; error: string };
 
@@ -301,6 +303,7 @@ export function outcomeOf(
     fact,
     links,
     needsUntil: needs ? until : null,
+    journey: answer.journey,
   };
 }
 
@@ -360,6 +363,7 @@ export async function writeOutcomes(
           factBy: null,
           links: outcome.links,
           needsUntil: outcome.needsUntil,
+          journey: outcome.journey,
           sortedAt: now,
           error: null,
           failure: null,

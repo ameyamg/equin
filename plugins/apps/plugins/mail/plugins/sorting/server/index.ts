@@ -22,6 +22,7 @@ import {
   mailParcelNamesServed,
   mailSuspiciousDeliveriesServed,
 } from "./internal/parcels";
+import { mailTripsServed } from "./internal/trips";
 import { mailPendingCountServed } from "./internal/pending";
 import { mailSortingHoldExpiredJob } from "./internal/hold";
 import { resortStaleWarmup } from "./internal/resort";
@@ -94,6 +95,7 @@ export default {
     ...mailParcelsServed.declare,
     ...mailParcelNamesServed.declare,
     ...mailSuspiciousDeliveriesServed.declare,
+    ...mailTripsServed.declare,
     ...mailThreadSortServed.declare,
     ...mailPendingCountServed.declare,
   ],

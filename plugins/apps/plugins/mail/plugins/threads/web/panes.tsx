@@ -6,6 +6,8 @@ import {
   useOpenPane,
 } from "@plugins/primitives/plugins/pane/web";
 import { THREADS_VIEW } from "./internal/threads-view";
+import { MAIL_OPEN_ROW, openMailView } from "./internal/open-view";
+import { MailReaderNotes } from "./slots";
 import {
   mailThreads,
   primaryMailAction,
@@ -194,6 +196,11 @@ function MailThreadPaneView() {
   // thread in the reader, another view of the list beside it.
   const openPane = useOpenPane();
   const listView = mailThreadsPane.useIndexViewParam(THREADS_VIEW);
+  const listOpenRow = mailThreadsPane.useIndexViewParam(MAIL_OPEN_ROW);
+  const threadLink = (id: string) =>
+    openPane.to(mailThreadPane, { threadId: id }, { mode: "push" });
+  const openView = (viewId: string, rowId?: string) =>
+    openMailView(listView, listOpenRow, viewId, rowId);
   const chips =
     row === null || mailboxes.kind !== "ready"
       ? []
@@ -229,14 +236,22 @@ function MailThreadPaneView() {
           </Cluster>
           <ReaderFactCard
             threadId={threadId}
-            threadLink={(id) =>
-              openPane.to(mailThreadPane, { threadId: id }, { mode: "push" })
-            }
-            openView={(viewId) => listView.set(viewId, "push")}
+            threadLink={threadLink}
+            openView={openView}
             {...(inInbox && !doneLocked
               ? { onDone: () => act({ kind: "archive" }) }
               : {})}
           />
+          {/* What other plugins say of the thread (a trip's mail: its trip). */}
+          <MailReaderNotes.Render>
+            {(note) => (
+              <note.component
+                threadId={threadId}
+                threadLink={threadLink}
+                openView={openView}
+              />
+            )}
+          </MailReaderNotes.Render>
         </Stack>
       }
       hide={outbox.hide}

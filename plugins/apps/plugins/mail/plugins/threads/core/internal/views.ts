@@ -185,6 +185,7 @@ export const MAIL_BUILT_IN_VIEWS: readonly MailBuiltInView[] = [
 export const MAIL_THREADS_SOURCE = mailThreads.key;
 export const MAIL_UPCOMING_SOURCE = "upcoming";
 export const MAIL_DELIVERIES_SOURCE = "deliveries";
+export const MAIL_TRIPS_SOURCE = "trips";
 
 /**
  * Upcoming (Mail v2 design §4): the dated things in the sorted mail, soonest
@@ -234,6 +235,38 @@ export const MAIL_DELIVERIES_VIEW: MailBuiltInView = {
     type: "list",
     groupBy: { fieldId: "state", groupingId: "value" },
     sort: [{ fieldId: "due", direction: "asc" }],
+  },
+  count: null,
+};
+
+/**
+ * Trips (prototype proto-1795656296-rtsmk5, `tripsView`): one card per trip,
+ * read out of its reservations' mails — a view of the `trips` source, listed
+ * under Deliveries while Mail sorting is on. Its rule "ends on or after
+ * Today" is the view's base (locked): the source serves every trip (the
+ * Inbox names its trip rows from it), the view shows those not over, re-read
+ * at midnight. Grouped by `state` (Now, Upcoming — decided in the browser
+ * against its clock), soonest first.
+ */
+export const MAIL_TRIPS_VIEW: MailBuiltInView = {
+  id: "trips",
+  name: "Trips",
+  icon: symbol("flight"),
+  source: MAIL_TRIPS_SOURCE,
+  view: {
+    type: "list",
+    filter: group("trips-root", [
+      {
+        kind: "rule",
+        id: "trips-not-over",
+        fieldId: "endsAt",
+        operatorId: "is-on-or-after",
+        value: { kind: "relative", unit: "day", amount: 0 },
+        locked: true,
+      },
+    ]),
+    groupBy: { fieldId: "state", groupingId: "value" },
+    sort: [{ fieldId: "startsAt", direction: "asc" }],
   },
   count: null,
 };

@@ -2,7 +2,13 @@ import { threadIdKind } from "@plugins/apps/plugins/mail/plugins/provider/core";
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { MAIL_BUNDLE_IDS } from "@plugins/apps/plugins/mail/plugins/sorting/core";
+import {
+  factOfGiven,
+  groupTrips,
+  journeyOfGiven,
+  MAIL_BUNDLE_IDS,
+  type TripMail,
+} from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import { unsubscribeMethods } from "@plugins/apps/plugins/mail/plugins/unsubscribe/core";
 import { DEMO_MAIL } from "./mail";
 
@@ -154,3 +160,71 @@ test("every card link is on a .example domain", () => {
     urls.filter((u) => !/^https:\/\/[a-z0-9.-]+\.example\//.test(u)),
   ).toEqual([]);
 });
+
+/** The thread each message is in. */
+const threadOf = new Map(
+  threads.flatMap((t) => t.messages.map((m) => [m.id, t.id] as const)),
+);
+
+/**
+ * The trip mails the sorted demo mailbox makes, as the server reads them
+ * (`given.ts`' `factOfGiven` / `journeyOfGiven`, then `tripMails`), the
+ * visit at `now` in `zone`.
+ */
+function demoTripMails(now: Date, zone: string): TripMail[] {
+  return sortable.flatMap((m) => {
+    const sentAt = new Date(now.getTime() - minutesAgo(m.ago) * 60_000);
+    const fact =
+      m.sort?.fact === undefined
+        ? null
+        : factOfGiven(m.sort.fact, sentAt, zone);
+    const booking = fact?.kind === "booking" ? fact : null;
+    const journey =
+      m.sort?.journey === undefined
+        ? null
+        : journeyOfGiven(m.sort.journey, sentAt, zone);
+    if (booking === null && journey === null) return [];
+    return [
+      {
+        messageId: m.id,
+        threadId: threadOf.get(m.id)!,
+        sentAt,
+        from: m.from.name ?? m.from.address,
+        fact: booking,
+        journey,
+      },
+    ];
+  });
+}
+
+// The visit's time of day decides which calendar day an `ago` lands on, so
+// the trip is checked early, at noon and late (Wednesday 2 December in the
+// story: the trip is Friday 11 to Tuesday 15).
+test.each(["06:00", "12:00", "22:30"])(
+  "the mailbox makes one trip, Lisbon, its return flight moved (visit at %s)",
+  (time) => {
+    const zone = "Europe/Paris";
+    const trips = groupTrips(
+      demoTripMails(new Date(`2026-12-02T${time}:00+01:00`), zone),
+      zone,
+    );
+    expect(trips.map((t) => t.name)).toEqual(["Lisbon"]);
+    const [trip] = trips;
+    expect(
+      trip!.detail.items.map((i) => [i.type, i.number, i.was !== null]),
+    ).toEqual([
+      ["flight", "AT 1235", false],
+      ["stay", null, false],
+      ["table", null, false],
+      ["checkout", null, false],
+      ["flight", "AT 1238", true],
+    ]);
+    const tripThreads = new Set(trip!.detail.mails.map((m) => m.threadId));
+    // The bookings, the schedule change and Ana's two threads about it.
+    for (const n of [14, 16, 19, 29, 78])
+      expect(tripThreads).toContain(
+        `thread-0000000000000d${String(n).padStart(2, "0")}`,
+      );
+    expect(trip!.detail.news?.text).toBe("Return flight moved to 19:40");
+  },
+);

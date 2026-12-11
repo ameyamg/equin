@@ -24,6 +24,7 @@ describe("inPersonPlace", () => {
         startsAt: { date: "2026-12-08", time: "18:00" },
         allDay: false,
         place: "Google Meet",
+        type: "other",
       },
       "Europe/Paris",
       new Date("2026-12-08T16:00:00Z"),

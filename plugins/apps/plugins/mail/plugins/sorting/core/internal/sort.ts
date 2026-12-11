@@ -13,6 +13,7 @@ export type SortingDerivedRow = Omit<
   | "pinned"
   | "unsubscribe"
   | "parcel"
+  | "trip"
   | "fold"
   | "foldHead"
   | "foldSummary"

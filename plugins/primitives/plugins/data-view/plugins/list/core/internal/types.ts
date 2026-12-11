@@ -188,6 +188,16 @@ export interface ListViewOptions<TRow> {
    */
   detailExclusive?: boolean;
   /**
+   * The row whose detail a move into the list asked to show (Mail's "Whole
+   * trip" opening Trips on that trip): once a row of this key is drawn, its
+   * detail opens and the row is scrolled into view — on mount, and again
+   * each time the id changes (the same id again does nothing, so the user
+   * closing it keeps it closed). Under `detailExclusive` it replaces the
+   * open row; else it is written open in the view's expand map. Absent:
+   * nothing is opened. Needs `detail`.
+   */
+  openRowId?: string;
+  /**
    * An open entry — its row and its detail under it — wears the accent's
    * tint, so the opened record reads as one block (a parcel opened in
    * Mail's Deliveries). The `"card"` / `"fold"` frames mark an open entry

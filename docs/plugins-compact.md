@@ -22,7 +22,7 @@ Slim, always-loaded index of every plugin. Shows only `name — description`; lo
     - **`isle`** [test helpers] [exempt] [8 sub-plugins] — Isle — the island launcher: every installed app is a building on an illustrated archipelago you walk around; new apps get a generated building and are placed append-only, districts fill, then new…
     - **`jukebox`** [7 sub-plugins] — Jukebox — a music listening library: songs (mostly YouTube links) organised by one nested tag tree and by artist, played through YouTube.
     - **`keyboard-party`** [exempt] [3 sub-plugins] — Keyboard Party — a keyboard toy for a small child: every key answers with its own animation and sound.
-    - **`mail`** [test helpers] [exempt] [22 sub-plugins] — Mail (rebuild) — umbrella for the new Mail app: the provider-neutral mail contract, its providers (Gmail first), the cache, the shell and the threads list.
+    - **`mail`** [test helpers] [exempt] [23 sub-plugins] — Mail (rebuild) — umbrella for the new Mail app: the provider-neutral mail contract, its providers (Gmail first), the cache, the shell and the threads list.
     - **`pages`** [exempt] [18 sub-plugins] — Notion-like pages app.
     - **`places`** [test helpers] [exempt] [10 sub-plugins] — Places — the places you want to go and have been, on a map: saved Google places organised by one nested tag tree, coloured by their tags.
     - **`plugin-studio`** [exempt] [28 sub-plugins] — Plugin inspection and visualization; home for the plugin graph and contribution tables.

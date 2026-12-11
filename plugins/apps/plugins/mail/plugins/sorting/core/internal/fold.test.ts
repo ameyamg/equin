@@ -7,6 +7,7 @@ const row = (over: Partial<Parameters<typeof mailInboxFoldOf>[0]> = {}) => ({
   sortState: "sorted" as const,
   pinned: null,
   parcel: null,
+  trip: null,
   ...over,
 });
 
@@ -44,6 +45,22 @@ describe("mailInboxFoldOf", () => {
     expect(mailInboxFoldOf(row({ ...parcel, pinned: true }))).toBeNull();
     // A bundled label is the user's own filing: it wins.
     expect(mailInboxFoldOf(row({ ...parcel, bundle: "l:Label_1" }))).toBe(
+      "l:Label_1",
+    );
+  });
+
+  test("a trip's mail folds under the trip, before a parcel", () => {
+    const trip = { bundle: "updates", trip: "t:m1" };
+    expect(mailInboxFoldOf(row(trip))).toBe("t:m1");
+    expect(mailInboxFoldOf(row({ ...trip, parcel: "p:m2" }))).toBe("t:m1");
+    // A person's own mail keeps its own row: it shows inside the trip only.
+    expect(mailInboxFoldOf(row({ ...trip, bundle: "direct" }))).toBeNull();
+    // Needs you, pinned and unsorted mail keep their own row.
+    expect(mailInboxFoldOf(row({ ...trip, needsYou: true }))).toBeNull();
+    expect(mailInboxFoldOf(row({ ...trip, pinned: true }))).toBeNull();
+    expect(mailInboxFoldOf(row({ ...trip, sortState: "sorting" }))).toBeNull();
+    // A bundled label is the user's own filing: it wins.
+    expect(mailInboxFoldOf(row({ ...trip, bundle: "l:Label_1" }))).toBe(
       "l:Label_1",
     );
   });

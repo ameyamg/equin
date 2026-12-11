@@ -57,6 +57,7 @@ export const DATA_VIEW_PARTS = [
   "dv.fold-row-open",
   "dv.fold-row-more",
   "dv.fold-row-error",
+  "dv.fold-row-body",
   // Table
   "dv.table",
   "dv.table-frame",

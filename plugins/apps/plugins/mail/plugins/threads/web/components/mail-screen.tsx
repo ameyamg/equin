@@ -54,12 +54,18 @@ import { clause } from "@plugins/network/plugins/live/plugins/filter/core";
 import { mailboxLabel, useMailboxes, userLabels } from "../internal/mailboxes";
 import { mailThreadPane } from "../panes";
 import { useSortFieldOverrides } from "../internal/sort-fields";
-import { MailSources, ThreadItemActions, type MailHostProps } from "../slots";
+import {
+  MailFoldBody,
+  MailSources,
+  ThreadItemActions,
+  type MailHostProps,
+} from "../slots";
 import { MailBulkActions } from "./thread-triage";
 import { SectionDoneAll, useMailActions } from "../internal/actions";
 import { mailThreadsStepper } from "../internal/stepper";
 import { sectionDoneAll } from "../internal/done-all";
 import { THREADS_VIEW } from "../internal/threads-view";
+import { MAIL_OPEN_ROW, openMailView } from "../internal/open-view";
 import { MAIL_MEASURE, mailToolbar } from "./mail-toolbar";
 import {
   MAIL_FILES_FIELD,
@@ -122,7 +128,8 @@ export function MailScreen(): ReactNode {
   // surface's default) — the URL is derived from what is on screen.
   const viewParamRead = usePaneViewParam(THREADS_VIEW);
   const viewParam = viewParamRead?.value;
-  const setViewParam = viewParamRead?.set;
+  // The row a move into the view asked to show ("Open in Trips").
+  const openRowRead = usePaneViewParam(MAIL_OPEN_ROW);
   // The thread open beside the list is the selected row; a row opens its thread.
   const openPane = useOpenPane();
   const openParam = mailThreadPane.useRouteEntry()?.params.threadId;
@@ -139,14 +146,15 @@ export function MailScreen(): ReactNode {
       threadLink: (threadId) =>
         openPane.to(mailThreadPane, { threadId }, { mode: "push" }),
       sorting,
-      openView: (viewId) => {
-        if (setViewParam === undefined) {
+      openView: (viewId, rowId) => {
+        if (viewParamRead === null || openRowRead === null) {
           throw new Error(
             "MailScreen: the Mail list is outside a pane, so it has no view address to switch",
           );
         }
-        setViewParam(viewId, "push");
+        openMailView(viewParamRead, openRowRead, viewId, rowId);
       },
+      openRowId: openRowRead?.value,
     }),
     [
       mailboxes,
@@ -155,7 +163,8 @@ export function MailScreen(): ReactNode {
       openThreadId,
       openPane,
       sorting,
-      setViewParam,
+      viewParamRead,
+      openRowRead,
     ],
   );
 
@@ -223,6 +232,8 @@ export function ThreadsSource({
     openView,
   } = hostProps;
   const { run } = useMailActions();
+  // Which fold values open onto a body of their own (a trip's itinerary).
+  const foldBodyFor = MailFoldBody.useMatch();
   const sortFields = useSortFieldOverrides(mailboxes);
   const now = useMemo(() => new Date(), []);
   const rowCtx = useMemo(
@@ -337,9 +348,17 @@ export function ThreadsSource({
                 openView={openView}
               />
             ),
+            // A value with a body of its own (a trip) opens onto it, in
+            // place of the mail folded under it; any other, onto its mail.
+            renderOpen: (group: DataViewFoldGroup<unknown>) => {
+              const props = { value: group.valueKey, host: hostProps };
+              return foldBodyFor(props) === undefined ? undefined : (
+                <MailFoldBody.Dispatch {...props} />
+              );
+            },
           }
         : undefined,
-    [sorting, now, mailboxes, openView],
+    [sorting, now, mailboxes, openView, foldBodyFor, hostProps],
   );
 
   return render<MailThreadRow>({

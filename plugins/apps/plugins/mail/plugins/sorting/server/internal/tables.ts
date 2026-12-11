@@ -21,6 +21,8 @@ import {
   MailFactLinkSchema,
   MailFactSchema,
   MailGivenFactSchema,
+  GivenJourneySchema,
+  JourneySchema,
   mailSortCorrectionIdKind,
 } from "../../core";
 import {
@@ -103,6 +105,12 @@ export const _mailMessageSorts = pgTable(
     heldUntil: timestamp("held_until", { withTimezone: true }),
     /** Until when it needs you (a code until it expires). */
     needsUntil: timestamp("needs_until", { withTimezone: true }),
+    /**
+     * The journey of the user's own the mail is about (`MailJourney`: a
+     * destination and its days), from any sender — what joins people's
+     * mail to a trip (`groupTrips`). Null: none, or sorted before trips.
+     */
+    journey: parsedJson("journey", JourneySchema.nullable()),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -172,6 +180,8 @@ export const _mailGivenSorts = pgTable(
     bundle: text("bundle").notNull(),
     needs: boolean("needs").notNull(),
     fact: parsedJson("fact", MailGivenFactSchema.nullable()),
+    /** Its journey, days relative to the message's day; null: none. */
+    journey: parsedJson("journey", GivenJourneySchema.nullable()),
     links: parsedJson(
       "links",
       cappedList(MailFactLinkSchema, { max: MAIL_FACT_LINKS_MAX }),

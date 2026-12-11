@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { useConfig } from "@plugins/config_v2/web";
 import { useLive } from "@plugins/network/plugins/live/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
+import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import type {
   FieldOption,
@@ -12,12 +14,16 @@ import { userLabels } from "./mailboxes";
 import type { MailThreadRow } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import {
   isParcelId,
+  isTripId,
   labelBundle,
   labelOfBundle,
   MAIL_BUNDLES,
   mailParcelNames,
   mailSortingConfig,
+  mailTrips,
+  TRIP_ICON_REFS,
   type MailParcelNameRow,
+  type MailTripRow,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import type { MailboxesState } from "./mailboxes";
 
@@ -64,6 +70,23 @@ function parcelOptions(parcels: ParcelNames): FieldOption[] {
   }));
 }
 
+/**
+ * The trips the Inbox folds mail under (`t:<id>`, sorting's
+ * `mailInboxFoldOf`), each a bundle of its own: its name, its dates as its
+ * hint, its icon. Null while not known.
+ */
+type TripNames = ReadonlyMap<string, MailTripRow> | null;
+
+function tripOptions(trips: TripNames, fmt: DateFormatter): FieldOption[] {
+  if (trips === null) return [];
+  return [...trips.values()].map((t) => ({
+    value: t.id,
+    label: t.name,
+    icon: TRIP_ICON_REFS[t.detail.icon],
+    hint: `${fmt.date(t.startsAt)} – ${fmt.date(t.endsAt)}`,
+  }));
+}
+
 /** How a bundle value reads: a built-in's name, a bundled label's name. */
 function bundleName(bundle: string, mailboxes: MailboxesState): string {
   const label = labelOfBundle(bundle);
@@ -92,7 +115,19 @@ export function useSortFieldOverrides(
   FieldOverride<MailThreadRow>
 > {
   const { enabled } = useConfig(mailSortingConfig);
+  const fmt = useDateFormatter();
   const parcelRead = useLive(mailParcelNames);
+  const tripRead = useLive(mailTrips);
+  const trips: TripNames = useMemo(
+    () =>
+      foldResource(tripRead, {
+        // As the parcels: not known yet, or not readable, names no trip.
+        loading: () => null,
+        error: () => null,
+        ready: (rows) => new Map(rows.map((r) => [r.id, r])),
+      }),
+    [tripRead],
+  );
   const parcels: ParcelNames = useMemo(
     () =>
       foldResource(parcelRead, {
@@ -123,13 +158,20 @@ export function useSortFieldOverrides(
         cell: (row) =>
           row.fold === null
             ? null
-            : isParcelId(row.fold)
-              ? (parcels?.get(row.fold)?.item ?? "")
-              : bundleName(row.fold, mailboxes),
-        // A parcel is a bundle of its own in the Inbox: named by its item.
+            : isTripId(row.fold)
+              ? (trips?.get(row.fold)?.name ?? "")
+              : isParcelId(row.fold)
+                ? (parcels?.get(row.fold)?.item ?? "")
+                : bundleName(row.fold, mailboxes),
+        // A trip and a parcel are bundles of their own in the Inbox: named
+        // by the trip's name and the parcel's item.
         optionsResult: {
           status: "ready",
-          options: [...bundleOptions(mailboxes), ...parcelOptions(parcels)],
+          options: [
+            ...bundleOptions(mailboxes),
+            ...tripOptions(trips, fmt),
+            ...parcelOptions(parcels),
+          ],
         },
       },
       bundle: {
@@ -145,5 +187,5 @@ export function useSortFieldOverrides(
       needsYou: { label: "Needs you", visible: false },
       sortState: { label: "Sorting", visible: false },
     };
-  }, [enabled, mailboxes, parcels]);
+  }, [enabled, mailboxes, parcels, trips, fmt]);
 }

@@ -624,6 +624,45 @@ const THREADS: MailFixtureThread[] = [
       text: "Morning all,\n\nThis Sunday we're doing the canal loop: up to La Villette and back, 8 km, easy pace. Meet at 8:30 by the Jaurès steps. Croissants after at the usual place.\n\nIf it rains we run anyway.\n\n— Marc, for Canal Runners",
     },
   ]),
+  // The airline moves the Lisbon trip's return flight (thread 19's second
+  // leg): the trip's item shows the old time struck out and who said so.
+  thread(78, [
+    {
+      id: msgId(78, "a"),
+      sort: {
+        bundle: "going-out",
+        needsYou: false,
+        fact: {
+          kind: "booking",
+          type: "flight",
+          title: "Flight AT 1238, Lisbon → Paris",
+          startsAt: { days: 14, time: "19:40" },
+          previousStartsAt: { days: 14, time: "18:55" },
+          allDay: false,
+          place: "Lisbon (LIS)",
+          number: "AT 1238",
+          reference: "K7QZ4M",
+          from: "Lisbon",
+          to: "Paris",
+        },
+        links: [
+          {
+            action: "manage",
+            url: "https://atlantica-air.example/manage/K7QZ4M",
+          },
+        ],
+      },
+      ago: { days: 1 },
+      from: {
+        name: "Atlantica Air",
+        address: "bookings@atlantica-air.example",
+      },
+      to: [DEMO],
+      subject: "Schedule change K7QZ4M: your flight on 15 December",
+      text: "Booking reference K7QZ4M\n\nWe've had to change the time of your return flight. Your seat and your bag stay as booked.\n\nAT 1238 · Tue 15 Dec · Lisbon → Paris Orly\nNow leaves at 19:40 (was 18:55), lands at 23:15 local.\n\nNothing to do if the new time suits you. If it doesn't, you can change to another flight for free in Manage booking.\n\nAtlantica Air",
+      unread: true,
+    },
+  ]),
 
   // This week
   thread(9, [
@@ -759,11 +798,14 @@ const THREADS: MailFixtureThread[] = [
         needsYou: false,
         fact: {
           kind: "booking",
-          title: "Casa do Beco, 4 nights",
+          type: "stay",
+          title: "Casa do Beco",
           startsAt: { days: 17, time: "13:00" },
           endsAt: { days: 21, time: "11:00" },
           allDay: false,
           place: "Beco das Flores 7, Alfama, Lisbon",
+          city: "Lisbon",
+          reference: "CB-2412-118",
           balanceDue: {
             amount: { amount: 392, currency: "EUR" },
             dueAt: { days: 17 },
@@ -799,10 +841,12 @@ const THREADS: MailFixtureThread[] = [
         needsYou: false,
         fact: {
           kind: "booking",
+          type: "table",
           title: "Fado at Tasca da Lua, 2 seats",
           startsAt: { days: 14, time: "21:30" },
           allDay: false,
           place: "Rua da Rosa 41, Bairro Alto, Lisbon",
+          city: "Lisbon",
           note: "Table 6, doors at 21:00",
         },
       },
@@ -873,7 +917,16 @@ const THREADS: MailFixtureThread[] = [
     },
     {
       id: msgId(16, "b"),
-      sort: { bundle: "direct", needsYou: false },
+      sort: {
+        bundle: "direct",
+        needsYou: false,
+        // 11–15 December: the trip's days after this message's own.
+        journey: {
+          place: "Lisbon",
+          startsOn: { days: 15 },
+          endsOn: { days: 19 },
+        },
+      },
       ago: { days: 5, hours: 20 },
       from: ANA,
       to: [DEMO],
@@ -942,11 +995,26 @@ const THREADS: MailFixtureThread[] = [
         needsYou: false,
         fact: {
           kind: "booking",
+          type: "flight",
           title: "Flight AT 1235, Paris → Lisbon",
           startsAt: { days: 18, time: "07:40" },
           allDay: false,
           place: "Paris Orly (ORY)",
-          note: "Return AT 1238, Tue 15 Dec, 18:55",
+          number: "AT 1235",
+          reference: "K7QZ4M",
+          from: "Paris",
+          to: "Lisbon",
+          parts: [
+            {
+              type: "flight",
+              title: "Flight AT 1238, Lisbon → Paris",
+              startsAt: { days: 22, time: "18:55" },
+              place: "Lisbon (LIS)",
+              from: "Lisbon",
+              to: "Paris",
+              number: "AT 1238",
+            },
+          ],
         },
         links: [
           {
@@ -1167,7 +1235,11 @@ const THREADS: MailFixtureThread[] = [
   thread(29, [
     {
       id: msgId(29, "a"),
-      sort: { bundle: "direct", needsYou: false },
+      sort: {
+        bundle: "direct",
+        needsYou: false,
+        journey: { place: "Lisbon" },
+      },
       ago: { days: 19, hours: 8 },
       from: ANA,
       to: [DEMO],

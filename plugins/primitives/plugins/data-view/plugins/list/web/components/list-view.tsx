@@ -874,6 +874,35 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
       return next.key;
     },
   );
+  // `openRowId`: the row a move into the list asked to show — opened and
+  // revealed once it is drawn, again each time the id changes (never twice
+  // for one id, so closing it keeps it closed).
+  const openRowId = options.openRowId;
+  if (openRowId !== undefined && !detail) {
+    throw new Error("data-view list: `openRowId` needs a `detail` to open");
+  }
+  const openRowShown = useRef<string | undefined>(undefined);
+  const openRowDrawn = openRowId !== undefined && listedRows.has(openRowId);
+  const showOpenRow = useEventCallback((key: string) => {
+    if (detailExclusive) setOpenDetail(key);
+    else setExpanded([{ id: key, expanded: true }]);
+    setDetailRevealKey(key);
+    requestAnimationFrame(() => {
+      revealElement(
+        listRoot.current?.querySelector(`[data-row-key="${CSS.escape(key)}"]`),
+        { block: "start", scope: "nearest" },
+      );
+    });
+  });
+  useEffect(() => {
+    if (openRowId === undefined) {
+      openRowShown.current = undefined;
+      return;
+    }
+    if (!openRowDrawn || openRowShown.current === openRowId) return;
+    openRowShown.current = openRowId;
+    showOpenRow(openRowId);
+  }, [openRowId, openRowDrawn, showOpenRow]);
   const stepRevealKey = useStepKeys({
     root: listRoot,
     enabled: options.stepKeys !== undefined && options.stepKeys !== false,

@@ -14,20 +14,24 @@ import { bundleFolds, labelOfBundle } from "./bundles";
  * (`p:<id>`, `parcel`) instead of its built-in bundle (Purchases, mostly):
  * each parcel is a bundle of its own, there as long as any of its mail is
  * in the Inbox — a Clear or the parcel's age in Deliveries changes nothing
- * here (the user's call, 2026-12-10). A bundled label still wins: it is the
- * user's own filing. The cache composes it as the `fold` column after every deriver, so a bundle
+ * here (the user's call, 2026-12-10). A thread whose mail belongs to a trip
+ * (`t:<id>`, `trip`: its bookings and the mail about it) folds under the
+ * trip first, a parcel's too — but a person's own mail (Direct) keeps its
+ * own row and shows inside the trip only (research/2026-12-11-apps-mail-trips.md).
+ * A bundled label still wins: it is the user's own filing. The cache composes it as the `fold` column after every deriver, so a bundle
  * row's count, its members and its Done all read one rule.
  */
 export function mailInboxFoldOf(
   row: Pick<
     MailDerivedRow,
-    "bundle" | "needsYou" | "sortState" | "pinned" | "parcel"
+    "bundle" | "needsYou" | "sortState" | "pinned" | "parcel" | "trip"
   >,
 ): string | null {
   if (row.bundle === null) return null;
   if (row.needsYou === true || row.pinned === true) return null;
   if (row.sortState === "sorting" || row.sortState === "failed") return null;
-  if (row.parcel !== null && labelOfBundle(row.bundle) === null)
-    return row.parcel;
+  const label = labelOfBundle(row.bundle) !== null;
+  if (row.trip !== null && !label && bundleFolds(row.bundle)) return row.trip;
+  if (row.parcel !== null && !label) return row.parcel;
   return bundleFolds(row.bundle) ? row.bundle : null;
 }

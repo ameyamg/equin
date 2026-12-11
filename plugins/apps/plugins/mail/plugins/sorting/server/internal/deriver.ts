@@ -40,6 +40,7 @@ import {
   _mailTrustedSenders,
 } from "./tables";
 import { threadParcelsOf } from "./parcels";
+import { threadTripsOf } from "./trips";
 import { notifySortsQueued, scheduleHoldDeadline } from "./hold";
 import { givenSortsOf } from "./given";
 import { applyInvites } from "./invite-facts";
@@ -151,6 +152,7 @@ export async function sortNew(
         fact: g.fact,
         links: g.links,
         needsUntil: g.needsUntil,
+        journey: g.journey,
         senderKey: key,
         sortedAt: now,
       });
@@ -267,6 +269,7 @@ async function rowsOf(
   const settings = getConfig(mailBundlesConfig);
   const tree = await labelTree(accountId);
   const parcels = await threadParcelsOf(accountId);
+  const trips = await threadTripsOf(accountId);
   const now = new Date();
   for (const s of summaries) {
     out.set(s.id, {
@@ -278,6 +281,8 @@ async function rowsOf(
       ),
       // The parcel its delivery mail belongs to: the Inbox folds it there.
       parcel: parcels.get(s.id) ?? null,
+      // The trip its booking or journey mail belongs to: the Inbox folds it there.
+      trip: trips.get(s.id) ?? null,
     });
   }
   return out;
@@ -344,7 +349,7 @@ export const sortingDeriver = defineMailRowDeriver({
       _mailTrustedSenders,
     ],
     reason:
-      "a sort, memo or rule moves only through stage 1 (inside the summary write the cache notifies), stage 2's answers and corrections, which notify the threads they moved (mailCache.derivedChanged); an invite is stored only by the invites job, which notifies the threads whose fact it moved (mailCache.derivedChanged); a thread's parcel moves only with a delivery sort (notified as above), and a trusted sender changes no parcel's grouping",
+      "a sort, memo or rule moves only through stage 1 (inside the summary write the cache notifies), stage 2's answers and corrections, which notify the threads they moved (mailCache.derivedChanged); an invite is stored only by the invites job, which notifies the threads whose fact it moved (mailCache.derivedChanged); a thread's parcel moves only with a delivery sort (notified as above), and a trusted sender changes no parcel's grouping; a thread's trip moves only with a booking or journey sort (notified as above)",
   },
   summarized: sortNew,
   rows: rowsOf,

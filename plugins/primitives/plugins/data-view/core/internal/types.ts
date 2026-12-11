@@ -1532,6 +1532,15 @@ export interface DataViewFoldByConfig<TRow> {
    * row's leading glyph is. Absent: the value's identity glyph.
    */
   renderLeading?: (group: DataViewFoldGroup<TRow>) => ReactNode;
+  /**
+   * What an OPEN fold row opens onto, when the value is more than its rows
+   * (Mail's trip: its itinerary and its mail, not the Inbox mail folded
+   * under it). A node: drawn under the fold row in place of its members
+   * (and their Show more / Open as a view). `undefined`: the members, as
+   * without it. Asked of every fold row (cheap: an element, not mounted);
+   * drawn only while open and while it folds away.
+   */
+  renderOpen?: (group: DataViewFoldGroup<TRow>) => ReactNode | undefined;
 }
 
 /**

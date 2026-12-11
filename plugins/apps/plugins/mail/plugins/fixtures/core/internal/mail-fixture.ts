@@ -3,6 +3,7 @@ import type {
   MailBundleId,
   MailFactLink,
   MailGivenFact,
+  MailGivenJourney,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 
 // A mailbox, in Mail's own terms: the account, its labels and its threads of
@@ -66,6 +67,12 @@ export interface MailFixtureSort {
   needsYou: boolean;
   fact?: MailGivenFact;
   links?: MailFactLink[];
+  /**
+   * The journey of the user's own it is about — a destination and its days
+   * after the message's own day (`MailGivenJourney`) — what joins it to a
+   * trip.
+   */
+  journey?: MailGivenJourney;
 }
 
 /** One conversation, its messages oldest first. */

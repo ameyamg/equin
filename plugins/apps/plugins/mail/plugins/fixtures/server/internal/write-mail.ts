@@ -113,6 +113,9 @@ export async function writeMailFixture(
           ...(message.sort.fact === undefined
             ? {}
             : { fact: message.sort.fact }),
+          ...(message.sort.journey === undefined
+            ? {}
+            : { journey: message.sort.journey }),
           ...(message.sort.links === undefined
             ? {}
             : { links: message.sort.links }),

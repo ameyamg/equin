@@ -106,6 +106,7 @@ const answer = (over: Partial<ModelSort>): ModelSort => ({
   needs: false,
   fact: null,
   links: [],
+  journey: null,
   ...over,
 });
 
@@ -543,6 +544,7 @@ test("a calendar invite's event is the message's fact over the model's; a later 
                 startsAt: { date: "2026-12-09" },
                 allDay: true,
                 note: "Bring notes",
+                type: "other",
               },
             }),
             "UTC",
@@ -562,6 +564,7 @@ test("a calendar invite's event is the message's fact over the model's; a later 
           startsAt: "2026-12-08T11:00:00.000Z",
           allDay: false,
           note: "Bring notes",
+          type: "other",
         },
         fact_by: "invite",
       },

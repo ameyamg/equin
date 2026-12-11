@@ -1,7 +1,12 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 import { Pane } from "@plugins/primitives/plugins/pane/web";
 import { mailThreadPane, mailThreadsPane } from "./panes";
-import { MailSources, ThreadItemActions } from "./slots";
+import {
+  MailFoldBody,
+  MailReaderNotes,
+  MailSources,
+  ThreadItemActions,
+} from "./slots";
 import { MailSidebar } from "./components/mail-sidebar";
 import { MailViewsScope } from "./components/mail-views-scope";
 import { MailShell } from "@plugins/apps/plugins/mail/plugins/shell/web";
@@ -10,7 +15,18 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 import { RowTriage } from "./components/thread-triage";
 
 export { mailThreadPane } from "./panes";
-export { MailSources, ThreadItemActions, type MailHostProps } from "./slots";
+export {
+  MailFoldBody,
+  MailReaderNotes,
+  MailSources,
+  ThreadItemActions,
+  mailFoldKind,
+  type MailFoldBodyProps,
+  type MailFoldKind,
+  type MailHostProps,
+  type MailReaderNoteContribution,
+  type MailReaderNoteProps,
+} from "./slots";
 export { ThreadLine } from "./components/thread-line";
 
 export default {
@@ -43,5 +59,7 @@ export default {
     "mail-thread": mailThreadPane,
     "thread-actions": ThreadItemActions,
     sources: MailSources,
+    "fold-body": MailFoldBody,
+    "reader-notes": MailReaderNotes,
   },
 } satisfies PluginDefinition;

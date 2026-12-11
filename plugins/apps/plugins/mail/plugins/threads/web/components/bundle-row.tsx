@@ -15,6 +15,8 @@ import { Center } from "@plugins/primitives/plugins/css/plugins/center/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { DataViewIdentityGlyph } from "@plugins/primitives/plugins/data-view/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
+import { useLive } from "@plugins/network/plugins/live/web";
+import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import type { DataViewFoldGroup } from "@plugins/primitives/plugins/data-view/core";
@@ -24,9 +26,11 @@ import type {
 } from "@plugins/apps/plugins/mail/plugins/cache/core";
 import {
   isParcelId,
+  isTripId,
   labelIsBundled,
   labelOfBundle,
   mailBundlesConfig,
+  mailTrips,
   type MailBundleId,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import type { MailboxId } from "@plugins/apps/plugins/mail/plugins/provider/core";
@@ -34,7 +38,12 @@ import {
   listTime,
   shortName,
 } from "@plugins/apps/plugins/mail/plugins/shell/core";
-import { bundleViewId, labelViewId, MAIL_DELIVERIES_VIEW } from "../../core";
+import {
+  bundleViewId,
+  labelViewId,
+  MAIL_DELIVERIES_VIEW,
+  MAIL_TRIPS_VIEW,
+} from "../../core";
 import { useMailActions } from "../internal/actions";
 import type { MailboxesState } from "../internal/mailboxes";
 import { MailRowGrid } from "./thread-row";
@@ -46,6 +55,7 @@ const openIcon = symbol("filter-list");
 const checkIcon = symbol("check");
 const unfoldIcon = symbol("unfold-more");
 const chevronIcon = symbol("chevron-right");
+const tripIcon = symbol("flight");
 
 /** The fold group as the Mail list hands it: its members are threads. */
 type BundleGroup = DataViewFoldGroup<unknown>;
@@ -94,6 +104,18 @@ export function BundleRow({
   const unread = summary.unread;
   const names = [...new Set(summary.senders.map(shortName))].join(", ");
   const count = `${summary.count}${summary.more ? "+" : ""}`;
+  // A trip's row leads with its latest change ("Return flight moved to
+  // 18:20"), sorting's own words; not known yet, or no change: nothing.
+  const tripRead = useLive(mailTrips);
+  const news = isTripId(group.valueKey)
+    ? foldResource(tripRead, {
+        loading: () => null,
+        error: () => null,
+        ready: (rows) =>
+          rows.find((t) => t.id === group.valueKey)?.detail.news?.text ?? null,
+      })
+    : null;
+  const said = [news, names].filter((x) => x !== null && x !== "").join(" · ");
   return (
     <MailRowGrid
       who={
@@ -117,8 +139,8 @@ export function BundleRow({
             {unread > 0 ? (
               <span className="font-medium text-foreground">{`${unread} new`}</span>
             ) : null}
-            {unread > 0 && names !== "" ? " · " : null}
-            {names}
+            {unread > 0 && said !== "" ? " · " : null}
+            {said}
           </Text>
         </Line>
       }
@@ -169,7 +191,7 @@ export function BundleActions({
 }: {
   group: BundleGroup;
   mailboxes: MailboxesState;
-  openView: (viewId: string) => void;
+  openView: (viewId: string, rowId?: string) => void;
 }): ReactNode {
   const { runFold } = useMailActions();
   const { head, summary } = bundleHeadOf(group);
@@ -184,6 +206,7 @@ export function BundleActions({
   };
   const label = labelOfBundle(value);
   const parcel = isParcelId(value);
+  const trip = isTripId(value);
   return (
     <>
       <DropdownMenu>
@@ -219,21 +242,26 @@ export function BundleActions({
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() =>
-              openView(
-                label !== null
-                  ? labelViewId(label as MailboxId)
-                  : parcel
-                    ? MAIL_DELIVERIES_VIEW.id
-                    : bundleViewId(value as MailBundleId),
-              )
+              // A trip opens in Trips on itself.
+              trip
+                ? openView(MAIL_TRIPS_VIEW.id, value)
+                : openView(
+                    label !== null
+                      ? labelViewId(label as MailboxId)
+                      : parcel
+                        ? MAIL_DELIVERIES_VIEW.id
+                        : bundleViewId(value as MailBundleId),
+                  )
             }
           >
-            <Icon icon={openIcon} />
+            <Icon icon={trip ? tripIcon : openIcon} />
             {label !== null
               ? "Open label"
-              : parcel
-                ? "Open in Deliveries"
-                : "Open as a view"}
+              : trip
+                ? "Open in Trips"
+                : parcel
+                  ? "Open in Deliveries"
+                  : "Open as a view"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

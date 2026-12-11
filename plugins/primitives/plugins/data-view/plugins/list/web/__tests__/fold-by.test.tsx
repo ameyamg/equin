@@ -284,6 +284,24 @@ describe("data-view list: fold by a field", () => {
     expect(opened.map((g) => g.valueKey)).toEqual(["news"]);
   });
 
+  it("renderOpen: an open fold row opens onto the surface's body in place of its members", () => {
+    renderList({
+      foldBy: {
+        renderOpen: (g) =>
+          g.valueKey === "code" ? (
+            <p>{`itinerary of ${g.label}`}</p>
+          ) : undefined,
+      },
+    });
+    press("code");
+    expect(screen.getByText("itinerary of code")).toBeTruthy();
+    expect(drawn()).toEqual(["[code]", "b", "[news]"]);
+    // undefined: the members, as without it.
+    // code, folding away, keeps its body (never its members).
+    press("news");
+    expect(drawn()).toEqual(["[code]", "b", "[news]", "d"]);
+  });
+
   it("no Open as a view once every row is loaded", () => {
     renderList({ foldBy: { openAsView: () => {} } });
     press("news");

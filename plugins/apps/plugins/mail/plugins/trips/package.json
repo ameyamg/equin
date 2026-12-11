@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-mail-trips",
+  "description": "Mail's Trips: one card per trip, read out of the travel reservation mails whose dates and places chain together, as a source of the Mail surface, its Inbox row's body and a note in the reader.",
+  "private": true,
+  "version": "0.0.1"
+}

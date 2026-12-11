@@ -484,7 +484,10 @@ message processed once by an AI model").
 - **The columns** (`core`, `MAIL_DERIVED_COLUMNS`): `bundle`, `needsYou`,
   `sortState`, `kind`, `when` (`mail/sorting`), `locked` and `pinned` (`mail/pins`) — per
   THREAD, null when no deriver answers;
-  `fact` is carried (the cache does not know its kinds: its owner parses it). Ops:
+  `fact` is carried (the cache does not know its kinds: its owner parses it).
+  `parcel` and `trip` (`mail/sorting`: the delivery parcel, `p:<id>`, and
+  the trip, `t:<id>`, the thread's mail belongs to) are carried for the
+  fold rule only: no column, no filter on them. Ops:
   `MAIL_DERIVED_OPS`, part of `mail.threads`' `filterOps`.
 - **The split** (`splitWhere`): a window's canonical filter's root
   conjuncts go to the provider part (query columns only) or the residual
@@ -828,6 +831,7 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `apps/mail/sorting/check`
     - `apps/mail/thread-chip`
     - `apps/mail/threads`
+    - `apps/mail/trips`
     - `apps/mail/unsubscribe`
 - Exemptions:
   - Exempts itself from: `timer/no-unlisted-timer` — `server/internal/sync.ts` (sanctioned)

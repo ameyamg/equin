@@ -16,6 +16,7 @@ import {
   MAIL_INBOX_VIEW_SORTED,
   MAIL_PENDING_VIEW,
   MAIL_THREADS_SOURCE,
+  MAIL_TRIPS_VIEW,
   MAIL_UPCOMING_VIEW,
 } from "../../core";
 import { useMailboxes, userLabels } from "../internal/mailboxes";
@@ -35,13 +36,14 @@ const withoutCount = ({
 
 /**
  * The same while Mail sorting is on: the Inbox folds into bundles,
- * Upcoming, Deliveries and Pending (every mail still in the sort queue)
+ * Upcoming, Deliveries, Trips and Pending (every mail still in the sort queue)
  * join right after it, and each built-in bundle is a view of its own (the sidebar's Bundles).
  */
 const BUILT_IN_VIEWS_SORTING: readonly DataViewLockedView[] = [
   withoutCount(MAIL_INBOX_VIEW_SORTED),
   withoutCount(MAIL_UPCOMING_VIEW),
   withoutCount(MAIL_DELIVERIES_VIEW),
+  withoutCount(MAIL_TRIPS_VIEW),
   withoutCount(MAIL_PENDING_VIEW),
   ...BUILT_IN_VIEWS.slice(1),
   ...MAIL_BUNDLE_VIEWS.map(withoutCount),
@@ -96,6 +98,7 @@ export function MailViewsScope({ children }: { children: ReactNode }) {
     (labelOfView(namedId) !== null && mailboxes.kind === "loading") ||
     ((namedId === MAIL_UPCOMING_VIEW.id ||
       namedId === MAIL_DELIVERIES_VIEW.id ||
+      namedId === MAIL_TRIPS_VIEW.id ||
       namedId === MAIL_PENDING_VIEW.id ||
       bundleOfView(namedId) !== null) &&
       sorting === "loading")

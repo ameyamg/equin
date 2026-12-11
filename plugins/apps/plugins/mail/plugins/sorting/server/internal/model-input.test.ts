@@ -189,6 +189,7 @@ describe("an answer as the sort it writes", () => {
         needs: false,
         fact: { kind: "code", code: "539327", validMinutes: 30 },
         links: [],
+        journey: null,
       },
       "Europe/Paris",
     );
@@ -203,6 +204,7 @@ describe("an answer as the sort it writes", () => {
       },
       links: [],
       needsUntil: new Date("2026-12-02T22:23:26.000Z"),
+      journey: null,
     });
   });
   test("a code with no stated validity keeps the model's needs, with no end", () => {
@@ -214,6 +216,7 @@ describe("an answer as the sort it writes", () => {
         needs: false,
         fact: { kind: "code", code: "123456" },
         links: [],
+        journey: null,
       },
       "Europe/Paris",
     );
@@ -234,6 +237,7 @@ describe("an answer as the sort it writes", () => {
           needs: true,
           fact: { kind: "deadline", title: "Sign", dueAt: when },
           links: [],
+          journey: null,
         },
         "Europe/Paris",
       );
