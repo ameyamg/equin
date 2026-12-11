@@ -14,7 +14,7 @@ import {
   type AskMessageId,
   type AskReply,
 } from "../../core";
-import { _flashcardsAskMessages } from "./tables";
+import { _flashcardsAskMessages } from "../../server";
 
 /** The model call's give-up point: past it the call is a failure (claude-cli reports it). */
 const REPLY_TIMEOUT_MS = 90_000;

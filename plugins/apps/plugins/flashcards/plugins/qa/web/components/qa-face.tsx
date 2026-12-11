@@ -17,7 +17,8 @@ import "./qa-face.css";
 
 /**
  * One face of a question & answer card. The question alone — no section,
- * no term, nothing in a corner (the prototype's `.f-q`). The answer
+ * no term, nothing in a corner (the prototype's `.f-q`) — under its figure
+ * when the figure is what is asked (`side: "question"`). The answer
  * (`.ans`): the figure when the card has one, then the answer as a line or
  * bullets; under it, folded, the explanation in plain words and the
  * expert notes with the related terms — opened one at a time, so the
@@ -27,7 +28,14 @@ export function QaFace({ face, payload, size }: CardFaceProps): ReactElement {
   const card = QaPayloadSchema.parse(payload);
   switch (face) {
     case QA_FACES.question:
-      return (
+      return card.figure?.side === "question" && size !== "chip" ? (
+        <div className="fc-qa-asked">
+          <Figure figure={card.figure} />
+          <div className="fc-qa-question" data-size={size}>
+            {card.question}
+          </div>
+        </div>
+      ) : (
         <div className="fc-qa-question" data-size={size}>
           {card.question}
         </div>
@@ -39,7 +47,9 @@ export function QaFace({ face, payload, size }: CardFaceProps): ReactElement {
         </div>
       ) : (
         <div className="fc-qa-answer" data-size={size}>
-          {card.figure !== undefined ? <Figure figure={card.figure} /> : null}
+          {card.figure !== undefined && card.figure.side !== "question" ? (
+            <Figure figure={card.figure} />
+          ) : null}
           <Answer answer={card.answer} />
           <More card={card} />
         </div>

@@ -16,7 +16,9 @@ const sparkIcon = symbol("auto-awesome");
  * hover; while the lesson's cards are being written it reads "writing…" and
  * stays shown; a failed generation stays shown as "Retry", its reason the
  * button's title and a toast when this page saw it fail. The new cards
- * arrive in the lesson live, as any write does.
+ * arrive in the lesson live, as any write does. Where writing is
+ * unavailable (a host without the computer: the website's demo) it is drawn
+ * disabled, its tooltip saying why.
  */
 export function GenerateMore({
   nodeId,
@@ -50,6 +52,19 @@ export function GenerateMore({
   // Not disabled while running (a disabled button fades): a press then
   // answers `running` and starts nothing.
   const running = state === "running";
+  if (start.kind === "unavailable")
+    return (
+      <Button
+        variant="outline"
+        className="fc-gen"
+        tooltip={start.message}
+        aria-label={start.message}
+        disabled
+      >
+        <Icon icon={sparkIcon} className="fc-gen-icon" />
+        {`${GENERATE_COUNT} more`}
+      </Button>
+    );
   const title = running
     ? `Writing ${GENERATE_COUNT} more ${what}…`
     : state === "failed"

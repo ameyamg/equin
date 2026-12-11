@@ -36,6 +36,7 @@ import { writePrototypeFixture } from "@plugins/apps/plugins/prototypes/plugins/
 import { writeSongFixtures } from "@plugins/apps/plugins/sonata/plugins/fixtures/server";
 import { writePlacesFixture } from "@plugins/apps/plugins/places/plugins/fixtures/server";
 import { writeMailFixture } from "@plugins/apps/plugins/mail/plugins/fixtures/server";
+import { writeFlashcardsFixture } from "@plugins/apps/plugins/flashcards/plugins/fixtures/server";
 import { writeImageGenFixture } from "@plugins/media/plugins/image-gen/plugins/fixtures/server";
 import { writeBrowserHomeFiles } from "@plugins/infra/plugins/paths/plugins/data-files/plugins/memory/server";
 import { systemOrigin } from "@plugins/infra/plugins/request-origin/core";
@@ -61,6 +62,7 @@ import {
   DEMO_PAGE_IDS,
   demoPages,
   DEMO_IMAGES,
+  demoFlashcards,
   DEMO_MAIL,
   DEMO_PLACES,
   demoSongs,
@@ -137,7 +139,13 @@ import {
  *    its inbound `deliver` (attachments read from `../data/`) — never the
  *    Mail cache, which fills on the visitor's first open. Each received
  *    message's sort is given with it (the demo has no model to ask);
- * 12. Demo's app order: Mail right after Pages ({@link arrangeDemoApps}).
+ * 12. Demo's Flashcards (`../core`'s `demoFlashcards`, the Toki Pona course
+ *    read from `../data/flashcards/`), through Flashcards' fixture writer
+ *    (`writeFlashcardsFixture`): each deck through the import path (Toki
+ *    Pona's cards in sitelen pona only: no sitelen sitelen pictures, which
+ *    this host has no renderer for), then a few rounds played through the round endpoints on the
+ *    seed's `host` — so Home shows progress;
+ * 13. Demo's app order: Mail right after Pages ({@link arrangeDemoApps}).
  */
 /** The seed's input: the demo's `data/` folder, split by what each writer takes. */
 export interface DemoSeedData {
@@ -151,6 +159,8 @@ export interface DemoSeedData {
   beforeAfter: Readonly<Record<string, Uint8Array>>;
   /** `data/images/`: Demo's generated images (Image Studio), name → bytes. */
   images: Readonly<Record<string, Uint8Array>>;
+  /** `data/flashcards/`: the Toki Pona course exported from main, name → bytes. */
+  flashcards: Readonly<Record<string, Uint8Array>>;
 }
 
 const PRACTICE_TIMER = demoStoryByKey("practice-timer");
@@ -300,7 +310,19 @@ export async function seed(
     readData: (path) => demoDataFile(data, path),
   });
   await settleJobQueue();
+  await writeFlashcardsFixture(demoFlashcards(tokiPonaCourse(data)), host);
+  await settleJobQueue();
   await arrangeDemoApps();
+}
+
+/** `data/flashcards/toki-pona.json`, which `scripts/export-toki-pona.ts` writes. */
+function tokiPonaCourse(data: DemoSeedData): Uint8Array {
+  const bytes = data.flashcards["toki-pona.json"];
+  if (bytes === undefined)
+    throw new Error(
+      "[demo seed] no data/flashcards/toki-pona.json: run scripts/export-toki-pona.ts",
+    );
+  return bytes;
 }
 
 /** The app rail's order (`config/apps-core/app.jsonc`): the launcher, the gallery and the rail all read it. */
@@ -311,7 +333,7 @@ const DEMO_APP_MOVES = [
 ] as const;
 
 /**
- * 12. Demo's app order: the committed arrangement with Mail right after
+ * 13. Demo's app order: the committed arrangement with Mail right after
  * Pages — Agent Manager, Pages, Mail first — written as Demo's own
  * (`setConfigByPath`, the user layer the Config pane's reorder field writes),
  * so the launcher, the Apps gallery and the rail all list it so. Only the

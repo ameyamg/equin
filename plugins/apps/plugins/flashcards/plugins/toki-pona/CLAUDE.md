@@ -47,6 +47,12 @@ rules also start at `symbol[id^="tp-"]`). A change to `themeableSvg` reaches
 stored cards only when they are written again: an `edit_card` with the same
 payload derives the picture anew.
 
+A card written where the renderer does not run has no picture (`derived`
+null): the website's demo writes its Toki Pona course through
+`flashcards/fixtures` with no server kind, so its cards carry sitelen pona
+only. The face then draws nothing among a revealed card's other faces, and a
+muted "No sitelen sitelen picture" where it is the face asked.
+
 ## In the round's ask thread
 
 `ask` in the kind (core): the agent is told the text and its meanings;
@@ -126,6 +132,7 @@ Exhibit: `flashcards-toki-pona/faces` (every face at every size).
     - `ui/tokens/color-palette --primary`
     - `ui/tokens/font-family --font-sans`
     - `ui/tokens/font-family --font-serif`
+  - Imported by: `apps/website/demos/workspace/story`
 - Exemptions:
   - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/toki-pona-ask.css` (local-part)
 

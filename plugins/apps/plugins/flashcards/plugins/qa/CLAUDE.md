@@ -18,7 +18,10 @@ cards, drawn as the prototype `proto-1796941087-qzib19` draws its ML cards
   never as HTML; any other `<` is refused on write.
 - **Figures** (`core/figure.ts`): inline `<svg>` drawings of shapes and
   text, coloured by `--ink --muted --line --fill --far --accent --surface
-  --good --bad` (mapped onto the theme's tokens in `qa-face.css`). Drawn as
+  --good --bad` (mapped onto the theme's tokens in `qa-face.css`), or by
+  fixed colours where the thing drawn has its own (a flag). Drawn above the
+  answer on reveal; `side: "question"` draws it above the question instead,
+  when the picture is what is asked ("whose flag is this?"). Drawn as
   markup, so an allow-list is checked on every write and again before
   drawing: elements and attributes by name; every value in a closed grammar
   (plain characters, no `&` reference, only colour and transform functions —
@@ -109,6 +112,7 @@ scenes `home-ml` and `card-ml*`, and clears its memory.
     - `ui/tokens/color-palette --success`
     - `ui/tokens/font-family --font-sans`
     - `ui/tokens/font-family --font-serif`
+  - Imported by: `apps/website/demos/workspace/story`
 - Exemptions:
   - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/qa-face.css` (local-part)
 

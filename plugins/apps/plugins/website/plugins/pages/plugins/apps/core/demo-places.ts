@@ -60,4 +60,7 @@ export const APP_DEMO_PLACES: Readonly<Record<string, AppDemoPlace>> = {
   // The stage, a key pressed by the screenshot script's setup (it shows
   // nothing until used).
   party: { home: "/keyboard-party", shot: "/keyboard-party" },
+  // Demo's decks: Toki Pona a few rounds in, Portuguese for the Lisbon trip,
+  // World capitals with its flags.
+  flashcards: { home: "/flashcards", shot: "/flashcards" },
 };

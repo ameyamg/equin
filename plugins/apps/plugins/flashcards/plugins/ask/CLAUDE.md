@@ -44,6 +44,22 @@ Claude usage limit is said at once, not waited out) and shown with Retry
 ask: `busy` while another reply of its thread is pending); anything unexpected throws
 (reported) and `onDead` writes it.
 
+## Desktop only
+
+Both endpoints are `needsMachine` ("Asking about a card"): the reply is a
+Claude call, which needs the computer. So the plugin splits in two: `server/`
+holds what any host serves — the table, the live `flashcards.ask-messages`
+read and the `fcask` id kind — and `machine/` holds the handlers
+(`implementMachine`), the `flashcards.ask-reply` job and the model call
+(`reply.ts`). On a host without the computer (the website's demo, the
+portable server in a Web Worker) the threads still read, and the web draws
+asking as unavailable: `AskButton` is faint and inert (`aria-disabled`), its
+title the unavailable sentence (`useMachineAvailability`); if the thread is
+opened anyway (the round's `A` key), its field is disabled with that
+sentence as its placeholder, no suggestions are offered, and a failed
+reply's Retry is disabled with it as its tooltip (the mutation's
+`unavailable` arm).
+
 ## What a card kind gives
 
 All optional, through the card-kind contract (decks), so the round names no
@@ -76,16 +92,16 @@ close button.
 
 ## Plugin reference
 
-- Description: Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages; POST /api/flashcards/rounds/:roundId/ask stores the question and a pending reply and enqueues flashcards.ask-reply — one Sonnet call given the card as its kind tells it (both sides), how the user last answered it and the thread's last exchanges, made to answer paragraphs, bullets and the kind's own rows — and POST /api/flashcards/ask/:messageId/retry writes a failed reply again. A failure, the Claude usage limit included, is written on the reply, never swallowed.
+- Description: Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Where asking is unavailable (a host without the computer: the website's demo) the bubble, the field and Retry are drawn disabled with the reason. Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages, and the fcask id kind. Portable: a host without the computer (the website's demo) still reads the threads; asking and the reply are the machine half's.
 - Web:
   - Contributes: `IdKinds.Kind` "fcask"
-  - Uses: 21 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 22 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×3
     - `primitives/dom/auto-scroll` ×3
     - `apps/flashcards/decks` ×2
+    - `infra/endpoints` ×2
     - `primitives/collapsible` ×2
     - `ids.IdKinds`
-    - `infra/endpoints.useEndpointMutation`
     - `network/live/live-state.ResourceErrorInline`
     - `network/live.useLive`
     - `primitives/css/scroll.Scroll`
@@ -109,26 +125,19 @@ close button.
   - Uses:
     - `apps/flashcards/decks._flashcardsCards`
     - `apps/flashcards/decks._flashcardsDecks`
-    - `apps/flashcards/decks.cardKindOf`
     - `apps/flashcards/memory._flashcardsRounds`
-    - `apps/flashcards/memory.loadRoundView`
-    - `database.db`
     - `ids.IdKinds`
-    - `infra/claude-cli.ClaudeCliError`
-    - `infra/claude-cli.ClaudeUsageLimitError`
-    - `infra/claude-cli.runClaudePrint`
-    - `infra/endpoints.HttpError`
-    - `infra/endpoints.implement`
     - `infra/entities.defaultNow`
     - `infra/entities.defineEntity`
-    - `infra/jobs.defineJob`
     - `network/live.serveCollection`
   - DB schema: `plugins/apps/plugins/flashcards/plugins/ask/server/internal/tables.ts`
   - Exports (values): `_flashcardsAskMessages`
-  - Register: `defineJob('flashcards.ask-reply')`
   - Resources:
     - `flashcards.ask-messages` (keyed)
     - `flashcards.ask-messages:rows` (keyed, point)
+- Machine:
+  - Uses: `infra/endpoints.implementMachine`
+  - Register: `defineJob('flashcards.ask-reply')`
   - Routes:
     - `POST /api/flashcards/rounds/:roundId/ask`
     - `POST /api/flashcards/ask/:messageId/retry`

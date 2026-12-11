@@ -17,7 +17,7 @@ import {
 import { defineJob } from "@plugins/infra/plugins/jobs/server";
 import type { GenerationState } from "../../core";
 import { generateForLesson, GenerationRefusedError } from "./generate";
-import { _flashcardsGenerations } from "./tables";
+import { _flashcardsGenerations } from "../../server";
 
 /** The most characters of the refused cards a done row lists. */
 const REFUSED_LIST_CHARS = 1500;

@@ -7419,16 +7419,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/resolve-places.tsx` (debt)
     - **`flashcards`** — Flashcards — a calm flashcard app you open when you like, for as long as you like: a round is a queue of cards, a missed card comes back a few cards later, a known card rests before it is asked again, for as long as its own memory of it holds (FSRS), so a hard card comes back sooner.
       - Plugins:
-        - **`ask`** — Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages; POST /api/flashcards/rounds/:roundId/ask stores the question and a pending reply and enqueues flashcards.ask-reply — one Sonnet call given the card as its kind tells it (both sides), how the user last answered it and the thread's last exchanges, made to answer paragraphs, bullets and the kind's own rows — and POST /api/flashcards/ask/:messageId/retry writes a failed reply again. A failure, the Claude usage limit included, is written on the reply, never swallowed.
+        - **`ask`** — Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Where asking is unavailable (a host without the computer: the website's demo) the bubble, the field and Retry are drawn disabled with the reason. Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages, and the fcask id kind. Portable: a host without the computer (the website's demo) still reads the threads; asking and the reply are the machine half's.
           - Web:
             - Contributes: `IdKinds.Kind` "fcask"
-            - Uses: 21 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/ask/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/ask/REFERENCE.md)
+            - Uses: 22 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/ask/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/ask/REFERENCE.md)
               - `primitives/css/ui-kit` ×3
               - `primitives/dom/auto-scroll` ×3
               - `apps/flashcards/decks` ×2
+              - `infra/endpoints` ×2
               - `primitives/collapsible` ×2
               - `ids.IdKinds`
-              - `infra/endpoints.useEndpointMutation`
               - `network/live/live-state.ResourceErrorInline`
               - `network/live.useLive`
               - `primitives/css/scroll.Scroll`
@@ -7452,26 +7452,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `apps/flashcards/decks._flashcardsCards`
               - `apps/flashcards/decks._flashcardsDecks`
-              - `apps/flashcards/decks.cardKindOf`
               - `apps/flashcards/memory._flashcardsRounds`
-              - `apps/flashcards/memory.loadRoundView`
-              - `database.db`
               - `ids.IdKinds`
-              - `infra/claude-cli.ClaudeCliError`
-              - `infra/claude-cli.ClaudeUsageLimitError`
-              - `infra/claude-cli.runClaudePrint`
-              - `infra/endpoints.HttpError`
-              - `infra/endpoints.implement`
               - `infra/entities.defaultNow`
               - `infra/entities.defineEntity`
-              - `infra/jobs.defineJob`
               - `network/live.serveCollection`
             - DB schema: `plugins/apps/plugins/flashcards/plugins/ask/server/internal/tables.ts`
             - Exports (values): `_flashcardsAskMessages`
-            - Register: `defineJob('flashcards.ask-reply')`
             - Resources:
               - `flashcards.ask-messages` (keyed)
               - `flashcards.ask-messages:rows` (keyed, point)
+          - Machine:
+            - Uses: `infra/endpoints.implementMachine`
+            - Register: `defineJob('flashcards.ask-reply')`
             - Routes:
               - `POST /api/flashcards/rounds/:roundId/ask`
               - `POST /api/flashcards/ask/:messageId/retry`
@@ -7727,6 +7720,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `apps/flashcards/ask`
+              - `apps/flashcards/fixtures`
               - `apps/flashcards/generate`
               - `apps/flashcards/home`
               - `apps/flashcards/memory`
@@ -7736,9 +7730,23 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/selector`
               - `apps/flashcards/toki-pona`
               - `apps/flashcards/tool-cards`
+              - `apps/website/demos/workspace/story`
           - Machine:
             - Register: `mcpTool('flashcards_import_deck')`
-        - **`generate`** — More cards for a lesson, web half: GenerateMore — the "10 more" chip on a lesson row (shown on hover; "writing…" while the cards are written, "Retry" with its reason after a failure, which is also toasted) — and useGenerations, a deck's lessons' last generations read live. More cards for a lesson, the record: flashcards_generations (each lesson's last press of "10 more" — running, done with how many were added and refused, or failed with why), served live as flashcards.generations per deck; POST /api/flashcards/nodes/:nodeId/generate, which marks the lesson running and enqueues flashcards.generate-more — the deck's card kind writes the cards (its server half's generate, from the lesson's notes, the cards before it and the ones the user has met), and the first ten that pass the kind's payload check, are not in the deck yet and render are added to the lesson as generated cards in one deck write. A failure, the Claude usage limit included, is written on the row, never swallowed.
+        - **`fixtures`** — Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's kind, one transaction, one history version), with the kind's core alone (deriving nothing: Toki Pona's cards get no sitelen sitelen picture) so a host without the kind's server half — a browser host — writes them, then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.
+          - Server:
+            - Uses:
+              - `apps/flashcards/decks.importDeck`
+              - `apps/flashcards/memory.loadRoundView`
+              - `database.db`
+            - Exports (types): `FixtureHost`
+            - Exports (values): `writeFlashcardsFixture`
+          - Core:
+            - Exports (types):
+              - `FlashcardsFixture`
+              - `FlashcardsFixtureDeck`
+              - `FlashcardsFixtureRound`
+        - **`generate`** — More cards for a lesson, web half: GenerateMore — the "10 more" chip on a lesson row (shown on hover; "writing…" while the cards are written, "Retry" with its reason after a failure, which is also toasted; disabled with the reason where writing is unavailable — a host without the computer, the website's demo) — and useGenerations, a deck's lessons' last generations read live. More cards for a lesson, the record: flashcards_generations (each lesson's last press of "10 more" — running, done with how many were added and refused, or failed with why), served live as flashcards.generations per deck. Portable: a host without the computer (the website's demo) still reads it; writing the cards is the machine half's.
           - Server:
             - Contributes:
               - `resource.declare` "flashcards.generations"
@@ -7746,30 +7754,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `apps/flashcards/decks._flashcardsDecks`
               - `apps/flashcards/decks._flashcardsNodes`
-              - `apps/flashcards/decks.cardKindOf`
-              - `apps/flashcards/decks.CardKindUnavailableError`
-              - `apps/flashcards/decks.DeckState`
-              - `apps/flashcards/decks.deriveAll`
-              - `apps/flashcards/decks.readDeckState`
-              - `apps/flashcards/decks.RefusedCard`
-              - `apps/flashcards/decks.writeDeck`
-              - `apps/flashcards/memory._flashcardsMemory`
-              - `database.db`
-              - `infra/claude-cli.ClaudeCliError`
-              - `infra/claude-cli.ClaudeUsageLimitError`
-              - `infra/endpoints.HttpError`
-              - `infra/endpoints.implement`
               - `infra/entities.defaultNow`
               - `infra/entities.defineEntity`
-              - `infra/jobs.defineJob`
               - `network/live.serveCollection`
             - DB schema: `plugins/apps/plugins/flashcards/plugins/generate/server/internal/tables.ts`
             - Exports (values): `_flashcardsGenerations`
-            - Register: `defineJob('flashcards.generate-more')`
             - Resources:
               - `flashcards.generations` (keyed)
               - `flashcards.generations:rows` (keyed, point)
-            - Routes: `POST /api/flashcards/nodes/:nodeId/generate`
           - Web:
             - Uses:
               - `infra/endpoints.useEndpointMutation`
@@ -7781,6 +7773,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `GenerateMore`
               - `useGenerations`
+          - Machine:
+            - Uses: `infra/endpoints.implementMachine`
+            - Register: `defineJob('flashcards.generate-more')`
+            - Routes: `POST /api/flashcards/nodes/:nodeId/generate`
           - Core:
             - Uses:
               - `apps/flashcards/decks.deckIdKind`
@@ -7960,6 +7956,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `apps/flashcards/ask`
+              - `apps/flashcards/fixtures`
               - `apps/flashcards/generate`
               - `apps/flashcards/home`
               - `apps/flashcards/presets`
@@ -8071,6 +8068,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --success`
               - `ui/tokens/font-family --font-sans`
               - `ui/tokens/font-family --font-serif`
+            - Imported by: `apps/website/demos/workspace/story`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/qa-face.css` (local-part)
         - **`round`** — The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, cleared after a miss, or shaky), the settings button; a bare card revealed by a click or Space; Again (red, back in a few cards) / Shaky (yellow, right but unsure: a shorter rest) / Good (green), each saying how long it will rest (the FSRS scheduler's own rule); keys 1 / ←, 2 / ↓, 3 / → / Space, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
@@ -8240,6 +8238,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --primary`
               - `ui/tokens/font-family --font-sans`
               - `ui/tokens/font-family --font-serif`
+            - Imported by: `apps/website/demos/workspace/story`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/toki-pona-ask.css` (local-part)
         - **`tool-cards`** — The Flashcards deck tools' cards in a conversation's transcript, each drawn from the tool's typed answer (the decks core's format/read pair, so the card cannot drift from what the tool says): flashcards_read_deck (the deck's name and card count in the row — or the number of decks; inside, the section tree with each section's card count, example and notes, and its cards with the other sections holding them, or the decks one per line), flashcards_write_deck (the deck's name and what changed — cards added, edited, placed, removed, or nothing changed; inside, the ops the call sent and the ids its $refs got) and flashcards_import_deck (the deck's name and what changed; inside, what the deck holds now, how many cards kept their progress, and the file). A refusal — a write's per-op problems, an import that would remove cards — or a missing deck turns the card to its error tone, open on the tool's reasons.
@@ -18065,7 +18064,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Plugins:
                 - **`story`** — The workspace demo's story, as data: the agents' stories and transcripts, Demo's pages, prototypes' tags, songs, places, mailbox and generated images — what the demo's build-time seed writes through each app's fixture writer, kept apart from the demo's scenario so the page that embeds the demo never bundles the apps this data names.
                   - Core:
-                    - Uses: 38 symbols — full list in [`plugins/apps/plugins/website/plugins/demos/plugins/workspace/plugins/story/REFERENCE.md`](../plugins/apps/plugins/website/plugins/demos/plugins/workspace/plugins/story/REFERENCE.md)
+                    - Uses: 41 symbols — full list in [`plugins/apps/plugins/website/plugins/demos/plugins/workspace/plugins/story/REFERENCE.md`](../plugins/apps/plugins/website/plugins/demos/plugins/workspace/plugins/story/REFERENCE.md)
                       - `infra/namespace` ×5
                       - `apps/prototypes/files` ×4
                       - `media/image-gen/images` ×4
@@ -18074,6 +18073,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `tasks/task-ids` ×3
                       - `conversations/agents` ×2
                       - `page/editor` ×2
+                      - `apps/flashcards/decks.DeckDocumentSchema`
+                      - `apps/flashcards/qa.qaKind`
+                      - `apps/flashcards/toki-pona.tokiPonaKind`
                       - `apps/places/places-core.placeIdKind`
                       - `apps/sonata/library.songIdKind`
                       - `conversations/model-provider.ConversationModelSchema`
@@ -18109,6 +18111,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `demoAgentLaunchId`
                       - `demoAttemptId`
                       - `demoConversationId`
+                      - `demoFlashcards`
                       - `demoPages`
                       - `demoPromptOf`
                       - `demoPrototypeFixture`
@@ -31887,8 +31890,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 240 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×74
+    - Imported by: 241 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×75
       - `tasks` ×26
       - `conversations` ×24
       - `infra` ×19
@@ -45950,8 +45953,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 338 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×118
+        - Imported by: 339 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×119
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24

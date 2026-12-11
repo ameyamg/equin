@@ -8,7 +8,7 @@ import {
 import { defineJob } from "@plugins/infra/plugins/jobs/server";
 import { askMessageIdKind, type AskMessageId, type AskReply } from "../../core";
 import { ReplyRefusedError, writeReply } from "./reply";
-import { _flashcardsAskMessages } from "./tables";
+import { _flashcardsAskMessages } from "../../server";
 
 /**
  * One reply of a card's ask thread. Keyed by the reply, one attempt: the

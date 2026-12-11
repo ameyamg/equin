@@ -198,6 +198,7 @@ the direction is a deck setting.
 - Cross-plugin:
   - Imported by:
     - `apps/flashcards/ask`
+    - `apps/flashcards/fixtures`
     - `apps/flashcards/generate`
     - `apps/flashcards/home`
     - `apps/flashcards/presets`

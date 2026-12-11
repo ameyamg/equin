@@ -8,6 +8,7 @@ import {
   DECKS_MAX,
   deckIdKind,
   type CardJson,
+  type CardKind,
   type DeckDocument,
   type DeckId,
 } from "../../core";
@@ -161,6 +162,7 @@ type Target =
 async function resolveTarget(
   deck: string,
   create: { kind: string } | undefined,
+  given?: ServerCardKind,
 ): Promise<Target> {
   const found = await findDeck(deck);
   if (create !== undefined && found !== null)
@@ -174,7 +176,11 @@ async function resolveTarget(
   if (create !== undefined && deckIdKind.is(deck))
     return refused("a new deck's `deck` is its name, not an id");
   const kindId = found?.kind ?? create!.kind;
-  const kind = cardKindOf(kindId);
+  if (given !== undefined && given.kind.id !== kindId)
+    return refused(
+      `deck "${deck}" is a ${kindId} deck; the given kind is ${given.kind.id}`,
+    );
+  const kind = given ?? cardKindOf(kindId);
   if (kind === null)
     return refused(
       `no card kind "${kindId}" here (kinds: ${cardKindIds().join(", ") || "none"})`,
@@ -280,6 +286,14 @@ export interface ImportDeckInput {
   removeCards: number;
   /** Who imports, as the history version's label starts. */
   by: string;
+  /**
+   * Write with this kind's core alone — its payload check and identity,
+   * deriving nothing — in place of the server half this host declares: a
+   * fixture's, on a host without that half (a browser host's seed; Toki
+   * Pona's renderer is machine/ only, so its cards are written without a
+   * picture).
+   */
+  kindCore?: CardKind;
 }
 
 export type ImportDeckOutcome =
@@ -300,7 +314,11 @@ export type ImportDeckOutcome =
 export async function importDeck(
   input: ImportDeckInput,
 ): Promise<ImportDeckOutcome> {
-  const target = await resolveTarget(input.deck, input.create);
+  const target = await resolveTarget(
+    input.deck,
+    input.create,
+    input.kindCore === undefined ? undefined : { kind: input.kindCore },
+  );
   if (target.kind === "refused") return target;
   const kind = target.serverKind;
   if (input.documentKind !== undefined && input.documentKind !== target.kindId)

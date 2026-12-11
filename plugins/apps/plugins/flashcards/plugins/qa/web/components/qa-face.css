@@ -43,9 +43,17 @@
   overflow-clip-margin: 12px;
 }
 .fc-qa-figure svg { overflow: visible; max-width: 100%; max-height: 480px; height: auto; }
+/* A drawing that states no width (only its viewBox, as a flag does) would
+   collapse to nothing in the centred column: it takes a picture's width. */
+.fc-qa-figure svg:not([width]) { width: 240px; }
 .fc-qa-figure text { font: 500 11px var(--font-sans); fill: var(--fig-muted); }
 .fc-qa-figure text.k { fill: var(--fig-ink); font-weight: 700; }
 .fc-qa-figure text.a { fill: var(--fig-accent); font-weight: 700; }
+
+/* A figure that is the question (side "question": a flag): above the
+   question, smaller than an explaining figure so the question stays in view. */
+.fc-qa-asked { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.fc-qa-asked .fc-qa-figure svg { max-height: 200px; }
 
 /* The folded extras: two quiet words under the answer, opened one at a time. */
 .fc-qa-more { align-self: stretch; margin-top: 8px; text-align: left; }

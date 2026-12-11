@@ -170,6 +170,17 @@ export const APPS: readonly CatalogEntry[] = [
       "An ear trainer that plays loops of real songs and asks you to name each chord.",
   },
   {
+    id: "flashcards",
+    appId: "flashcards",
+    color: "lime",
+    name: "Flashcards",
+    category: "leisure",
+    icon: symbol("style"),
+    summary: "Learn anything, a card at a time",
+    description:
+      "A calm flashcard app: a missed card comes back a few cards later, a known one rests until you are about to forget it.",
+  },
+  {
     id: "party",
     appId: "keyboard-party",
     color: "fuchsia",

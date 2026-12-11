@@ -1,7 +1,7 @@
 # workspace
 
 The workspace demo — the website's live demo: the Agent Manager, Pages,
-Prototypes, Sonata, Keyboard Party, Isle, Places, Files, Mail and Image Studio on Demo's own equin, the story being what equin is for:
+Prototypes, Sonata, Keyboard Party, Isle, Places, Files, Mail, Image Studio and Flashcards on Demo's own equin, the story being what equin is for:
 a person shaping their apps with agents. Its
 scenario is `workspaceDemo` (`core`) — the app, the
 route it opens at (`/c/conv-1760000000-demo02`) and its browser host
@@ -89,7 +89,16 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   iterated twice, a Paris café drawn by both models as one comparison, the
   piano by the window, a Tokyo map, and the recipes agent's two
   `generate_image` calls in its own conversation, whose transcript records
-  the tool's real answers). How each app's data is written is that
+  the tool's real answers), and Demo's Flashcards (`story`'s
+  `core/internal/flashcards-fixture.ts`, `demoFlashcards`, a Flashcards
+  fixture: the Toki Pona course — main's own deck, exported into
+  `data/flashcards/toki-pona.json` by `scripts/export-toki-pona.ts` (re-run
+  it when the course changes), in sitelen pona only: no sitelen sitelen
+  pictures (the user's decision), which this host could not render anyway —
+  two rounds into its first words;
+  Portuguese for the Lisbon trip, one round in; and World capitals, its
+  flags drawn as figures, those of the Flags section on the question side;
+  the two written in `story`'s `core/internal/flashcards.ts`). How each app's data is written is that
   app's fixture writer: `apps/pages/fixtures`' `writePageTree`,
   `apps/prototypes/fixtures`' `writePrototypeFixture`,
   `apps/sonata/fixtures`' `writeSongFixtures` and `apps/places/fixtures`'
@@ -102,7 +111,9 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   provider's own mailbox writes, each message through its inbound `deliver`
   — never the Mail cache, which fills on the visitor's first open, against
   the time-shifted provider rows; the boot test asserts it is empty after the
-  seed).
+  seed), and `apps/flashcards/fixtures`' `writeFlashcardsFixture` (each deck
+  through the decks' import path, derived pictures the fixture's; its rounds
+  through the round endpoints on the seed's `host`).
   Design:
   `research/2026-10-28-global-per-app-demo-seeds-v2.md`.
 - **Two sessions show their change as a before / after pair.** The recipes
@@ -147,7 +158,8 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   agents' before / after pairs → settle → Demo's images (before the
   transcripts: the recipes transcript records the image tool's answers) →
   settle → the transcripts → the prototypes fixture → settle → the songs → settle →
-  Places → settle → the home folder → settle → the mailbox → settle → Demo's app order (Mail
+  Places → settle → the home folder → settle → the mailbox → settle → the
+  decks and their rounds → settle → Demo's app order (Mail
   right after Pages: the committed `apps-core/app` arrangement with Mail moved,
   written as Demo's own through `setConfigByPath` — the demo's only, the
   committed order stays everyone's). (Sonata's MIDI starters are not the demo's: the MIDI source seeds
@@ -227,7 +239,14 @@ never name it. Rendered by `<DemoScope scenario><AppEmbed app route/></DemoScope
   needs an account on the computer (the generate endpoint is
   `needsMachine`), so the dock draws the prompt bar disabled, its field saying why, and Remix and Use as reference say so
   (`research/2026-12-10-global-image-studio-in-browser-demo.md`;
-  `landing/screenshot`'s `image-studio-in-demo.ts`).
+  `landing/screenshot`'s `image-studio-in-demo.ts`). Flashcards
+  (`apps.flashcards.**`, whole) plays rounds in the worker on Demo's decks;
+  what needs the computer is `machine/` and out by construction — Toki
+  Pona's sitelen sitelen renderer (the demo's cards have no picture, so a
+  revealed card shows sitelen pona only) and Ask and "10 more", which call
+  Claude (`needsMachine`: drawn disabled, saying why;
+  `research/2026-12-11-apps-website-flashcards-in-demo.md`;
+  `landing/screenshot`'s `flashcards-in-demo.ts`).
   The third-party
   hosts the demo may reach are the scoped plugins' `ExternalHosts.Declare`s
   (`externalHosts`, exported from `core`), which `apps/demo`'s e2e hold every

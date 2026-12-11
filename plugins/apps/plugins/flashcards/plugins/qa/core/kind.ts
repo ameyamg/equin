@@ -24,7 +24,10 @@ const marked = (max: number) =>
   });
 
 export const QaFigureSchema = z.object({
-  /** One `<svg>`, coloured by the theme variables only (`figure.ts`). */
+  /**
+   * One `<svg>`, coloured by the theme variables (`figure.ts`) — or by fixed
+   * colours where the thing drawn has its own (a flag).
+   */
   svg: z
     .string()
     .trim()
@@ -35,6 +38,12 @@ export const QaFigureSchema = z.object({
     }),
   /** What the figure shows, in words (its accessible name). */
   alt: plain(500),
+  /**
+   * Where the card draws it: above the answer once revealed (the default —
+   * a picture that explains), or above the question (a picture that IS the
+   * question: "whose flag is this?").
+   */
+  side: z.enum(["question", "answer"]).optional(),
 });
 export type QaFigure = z.infer<typeof QaFigureSchema>;
 
@@ -84,7 +93,7 @@ export const qaKind = defineCardKind<QaPayload>({
   defaultDirection: { show: [QA_FACES.question], recall: [QA_FACES.answer] },
   payload: QaPayloadSchema,
   payloadHelp:
-    '`{ "question": string, "answer": string | string[], "key"?, "figure"?: { "svg", "alt" }, "explanation"?, "details"?, "term"?, "related"?: string[], "difficulty"?: 1|2|3, "tags"?: string[] }` — the card shows `question` (plain text) alone; the revealed side shows `answer` (one line, or 2 to 8 bullets; only <b>…</b>, <br> and &lt; &gt; &amp; &quot; &#39; are markup — write a literal < as &lt;), the `figure` above it (one inline <svg> of shapes and text coloured by var(--ink|--muted|--line|--fill|--far|--accent|--surface|--good|--bad); no scripts, links or url()), and `explanation` (plain words for a newcomer), `details` (expert notes) and `related` (other cards\' terms) folded under it. `key` is the card\'s stable id in its source (what an import matches it by; without one, the question is). E.g. `{ "question": "Precision vs recall: what does each divide by?", "answer": ["<b>Precision</b> = TP / (TP + FP)", "<b>Recall</b> = TP / (TP + FN)"] }`.',
+    '`{ "question": string, "answer": string | string[], "key"?, "figure"?: { "svg", "alt", "side"?: "question"|"answer" }, "explanation"?, "details"?, "term"?, "related"?: string[], "difficulty"?: 1|2|3, "tags"?: string[] }` — the card shows `question` (plain text) alone; the revealed side shows `answer` (one line, or 2 to 8 bullets; only <b>…</b>, <br> and &lt; &gt; &amp; &quot; &#39; are markup — write a literal < as &lt;), the `figure` above it (one inline <svg> of shapes and text coloured by var(--ink|--muted|--line|--fill|--far|--accent|--surface|--good|--bad), or fixed colours where the thing drawn has its own, like a flag; no scripts, links or url(); `side: "question"` draws it above the question instead, when the picture is what is asked), and `explanation` (plain words for a newcomer), `details` (expert notes) and `related` (other cards\' terms) folded under it. `key` is the card\'s stable id in its source (what an import matches it by; without one, the question is). E.g. `{ "question": "Precision vs recall: what does each divide by?", "answer": ["<b>Precision</b> = TP / (TP + FP)", "<b>Recall</b> = TP / (TP + FN)"] }`.',
   identity: (p) => p.key ?? p.question,
   summary: (p) => p.question,
 });

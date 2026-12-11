@@ -24,6 +24,9 @@
 }
 .fc-ask-btn svg { width: 17px; height: 17px; }
 .fc-ask-btn:hover { opacity: 1; background: var(--muted); color: var(--foreground); }
+/* Asking is unavailable here (a host without the computer): faint, inert. */
+.fc-ask-btn[aria-disabled="true"],
+.fc-ask-btn[aria-disabled="true"]:hover { opacity: 0.35; background: none; color: var(--muted-foreground); cursor: default; }
 .fc-ask-btn[data-on] { opacity: 1; background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
 /* .ask-btn.has: the card was asked about before */
 .fc-ask-btn[data-earlier]::after {

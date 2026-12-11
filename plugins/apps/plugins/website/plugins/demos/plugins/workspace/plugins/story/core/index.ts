@@ -37,3 +37,4 @@ export type {
   DemoBeforeAfter,
 } from "./internal/before-after";
 export { DEMO_IMAGES } from "./internal/images";
+export { demoFlashcards } from "./internal/flashcards-fixture";

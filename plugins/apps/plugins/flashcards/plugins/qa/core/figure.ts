@@ -1,7 +1,8 @@
 /**
- * A card's figure: one small inline SVG drawing (or a few side by side), coloured only by the theme's
+ * A card's figure: one small inline SVG drawing (or a few side by side), coloured by the theme's
  * variables (`--ink --muted --line --fill --far --accent --surface --good
- * --bad`, mapped by the face's CSS) so it follows light and dark.
+ * --bad`, mapped by the face's CSS) so it follows light and dark — or by
+ * fixed colours where the thing drawn has its own (a flag).
  *
  * The page draws it as markup, so what it may hold is an allow-list checked
  * on every write and again before it is drawn: shapes, text and groups with

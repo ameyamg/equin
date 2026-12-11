@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-fixtures",
+  "description": "Flashcards fixtures: typed decks (FlashcardsFixture — each deck's document and the rounds played on it) and their writer through the app's real write paths, for demos and tests.",
+  "private": true,
+  "version": "0.0.1"
+}

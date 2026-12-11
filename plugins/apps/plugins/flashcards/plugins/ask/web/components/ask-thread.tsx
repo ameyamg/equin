@@ -219,6 +219,9 @@ function Thread({
   const shownSending =
     sending !== null && current.length <= sending.before ? sending : null;
 
+  // A host without the computer (the website's demo): the threads are read,
+  // nothing is asked — the field says why.
+  const unavailable = ask.kind === "unavailable" ? ask.message : null;
   const busy =
     shownSending !== null || current.some((m) => m.state === "pending");
   const questions = current.filter((m) => m.role === "user").length;
@@ -245,7 +248,8 @@ function Thread({
 
   const send = (raw: string) => {
     const question = raw.trim();
-    if (question.length === 0 || busy || full) return;
+    if (ask.kind === "unavailable" || question.length === 0 || busy || full)
+      return;
     // A suggestion ending in "…" is the start of a question: finish it.
     if (question.endsWith("…")) {
       setDraft(`${question.slice(0, -1)} `);
@@ -309,7 +313,7 @@ function Thread({
         {bottomSentinel}
       </Scroll>
       <div className="fc-ask-bottom">
-        {suggestions.length > 0 && !busy && !full ? (
+        {suggestions.length > 0 && !busy && !full && unavailable === null ? (
           <div className="fc-ask-sugg">
             {suggestions.map((q) => (
               <button
@@ -346,20 +350,23 @@ function Thread({
               }
             }}
             placeholder={
-              full
+              unavailable ??
+              (full
                 ? "This thread is full: answer the card to start a new one"
-                : `Ask about ${name}…`
+                : `Ask about ${name}…`)
             }
-            disabled={full}
+            title={unavailable ?? undefined}
+            disabled={full || unavailable !== null}
             autoComplete="off"
             aria-label="Your question"
           />
           <button
             type="submit"
             aria-label="Send"
-            // Dimmed only while a reply is written (or the thread is full);
-            // an empty field's send does nothing.
-            disabled={busy || full}
+            title={unavailable ?? undefined}
+            // Dimmed only while a reply is written (or the thread is full, or
+            // nothing can be asked here); an empty field's send does nothing.
+            disabled={busy || full || unavailable !== null}
           >
             <Icon icon={sendIcon} />
           </button>
@@ -461,6 +468,22 @@ function FailedReply({
 }): ReactElement {
   const retry = useEndpointMutation(retryReplyEndpoint);
   const toast = useToast();
+  // A host without the computer: the failure is read, Retry says why it
+  // cannot run.
+  if (retry.kind === "unavailable")
+    return (
+      <div className="fc-ask-ai" data-failed="">
+        <p role="alert">{reason}</p>
+        <Button
+          variant="link"
+          className="fc-ask-retry"
+          tooltip={retry.message}
+          disabled
+        >
+          Retry
+        </Button>
+      </div>
+    );
   // `not-failed`: written again elsewhere already (the live row shows it).
   const onRetry = async () => {
     const res = await retry.mutateAsync({ params: { messageId: id } });

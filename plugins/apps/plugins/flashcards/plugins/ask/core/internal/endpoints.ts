@@ -11,10 +11,13 @@ export const QUESTION_MAX_CHARS = 1000;
  * `flashcardsAskMessages`). `busy`: the thread's last reply is still being
  * written. `full`: the thread holds `ASK_QUESTIONS_PER_THREAD` questions.
  * `over`: the card's turn is over (answered, or the round finished — a
- * stale tab): nothing is stored.
+ * stale tab): nothing is stored. Desktop-only (`needsMachine`): the reply is
+ * a Claude call, which needs the computer — a host without it (the website's
+ * demo) answers `unavailable`.
  */
 export const askCardEndpoint = defineEndpoint({
   route: "POST /api/flashcards/rounds/:roundId/ask",
+  needsMachine: { feature: "Asking about a card" },
   body: z.object({
     seq: z.number().int().min(0),
     cardId: cardIdKind.schema,
@@ -31,9 +34,11 @@ export const askCardEndpoint = defineEndpoint({
 /**
  * Write a failed reply again. `not-failed`: it is not (any more) a failed
  * reply. `busy`: another reply of its thread is being written.
+ * Desktop-only, as asking is.
  */
 export const retryReplyEndpoint = defineEndpoint({
   route: "POST /api/flashcards/ask/:messageId/retry",
+  needsMachine: { feature: "Asking about a card" },
   response: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("started") }),
     z.object({ kind: z.literal("not-failed") }),

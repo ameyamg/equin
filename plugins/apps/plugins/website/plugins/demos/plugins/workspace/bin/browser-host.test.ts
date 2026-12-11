@@ -84,6 +84,11 @@ import { systemOrigin } from "@plugins/infra/plugins/request-origin/core";
 import { sql } from "drizzle-orm";
 import { dataViewStorePath } from "@plugins/primitives/plugins/data-view/server";
 import { db } from "@plugins/database/server";
+import {
+  _flashcardsCards,
+  _flashcardsDecks,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/server";
+import { _flashcardsMemory } from "@plugins/apps/plugins/flashcards/plugins/memory/server";
 import { pruneChangelog } from "@plugins/network/plugins/live/plugins/live-state-snapshot/server/testing";
 import {
   createTask,
@@ -1600,5 +1605,27 @@ describe.if(IN_CHILD)("the demo's browser host", () => {
     const res = await request("POST", "/api/image-gen/requests", {});
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ reason: "unsupported" });
+  });
+
+  // ── Flashcards: Demo's decks, written through the fixture writer ─────────
+  test("Demo's decks hold their cards, Toki Pona's in sitelen pona only, and some memory", async () => {
+    const decks = await db.select().from(_flashcardsDecks);
+    expect(decks.map((d) => d.name).sort()).toEqual(
+      ["Portuguese for Lisbon", "Toki Pona", "World capitals"].sort(),
+    );
+    const cards = await db.select().from(_flashcardsCards);
+    const tokiPona = decks.find((d) => d.name === "Toki Pona")!;
+    const tokiCards = cards.filter((c) => c.deckId === tokiPona.id);
+    expect(tokiCards.length).toBe(476);
+    // No sitelen sitelen pictures: the demo's course shows sitelen pona only.
+    expect(tokiCards.every((c) => c.derived === null)).toBe(true);
+    // Rounds were played through the endpoints: the memory is the app's own.
+    const memory = await db.select().from(_flashcardsMemory);
+    const remembered = new Set(memory.map((m) => m.cardId));
+    expect(
+      tokiCards.filter((c) => remembered.has(c.id)).length,
+    ).toBeGreaterThan(0);
+    const capitals = decks.find((d) => d.name === "World capitals")!;
+    expect(cards.some((c) => c.deckId === capitals.id)).toBe(true);
   });
 });

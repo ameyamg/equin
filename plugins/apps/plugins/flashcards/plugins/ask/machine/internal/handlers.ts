@@ -10,7 +10,8 @@ import {
   _flashcardsRounds,
   loadRoundView,
 } from "@plugins/apps/plugins/flashcards/plugins/memory/server";
-import { HttpError, implement } from "@plugins/infra/plugins/endpoints/server";
+import { HttpError } from "@plugins/infra/plugins/endpoints/core";
+import { implementMachine } from "@plugins/infra/plugins/endpoints/machine";
 import {
   ASK_QUESTIONS_PER_THREAD,
   ASK_THREADS_PER_CARD,
@@ -21,7 +22,7 @@ import {
   type AskMessageId,
 } from "../../core";
 import { askReplyJob } from "./job";
-import { _flashcardsAskMessages as m } from "./tables";
+import { _flashcardsAskMessages as m } from "../../server";
 
 /**
  * A question about the card at the round's turn `seq`, in one transaction
@@ -32,7 +33,7 @@ import { _flashcardsAskMessages as m } from "./tables";
  * the card was last answered and a pending reply, and the reply's job is
  * enqueued in the same transaction (a pending reply always has its job).
  */
-export const handleAskCard = implement(
+export const handleAskCard = implementMachine(
   askCardEndpoint,
   async ({ params, body }) => {
     const roundId = roundIdKind.parse(params.roundId);
@@ -156,7 +157,7 @@ async function dropOldestThreads(tx: Tx, cardId: typeof m.$inferSelect.cardId) {
  * its thread never has two replies pending), its job enqueued in the same
  * transaction.
  */
-export const handleRetryReply = implement(
+export const handleRetryReply = implementMachine(
   retryReplyEndpoint,
   async ({ params }) => {
     const id: AskMessageId = askMessageIdKind.parse(params.messageId);

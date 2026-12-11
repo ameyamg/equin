@@ -307,6 +307,7 @@ shown as its sections and card counts against the deck now).
 - Cross-plugin:
   - Imported by:
     - `apps/flashcards/ask`
+    - `apps/flashcards/fixtures`
     - `apps/flashcards/generate`
     - `apps/flashcards/home`
     - `apps/flashcards/memory`
@@ -316,6 +317,7 @@ shown as its sections and card counts against the deck now).
     - `apps/flashcards/selector`
     - `apps/flashcards/toki-pona`
     - `apps/flashcards/tool-cards`
+    - `apps/website/demos/workspace/story`
 - Machine:
   - Register: `mcpTool('flashcards_import_deck')`
 

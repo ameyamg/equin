@@ -6,11 +6,12 @@ import {
   cardKindOf,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/server";
 import { nodeIdKind } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
-import { HttpError, implement } from "@plugins/infra/plugins/endpoints/server";
+import { HttpError } from "@plugins/infra/plugins/endpoints/core";
+import { implementMachine } from "@plugins/infra/plugins/endpoints/machine";
 import { generateMoreEndpoint } from "../../core";
 import { generateMoreJob, markRunning } from "./job";
 
-export const handleGenerateMore = implement(
+export const handleGenerateMore = implementMachine(
   generateMoreEndpoint,
   async ({ params }) => {
     const nodeId = nodeIdKind.parse(params.nodeId);
