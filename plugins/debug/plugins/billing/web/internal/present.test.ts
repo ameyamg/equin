@@ -43,6 +43,7 @@ function liveRow(id: string, state: MeterRow["live"]): MeterRow {
     meter: live({
       kind: "balance",
       label: id,
+      lowBelow: money(1, "USD"),
       everyMinutes: 60,
       cadence: "test",
     }),
@@ -135,7 +136,7 @@ describe("summarize", () => {
   test("a failed live read needs a look and adds nothing, even with a last reading", () => {
     const failed = liveRow("runware", {
       latest: {
-        result: { ok: false, reason: "no-credential", detail: "set a key" },
+        result: { ok: false, reason: "refused", detail: "check the key" },
         at: "2026-12-11T09:00:00.000Z",
       },
       lastReading: {
@@ -154,6 +155,22 @@ describe("summarize", () => {
     expect(s.credits).toBeNull();
     expect(s.attention.map((i) => i.status)).toEqual(["failed"]);
     expect(worstStatus(items)).toBe("failed");
+  });
+
+  test("a live meter equin holds no credential for is not set up: no look, no total", () => {
+    const notSetUp = liveRow("runware", {
+      latest: {
+        result: { ok: false, reason: "no-credential", detail: "set a key" },
+        at: "2026-12-11T09:00:00.000Z",
+      },
+      lastReading: null,
+    });
+    const items = billingItems([notSetUp], now);
+    const s = summarize(items, now);
+    expect(items[0]!.status).toBe("not-set-up");
+    expect(s.attention).toEqual([]);
+    expect(s.credits).toBeNull();
+    expect(worstStatus(items)).toBe("ok");
   });
 
   test("a live meter not read yet waits quietly; a balance with no total reads what is left", () => {

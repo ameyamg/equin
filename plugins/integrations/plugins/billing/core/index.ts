@@ -48,6 +48,7 @@ export {
   type BalanceReading,
   type CountedQuotaDecl,
   type LiveMeterDecl,
+  type LiveSpec,
   type ManualMeterDecl,
   type ManualValue,
   type MeterDecl,
@@ -103,6 +104,8 @@ export {
   addCustomItem,
   AddCustomItemBodySchema,
   deleteCustomItem,
+  setLiveMeterHeld,
+  SetLiveMeterHeldBodySchema,
   setManualEntry,
   SetManualEntryBodySchema,
 } from "./internal/endpoints";

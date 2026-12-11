@@ -110,19 +110,33 @@ export type ManualMeterDecl = z.infer<typeof ManualMeterDeclSchema>;
 /** The shortest gap between two reads of a live meter: the refresh job runs hourly. */
 export const LIVE_MIN_EVERY_MINUTES = 60;
 
+const LiveBase = {
+  source: z.literal("live"),
+  label: LabelSchema,
+  everyMinutes: z.number().int().min(LIVE_MIN_EVERY_MINUTES),
+  cadence: z.string().trim().min(1),
+};
+
 /**
  * A meter a reader asks the provider for (`BillingReader`, contributed by the
  * plugin owning the credential): a balance, a usage, a cost report. Read every
  * `everyMinutes` by the hourly `billing.refresh` job (providers have no usage
  * webhooks), and on demand (Refresh now). `cadence` says why that often.
+ *
+ * Each kind carries what its edge needs, since a live value changes with no
+ * one watching:
+ * - a balance, `lowBelow` — the amount left at which it warns (at zero it is
+ *   at its limit). A balance topped up at will has no total (Runware), so
+ *   without a floor it could run down to nothing with no report;
+ * - a spend, the `period` it adds up over (this UTC month): its level
+ *   reports are keyed per period, so next month's crossing files anew.
  */
-export const LiveMeterDeclSchema = z.object({
-  kind: z.enum(METER_KINDS),
-  source: z.literal("live"),
-  label: LabelSchema,
-  everyMinutes: z.number().int().min(LIVE_MIN_EVERY_MINUTES),
-  cadence: z.string().trim().min(1),
-});
+export const LiveMeterDeclSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("balance"), ...LiveBase, lowBelow: MoneySchema }),
+  z.object({ kind: z.literal("spend"), ...LiveBase, period: PeriodSchema }),
+  z.object({ kind: z.literal("plan"), ...LiveBase }),
+  z.object({ kind: z.literal("quota"), ...LiveBase }),
+]);
 export type LiveMeterDecl = z.infer<typeof LiveMeterDeclSchema>;
 
 /** A meter's declaration, by how it is read. Live meters come with their readers. */
@@ -180,17 +194,26 @@ export function manual(spec: {
   return ManualMeterDeclSchema.parse({ ...spec, source: "manual" });
 }
 
+/** What {@link live} takes: a live declaration of its kind, less its source. */
+export type LiveSpec = LiveMeterDecl extends infer D
+  ? D extends LiveMeterDecl
+    ? Omit<D, "source">
+    : never
+  : never;
+
 /**
  * A meter of `kind` a reader asks the provider for, every `everyMinutes` (at
- * least hourly — the refresh job's beat) — `cadence` says why that often.
+ * least hourly — the refresh job's beat) — `cadence` says why that often. A
+ * balance declares its `lowBelow` floor, a spend its `period`.
  */
-export function live(spec: {
-  kind: MeterKind;
-  label: string;
-  everyMinutes: number;
-  cadence: string;
-}): LiveMeterDecl {
-  return LiveMeterDeclSchema.parse({ ...spec, source: "live" });
+export function live<K extends MeterKind>(
+  // Not a bare type parameter: an object literal keeps its excess-property
+  // check, so a floor on a plan does not compile.
+  spec: LiveSpec & { kind: K },
+): Extract<LiveMeterDecl, { kind: K }> {
+  const decl = LiveMeterDeclSchema.parse({ ...spec, source: "live" });
+  if (decl.kind === "spend") periodKey(decl.period, new Date(0));
+  return decl as Extract<LiveMeterDecl, { kind: K }>;
 }
 
 /**

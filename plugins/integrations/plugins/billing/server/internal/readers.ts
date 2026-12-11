@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, writeAtomically } from "@plugins/database/server";
 import {
@@ -12,10 +12,13 @@ import { awakeTimeoutSignal } from "@plugins/packages/plugins/deadline/core";
 import { ReportKind, type ReportRow } from "@plugins/reports/server";
 import {
   meterLevel,
+  periodKey,
   READ_FAILURES,
   ReadResultSchema,
   refreshMeter,
+  setLiveMeterHeld,
   type LiveMeterDecl,
+  type ManualState,
   type MeterDecl,
   type MeterKind,
   type Reading,
@@ -23,7 +26,7 @@ import {
 } from "../../core";
 import { loadMeters } from "./served";
 import { ExternalService, type MeteredEntry } from "./service";
-import { _billingReadings } from "./tables";
+import { _billingManualEntries, _billingReadings } from "./tables";
 
 // ── Readers ──────────────────────────────────────────────────────────────────
 
@@ -74,6 +77,8 @@ export function defineBillingReader<
   if (decl === undefined || decl.source !== "live")
     throw new Error(`[billing] ${id}.${meter} is not a live meter`);
   const kind = decl.kind;
+  // A balance is judged against its declared floor, in the floor's currency.
+  const floorCurrency = decl.kind === "balance" ? decl.lowBelow.currency : null;
   return {
     meter: `${id}.${meter}`,
     kind,
@@ -82,6 +87,16 @@ export function defineBillingReader<
       if (result.ok && result.reading.kind !== kind)
         throw new Error(
           `[billing] ${id}.${meter} is a ${kind} meter; its reader read a ${result.reading.kind}`,
+        );
+      // Refused here, before it is stored: a stored reading every page
+      // computes a level for could never be judged.
+      if (
+        result.ok &&
+        result.reading.kind === "balance" &&
+        result.reading.left.currency !== floorCurrency
+      )
+        throw new Error(
+          `[billing] ${id}.${meter} declares a ${floorCurrency} floor; its reader read a ${result.reading.left.currency} balance`,
         );
       return result;
     },
@@ -141,9 +156,10 @@ export async function storeReading(
   ]);
 }
 
-/** What the reports of `meter` call it, and its billing page, from the catalogue. */
+/** What the reports of `meter` call it, its declaration and its billing page, from the catalogue. */
 function describeMeter(meter: string): {
   label: string;
+  decl: LiveMeterDecl;
   consoleUrl: string | null;
 } {
   const dot = meter.indexOf(".");
@@ -156,24 +172,62 @@ function describeMeter(meter: string): {
       : service.billing.meters[meter.slice(dot + 1)];
   if (service === undefined || decl === undefined)
     throw new Error(`[billing] ${meter} is not a declared meter`);
-  return { label: decl.label, consoleUrl: service.consoleUrl };
+  if (decl.source !== "live")
+    throw new Error(`[billing] ${meter} is ${decl.source}, not a live meter`);
+  return { label: decl.label, decl, consoleUrl: service.consoleUrl };
 }
 
-/** Read `meter` with its reader, store what it answered, and file its reports. */
+/** Whether the user's newest word on `meter` is that they do not use it. */
+async function isMarkedNotHeld(meter: string): Promise<boolean> {
+  const [newest] = await db
+    .select({ reading: _billingManualEntries.reading })
+    .from(_billingManualEntries)
+    .where(eq(_billingManualEntries.meter, meter))
+    .orderBy(desc(_billingManualEntries.enteredAt))
+    .limit(1);
+  return newest !== undefined && newest.reading.kind === "not-held";
+}
+
+/** The newest read of `meter` that gave a reading, or `null`. */
+async function lastReadingOf(meter: string): Promise<Reading | null> {
+  const [row] = await db
+    .select({ result: _billingReadings.result })
+    .from(_billingReadings)
+    .where(
+      and(
+        eq(_billingReadings.meter, meter),
+        sql`(${_billingReadings.result}->>'ok')::boolean = true`,
+      ),
+    )
+    .orderBy(desc(_billingReadings.readAt))
+    .limit(1);
+  return row !== undefined && row.result.ok ? row.result.reading : null;
+}
+
+/**
+ * Read `meter` with its reader, store what it answered, and file its
+ * reports. A meter the user marked unused since this read was queued is not
+ * read: they said it is not theirs.
+ */
 async function readMeter(meter: string): Promise<void> {
   const reader = BillingReader.getContributions().find(
     (r) => r.meter === meter,
   );
   if (reader === undefined)
     throw new Error(`[billing] no BillingReader reads ${meter} on this host`);
+  if (await isMarkedNotHeld(meter)) return;
+  const previous = await lastReadingOf(meter);
   const now = new Date();
   const result = await reader.read({
     now,
     signal: awakeTimeoutSignal(READ_BUDGET_MS),
   });
   await storeReading(meter, result, now);
-  const { label, consoleUrl } = describeMeter(meter);
-  for (const report of liveReports(meter, label, consoleUrl, result))
+  const { decl, consoleUrl } = describeMeter(meter);
+  for (const report of liveReports(meter, decl, consoleUrl, result, {
+    now,
+    previous,
+  }))
     reportServer(report);
 }
 
@@ -194,11 +248,19 @@ export const billingReadMeterJob = defineJob({
   },
 });
 
-/** The live meters due a read at `now`: never read, or read `everyMinutes` ago. */
+/** Whether the user marked a meter as one they do not use. */
+const markedNotHeld = (manual: ManualState | null): boolean =>
+  manual !== null && manual.value.kind === "not-held";
+
+/**
+ * The live meters due a read at `now`: never read, or read `everyMinutes`
+ * ago — except one the user said they do not use.
+ */
 export function dueMeters(
   meters: readonly {
     id: string;
     meter: MeterDecl;
+    manual: ManualState | null;
     live: { latest: { at: string } } | null;
   }[],
   now: Date,
@@ -207,7 +269,7 @@ export function dueMeters(
   // must not slip to every two.
   const slackMs = 5 * 60 * 1000;
   return meters.flatMap((m) => {
-    if (m.meter.source !== "live") return [];
+    if (m.meter.source !== "live" || markedNotHeld(m.manual)) return [];
     const decl: LiveMeterDecl = m.meter;
     if (m.live === null) return [m.id];
     const age = now.getTime() - Date.parse(m.live.latest.at);
@@ -252,6 +314,11 @@ export const handleRefreshMeter = implement(refreshMeter, async ({ body }) => {
       400,
       `${body.meter} is ${row.meter.source}: only a live meter is read`,
     );
+  if (markedNotHeld(row.manual))
+    throw new HttpError(
+      409,
+      `${body.meter} is marked as not used: say you use it before reading it`,
+    );
   if (!BillingReader.getContributions().some((r) => r.meter === body.meter))
     throw new HttpError(
       409,
@@ -259,6 +326,45 @@ export const handleRefreshMeter = implement(refreshMeter, async ({ body }) => {
     );
   await billingReadMeterJob.enqueue({ meter: body.meter });
 });
+
+/**
+ * "I don't use this" on a live meter, or taking it back. Not held is the same
+ * entry a manual meter's "I don't have this" writes (`billing_manual_entries`,
+ * `{ kind: "not-held" }`); a live meter has no other entry, so taking it back
+ * deletes its entries, and it is read on the next beat. Marked not held, it
+ * is never read (`dueMeters`), so its stored reads stay as they were.
+ */
+export const handleSetLiveMeterHeld = implement(
+  setLiveMeterHeld,
+  async ({ body }) => {
+    const row = (await loadMeters()).find((m) => m.id === body.meter);
+    if (row === undefined) throw new HttpError(404, `No meter ${body.meter}`);
+    if (row.meter.source !== "live")
+      throw new HttpError(
+        400,
+        `${body.meter} is ${row.meter.source}: only a live meter is marked here (a manual meter's value says it)`,
+      );
+    if (body.held) {
+      // Read it again at once: what is stored is from before it was marked
+      // unused, and a worktree has no hourly beat.
+      const readable = BillingReader.getContributions().some(
+        (r) => r.meter === body.meter,
+      );
+      await db.transaction(async (tx) => {
+        await tx
+          .delete(_billingManualEntries)
+          .where(eq(_billingManualEntries.meter, body.meter));
+        if (readable)
+          await billingReadMeterJob.enqueue({ meter: body.meter }, { tx });
+      });
+      return;
+    }
+    if (markedNotHeld(row.manual)) return;
+    await db
+      .insert(_billingManualEntries)
+      .values({ meter: body.meter, reading: { kind: "not-held" } });
+  },
+);
 
 // ── Reports ──────────────────────────────────────────────────────────────────
 
@@ -286,30 +392,55 @@ const LevelSchema = z.object({
 });
 type LevelData = z.infer<typeof LevelSchema>;
 
-/** The instant a reading's edge is tied to, or `"none"`. */
-function edgeOf(r: Reading): string {
+/**
+ * What a reading's edge is tied to — the reset, renewal or expiry it is
+ * measured until, a spend's period (its declared `period` at the read's
+ * clock: next month's crossing is a new report), or — for a balance that
+ * never expires — the UTC day it crossed its line (a top-up and a later dip
+ * is a new crossing) — or `"none"`.
+ */
+function edgeOf(decl: LiveMeterDecl, r: Reading, now: Date): string {
   switch (r.kind) {
     case "quota":
       return r.resetsAt ?? "none";
     case "plan":
       return r.extra?.resetsAt ?? r.renewsAt ?? "none";
     case "balance":
-      return r.expiresAt ?? "none";
+      return r.expiresAt ?? `crossed ${now.toISOString().slice(0, 10)}`;
     case "spend":
-      return "none";
+      if (decl.kind !== "spend")
+        throw new Error(
+          `[billing] a ${decl.kind} meter (${decl.label}) read a spend`,
+        );
+      return periodKey(decl.period, now);
     default:
       return r satisfies never;
   }
 }
 
-/** The reports one read files: its failure, or the level its reading reached. Pure. */
+const LEVEL_RANK = { ok: 0, warn: 1, limit: 2 } as const;
+
+/**
+ * The reports one read at `now` files: its failure, or the level its reading
+ * reached. `previous` is the meter's newest reading before this read.
+ * - No credential on a meter never read files nothing: equin not being set
+ *   up for a service is its state (`not-set-up`), not a failure. One that
+ *   read before has LOST its credential: that is a failure, filed.
+ * - A balance that never expires files on the crossing only (its previous
+ *   reading was at a lower level), keyed by that day: it has no reset or
+ *   period to key it by, and a top-up then a new dip is a new report.
+ * Pure.
+ */
 export function liveReports(
   meter: string,
-  label: string,
+  decl: LiveMeterDecl,
   consoleUrl: string | null,
   result: ReadResult,
+  { now, previous }: { now: Date; previous: Reading | null },
 ): ServerReport[] {
+  const { label } = decl;
   if (!result.ok) {
+    if (result.reason === "no-credential" && previous === null) return [];
     const data: ReadFailedData = {
       meter,
       label,
@@ -325,13 +456,20 @@ export function liveReports(
       },
     ];
   }
-  const level = meterLevel(result.reading);
+  const level = meterLevel(decl, result.reading);
   if (level === "ok") return [];
+  if (
+    result.reading.kind === "balance" &&
+    result.reading.expiresAt === null &&
+    previous !== null &&
+    LEVEL_RANK[meterLevel(decl, previous)] >= LEVEL_RANK[level]
+  )
+    return [];
   const data: LevelData = {
     meter,
     label,
     level,
-    edge: edgeOf(result.reading),
+    edge: edgeOf(decl, result.reading, now),
     consoleUrl,
   };
   return [
@@ -384,7 +522,7 @@ function renderLevel(row: ReportRow): { title: string; description: string } {
   return {
     title: `[billing] ${d.label} is ${d.level === "limit" ? "at its limit" : "near its limit"}`,
     description: [
-      `The live meter \`${d.meter}\` (${d.label}) read ${d.level === "limit" ? "at or past its limit" : "past 80% of its limit, or on pace to pass it"}${d.edge === "none" ? "" : ` (until ${d.edge})`}.`,
+      `The live meter \`${d.meter}\` (${d.label}) read ${d.level === "limit" ? "at or past its limit (a balance: nothing left)" : "past 80% of its limit, on pace to pass it, or (a balance) at or below its declared floor"}${d.edge === "none" ? "" : ` (${d.edge})`}.`,
       "",
       `See Debug → Subscriptions & quotas${d.consoleUrl === null ? "" : `, and the provider's billing page (${d.consoleUrl})`}.`,
       "",

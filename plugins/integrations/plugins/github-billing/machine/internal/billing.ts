@@ -62,6 +62,7 @@ export const githubService = declareExternalService({
       spend: live({
         kind: "spend",
         label: "GitHub billed this month",
+        period: month("UTC"),
         everyMinutes: EVERY_MINUTES,
         cadence: CADENCE,
       }),

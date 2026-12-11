@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import {
   serveCollection,
@@ -69,30 +69,56 @@ async function latestEntries(): Promise<Map<string, ManualState>> {
 }
 
 /**
- * Each live meter's newest read, and its newest read that gave a reading, by
- * meter id. Bounded: a year of daily reads per live meter at most.
+ * Each declared live meter's newest read, and its newest read that gave a
+ * reading, by meter id: two `DISTINCT ON` reads of the (meter, read_at) key,
+ * one row per meter each. Rows of a meter no longer declared (removed or
+ * renamed) are never read — what this scans is bounded by the catalogue,
+ * not by what the table ever held.
  */
-async function latestReads(): Promise<Map<string, LiveState>> {
-  const rows = await db
-    .select({
-      meter: _billingReadings.meter,
-      result: _billingReadings.result,
-      readAt: _billingReadings.readAt,
-    })
-    .from(_billingReadings)
-    .orderBy(_billingReadings.meter, desc(_billingReadings.readAt));
-  const out = new Map<string, LiveState>();
-  for (const r of rows) {
-    const at = r.readAt.toISOString();
-    let state = out.get(r.meter);
-    if (state === undefined) {
-      state = { latest: { result: r.result, at }, lastReading: null };
-      out.set(r.meter, state);
-    }
-    if (state.lastReading === null && r.result.ok)
-      state.lastReading = { reading: r.result.reading, at };
-  }
-  return out;
+async function latestReads(
+  liveIds: readonly string[],
+): Promise<Map<string, LiveState>> {
+  if (liveIds.length === 0) return new Map();
+  const r = _billingReadings;
+  const newest = (onlyReadings: boolean) =>
+    db
+      .selectDistinctOn([r.meter], {
+        meter: r.meter,
+        result: r.result,
+        readAt: r.readAt,
+      })
+      .from(r)
+      .where(
+        onlyReadings
+          ? and(
+              inArray(r.meter, [...liveIds]),
+              sql`(${r.result}->>'ok')::boolean = true`,
+            )
+          : inArray(r.meter, [...liveIds]),
+      )
+      .orderBy(r.meter, desc(r.readAt));
+  const [latest, good] = await Promise.all([newest(false), newest(true)]);
+  const lastReading = new Map(
+    good.flatMap((g) =>
+      g.result.ok
+        ? [
+            [
+              g.meter,
+              { reading: g.result.reading, at: g.readAt.toISOString() },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+  return new Map(
+    latest.map((l) => [
+      l.meter,
+      {
+        latest: { result: l.result, at: l.readAt.toISOString() },
+        lastReading: lastReading.get(l.meter) ?? null,
+      },
+    ]),
+  );
 }
 
 /** Every adapter's states, by meter id (`<service>.<meter>`). */
@@ -113,14 +139,22 @@ async function adaptedStates(): Promise<Map<string, AdaptedState>> {
  * no adapter read throws: its owner declared it and contributed no reader.
  */
 export async function loadMeters(): Promise<MeterRow[]> {
+  const services = ExternalService.getContributions();
+  const liveIds = services.flatMap((service) =>
+    "free" in service.billing
+      ? []
+      : Object.entries(service.billing.meters).flatMap(([key, meter]) =>
+          meter.source === "live" ? [`${service.id}.${key}`] : [],
+        ),
+  );
   const [counts, entries, custom, adapted, reads] = await Promise.all([
     latestCounts(),
     latestEntries(),
     db.select().from(_billingCustomMeters),
     adaptedStates(),
-    latestReads(),
+    latestReads(liveIds),
   ]);
-  const declared = ExternalService.getContributions().flatMap((service) =>
+  const declared = services.flatMap((service) =>
     "free" in service.billing
       ? []
       : Object.entries(service.billing.meters).map(([key, meter]): MeterRow => {

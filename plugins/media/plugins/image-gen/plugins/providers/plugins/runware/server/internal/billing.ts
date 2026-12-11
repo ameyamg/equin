@@ -52,6 +52,9 @@ export const runwareService = defineExternalService({
       balance: live({
         kind: "balance",
         label: "Runware balance",
+        // Topped up at will, so Runware tells only what is left: the floor
+        // is its edge: below it, it is time to top up.
+        lowBelow: money(5, "USD"),
         everyMinutes: 360,
         cadence:
           "the balance only moves when images are generated, and each generation's own cost is in the spend meter at once; four reads a day catch a top-up or a drift",

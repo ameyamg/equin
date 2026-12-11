@@ -47,6 +47,7 @@ export const anthropicApi = defineExternalService({
       "cost-month": live({
         kind: "spend",
         label: "Anthropic API this month",
+        period: month("UTC"),
         everyMinutes: 360,
         cadence:
           "the cost report is in daily buckets and lags the usage it prices, so four reads a day follow it as closely as it moves",

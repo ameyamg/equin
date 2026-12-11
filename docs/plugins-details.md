@@ -32283,7 +32283,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses: `tasks/task-category.TaskCategory`
           - Core:
             - Exports (values): `BACKGROUND_CATEGORY_ID`
-    - **`billing`** — Debug → Subscriptions & quotas: every meter of billing.meters (integrations/billing) — per-currency totals (subscriptions a month, credits left, pay-as-you-go spend, how many need a look, opening the worst), then a DataView whose views slice the one collection (Needs attention — the default —, All by provider, Subscriptions, Credits, Free tiers, Spend), and a detail pane per meter: the reading, a counted quota's period against its cap with its pace to the reset and its earlier periods, where the value comes from (a live meter: when it was read and how often, or why its read failed with its last reading marked old — never a zero), Open provider billing, Refresh now for a live meter, Edit plan / Update balance for a manual meter, and Add custom item / Delete item for the ones the user adds. Plus the health report's Billing row: the worst meter's status (a failed live read is attention; one not read yet is not). A pure consumer of the generic collection: it never names a provider.
+    - **`billing`** — Debug → Subscriptions & quotas: every meter of billing.meters (integrations/billing) — per-currency totals (subscriptions a month, credits left, pay-as-you-go spend, how many need a look, opening the worst), then a DataView whose views slice the one collection (Needs attention — the default —, All by provider, Subscriptions, Credits, Free tiers, Spend), and a detail pane per meter: the reading, a counted quota's period against its cap with its pace to the reset and its earlier periods, where the value comes from (a live meter: when it was read and how often, or why its read failed with its last reading marked old — never a zero), Open provider billing, Refresh now and I don't use this / I use this for a live meter (one equin holds no credential for reads Not set up, with the setup step), Edit plan / Update balance for a manual meter, and Add custom item / Delete item for the ones the user adds. Plus the health report's Billing row: the worst meter's status (a failed live read is attention; one not read yet or not set up is not). A pure consumer of the generic collection: it never names a provider.
       - Web:
         - Slots:
           - `billing.actions`
@@ -49671,7 +49671,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `integrations/billing.defineExternalService`
           - `integrations/billing.ExternalService`
           - `integrations/billing.ReadContext`
-    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence })) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed or billing-level. A paid service whose meters are all live or adapter-read gets a client with no charge. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
+    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence }) — a balance also declares its lowBelow floor, a spend its period) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed (never for a missing credential: that meter reads not set up) or billing-level (a spend keyed per period); POST /api/billing/live-held marks a live meter not used (never read) or takes it back. A paid service whose meters are all live or adapter-read gets a client with no charge. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
       - Server:
         - Contributes:
           - `report-kind` "billing-level"
@@ -49750,6 +49750,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `POST /api/billing/custom-items`
           - `DELETE /api/billing/custom-items/:id`
           - `POST /api/billing/refresh`
+          - `POST /api/billing/live-held`
       - Core:
         - Uses:
           - `fields.nullable`
@@ -49774,6 +49775,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CountState`
           - `Currency`
           - `LiveMeterDecl`
+          - `LiveSpec`
           - `LiveState`
           - `ManualMeterDecl`
           - `ManualState`
@@ -49855,6 +49857,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ReadResultSchema`
           - `refreshMeter`
           - `RefreshMeterBodySchema`
+          - `setLiveMeterHeld`
+          - `SetLiveMeterHeldBodySchema`
           - `setManualEntry`
           - `SetManualEntryBodySchema`
           - `SpendReadingSchema`

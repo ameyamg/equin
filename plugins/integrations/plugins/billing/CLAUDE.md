@@ -29,20 +29,26 @@ from BigQuery are phase 3.
     pay-as-you-go);
   - manual meters, `manual({ kind, label, why, confirmEveryDays? })`;
   - live meters, `live({ kind, label, everyMinutes, cadence })` — a reader
-    asks the provider (below).
+    asks the provider (below). A live balance also declares `lowBelow` (the
+    floor it warns at) and a live spend its `period` (what it adds up over):
+    a live value moves with no one watching, so each kind carries its edge.
   A plan reading says how often it bills (`per: month | year`) and may carry
   a usage limit (`extra`, Claude Max's weekly limit). A quota whose limit is
   0 is switched off: it has no edge.
 - A balance's `total` may be `null`: a balance topped up at will whose
-  provider tells only what is left (Runware) — it has no edge.
+  provider tells only what is left (Runware). A live balance's edge is then
+  its declared floor: `warn` at or below `lowBelow`, `limit` at nothing left
+  (with a total, the worse of that and its spent share). A manual balance
+  with no total has no edge — it only changes when the user types it.
 - **Money** is integer micros in one currency (`EUR` / `USD`), never converted.
 - **Period** is `month(zone)`, `day(zone)` or none; `periodKey(period, now)`
   names the period a count is stored under, `periodResetsAt` when it ends.
 - **Readings** are one zod union per kind; a read that fails is a
   `ReadResult` failure, never a zero.
-- **`pressure` / `meterLevel` / `quotaCrossings`** are pure and shared: the
-  server's reports and the page's tones read the same thresholds (warn at
-  80%, or a forecast past the limit).
+- **`pressure` / `meterLevel(decl, reading)` / `quotaCrossings`** are pure
+  and shared: the server's reports and the page's tones read the same
+  thresholds (warn at 80%, a forecast past the limit, or a live balance at its
+  floor). `meterLevel` takes the declaration — the floor is the meter's.
 
 ## The guarantee (`server`)
 
@@ -116,13 +122,30 @@ that tells the user what to do. Never a zero for a failure.
   third party's), stores the result in `billing_readings` (per UTC day, the
   newest read and the newest read that gave a reading — a failure never
   erases the day's good reading — for a year), and files
-  `billing-read-failed` (fingerprint meter × reason) or `billing-level`
-  (warn / limit, fingerprint meter × edge × level, where the edge is the
-  reset, renewal or expiry it is tied to).
+  `billing-read-failed` (fingerprint meter × reason; `no-credential` only
+  for a meter that read before — a lost credential; one never set up is a
+  state, not a failure) or `billing-level` (warn / limit, fingerprint meter ×
+  edge × level, where the edge is the reset, renewal or expiry it is tied to,
+  or a spend's declared period at the read's clock — next month's crossing is
+  a new report). A balance that never expires files on the crossing only
+  (its previous reading was at a lower level), its edge the UTC day it
+  crossed: a top-up then a new dip is a new report. A read queued before the
+  user marked its meter unused does nothing. A balance reading in another
+  currency than its floor throws in the reader, before it is stored.
 - `POST /api/billing/refresh` (Refresh now): queues one read; 400 for a meter
-  that is not live, 409 when its reader is not running on this host.
-- State: `not-read-yet` (status `pending`), a reading, or `read-failed` with
-  the last reading kept as old (status `failed`, attention). A read that
+  that is not live, 409 when it is marked not used or its reader is not
+  running on this host.
+- `POST /api/billing/live-held` (`{ meter, held }`): "I don't use this" on a
+  live meter writes the same `{ kind: "not-held" }` entry a manual meter's "I
+  don't have this" does (`billing_manual_entries`); `held: true` deletes the
+  live meter's entries (it has no other) and queues a read in the same
+  transaction. Not held: never read (`dueMeters` skips it), status `off`.
+- State: `not-read-yet` (status `pending`), a reading, `not-set-up` — the
+  newest read had no credential and none ever read (no key, `gh` signed
+  out): status `not-set-up`, not attention, its `detail` the setup step —
+  `not-held`, or `read-failed` (refused / unparseable, or a credential lost
+  after reading) with the last reading kept as old (status `failed`,
+  attention). A read that
   throws (a 5xx, a timeout, central offline — transient, the job retries)
   stores nothing, so a reading older than `LIVE_STALE_CADENCES` (2) of its
   `everyMinutes` reads unconfirmed, never as current.
@@ -188,8 +211,8 @@ that tells the user what to do. Never a zero for a failure.
   its first entry; `DELETE /api/billing/custom-items/:id` forgets it and its
   entries.
 - `meterStatus(state)` is the page's and the health row's one verdict:
-  `limit`, `warn`, `unconfirmed`, `failed`, `missing`, `ok`, `pending` or
-  `off`.
+  `limit`, `warn`, `unconfirmed`, `failed`, `missing`, `ok`, `not-set-up`,
+  `pending` or `off`.
 
 ## Reports
 
@@ -215,7 +238,10 @@ report for the period; the next crossing line, or a refusal, still files.
 - `billing.meters` — every declared meter and custom item with its newest
   count, entry or live read, or its adapter's state (an external `all`
   collection over the catalogue, the four tables and every adapter's ledger, re-read on
-  every write through its declared `reads` — a thunk over the adapters). Which period is current is the
+  every write through its declared `reads` — a thunk over the adapters).
+  Live reads are read for declared live meters only (two `DISTINCT ON` reads,
+  one row per meter), so rows of a removed or renamed meter are never
+  scanned. Which period is current is the
   reader's clock: `meterState(row, now)` turns a row into a reading (zero once
   the stored count belongs to an earlier period).
 - `billing.meter-history` (`{ meter }`) — one meter's counts per period,
@@ -225,7 +251,7 @@ report for the period; the next crossing line, or a refusal, still files.
 
 ## Plugin reference
 
-- Description: The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence })) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed or billing-level. A paid service whose meters are all live or adapter-read gets a client with no charge. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
+- Description: The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence }) — a balance also declares its lowBelow floor, a spend its period) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed (never for a missing credential: that meter reads not set up) or billing-level (a spend keyed per period); POST /api/billing/live-held marks a live meter not used (never read) or takes it back. A paid service whose meters are all live or adapter-read gets a client with no charge. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
 - Server:
   - Contributes:
     - `report-kind` "billing-level"
@@ -304,6 +330,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `POST /api/billing/custom-items`
     - `DELETE /api/billing/custom-items/:id`
     - `POST /api/billing/refresh`
+    - `POST /api/billing/live-held`
 - Core:
   - Uses:
     - `fields.nullable`
@@ -328,6 +355,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `CountState`
     - `Currency`
     - `LiveMeterDecl`
+    - `LiveSpec`
     - `LiveState`
     - `ManualMeterDecl`
     - `ManualState`
@@ -409,6 +437,8 @@ report for the period; the next crossing line, or a refusal, still files.
     - `ReadResultSchema`
     - `refreshMeter`
     - `RefreshMeterBodySchema`
+    - `setLiveMeterHeld`
+    - `SetLiveMeterHeldBodySchema`
     - `setManualEntry`
     - `SetManualEntryBodySchema`
     - `SpendReadingSchema`

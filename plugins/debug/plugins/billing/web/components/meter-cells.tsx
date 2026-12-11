@@ -36,7 +36,15 @@ export function MeterCell({ item }: { item: BillingItem }): ReactElement {
   if (item.state.kind === "not-held")
     return (
       <Text variant="caption" tone="faint">
-        You don't have this
+        {item.row.meter.source === "live"
+          ? "You don't use this"
+          : "You don't have this"}
+      </Text>
+    );
+  if (item.state.kind === "not-set-up")
+    return (
+      <Text variant="caption" tone="faint">
+        Not set up
       </Text>
     );
   if (item.state.kind === "not-read-yet")
@@ -202,11 +210,16 @@ export function WhenCell({
   );
 }
 
-/** A live meter's dot: live once read, attention while its read fails, faint before the first. */
+/**
+ * A live meter's dot: live once read, attention while its read fails, faint
+ * before the first, while not set up or marked unused.
+ */
 function liveTone(state: MeterState): StatusTone {
   return state.kind === "read-failed"
     ? "attention"
-    : state.kind === "not-read-yet"
+    : state.kind === "not-read-yet" ||
+        state.kind === "not-set-up" ||
+        state.kind === "not-held"
       ? "faint"
       : "live";
 }
@@ -222,9 +235,12 @@ function liveWhen(state: MeterState): string {
       return ` · failed ${formatRelativeTime(new Date(state.at))}`;
     case "not-read-yet":
       return " · not read yet";
-    // A manual meter's states: never a live one's.
-    case "never-entered":
+    case "not-set-up":
+      return " · not set up";
     case "not-held":
+      return " · not used";
+    // A manual meter's state: never a live one's.
+    case "never-entered":
       return "";
     default:
       return state satisfies never;

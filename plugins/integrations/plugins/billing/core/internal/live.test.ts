@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { MeterRow } from "./live";
 import { meterState, meterStatus, unconfirmedAt } from "./live";
 import { adaptedQuota, adaptedSpend, live, manual, quota } from "./meters";
+import { money } from "./money";
 import { day, month } from "./period";
 
 const row = (counted: MeterRow["counted"]): MeterRow =>
@@ -98,6 +99,7 @@ describe("manual meters", () => {
     expect(s).toEqual({
       kind: "reading",
       reading,
+      level: "ok",
       at: "2026-12-10T08:00:00.000Z",
       unconfirmedSince: null,
     });
@@ -338,16 +340,21 @@ describe("live meters", () => {
   const decl = live({
     kind: "balance",
     label: "Runware balance",
+    lowBelow: money(2, "USD"),
     everyMinutes: 60,
     cadence: "test",
   });
-  const liveRow = (l: MeterRow["live"]): MeterRow =>
+  const liveRow = (
+    l: MeterRow["live"],
+    manualState: MeterRow["manual"] = null,
+  ): MeterRow =>
     ({
       ...row(null),
       id: "runware.balance",
       kind: "balance",
       source: "live",
       meter: decl,
+      manual: manualState,
       live: l,
     }) as MeterRow;
   const reading = {
@@ -379,11 +386,50 @@ describe("live meters", () => {
       reading,
       at: "2026-12-11T11:00:00.000Z",
     });
-    // A balance with no total has no edge.
+    // $4 left, above its $2 floor.
     expect(meterStatus(s)).toBe("ok");
   });
 
-  test("a failed read is its state, with the last reading kept as old", () => {
+  test("a balance with no total at its declared floor warns", () => {
+    const low = { ...reading, left: money(1.5, "USD") };
+    const s = meterState(
+      liveRow({
+        latest: {
+          result: { ok: true, reading: low },
+          at: "2026-12-11T11:00:00.000Z",
+        },
+        lastReading: { reading: low, at: "2026-12-11T11:00:00.000Z" },
+      }),
+      now,
+    );
+    expect(s).toMatchObject({ kind: "reading", level: "warn" });
+    expect(meterStatus(s)).toBe("warn");
+  });
+
+  test("no credential is not set up — not a failure, never attention", () => {
+    const s = meterState(
+      liveRow({
+        latest: {
+          result: {
+            ok: false,
+            reason: "no-credential",
+            detail: "connect a key",
+          },
+          at: "2026-12-11T11:00:00.000Z",
+        },
+        lastReading: null,
+      }),
+      now,
+    );
+    expect(s).toEqual({
+      kind: "not-set-up",
+      detail: "connect a key",
+      at: "2026-12-11T11:00:00.000Z",
+    });
+    expect(meterStatus(s)).toBe("not-set-up");
+  });
+
+  test("a credential lost after reading is a failure, not a meter never set up", () => {
     const s = meterState(
       liveRow({
         latest: {
@@ -398,10 +444,50 @@ describe("live meters", () => {
       }),
       now,
     );
+    expect(s).toMatchObject({ kind: "read-failed", reason: "no-credential" });
+    expect(meterStatus(s)).toBe("failed");
+  });
+
+  test("a live meter the user does not use is not held, whatever was read", () => {
+    const s = meterState(
+      liveRow(
+        {
+          latest: {
+            result: { ok: false, reason: "refused", detail: "401" },
+            at: "2026-12-11T11:00:00.000Z",
+          },
+          lastReading: null,
+        },
+        {
+          value: { kind: "not-held" },
+          enteredAt: "2026-12-11T11:30:00.000Z",
+        },
+      ),
+      now,
+    );
+    expect(s).toEqual({ kind: "not-held", at: "2026-12-11T11:30:00.000Z" });
+    expect(meterStatus(s)).toBe("off");
+  });
+
+  test("a failed read is its state, with the last reading kept as old", () => {
+    const s = meterState(
+      liveRow({
+        latest: {
+          result: {
+            ok: false,
+            reason: "refused",
+            detail: "check the key",
+          },
+          at: "2026-12-11T11:00:00.000Z",
+        },
+        lastReading: { reading, at: "2026-12-10T11:00:00.000Z" },
+      }),
+      now,
+    );
     expect(s).toEqual({
       kind: "read-failed",
-      reason: "no-credential",
-      detail: "connect a key",
+      reason: "refused",
+      detail: "check the key",
       at: "2026-12-11T11:00:00.000Z",
       last: { reading, at: "2026-12-10T11:00:00.000Z" },
     });
@@ -413,6 +499,7 @@ describe("live meters", () => {
       live({
         kind: "spend",
         label: "x",
+        period: month("UTC"),
         everyMinutes: 5,
         cadence: "too often",
       }),
@@ -425,6 +512,7 @@ describe("a live reading not refreshed", () => {
     const decl = live({
       kind: "spend",
       label: "s",
+      period: month("UTC"),
       everyMinutes: 60,
       cadence: "t",
     });

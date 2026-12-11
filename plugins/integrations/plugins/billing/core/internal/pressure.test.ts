@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { money } from "./money";
 import {
   BalanceReadingSchema,
+  live,
+  manual,
   SpendReadingSchema,
+  type BalanceReading,
   type QuotaReading,
 } from "./meters";
 import { meterLevel, pressure, quotaCrossings } from "./pressure";
@@ -20,18 +23,21 @@ const q = (
   forecastAtReset,
 });
 
+/** A declaration with no floor: the reading alone decides. */
+const plain = manual({ kind: "quota", label: "q", why: "test" });
+
 describe("pressure / meterLevel", () => {
   test("a quota warns from 80% and is at its limit at 100%", () => {
-    expect(meterLevel(q(79, 100))).toBe("ok");
-    expect(meterLevel(q(80, 100))).toBe("warn");
-    expect(meterLevel(q(99, 100))).toBe("warn");
-    expect(meterLevel(q(100, 100))).toBe("limit");
-    expect(meterLevel(q(130, 100))).toBe("limit");
+    expect(meterLevel(plain, q(79, 100))).toBe("ok");
+    expect(meterLevel(plain, q(80, 100))).toBe("warn");
+    expect(meterLevel(plain, q(99, 100))).toBe("warn");
+    expect(meterLevel(plain, q(100, 100))).toBe("limit");
+    expect(meterLevel(plain, q(130, 100))).toBe("limit");
   });
 
   test("a forecast past the limit warns before the 80% line", () => {
-    expect(meterLevel(q(10, 100, 150))).toBe("warn");
-    expect(meterLevel(q(10, 100, 90))).toBe("ok");
+    expect(meterLevel(plain, q(10, 100, 150))).toBe("warn");
+    expect(meterLevel(plain, q(10, 100, 90))).toBe("ok");
   });
 
   test("a balance's pressure is its spent share", () => {
@@ -42,7 +48,7 @@ describe("pressure / meterLevel", () => {
       expiresAt: null,
     };
     expect(pressure(b)).toBeCloseTo(0.9);
-    expect(meterLevel(b)).toBe("warn");
+    expect(meterLevel(plain, b)).toBe("warn");
   });
 
   test("a spend with no budget and a plan with no limit have no edge", () => {
@@ -57,8 +63,78 @@ describe("pressure / meterLevel", () => {
       extra: null,
     };
     expect(pressure(plan)).toBeNull();
-    expect(meterLevel(plan)).toBe("ok");
-    expect(meterLevel({ ...plan, extra: q(100, 100) })).toBe("limit");
+    expect(meterLevel(plain, plan)).toBe("ok");
+    expect(meterLevel(plain, { ...plan, extra: q(100, 100) })).toBe("limit");
+  });
+});
+
+describe("a live balance's floor", () => {
+  const decl = live({
+    kind: "balance",
+    label: "Acme balance",
+    lowBelow: money(5, "USD"),
+    everyMinutes: 360,
+    cadence: "t",
+  });
+  const left = (usd: number, total: number | null = null): BalanceReading => ({
+    kind: "balance",
+    left: money(usd, "USD"),
+    total: total === null ? null : money(total, "USD"),
+    expiresAt: null,
+  });
+
+  test("a balance with no total warns at its floor and is at its limit at nothing left", () => {
+    expect(meterLevel(decl, left(20))).toBe("ok");
+    expect(meterLevel(decl, left(5.01))).toBe("ok");
+    expect(meterLevel(decl, left(5))).toBe("warn");
+    expect(meterLevel(decl, left(0.5))).toBe("warn");
+    expect(meterLevel(decl, left(0))).toBe("limit");
+  });
+
+  test("with a total, the worse of its spent share and its floor", () => {
+    // 4 of 100 left: 96% spent is warn already; the floor agrees.
+    expect(meterLevel(decl, left(4, 100))).toBe("warn");
+    // 6 of 10 left: 40% spent, above the floor.
+    expect(meterLevel(decl, left(6, 10))).toBe("ok");
+    // 4 of 10 left: 60% spent, but under the floor.
+    expect(meterLevel(decl, left(4, 10))).toBe("warn");
+  });
+
+  test("a floor in another currency than the balance is a loud error", () => {
+    expect(() =>
+      meterLevel(decl, { ...left(1), left: money(1, "EUR") }),
+    ).toThrow(/floor/);
+  });
+
+  test("a floor on a kind that has none does not compile", () => {
+    const plan = live({
+      kind: "plan",
+      label: "x",
+      everyMinutes: 60,
+      cadence: "t",
+      // @ts-expect-error -- only a balance has a floor
+      lowBelow: money(1, "USD"),
+    });
+    expect(plan.kind).toBe("plan");
+  });
+
+  test("a live balance declares its floor, a live spend its period", () => {
+    expect(() =>
+      live({
+        kind: "balance",
+        label: "x",
+        everyMinutes: 60,
+        cadence: "t",
+      } as never),
+    ).toThrow();
+    expect(() =>
+      live({
+        kind: "spend",
+        label: "x",
+        everyMinutes: 60,
+        cadence: "t",
+      } as never),
+    ).toThrow();
   });
 });
 

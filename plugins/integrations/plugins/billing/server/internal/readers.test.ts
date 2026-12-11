@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { live, quota, day } from "../../core";
+import { live, quota, day, money, month } from "../../core";
 import { declareExternalService, defineExternalService } from "./service";
 import {
   BILLING_LEVEL_REPORT_KIND,
@@ -20,7 +20,15 @@ const svc = declareExternalService({
       balance: live({
         kind: "balance",
         label: "Acme balance",
+        lowBelow: money(5, "USD"),
         everyMinutes: 60,
+        cadence: "t",
+      }),
+      spend: live({
+        kind: "spend",
+        label: "Acme spend",
+        period: month("UTC"),
+        everyMinutes: 360,
         cadence: "t",
       }),
       minutes: live({
@@ -63,24 +71,51 @@ describe("defineBillingReader", () => {
   });
 });
 
+describe("a balance reader in another currency than its floor", () => {
+  test("is refused before anything is stored", async () => {
+    const reader = defineBillingReader(svc, "balance", async () => ({
+      ok: true,
+      reading: {
+        kind: "balance",
+        left: money(1, "EUR"),
+        total: null,
+        expiresAt: null,
+      },
+    }));
+    expect(reader.read(ctx)).rejects.toThrow(/USD floor/);
+  });
+});
+
 describe("dueMeters", () => {
   const now = new Date("2026-12-11T12:07:00Z");
   const decl = (everyMinutes: number) =>
-    live({ kind: "balance", label: "x", everyMinutes, cadence: "t" });
+    live({ kind: "quota", label: "x", everyMinutes, cadence: "t" });
   test("never read, or read a cadence ago (with slack for the hourly beat), is due", () => {
     expect(
       dueMeters(
         [
-          { id: "a", meter: decl(60), live: null },
+          { id: "a", meter: decl(60), manual: null, live: null },
           {
             id: "b",
             meter: decl(60),
+            manual: null,
             live: { latest: { at: "2026-12-11T11:08:00Z" } },
           },
           {
             id: "c",
             meter: decl(360),
+            manual: null,
             live: { latest: { at: "2026-12-11T11:08:00Z" } },
+          },
+          // Due, but the user said they do not use it: never read.
+          {
+            id: "e",
+            meter: decl(60),
+            manual: {
+              value: { kind: "not-held" },
+              enteredAt: "2026-12-10T00:00:00.000Z",
+            },
+            live: null,
           },
           {
             id: "d",
@@ -91,6 +126,7 @@ describe("dueMeters", () => {
               period: day("UTC"),
               onLimit: "block",
             }),
+            manual: null,
             live: null,
           },
         ],
@@ -101,12 +137,45 @@ describe("dueMeters", () => {
 });
 
 describe("liveReports", () => {
-  test("a failure files billing-read-failed", () => {
-    const [r] = liveReports("acme.balance", "Acme balance", null, {
-      ok: false,
-      reason: "refused",
-      detail: "401",
-    });
+  const decls = svc.entry.billing.meters;
+  const now = new Date("2026-12-11T12:00:00Z");
+  test("a refused or unreadable read files billing-read-failed", () => {
+    const [r] = liveReports(
+      "acme.balance",
+      decls.balance,
+      null,
+      { ok: false, reason: "refused", detail: "401" },
+      { now, previous: null },
+    );
+    expect(r?.kind).toBe(BILLING_READ_FAILED_REPORT_KIND);
+  });
+  test("no credential files nothing: the meter is not set up, not failing", () => {
+    expect(
+      liveReports(
+        "acme.balance",
+        decls.balance,
+        null,
+        { ok: false, reason: "no-credential", detail: "connect it" },
+        { now, previous: null },
+      ),
+    ).toEqual([]);
+  });
+  test("a credential lost after reading is a failure, filed", () => {
+    const [r] = liveReports(
+      "acme.balance",
+      decls.balance,
+      null,
+      { ok: false, reason: "no-credential", detail: "connect it" },
+      {
+        now,
+        previous: {
+          kind: "balance",
+          left: money(40, "USD"),
+          total: null,
+          expiresAt: null,
+        },
+      },
+    );
     expect(r?.kind).toBe(BILLING_READ_FAILED_REPORT_KIND);
   });
   test("a quota near its limit files billing-level; an ok one files nothing", () => {
@@ -121,13 +190,71 @@ describe("liveReports", () => {
         forecastAtReset: null,
       },
     });
-    expect(liveReports("acme.minutes", "m", null, quotaAt(10))).toEqual([]);
-    const [r] = liveReports("acme.minutes", "m", null, quotaAt(85));
+    expect(
+      liveReports("acme.minutes", decls.minutes, null, quotaAt(10), {
+        now,
+        previous: null,
+      }),
+    ).toEqual([]);
+    const [r] = liveReports("acme.minutes", decls.minutes, null, quotaAt(85), {
+      now,
+      previous: null,
+    });
     expect(r?.kind).toBe(BILLING_LEVEL_REPORT_KIND);
     expect(r?.data).toMatchObject({
       level: "warn",
       edge: "2027-01-01T00:00:00.000Z",
     });
+  });
+  test("a balance that never expires files on the crossing, keyed by its day", () => {
+    const bal = (usd: number) => ({
+      kind: "balance" as const,
+      left: money(usd, "USD"),
+      total: null,
+      expiresAt: null,
+    });
+    const read = (usd: number, previous: number | null, at = now) =>
+      liveReports(
+        "acme.balance",
+        decls.balance,
+        null,
+        { ok: true, reading: bal(usd) },
+        { now: at, previous: previous === null ? null : bal(previous) },
+      );
+    expect(read(40, null)).toEqual([]);
+    const [warn] = read(3, 40);
+    expect(warn?.data).toMatchObject({
+      level: "warn",
+      edge: "crossed 2026-12-11",
+    });
+    // Still under the floor: no new report each read.
+    expect(read(2, 3)).toEqual([]);
+    // Down to nothing: the limit is a new crossing.
+    expect(read(0, 2)[0]?.data).toMatchObject({ level: "limit" });
+    // Topped up, then a dip on a later day: a new report.
+    expect(
+      read(4, 50, new Date("2026-12-20T00:00:00Z"))[0]?.data,
+    ).toMatchObject({ level: "warn", edge: "crossed 2026-12-20" });
+  });
+  test("a spend's level is keyed to its period: next month files anew", () => {
+    const over = {
+      ok: true as const,
+      reading: {
+        kind: "spend" as const,
+        amount: money(95, "USD"),
+        budget: money(100, "USD"),
+      },
+    };
+    const [dec] = liveReports("acme.spend", decls.spend, null, over, {
+      now,
+      previous: null,
+    });
+    const [jan] = liveReports("acme.spend", decls.spend, null, over, {
+      now: new Date("2027-01-02T00:00:00Z"),
+      previous: null,
+    });
+    expect(dec?.data).toMatchObject({ level: "warn", edge: "2026-12" });
+    expect(jan?.data).toMatchObject({ level: "warn", edge: "2027-01" });
   });
 });
 
@@ -146,6 +273,7 @@ describe("a paid service read back by a live meter", () => {
             balance: live({
               kind: "balance",
               label: "b",
+              lowBelow: money(1, "USD"),
               everyMinutes: 60,
               cadence: "t",
             }),

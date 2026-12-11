@@ -120,6 +120,10 @@ export const billingMeters = liveCollection("billing.meters", {
       consoleUrl: nullable(textField()),
       meter: jsonField({ schema: MeterDeclSchema }),
       counted: nullable(jsonField({ schema: CountStateSchema })),
+      /**
+       * The user's newest entry: a manual meter's value, or — for a live
+       * meter — only ever their "I don't use this" mark (`not-held`).
+       */
       manual: nullable(jsonField({ schema: ManualStateSchema })),
       adapted: nullable(jsonField({ schema: AdaptedStateSchema })),
       live: nullable(jsonField({ schema: LiveStateSchema })),
@@ -162,18 +166,29 @@ export const billingMeterHistory = liveValue("billing.meter-history", {
  * meter nobody has typed in yet is unknown (never a zero); one the user said
  * they do not hold is `not-held`. A live meter not read yet is `not-read-yet`;
  * one whose newest read failed is `read-failed` — why, and the last reading
- * it had (shown as old), never a zero.
+ * it had (shown as old), never a zero; one with no credential to read with is
+ * `not-set-up`; one the user said they do not use is `not-held` (they marked
+ * it on the page — the read is not even tried).
  */
 export type MeterState =
   | {
       kind: "reading";
       reading: Reading;
+      /** The reading's level against its meter's edge ({@link meterLevel}: a live balance's floor too). */
+      level: MeterLevel;
       at: string | null;
       unconfirmedSince: string | null;
     }
   | { kind: "never-entered" }
   | { kind: "not-held"; at: string }
   | { kind: "not-read-yet" }
+  /**
+   * A live meter never read with a credential, whose newest read had none:
+   * equin is not set up for it (no key, `gh` not signed in) — a fact about
+   * this checkout, not a failure. `detail` says how to set it up. A meter
+   * that read before and lost its credential is `read-failed` instead.
+   */
+  | { kind: "not-set-up"; detail: string; at: string }
   | {
       kind: "read-failed";
       reason: ReadFailure;
@@ -243,6 +258,18 @@ function quotaReading(
  * started over), a manual meter's newest value.
  */
 export function meterState(row: MeterRow, now: Date): MeterState {
+  const state = unleveledState(row, now);
+  return state.kind === "reading"
+    ? { ...state, level: meterLevel(row.meter, state.reading) }
+    : state;
+}
+
+/** A {@link MeterState} without a reading's level: what every source builds alike. */
+type Unleveled =
+  | Exclude<MeterState, { kind: "reading" }>
+  | Omit<Extract<MeterState, { kind: "reading" }>, "level">;
+
+function unleveledState(row: MeterRow, now: Date): Unleveled {
   const decl = row.meter;
   switch (decl.source) {
     case "counted": {
@@ -318,6 +345,9 @@ export function meterState(row: MeterRow, now: Date): MeterState {
       };
     }
     case "live": {
+      // The user said they do not use it: nothing read is shown, nothing asked.
+      if (row.manual !== null && row.manual.value.kind === "not-held")
+        return { kind: "not-held", at: row.manual.enteredAt };
       const l = row.live;
       if (l === null) return { kind: "not-read-yet" };
       const r = l.latest.result;
@@ -336,6 +366,10 @@ export function meterState(row: MeterRow, now: Date): MeterState {
             staleAt <= now.getTime() ? new Date(staleAt).toISOString() : null,
         };
       }
+      // Never read with a credential: equin is not set up for it. One that
+      // read before has lost its credential — a failure, its last reading kept.
+      if (r.reason === "no-credential" && l.lastReading === null)
+        return { kind: "not-set-up", detail: r.detail, at: l.latest.at };
       return {
         kind: "read-failed",
         reason: r.reason,
@@ -377,12 +411,21 @@ export function paceAtReset(
  * limit typed at 95% has reset since) — and `missing` while a
  * manual meter has no value yet — both need the user, so they read as
  * attention, never as fine; `failed` while a live meter's newest read failed
- * (a credential missing or refused, an answer it cannot parse) — attention,
- * since what it last read may no longer hold; `pending` for a live meter not
- * read yet (its first read is queued); `off` for one the user does not hold.
+ * (a credential refused, an answer it cannot parse) — attention, since what
+ * it last read may no longer hold; `not-set-up` for a live meter equin holds
+ * no credential for — not attention: a checkout without the key is not
+ * failing, and the page offers to set it up or mark it unused; `pending` for
+ * a live meter not read yet (its first read is queued); `off` for one the
+ * user does not hold.
  */
 export type MeterStatus =
-  MeterLevel | "unconfirmed" | "failed" | "missing" | "pending" | "off";
+  | MeterLevel
+  | "unconfirmed"
+  | "failed"
+  | "missing"
+  | "not-set-up"
+  | "pending"
+  | "off";
 
 /** The statuses, worst first. */
 export const METER_STATUSES = [
@@ -392,6 +435,7 @@ export const METER_STATUSES = [
   "failed",
   "missing",
   "ok",
+  "not-set-up",
   "pending",
   "off",
 ] as const satisfies readonly MeterStatus[];
@@ -406,10 +450,10 @@ export function meterStatus(state: MeterState): MeterStatus {
       return "pending";
     case "read-failed":
       return "failed";
+    case "not-set-up":
+      return "not-set-up";
     case "reading":
-      return state.unconfirmedSince !== null
-        ? "unconfirmed"
-        : meterLevel(state.reading);
+      return state.unconfirmedSince !== null ? "unconfirmed" : state.level;
     default:
       return state satisfies never;
   }

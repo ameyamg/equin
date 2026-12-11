@@ -8,6 +8,7 @@ import {
   periodKey,
   periodStartsAt,
   refreshMeter,
+  setLiveMeterHeld,
   type CountedQuotaDecl,
   type MeterStatus,
   type QuotaReading,
@@ -155,9 +156,20 @@ function MeterDetailBody({
         </Placeholder>
       ) : state.kind === "not-held" ? (
         <Placeholder tone="muted">
-          You said you don't have this ({formatDay(dates, state.at, now)}). It
-          is left out of every total and never asks for a value.
+          You said you don't {decl.source === "live" ? "use" : "have"} this (
+          {formatDay(dates, state.at, now)}). It is left out of every total and
+          {decl.source === "live"
+            ? " is never read."
+            : " never asks for a value."}
         </Placeholder>
+      ) : state.kind === "not-set-up" ? (
+        // The detail is the remedy: what to connect or sign in to.
+        <Stack gap="xs">
+          <Placeholder tone="muted">Not set up: {state.detail}</Placeholder>
+          <Text variant="caption" tone="muted">
+            If you don't use this service, say so below.
+          </Text>
+        </Stack>
       ) : state.kind === "not-read-yet" ? (
         <Placeholder tone="muted">
           Not read yet: its first read is queued. Refresh now reads it at once.
@@ -179,7 +191,7 @@ function MeterDetailBody({
               <Reading
                 item={item}
                 reading={state.last.reading}
-                status={meterLevel(state.last.reading)}
+                status={meterLevel(decl, state.last.reading)}
                 now={now}
                 dates={dates}
               />
@@ -243,6 +255,11 @@ function MeterDetailBody({
                 ? "Read"
                 : "Last counted"}{" "}
             {formatDay(dates, state.at, now)}
+          </Text>
+        )}
+        {state.kind === "not-set-up" && (
+          <Text variant="caption" tone="faint">
+            Last tried {formatDay(dates, state.at, now)}
           </Text>
         )}
         {state.kind === "read-failed" && (
@@ -451,7 +468,7 @@ function Actions({
               : "Update value"}
         </Button>
       )}
-      {decl.source === "live" && (
+      {decl.source === "live" && state.kind !== "not-held" && (
         // Queues the read; its new state arrives live through billing.meters.
         <Button
           variant="outline"
@@ -460,6 +477,22 @@ function Actions({
           }}
         >
           Refresh now
+        </Button>
+      )}
+      {decl.source === "live" && (
+        // Not held: never read, out of every total. Taking it back reads it
+        // on the next beat (or Refresh now).
+        <Button
+          variant="ghost"
+          onClick={async () => {
+            await fetchEndpoint(
+              setLiveMeterHeld,
+              {},
+              { body: { meter: row.id, held: state.kind === "not-held" } },
+            );
+          }}
+        >
+          {state.kind === "not-held" ? "I use this" : "I don't use this"}
         </Button>
       )}
       <Fill />

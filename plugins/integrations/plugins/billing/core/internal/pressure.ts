@@ -1,4 +1,4 @@
-import type { Reading } from "./meters";
+import type { MeterDecl, Reading } from "./meters";
 
 // How close a meter is to its edge — one pure reading shared by the server
 // (the reports a crossing files) and the browser (the page's tones), so the
@@ -39,14 +39,19 @@ export const METER_LEVELS = ["ok", "warn", "limit"] as const;
 export type MeterLevel = (typeof METER_LEVELS)[number];
 
 /**
- * A reading's level: `limit` at or past its edge, `warn` from
+ * A meter's level at `reading`: `limit` at or past its edge, `warn` from
  * {@link WARN_FRACTION} — or when a quota's forecast passes its limit before
- * it resets — else `ok`.
+ * it resets — else `ok`. A live balance is also judged against its declared
+ * floor (`lowBelow`): `warn` once what is left is at or below it, `limit` at
+ * nothing left — so a balance with no total (topped up at will) still has an
+ * edge. The declaration is required: the floor is the meter's, not the
+ * reading's.
  */
-export function meterLevel(reading: Reading): MeterLevel {
+export function meterLevel(decl: MeterDecl, reading: Reading): MeterLevel {
   const p = pressure(reading);
-  if (p !== null && p >= 1) return "limit";
-  if (p !== null && p >= WARN_FRACTION) return "warn";
+  const floor = floorLevel(decl, reading);
+  if ((p !== null && p >= 1) || floor === "limit") return "limit";
+  if ((p !== null && p >= WARN_FRACTION) || floor === "warn") return "warn";
   const q = reading.kind === "plan" ? reading.extra : reading;
   if (
     q !== null &&
@@ -57,6 +62,23 @@ export function meterLevel(reading: Reading): MeterLevel {
   )
     return "warn";
   return "ok";
+}
+
+/** Where a balance stands against its meter's declared floor, if it declares one. */
+function floorLevel(decl: MeterDecl, reading: Reading): MeterLevel {
+  if (
+    reading.kind !== "balance" ||
+    decl.source !== "live" ||
+    decl.kind !== "balance"
+  )
+    return "ok";
+  const { left } = reading;
+  if (left.currency !== decl.lowBelow.currency)
+    throw new Error(
+      `[billing] a ${left.currency} balance cannot be judged against a ${decl.lowBelow.currency} floor (${decl.label})`,
+    );
+  if (left.micros <= 0) return "limit";
+  return left.micros <= decl.lowBelow.micros ? "warn" : "ok";
 }
 
 /**
