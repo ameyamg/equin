@@ -30,3 +30,8 @@ export function useDeckDetail(deckId: DeckId) {
 export type NodeRow = Ready<
   ReturnType<typeof useDeckDetail>["nodes"]
 >["data"][number];
+
+/** One (card, section) pair of a deck: where a card sits. */
+export type PlacementRow = Ready<
+  ReturnType<typeof useDeckDetail>["placements"]
+>["data"][number];

@@ -20,6 +20,7 @@ import {
 import type {
   DeckRow,
   NodeRow,
+  PlacementRow,
 } from "@plugins/apps/plugins/flashcards/plugins/selector/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { gestureOf } from "@plugins/primitives/plugins/link-gesture/web";
@@ -45,6 +46,8 @@ export interface RoundData {
     { id: CardId; payload: CardJson; derived: CardJson | null }
   >;
   readonly nodes: readonly NodeRow[];
+  /** Where each of the deck's cards sits (the revealed card's sections). */
+  readonly placements: readonly PlacementRow[];
   readonly progress: DeckProgress;
   /** Each lesson's last "10 more" (the settings pane's lesson rows). */
   readonly generations: readonly GenerationRow[];
@@ -83,6 +86,14 @@ function facesOf(
     throw new Error(`flashcards round ${round.id} has no direction`);
   const i = Math.max(0, round.items.indexOf(cardId));
   return pairs[(i * 5 + 1) % pairs.length]!;
+}
+
+/** The titles of the sections a card sits in, in the deck's tree order. */
+function sectionsOf(data: RoundData, cardId: CardId): string[] {
+  const placed = new Set(
+    data.placements.filter((p) => p.cardId === cardId).map((p) => p.nodeId),
+  );
+  return data.nodes.filter((n) => placed.has(n.id)).map((n) => n.title);
 }
 
 /**
@@ -330,7 +341,8 @@ export function StudyScreen({
 
 /**
  * The card (the prototype's `.card`): its shown face alone; revealed, the
- * recalled face under a dashed rule, then the card's other faces small.
+ * recalled face under a dashed rule, then the card's other faces small, and
+ * along its top where it comes from (`.meta`): deck, sections, direction.
  * A click on a hidden card reveals it.
  */
 function CardView({
@@ -357,9 +369,10 @@ function CardView({
     );
   const kind = useCardKindParts(deck.kind)?.kind;
   const { from, to } = facesOf(view.round, cardId);
-  const others = (kind?.faces ?? [])
-    .map((f) => f.id)
-    .filter((f) => f !== from && f !== to);
+  const faces = kind?.faces ?? [];
+  const others = faces.map((f) => f.id).filter((f) => f !== from && f !== to);
+  const labelOf = (f: string) => faces.find((x) => x.id === f)?.label ?? f;
+  const sections = sectionsOf(data, cardId);
   const face = (f: string, size: "card" | "answer" | "chip") => (
     <Flashcards.CardKind.Dispatch
       key={f}
@@ -378,6 +391,25 @@ function CardView({
       data-revealed={revealed ? "" : undefined}
       onClick={revealed ? undefined : onReveal}
     >
+      {revealed ? (
+        // Where the card comes from, once its answer is out: before, the
+        // section could give it away.
+        <div className="fc-card-meta">
+          <span className="fc-card-deck">
+            <b aria-hidden />
+            {deck.name}
+          </span>
+          {sections.length > 0 ? (
+            <span className="fc-card-section">{sections.join(" · ")}</span>
+          ) : null}
+          {/* A kind with one way to ask (question → answer) has no direction worth naming. */}
+          {faces.length > 2 ? (
+            <span className="fc-card-dir">
+              {labelOf(from)} → {labelOf(to)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {face(from, "card")}
       {revealed ? (
         <div className="fc-ans">

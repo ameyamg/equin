@@ -95,6 +95,7 @@ function RoundWithDeck({ view }: { view: RoundView }): ReactElement {
     deck,
     cards: new Map(all.data.cards.map((c) => [c.id, c] as const)),
     nodes: all.data.nodes,
+    placements: all.data.placements,
     progress: all.data.progress,
     generations: all.data.generations,
     answers: answers.list,

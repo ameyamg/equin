@@ -8026,6 +8026,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --destructive`
               - `ui/tokens/color-palette --foreground`
               - `ui/tokens/color-palette --info`
+              - `ui/tokens/color-palette --meter-fill`
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
@@ -8052,6 +8053,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `DeckRow`
               - `NodeRow`
+              - `PlacementRow`
             - Exports (values):
               - `DeckSelector`
               - `RoundSizeStepper`

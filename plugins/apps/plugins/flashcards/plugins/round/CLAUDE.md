@@ -23,6 +23,10 @@ holds it); one the server does not record (`out-of-turn`, `finished`) is
 dropped and the live read says where the round stands. The round is done when
 its queue is empty (every card answered right) or it was stopped.
 
+- Revealed, the card's top row says where it comes from (the mock's
+  `.meta`, first drawn in its v2): the deck, the sections the card sits in,
+  and — for a kind with more than two faces — the direction it asked.
+  Hidden before: a section can give the answer away.
 - A card asks one (shown, recalled) pair of the round's direction, picked by
   its place in the round, so it asks the same way after a reload.
 - The answer buttons say what each does by the scheduler's own rule
@@ -112,6 +116,7 @@ screen, then each of New cards / Mix / Rehearse with the miss first.
     - `ui/tokens/color-palette --destructive`
     - `ui/tokens/color-palette --foreground`
     - `ui/tokens/color-palette --info`
+    - `ui/tokens/color-palette --meter-fill`
     - `ui/tokens/color-palette --muted`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`

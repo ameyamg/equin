@@ -71,7 +71,28 @@
 }
 /* Revealed, the card keeps room at its foot (the mock's .card.rv, where the
    ask-about-this-card button will stand). */
-.fc-card[data-revealed] { padding-bottom: 54px; cursor: default; animation: none; }
+.fc-card[data-revealed] { padding-top: 50px; padding-bottom: 54px; cursor: default; animation: none; }
+
+/* .meta: revealed, where the card comes from — its deck (the known-share
+   fill's square), its sections, and the way it asked */
+.fc-card-meta {
+  position: absolute;
+  top: 22px;
+  left: 30px;
+  right: 30px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-align: left;
+  white-space: nowrap;
+  animation: fc-fade-in 0.3s;
+}
+.fc-card-deck { display: inline-flex; align-items: center; gap: 6px; flex: none; font-weight: 700; color: var(--foreground); }
+.fc-card-deck b { width: 9px; height: 9px; border-radius: 3px; background: var(--meter-fill); }
+.fc-card-section { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fc-card-dir { margin-left: auto; flex: none; }
 @keyframes fc-card-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
 
 /* .ans: the recalled face under a dashed rule, then the other faces small */

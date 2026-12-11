@@ -6,6 +6,7 @@ export {
   useDecks,
   type DeckRow,
   type NodeRow,
+  type PlacementRow,
 } from "./internal/deck-reads";
 
 export default {

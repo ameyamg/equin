@@ -21,6 +21,7 @@
   - Exports (types):
     - `DeckRow`
     - `NodeRow`
+    - `PlacementRow`
   - Exports (values):
     - `DeckSelector`
     - `RoundSizeStepper`
