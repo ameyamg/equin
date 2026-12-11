@@ -1,7 +1,7 @@
 # help-menu
 
-The ? button on the global action bar (`ActionBar.Item` "help", placed just
-before Improve in `config/shell/action-bar/item.jsonc`) and its "Getting
+The ? button on the global action bar (`ActionBar.Item` "help", placed after
+the theme popover in `config/shell/action-bar/item.jsonc`) and its "Getting
 started" popover. Plan: section 6 of
 [`research/2026-10-22-global-hints-onboarding.md`](../../../../research/2026-10-22-global-hints-onboarding.md).
 

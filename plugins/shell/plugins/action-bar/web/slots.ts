@@ -70,8 +70,9 @@ export const ActionBar = {
    */
   ViewOption: defineRenderSlot<ActionBarContribution>(),
   /**
-   * The bar's always-visible leading mark — the health report's dot. Both
-   * hosts draw it first, at their own density, outside the row the floating
+   * The bar's always-visible mark — the health report's dot. Both hosts draw
+   * it at the row's end (the docked strip after its items, the floating bar
+   * at its edge-side end), at their own density, outside the row the floating
    * bar folds away: collapsed, the floating bar IS this mark (with the
    * collapsed bar's `activities` folded onto it). A contribution is the
    * thing a page mounts once per host, and the two hosts are mutually

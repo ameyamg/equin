@@ -511,7 +511,8 @@ export function FloatingActionBarHost() {
 /**
  * Docked strip host (mounted at `Apps.TabBarActions`, the tab bar's trailing
  * zone). Renders only when **pinned** — i.e. in desktop and tab modes: a
- * right-aligned, non-compressing strip the tab strip scrolls under.
+ * right-aligned, non-compressing strip the tab strip scrolls under, the
+ * health dot last.
  */
 export function DockedActionBarHost() {
   const { enabled } = useConfig(actionBarConfig);
@@ -530,12 +531,13 @@ export function DockedActionBarHost() {
       // eslint-disable-next-line layout/no-adhoc-layout -- rigid leaf of the tab bar's flex (must not compress as tabs scroll under it)
       className={`shrink-0 pl-sm ${BAR_TONE}`}
     >
-      <LeadItem size={DOCKED_SIZE} />
       <KeepScope segment={BAR_KEEP_SEGMENT}>
         <ActionBar.Item.Render controlSize={DOCKED_SIZE}>
           {renderItemForAudience}
         </ActionBar.Item.Render>
       </KeepScope>
+      {/* The health dot ends the strip, as it ends the floating bar at home. */}
+      <LeadItem size={DOCKED_SIZE} />
     </Stack>
   );
 }
