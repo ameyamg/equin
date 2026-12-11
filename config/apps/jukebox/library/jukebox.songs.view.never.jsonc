@@ -1,0 +1,37 @@
+// @hash 6ec84829688d
+// One list and one gallery of the songs never played here: grouped by
+// genre, newest saved first.
+{
+  "views": [
+    {
+      "id": "list",
+      "name": "List",
+      "icon": "view-list",
+      "view": {
+        "type": "list",
+        "properties": [
+          { "id": "title" },
+          { "id": "artist" },
+          { "id": "tags" },
+          { "id": "addedAt" }
+        ],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
+        "groupBy": { "fieldId": "genre", "groupingId": "value" }
+      }
+    },
+    {
+      "id": "gallery",
+      "name": "Gallery",
+      "icon": "grid-view",
+      "view": {
+        "type": "gallery",
+        "properties": [{ "id": "title" }, { "id": "artist" }],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
+        "groupBy": { "fieldId": "genre", "groupingId": "value" }
+      }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

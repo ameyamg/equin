@@ -1,12 +1,17 @@
+import { db } from "@plugins/database/server";
 import { HttpError, implement } from "@plugins/infra/plugins/endpoints/server";
 import { youtubeVideoId } from "@plugins/integrations/plugins/youtube/core";
 import {
   addSong,
   deleteSong,
+  jukeboxListenIdKind,
+  jukeboxSongIdKind,
+  recordListen,
   reportVideoRefused,
   sweepVideos,
   updateSong,
 } from "../../core";
+import { _jukeboxListens } from "./tables";
 import { recordVideoRefused, sweepVideosJob } from "./videos";
 import { titleOfLink } from "./link-title";
 import {
@@ -43,3 +48,19 @@ export const handleSweepVideos = implement(sweepVideos, async () => {
   await sweepVideosJob.enqueue({});
   return { queued: true as const };
 });
+
+export const handleRecordListen = implement(
+  recordListen,
+  async ({ params, body }) => {
+    const songId = jukeboxSongIdKind.schema.safeParse(params.id);
+    if (!songId.success) {
+      throw new HttpError(400, `not a song id: ${params.id}`);
+    }
+    // The song's foreign key refuses an id that is no song.
+    await db.insert(_jukeboxListens).values({
+      id: jukeboxListenIdKind.mint(),
+      songId: songId.data,
+      kind: body.kind,
+    });
+  },
+);

@@ -1,0 +1,41 @@
+// @hash 6ec84829688d
+// One list and one gallery of the songs played here: most played first.
+{
+  "views": [
+    {
+      "id": "list",
+      "name": "List",
+      "icon": "view-list",
+      "view": {
+        "type": "list",
+        "properties": [
+          { "id": "title" },
+          { "id": "artist" },
+          { "id": "tags" },
+          { "id": "playCount" },
+          { "id": "lastPlayedAt" }
+        ],
+        "sort": [
+          { "fieldId": "playCount", "direction": "desc" },
+          { "fieldId": "lastPlayedAt", "direction": "desc" }
+        ]
+      }
+    },
+    {
+      "id": "gallery",
+      "name": "Gallery",
+      "icon": "grid-view",
+      "view": {
+        "type": "gallery",
+        "properties": [{ "id": "title" }, { "id": "artist" }],
+        "sort": [
+          { "fieldId": "playCount", "direction": "desc" },
+          { "fieldId": "lastPlayedAt", "direction": "desc" }
+        ]
+      }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

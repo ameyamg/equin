@@ -1,6 +1,7 @@
 import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
 import { nullable } from "@plugins/fields/core";
 import { intField } from "@plugins/fields/plugins/int/plugins/config/core";
+import { dateField } from "@plugins/fields/plugins/date/plugins/config/core";
 import {
   liveCollection,
   type LiveRowsCollection,
@@ -29,7 +30,8 @@ import {
  * row through the change feed. So is `videoStatus` — the verdict on the
  * song's YouTube video (`jukebox_videos`): `gone` / `not-embeddable` once a
  * player refused it (the library dims it, a queue skips it), null while
- * nothing is known against it. `youtubeId` is listed so a player can ask
+ * nothing is known against it. `playCount` / `skipCount` / `lastPlayedAt`
+ * are the song's listens summed (`jukebox_song_listens`). `youtubeId` is listed so a player can ask
  * which videos are songs (`{ youtubeId: { in: ids } }`).
  */
 export const jukeboxSongs = liveCollection("jukebox.songs", {
@@ -54,10 +56,25 @@ export const jukeboxSongs = liveCollection("jukebox.songs", {
      * for a song with none. More than one: the video was saved twice.
      */
     saves: nullable(intField({ label: "Saves of its video" })),
+    /** Times played (`jukebox_listens`); null for a song never played or skipped. */
+    playCount: nullable(intField({ label: "Plays" })),
+    /** Times skipped; null for a song never listened to. */
+    skipCount: nullable(intField({ label: "Skips" })),
+    /** When it was last played; null for a song never played. */
+    lastPlayedAt: nullable(dateField({ label: "Last played" })),
   },
   carry: { pick: ["id", "url", "artistId"] },
   id: "id",
-  sortable: ["title", "artist", "genre", "source", "addedAt"],
+  sortable: [
+    "title",
+    "artist",
+    "genre",
+    "source",
+    "addedAt",
+    "playCount",
+    "skipCount",
+    "lastPlayedAt",
+  ],
   default: { orderBy: [["addedAt", "desc"]], limit: 100 },
   maxLimit: 500,
   count: true,

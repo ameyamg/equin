@@ -78,4 +78,22 @@ describe("housekeeping views", () => {
       operand: 1,
     });
   });
+
+  test("listening views: most played, not in a while, never played", () => {
+    const ctx = { now: NOW, recentSince: null };
+    expect(savedViewFilter("most", ctx)).toEqual({
+      column: "playCount",
+      op: "gt",
+      operand: 0,
+    });
+    expect(savedViewFilter("stale", ctx)).toEqual({
+      column: "lastPlayedAt",
+      op: "lt",
+      operand: "2026-11-11T12:00:00.000Z",
+    });
+    expect(savedViewFilter("never", ctx)).toEqual({
+      column: "lastPlayedAt",
+      op: "isEmpty",
+    });
+  });
 });

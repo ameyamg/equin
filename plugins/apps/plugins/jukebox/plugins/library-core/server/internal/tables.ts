@@ -18,7 +18,11 @@ import {
   jukeboxArtistsEntityRef,
   jukeboxSongsEntityRef,
   jukeboxTagsEntityRef,
+  jukeboxListenIdKind,
+  jukeboxSongIdKind,
+  ListenKindSchema,
 } from "../../core";
+import { idColumn, idRef } from "@plugins/ids/server";
 
 // Physical tables for the Jukebox app, derived from the field records in
 // `core/internal/fields.ts`. A load-order leaf (no other plugin's tables, no
@@ -106,3 +110,24 @@ export const _jukeboxVideos = pgTable("jukebox_videos", {
   oembedCode: integer("oembed_code"),
   oembedCheckedAt: timestamp("oembed_checked_at", { withTimezone: true }),
 });
+
+/**
+ * Every time a song was listened to: an append-only log the player writes
+ * (`recordListen`). A `play` is a song heard for its threshold
+ * (`LISTEN_PLAY_THRESHOLD_S`, or half a shorter video) or to its end; a
+ * `skip` one left after it started and before it counted. Per song, the
+ * `jukebox_song_listens` rollup (`./song-listens.ts`) sums it for the songs
+ * window. A song's listens go with it.
+ */
+export const _jukeboxListens = pgTable(
+  "jukebox_listens",
+  {
+    id: idColumn(jukeboxListenIdKind),
+    songId: idRef(jukeboxSongIdKind, "song_id", () => _jukeboxSongs.id, {
+      onDelete: "cascade",
+    }).notNull(),
+    kind: parsedText("kind", ListenKindSchema).notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("jukebox_listens_song_id_idx").on(t.songId)],
+);

@@ -10,10 +10,10 @@
     - `ConfigV2.WebRegister` "config"
     - `BackgroundMusic.Source` "jukebox"
     - `JukeboxShell.Footer` → `PlayerBar`
-  - Uses: 32 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 33 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps/jukebox/library-core` ×3
     - `config_v2` ×3
     - `integrations/youtube` ×3
-    - `apps/jukebox/library-core` ×2
     - `music/background` ×2
     - `network/live/live-state` ×2
     - `apps-core/tabs.useSurfaceShown`
@@ -42,9 +42,13 @@
   - Contributes: `ConfigV2.Register` "config"
   - Uses: `config_v2.ConfigV2`
 - Core:
-  - Uses: `apps/jukebox/library-core.isDeadVideo`
+  - Uses:
+    - `apps/jukebox/library-core.isDeadVideo`
+    - `apps/jukebox/library-core.ListenKind`
+    - `apps/jukebox/library-core.listenPlayThreshold`
   - Exports (types):
     - `Advance`
+    - `ListenClock`
     - `Playable`
     - `QueueEntry`
     - `QueueSong`
@@ -55,10 +59,12 @@
     - `EMPTY_QUEUE`
     - `enqueue`
     - `jump`
+    - `ListenTracker`
     - `markRefused`
     - `playableOf`
     - `playList`
     - `previous`
+    - `realListenClock`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --background`

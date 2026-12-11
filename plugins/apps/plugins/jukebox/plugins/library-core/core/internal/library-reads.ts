@@ -120,6 +120,9 @@ export const PLAYLIST_ORDER_FIELDS = [
   "genre",
   "source",
   "addedAt",
+  "playCount",
+  "skipCount",
+  "lastPlayedAt",
 ] as const satisfies readonly (typeof jukeboxSongs.sortable)[number][];
 
 /** True when `json` is the canonical encoding of a filter over the songs window's columns. */

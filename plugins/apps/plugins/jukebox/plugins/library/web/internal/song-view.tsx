@@ -11,6 +11,8 @@ import {
 } from "@plugins/primitives/plugins/data-view/web";
 import type { FieldOptionsResult } from "@plugins/primitives/plugins/data-view/core";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
+import { RelativeTime } from "@plugins/primitives/plugins/relative-time/web";
+import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { youtubeThumbnailUrl } from "@plugins/integrations/plugins/youtube/core";
 import { useCombinedResources } from "@plugins/network/plugins/live/plugins/live-state/web";
@@ -60,6 +62,9 @@ export const ELSEWHERE_SONGS_VIEW = defineDataView(
 );
 export const DEAD_SONGS_VIEW = defineDataView("jukebox.songs.view.dead");
 export const TWICE_SONGS_VIEW = defineDataView("jukebox.songs.view.twice");
+export const MOST_SONGS_VIEW = defineDataView("jukebox.songs.view.most");
+export const STALE_SONGS_VIEW = defineDataView("jukebox.songs.view.stale");
+export const NEVER_SONGS_VIEW = defineDataView("jukebox.songs.view.never");
 
 const UNSCOPED = {
   reason:
@@ -111,6 +116,21 @@ const savedViewSources = {
   }),
   twice: liveDataSource(jukeboxSongs, {
     surface: TWICE_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+  most: liveDataSource(jukeboxSongs, {
+    surface: MOST_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+  stale: liveDataSource(jukeboxSongs, {
+    surface: STALE_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+  never: liveDataSource(jukeboxSongs, {
+    surface: NEVER_SONGS_VIEW,
     unscoped: UNSCOPED,
     searchable: SEARCHABLE,
   }),
@@ -257,6 +277,24 @@ function useSongFieldOverrides() {
     () =>
       fieldOverrides(jukeboxSongs, {
         artist: { optionsResult: artistOptions },
+        // A row's listens in words: "3 plays", "played 2d ago" — beside the
+        // date saved, a bare number and a second relative date read as noise.
+        playCount: {
+          cell: (song) =>
+            song.playCount === null || song.playCount === 0 ? null : (
+              <Text tone="muted">
+                {song.playCount === 1 ? "1 play" : `${song.playCount} plays`}
+              </Text>
+            ),
+        },
+        lastPlayedAt: {
+          cell: (song) =>
+            song.lastPlayedAt === null ? null : (
+              <Text tone="muted">
+                played <RelativeTime date={new Date(song.lastPlayedAt)} />
+              </Text>
+            ),
+        },
         originalTitle: {
           onEdit: async (song, next) => {
             await updateSong({

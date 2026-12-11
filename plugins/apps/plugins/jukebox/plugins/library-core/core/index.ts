@@ -2,6 +2,7 @@ export {
   jukeboxSongIdKind,
   jukeboxArtistIdKind,
   jukeboxTagIdKind,
+  jukeboxListenIdKind,
   type JukeboxSongId,
   type JukeboxArtistId,
   type JukeboxTagId,
@@ -79,6 +80,7 @@ export {
   savedViewFilter,
   RECENTLY_SAVED_COUNT,
   FORGOTTEN_BEFORE_YEAR,
+  STALE_AFTER_DAYS,
 } from "./internal/saved-views";
 export {
   suggestArtist,
@@ -97,3 +99,10 @@ export {
   TOP_ARTISTS_COUNT,
   sweepVideos,
 } from "./internal/explore";
+export {
+  ListenKindSchema,
+  type ListenKind,
+  LISTEN_PLAY_THRESHOLD_S,
+  listenPlayThreshold,
+  recordListen,
+} from "./internal/listens";

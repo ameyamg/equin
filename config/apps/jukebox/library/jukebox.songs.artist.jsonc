@@ -13,7 +13,9 @@
         "properties": [
           { "id": "title" },
           { "id": "tags" },
-          { "id": "addedAt" }
+          { "id": "addedAt" },
+          { "id": "playCount" },
+          { "id": "lastPlayedAt" }
         ],
         "sort": [{ "fieldId": "addedAt", "direction": "desc" }]
       }

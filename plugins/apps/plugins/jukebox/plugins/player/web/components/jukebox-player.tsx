@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   YouTubePlayer,
@@ -12,11 +18,14 @@ import {
 import { useMediaSession } from "@plugins/media/plugins/media-session/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import type { BackgroundMusicPlayerProps } from "@plugins/music/plugins/background/web";
-import { useReportVideoRefused } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
+import {
+  useRecordListen,
+  useReportVideoRefused,
+} from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
 import { jukeboxPlaylist } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { useLive } from "@plugins/network/plugins/live/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
-import { currentEntry, markRefused, playList } from "../../core";
+import { currentEntry, ListenTracker, markRefused, playList } from "../../core";
 import {
   parkingElement,
   peekQueue,
@@ -49,6 +58,9 @@ import { useJukeboxTransport } from "../internal/transport";
  * - Asked to play with nothing queued (no queue was ever played in this
  *   browser: the music button's panel offers the Jukebox anyway), it plays
  *   the whole library shuffled.
+ * - Each queue entry heard is a listen (`ListenTracker`): a play once heard
+ *   for its threshold or to its end, a skip when left before. The Mix's
+ *   picks are not library songs: not counted.
  */
 export function JukeboxPlayer({
   playing,
@@ -120,6 +132,25 @@ export function JukeboxPlayer({
     );
   }, [librarySongs, playing, empty, transport]);
 
+  // Listens: the tracker follows the queue's entry playing (none in the Mix).
+  const { mutate: recordListen } = useRecordListen();
+  const [tracker] = useState(() => new ListenTracker());
+  useEffect(() => {
+    tracker.setRecorder((songId, kind) =>
+      recordListen({ params: { id: songId }, body: { kind } }),
+    );
+  }, [tracker, recordListen]);
+  const entryKey = entry?.key ?? null;
+  const entrySongId = entry?.song.id ?? null;
+  useEffect(() => {
+    if (entryKey !== null && entrySongId !== null && mixSeed === null) {
+      tracker.enter(entryKey, entrySongId);
+    } else {
+      tracker.leave();
+    }
+  }, [tracker, entryKey, entrySongId, mixSeed]);
+  useEffect(() => () => tracker.leave(), [tracker]);
+
   // The next entry is the same video (Play next on the song playing): the
   // player's media does not change, so it is played again from the start.
   const playingRef = useLatestRef(playing);
@@ -144,6 +175,21 @@ export function JukeboxPlayer({
   }, [entry, mixSeed, controller]);
 
   const onStateChange = (s: string) => {
+    // The listen: only a report about the queue's entry playing (not a late
+    // one about the video before, not the Mix's).
+    const at = controller.getSnapshot();
+    const q = peekQueue();
+    const isEntry =
+      q.mix === null &&
+      at.kind === "ready" &&
+      currentEntry(q)?.song.youtubeId === at.videoId;
+    if (s === "playing") {
+      if (isEntry) tracker.playing(at.duration);
+    } else if (s === "ended") {
+      if (isEntry) tracker.ended();
+    } else {
+      tracker.stopped();
+    }
     if (s !== "ended") return;
     // The Mix ran out (YouTube's Mix rarely does): stop.
     if (peekQueue().mix !== null) {
@@ -172,6 +218,7 @@ export function JukeboxPlayer({
     }
     const now = currentEntry(q);
     if (now === null || now.song.youtubeId !== videoId) return;
+    tracker.refused();
     setQueue(markRefused(q, now.key));
     transport.ended();
   };

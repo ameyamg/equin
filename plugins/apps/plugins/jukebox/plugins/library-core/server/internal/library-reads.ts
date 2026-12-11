@@ -21,6 +21,7 @@ import {
   type Playlist,
   type PlaylistQuery,
 } from "../../core";
+import { _jukeboxSongListens } from "./song-listens";
 import {
   _jukeboxArtists,
   _jukeboxSongs,
@@ -169,6 +170,9 @@ const SONG_COLUMNS = {
   genre: GENRE,
   videoStatus: sql`v.status`,
   saves: sql`(SELECT count(*)::int FROM jukebox_songs s2 WHERE s2.youtube_id = s.youtube_id)`,
+  playCount: sql`l.plays`,
+  skipCount: sql`l.skips`,
+  lastPlayedAt: sql`l.last_played_at`,
 };
 
 async function scopeWhere(scope: PlaylistQuery["scope"]): Promise<SQL> {
@@ -260,6 +264,7 @@ async function loadPlaylist(query: PlaylistQuery): Promise<Playlist> {
         FROM jukebox_songs s
         LEFT JOIN jukebox_artists a ON a.id = s.artist_id
         LEFT JOIN jukebox_videos v ON v.video_id = s.youtube_id
+        LEFT JOIN jukebox_song_listens l ON l.song_id = s.id
        WHERE ${PLAYABLE}
          AND ${await scopeWhere(query.scope)}
          AND ${groupWhere(query.group)}
@@ -282,9 +287,11 @@ async function loadPlaylist(query: PlaylistQuery): Promise<Playlist> {
 export const jukeboxPlaylistServed = serveValue(jukeboxPlaylist, {
   source: "db",
   reads: {
-    ...READS,
+    // The listens rollup too: a view of the most / least played filters and
+    // orders by it.
+    tables: [...READS.tables, _jukeboxSongListens],
     reason:
-      "a playlist is the scope's playable songs: any song, artist, tag or video verdict can move it",
+      "a playlist is the scope's playable songs: any song, artist, tag, video verdict or listen can move it",
   },
   loader: loadPlaylist,
 });

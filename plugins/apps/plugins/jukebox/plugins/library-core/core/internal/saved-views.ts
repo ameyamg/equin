@@ -17,6 +17,9 @@ import { DEAD_VIDEO_STATUSES } from "./video-status";
 /** How many of the latest saves "Recently saved" holds. */
 export const RECENTLY_SAVED_COUNT = 150;
 
+/** "Not played in a while": last played more than this many days ago. */
+export const STALE_AFTER_DAYS = 30;
+
 /** "Forgotten gems" are the songs saved before this year. */
 export const FORGOTTEN_BEFORE_YEAR = 2016;
 
@@ -27,6 +30,9 @@ export const SAVED_VIEW_IDS = [
   "elsewhere",
   "dead",
   "twice",
+  "most",
+  "stale",
+  "never",
 ] as const;
 export type SavedViewId = (typeof SAVED_VIEW_IDS)[number];
 
@@ -138,6 +144,33 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     listed: "housekeeping",
     plays: true,
   },
+  most: {
+    id: "most",
+    title: () => "Most played",
+    short: "Most played",
+    icon: symbol("trending-up"),
+    note: "the songs you play most, played here",
+    listed: "sidebar",
+    plays: true,
+  },
+  stale: {
+    id: "stale",
+    title: () => "Not played in a while",
+    short: "Not played in a while",
+    icon: symbol("hourglass-bottom"),
+    note: `played before, not in the last ${STALE_AFTER_DAYS} days`,
+    listed: "sidebar",
+    plays: true,
+  },
+  never: {
+    id: "never",
+    title: () => "Never played",
+    short: "Never played",
+    icon: symbol("explore"),
+    note: "not played here yet",
+    listed: "sidebar",
+    plays: true,
+  },
 };
 
 /** A filter over the songs window's columns: a scope's `where`, and the playlist's SQL. */
@@ -152,7 +185,10 @@ export type SongsWhere = Filter<(typeof jukeboxSongs)["filterable"]>;
  *   date of the last of them: a tie on that day keeps them all);
  * - `elsewhere` — no YouTube video (SoundCloud, Bandcamp, …);
  * - `dead` — a YouTube video found dead (`DEAD_VIDEO_STATUSES`);
- * - `twice` — a YouTube video another song links to too (`saves` > 1).
+ * - `twice` — a YouTube video another song links to too (`saves` > 1);
+ * - `most` — played at least once (the view sorts by plays);
+ * - `stale` — last played more than {@link STALE_AFTER_DAYS} days ago;
+ * - `never` — never played (a song only skipped counts as never played).
  */
 export function savedViewFilter(
   id: SavedViewId,
@@ -184,5 +220,15 @@ export function savedViewFilter(
       return clause("videoStatus", "in", [...DEAD_VIDEO_STATUSES]);
     case "twice":
       return clause("saves", "gt", 1);
+    case "most":
+      return clause("playCount", "gt", 0);
+    case "stale":
+      return clause(
+        "lastPlayedAt",
+        "lt",
+        new Date(now - STALE_AFTER_DAYS * 86_400_000).toISOString(),
+      );
+    case "never":
+      return clause("lastPlayedAt", "isEmpty");
   }
 }

@@ -4,6 +4,7 @@ import {
   jukeboxArtistIdKind,
   jukeboxSongIdKind,
   jukeboxTagIdKind,
+  jukeboxListenIdKind,
 } from "../core";
 
 export {
@@ -13,6 +14,7 @@ export {
   useUpdateSong,
   useDeleteSong,
   useReportVideoRefused,
+  useRecordListen,
   useFileSuggestedInbox,
   useSweepVideos,
 } from "./internal/hooks";
@@ -24,5 +26,6 @@ export default {
     IdKinds.Kind({ kind: jukeboxSongIdKind }),
     IdKinds.Kind({ kind: jukeboxArtistIdKind }),
     IdKinds.Kind({ kind: jukeboxTagIdKind }),
+    IdKinds.Kind({ kind: jukeboxListenIdKind }),
   ],
 } satisfies PluginDefinition;

@@ -1,6 +1,6 @@
 {
-  "id": "b4db0748-c27c-4a2e-a78c-21296fb8e11d",
-  "prevId": "05a6ad5f-f1ca-48e3-b46a-5e1d88a5b585",
+  "id": "b5edabf0-085f-48aa-a6ff-b9af53f76eb7",
+  "prevId": "b4db0748-c27c-4a2e-a78c-21296fb8e11d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6233,6 +6233,74 @@
         }
       },
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.jukebox_listens": {
+      "name": "jukebox_listens",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "song_id": {
+          "name": "song_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "jukebox_listens_song_id_idx": {
+          "name": "jukebox_listens_song_id_idx",
+          "columns": [
+            {
+              "expression": "song_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "jukebox_listens_song_id_jukebox_songs_id_fk": {
+          "name": "jukebox_listens_song_id_jukebox_songs_id_fk",
+          "tableFrom": "jukebox_listens",
+          "tableTo": "jukebox_songs",
+          "columnsFrom": [
+            "song_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

@@ -12,6 +12,7 @@ import {
   _jukeboxVideos,
 } from "./tables";
 import { _jukeboxVideoSaves } from "./video-saves";
+import { _jukeboxSongListens } from "./song-listens";
 
 // The song's artist, N:1 on `artist_id` — LEFT: a song may have none.
 const artistLookup: LookupJoin<"artist", typeof _jukeboxArtists> = {
@@ -73,6 +74,17 @@ const savesJoin: LookupJoin<"saves", typeof _jukeboxVideoSaves> = {
   required: false,
 };
 
+// The song's plays, skips and last play — absent for a song never listened
+// to. A lookup on the rollup's table, on the change feed (`fed`).
+const listensJoin: LookupJoin<"listens", typeof _jukeboxSongListens> = {
+  kind: "lookup",
+  alias: "listens",
+  table: _jukeboxSongListens,
+  pk: _jukeboxSongListens.songId,
+  on: { from: "base", col: _jukeboxSongs.id },
+  required: false,
+};
+
 export const jukeboxSongsServed = serveCollection(jukeboxSongs, {
   from: _jukeboxSongs,
   joins: [
@@ -82,11 +94,15 @@ export const jukeboxSongsServed = serveCollection(jukeboxSongs, {
     grandTagLookup,
     videoLookup,
     savesJoin,
+    listensJoin,
   ],
   columns: {
     artist: (j) => j.artist.name,
     videoStatus: (j) => j.video.status,
     saves: (j) => j.saves.songs,
+    playCount: (j) => j.listens.plays,
+    skipCount: (j) => j.listens.skips,
+    lastPlayedAt: (j) => j.listens.lastPlayedAt,
     // The root among the first tag and its ancestors. A tree deeper than
     // three levels names the third level's tag: the jukebox tree is two deep
     // (genre › mood / scene).

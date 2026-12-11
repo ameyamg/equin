@@ -1,4 +1,4 @@
-// @hash 2a154e2b370b
+// @hash e9c7f1b61595
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -13,6 +13,9 @@
     "apps.jukebox.library:view-forgotten",
     "apps.jukebox.library:view-recent",
     "apps.jukebox.library:view-elsewhere",
+    "apps.jukebox.library:view-most",
+    "apps.jukebox.library:view-stale",
+    "apps.jukebox.library:view-never",
     "apps.jukebox.library:all-songs",
     "apps.jukebox.library:tags",
     "apps.jukebox.listen:listen"

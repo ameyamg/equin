@@ -15,7 +15,9 @@
           { "id": "title" },
           { "id": "artist" },
           { "id": "tags" },
-          { "id": "addedAt" }
+          { "id": "addedAt" },
+          { "id": "playCount" },
+          { "id": "lastPlayedAt" }
         ],
         "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
         "groupBy": { "fieldId": "genre", "groupingId": "value" }

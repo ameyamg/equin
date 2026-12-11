@@ -9274,6 +9274,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `JukeboxShell.Sidebar` "Forgotten gems"
               - `JukeboxShell.Sidebar` "Recently saved"
               - `JukeboxShell.Sidebar` "Not on YouTube"
+              - `JukeboxShell.Sidebar` "Most played"
+              - `JukeboxShell.Sidebar` "Not played in a while"
+              - `JukeboxShell.Sidebar` "Never played"
               - `JukeboxShell.Sidebar` "All songs"
               - `JukeboxShell.Sidebar` "Tags" → `TagTreeRegion`
               - `song-actions` "play" → `PlaySongAction`
@@ -9281,7 +9284,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `song-actions` "add-to-queue" → `AddToQueueAction`
               - `song-actions` "go-to-artist" → `GoToArtistAction`
               - `song-actions` "open-source" → `OpenSourceAction`
-            - Uses: 57 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
+            - Uses: 58 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
               - `primitives/data-view` ×12
               - `network/live/live-state` ×6
               - `primitives/pane` ×5
@@ -9307,6 +9310,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/link-gesture.activationProps`
               - `primitives/loading.Loading`
               - `primitives/rank-reorder.RankReorderDndContext`
+              - `primitives/relative-time.RelativeTime`
               - `ui/icons.Icon`
             - Exports (types): `PlayRequest`
             - Exports (values):
@@ -9327,10 +9331,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/jukebox/explore`
               - `apps/jukebox/inbox`
               - `apps/jukebox/listen`
-        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, deleted from YouTube, videos not checked yet) and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
+        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, deleted from YouTube, videos not checked yet) the listens log jukebox_listens (POST /api/jukebox/songs/:id/listens — a play or a skip, written by the player) and its per-song rollup jukebox_song_listens (plays, skips, last played — the songs window's playCount, skipCount, lastPlayedAt), and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
           - Web:
             - Contributes:
               - `IdKinds.Kind` "jart"
+              - `IdKinds.Kind` "jlisten"
               - `IdKinds.Kind` "jsong"
               - `IdKinds.Kind` "jtag"
             - Uses:
@@ -9344,12 +9349,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useFileSuggestedInbox`
               - `useJukeboxArtists`
               - `useJukeboxTags`
+              - `useRecordListen`
               - `useReportVideoRefused`
               - `useSweepVideos`
               - `useUpdateSong`
           - Server:
             - Contributes:
               - `ids.kind` "jart"
+              - `ids.kind` "jlisten"
               - `ids.kind` "jsong"
               - `ids.kind` "jtag"
               - `resource.declare` "jukebox.artists.all"
@@ -9365,29 +9372,23 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `resource.declare` "jukebox.tags.all"
               - `resource.declare` "jukebox.tags.all:rows"
               - `tag-tree.tree` "jukebox"
+              - `derived-table` "jukebox_song_listens"
               - `derived-table` "jukebox_video_saves"
-            - Uses:
-              - `database.db`
-              - `database.DbExecutor`
+            - Uses: 22 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+              - `tag-tree/engine` ×5
+              - `ids` ×3
+              - `database` ×2
+              - `infra/endpoints` ×2
+              - `infra/entities` ×2
+              - `network/live` ×2
               - `database/derived-tables.DerivedTable`
               - `database/sql-column.parsedText`
-              - `ids.IdKinds`
-              - `infra/endpoints.HttpError`
-              - `infra/endpoints.implement`
-              - `infra/entities.defaultNow`
-              - `infra/entities.defineEntity`
               - `infra/jobs.defineJob`
               - `integrations/youtube.checkOembed`
-              - `network/live.serveCollection`
-              - `network/live.serveValue`
               - `network/live/filter.filterSql`
               - `primitives/log-channels.defineLogSink`
-              - `tag-tree/engine.defineTagTreeTable`
-              - `tag-tree/engine.ensureTagPath`
-              - `tag-tree/engine.ServedTagTree`
-              - `tag-tree/engine.serveTagTree`
-              - `tag-tree/engine.TagTrees`
             - DB schema:
+              - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/song-listens.ts`
               - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/tables.ts`
               - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/video-saves.ts`
             - Exports (types): `ImportSongsResult`
@@ -9413,6 +9414,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PATCH /api/jukebox/songs/:id`
               - `DELETE /api/jukebox/songs/:id`
               - `POST /api/jukebox/videos/:videoId/refused`
+              - `POST /api/jukebox/songs/:id/listens`
               - `POST /api/jukebox/inbox/file-suggested`
               - `POST /api/jukebox/videos/sweep`
           - Core:
@@ -9452,6 +9454,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `LibraryShape`
               - `LibraryShapeArtist`
               - `LibraryShapeTag`
+              - `ListenKind`
               - `Playlist`
               - `PlaylistGroup`
               - `PlaylistQuery`
@@ -9485,6 +9488,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `jukeboxExplore`
               - `jukeboxInboxSuggestions`
               - `jukeboxLibraryShape`
+              - `jukeboxListenIdKind`
               - `jukeboxPlaylist`
               - `jukeboxSongFields`
               - `jukeboxSongIdKind`
@@ -9497,16 +9501,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `jukeboxTagsEntityRef`
               - `jukeboxTagTree`
               - `LibraryShapeSchema`
+              - `LISTEN_PLAY_THRESHOLD_S`
+              - `ListenKindSchema`
+              - `listenPlayThreshold`
               - `PLAYLIST_MAX`
               - `PLAYLIST_ORDER_FIELDS`
               - `PlaylistQuerySchema`
               - `RECENTLY_SAVED_COUNT`
+              - `recordListen`
               - `reportVideoRefused`
               - `resolveVideoStatus`
               - `SAVED_VIEW_IDS`
               - `SAVED_VIEWS`
               - `savedViewFilter`
               - `songSourceOf`
+              - `STALE_AFTER_DAYS`
               - `suggestArtist`
               - `sweepVideos`
               - `TAG_COVERS_MAX`
@@ -9563,10 +9572,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.WebRegister` "config"
               - `BackgroundMusic.Source` "jukebox"
               - `JukeboxShell.Footer` → `PlayerBar`
-            - Uses: 32 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
+            - Uses: 33 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
+              - `apps/jukebox/library-core` ×3
               - `config_v2` ×3
               - `integrations/youtube` ×3
-              - `apps/jukebox/library-core` ×2
               - `music/background` ×2
               - `network/live/live-state` ×2
               - `apps-core/tabs.useSurfaceShown`
@@ -9595,9 +9604,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes: `ConfigV2.Register` "config"
             - Uses: `config_v2.ConfigV2`
           - Core:
-            - Uses: `apps/jukebox/library-core.isDeadVideo`
+            - Uses:
+              - `apps/jukebox/library-core.isDeadVideo`
+              - `apps/jukebox/library-core.ListenKind`
+              - `apps/jukebox/library-core.listenPlayThreshold`
             - Exports (types):
               - `Advance`
+              - `ListenClock`
               - `Playable`
               - `QueueEntry`
               - `QueueSong`
@@ -9608,10 +9621,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `EMPTY_QUEUE`
               - `enqueue`
               - `jump`
+              - `ListenTracker`
               - `markRefused`
               - `playableOf`
               - `playList`
               - `previous`
+              - `realListenClock`
           - Cross-plugin:
             - Uses tokens:
               - `ui/tokens/color-palette --background`
@@ -32276,6 +32291,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `IMPERATIVE_PUBLIC_TABLE_CONSTS`
           - `IMPERATIVE_PUBLIC_TABLE_NAMES`
           - `IMPERATIVE_PUBLIC_TABLES`
+          - `JUKEBOX_SONG_LISTENS_TABLE`
           - `JUKEBOX_VIDEO_SAVES_TABLE`
           - `LIVE_STATE_CHANGELOG_HORIZON_TABLE`
           - `LIVE_STATE_CHANGELOG_TABLE`
@@ -63884,8 +63900,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 149 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×139
+        - Contributes: 152 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×142
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -64215,8 +64231,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 141 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×139
+        - Contributes: 144 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×142
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -69680,8 +69696,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from: `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
     - **`relative-time`** — Formats a Date as a human-readable relative string (just now, Nm ago, Nh ago, Nd ago — or the short now / Nm / Nh / Nd), and a running duration as a clock (m:ss). Exposes formatRelativeTime(), <RelativeTime date={…} />, formatElapsed(), useNow() and <ElapsedTime since={…} />.
       - Cross-plugin:
-        - Imported by: 90 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
-          - `apps` ×35
+        - Imported by: 91 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
+          - `apps` ×36
           - `debug` ×16
           - `conversations` ×11
           - `tasks` ×6

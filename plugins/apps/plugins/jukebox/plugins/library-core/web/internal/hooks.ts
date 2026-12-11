@@ -8,6 +8,7 @@ import {
   fileSuggestedInbox,
   jukeboxArtists,
   jukeboxTagTree,
+  recordListen,
   reportVideoRefused,
   sweepVideos,
   updateSong,
@@ -55,4 +56,9 @@ export function useFileSuggestedInbox() {
 /** Start checking every video not checked yet with YouTube (a background sweep; joins one already running). */
 export function useSweepVideos() {
   return useEndpointMutation(sweepVideos);
+}
+
+/** Record that a song was played or skipped (the player's listens). */
+export function useRecordListen() {
+  return useEndpointMutation(recordListen);
 }

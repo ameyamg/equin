@@ -320,6 +320,13 @@ export const DECISION_EXCHANGE_FACTS_TABLE = "decision_exchange_facts";
  */
 export const JUKEBOX_VIDEO_SAVES_TABLE = "jukebox_video_saves";
 
+/**
+ * Jukebox's per-song listen rollup: how often each song was played and
+ * skipped, and when it was last played (summed from `jukebox_listens`).
+ * Created and reconciled by `rebuildDerivedTables` like the ones above.
+ */
+export const JUKEBOX_SONG_LISTENS_TABLE = "jukebox_song_listens";
+
 export const IMPERATIVE_PUBLIC_TABLES = {
   MIGRATIONS_TABLE_NAME,
   DERIVED_VIEW_STATE_TABLE_NAME,
@@ -348,6 +355,7 @@ export const IMPERATIVE_PUBLIC_TABLES = {
   PAGE_TREE_RANK_TABLE,
   DECISION_EXCHANGE_FACTS_TABLE,
   JUKEBOX_VIDEO_SAVES_TABLE,
+  JUKEBOX_SONG_LISTENS_TABLE,
 } as const satisfies Record<string, string>;
 
 /**

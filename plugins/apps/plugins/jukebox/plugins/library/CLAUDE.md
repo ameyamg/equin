@@ -28,6 +28,9 @@
     - `JukeboxShell.Sidebar` "Forgotten gems"
     - `JukeboxShell.Sidebar` "Recently saved"
     - `JukeboxShell.Sidebar` "Not on YouTube"
+    - `JukeboxShell.Sidebar` "Most played"
+    - `JukeboxShell.Sidebar` "Not played in a while"
+    - `JukeboxShell.Sidebar` "Never played"
     - `JukeboxShell.Sidebar` "All songs"
     - `JukeboxShell.Sidebar` "Tags" → `TagTreeRegion`
     - `song-actions` "play" → `PlaySongAction`
@@ -35,7 +38,7 @@
     - `song-actions` "add-to-queue" → `AddToQueueAction`
     - `song-actions` "go-to-artist" → `GoToArtistAction`
     - `song-actions` "open-source" → `OpenSourceAction`
-  - Uses: 57 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 58 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×12
     - `network/live/live-state` ×6
     - `primitives/pane` ×5
@@ -61,6 +64,7 @@
     - `primitives/link-gesture.activationProps`
     - `primitives/loading.Loading`
     - `primitives/rank-reorder.RankReorderDndContext`
+    - `primitives/relative-time.RelativeTime`
     - `ui/icons.Icon`
   - Exports (types): `PlayRequest`
   - Exports (values):
