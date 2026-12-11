@@ -29,8 +29,12 @@ export {
   type ServerCardKind,
 } from "./internal/card-kinds";
 export {
+  describeDiff,
+  importDeck,
   readDeckState,
   writeDeck,
+  type ImportDeckInput,
+  type ImportDeckOutcome,
   type WriteDeckInput,
   type WriteDeckOutcome,
 } from "./internal/write";

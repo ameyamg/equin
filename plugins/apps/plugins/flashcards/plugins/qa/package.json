@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-qa",
+  "description": "The question & answer card kind: a question in plain text, its answer (a line or a few bullets, bold allowed), and optionally a figure, a plain-language explanation, expert notes and related terms — shown on the revealed side, the extras folded away.",
+  "private": true,
+  "version": "0.0.1"
+}

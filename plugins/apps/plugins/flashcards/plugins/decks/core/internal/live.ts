@@ -10,7 +10,7 @@ import {
   placementsEntityRef,
 } from "./entity";
 
-/** Every deck, by name: `useLive(flashcardsDecks)`. */
+/** Every deck, oldest first (a new deck joins the end of the list): `useLive(flashcardsDecks)`. */
 export const flashcardsDecks = liveCollection("flashcards.decks", {
   from: decksEntityRef,
   carry: {
@@ -27,7 +27,7 @@ export const flashcardsDecks = liveCollection("flashcards.decks", {
     ],
   },
   id: "id",
-  all: { orderBy: [["name", "asc"]], max: DECKS_MAX },
+  all: { orderBy: [["createdAt", "asc"]], max: DECKS_MAX },
 });
 
 /** One deck's topic tree, in rank order: `useLive(flashcardsNodes, { where: { deckId } })`. */

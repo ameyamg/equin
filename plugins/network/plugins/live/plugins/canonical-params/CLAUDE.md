@@ -28,6 +28,7 @@ spelling, and a value with none is refused rather than encoded as another.
 - Cross-plugin:
   - Imported by:
     - `apps/deploy/analytics/dashboard`
+    - `apps/flashcards/decks`
     - `conversations/conversation-view/code`
     - `conversations/conversation-view/jsonl-viewer`
     - `debug/slow-ops`

@@ -95,8 +95,8 @@ tuples, intersections, malformed tags).
     - `wholeRecord`
     - `wholeTuple`
 - Cross-plugin:
-  - Imported by: 167 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×47
+  - Imported by: 168 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×48
     - `debug` ×21
     - `conversations` ×19
     - `infra` ×17

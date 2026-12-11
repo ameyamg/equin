@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { db as Db } from "@plugins/database/server";
+import { canonicalJson } from "@plugins/network/plugins/live/plugins/canonical-params/core";
 import {
   cardIdKind,
   nodeIdKind,
@@ -129,8 +130,14 @@ export async function loadDeckState(
   };
 }
 
-const sameJson = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
+/**
+ * Whether two card JSON values are the same, whatever their key order: a
+ * payload read back from `jsonb` has its keys in Postgres's order, one
+ * just checked in its schema's — `JSON.stringify` would call every stored
+ * card changed.
+ */
+export const sameJson = (a: unknown, b: unknown) =>
+  canonicalJson(a) === canonicalJson(b);
 
 /** How many rows of each table a write touched. */
 export interface DeckDiff {

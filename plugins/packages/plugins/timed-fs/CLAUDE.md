@@ -176,10 +176,10 @@ its boot journal attribute that.
     - `withChangedFilesWork`
     - `withFsCallTally`
 - Cross-plugin:
-  - Imported by: 213 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 214 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×60
     - `framework` ×34
-    - `apps` ×23
+    - `apps` ×24
     - `debug` ×17
     - `conversations` ×15
     - `backup` ×11

@@ -39,6 +39,8 @@ const lesson = nodeIdKind.mint();
 const cards: CardId[] = [0, 1, 2, 3].map(() => cardIdKind.mint());
 const DIRECTION = "sitelen-pona,word>english";
 const now = new Date("2026-12-11T10:00:00Z");
+/** `minutes` after `now`: each round starts at its own time, as real rounds do — "the last round" is the one started last. */
+const after = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 
 beforeAll(async () => {
   t = await createMigratedTestDb({ prefix: "flashcards_rounds_test" });
@@ -156,19 +158,19 @@ describe("rounds on a real database", () => {
   });
 
   test("Mix asks the last round's misses first; New only what was never seen; a new round finishes the open one", async () => {
-    const mix = await startRound(db, deckId, "mix", 2, now);
+    const mix = await startRound(db, deckId, "mix", 2, after(1));
     if (mix.kind !== "started") throw new Error("nothing to ask");
     const { round } = await stateOf(mix.roundId);
     // cards[0] was missed last round; nothing else is ready (all rest a day); then new.
     expect(round.items).toEqual([cards[0]!, cards[3]!]);
 
-    const fresh = await startRound(db, deckId, "new", 10, now);
+    const fresh = await startRound(db, deckId, "new", 10, after(2));
     if (fresh.kind !== "started") throw new Error("nothing to ask");
     expect((await stateOf(fresh.roundId)).round.items).toEqual([cards[3]!]);
     expect((await stateOf(mix.roundId)).round.finishedAt).not.toBeNull();
 
     // Nothing is ready to rehearse today: nothing is written.
-    expect((await startRound(db, deckId, "rehearse", 10, now)).kind).toBe(
+    expect((await startRound(db, deckId, "rehearse", 10, after(3))).kind).toBe(
       "nothing-to-ask",
     );
     // Two days later every answered card is ready.

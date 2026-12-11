@@ -103,6 +103,7 @@ whose app surface still stands).
   - Uses: `infra/paths/data-files.FileRootLocation`
 - Cross-plugin:
   - Imported by:
+    - `apps/flashcards/qa`
     - `apps/prototypes/canvas`
     - `apps/prototypes/compare`
     - `apps/prototypes/files`

@@ -1,0 +1,68 @@
+/* A question & answer card's faces, as the prototype draws its interview
+   cards (proto-1796941087-qzib19: .f-q, .ans .f-a, .ans ul, .fig). The mock's
+   custom properties are the Flashcards theme's tokens (round.css says how). */
+
+.fc-qa-question {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(24px, 3.6vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.fc-qa-question[data-size="chip"],
+.fc-qa-chip { font: 500 14px/1.3 var(--font-sans); letter-spacing: normal; }
+
+.fc-qa-answer { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fc-qa-a { font-size: 17px; line-height: 1.55; text-align: left; }
+.fc-qa-bullets { margin: 0; padding-left: 20px; text-align: left; font-size: 16px; line-height: 1.5; }
+.fc-qa-bullets li { margin: 5px 0; }
+.fc-qa-answer[data-size="chip"] :is(.fc-qa-a, .fc-qa-bullets) { font-size: 14px; }
+
+/* .fig: the figure's variables (renamed --fig-*, figureMarkup) are the theme's. */
+.fc-qa-figure {
+  --fig-ink: var(--foreground);
+  --fig-muted: var(--muted-foreground);
+  --fig-line: var(--border);
+  --fig-surface: var(--card);
+  --fig-fill: var(--meter-fill);
+  --fig-far: var(--info);
+  --fig-accent: var(--primary);
+  --fig-good: var(--success);
+  --fig-bad: var(--destructive);
+  margin: 0 0 18px;
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  color: var(--fig-ink);
+  /* A figure paints inside its own box (labels a little past its edges):
+     no transform or size takes it over the card or the page. */
+  overflow: clip;
+  overflow-clip-margin: 12px;
+}
+.fc-qa-figure svg { overflow: visible; max-width: 100%; max-height: 480px; height: auto; }
+.fc-qa-figure text { font: 500 11px var(--font-sans); fill: var(--fig-muted); }
+.fc-qa-figure text.k { fill: var(--fig-ink); font-weight: 700; }
+.fc-qa-figure text.a { fill: var(--fig-accent); font-weight: 700; }
+
+/* The folded extras: two quiet words under the answer, opened one at a time. */
+.fc-qa-more { align-self: stretch; margin-top: 8px; text-align: left; }
+.fc-qa-folds { display: flex; justify-content: center; gap: 18px; }
+.fc-qa-fold {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.fc-qa-fold:hover,
+.fc-qa-fold[aria-expanded="true"] { color: var(--foreground); }
+.fc-qa-fold[aria-expanded="true"] { text-decoration: underline; text-underline-offset: 4px; }
+.fc-qa-extra { margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--muted-foreground); white-space: pre-line; }
+.fc-qa-extra p { margin: 0 0 8px; }
+p.fc-qa-extra { margin-bottom: 0; }
+.fc-qa-related span { color: var(--foreground); font-weight: 600; margin-right: 6px; }

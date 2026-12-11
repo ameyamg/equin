@@ -7,8 +7,13 @@
     },
     {
       "scene": "home-toki",
-      "click": ".fc-deck-info",
+      "click": ".fc-deck[data-name='Toki Pona'] .fc-deck-info",
       "note": "the mock's home-toki scene opens the Toki Pona deck; the app opens it by its head"
+    },
+    {
+      "scene": "home-ml",
+      "click": ".fc-deck[data-name='ML interview'] .fc-deck-info",
+      "note": "the mock's home-ml scene opens the ML interview deck — on the build, the mock's sample seeded by qa/e2e/ml-sample.ts; the app opens it by its head"
     }
   ],
   "parts": [
@@ -339,6 +344,184 @@
       "scene": "home-toki",
       "app": ".fc-section > [role=meter] > [data-meter-fill]",
       "label": "section bar fill",
+      "mock": ".tn .bar i",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "app": ".fc-deck",
+      "label": "deck card (open) (home-ml)",
+      "mock": ".deck",
+      "props": [
+        "x",
+        "y",
+        "width",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "home-ml",
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: the height is not compared here (it is on the home scene)"
+    },
+    {
+      "app": ".fc-play",
+      "label": "play (open) (home-ml)",
+      "mock": ".deck .btn.primary",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "box-shadow",
+        "children"
+      ],
+      "scene": "home-ml",
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its y is not compared here (it is on the home scene)"
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-deck-body",
+      "label": "deck body (home-ml)",
+      "mock": ".deck-body",
+      "props": [
+        "x",
+        "y",
+        "width",
+        "padding"
+      ],
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its height is not compared"
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-section[data-parent]",
+      "label": "section row (home-ml)",
+      "mock": ".tn.parent",
+      "props": [
+        "box",
+        "type",
+        "color",
+        "gap"
+      ],
+      "note": "Its children are not compared: the row's last child is the known percentage, right-aligned, whose width is the sample's (the mock's 55%, the app's 0% on a fresh deck); the caret, box, count and percentage are compared by their own entries."
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-section[data-parent] .fc-section-caret svg",
+      "label": "section fold caret (home-ml)",
+      "mock": ".tn.parent .car svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-section[data-parent] .fc-section-title",
+      "label": "section title (home-ml)",
+      "mock": ".tn.parent .nm > span:first-child",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-section[data-parent] .fc-section-n",
+      "label": "section count (home-ml)",
+      "mock": ".tn.parent .nm .n",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-section-box",
+      "label": "check box (home-ml)",
+      "mock": ".tn .cb",
+      "props": [
+        "box",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-section-pct",
+      "label": "section percent (home-ml)",
+      "mock": ".tn .pc",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-section > [role=meter]",
+      "label": "section bar (home-ml)",
+      "mock": ".tn .bar",
+      "props": [
+        "box",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-deck-count",
+      "label": "selected count (home-ml)",
+      "mock": ".deck-foot .muted",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-deck-foot .fc-size",
+      "label": "size stepper (home-ml)",
+      "mock": ".deck-foot .count",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "border-radius",
+        "background-color",
+        "children"
+      ],
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its y is not compared"
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-size > button",
+      "label": "size stepper button (home-ml)",
+      "mock": ".deck-foot .count button",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-ml",
+      "app": ".fc-section > [role=meter] > [data-meter-fill]",
+      "label": "section bar fill (home-ml)",
       "mock": ".tn .bar i",
       "props": [
         "height",

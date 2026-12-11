@@ -53,8 +53,12 @@ export function SectionPicker({
   const lastGeneration = new Map(
     generations.map((g) => [g.nodeId, g] as const),
   );
-  // Folded sections: this page's, every section open to start with.
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  // Folded sections: this page's. To start with, the top sections are open
+  // and every deeper section with sections under it is folded (the
+  // prototype's home-ml: domains open on their areas, a big tree stays short).
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() =>
+    deepParents(nodes),
+  );
   const states = checkStates(nodes, picked);
   const tally = new Map(progress.sections.map((s) => [s.nodeId, s] as const));
   const children = new Map<string | null, NodeRow[]>();
@@ -143,4 +147,14 @@ export function SectionPicker({
       })}
     </div>
   );
+}
+
+/** The sections below the top level that hold sections: folded to start with. */
+function deepParents(nodes: readonly NodeRow[]): Set<string> {
+  const parents = new Set<string>();
+  for (const n of nodes) if (n.parentId !== null) parents.add(n.parentId);
+  const top = new Set<string>(
+    nodes.filter((n) => n.parentId === null).map((n) => n.id),
+  );
+  return new Set([...parents].filter((id) => !top.has(id)));
 }

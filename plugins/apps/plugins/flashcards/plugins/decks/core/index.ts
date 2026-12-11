@@ -57,3 +57,9 @@ export {
   type DirectionKey,
 } from "./internal/direction";
 export { updateDeckSettingsEndpoint } from "./internal/endpoints";
+export {
+  DECK_DOCUMENT_BOUNDS,
+  DeckDocumentSchema,
+  type DeckDocument,
+  type DeckDocumentSection,
+} from "./internal/deck-document";

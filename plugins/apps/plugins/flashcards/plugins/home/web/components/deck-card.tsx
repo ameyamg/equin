@@ -55,7 +55,7 @@ export function DeckCard({
   });
   if (all.status === "loading" || all.status === "error")
     return (
-      <div className="fc-deck">
+      <div className="fc-deck" data-name={deck.name}>
         <div className="fc-deck-top">
           <DeckInfo
             deck={deck}
@@ -99,7 +99,11 @@ export function DeckCard({
     </PlayButton>
   );
   return (
-    <div className="fc-deck" data-open={open ? "" : undefined}>
+    <div
+      className="fc-deck"
+      data-name={deck.name}
+      data-open={open ? "" : undefined}
+    >
       <div className="fc-deck-top">
         <DeckInfo
           deck={deck}
@@ -172,27 +176,38 @@ function KnownStrip({ progress }: { progress: DeckProgress }): ReactElement {
 }
 
 /**
- * The picked sections in words: the leaves picked, in deck order, joined
- * by " · " — or "Nothing selected".
+ * The picked sections in words, in deck order, joined by " · " — or
+ * "Nothing selected". A section picked whole is named by itself rather than
+ * by its leaves, so a deck of three levels with whole domains picked reads
+ * "Math · Deep learning", not its hundreds of topics; a partly picked one
+ * names the leaves picked under it.
  */
 function pickedSummary(
   nodes: readonly NodeRow[],
   picked: ReadonlySet<string>,
 ): string {
-  const parents = new Set(nodes.map((n) => n.parentId));
   const children = new Map<string | null, NodeRow[]>();
   for (const n of nodes) {
     const list = children.get(n.parentId) ?? [];
     list.push(n);
     children.set(n.parentId, list);
   }
+  for (const list of children.values())
+    list.sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
+  const whole = new Map<string, boolean>();
+  const isWhole = (n: NodeRow): boolean => {
+    const known = whole.get(n.id);
+    if (known !== undefined) return known;
+    const kids = children.get(n.id) ?? [];
+    const answer = kids.length === 0 ? picked.has(n.id) : kids.every(isWhole);
+    whole.set(n.id, answer);
+    return answer;
+  };
   const names: string[] = [];
   const walk = (parent: string | null): void => {
-    for (const n of (children.get(parent) ?? []).sort((a, b) =>
-      a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0,
-    )) {
-      if (!parents.has(n.id) && picked.has(n.id)) names.push(n.title);
-      walk(n.id);
+    for (const n of children.get(parent) ?? []) {
+      if (isWhole(n)) names.push(n.title);
+      else walk(n.id);
     }
   };
   walk(null);

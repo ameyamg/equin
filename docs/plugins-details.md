@@ -7545,7 +7545,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind's server half (its payload check and what it derives on write); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
           - Web:
             - Slots: `Flashcards.CardKind`
-            - Slot contributors: `Flashcards.CardKind` ← `apps.flashcards.toki-pona`
+            - Slot contributors:
+              - `Flashcards.CardKind` ← `apps.flashcards.qa`
+              - `Flashcards.CardKind` ← `apps.flashcards.toki-pona`
             - Contributes:
               - `IdKinds.Kind` "fccard"
               - `IdKinds.Kind` "fcdeck"
@@ -7592,6 +7594,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `DeriveResult`
               - `GenerateAnswer`
               - `GenerateInput`
+              - `ImportDeckInput`
+              - `ImportDeckOutcome`
               - `NodeState`
               - `RefusedCard`
               - `ServerCardKind`
@@ -7605,7 +7609,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `cardKindOf`
               - `CardKindUnavailableError`
               - `deriveAll`
+              - `describeDiff`
               - `FlashcardsServer`
+              - `importDeck`
               - `readDeckState`
               - `writeDeck`
             - Register:
@@ -7652,6 +7658,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CardKind`
               - `CardKindSpec`
               - `CardOrigin`
+              - `DeckDocument`
+              - `DeckDocumentSection`
               - `DeckId`
               - `DeckSnapshot`
               - `Direction`
@@ -7666,7 +7674,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CardJsonSchema`
               - `CARDS_PER_DECK_MAX`
               - `cardsEntityRef`
+              - `DECK_DOCUMENT_BOUNDS`
               - `DECK_HISTORY_SOURCE`
+              - `DeckDocumentSchema`
               - `deckFields`
               - `deckIdKind`
               - `DECKS_MAX`
@@ -7697,9 +7707,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/generate`
               - `apps/flashcards/home`
               - `apps/flashcards/memory`
+              - `apps/flashcards/qa`
               - `apps/flashcards/round`
               - `apps/flashcards/selector`
               - `apps/flashcards/toki-pona`
+          - Machine:
+            - Register: `mcpTool('flashcards_import_deck')`
         - **`generate`** — More cards for a lesson, web half: GenerateMore — the "10 more" chip on a lesson row (shown on hover; "writing…" while the cards are written, "Retry" with its reason after a failure, which is also toasted) — and useGenerations, a deck's lessons' last generations read live. More cards for a lesson, the record: flashcards_generations (each lesson's last press of "10 more" — running, done with how many were added and refused, or failed with why), served live as flashcards.generations per deck; POST /api/flashcards/nodes/:nodeId/generate, which marks the lesson running and enqueues flashcards.generate-more — the deck's card kind writes the cards (its server half's generate, from the lesson's notes, the cards before it and the ones the user has met), and the first ten that pass the kind's payload check, are not in the deck yet and render are added to the lesson as generated cards in one deck write. A failure, the Claude usage limit included, is written on the row, never swallowed.
           - Server:
             - Contributes:
@@ -7917,6 +7930,52 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/home`
               - `apps/flashcards/round`
               - `apps/flashcards/selector`
+        - **`qa`** — The question & answer card kind, web half: the question alone on the card; on reveal, the figure (an allow-listed inline SVG coloured by the theme) above the answer (a line or bullets, bold and line breaks drawn from parsed runs, never as HTML), then Explain (plain words) and Details (expert notes and related terms), folded, one open at a time. No face picker: the kind asks one way. The question & answer card kind, server half: the kind a deck may be (its payload checked on every write — the answer's marks, the figure's allow-list); it derives nothing.
+          - Web:
+            - Contributes: `Flashcards.CardKind` "question-answer" → `QaFace`
+            - Uses:
+              - `apps/flashcards/decks.Flashcards`
+              - `primitives/css/text.Text`
+          - Server:
+            - Contributes: `flashcards.card-kind` "question-answer"
+            - Uses: `apps/flashcards/decks.FlashcardsServer`
+          - Core:
+            - Uses:
+              - `apps/flashcards/decks.defineCardKind`
+              - `packages/list-bound.cappedList`
+            - Exports (types):
+              - `MarkedParse`
+              - `MarkedRun`
+              - `QaFigure`
+              - `QaPayload`
+            - Exports (values):
+              - `BULLETS_MAX`
+              - `FIGURE_VARIABLES`
+              - `figureMarkup`
+              - `figureProblem`
+              - `markedPlainText`
+              - `parseMarked`
+              - `QA_FACES`
+              - `QaFigureSchema`
+              - `qaKind`
+              - `QaPayloadSchema`
+              - `RELATED_MAX`
+              - `TAGS_MAX`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --destructive`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --info`
+              - `ui/tokens/color-palette --meter-fill`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/color-palette --success`
+              - `ui/tokens/font-family --font-sans`
+              - `ui/tokens/font-family --font-serif`
+          - Exemptions:
+            - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/qa-face.css` (local-part)
         - **`round`** — The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, or cleared after a miss), the settings button; a bare card revealed by a click or Space; Wrong / Right / Not soon, each saying what it will do (the scheduler's own rule); keys 1 / ←, 2 / → / Space, 3 / ↑, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
           - Web:
             - Slots: `roundPane.Actions`
@@ -13199,6 +13258,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses: `infra/paths/data-files.FileRootLocation`
       - Cross-plugin:
         - Imported by:
+          - `apps/flashcards/qa`
           - `apps/prototypes/canvas`
           - `apps/prototypes/compare`
           - `apps/prototypes/files`
@@ -41949,8 +42009,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `isE2eScriptPath`
               - `MANUAL_REASONS`
           - Cross-plugin:
-            - Imported by: 232 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
-              - `apps` ×71
+            - Imported by: 233 plugins — full list in [`plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/e2e-harness/REFERENCE.md)
+              - `apps` ×72
               - `primitives` ×36
               - `conversations` ×27
               - `page` ×26
@@ -53023,6 +53083,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `apps/deploy/analytics/dashboard`
+              - `apps/flashcards/decks`
               - `conversations/conversation-view/code`
               - `conversations/conversation-view/jsonl-viewer`
               - `debug/slow-ops`
@@ -54253,8 +54314,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 167 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
-          - `apps` ×47
+        - Imported by: 168 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+          - `apps` ×48
           - `debug` ×21
           - `conversations` ×19
           - `infra` ×17
@@ -55106,10 +55167,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withChangedFilesWork`
           - `withFsCallTally`
       - Cross-plugin:
-        - Imported by: 213 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
+        - Imported by: 214 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
           - `infra` ×60
           - `framework` ×34
-          - `apps` ×23
+          - `apps` ×24
           - `debug` ×17
           - `conversations` ×15
           - `backup` ×11
@@ -62546,8 +62607,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 499 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×140
+            - Imported by: 500 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×141
               - `conversations` ×90
               - `primitives` ×53
               - `debug` ×40
@@ -80284,8 +80345,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 607 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×144
+            - Tokens used by: 608 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×145
               - `conversations` ×95
               - `primitives` ×90
               - `debug` ×45
@@ -80541,9 +80602,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `FontFamilyTokenValues`
             - Exports (values): `fontFamilyGroup`
           - Cross-plugin:
-            - Tokens used by: 176 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
+            - Tokens used by: 177 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
               - `conversations` ×40
-              - `apps` ×35
+              - `apps` ×36
               - `plugin-meta` ×23
               - `debug` ×20
               - `primitives` ×15

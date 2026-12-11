@@ -12,12 +12,10 @@ import { cardKindOf, deriveAll } from "./card-kinds";
 import {
   loadDeckState,
   placementKey,
+  sameJson,
   writeDeckState,
   type DeckState,
 } from "./state";
-
-const sameJson = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
 
 function snapshotOf(s: DeckState): DeckSnapshot {
   return {

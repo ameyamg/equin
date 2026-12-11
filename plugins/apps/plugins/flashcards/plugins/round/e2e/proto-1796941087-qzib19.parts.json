@@ -8,7 +8,7 @@
     },
     {
       "scene": "card",
-      "click": ".fc-play",
+      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
       "note": "Play starts a round of the deck's last mode and opens it"
     },
     {
@@ -18,7 +18,7 @@
     },
     {
       "scene": "card-revealed",
-      "click": ".fc-play",
+      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
       "note": "Play starts a round of the deck's last mode and opens it"
     },
     {
@@ -49,7 +49,7 @@
     },
     {
       "scene": "card-settings",
-      "click": ".fc-play",
+      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
       "note": "Play starts a round of the deck's last mode and opens it"
     },
     {
@@ -92,7 +92,7 @@
     },
     {
       "scene": "done",
-      "click": ".fc-play",
+      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
       "note": "Play starts a round of the deck's last mode and opens it"
     },
     {
@@ -197,7 +197,7 @@
       "scene": "ask-open"
     },
     {
-      "click": ".fc-play",
+      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
       "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
       "scene": "ask-open"
     },
@@ -256,7 +256,7 @@
       "scene": "ask-past"
     },
     {
-      "click": ".fc-play",
+      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
       "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
       "scene": "ask-past"
     },
@@ -281,7 +281,7 @@
       "scene": "ask-dot"
     },
     {
-      "click": ".fc-play",
+      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
       "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
       "scene": "ask-dot"
     },
@@ -289,6 +289,75 @@
       "click": ".fc-card",
       "note": "a click on the card shows the answer",
       "scene": "ask-dot"
+    },
+    {
+      "scene": "card-ml",
+      "goto": "/flashcards",
+      "note": "the decks"
+    },
+    {
+      "scene": "card-ml",
+      "click": ".fc-deck[data-name='ML interview'] .fc-play",
+      "note": "Play on the ML interview deck: the mock's ten sample cards, seeded by qa/e2e/ml-sample.ts (run it before each of these scenes: it also clears the deck's memory, so a round of New opens on the mock's first card)"
+    },
+    {
+      "scene": "card-ml",
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer"
+    },
+    {
+      "scene": "card-ml-curve",
+      "goto": "/flashcards",
+      "note": "the decks"
+    },
+    {
+      "scene": "card-ml-curve",
+      "click": ".fc-deck[data-name='ML interview'] .fc-play",
+      "note": "Play on the ML interview deck: the mock's ten sample cards, seeded by qa/e2e/ml-sample.ts (run it before each of these scenes: it also clears the deck's memory, so a round of New opens on the mock's first card)"
+    },
+    {
+      "scene": "card-ml-curve",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "card-ml-curve",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "card-ml-curve",
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer"
+    },
+    {
+      "scene": "card-ml-plain",
+      "goto": "/flashcards",
+      "note": "the decks"
+    },
+    {
+      "scene": "card-ml-plain",
+      "click": ".fc-deck[data-name='ML interview'] .fc-play",
+      "note": "Play on the ML interview deck: the mock's ten sample cards, seeded by qa/e2e/ml-sample.ts (run it before each of these scenes: it also clears the deck's memory, so a round of New opens on the mock's first card)"
+    },
+    {
+      "scene": "card-ml-plain",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "card-ml-plain",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "card-ml-plain",
+      "click": "[data-answer=show]"
+    },
+    {
+      "scene": "card-ml-plain",
+      "click": "[data-answer=right]"
+    },
+    {
+      "scene": "card-ml-plain",
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer"
     }
   ],
   "mockOnly": [
@@ -320,6 +389,21 @@
       "scene": "ask-dot",
       "mock": ".shell > .pane",
       "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
+    },
+    {
+      "scene": "card-ml",
+      "mock": ".shell > .pane",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane"
+    },
+    {
+      "scene": "card-ml-curve",
+      "mock": ".shell > .pane",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane"
+    },
+    {
+      "scene": "card-ml-plain",
+      "mock": ".shell > .pane",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane"
     }
   ],
   "parts": [
@@ -3682,6 +3766,918 @@
         "color"
       ],
       "note": "its height is the agent's words"
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-study",
+      "label": "study column (card-ml)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-study-bar",
+      "label": "top bar (card-ml)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (card-ml)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (card-ml)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-segs",
+      "label": "segments (card-ml)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (card-ml)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-card",
+      "label": "card (card-ml)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "note": "height not judged: the app's revealed card adds the folded Explain / Details line under the answer"
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-card .fc-qa-question",
+      "label": "question (card-ml)",
+      "mock": ".card > .f-q",
+      "props": [
+        "type",
+        "color",
+        "width",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-ans",
+      "label": "answer (card-ml)",
+      "mock": ".ans",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-qa-figure",
+      "label": "figure (card-ml)",
+      "mock": ".fig",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap",
+        "color"
+      ],
+      "note": "y not judged: the revealed card is centred, and the app's is taller by the folded Explain / Details line under the answer (appOnly), which raises its content by half that line"
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-qa-figure svg",
+      "label": "figure picture (card-ml)",
+      "mock": ".fig svg",
+      "props": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-qa-figure text:not(.k):not(.a)",
+      "label": "figure label (card-ml)",
+      "mock": ".fig text:not(.k):not(.a)",
+      "props": [
+        "font-size",
+        "font-weight",
+        "line-height"
+      ],
+      "note": "colour read as fill by the figure's own variables; font-family not judged: the mock writes system-ui, the app the theme's sans"
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-qa-figure text.k",
+      "label": "figure key label (card-ml)",
+      "mock": ".fig text.k",
+      "props": [
+        "font-size",
+        "font-weight"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-qa-figure text.a",
+      "label": "figure accent label (card-ml)",
+      "mock": ".fig text.a",
+      "props": [
+        "font-size",
+        "font-weight"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-qa-a",
+      "label": "answer text (card-ml)",
+      "mock": ".ans .f-a",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "type",
+        "color",
+        "children"
+      ],
+      "note": "y not judged: the revealed card is centred, and the app's is taller by the folded Explain / Details line under the answer (appOnly), which raises its content by half that line"
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-qa-a b, .fc-qa-bullets b",
+      "label": "answer bold (card-ml)",
+      "mock": ".ans b",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-answers",
+      "label": "answers (card-ml)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": "[data-answer=wrong]",
+      "label": "wrong (card-ml)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml",
+      "app": "[data-answer=right]",
+      "label": "right (card-ml)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml",
+      "app": "[data-answer=far]",
+      "label": "not soon (card-ml)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-study",
+      "label": "study column (card-ml-curve)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-study-bar",
+      "label": "top bar (card-ml-curve)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (card-ml-curve)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (card-ml-curve)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-segs",
+      "label": "segments (card-ml-curve)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (card-ml-curve)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-card",
+      "label": "card (card-ml-curve)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "note": "height not judged: the app's revealed card adds the folded Explain / Details line under the answer"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-card .fc-qa-question",
+      "label": "question (card-ml-curve)",
+      "mock": ".card > .f-q",
+      "props": [
+        "type",
+        "color",
+        "width",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-ans",
+      "label": "answer (card-ml-curve)",
+      "mock": ".ans",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-figure",
+      "label": "figure (card-ml-curve)",
+      "mock": ".fig",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap",
+        "color"
+      ],
+      "note": "y not judged: the revealed card is centred, and the app's is taller by the folded Explain / Details line under the answer (appOnly), which raises its content by half that line"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-figure svg",
+      "label": "figure picture (card-ml-curve)",
+      "mock": ".fig svg",
+      "props": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-figure text:not(.k):not(.a)",
+      "label": "figure label (card-ml-curve)",
+      "mock": ".fig text:not(.k):not(.a)",
+      "props": [
+        "font-size",
+        "font-weight",
+        "line-height"
+      ],
+      "note": "colour read as fill by the figure's own variables; font-family not judged: the mock writes system-ui, the app the theme's sans"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-figure text.k",
+      "label": "figure key label (card-ml-curve)",
+      "mock": ".fig text.k",
+      "props": [
+        "font-size",
+        "font-weight"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-figure text.a",
+      "label": "figure accent label (card-ml-curve)",
+      "mock": ".fig text.a",
+      "props": [
+        "font-size",
+        "font-weight"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-bullets",
+      "label": "answer bullets (card-ml-curve)",
+      "mock": ".ans ul",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "type",
+        "color"
+      ],
+      "note": "y not judged: the revealed card is centred, and the app's is taller by the folded Explain / Details line under the answer (appOnly), which raises its content by half that line"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-bullets li",
+      "label": "answer bullet (card-ml-curve)",
+      "mock": ".ans li",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "type",
+        "color",
+        "children"
+      ],
+      "note": "y not judged: the revealed card is centred, and the app's is taller by the folded Explain / Details line under the answer (appOnly), which raises its content by half that line"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-a b, .fc-qa-bullets b",
+      "label": "answer bold (card-ml-curve)",
+      "mock": ".ans b",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-answers",
+      "label": "answers (card-ml-curve)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": "[data-answer=wrong]",
+      "label": "wrong (card-ml-curve)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": "[data-answer=right]",
+      "label": "right (card-ml-curve)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": "[data-answer=far]",
+      "label": "not soon (card-ml-curve)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-segs i[data-state=ok]",
+      "label": "segment right (card-ml-curve)",
+      "mock": ".segs i.ok",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-study",
+      "label": "study column (card-ml-plain)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-study-bar",
+      "label": "top bar (card-ml-plain)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (card-ml-plain)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (card-ml-plain)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-segs",
+      "label": "segments (card-ml-plain)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (card-ml-plain)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-card",
+      "label": "card (card-ml-plain)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "note": "height not judged: the app's revealed card adds the folded Explain / Details line under the answer"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-card .fc-qa-question",
+      "label": "question (card-ml-plain)",
+      "mock": ".card > .f-q",
+      "props": [
+        "type",
+        "color",
+        "width",
+        "children"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-ans",
+      "label": "answer (card-ml-plain)",
+      "mock": ".ans",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-qa-a",
+      "label": "answer text (card-ml-plain)",
+      "mock": ".ans .f-a",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "type",
+        "color",
+        "children"
+      ],
+      "note": "y not judged: the revealed card is centred, and the app's is taller by the folded Explain / Details line under the answer (appOnly), which raises its content by half that line"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-qa-a b, .fc-qa-bullets b",
+      "label": "answer bold (card-ml-plain)",
+      "mock": ".ans b",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-answers",
+      "label": "answers (card-ml-plain)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ]
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": "[data-answer=wrong]",
+      "label": "wrong (card-ml-plain)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": "[data-answer=right]",
+      "label": "right (card-ml-plain)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": "[data-answer=far]",
+      "label": "not soon (card-ml-plain)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "children not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-segs i[data-state=ok]",
+      "label": "segment right (card-ml-plain)",
+      "mock": ".segs i.ok",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "card-ml",
+      "app": "[data-answer=wrong] small",
+      "label": "wrong rest (card-ml)",
+      "mock": ".ab.no > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml",
+      "app": "[data-answer=right] small",
+      "label": "right rest (card-ml)",
+      "mock": ".ab.ok > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml",
+      "app": "[data-answer=far] small",
+      "label": "not soon rest (card-ml)",
+      "mock": ".ab.far > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": "[data-answer=wrong] small",
+      "label": "wrong rest (card-ml-curve)",
+      "mock": ".ab.no > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": "[data-answer=right] small",
+      "label": "right rest (card-ml-curve)",
+      "mock": ".ab.ok > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": "[data-answer=far] small",
+      "label": "not soon rest (card-ml-curve)",
+      "mock": ".ab.far > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": "[data-answer=wrong] small",
+      "label": "wrong rest (card-ml-plain)",
+      "mock": ".ab.no > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": "[data-answer=right] small",
+      "label": "right rest (card-ml-plain)",
+      "mock": ".ab.ok > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": "[data-answer=far] small",
+      "label": "not soon rest (card-ml-plain)",
+      "mock": ".ab.far > small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "words not judged: the rest each button names follows the card's memory, the mock's a sample step"
+    },
+    {
+      "scene": "card-ml",
+      "label": "ask button (card-ml)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-ml",
+      "label": "ask button icon (card-ml)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-ml-curve",
+      "label": "ask button (card-ml-curve)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-ml-curve",
+      "label": "ask button icon (card-ml-curve)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-ml-plain",
+      "label": "ask button (card-ml-plain)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-ml-plain",
+      "label": "ask button icon (card-ml-plain)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
     }
   ],
   "appOnly": [
@@ -3703,6 +4699,36 @@
       "scene": "ask-dot",
       "app": ".fc-side",
       "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-qa-more",
+      "note": "Explain and Details, folded under the answer: the card's explanation, expert details and related terms, which the mock's sample cards do not carry (task-1796951428-w6qmq2 decides to show them, folded, so the revealed side stays the answer)"
+    },
+    {
+      "scene": "card-ml",
+      "app": ".fc-side",
+      "note": "the closed side pane: the app keeps an empty pane box until it first opens"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-qa-more",
+      "note": "Explain and Details, folded under the answer: the card's explanation, expert details and related terms, which the mock's sample cards do not carry (task-1796951428-w6qmq2 decides to show them, folded, so the revealed side stays the answer)"
+    },
+    {
+      "scene": "card-ml-curve",
+      "app": ".fc-side",
+      "note": "the closed side pane: the app keeps an empty pane box until it first opens"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-qa-more",
+      "note": "Explain and Details, folded under the answer: the card's explanation, expert details and related terms, which the mock's sample cards do not carry (task-1796951428-w6qmq2 decides to show them, folded, so the revealed side stays the answer)"
+    },
+    {
+      "scene": "card-ml-plain",
+      "app": ".fc-side",
+      "note": "the closed side pane: the app keeps an empty pane box until it first opens"
     }
   ],
   "sampleContent": [
