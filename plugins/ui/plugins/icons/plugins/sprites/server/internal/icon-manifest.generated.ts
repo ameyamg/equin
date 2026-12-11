@@ -369,6 +369,7 @@ export const ICON_MANIFEST: {
     "stop",
     "storage",
     "storefront",
+    "style",
     "subdirectory-arrow-left",
     "subdirectory-arrow-right",
     "surround-sound",

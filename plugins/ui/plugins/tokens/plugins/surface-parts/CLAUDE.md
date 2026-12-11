@@ -84,6 +84,7 @@ child plugin).
   - Imported by:
     - `apps/chord/shell`
     - `apps/deploy/shell`
+    - `apps/flashcards/shell`
     - `apps/pages/shell`
     - `ui/tokens/surface-parts/customizer`
 - Sub-plugins:

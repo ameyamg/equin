@@ -406,6 +406,7 @@ export const LUCIDE_MAP = {
   "stop-circle": "circle-stop",
   storage: "database",
   storefront: "store",
+  style: "gallery-vertical-end",
   "subdirectory-arrow-left": "corner-down-left",
   "subdirectory-arrow-right": "corner-down-right",
   "surround-sound": MATERIAL_ONLY,

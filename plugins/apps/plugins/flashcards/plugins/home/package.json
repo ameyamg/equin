@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-home",
+  "description": "The Flashcards home pane, the app's index (/flashcards): the decks, what a round asks and Play.",
+  "private": true,
+  "version": "0.0.1"
+}

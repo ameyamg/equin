@@ -84,6 +84,7 @@ declared on the pane.**
 - Cross-plugin:
   - Imported by:
     - `apps/chord/shell`
+    - `apps/flashcards/shell`
     - `apps/home/shell`
     - `apps/image-studio/shell`
     - `apps/isle/shell`

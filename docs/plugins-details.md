@@ -7395,6 +7395,46 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/explorer`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/resolve-places.tsx` (debt)
+    - **`flashcards`** — Flashcards — a calm flashcard app you open when you like, for as long as you like: a round is a queue of cards, a missed card comes back a few cards later, a known card rests for a growing time before it is asked again.
+      - Plugins:
+        - **`home`** — The Flashcards home pane, the app's index (/flashcards): a page in the prototype's home column. Empty for now; the decks, what a round asks and Play come with the decks.
+          - Web:
+            - Slots: `flashcards-home.actions`
+            - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
+            - Contributes: `Pane.Register` "flashcards-home"
+            - Uses:
+              - `primitives/pane.defineRoute`
+              - `primitives/pane.Pane`
+              - `primitives/pane.PaneChrome`
+        - **`isle-building`** — Flashcards' building on Isle: the memory cottage — a half-timbered scholar's cottage under a persimmon-clay roof, the app's mark over its teal door, where a great flashcard on the ridge turns over from the word to its meaning and a drawer of the card cabinet in the yard slides out and home.
+          - Web:
+            - Contributes: `Isle.Building` "flashcards"
+            - Uses: `apps/isle/buildings.Isle`
+          - Core:
+            - Uses: 30 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md)
+              - `apps/isle/buildings` ×30
+            - Exports (values): `memoryCottage`
+        - **`shell`** — The Flashcards app's rail entry and frame: the standard sidebar-less app shell around the full-pane renderer (the home pane's header carries the app launcher), and the app's own theme measured off the prototype — its warm dark palette (the light one kept as the light side), the persimmon accent, the system face and Fraunces for display.
+          - Web:
+            - Contributes:
+              - `Apps.App` "Flashcards" → `FlashcardsLayout`
+              - `ThemeEngine.Theme` "Flashcards"
+            - Uses:
+              - `apps-core.Apps`
+              - `layouts/full-pane.FullPane`
+              - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/rigid.rigidClass`
+              - `primitives/css/ui-kit.cn`
+              - `ui/theme-engine.ThemeEngine`
+          - Core:
+            - Uses:
+              - `primitives/pane.defineApp`
+              - `ui/icons.symbol`
+            - Exports (values): `flashcardsApp`
+          - Cross-plugin:
+            - Imported by:
+              - `apps/flashcards/home`
+              - `apps/flashcards/isle-building`
     - **`home`** — Home — app launcher and entry point. The Apps task category: the category tasks filed from the Home app's cards, such as building a new app, are grouped under.
       - Server:
         - Contributes: `taskCategory` "apps"
@@ -7872,6 +7912,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Isle.Building` ← `apps.desktop.isle-building`
               - `Isle.Building` ← `apps.events.isle-building`
               - `Isle.Building` ← `apps.file-explorer.isle-building`
+              - `Isle.Building` ← `apps.flashcards.isle-building`
               - `Isle.Building` ← `apps.home.isle-building`
               - `Isle.Building` ← `apps.image-studio.isle-building`
               - `Isle.Building` ← `apps.keyboard-party.isle-building`
@@ -7983,8 +8024,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `waterButt`
               - `windowRect`
           - Cross-plugin:
-            - Imported by: 23 plugins — full list in [`plugins/apps/plugins/isle/plugins/buildings/REFERENCE.md`](../plugins/apps/plugins/isle/plugins/buildings/REFERENCE.md)
-              - `apps` ×23
+            - Imported by: 24 plugins — full list in [`plugins/apps/plugins/isle/plugins/buildings/REFERENCE.md`](../plugins/apps/plugins/isle/plugins/buildings/REFERENCE.md)
+              - `apps` ×24
           - Test helpers:
             - Core: `@plugins/apps/plugins/isle/plugins/buildings/core/testing`
               - `boxWithin` — Whether `inner` lies inside `outer`, give or take `tolerance` px on each side.
@@ -17784,8 +17825,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Apps.TabBar`
       - `Apps.TabBarActions`
       - `Apps.Overlay`
-    - Slot contributors: 32 contributors — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
-      - `Apps.App` ×25
+    - Slot contributors: 33 contributors — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+      - `Apps.App` ×26
       - `Apps.Overlay` ×2
       - `Apps.AppFamily` ← `apps.projects.shell`
       - `Apps.RailFraming` ← `apps-core.app-rail-framing`
@@ -17890,8 +17931,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `familyMemberKey`
       - `familyMemberPath`
   - Cross-plugin:
-    - Imported by: 72 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
-      - `apps` ×35
+    - Imported by: 73 plugins — full list in [`plugins/apps-core/REFERENCE.md`](../plugins/apps-core/REFERENCE.md)
+      - `apps` ×36
       - `apps-core` ×18
       - `ui` ×6
       - `companions` ×4
@@ -50417,6 +50458,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by:
           - `apps/chord/shell`
+          - `apps/flashcards/shell`
           - `apps/home/shell`
           - `apps/image-studio/shell`
           - `apps/isle/shell`
@@ -59370,8 +59412,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/sidebar-palette --sidebar-accent`
           - `ui/tokens/sidebar-palette --sidebar-foreground`
           - `ui/tokens/sidebar-palette --sidebar-icon`
-        - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
-          - `apps` ×26
+        - Imported by: 37 plugins — full list in [`plugins/primitives/plugins/app-shell/REFERENCE.md`](../plugins/primitives/plugins/app-shell/REFERENCE.md)
+          - `apps` ×27
           - `tasks` ×4
           - `apps-core` ×2
           - `conversations` ×2
@@ -60797,8 +60839,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 164 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
-              - `apps` ×45
+            - Imported by: 165 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+              - `apps` ×46
               - `conversations` ×30
               - `primitives` ×22
               - `debug` ×14
@@ -61793,8 +61835,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 521 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×134
+            - Imported by: 522 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×135
               - `primitives` ×118
               - `conversations` ×54
               - `page` ×27
@@ -66999,9 +67041,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`pane`** — Unified pane primitive: Pane.define and chrome components.
       - Web:
         - Slots: `Pane.Register`
-        - Slot contributors: 113 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `Pane.Register` ×113
-        - Contributes: 149 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Slot contributors: 114 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `Pane.Register` ×114
+        - Contributes: 150 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `FileBrowserHeader` "title" → `PaneTitleItem`
           - `FilePreviewHeader` "title" → `PaneTitleItem`
           - `SlotRender.ListMiddleware`
@@ -67069,6 +67111,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `explorerPane.Actions` "title" → `PaneTitleItem`
           - `filePeekPane.Actions` "title" → `PaneTitleItem`
           - `filesHomePane.Actions` "title" → `PaneTitleItem`
+          - `flashcards-home.actions` "title" → `PaneTitleItem`
           - `galleryPane.Actions` "title" → `PaneTitleItem`
           - `graphCanvasPane.Actions` "title" → `PaneTitleItem`
           - `healthMonitorPane.Actions` "title" → `PaneTitleItem`
@@ -67333,8 +67376,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 236 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `apps` ×89
+        - Imported by: 238 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `apps` ×91
           - `conversations` ×33
           - `debug` ×31
           - `active-data` ×14
@@ -70048,8 +70091,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 343 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×343
+    - Contributes: 344 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×344
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -70075,8 +70118,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 342 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×342
+    - Contributes: 343 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×343
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -77759,8 +77802,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 663 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×181
+        - Imported by: 664 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×182
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
@@ -78549,9 +78592,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ThemeEngine.SubTheme`
           - `ThemeEngine.FixedTheme`
           - `ThemeEngine.ThemeSource`
-        - Slot contributors: 61 contributors — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+        - Slot contributors: 62 contributors — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
           - `ThemeEngine.TokenGroup` ×21
-          - `ThemeEngine.Theme` ×17
+          - `ThemeEngine.Theme` ×18
           - `ThemeEngine.SubTheme` ×10
           - `ThemeEngine.VariantGroup` ×6
           - `ThemeEngine.FixedTheme` ×5
@@ -78706,9 +78749,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tokenGroupMatchesSearch`
           - `transformValues`
       - Cross-plugin:
-        - Imported by: 83 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
+        - Imported by: 84 plugins — full list in [`plugins/ui/plugins/theme-engine/REFERENCE.md`](../plugins/ui/plugins/theme-engine/REFERENCE.md)
           - `ui` ×53
-          - `apps` ×23
+          - `apps` ×24
           - `apps-core` ×2
           - `companions/panel`
           - `hints`
@@ -79153,8 +79196,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `runs`
               - `tag-tree/picker`
               - `wish`
-            - Imported by: 23 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×16
+            - Imported by: 24 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×17
               - `apps-core` ×2
               - `ui` ×2
               - `companions/panel`
@@ -79398,6 +79441,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/shell`
               - `apps/desktop/shell`
               - `apps/file-explorer/shell`
+              - `apps/flashcards/shell`
               - `apps/image-studio/shell`
               - `apps/isle/shell`
               - `apps/mail/shell`
@@ -79956,6 +80000,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/chord/shell`
               - `apps/deploy/shell`
+              - `apps/flashcards/shell`
               - `apps/pages/shell`
               - `ui/tokens/surface-parts/customizer`
           - Plugins:

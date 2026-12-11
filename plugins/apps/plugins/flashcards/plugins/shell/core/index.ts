@@ -1,0 +1,1 @@
+export { flashcardsApp } from "./app";

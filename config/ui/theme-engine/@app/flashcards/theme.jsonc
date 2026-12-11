@@ -1,0 +1,9 @@
+// @hash 81ba03048557
+{
+  // The Flashcards app paints its own theme, `flashcards` (the approved
+  // prototype's warm palette, dark and light), contributed by the Flashcards
+  // shell (`plugins/apps/plugins/flashcards/plugins/shell/web/internal/theme.ts`)
+  // — never the desktop's runtime choice. The app is dark by default
+  // (`colorMode: "dark"` in its `defineApp`).
+  "theme": "flashcards"
+}

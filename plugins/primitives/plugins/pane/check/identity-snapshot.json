@@ -523,6 +523,12 @@
       "parent": null
     },
     {
+      "paneId": "flashcards-home",
+      "segment": "",
+      "appIndex": true,
+      "parent": null
+    },
+    {
       "paneId": "folder-peek",
       "segment": "folder/:dir;fs",
       "appIndex": false,

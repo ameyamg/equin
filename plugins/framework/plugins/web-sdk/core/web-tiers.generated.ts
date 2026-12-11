@@ -134,6 +134,8 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/file-explorer/plugins/git",
   "apps/plugins/file-explorer/plugins/isle-building",
   "apps/plugins/file-explorer/plugins/places",
+  "apps/plugins/flashcards/plugins/home",
+  "apps/plugins/flashcards/plugins/isle-building",
   "apps/plugins/home/plugins/isle-building",
   "apps/plugins/home/plugins/usage-fields",
   "apps/plugins/image-studio/plugins/canvas",
@@ -330,6 +332,8 @@ export const APP_CODE_HOSTS: ReadonlyMap<string, string> = new Map([
   ["apps/plugins/events/plugins/isle-building", "apps/plugins/isle/"],
   // contributes into @plugins/apps/plugins/isle/plugins/buildings/web
   ["apps/plugins/file-explorer/plugins/isle-building", "apps/plugins/isle/"],
+  // contributes into @plugins/apps/plugins/isle/plugins/buildings/web
+  ["apps/plugins/flashcards/plugins/isle-building", "apps/plugins/isle/"],
   // contributes into @plugins/apps/plugins/isle/plugins/buildings/web
   ["apps/plugins/home/plugins/isle-building", "apps/plugins/isle/"],
   // contributes into @plugins/apps/plugins/isle/plugins/buildings/web

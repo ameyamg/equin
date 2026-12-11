@@ -790,6 +790,22 @@
       "name": "@equin/plugin-apps-file-explorer-shell",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/flashcards": {
+      "name": "@equin/plugin-apps-flashcards",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/flashcards/plugins/home": {
+      "name": "@equin/plugin-apps-flashcards-home",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/flashcards/plugins/isle-building": {
+      "name": "@equin/plugin-apps-flashcards-isle-building",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/flashcards/plugins/shell": {
+      "name": "@equin/plugin-apps-flashcards-shell",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/home": {
       "name": "@equin/plugin-apps-home",
       "version": "0.0.1",
@@ -9454,6 +9470,14 @@
     "@equin/plugin-apps-file-explorer-places": ["@equin/plugin-apps-file-explorer-places@workspace:plugins/apps/plugins/file-explorer/plugins/places"],
 
     "@equin/plugin-apps-file-explorer-shell": ["@equin/plugin-apps-file-explorer-shell@workspace:plugins/apps/plugins/file-explorer/plugins/shell"],
+
+    "@equin/plugin-apps-flashcards": ["@equin/plugin-apps-flashcards@workspace:plugins/apps/plugins/flashcards"],
+
+    "@equin/plugin-apps-flashcards-home": ["@equin/plugin-apps-flashcards-home@workspace:plugins/apps/plugins/flashcards/plugins/home"],
+
+    "@equin/plugin-apps-flashcards-isle-building": ["@equin/plugin-apps-flashcards-isle-building@workspace:plugins/apps/plugins/flashcards/plugins/isle-building"],
+
+    "@equin/plugin-apps-flashcards-shell": ["@equin/plugin-apps-flashcards-shell@workspace:plugins/apps/plugins/flashcards/plugins/shell"],
 
     "@equin/plugin-apps-home": ["@equin/plugin-apps-home@workspace:plugins/apps/plugins/home"],
 

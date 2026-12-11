@@ -46,6 +46,7 @@
     - `apps/deploy/shell`
     - `apps/desktop/shell`
     - `apps/file-explorer/shell`
+    - `apps/flashcards/shell`
     - `apps/image-studio/shell`
     - `apps/isle/shell`
     - `apps/mail/shell`
