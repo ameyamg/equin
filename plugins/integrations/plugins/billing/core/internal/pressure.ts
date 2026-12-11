@@ -40,8 +40,12 @@ export type MeterLevel = (typeof METER_LEVELS)[number];
 
 /**
  * A meter's level at `reading`: `limit` at or past its edge, `warn` from
- * {@link WARN_FRACTION} — or when a quota's forecast passes its limit before
- * it resets — else `ok`. A live balance is also judged against its declared
+ * {@link WARN_FRACTION}, else `ok` — read from what is used, never from a
+ * quota's forecast: use comes in bursts (a few busy days of Place Photos put
+ * a straight line past the cap on Dec 10 at 38% used, in a month that, like
+ * the two before it, ended near 60%), so a forecast warned of a limit that
+ * was not coming and held the health row amber all month. The forecast is
+ * the page's dashed pace line only; a runaway still warns at the 80% line. A live balance is also judged against its declared
  * floor (`lowBelow`): `warn` once what is left is at or below it, `limit` at
  * nothing left — so a balance with no total (topped up at will) still has an
  * edge. The declaration is required: the floor is the meter's, not the
@@ -52,15 +56,6 @@ export function meterLevel(decl: MeterDecl, reading: Reading): MeterLevel {
   const floor = floorLevel(decl, reading);
   if ((p !== null && p >= 1) || floor === "limit") return "limit";
   if ((p !== null && p >= WARN_FRACTION) || floor === "warn") return "warn";
-  const q = reading.kind === "plan" ? reading.extra : reading;
-  if (
-    q !== null &&
-    q.kind === "quota" &&
-    q.forecastAtReset !== null &&
-    q.limit > 0 &&
-    q.forecastAtReset > q.limit
-  )
-    return "warn";
   return "ok";
 }
 

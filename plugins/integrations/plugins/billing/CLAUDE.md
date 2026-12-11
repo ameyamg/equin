@@ -47,8 +47,10 @@ from BigQuery are phase 3.
   `ReadResult` failure, never a zero.
 - **`pressure` / `meterLevel(decl, reading)` / `quotaCrossings`** are pure
   and shared: the server's reports and the page's tones read the same
-  thresholds (warn at 80%, a forecast past the limit, or a live balance at its
-  floor). `meterLevel` takes the declaration — the floor is the meter's.
+  thresholds (warn at 80% used, or a live balance at its floor).
+  `meterLevel` takes the declaration — the floor is the meter's. A quota's
+  `forecastAtReset` never sets its level: bursty use put a straight line past
+  the cap at 38% used, so it is the page's pace line only.
 
 ## The guarantee (`server`)
 

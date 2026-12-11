@@ -35,9 +35,9 @@ describe("pressure / meterLevel", () => {
     expect(meterLevel(plain, q(130, 100))).toBe("limit");
   });
 
-  test("a forecast past the limit warns before the 80% line", () => {
-    expect(meterLevel(plain, q(10, 100, 150))).toBe("warn");
-    expect(meterLevel(plain, q(10, 100, 90))).toBe("ok");
+  test("a forecast past the limit does not warn: only what is used does", () => {
+    expect(meterLevel(plain, q(10, 100, 150))).toBe("ok");
+    expect(meterLevel(plain, q(80, 100, 90))).toBe("warn");
   });
 
   test("a balance's pressure is its spent share", () => {

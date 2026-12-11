@@ -308,7 +308,7 @@ describe("adapter meters", () => {
 });
 
 describe("pace", () => {
-  test("a counted quota on pace past its limit warns before it gets there", () => {
+  test("a counted quota on pace past its limit shows its pace, and does not warn on it", () => {
     // Half the day gone, 60 of 100 used: on pace for 120.
     const s = meterState(
       row({
@@ -319,7 +319,7 @@ describe("pace", () => {
       new Date("2026-12-11T12:00:00Z"),
     );
     expect(s).toMatchObject({ reading: { used: 60, forecastAtReset: 120 } });
-    expect(meterStatus(s)).toBe("warn");
+    expect(meterStatus(s)).toBe("ok");
   });
 
   test("too early in the period, there is no pace", () => {

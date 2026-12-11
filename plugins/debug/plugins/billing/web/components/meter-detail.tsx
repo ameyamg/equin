@@ -376,7 +376,8 @@ function CountedHistory({
   const start = periodStartsAt(decl.period, key);
   const resetsAt =
     reading.resetsAt === null ? null : new Date(reading.resetsAt);
-  // The same forecast the meter's status reads (billing core's meterState).
+  // The reading's forecast (billing core's meterState): drawn as the pace
+  // line only — the meter's status reads what is used, never this.
   const pace = reading.forecastAtReset;
   return (
     <>
