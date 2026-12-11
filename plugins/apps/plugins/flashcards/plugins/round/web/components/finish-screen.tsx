@@ -19,7 +19,7 @@ const checkIcon = symbol("check");
 
 /**
  * The finish screen (the prototype's `.done`, scene `done`): how many cards
- * were done, the ones that took more than one try, then Continue with — a
+ * were done (of how many, for a round stopped before its queue emptied), the ones that took more than one try, then Continue with — a
  * round size of any number and New cards / Mix / Rehearse (the deck's last
  * mode marked; Enter starts it), the misses coming first — and Home.
  */
@@ -43,6 +43,11 @@ export function FinishScreen({ data }: { data: RoundData }): ReactElement {
 
   const gone = new Set(view.goneCardIds);
   const done = view.round.items.filter((id) => !gone.has(id));
+  // A stopped round says how far it got: only the cards cleared (answered
+  // right, after any misses) are done, never the ones left in its queue.
+  const left = new Set(state.queue);
+  const cleared = done.filter((id) => !left.has(id));
+  const stopped = cleared.length < done.length;
   const again = done.filter((id) => state.missed.has(id));
   const modes: readonly { mode: RoundMode; name: string; sub: string }[] = [
     {
@@ -64,11 +69,17 @@ export function FinishScreen({ data }: { data: RoundData }): ReactElement {
         <div className="fc-tick">
           <Icon icon={checkIcon} />
         </div>
-        <h1 className="fc-done-title">{done.length} cards done</h1>
+        <h1 className="fc-done-title">
+          {stopped
+            ? `${cleared.length} of ${done.length} cards done`
+            : `${done.length} cards done`}
+        </h1>
         <div className="fc-done-sum">
           {again.length > 0
             ? `${again.length} took more than one try`
-            : "All right the first time"}
+            : stopped
+              ? "Stopped before the end"
+              : "All right the first time"}
         </div>
         {again.length > 0 ? (
           <div className="fc-missed">

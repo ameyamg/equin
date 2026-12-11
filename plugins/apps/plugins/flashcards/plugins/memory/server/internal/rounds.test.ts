@@ -272,7 +272,7 @@ describe("rounds on a real database", () => {
     await finishRound(db, id, now);
   });
 
-  test("Mix asks the last round's misses first; New only what was never seen; a new round finishes the open one", async () => {
+  test("Mix asks the last round's misses first; New only what was never seen; a new round leaves the open one running", async () => {
     const mix = await startRound(db, deckId, "mix", 2, after(1));
     if (mix.kind !== "started") throw new Error("nothing to ask");
     const { round } = await stateOf(mix.roundId);
@@ -283,7 +283,7 @@ describe("rounds on a real database", () => {
     const fresh = await startRound(db, deckId, "new", 10, after(2));
     if (fresh.kind !== "started") throw new Error("nothing to ask");
     expect((await stateOf(fresh.roundId)).round.items).toEqual([unasked]);
-    expect((await stateOf(mix.roundId)).round.finishedAt).not.toBeNull();
+    expect((await stateOf(mix.roundId)).round.finishedAt).toBeNull();
 
     // Nothing is ready to rehearse today: nothing is written.
     expect((await startRound(db, deckId, "rehearse", 10, after(3))).kind).toBe(
@@ -296,6 +296,8 @@ describe("rounds on a real database", () => {
     expect(new Set((await stateOf(rehearse.roundId)).round.items)).toEqual(
       new Set(asked),
     );
+    await finishRound(db, mix.roundId, later);
+    await finishRound(db, fresh.roundId, later);
     await finishRound(db, rehearse.roundId, later);
     const open = await db
       .select()

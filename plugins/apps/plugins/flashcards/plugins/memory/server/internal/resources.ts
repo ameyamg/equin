@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@plugins/database/server";
 import { serveValue } from "@plugins/network/plugins/live/server";
 import {
@@ -152,7 +152,9 @@ export async function loadDeckProgress(rawId: string): Promise<DeckProgress> {
           eq(_flashcardsRounds.deckId, deckId),
           isNull(_flashcardsRounds.finishedAt),
         ),
-      ),
+      )
+      .orderBy(desc(_flashcardsRounds.startedAt))
+      .limit(1),
   ]);
   const known = new Set(memory.filter((m) => isKnown(m)).map((m) => m.cardId));
   const { sections, deck: tally } = sectionProgress(nodes, placements, known);

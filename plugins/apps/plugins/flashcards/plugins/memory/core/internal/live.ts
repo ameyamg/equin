@@ -115,7 +115,7 @@ export const DeckProgressSchema = z.object({
     unseen: z.number().int().min(0),
     known: z.number().int().min(0),
   }),
-  /** The deck's round still running (to resume), or null. */
+  /** The deck's latest round still running (to resume), or null. Several may run at once. */
   openRoundId: roundIdKind.schema.nullable(),
 });
 export type DeckProgress = z.infer<typeof DeckProgressSchema>;

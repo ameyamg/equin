@@ -120,15 +120,6 @@ export async function startRound(
     });
     if (items.length === 0) return { kind: "nothing-to-ask" as const };
 
-    await tx
-      .update(_flashcardsRounds)
-      .set({ finishedAt: now })
-      .where(
-        and(
-          eq(_flashcardsRounds.deckId, deckId),
-          isNull(_flashcardsRounds.finishedAt),
-        ),
-      );
     const roundId = roundIdKind.mint();
     await tx.insert(_flashcardsRounds).values({
       id: roundId,

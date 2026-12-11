@@ -10,9 +10,10 @@ import { ANSWERS } from "./scheduler";
 
 /**
  * Start a round on a deck: its picked sections, in its current direction,
- * built by `buildRound` for `mode`, at most `size` cards. The deck's round
- * still running is finished first; `mode` and `size` become the deck's last
- * mode and round size. `nothing-to-ask` when the mode finds no card (no
+ * built by `buildRound` for `mode`, at most `size` cards. Rounds already
+ * running on the deck are left running (each ends when its queue empties or
+ * it is stopped); `mode` and `size` become the deck's last mode and round
+ * size. `nothing-to-ask` when the mode finds no card (no
  * section picked, nothing new, nothing ready) — nothing is written then.
  */
 export const startRoundEndpoint = defineEndpoint({

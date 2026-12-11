@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -7,7 +6,6 @@ import {
   primaryKey,
   text,
   timestamp,
-  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import {
   _flashcardsCards,
@@ -63,10 +61,6 @@ export const _flashcardsRounds = pgTable(
   (t) => [
     // The deck's last round (Mix asks its misses first), and its rounds' cascade.
     index("flashcards_rounds_deck_started_idx").on(t.deckId, t.startedAt),
-    // At most one round runs per deck: starting one finishes the other.
-    uniqueIndex("flashcards_rounds_one_open_idx")
-      .on(t.deckId)
-      .where(sql`finished_at is null`),
   ],
 );
 

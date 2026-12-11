@@ -50,7 +50,8 @@ the direction is a deck setting.
 - `flashcards_memory` — (card, direction) → step, rest until, last answer,
   when, the round it was last missed in. Cascades with its card and deck.
 - `flashcards_rounds` — deck, mode, direction (faces and key), seed, items,
-  started, finished. At most one running per deck (partial unique index).
+  started, finished. Several may run on a deck at once: starting one never
+  ends another (a round ends when its queue empties or it is stopped).
 - `flashcards_answers` — (round, seq) → card, direction, answer, amends (the
   seq it changes, or null), before (the card's step before it — a change
   copies the one of the answer it replaces; null on rows logged before it
@@ -83,7 +84,7 @@ the direction is a deck setting.
 
 ## Plugin reference
 
-- Description: Flashcards memory, web half: registers the fcround id kind. The screens read the rounds and progress live (flashcards.round, flashcards.progress) and derive a round's queue with roundState, all from core. Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its step on the rest ladder, until when it rests, the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; at most one running per deck) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).
+- Description: Flashcards memory, web half: registers the fcround id kind. The screens read the rounds and progress live (flashcards.round, flashcards.progress) and derive a round's queue with roundState, all from core. Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its step on the rest ladder, until when it rests, the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; several may run on a deck at once) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).
 - Web:
   - Contributes: `IdKinds.Kind` "fcround"
   - Uses: `ids.IdKinds`
