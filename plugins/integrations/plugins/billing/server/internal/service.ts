@@ -26,12 +26,22 @@ export type ServiceEntry = {
   readonly provider: string;
   /** Which of the provider's billing accounts it draws from. */
   readonly account: string;
-  /** Every host its client calls: a request to any other is refused. */
+  /**
+   * How equin reaches it: `http` through its metered client (`hosts` the
+   * hosts that client may call), `subprocess` through a program equin runs
+   * (the Claude CLI), or `none` — equin never calls it, it only bills (a
+   * plan, a credit). Only `http` has a client and hosts.
+   */
+  readonly transport: ServiceTransport;
+  /** Every host its client calls: a request to any other is refused. Empty unless `http`. */
   readonly hosts: readonly string[];
   /** The provider's billing page for this account. */
   readonly consoleUrl: string;
   readonly billing: Billing;
 };
+
+/** How equin reaches a service. */
+export type ServiceTransport = "http" | "subprocess" | "none";
 
 /** Any service handle, as the catalogue takes it. */
 export interface AnyExternalService {
@@ -57,7 +67,9 @@ export const ExternalService = defineServerContribution<
 
 /** The ids of a meter set's counted meters — what a call may charge. */
 export type CountedMeterId<M> = {
-  [K in keyof M & string]: M[K] extends { source: "counted" } ? K : never;
+  [K in keyof M & string]: M[K] extends { source: "counted"; by: "client" }
+    ? K
+    : never;
 }[keyof M & string];
 
 /** Units one call draws from one counted meter. */
@@ -83,6 +95,7 @@ export type MeteredFetchResult =
 /** A paid service: its client counts every call on the meters it charges. */
 export interface MeteredService<M> extends AnyExternalService {
   readonly id: string;
+  readonly entry: MeteredEntry<M>;
   /**
    * Send `request`, counting `charge` first (so counts err high, never low).
    * `charge` names at least one of the service's counted meters: a paid call
@@ -174,7 +187,8 @@ export function defineExternalService(
   const meters = entry.billing.meters;
   return {
     id: entry.id,
-    entry,
+    // Not free (checked above): the entry carries the meter set.
+    entry: entry as MeteredEntry<Record<string, MeterDecl>>,
     fetch: async (request, { charge }) => {
       const d = run();
       assertCallable(entry, request, d);
@@ -186,9 +200,9 @@ export function defineExternalService(
             `[billing] ${entry.id}: no meter "${c.meter}" — declared: ${Object.keys(meters).join(", ")}`,
           );
         // The charge's type admits counted meters only; a cast past it lands here.
-        if (decl.source !== "counted")
+        if (decl.source !== "counted" || decl.by !== "client")
           throw new Error(
-            `[billing] ${entry.id}: meter "${c.meter}" is ${decl.source}, not counted — a call cannot charge it`,
+            `[billing] ${entry.id}: meter "${c.meter}" is ${decl.source === "counted" ? "counted by an adapter" : decl.source}, not counted by this client — a call cannot charge it`,
           );
         return { meter: `${entry.id}.${c.meter}`, decl, units: c.units };
       });
@@ -212,7 +226,56 @@ export function defineExternalService(
 /** A service or meter id: it is spelled into `<service>.<meter>@<period>`, so no `.` or `@`. */
 const ID = /^[a-z0-9-]+$/;
 
-function entryOf(spec: ServiceSpec & { billing: Billing }): ServiceEntry {
+/**
+ * Declare a service equin pays for but never calls over HTTP: one it runs as
+ * a program (`transport: "subprocess"` — the Claude CLI, its spend read by an
+ * adapter over its own ledger), or one it only bills (`"none"` — a plan, a
+ * credit). It has no client, so it takes no hosts and no client-counted
+ * meter: its meters are adapter or manual ones. The owning plugin lists
+ * `ExternalService(handle)` like any other.
+ */
+export function declareExternalService<
+  const M extends Readonly<Record<string, MeterDecl>>,
+>(
+  spec: Omit<ServiceSpec, "hosts"> & {
+    transport: "subprocess" | "none";
+    billing: { meters: M & NoClientMeters<M> };
+  },
+): DeclaredService<M> {
+  for (const [key, m] of Object.entries(spec.billing.meters))
+    if (m.source === "counted" && m.by === "client")
+      throw new Error(
+        `[billing] ${spec.id}: meter "${key}" is counted by a client, and a ${spec.transport} service has none`,
+      );
+  return {
+    id: spec.id,
+    // entryOf copies `billing.meters` as given: the set is M.
+    entry: entryOf({ ...spec, hosts: [] }, spec.transport) as MeteredEntry<M>,
+  };
+}
+
+/** A meter set with no client-counted meter (a service with no client). */
+type NoClientMeters<M> = {
+  [K in keyof M]: M[K] extends { source: "counted"; by: "client" }
+    ? never
+    : M[K];
+};
+
+/** A service with no client: its meters are read by an adapter or typed by the user. */
+export interface DeclaredService<M> extends AnyExternalService {
+  readonly id: string;
+  readonly entry: MeteredEntry<M>;
+}
+
+/** A paid service's entry, its meter set typed (what an adapter is typed against). */
+export type MeteredEntry<M> = ServiceEntry & {
+  readonly billing: { readonly meters: M };
+};
+
+function entryOf(
+  spec: ServiceSpec & { billing: Billing },
+  transport: ServiceTransport = "http",
+): ServiceEntry {
   if (!ID.test(spec.id))
     throw new Error(
       `[billing] service id "${spec.id}" must be lowercase letters, digits and dashes`,
@@ -227,7 +290,7 @@ function entryOf(spec: ServiceSpec & { billing: Billing }): ServiceEntry {
         throw new Error(
           `[billing] ${spec.id}: meter "${key}" must be lowercase letters, digits and dashes (it is part of "<service>.<meter>" and the count key)`,
         );
-  if (spec.hosts.length === 0)
+  if (transport === "http" && spec.hosts.length === 0)
     throw new Error(`[billing] ${spec.id}: a service calls at least one host`);
   if ("free" in spec.billing) {
     if (spec.billing.free.trim() === "")
@@ -243,6 +306,7 @@ function entryOf(spec: ServiceSpec & { billing: Billing }): ServiceEntry {
     id: spec.id,
     provider: spec.provider,
     account: spec.account,
+    transport,
     hosts: [...spec.hosts],
     consoleUrl: spec.consoleUrl,
     billing:

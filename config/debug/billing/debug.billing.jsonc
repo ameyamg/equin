@@ -1,6 +1,6 @@
 // @hash 6ec84829688d
-// Needs attention (the default) lists the meters at or near a limit and the
-// manual ones nobody has typed in yet; All groups every meter by provider;
+// Needs attention (the default) lists the meters at or near a limit, the
+// manual ones whose value lapsed and the ones nobody has typed in yet; All groups every meter by provider;
 // the four kind views slice the same collection.
 {
   "views": [
@@ -33,6 +33,7 @@
               "value": [
                 "limit",
                 "warn",
+                "unconfirmed",
                 "missing"
               ]
             }

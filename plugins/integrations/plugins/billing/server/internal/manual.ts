@@ -8,17 +8,21 @@ import {
   manual,
   METERS_MAX,
   setManualEntry,
-  type Reading,
+  type ManualValue,
 } from "../../core";
 import { loadMeters } from "./served";
+import { scheduleUnconfirmed } from "./unconfirmed";
 import { _billingCustomMeters, _billingManualEntries } from "./tables";
 
-/** A reading typed for a meter of `kind`: the same kind, or the write is refused. */
-function assertKind(meter: string, kind: string, reading: Reading): void {
-  if (reading.kind !== kind)
+/**
+ * A value typed for a meter of `kind`: a reading of the same kind (or that it
+ * is not held), else the write is refused.
+ */
+function assertKind(meter: string, kind: string, value: ManualValue): void {
+  if (value.kind !== "not-held" && value.kind !== kind)
     throw new HttpError(
       400,
-      `${meter} is a ${kind} meter; a ${reading.kind} reading cannot be its value`,
+      `${meter} is a ${kind} meter; a ${value.kind} reading cannot be its value`,
     );
 }
 
@@ -36,12 +40,49 @@ export const handleSetManualEntry = implement(
         400,
         `${body.meter} is ${row.meter.source}: only a manual meter's value is typed`,
       );
-    assertKind(body.meter, row.meter.kind, body.reading);
-    await db
-      .insert(_billingManualEntries)
-      .values({ meter: body.meter, reading: body.reading });
+    const decl = row.meter;
+    assertKind(body.meter, decl.kind, body.value);
+    assertFutureDates(body.meter, body.value, new Date());
+    await db.transaction(async (tx) => {
+      const [entry] = await tx
+        .insert(_billingManualEntries)
+        .values({ meter: body.meter, reading: body.value })
+        .returning({ enteredAt: _billingManualEntries.enteredAt });
+      await scheduleUnconfirmed(
+        tx,
+        body.meter,
+        decl,
+        body.value,
+        entry!.enteredAt,
+      );
+    });
   },
 );
+
+/**
+ * A typed value's dates are ahead of it: the NEXT renewal, reset or expiry.
+ * One already passed would lapse the value the moment it is saved.
+ */
+function assertFutureDates(meter: string, value: ManualValue, now: Date): void {
+  if (value.kind === "not-held") return;
+  const dates: [string, string | null | undefined][] =
+    value.kind === "plan"
+      ? [
+          ["renews", value.renewsAt],
+          ["its limit resets", value.extra?.resetsAt],
+        ]
+      : value.kind === "balance"
+        ? [["expires", value.expiresAt]]
+        : value.kind === "quota"
+          ? [["resets", value.resetsAt]]
+          : [];
+  for (const [what, at] of dates)
+    if (at != null && Date.parse(at) <= now.getTime())
+      throw new HttpError(
+        400,
+        `${meter}: the date it ${what} (${at}) has passed — type the next one`,
+      );
+}
 
 /** `Netflix Premium` → `netflix-premium`: the custom item's id, readable in reports and URLs. */
 function slugOf(label: string): string {
@@ -59,6 +100,7 @@ export const handleAddCustomItem = implement(
   addCustomItem,
   async ({ body }) => {
     assertKind(body.label, body.kind, body.reading);
+    assertFutureDates(body.label, body.reading, new Date());
     const existing = await loadMeters();
     if (existing.length >= METERS_MAX)
       throw new HttpError(
@@ -74,18 +116,20 @@ export const handleAddCustomItem = implement(
       label: body.label,
       why: "Added on this page: no plugin knows about it.",
     });
-    await writeAtomically(db, [
-      db.insert(_billingCustomMeters).values({
+    await db.transaction(async (tx) => {
+      await tx.insert(_billingCustomMeters).values({
         id,
         provider: body.provider,
         account: "",
         consoleUrl: body.consoleUrl,
         meter,
-      }),
-      db
+      });
+      const [entry] = await tx
         .insert(_billingManualEntries)
-        .values({ meter: id, reading: body.reading }),
-    ]);
+        .values({ meter: id, reading: body.reading })
+        .returning({ enteredAt: _billingManualEntries.enteredAt });
+      await scheduleUnconfirmed(tx, id, meter, body.reading, entry!.enteredAt);
+    });
     return { id };
   },
 );

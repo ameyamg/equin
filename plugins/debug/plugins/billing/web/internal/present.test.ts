@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  adaptedSpend,
   manual,
   money,
+  month,
   type MeterRow,
   type Reading,
 } from "@plugins/integrations/plugins/billing/core";
@@ -25,7 +27,8 @@ function row(id: string, reading: Reading | null): MeterRow {
     manual:
       reading === null
         ? null
-        : { reading, enteredAt: "2026-12-10T00:00:00.000Z" },
+        : { value: reading, enteredAt: "2026-12-10T00:00:00.000Z" },
+    adapted: null,
   } as MeterRow;
 }
 
@@ -71,5 +74,43 @@ describe("summarize", () => {
     expect(s.subscriptions).toBeNull();
     expect(s.attention.map((i) => i.status)).toEqual(["missing"]);
     expect(worstStatus(items)).toBe("missing");
+  });
+
+  test("spend a plan pays for is not pay-as-you-go; a meter not held needs no look", () => {
+    const unbilled = {
+      ...row("claude", null),
+      kind: "spend",
+      source: "counted",
+      meter: adaptedSpend({
+        label: "Claude Code at API prices",
+        period: month("UTC"),
+        ledger: "ledger",
+        billed: false,
+      }),
+      manual: null,
+      adapted: {
+        kind: "spend",
+        periodKey: "2026-12",
+        amount: money(300, "USD"),
+        at: null,
+      },
+    } as MeterRow;
+    const billed = row("vps", {
+      kind: "spend",
+      amount: money(4, "EUR"),
+      budget: null,
+    });
+    const notHeld = {
+      ...row("ai-pro", null),
+      manual: {
+        value: { kind: "not-held" },
+        enteredAt: "2026-12-10T00:00:00.000Z",
+      },
+    } as MeterRow;
+    const items = billingItems([unbilled, billed, notHeld], now);
+    const s = summarize(items, now);
+    expect(s.spend).toBe("€4");
+    expect(s.attention).toEqual([]);
+    expect(worstStatus(items)).toBe("ok");
   });
 });

@@ -6,9 +6,10 @@ import { periodKey, PeriodSchema, type Period } from "./period";
 //
 // A meter is declared once, as plain data, by the plugin of the service that
 // draws from it. Four kinds (`plan`, `balance`, `quota`, `spend`), each read
-// one of three ways (`source`): `counted` — equin counts its own calls through
-// the service's metered client; `live` — a reader asks the provider (a later
-// phase); `manual` — the user types it (a later phase).
+// one of three ways (`source`): `counted` — equin counts its own calls, through
+// the service's metered client (`by: "client"`) or in a ledger of its own an
+// adapter reads (`by: "adapter"`); `live` — a reader asks the provider (a
+// later phase); `manual` — the user types it.
 
 /** The kinds of meter. */
 export const METER_KINDS = ["plan", "balance", "quota", "spend"] as const;
@@ -36,6 +37,7 @@ const LabelSchema = z.string().trim().min(1);
 export const CountedQuotaDeclSchema = z.object({
   kind: z.literal("quota"),
   source: z.literal("counted"),
+  by: z.literal("client"),
   label: LabelSchema,
   unit: z.string().min(1),
   limit: z.number().int().positive(),
@@ -43,6 +45,46 @@ export const CountedQuotaDeclSchema = z.object({
   onLimit: z.enum(ON_LIMIT),
 });
 export type CountedQuotaDecl = z.infer<typeof CountedQuotaDeclSchema>;
+
+/** What an adapter meter's own ledger is, in words, shown beside it. */
+const LedgerSchema = z.string().trim().min(1);
+
+/**
+ * A quota equin counts in a ledger of its own, read by the owning plugin's
+ * adapter (`BillingAdapter`): the count AND the limit come from it (Maps'
+ * per-SKU budgets are a config the user edits), so neither is declared here.
+ * Nothing refuses a call at the limit through billing — the owner steps down
+ * itself (Maps' `budgetRung`).
+ */
+export const AdaptedQuotaDeclSchema = z.object({
+  kind: z.literal("quota"),
+  source: z.literal("counted"),
+  by: z.literal("adapter"),
+  label: LabelSchema,
+  unit: z.string().min(1),
+  period: PeriodSchema,
+  ledger: LedgerSchema,
+});
+export type AdaptedQuotaDecl = z.infer<typeof AdaptedQuotaDeclSchema>;
+
+/**
+ * Spend equin prices from a ledger of its own (Claude Code's tokens at API
+ * prices), read by the owning plugin's adapter. `billed: false` is spend a
+ * plan already pays for — what it would cost, never added to what is paid.
+ */
+export const AdaptedSpendDeclSchema = z.object({
+  kind: z.literal("spend"),
+  source: z.literal("counted"),
+  by: z.literal("adapter"),
+  label: LabelSchema,
+  period: PeriodSchema,
+  ledger: LedgerSchema,
+  billed: z.boolean(),
+});
+export type AdaptedSpendDecl = z.infer<typeof AdaptedSpendDeclSchema>;
+
+/** A meter an adapter reads from its owner's ledger. */
+export type AdaptedMeterDecl = AdaptedQuotaDecl | AdaptedSpendDecl;
 
 /**
  * A meter the user types in: a plan, a credit, a spend or a quota no API
@@ -55,12 +97,21 @@ export const ManualMeterDeclSchema = z.object({
   source: z.literal("manual"),
   label: LabelSchema,
   why: z.string().trim().min(1),
+  /**
+   * How many days a value holds before the user is asked to confirm it again
+   * (a credit refilled each month), or `null`: it holds until a date it
+   * carries passes (a plan's renewal, a credit's expiry). Stored custom items
+   * predate it, hence the default.
+   */
+  confirmEveryDays: z.number().int().positive().nullable().default(null),
 });
 export type ManualMeterDecl = z.infer<typeof ManualMeterDeclSchema>;
 
 /** A meter's declaration, by how it is read. Live meters come with their readers. */
-export const MeterDeclSchema = z.discriminatedUnion("source", [
+export const MeterDeclSchema = z.union([
   CountedQuotaDeclSchema,
+  AdaptedQuotaDeclSchema,
+  AdaptedSpendDeclSchema,
   ManualMeterDeclSchema,
 ]);
 export type MeterDecl = z.infer<typeof MeterDeclSchema>;
@@ -86,6 +137,7 @@ export function quota(spec: {
   return {
     kind: "quota",
     source: "counted",
+    by: "client",
     label: LabelSchema.parse(spec.label),
     unit: spec.unit,
     limit: spec.limit,
@@ -103,8 +155,45 @@ export function manual(spec: {
   kind: MeterKind;
   label: string;
   why: string;
+  /** Ask again after this many days without a new value (a monthly credit: 31). */
+  confirmEveryDays?: number;
 }): ManualMeterDecl {
   return ManualMeterDeclSchema.parse({ ...spec, source: "manual" });
+}
+
+/**
+ * A quota counted in the owner's own ledger, its count and limit read by the
+ * owner's adapter (`defineBillingAdapter`).
+ */
+export function adaptedQuota(spec: {
+  label: string;
+  unit: string;
+  period: Period;
+  ledger: string;
+}): AdaptedQuotaDecl {
+  periodKey(spec.period, new Date(0));
+  return AdaptedQuotaDeclSchema.parse({
+    ...spec,
+    kind: "quota",
+    source: "counted",
+    by: "adapter",
+  });
+}
+
+/** Spend priced from the owner's own ledger, read by its adapter. */
+export function adaptedSpend(spec: {
+  label: string;
+  period: Period;
+  ledger: string;
+  billed: boolean;
+}): AdaptedSpendDecl {
+  periodKey(spec.period, new Date(0));
+  return AdaptedSpendDeclSchema.parse({
+    ...spec,
+    kind: "spend",
+    source: "counted",
+    by: "adapter",
+  });
 }
 
 // ── Readings ─────────────────────────────────────────────────────────────────
@@ -115,7 +204,11 @@ const Instant = z.string().datetime();
 export const QuotaReadingSchema = z.object({
   kind: z.literal("quota"),
   used: z.number().int().nonnegative(),
-  limit: z.number().int().positive(),
+  /**
+   * `0` is a quota switched off — a budget the user set to nothing, so the
+   * owner never calls it: it has no edge ({@link pressure} is `null`).
+   */
+  limit: z.number().int().nonnegative(),
   unit: z.string().trim().min(1),
   resetsAt: Instant.nullable(),
   /** Where `used` is headed by `resetsAt` at the current pace, when known. */
@@ -196,3 +289,14 @@ export const ReadResultSchema = z.discriminatedUnion("ok", [
   }),
 ]);
 export type ReadResult = z.infer<typeof ReadResultSchema>;
+
+/**
+ * What the user typed for a manual meter: a reading of its kind, or that they
+ * do not hold it at all (a fork's user with no AI Pro plan) — so a meter a
+ * plugin declares for everyone never nags someone who has none of it.
+ */
+export const ManualValueSchema = z.union([
+  ReadingSchema,
+  z.object({ kind: z.literal("not-held") }),
+]);
+export type ManualValue = z.infer<typeof ManualValueSchema>;

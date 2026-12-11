@@ -1,15 +1,18 @@
 import { z } from "zod";
 import { defineEndpoint } from "@plugins/infra/plugins/endpoints/core";
-import { METER_KINDS, ReadingSchema } from "./meters";
+import { METER_KINDS, ManualValueSchema, ReadingSchema } from "./meters";
 
 // The page's writes: what the user types for a manual meter, and the custom
 // items they add. Reads are `billing.meters` (live), never these.
 
-/** A manual meter's new value: `reading` (of the meter's kind) from now on. */
+/**
+ * A manual meter's new value from now on: a reading of the meter's kind, or
+ * `{ kind: "not-held" }` — the user holds none of it.
+ */
 export const SetManualEntryBodySchema = z.object({
   /** `<service>.<meter>` of a manual meter — declared, or a custom item. */
   meter: z.string().min(1),
-  reading: ReadingSchema,
+  value: ManualValueSchema,
 });
 
 export const setManualEntry = defineEndpoint({

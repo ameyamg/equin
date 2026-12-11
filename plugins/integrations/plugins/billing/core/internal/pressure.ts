@@ -11,12 +11,14 @@ export const WARN_FRACTION = 0.8;
  * How used up a reading is, 0 = untouched, 1 = at its edge (past 1: over).
  * A quota's used / limit, a balance's spent share, a spend's share of its
  * budget, a plan's carried limit. `null` when the reading has no edge (a
- * spend with no budget, a plan with no limit, a credit of zero).
+ * spend with no budget, a plan with no limit, a credit of zero, a quota
+ * switched off).
  */
 export function pressure(reading: Reading): number | null {
   switch (reading.kind) {
     case "quota":
-      return reading.used / reading.limit;
+      // A quota switched off (limit 0) is never called: it has no edge.
+      return reading.limit > 0 ? reading.used / reading.limit : null;
     case "balance":
       return reading.total.micros > 0
         ? 1 - reading.left.micros / reading.total.micros
@@ -50,6 +52,7 @@ export function meterLevel(reading: Reading): MeterLevel {
     q !== null &&
     q.kind === "quota" &&
     q.forecastAtReset !== null &&
+    q.limit > 0 &&
     q.forecastAtReset > q.limit
   )
     return "warn";

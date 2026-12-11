@@ -46,6 +46,15 @@ export const SOURCE_LABEL: Record<MeterSource, string> = {
   manual: "Entered by you",
 };
 
+/** Where a meter's value comes from, in words: its own ledger for an adapter meter. */
+export function sourceHint(item: BillingItem): string {
+  const decl = item.row.meter;
+  if (decl.source === "manual") return decl.why;
+  if (decl.source === "counted" && decl.by === "adapter")
+    return `equin counts it itself: ${decl.ledger}.`;
+  return SOURCE_HINT[decl.source];
+}
+
 export const SOURCE_HINT: Record<MeterSource, string> = {
   counted:
     "equin counts its own calls; the provider has no usage API for this.",
@@ -57,16 +66,24 @@ export const SOURCE_HINT: Record<MeterSource, string> = {
 export const STATUS_LABEL: Record<MeterStatus, string> = {
   limit: "At its limit",
   warn: "Near its limit",
+  unconfirmed: "Needs confirming",
   missing: "Not entered yet",
   ok: "Fine",
+  off: "Not held",
 };
 
 export const STATUS_TONE: Record<MeterStatus, StatusTone> = {
   limit: "failed",
   warn: "attention",
+  unconfirmed: "attention",
   missing: "attention",
   ok: "success",
+  off: "neutral",
 };
+
+/** Whether a status asks for a look: anything but fine or not held. */
+export const needsLook = (status: MeterStatus): boolean =>
+  status !== "ok" && status !== "off";
 
 /** The meter bar's tone for a status. */
 export function meterTone(
@@ -142,6 +159,17 @@ export function readingWhen(
   }
 }
 
+/** Whether a meter's spend is paid as it goes — not one a plan already covers. */
+export function isBilled(item: BillingItem): boolean {
+  const decl = item.row.meter;
+  return !(
+    decl.source === "counted" &&
+    decl.by === "adapter" &&
+    decl.kind === "spend" &&
+    !decl.billed
+  );
+}
+
 /** A plan's price per month (a yearly plan's twelfth), for the subscriptions total. */
 export function monthlyPrice(price: Money, per: "month" | "year"): Money {
   return per === "month"
@@ -165,8 +193,10 @@ export interface BillingSummary {
 const STATUS_RANK: Record<MeterStatus, number> = {
   limit: 0,
   warn: 1,
-  missing: 2,
-  ok: 3,
+  unconfirmed: 2,
+  missing: 3,
+  ok: 4,
+  off: 5,
 };
 
 /** The worst status of a set (`ok` for none). */
@@ -209,13 +239,15 @@ export function summarize(
         : { label: next.item.row.label, at: next.reading.renewsAt! },
     credits: formatTotals(credits),
     creditCount: credits.length,
+    // Only what is billed: spend a plan already pays for (Claude Code at
+    // API prices) is what it would cost, never pay-as-you-go.
     spend: formatTotals(
-      readings.flatMap(({ reading }) =>
-        reading.kind === "spend" ? [reading.amount] : [],
+      readings.flatMap(({ item, reading }) =>
+        reading.kind === "spend" && isBilled(item) ? [reading.amount] : [],
       ),
     ),
     attention: items
-      .filter((i) => i.status !== "ok")
+      .filter((i) => needsLook(i.status))
       .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]),
   };
 }

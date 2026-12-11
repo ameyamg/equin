@@ -8,7 +8,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { externalIdColumn } from "@plugins/ids/server";
 import { parsedJson } from "@plugins/database/plugins/sql-column/server";
-import { ManualMeterDeclSchema, ReadingSchema } from "../../core";
+import { ManualMeterDeclSchema, ManualValueSchema } from "../../core";
 
 /**
  * What equin counted against its counted meters: one row per (meter, period).
@@ -44,7 +44,8 @@ export const _billingManualEntries = pgTable(
   "billing_manual_entries",
   {
     meter: text("meter").notNull(),
-    reading: parsedJson("reading", ReadingSchema).notNull(),
+    /** A reading of the meter's kind, or `{ kind: "not-held" }`. */
+    reading: parsedJson("reading", ManualValueSchema).notNull(),
     enteredAt: timestamp("entered_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

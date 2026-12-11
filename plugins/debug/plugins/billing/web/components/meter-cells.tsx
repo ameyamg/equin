@@ -26,10 +26,22 @@ export function MeterCell({ item }: { item: BillingItem }): ReactElement {
         Not entered yet
       </Text>
     );
+  if (item.state.kind === "not-held")
+    return (
+      <Text variant="caption" tone="faint">
+        You don't have this
+      </Text>
+    );
   const r = item.state.reading;
   const tone = meterTone(item.status);
   switch (r.kind) {
     case "quota": {
+      if (r.limit === 0)
+        return (
+          <Text variant="count">
+            {num(r.used)} <Text tone="muted">{r.unit} · switched off</Text>
+          </Text>
+        );
       const share = r.used / r.limit;
       return (
         <Stack gap="2xs">
@@ -120,7 +132,7 @@ export function WhenCell({
   now: Date;
   dates: DateFormatter;
 }): ReactElement | null {
-  if (item.state.kind === "never-entered") return null;
+  if (item.state.kind !== "reading") return null;
   const r = item.state.reading;
   if (r.kind === "spend")
     return (

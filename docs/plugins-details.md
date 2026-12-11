@@ -29766,7 +29766,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks/task-title`
       - Exemptions:
         - Exempts itself from: `ids:pk-declared` — `server/internal/tables-user-turn-sent-event.ts` (debt)
-    - **`usage`** — Cost, Tokens and Agents fields on every conversation list whose rows are conversations (the usage extension's exposed fields), sorting and filtering server-side. Per-conversation usage — cost, tokens and launched sub-agents — stored in conversations_ext_usage (cost and tokens derived by database triggers from the priced token ledger, claude_spend_hours_v, for the conversation's conv: source; repaired by a warm-up once per change of that derivation) and exposed to every conversation list (LiveColumns.Expose) and read by id through the lookup-only conversations.usage collection; and what each Claude account spent per UTC day (the priced ledger's hours plus the carried-over legacy unattributed days, summed per day), served as conversations.usage.account-spend. Counting it from the transcripts is the machine half's.
+    - **`usage`** — Cost, Tokens and Agents fields on every conversation list whose rows are conversations (the usage extension's exposed fields), sorting and filtering server-side. Per-conversation usage — cost, tokens and launched sub-agents — stored in conversations_ext_usage (cost and tokens derived by database triggers from the priced token ledger, claude_spend_hours_v, for the conversation's conv: source; repaired by a warm-up once per change of that derivation) and exposed to every conversation list (LiveColumns.Expose) and read by id through the lookup-only conversations.usage collection; and what each Claude account spent per UTC day (the priced ledger's hours plus the carried-over legacy unattributed days, summed per day), served as conversations.usage.account-spend; and Claude Code as a billing external service (claude-code, a subprocess) whose spend meter — this UTC month over every account, at API prices, not billed: the plan pays — an adapter reads from the same priced ledger. Counting it from the transcripts is the machine half's.
       - Web:
         - Contributes: `FieldPresentation.Register` "exposure:conversations_ext_usage"
         - Uses: `network/live.FieldPresentation`
@@ -29777,6 +29777,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resource.declare` "conversations.usage.account-spend"
           - `resource.declare` "conversations.usage.cost-by-hour"
           - `resource.declare` "conversations.usage:rows"
+          - `external-services` "claude-code"
+          - `billing-adapters` "claude-code"
           - `fork-data-keep` "conversation_usage_files"
           - `change-feed-exclusion` "claude_transcript_scans"
           - `change-feed-exclusion` "conversation_usage_files"
@@ -29793,6 +29795,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra/claude-cli/usage-ledger/pricing.claudeSpendHoursView`
           - `infra/entity-extensions.defineExtension`
           - `infra/warmup.defineWarmup`
+          - `integrations/billing.BillingAdapter`
+          - `integrations/billing.declareExternalService`
+          - `integrations/billing.defineBillingAdapter`
+          - `integrations/billing.ExternalService`
           - `network/live.LiveColumns`
           - `network/live.serveCollection`
           - `network/live.serveValue`
@@ -46559,7 +46565,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TOTAL_JOB_SLOTS`
           - `zombieAfterMsFor`
       - Cross-plugin:
-        - Imported by: 117 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
+        - Imported by: 118 plugins — full list in [`plugins/infra/plugins/jobs/REFERENCE.md`](../plugins/infra/plugins/jobs/REFERENCE.md)
           - `apps` ×35
           - `conversations` ×20
           - `infra` ×16
@@ -46567,12 +46573,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks` ×13
           - `database` ×5
           - `page` ×3
+          - `integrations` ×2
           - `auth/privileged-access`
           - `backup`
           - `build`
           - `companions/browser-extension/recorder`
           - `config_v2/auto-merge`
-          - `integrations/youtube/audio-fetch`
           - `media/image-gen/images`
           - `network/live/live-state-snapshot`
           - `shell/notifications`
@@ -49387,11 +49393,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`integrations`** — Umbrella for third-party service integrations that consume an auth connection (Gmail, …).
   - Plugins:
+    - **`anthropic-billing`** — What Anthropic bills that no API equin holds a key for tells it: the Claude Max plan (claude-max, with its weekly limit as the plan's extra quota) and the Anthropic Console's prepaid credits (anthropic-console), declared as manual billing meters the user types — or marks as not held — on Debug → Subscriptions & quotas.
+      - Server:
+        - Contributes:
+          - `external-services` "anthropic-console"
+          - `external-services` "claude-max"
+        - Uses:
+          - `integrations/billing.declareExternalService`
+          - `integrations/billing.ExternalService`
     - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Serves billing.meters — every declared meter and custom item with its newest count or entry — and billing.meter-history (one meter's counts per period).
       - Server:
         - Contributes:
           - `report-kind` "billing-overage"
           - `report-kind` "billing-quota"
+          - `report-kind` "billing-unconfirmed"
           - `resource.declare` "billing.meter-history"
           - `resource.declare` "billing.meters"
           - `resource.declare` "billing.meters:rows"
@@ -49403,29 +49418,42 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ids.externalIdColumn`
           - `infra/endpoints.HttpError`
           - `infra/endpoints.implement`
+          - `infra/jobs.defineJob`
+          - `infra/jobs.EnqueueTx`
           - `network/live.serveCollection`
           - `network/live.serveValue`
           - `reports.ReportKind`
           - `reports.ReportRow`
         - DB schema: `plugins/integrations/plugins/billing/server/internal/tables.ts`
         - Exports (types):
+          - `AdaptedMeterId`
+          - `AdaptedStates`
           - `AnyExternalService`
           - `Billing`
+          - `BillingAdapterEntry`
           - `Charge`
           - `CountedMeterId`
+          - `DeclaredService`
           - `FreeService`
+          - `MeteredEntry`
           - `MeteredFetchResult`
           - `MeteredService`
           - `MeteringDeps`
           - `ServiceEntry`
+          - `ServiceTransport`
         - Exports (values):
           - `_billingCounts`
           - `_billingCustomMeters`
           - `_billingManualEntries`
           - `BILLING_OVERAGE_REPORT_KIND`
           - `BILLING_QUOTA_REPORT_KIND`
+          - `BILLING_UNCONFIRMED_REPORT_KIND`
+          - `BillingAdapter`
+          - `declareExternalService`
+          - `defineBillingAdapter`
           - `defineExternalService`
           - `ExternalService`
+        - Register: `defineJob('billing.unconfirmed')`
         - Resources:
           - `billing.meter-history` (push, capped: METER_HISTORY_PERIODS)
           - `billing.meters` (keyed)
@@ -49448,6 +49476,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `packages/wall-clock.wallClockToInstant`
           - `packages/wall-clock.zoneWallClock`
         - Exports (types):
+          - `AdaptedMeterDecl`
+          - `AdaptedQuotaDecl`
+          - `AdaptedSpendDecl`
+          - `AdaptedState`
           - `BalanceReading`
           - `BillingMeterHistory`
           - `CountedQuotaDecl`
@@ -49455,6 +49487,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Currency`
           - `ManualMeterDecl`
           - `ManualState`
+          - `ManualValue`
           - `MeterDecl`
           - `MeterKind`
           - `MeterLevel`
@@ -49474,6 +49507,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ReadResult`
           - `SpendReading`
         - Exports (values):
+          - `adaptedQuota`
+          - `AdaptedQuotaDeclSchema`
+          - `adaptedSpend`
+          - `AdaptedSpendDeclSchema`
+          - `AdaptedStateSchema`
           - `addCustomItem`
           - `AddCustomItemBodySchema`
           - `BalanceReadingSchema`
@@ -49490,6 +49528,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `manual`
           - `ManualMeterDeclSchema`
           - `ManualStateSchema`
+          - `ManualValueSchema`
           - `METER_HISTORY_PERIODS`
           - `METER_KINDS`
           - `METER_LEVELS`
@@ -49524,10 +49563,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SetManualEntryBodySchema`
           - `SpendReadingSchema`
           - `totalsByCurrency`
+          - `unconfirmedAt`
           - `WARN_FRACTION`
       - Cross-plugin:
         - Imported by:
+          - `conversations/usage`
           - `debug/billing`
+          - `integrations/anthropic-billing`
+          - `integrations/google-billing`
+          - `integrations/google-maps/usage`
           - `integrations/resend`
     - **`cloudflare`** — Stateless Cloudflare API client: listZones(token) (the zones a token can read), zoneOfHostname(zones, hostname) (the zone a hostname belongs to) and purgeCacheTags(token, zone, tags) (drop what the edge cached under a Cache-Tag) readEmailRouting(token, zone) (a zone's Email Routing settings, address rules and catch-all), and readCacheRules / writeCacheRules(token, zone, rules) (a zone's Cache Rules, read in order or replaced whole), every answer's v4 envelope zod-parsed and a refusal thrown in Cloudflare's own words. Takes the token per call.
       - Cross-plugin:
@@ -49887,6 +49931,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values):
           - `GoogleServiceDisabledError`
           - `readGoogleApiError`
+    - **`google-billing`** — What Google bills that no Google API tells equin: the Google AI Pro plan (google-ai-pro, on the Google One account) and the Google Developer Program's monthly Cloud credit (google-cloud-credit, on a Cloud billing account, asked again every 31 days), declared as manual billing meters the user types — or marks as not held — on Debug → Subscriptions & quotas.
+      - Server:
+        - Contributes:
+          - `external-services` "google-ai-pro"
+          - `external-services` "google-cloud-credit"
+        - Uses:
+          - `integrations/billing.declareExternalService`
+          - `integrations/billing.ExternalService`
     - **`google-calendar`** — Google Calendar's prefilled new-event page as a link: googleCalendarEventUrl({ title, span, zone, location, details, recurrence }) builds the calendar.google.com/calendar/render?action=TEMPLATE URL — a span of whole days (end exclusive), of instants (UTC) or of floating wall times. Nothing is written until the user saves the event there, so no calendar scope is needed on the Google connection.
       - Cross-plugin:
         - Imported by:
@@ -50082,7 +50134,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `placePhotoNames`
               - `placeRichDetails`
               - `searchText`
-        - **`usage`** — Registers the Google Maps usage budgets (per-SKU monthly call budgets inside Google's free allowance) for Settings → Config, and reads them against this month's live counts (useMapsBudget). Contributes the Google Maps 'Usage this month' row of Settings → Accounts: every billed Places SKU's calls against its budget, live, with the month's reset and a link to edit the budgets. Owns google_maps_usage: every Places call counted per billing month (Pacific time, as Google bills) and SKU, by placesMeter — the meter every server-side PlacesClient carries — and served live as this month's counts (google-maps.usage), which a caller holds against the per-SKU budgets (the google-maps-usage config: Google's free allowance minus a margin) to step down to a cheaper call before it is billed; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).
+        - **`usage`** — Registers the Google Maps usage budgets (per-SKU monthly call budgets inside Google's free allowance) for Settings → Config, and reads them against this month's live counts (useMapsBudget). Contributes the Google Maps 'Usage this month' row of Settings → Accounts: every billed Places SKU's calls against its budget, live, with the month's reset and a link to edit the budgets. Owns google_maps_usage: every Places call counted per billing month (Pacific time, as Google bills) and SKU, by placesMeter — the meter every server-side PlacesClient carries — and served live as this month's counts (google-maps.usage), which a caller holds against the per-SKU budgets (the google-maps-usage config: Google's free allowance minus a margin) to step down to a cheaper call before it is billed; declares the Places API as a billing external service (google-maps-places) whose per-SKU quotas an adapter reads from the same ledger and budgets; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "google-maps-usage"
@@ -50113,10 +50165,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Contributes:
               - `ConfigV2.Register` "google-maps-usage"
               - `resource.declare` "google-maps.usage"
+              - `external-services` "google-maps-places"
+              - `billing-adapters` "google-maps-places"
             - Uses:
               - `config_v2.ConfigV2`
               - `config_v2.getConfig`
+              - `config_v2.watchConfig`
               - `database.db`
+              - `integrations/billing.BillingAdapter`
+              - `integrations/billing.defineBillingAdapter`
+              - `integrations/billing.defineExternalService`
+              - `integrations/billing.ExternalService`
               - `network/live.serveValue`
             - DB schema: `plugins/integrations/plugins/google-maps/plugins/usage/server/internal/tables.ts`
             - Exports (values):

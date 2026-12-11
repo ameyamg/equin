@@ -5625,6 +5625,10 @@
       "name": "@equin/plugin-integrations",
       "version": "0.0.1",
     },
+    "plugins/integrations/plugins/anthropic-billing": {
+      "name": "@equin/plugin-integrations-anthropic-billing",
+      "version": "0.0.1",
+    },
     "plugins/integrations/plugins/billing": {
       "name": "@equin/plugin-integrations-billing",
       "version": "0.0.1",
@@ -5655,6 +5659,10 @@
     },
     "plugins/integrations/plugins/google-api": {
       "name": "@equin/plugin-integrations-google-api",
+      "version": "0.0.1",
+    },
+    "plugins/integrations/plugins/google-billing": {
+      "name": "@equin/plugin-integrations-google-billing",
       "version": "0.0.1",
     },
     "plugins/integrations/plugins/google-calendar": {
@@ -11791,6 +11799,8 @@
 
     "@equin/plugin-integrations": ["@equin/plugin-integrations@workspace:plugins/integrations"],
 
+    "@equin/plugin-integrations-anthropic-billing": ["@equin/plugin-integrations-anthropic-billing@workspace:plugins/integrations/plugins/anthropic-billing"],
+
     "@equin/plugin-integrations-billing": ["@equin/plugin-integrations-billing@workspace:plugins/integrations/plugins/billing"],
 
     "@equin/plugin-integrations-cloudflare": ["@equin/plugin-integrations-cloudflare@workspace:plugins/integrations/plugins/cloudflare"],
@@ -11806,6 +11816,8 @@
     "@equin/plugin-integrations-gmail-api": ["@equin/plugin-integrations-gmail-api@workspace:plugins/integrations/plugins/gmail/plugins/api"],
 
     "@equin/plugin-integrations-google-api": ["@equin/plugin-integrations-google-api@workspace:plugins/integrations/plugins/google-api"],
+
+    "@equin/plugin-integrations-google-billing": ["@equin/plugin-integrations-google-billing@workspace:plugins/integrations/plugins/google-billing"],
 
     "@equin/plugin-integrations-google-calendar": ["@equin/plugin-integrations-google-calendar@workspace:plugins/integrations/plugins/google-calendar"],
 

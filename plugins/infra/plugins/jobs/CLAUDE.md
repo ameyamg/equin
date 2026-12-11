@@ -1153,7 +1153,7 @@ connection and every statement on it gives up after 60 s with no reply, and the
     - `TOTAL_JOB_SLOTS`
     - `zombieAfterMsFor`
 - Cross-plugin:
-  - Imported by: 117 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 118 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×35
     - `conversations` ×20
     - `infra` ×16
@@ -1161,12 +1161,12 @@ connection and every statement on it gives up after 60 s with no reply, and the
     - `tasks` ×13
     - `database` ×5
     - `page` ×3
+    - `integrations` ×2
     - `auth/privileged-access`
     - `backup`
     - `build`
     - `companions/browser-extension/recorder`
     - `config_v2/auto-merge`
-    - `integrations/youtube/audio-fetch`
     - `media/image-gen/images`
     - `network/live/live-state-snapshot`
     - `shell/notifications`

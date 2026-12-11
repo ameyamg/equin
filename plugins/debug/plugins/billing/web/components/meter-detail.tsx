@@ -33,8 +33,10 @@ import {
   KIND_LABEL,
   meterTone,
   num,
+  isBilled,
+  needsLook,
   readingWhen,
-  SOURCE_HINT,
+  sourceHint,
   STATUS_LABEL,
   STATUS_TONE,
   type BillingItem,
@@ -133,7 +135,7 @@ function MeterDetailBody({
           <Text tone="muted">
             {row.provider} · {KIND_LABEL[row.kind]}
           </Text>
-          {status !== "ok" && (
+          {needsLook(status) && (
             <Badge variant={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
           )}
         </Stack>
@@ -141,13 +143,29 @@ function MeterDetailBody({
 
       {state.kind === "never-entered" ? (
         <Placeholder tone="muted">
-          Nothing typed in yet. Enter what the provider's billing page shows.
+          Nothing typed in yet. Enter what the provider's billing page shows, or
+          say you don't have it.
+        </Placeholder>
+      ) : state.kind === "not-held" ? (
+        <Placeholder tone="muted">
+          You said you don't have this ({formatDay(dates, state.at, now)}). It
+          is left out of every total and never asks for a value.
         </Placeholder>
       ) : (
         <Reading item={item} now={now} dates={dates} />
       )}
 
-      {decl.source === "counted" && state.kind === "reading" && (
+      {state.kind === "reading" && state.unconfirmedSince !== null && (
+        <Placeholder tone="muted">
+          This value lapsed {formatDay(dates, state.unconfirmedSince, now)} (a
+          renewal or expiry passed, or it was due to be confirmed). Check the
+          provider's billing page and type the current one.
+        </Placeholder>
+      )}
+
+      {decl.source === "counted" &&
+        decl.by === "client" &&
+        state.kind === "reading" && (
         <CountedHistory
           id={row.id}
           decl={decl}
@@ -159,7 +177,7 @@ function MeterDetailBody({
       <Section title="Source">
         <SourceTag item={item} />
         <Text variant="caption" tone="muted">
-          {decl.source === "manual" ? decl.why : SOURCE_HINT[decl.source]}
+          {sourceHint(item)}
         </Text>
         {state.kind === "reading" && state.at !== null && (
           <Text variant="caption" tone="faint">
@@ -190,7 +208,13 @@ function Reading({
   const when = readingWhen(r);
   const [big, small, share]: [string, string, number | null] =
     r.kind === "quota"
-      ? [num(r.used), `/ ${num(r.limit)} ${r.unit}`, r.used / r.limit]
+      ? [
+          num(r.used),
+          r.limit > 0
+            ? `/ ${num(r.limit)} ${r.unit}`
+            : `${r.unit} · switched off`,
+          r.limit > 0 ? r.used / r.limit : null,
+        ]
       : r.kind === "plan"
         ? [formatMoney(r.price), `/ ${r.per}`, null]
         : r.kind === "balance"
@@ -220,6 +244,12 @@ function Reading({
           tone={r.kind === "balance" && item.status === "ok" ? "success" : tone}
           label={`${big} ${small}`}
         />
+      )}
+      {r.kind === "spend" && !isBilled(item) && (
+        <Text variant="caption" tone="muted">
+          Not billed: a plan pays for it. This is what the same use would cost
+          at the provider's API prices, left out of pay-as-you-go.
+        </Text>
       )}
       {r.kind === "plan" && r.extra !== null && (
         <Fact label={`Limit (${r.extra.unit})`}>
@@ -365,6 +395,7 @@ function Actions({
           label={row.label}
           kind={decl.kind}
           current={state.kind === "reading" ? state.reading : null}
+          canBeNotHeld={row.service !== CUSTOM_SERVICE}
           onClose={() => setEditing(false)}
         />
       )}

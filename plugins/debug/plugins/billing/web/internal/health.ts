@@ -17,11 +17,13 @@ export function useBillingHealth(): HealthStatus {
     };
   if (items.length === 0) return { state: "absent" };
   const worst = worstStatus(items);
-  if (worst === "ok")
+  if (worst === "ok") {
+    const held = items.filter((i) => i.status !== "off").length;
     return {
       state: "ok",
-      summary: `${items.length} meters within their limits`,
+      summary: `${held} meters within their limits`,
     };
+  }
   const names = summarize(items, now)
     .attention.filter((i) => i.status === worst)
     .map((i) => i.row.label);

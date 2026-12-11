@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { MeterRow } from "./live";
-import { meterState, meterStatus } from "./live";
-import { manual, quota } from "./meters";
-import { day } from "./period";
+import { meterState, meterStatus, unconfirmedAt } from "./live";
+import { adaptedQuota, adaptedSpend, manual, quota } from "./meters";
+import { day, month } from "./period";
 
 const row = (counted: MeterRow["counted"]): MeterRow =>
   ({
@@ -23,6 +23,7 @@ const row = (counted: MeterRow["counted"]): MeterRow =>
     }),
     counted,
     manual: null,
+    adapted: null,
   }) as MeterRow;
 
 describe("meterState", () => {
@@ -90,15 +91,216 @@ describe("manual meters", () => {
       extra: null,
     };
     const s = meterState(
-      manualRow({ reading, enteredAt: "2026-12-10T08:00:00.000Z" }),
+      manualRow({ value: reading, enteredAt: "2026-12-10T08:00:00.000Z" }),
       now,
     );
     expect(s).toEqual({
       kind: "reading",
       reading,
       at: "2026-12-10T08:00:00.000Z",
+      unconfirmedSince: null,
     });
     expect(meterStatus(s)).toBe("ok");
+  });
+
+  test("not held is off: no value asked, never attention", () => {
+    const s = meterState(
+      manualRow({
+        value: { kind: "not-held" },
+        enteredAt: "2026-12-10T08:00:00.000Z",
+      }),
+      now,
+    );
+    expect(s).toEqual({ kind: "not-held", at: "2026-12-10T08:00:00.000Z" });
+    expect(meterStatus(s)).toBe("off");
+  });
+
+  test("a plan past its renewal with nothing new typed is unconfirmed", () => {
+    const reading = {
+      kind: "plan" as const,
+      price: { micros: 21_990_000, currency: "EUR" as const },
+      per: "month" as const,
+      renewsAt: "2026-12-11T00:00:00.000Z",
+      extra: null,
+    };
+    const m = { value: reading, enteredAt: "2026-11-11T08:00:00.000Z" };
+    const before = meterState(manualRow(m), new Date("2026-12-10T23:59:00Z"));
+    expect(meterStatus(before)).toBe("ok");
+    const after = meterState(manualRow(m), now);
+    expect(after).toMatchObject({
+      unconfirmedSince: "2026-12-11T00:00:00.000Z",
+    });
+    expect(meterStatus(after)).toBe("unconfirmed");
+  });
+
+  test("confirmEveryDays lapses from when the value was typed; the earliest lapse wins", () => {
+    const decl = manual({
+      kind: "balance",
+      label: "Cloud credit",
+      why: "No API.",
+      confirmEveryDays: 31,
+    });
+    const balance = {
+      kind: "balance" as const,
+      left: { micros: 5_000_000, currency: "EUR" as const },
+      total: { micros: 9_110_000, currency: "EUR" as const },
+      expiresAt: null,
+    };
+    const typed = new Date("2026-11-01T00:00:00Z");
+    expect(unconfirmedAt(decl, balance, typed)?.toISOString()).toBe(
+      "2026-12-02T00:00:00.000Z",
+    );
+    expect(
+      unconfirmedAt(
+        decl,
+        { ...balance, expiresAt: "2026-11-15T00:00:00.000Z" },
+        typed,
+      )?.toISOString(),
+    ).toBe("2026-11-15T00:00:00.000Z");
+    expect(
+      unconfirmedAt(
+        manual({ kind: "balance", label: "x", why: "y" }),
+        balance,
+        typed,
+      ),
+    ).toBeNull();
+  });
+
+  test("a lapsed value is unconfirmed whatever level it read: it no longer says where the meter stands", () => {
+    const reading = {
+      kind: "balance" as const,
+      left: { micros: 1_000_000, currency: "EUR" as const },
+      total: { micros: 10_000_000, currency: "EUR" as const },
+      expiresAt: "2026-12-01T00:00:00.000Z",
+    };
+    const s = meterState(
+      {
+        ...manualRow({ value: reading, enteredAt: "2026-11-01T00:00:00.000Z" }),
+        kind: "balance",
+        meter: manual({ kind: "balance", label: "c", why: "w" }),
+      },
+      now,
+    );
+    expect(meterStatus(s)).toBe("unconfirmed");
+  });
+
+  test("a plan's usage limit lapses at its own reset", () => {
+    const decl = manual({ kind: "plan", label: "Max", why: "No API." });
+    const plan = {
+      kind: "plan" as const,
+      price: { micros: 1, currency: "USD" as const },
+      per: "month" as const,
+      renewsAt: "2027-01-21T00:00:00.000Z",
+      extra: {
+        kind: "quota" as const,
+        used: 95,
+        limit: 100,
+        unit: "%",
+        resetsAt: "2026-12-12T00:00:00.000Z",
+        forecastAtReset: null,
+      },
+    };
+    expect(
+      unconfirmedAt(
+        decl,
+        plan,
+        new Date("2026-12-10T00:00:00Z"),
+      )?.toISOString(),
+    ).toBe("2026-12-12T00:00:00.000Z");
+  });
+});
+
+describe("adapter meters", () => {
+  const now = new Date("2026-12-11T12:00:00Z");
+  const quotaRow = (adapted: MeterRow["adapted"]): MeterRow =>
+    ({
+      ...row(null),
+      id: "google-maps-places.place-photo",
+      meter: adaptedQuota({
+        label: "Place Photos",
+        unit: "calls",
+        period: month("America/Los_Angeles"),
+        ledger: "google_maps_usage",
+      }),
+      adapted,
+    }) as MeterRow;
+
+  test("the adapter's count and limit, in the current period", () => {
+    const s = meterState(
+      quotaRow({
+        kind: "quota",
+        periodKey: "2026-12",
+        used: 900,
+        limit: 950,
+        at: "2026-12-11T10:00:00.000Z",
+      }),
+      now,
+    );
+    expect(s).toMatchObject({
+      reading: { kind: "quota", used: 900, limit: 950 },
+      at: "2026-12-11T10:00:00.000Z",
+    });
+    expect(meterStatus(s)).toBe("warn");
+  });
+
+  test("a state of an earlier period reads zero against the same limit", () => {
+    const s = meterState(
+      quotaRow({
+        kind: "quota",
+        periodKey: "2026-11",
+        used: 900,
+        limit: 950,
+        at: "2026-11-30T10:00:00.000Z",
+      }),
+      now,
+    );
+    expect(s).toMatchObject({ reading: { used: 0, limit: 950 }, at: null });
+  });
+
+  test("a quota switched off (limit 0) has no edge", () => {
+    const s = meterState(
+      quotaRow({
+        kind: "quota",
+        periodKey: "2026-12",
+        used: 3,
+        limit: 0,
+        at: null,
+      }),
+      now,
+    );
+    expect(meterStatus(s)).toBe("ok");
+  });
+
+  test("spend in the current period, zero in a new one", () => {
+    const spendRow = (periodKey: string): MeterRow =>
+      ({
+        ...row(null),
+        kind: "spend",
+        meter: adaptedSpend({
+          label: "Claude Code at API prices",
+          period: month("UTC"),
+          ledger: "the priced ledger",
+          billed: false,
+        }),
+        adapted: {
+          kind: "spend",
+          periodKey,
+          amount: { micros: 12_500_000, currency: "USD" },
+          at: null,
+        },
+      }) as MeterRow;
+    expect(meterState(spendRow("2026-12"), now)).toMatchObject({
+      reading: { kind: "spend", amount: { micros: 12_500_000 } },
+    });
+    expect(meterState(spendRow("2026-11"), now)).toMatchObject({
+      reading: { kind: "spend", amount: { micros: 0, currency: "USD" } },
+    });
+  });
+
+  test("an adapter meter without its adapter's state is a loud error", () => {
+    expect(() => meterState(quotaRow(null), now)).toThrow(
+      /without its adapter/,
+    );
   });
 });
 

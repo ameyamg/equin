@@ -14,11 +14,18 @@ import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import {
   METER_KINDS,
   METER_SOURCES,
+  ManualValueSchema,
   MeterDeclSchema,
-  ReadingSchema,
+  type ManualMeterDecl,
   type Reading,
 } from "./meters";
-import { periodKey, periodResetsAt, periodStartsAt } from "./period";
+import { MoneySchema } from "./money";
+import {
+  periodKey,
+  periodResetsAt,
+  periodStartsAt,
+  type Period,
+} from "./period";
 import { meterLevel, type MeterLevel } from "./pressure";
 
 /**
@@ -37,12 +44,36 @@ export const CountStateSchema = z.object({
 });
 export type CountState = z.infer<typeof CountStateSchema>;
 
-/** A manual meter's newest entry: what the user typed, and when. */
+/** A manual meter's newest entry: what the user typed (or that they hold none of it), and when. */
 export const ManualStateSchema = z.object({
-  reading: ReadingSchema,
+  value: ManualValueSchema,
   enteredAt: Instant,
 });
 export type ManualState = z.infer<typeof ManualStateSchema>;
+
+/**
+ * What an adapter read from its owner's ledger for one meter, in the period
+ * `periodKey` (the owner's latest — which period is current stays the
+ * reader's clock, as for a counted meter): a quota's count and its limit (the
+ * owner's, a config the user may edit), or a spend's amount. `at` is when the
+ * ledger last moved, `null` when it never has.
+ */
+export const AdaptedStateSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("quota"),
+    periodKey: z.string(),
+    used: z.number().int().nonnegative(),
+    limit: z.number().int().nonnegative(),
+    at: Instant.nullable(),
+  }),
+  z.object({
+    kind: z.literal("spend"),
+    periodKey: z.string(),
+    amount: MoneySchema,
+    at: Instant.nullable(),
+  }),
+]);
+export type AdaptedState = z.infer<typeof AdaptedStateSchema>;
 
 /**
  * The service id of the items the user adds on the page itself (plans and
@@ -76,6 +107,7 @@ export const billingMeters = liveCollection("billing.meters", {
       meter: jsonField({ schema: MeterDeclSchema }),
       counted: nullable(jsonField({ schema: CountStateSchema })),
       manual: nullable(jsonField({ schema: ManualStateSchema })),
+      adapted: nullable(jsonField({ schema: AdaptedStateSchema })),
     },
   },
   id: "id",
@@ -109,53 +141,154 @@ export const billingMeterHistory = liveValue("billing.meter-history", {
 
 /**
  * A meter's state at an instant, as a reader shows it: its reading, and when
- * what it says was last written (`null`: nothing yet this period) — or, for a
- * manual meter nobody has typed in yet, that it is unknown (never a zero).
- * Live meters add their arms (a failed read, never read), manual ones
- * `unconfirmed`, in later phases.
+ * what it says was last written (`null`: nothing yet this period) — with,
+ * for a manual value, since when it has needed confirming (a renewal, an
+ * expiry or its `confirmEveryDays` passed with nothing new typed). A manual
+ * meter nobody has typed in yet is unknown (never a zero); one the user said
+ * they do not hold is `not-held`. Live meters add their arms in a later phase.
  */
 export type MeterState =
-  | { kind: "reading"; reading: Reading; at: string | null }
-  | { kind: "never-entered" };
+  | {
+      kind: "reading";
+      reading: Reading;
+      at: string | null;
+      unconfirmedSince: string | null;
+    }
+  | { kind: "never-entered" }
+  | { kind: "not-held"; at: string };
+
+const DAY_MS = 24 * 3600 * 1000;
 
 /**
- * A meter's state at `now`: a counted quota's use in the period `now` falls
+ * When a manual value stops being trusted: the first of its plan's renewal,
+ * the reset of a usage limit it carries (a plan's weekly limit, a typed
+ * quota's own reset), its credit's expiry, and `confirmEveryDays` after it
+ * was typed — or `null` when nothing in it lapses. Shared by the page's state
+ * and the job scheduled at that instant to report it.
+ */
+export function unconfirmedAt(
+  decl: ManualMeterDecl,
+  reading: Reading,
+  enteredAt: Date,
+): Date | null {
+  const instants: number[] = [];
+  if (reading.kind === "plan" && reading.renewsAt !== null)
+    instants.push(Date.parse(reading.renewsAt));
+  if (reading.kind === "plan" && reading.extra?.resetsAt != null)
+    instants.push(Date.parse(reading.extra.resetsAt));
+  if (reading.kind === "quota" && reading.resetsAt !== null)
+    instants.push(Date.parse(reading.resetsAt));
+  if (reading.kind === "balance" && reading.expiresAt !== null)
+    instants.push(Date.parse(reading.expiresAt));
+  if (decl.confirmEveryDays !== null)
+    instants.push(enteredAt.getTime() + decl.confirmEveryDays * DAY_MS);
+  return instants.length === 0 ? null : new Date(Math.min(...instants));
+}
+
+/** A quota's reading in the period `key` of `period`, at `now`. */
+function quotaReading(
+  period: Period,
+  key: string,
+  used: number,
+  limit: number,
+  unit: string,
+  now: Date,
+): Reading {
+  const resetsAt = periodResetsAt(period, key);
+  const startsAt = periodStartsAt(period, key);
+  return {
+    kind: "quota",
+    used,
+    limit,
+    unit,
+    resetsAt: resetsAt === null ? null : resetsAt.toISOString(),
+    forecastAtReset:
+      startsAt === null || resetsAt === null
+        ? null
+        : paceAtReset(used, startsAt, now, resetsAt),
+  };
+}
+
+/**
+ * A meter's state at `now`: a counted meter's use in the period `now` falls
  * in (zero once its stored count belongs to an earlier period — the meter
- * started over).
+ * started over), a manual meter's newest value.
  */
 export function meterState(row: MeterRow, now: Date): MeterState {
   const decl = row.meter;
   switch (decl.source) {
     case "counted": {
       const key = periodKey(decl.period, now);
-      const current = row.counted !== null && row.counted.periodKey === key;
-      const resetsAt = periodResetsAt(decl.period, key);
-      const startsAt = periodStartsAt(decl.period, key);
-      const used = current ? row.counted!.units : 0;
+      if (decl.by === "client") {
+        const current = row.counted !== null && row.counted.periodKey === key;
+        return {
+          kind: "reading",
+          reading: quotaReading(
+            decl.period,
+            key,
+            current ? row.counted!.units : 0,
+            decl.limit,
+            decl.unit,
+            now,
+          ),
+          at: current ? row.counted!.updatedAt : null,
+          unconfirmedSince: null,
+        };
+      }
+      const a = row.adapted;
+      // The server reads every adapter meter's state (loadMeters throws on
+      // one with no adapter), so a row without it is a broken contract.
+      if (a === null || a.kind !== decl.kind)
+        throw new Error(
+          `[billing] ${row.id}: an adapter meter of kind ${decl.kind} came without its adapter's ${decl.kind} state`,
+        );
+      const current = a.periodKey === key;
+      const at = current ? a.at : null;
+      // Same kind (checked above): a quota's state for a quota meter.
+      if (a.kind === "quota" && decl.kind === "quota")
+        return {
+          kind: "reading",
+          reading: quotaReading(
+            decl.period,
+            key,
+            current ? a.used : 0,
+            a.limit,
+            decl.unit,
+            now,
+          ),
+          at,
+          unconfirmedSince: null,
+        };
+      if (a.kind !== "spend") throw new Error("unreachable: kinds checked");
       return {
         kind: "reading",
         reading: {
-          kind: "quota",
-          used,
-          limit: decl.limit,
-          unit: decl.unit,
-          resetsAt: resetsAt === null ? null : resetsAt.toISOString(),
-          forecastAtReset:
-            startsAt === null || resetsAt === null
-              ? null
-              : paceAtReset(used, startsAt, now, resetsAt),
+          kind: "spend",
+          amount: current
+            ? a.amount
+            : { micros: 0, currency: a.amount.currency },
+          budget: null,
         },
-        at: current ? row.counted!.updatedAt : null,
+        at,
+        unconfirmedSince: null,
       };
     }
-    case "manual":
-      return row.manual === null
-        ? { kind: "never-entered" }
-        : {
-            kind: "reading",
-            reading: row.manual.reading,
-            at: row.manual.enteredAt,
-          };
+    case "manual": {
+      const m = row.manual;
+      if (m === null) return { kind: "never-entered" };
+      if (m.value.kind === "not-held")
+        return { kind: "not-held", at: m.enteredAt };
+      const lapse = unconfirmedAt(decl, m.value, new Date(m.enteredAt));
+      return {
+        kind: "reading",
+        reading: m.value,
+        at: m.enteredAt,
+        unconfirmedSince:
+          lapse !== null && lapse.getTime() <= now.getTime()
+            ? lapse.toISOString()
+            : null,
+      };
+    }
     default:
       return decl satisfies never;
   }
@@ -183,19 +316,36 @@ export function paceAtReset(
 
 /**
  * Where a meter stands, for the page's tones and the health row: its
- * {@link meterLevel}, or `missing` while a manual meter has no value yet (it
- * needs the user, so it reads as attention — never as fine).
+ * {@link meterLevel}; `unconfirmed` once a manual value has lapsed (a renewal,
+ * reset or expiry passed, or it is due to be confirmed) — whatever level it
+ * read, since a lapsed value no longer says where the meter stands (a weekly
+ * limit typed at 95% has reset since) — and `missing` while a
+ * manual meter has no value yet — both need the user, so they read as
+ * attention, never as fine; `off` for one the user does not hold.
  */
-export type MeterStatus = MeterLevel | "missing";
+export type MeterStatus = MeterLevel | "unconfirmed" | "missing" | "off";
 
 /** The statuses, worst first. */
 export const METER_STATUSES = [
   "limit",
   "warn",
+  "unconfirmed",
   "missing",
   "ok",
+  "off",
 ] as const satisfies readonly MeterStatus[];
 
 export function meterStatus(state: MeterState): MeterStatus {
-  return state.kind === "never-entered" ? "missing" : meterLevel(state.reading);
+  switch (state.kind) {
+    case "never-entered":
+      return "missing";
+    case "not-held":
+      return "off";
+    case "reading":
+      return state.unconfirmedSince !== null
+        ? "unconfirmed"
+        : meterLevel(state.reading);
+    default:
+      return state satisfies never;
+  }
 }

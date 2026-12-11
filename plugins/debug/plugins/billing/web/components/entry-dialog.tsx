@@ -9,6 +9,7 @@ import {
   type Currency,
   type MeterKind,
   type PlanCycle,
+  type QuotaReading,
   type Reading,
 } from "@plugins/integrations/plugins/billing/core";
 import { useFetchEndpoint } from "@plugins/infra/plugins/endpoints/web";
@@ -49,6 +50,11 @@ interface Draft {
   unit: string;
   /** renews / expires / resets, `YYYY-MM-DD` */
   date: string;
+  /** A plan's usage limit (Claude Max's weekly limit): blank limit = none. */
+  extraUsed: string;
+  extraLimit: string;
+  extraUnit: string;
+  extraDate: string;
 }
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
@@ -71,6 +77,10 @@ function draftOf(reading: Reading | null): Draft {
     limit: "",
     unit: "",
     date: "",
+    extraUsed: "",
+    extraLimit: "",
+    extraUnit: "",
+    extraDate: "",
   };
   if (reading === null) return d;
   switch (reading.kind) {
@@ -81,6 +91,14 @@ function draftOf(reading: Reading | null): Draft {
         per: reading.per,
         amount: units(reading.price.micros),
         date: isoDay(reading.renewsAt),
+        ...(reading.extra === null
+          ? {}
+          : {
+              extraUsed: String(reading.extra.used),
+              extraLimit: String(reading.extra.limit),
+              extraUnit: reading.extra.unit,
+              extraDate: isoDay(reading.extra.resetsAt),
+            }),
       };
     case "balance":
       return {
@@ -120,9 +138,20 @@ function amountOf(text: string, what: string): number {
 
 class DraftError extends Error {}
 
-/** A typed `YYYY-MM-DD` as that day's midnight in the user's zone (the page shows it in the same zone). */
-const instantOf = (day: string): string | null =>
-  day === "" ? null : new Date(`${day}T00:00:00`).toISOString();
+/**
+ * A typed `YYYY-MM-DD` as that day's midnight in the user's zone (the page
+ * shows it in the same zone). Every date typed is the NEXT renewal, reset or
+ * expiry: one already passed would lapse the value as it is saved.
+ */
+function instantOf(day: string): string | null {
+  if (day === "") return null;
+  const at = new Date(`${day}T00:00:00`);
+  if (at.getTime() <= Date.now())
+    throw new DraftError(
+      "Dates are the next renewal, reset or expiry: pick one ahead",
+    );
+  return at.toISOString();
+}
 
 /** The draft as a reading of `kind`, or a DraftError naming the field. */
 function readingOf(kind: MeterKind, d: Draft): Reading {
@@ -133,7 +162,10 @@ function readingOf(kind: MeterKind, d: Draft): Reading {
         price: money(amountOf(d.amount, "The price"), d.currency),
         per: d.per,
         renewsAt: instantOf(d.date),
-        extra: null,
+        extra:
+          d.extraLimit.trim() === ""
+            ? null
+            : quotaOf(d.extraUsed, d.extraLimit, d.extraUnit, d.extraDate),
       };
     case "balance": {
       const left = amountOf(d.amount, "What is left");
@@ -156,26 +188,35 @@ function readingOf(kind: MeterKind, d: Draft): Reading {
             ? null
             : money(amountOf(d.total, "The budget"), d.currency),
       };
-    case "quota": {
-      const used = amountOf(d.used, "Used");
-      const limit = amountOf(d.limit, "The limit");
-      if (!Number.isInteger(used) || !Number.isInteger(limit) || limit === 0)
-        throw new DraftError(
-          "Used and the limit are whole numbers, the limit above 0",
-        );
-      if (d.unit.trim() === "") throw new DraftError("Say what is counted");
-      return {
-        kind,
-        used,
-        limit,
-        unit: d.unit.trim(),
-        resetsAt: instantOf(d.date),
-        forecastAtReset: null,
-      };
-    }
+    case "quota":
+      return quotaOf(d.used, d.limit, d.unit, d.date);
     default:
       return kind satisfies never;
   }
+}
+
+/** A typed quota (a quota meter, or a plan's usage limit). */
+function quotaOf(
+  usedText: string,
+  limitText: string,
+  unitText: string,
+  date: string,
+): QuotaReading {
+  const used = amountOf(usedText, "Used");
+  const limit = amountOf(limitText, "The limit");
+  if (!Number.isInteger(used) || !Number.isInteger(limit) || limit === 0)
+    throw new DraftError(
+      "Used and the limit are whole numbers, the limit above 0",
+    );
+  if (unitText.trim() === "") throw new DraftError("Say what is counted");
+  return {
+    kind: "quota",
+    used,
+    limit,
+    unit: unitText.trim(),
+    resetsAt: instantOf(date),
+    forecastAtReset: null,
+  };
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -285,6 +326,36 @@ function ReadingInputs({
               onChange={(date) => set({ date })}
             />
           </Field>
+          <Text variant="caption" tone="muted">
+            A usage limit the plan carries (a weekly limit), optional:
+          </Text>
+          <Field label="Limit used">
+            <TextInput
+              value={draft.extraUsed}
+              onChange={(extraUsed) => set({ extraUsed })}
+            />
+          </Field>
+          <Field label="Of a limit of">
+            <TextInput
+              value={draft.extraLimit}
+              onChange={(extraLimit) => set({ extraLimit })}
+              placeholder="100"
+            />
+          </Field>
+          <Field label="Counted in">
+            <TextInput
+              value={draft.extraUnit}
+              onChange={(extraUnit) => set({ extraUnit })}
+              placeholder="% of the weekly limit"
+            />
+          </Field>
+          <Field label="Limit resets on">
+            <TextInput
+              type="date"
+              value={draft.extraDate}
+              onChange={(extraDate) => set({ extraDate })}
+            />
+          </Field>
         </>
       );
     case "balance":
@@ -372,6 +443,7 @@ function EntryFrame({
   description,
   onClose,
   onSave,
+  onNotHeld,
   children,
 }: {
   title: string;
@@ -379,6 +451,8 @@ function EntryFrame({
   onClose: () => void;
   /** Throws a DraftError for a draft that is not a value yet. */
   onSave: () => Promise<void>;
+  /** Record that the user holds none of it (a declared meter they have no plan for). */
+  onNotHeld?: () => Promise<void>;
   children: ReactNode;
 }): ReactElement {
   const [error, setError] = useState<string | null>(null);
@@ -411,6 +485,17 @@ function EntryFrame({
             </Text>
           )}
           <Stack direction="row" align="center" gap="sm">
+            {onNotHeld !== undefined && (
+              <Button
+                variant="ghost"
+                onClick={async () => {
+                  await onNotHeld();
+                  onClose();
+                }}
+              >
+                I don't have this
+              </Button>
+            )}
             <Fill />
             <Button variant="ghost" onClick={onClose}>
               Cancel
@@ -432,12 +517,15 @@ export function EntryDialog({
   label,
   kind,
   current,
+  canBeNotHeld,
   onClose,
 }: {
   meter: string;
   label: string;
   kind: MeterKind;
   current: Reading | null;
+  /** A declared meter the user may not have; a custom item is deleted instead. */
+  canBeNotHeld: boolean;
   onClose: () => void;
 }): ReactElement {
   const fetchEndpoint = useFetchEndpoint();
@@ -446,12 +534,23 @@ export function EntryDialog({
   return (
     <EntryFrame
       title={label}
-      description="Type what the provider's own billing page shows. It is the value from now on."
+      description="Type what the provider's own billing page shows. It is the value from now on. Don't have it? Say so, and it stops asking."
       onClose={onClose}
       onSave={async () => {
-        const reading = readingOf(kind, draft);
-        await fetchEndpoint(setManualEntry, {}, { body: { meter, reading } });
+        const value = readingOf(kind, draft);
+        await fetchEndpoint(setManualEntry, {}, { body: { meter, value } });
       }}
+      {...(canBeNotHeld
+        ? {
+            onNotHeld: async () => {
+              await fetchEndpoint(
+                setManualEntry,
+                {},
+                { body: { meter, value: { kind: "not-held" } } },
+              );
+            },
+          }
+        : {})}
     >
       <ReadingInputs kind={kind} draft={draft} set={set} />
     </EntryFrame>
