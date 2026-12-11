@@ -15,6 +15,7 @@ import {
   getConversation,
 } from "@plugins/tasks/plugins/tasks-core/server";
 import {
+  formatReleaseGrantAnswer,
   GRANT_REASON_MAX,
   PROVIDER_ID_RE,
   MAIN_WRITE_DEFAULT_MINUTES,
@@ -136,12 +137,11 @@ export const releaseMainWriteTool = Mcp.tool({
       new Date(),
       "main.write",
     );
-    if (closed.length === 0)
-      return text(
-        "You hold no window and no waiting request: nothing to hand back.",
-      );
     return text(
-      `Handed back: ${closed.map((g) => g.id).join(", ")}. Its token no longer writes to main.`,
+      formatReleaseGrantAnswer(
+        "main.write",
+        closed.map((g) => g.id),
+      ),
     );
   },
 });
@@ -229,13 +229,12 @@ export const releaseAccountWriteTool = Mcp.tool({
       new Date(),
       "account.write",
     );
-    if (closed.length === 0)
-      return text(
-        "You hold no account window and no waiting request: nothing to hand back.",
-      );
-    announceAccountWindows(closed);
+    if (closed.length > 0) announceAccountWindows(closed);
     return text(
-      `Handed back: ${closed.map((g) => g.id).join(", ")}. Your worktree only reads the account again.`,
+      formatReleaseGrantAnswer(
+        "account.write",
+        closed.map((g) => g.id),
+      ),
     );
   },
 });

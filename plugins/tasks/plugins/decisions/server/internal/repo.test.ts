@@ -26,10 +26,10 @@ import {
   EXCHANGES_PER_DECISION_MAX,
   type DecisionId,
   type DecisionTab,
+  formatDecisionList,
 } from "../../core";
 import type { ExchangeKind } from "../../core/internal/fields";
 import { readDecisionInFull } from "./full-read";
-import { renderDecisionList } from "./render";
 import {
   listTaskDecisions,
   openDecision,
@@ -833,7 +833,7 @@ describe("decisions: list_decisions", () => {
         outcome: "Seen",
       });
       const rows = await listTaskDecisions(tx, c.taskId, { all: false });
-      return renderDecisionList(rows, { hiddenClosed: 1 });
+      return formatDecisionList(rows, { hiddenClosed: 1 });
     });
     expect(text).toContain("D1 (dec-");
     expect(text).toContain(

@@ -14,12 +14,12 @@ import {
   DECISION_OPTIONS_MAX,
   DECISION_STATES,
   decisionIdKind,
+  decisionLines,
+  formatDecisionList,
   formatDecisionToolAnswer,
   OPEN_DECISION_STATES,
 } from "../../core";
 import { readDecisionInFull } from "./full-read";
-import { decisionLines } from "./full-render";
-import { renderDecisionList } from "./render";
 import {
   BODY_MAX,
   countClosed,
@@ -304,7 +304,7 @@ export const listDecisionsTool = Mcp.tool({
       listTaskDecisions(db, caller.taskId, { all: all === true }),
       all === true ? Promise.resolve(0) : countClosed(db, caller.taskId),
     ]);
-    return text(renderDecisionList(rows, { hiddenClosed: closed }));
+    return text(formatDecisionList(rows, { hiddenClosed: closed }));
   },
 });
 

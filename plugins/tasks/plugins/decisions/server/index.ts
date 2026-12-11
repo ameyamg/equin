@@ -35,17 +35,7 @@ export {
   readTaskDecisionsInFull,
 } from "./internal/full-read";
 export { handOverDecisions } from "./internal/hand-over";
-export {
-  decisionAttrs,
-  decisionLines,
-  optionLines,
-  quotedLines,
-} from "./internal/full-render";
-export type {
-  FullDecision,
-  FullExchange,
-  TaskDecisionsRead,
-} from "./internal/full-read";
+export type { TaskDecisionsRead } from "./internal/full-read";
 
 export default {
   description:

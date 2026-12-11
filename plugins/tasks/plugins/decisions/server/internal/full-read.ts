@@ -5,40 +5,13 @@ import type { TaskId } from "@plugins/tasks/plugins/task-ids/core";
 import {
   DECISION_TABS,
   type DecisionId,
-  type DecisionOption,
-  type DecisionState,
   type DecisionTab,
+  type FullDecision,
+  type FullExchange,
 } from "../../core";
 import { decisionTabSql } from "./facts";
 import { _decisionExchangeFacts } from "./rollup-table";
 import { _decisionExchanges, _decisions } from "./tables";
-
-/** One exchange of a decision's thread, as a reader of the record sees it. */
-export interface FullExchange {
-  kind: "answer" | "question" | "update" | "recorded";
-  pick: string | null;
-  userText: string | null;
-  agentText: string | null;
-  createdAt: Date;
-  agentAt: Date | null;
-}
-
-/** One decision in full: what it says, where it stands, its whole thread. */
-export interface FullDecision {
-  id: string;
-  label: string;
-  state: DecisionState;
-  stateLabel: string | null;
-  tab: DecisionTab;
-  question: string;
-  body: string;
-  options: readonly DecisionOption[];
-  fromDecisionId: string | null;
-  outcome: string | null;
-  openedAt: Date;
-  closedAt: Date | null;
-  exchanges: FullExchange[];
-}
 
 /** A task's decisions in full, or that the task is gone. */
 export type TaskDecisionsRead =

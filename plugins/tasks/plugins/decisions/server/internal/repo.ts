@@ -17,7 +17,7 @@ import {
   type DecisionId,
   type DecisionOption,
   type DecisionState,
-  type DecisionTab,
+  type ListedDecision,
   type OpenDecisionState,
 } from "../../core";
 import { decisionTabSql } from "./facts";
@@ -796,23 +796,6 @@ const ListedSchema = z.object({
   last_user_pick: z.string().nullable(),
   last_user_text: z.string().nullable(),
 });
-
-export interface ListedDecision {
-  id: string;
-  label: string;
-  state: DecisionState;
-  stateLabel: string | null;
-  question: string;
-  outcome: string | null;
-  tab: DecisionTab;
-  pendingQuestions: number;
-  /** What the user last sent on it (an answer, a question, a kept answer). */
-  lastFromUser: {
-    kind: string;
-    pick: string | null;
-    text: string | null;
-  } | null;
-}
 
 /** A task's decisions, opened first first — the open ones only unless `all`. */
 export async function listTaskDecisions(

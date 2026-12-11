@@ -351,20 +351,14 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `plugins/tasks/plugins/decisions/server/internal/tables.ts`
   - Exports (types):
     - `DecisionClosedPayload`
-    - `FullDecision`
-    - `FullExchange`
     - `TaskDecisionsRead`
   - Exports (values):
     - `_decisionClosedTriggers`
     - `_decisionExchanges`
     - `_decisions`
-    - `decisionAttrs`
     - `decisionClosed`
-    - `decisionLines`
     - `existingTaskIds`
     - `handOverDecisions`
-    - `optionLines`
-    - `quotedLines`
     - `readDecisionInFull`
     - `readTaskDecisionsInFull`
   - Register:
@@ -391,12 +385,13 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `network/live.serveValue`
   - Routes: `POST /api/decisions/answers`
 - Core:
-  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 25 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `ids` ×3
     - `fields/text/config` ×2
     - `fields` ×2
     - `infra/attachments` ×2
     - `network/live` ×2
+    - `page/editor` ×2
     - `tasks/task-ids` ×2
     - `conversations/turn-ledger.turnIdKind`
     - `fields/bool/config.boolField`
@@ -421,8 +416,16 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `DecisionState`
     - `DecisionTab`
     - `DecisionToolAnswer`
+    - `FullDecision`
+    - `FullExchange`
+    - `ListedDecision`
+    - `ListedDecisionLine`
     - `OpenDecisionState`
+    - `ReadDecision`
+    - `ReadDecisionAnswer`
+    - `ReadDecisionList`
     - `ReadDecisionToolAnswer`
+    - `ReadExchange`
     - `SubmitAnswersBody`
     - `SubmitAnswersResponse`
   - Exports (values):
@@ -439,12 +442,14 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `DecisionAnswerSchema`
     - `decisionAttachmentLinks`
     - `decisionAttachmentLinksEntityRef`
+    - `decisionAttrs`
     - `decisionExchangeFields`
     - `decisionExchangeIdKind`
     - `decisionExchanges`
     - `decisionExchangesEntityRef`
     - `decisionFields`
     - `decisionIdKind`
+    - `decisionLines`
     - `DecisionOptionSchema`
     - `DECISIONS_PER_TASK_MAX`
     - `decisionsEntityRef`
@@ -452,10 +457,18 @@ one). Every refusal is a discriminated `{ ok: false, reason, message }`.
     - `DecisionSnapshotSchema`
     - `EXCHANGE_KINDS`
     - `EXCHANGES_PER_DECISION_MAX`
+    - `formatDecisionList`
     - `formatDecisionToolAnswer`
     - `markDecisionSeenEndpoint`
+    - `minute`
     - `OPEN_DECISION_STATES`
+    - `optionLines`
+    - `quotedLines`
+    - `readDecisionLines`
+    - `readDecisionList`
     - `readDecisionToolAnswer`
+    - `readStateWord`
+    - `stateWord`
     - `SubmitAnswersBodySchema`
     - `SubmitAnswersResponseSchema`
     - `submitDecisionAnswersEndpoint`

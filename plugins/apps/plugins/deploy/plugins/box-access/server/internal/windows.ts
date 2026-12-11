@@ -15,6 +15,7 @@ import {
 } from "@plugins/tasks/plugins/tasks-core/server";
 import {
   BOX_WINDOW_TIERS,
+  formatReleaseGrantAnswer,
   GRANT_REASON_MAX,
   MAIN_WRITE_DEFAULT_MINUTES,
   MAIN_WRITE_MAX_MINUTES,
@@ -140,10 +141,11 @@ export const releaseBoxWindowTool = Mcp.tool({
       new Date(),
       "box.window",
     );
-    if (closed.length === 0)
-      return text("You hold no box window and no waiting request.");
     return text(
-      `Handed back: ${closed.map((g) => g.id).join(", ")}. The box is told to close it.`,
+      formatReleaseGrantAnswer(
+        "box.window",
+        closed.map((g) => g.id),
+      ),
     );
   },
 });

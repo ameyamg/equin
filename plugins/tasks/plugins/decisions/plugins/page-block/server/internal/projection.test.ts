@@ -5,7 +5,7 @@ import {
   type BlockHandle,
   type MarkdownContext,
 } from "@plugins/page/plugins/editor/core";
-import type { FullDecision } from "@plugins/tasks/plugins/decisions/server";
+import type { FullDecision } from "@plugins/tasks/plugins/decisions/core";
 import {
   DECISIONS_PER_TASK_MAX,
   EXCHANGES_PER_DECISION_MAX,

@@ -11,8 +11,11 @@ import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import {
   DECISION_STATES,
   decisionIdKind,
+  readDecisionLines,
+  readDecisionList,
   readDecisionToolAnswer,
   type DecisionState,
+  type ReadExchange,
 } from "@plugins/tasks/plugins/decisions/core";
 import { statePresentation } from "@plugins/tasks/plugins/decisions/web";
 import { Refusal } from "./target-chip";
@@ -246,6 +249,154 @@ export function UpdateDecisionView({
         {input.body !== undefined && <Body markdown={input.body} />}
       </Stack>
     </ToolCallCard>
+  );
+}
+
+/** `list_decisions`' input, as its card draws it. */
+export const ListDecisionsInputSchema = z.looseObject({
+  all: z.boolean().optional(),
+});
+type ListDecisionsInput = z.infer<typeof ListDecisionsInputSchema>;
+
+export function ListDecisionsView({
+  event,
+  input,
+}: ToolViewProps<ListDecisionsInput>) {
+  const answer = event.result ? readDecisionList(event.result.content) : null;
+  const list = answer?.kind === "list" ? answer : null;
+  const failed = answer?.kind === "text" ? answer.text : null;
+  const count = list?.decisions.length ?? 0;
+  return (
+    <ToolCallCard
+      event={event}
+      summary={input.all === true ? "all, closed too" : undefined}
+      note={
+        failed !== null
+          ? "· not listed"
+          : list !== null
+            ? `· ${count} decision${count === 1 ? "" : "s"}${list.hiddenClosed > 0 ? `, +${list.hiddenClosed} closed` : ""}`
+            : undefined
+      }
+      isError={failed !== null || undefined}
+      defaultOpen={failed !== null}
+    >
+      {failed !== null && <Refusal message={failed} />}
+      {list !== null && list.decisions.length > 0 && (
+        <Stack gap="xs">
+          {list.decisions.map((d) => (
+            <Cluster key={d.id} gap="sm" align="baseline">
+              <StatePill
+                state={d.state}
+                stateLabel={d.stateLabel ?? undefined}
+              />
+              <IdChip id={d.id} />
+              <Text as="span" variant="caption" tone="muted">
+                {[d.where, ...d.notes].join(" · ")}
+              </Text>
+            </Cluster>
+          ))}
+        </Stack>
+      )}
+    </ToolCallCard>
+  );
+}
+
+/** `read_decision`'s input, as its card draws it. */
+export const ReadDecisionInputSchema = z.looseObject({
+  decision: z.string(),
+});
+type ReadDecisionInput = z.infer<typeof ReadDecisionInputSchema>;
+
+export function ReadDecisionView({
+  event,
+  input,
+}: ToolViewProps<ReadDecisionInput>) {
+  const answer = event.result ? readDecisionLines(event.result.content) : null;
+  const read = answer?.kind === "decision" ? answer.decision : null;
+  const failed = answer?.kind === "text" ? answer.text : null;
+  const ref = input.decision.trim();
+  const id = read?.id ?? (decisionIdKind.is(ref) ? ref : null);
+  return (
+    <ToolCallCard
+      event={event}
+      aside={
+        <Cluster gap="sm" align="center">
+          <DecisionChip id={id} />
+          {read !== null && (
+            <StatePill
+              state={read.state}
+              stateLabel={read.stateLabel ?? undefined}
+            />
+          )}
+        </Cluster>
+      }
+      // The chip names the decision; the ref the call gave stands in until then.
+      summary={id === null ? ref : undefined}
+      note={
+        failed !== null
+          ? "· not read"
+          : read !== null && read.where !== ""
+            ? `· ${read.where}`
+            : undefined
+      }
+      isError={failed !== null || undefined}
+      defaultOpen={failed !== null}
+    >
+      {failed !== null && <Refusal message={failed} />}
+      {read !== null && (
+        <Stack gap="sm">
+          <Text as="span" variant="caption">
+            {read.question}
+          </Text>
+          {read.from !== null && (
+            <Field label="From">
+              <IdChip id={read.from} />
+            </Field>
+          )}
+          {read.outcome !== null && (
+            <Field label="Outcome">
+              <Text as="span" variant="caption">
+                {read.outcome}
+              </Text>
+            </Field>
+          )}
+          {read.options.length > 0 && <Options options={read.options} />}
+          {read.body !== "" && <Body markdown={read.body} />}
+          {read.exchanges.length > 0 && <Thread exchanges={read.exchanges} />}
+        </Stack>
+      )}
+    </ToolCallCard>
+  );
+}
+
+/** A decision's thread as `read_decision` read it: who wrote what, oldest first. */
+function Thread({ exchanges }: { exchanges: readonly ReadExchange[] }) {
+  return (
+    <Stack gap="xs">
+      {exchanges.map((e, i) => (
+        <Stack key={i} gap="none">
+          <Text as="span" variant="caption" tone="muted">
+            {[e.kind, e.pick !== null ? `picked ${e.pick}` : null, e.at]
+              .filter((x) => x !== null && x !== "")
+              .join(" · ")}
+          </Text>
+          {e.user !== null && (
+            <Field label="User">
+              <Text as="span" variant="caption" className="whitespace-pre-wrap">
+                {e.user}
+              </Text>
+            </Field>
+          )}
+          {e.agent !== null && (
+            <Field label="Agent">
+              <Text as="span" variant="caption" className="whitespace-pre-wrap">
+                {e.agent}
+              </Text>
+            </Field>
+          )}
+        </Stack>
+      ))}
+    </Stack>
   );
 }
 

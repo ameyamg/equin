@@ -426,6 +426,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/image-studio/image-chip`
           - `apps/mail/thread-chip`
           - `conversations/conversation-view/jsonl-viewer/teammate-message`
+          - `conversations/conversation-view/jsonl-viewer/tool-call/main-write`
           - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
           - `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`
           - `tasks/decisions/inbox`
@@ -20782,6 +20783,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PrivilegedApproverRow`
           - `PrivilegedGrantId`
           - `PrivilegedGrantRow`
+          - `ReadReleaseGrantAnswer`
+          - `ReleaseGrantAnswer`
           - `Statement`
           - `WindowStatement`
         - Exports (values):
@@ -20814,6 +20817,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `checkoutOfNamespace`
           - `closeGrant`
           - `denyGrant`
+          - `formatReleaseGrantAnswer`
           - `GATE_ROW_ID`
           - `gateFields`
           - `GRANT_CLOSE_REASONS`
@@ -20844,6 +20848,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `privilegedGrantsEntityRef`
           - `PROVIDER_ID_RE`
           - `readAccountWindows`
+          - `readReleaseGrantAnswer`
           - `recordAccountWrite`
           - `setMainWriteEnforce`
           - `statementTime`
@@ -27535,17 +27540,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `primitives/overlay/image-viewer.AssetThumbnail`
                   - Cross-plugin:
                     - Uses tokens: `ui/tokens/color-palette --destructive`
-                - **`main-write`** — Renders request_main_write, request_box_window and request_account_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now.
+                - **`main-write`** — Renders request_main_write, request_box_window and request_account_write MCP tool calls as the live request card (auth/privileged-access's GrantCard): the agent's reason and window length, Approve with Touch ID / Deny while it waits, then the open window's writes and Close now. release_main_write, release_box_window and release_account_write as one line: what was handed back, each grant's chip (opening its card), or nothing to hand back — read through privileged-access's formatReleaseGrantAnswer/readReleaseGrantAnswer, so old transcripts read too.
                   - Web:
                     - Contributes:
                       - `renderer` "request_(main_write|box_window)$" → `ParsedToolView`
                       - `renderer` "request_account_write$" → `ParsedToolView`
+                      - `renderer` "release_main_write$" → `ParsedToolView`
+                      - `renderer` "release_box_window$" → `ParsedToolView`
+                      - `renderer` "release_account_write$" → `ParsedToolView`
                     - Uses:
+                      - `active-data/id-chip.IdChip`
                       - `auth/privileged-access.GrantCard`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
+                      - `primitives/css/cluster.Cluster`
                       - `primitives/css/text.Text`
-                - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, track, prerequisites added or removed, armed or disarmed, handed to a background supervisor; inside, one line per field the call set, from an exhaustive per-field table, so no edit is ever hidden; the schema is strict, so a field this view does not know falls back to the generic card with the raw input), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a background supervisor's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body), update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text), turn_for (one line: handed back to the supervisor, or waiting on the user and what for; not recorded when `user` named nothing), become_supervisor (a Supervisor pill and the agent's reason, switched or refused; inside, the reason in full), adopt_task (the task's chip and how it was adopted — after which tasks, armed with which model or not armed) and route_task (the task's chip → the background supervisor it went to). A refusal turns the card to its error tone and shows the tool's reason.
+                - **`orchestration-tools`** — Renders the task-orchestration MCP tool calls an agent manages its task tree with: edit_task (the task's chip and the edit in words — renamed, track, prerequisites added or removed, armed or disarmed, handed to a background supervisor; inside, one line per field the call set, from an exhaustive per-field table, so no edit is ever hidden; the schema is strict, so a field this view does not know falls back to the generic card with the raw input), drop_task (the dropped task's chip), task_tree (the tree as the agent read it — status icon, title, track and start words, indented, each row opening the task), list_agents (each agent's standing dot, task title and standing, each row opening its conversation), backlog (a background supervisor's waiting tasks as it read them — status icon, title, held or blocked and the track when not main, each row opening the task; the counts by standing in the row), message_agent (the recipient's chip, the message's first line, then the message and how it was delivered), close_task (the task's chip and its result: closed, nothing to close or refused), open_decision (the decision's chip, its label and question in the row; inside, its state pill, question, options with the recommended one marked, and its body), update_decision (the decision's chip and what the update did — closed, noted, replied…; inside, the new state, outcome, reply, note and any rewritten text), list_decisions (the count and hidden closed ones in the row; inside, one line per decision: its state pill, its chip opening it, where it stands and what the user last sent), read_decision (the decision's chip and state pill, where it stands; inside, the question, lineage, outcome, options, body and thread), turn_for (one line: handed back to the supervisor, or waiting on the user and what for; not recorded when `user` named nothing), become_supervisor (a Supervisor pill and the agent's reason, switched or refused; inside, the reason in full), adopt_task (the task's chip and how it was adopted — after which tasks, armed with which model or not armed) and route_task (the task's chip → the background supervisor it went to). A refusal turns the card to its error tone and shows the tool's reason.
                   - Web:
                     - Contributes:
                       - `renderer` "edit_task$" → `ParsedToolView`
@@ -27557,6 +27567,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `renderer` "close_task$" → `ParsedToolView`
                       - `renderer` "open_decision$" → `ParsedToolView`
                       - `renderer` "update_decision$" → `ParsedToolView`
+                      - `renderer` "list_decisions$" → `ParsedToolView`
+                      - `renderer` "read_decision$" → `ParsedToolView`
                       - `renderer` "__turn_for$" → `ParsedToolView`
                       - `renderer` "__become_supervisor$" → `ParsedToolView`
                       - `renderer` "__adopt_task$" → `ParsedToolView`
@@ -61504,10 +61516,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ClusterProps`
             - Exports (values): `Cluster`
           - Cross-plugin:
-            - Imported by: 85 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
+            - Imported by: 86 plugins — full list in [`plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/cluster/REFERENCE.md)
               - `apps` ×39
+              - `conversations` ×12
               - `debug` ×12
-              - `conversations` ×11
               - `primitives` ×7
               - `plugin-meta` ×6
               - `page` ×2
@@ -76296,20 +76308,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `plugins/tasks/plugins/decisions/server/internal/tables.ts`
         - Exports (types):
           - `DecisionClosedPayload`
-          - `FullDecision`
-          - `FullExchange`
           - `TaskDecisionsRead`
         - Exports (values):
           - `_decisionClosedTriggers`
           - `_decisionExchanges`
           - `_decisions`
-          - `decisionAttrs`
           - `decisionClosed`
-          - `decisionLines`
           - `existingTaskIds`
           - `handOverDecisions`
-          - `optionLines`
-          - `quotedLines`
           - `readDecisionInFull`
           - `readTaskDecisionsInFull`
         - Register:
@@ -76336,12 +76342,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.serveValue`
         - Routes: `POST /api/decisions/answers`
       - Core:
-        - Uses: 23 symbols — full list in [`plugins/tasks/plugins/decisions/REFERENCE.md`](../plugins/tasks/plugins/decisions/REFERENCE.md)
+        - Uses: 25 symbols — full list in [`plugins/tasks/plugins/decisions/REFERENCE.md`](../plugins/tasks/plugins/decisions/REFERENCE.md)
           - `ids` ×3
           - `fields/text/config` ×2
           - `fields` ×2
           - `infra/attachments` ×2
           - `network/live` ×2
+          - `page/editor` ×2
           - `tasks/task-ids` ×2
           - `conversations/turn-ledger.turnIdKind`
           - `fields/bool/config.boolField`
@@ -76366,8 +76373,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DecisionState`
           - `DecisionTab`
           - `DecisionToolAnswer`
+          - `FullDecision`
+          - `FullExchange`
+          - `ListedDecision`
+          - `ListedDecisionLine`
           - `OpenDecisionState`
+          - `ReadDecision`
+          - `ReadDecisionAnswer`
+          - `ReadDecisionList`
           - `ReadDecisionToolAnswer`
+          - `ReadExchange`
           - `SubmitAnswersBody`
           - `SubmitAnswersResponse`
         - Exports (values):
@@ -76384,12 +76399,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DecisionAnswerSchema`
           - `decisionAttachmentLinks`
           - `decisionAttachmentLinksEntityRef`
+          - `decisionAttrs`
           - `decisionExchangeFields`
           - `decisionExchangeIdKind`
           - `decisionExchanges`
           - `decisionExchangesEntityRef`
           - `decisionFields`
           - `decisionIdKind`
+          - `decisionLines`
           - `DecisionOptionSchema`
           - `DECISIONS_PER_TASK_MAX`
           - `decisionsEntityRef`
@@ -76397,10 +76414,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DecisionSnapshotSchema`
           - `EXCHANGE_KINDS`
           - `EXCHANGES_PER_DECISION_MAX`
+          - `formatDecisionList`
           - `formatDecisionToolAnswer`
           - `markDecisionSeenEndpoint`
+          - `minute`
           - `OPEN_DECISION_STATES`
+          - `optionLines`
+          - `quotedLines`
+          - `readDecisionLines`
+          - `readDecisionList`
           - `readDecisionToolAnswer`
+          - `readStateWord`
+          - `stateWord`
           - `SubmitAnswersBodySchema`
           - `SubmitAnswersResponseSchema`
           - `submitDecisionAnswersEndpoint`
@@ -76656,11 +76681,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `page.block-reference-check` "task-decisions"
             - Uses:
               - `page/editor.Editor`
-              - `tasks/decisions.decisionAttrs`
               - `tasks/decisions.existingTaskIds`
-              - `tasks/decisions.FullDecision`
-              - `tasks/decisions.optionLines`
-              - `tasks/decisions.quotedLines`
               - `tasks/decisions.readTaskDecisionsInFull`
               - `tasks/decisions.TaskDecisionsRead`
               - `tasks/tasks-core.getConversation`

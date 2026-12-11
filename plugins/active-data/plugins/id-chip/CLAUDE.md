@@ -119,6 +119,7 @@ derives from the kind; nothing here names a family.
     - `apps/image-studio/image-chip`
     - `apps/mail/thread-chip`
     - `conversations/conversation-view/jsonl-viewer/teammate-message`
+    - `conversations/conversation-view/jsonl-viewer/tool-call/main-write`
     - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
     - `conversations/conversation-view/jsonl-viewer/tool-call/transcript-paths`
     - `tasks/decisions/inbox`

@@ -98,3 +98,11 @@ export type {
   ApproveGrantBody,
 } from "./internal/records";
 export { checkoutOfNamespace } from "./internal/checkout";
+export {
+  formatReleaseGrantAnswer,
+  readReleaseGrantAnswer,
+} from "./internal/release-answer";
+export type {
+  ReleaseGrantAnswer,
+  ReadReleaseGrantAnswer,
+} from "./internal/release-answer";

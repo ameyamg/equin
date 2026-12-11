@@ -384,6 +384,8 @@ handler).
     - `PrivilegedApproverRow`
     - `PrivilegedGrantId`
     - `PrivilegedGrantRow`
+    - `ReadReleaseGrantAnswer`
+    - `ReleaseGrantAnswer`
     - `Statement`
     - `WindowStatement`
   - Exports (values):
@@ -416,6 +418,7 @@ handler).
     - `checkoutOfNamespace`
     - `closeGrant`
     - `denyGrant`
+    - `formatReleaseGrantAnswer`
     - `GATE_ROW_ID`
     - `gateFields`
     - `GRANT_CLOSE_REASONS`
@@ -446,6 +449,7 @@ handler).
     - `privilegedGrantsEntityRef`
     - `PROVIDER_ID_RE`
     - `readAccountWindows`
+    - `readReleaseGrantAnswer`
     - `recordAccountWrite`
     - `setMainWriteEnforce`
     - `statementTime`
