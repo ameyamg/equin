@@ -5,7 +5,7 @@ import {
 } from "@plugins/tag-tree/plugins/engine/server";
 import { jukeboxSongIdKind, type ImportFile } from "../../core";
 import { _jukeboxSongs } from "./tables";
-import { findOrCreateArtist, linkOf } from "./songs-repo";
+import { blankToNull, findOrCreateArtist, linkOf } from "./songs-repo";
 
 /** What an import wrote. */
 export interface ImportSongsResult {
@@ -73,6 +73,7 @@ export async function importSongs(
         .values({
           id: jukeboxSongIdKind.mint(),
           title: song.title,
+          originalTitle: blankToNull(song.originalTitle ?? null),
           ...link,
           artistId,
           tags: tagIdsOf(song.tags),

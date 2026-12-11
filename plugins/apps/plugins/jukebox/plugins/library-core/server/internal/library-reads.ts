@@ -158,6 +158,7 @@ const GENRE = sql`(SELECT CASE WHEN t1.parent_id IS NULL THEN t1.name
  */
 const SONG_COLUMNS = {
   title: sql`s.title`,
+  originalTitle: sql`s.original_title`,
   source: sql`s.source`,
   tags: sql`s.tags`,
   inbox: sql`s.inbox`,

@@ -36,6 +36,7 @@ export const jukeboxSongs = liveCollection("jukebox.songs", {
   from: jukeboxSongsEntityRef,
   pick: [
     "title",
+    "originalTitle",
     "source",
     "tags",
     "inbox",

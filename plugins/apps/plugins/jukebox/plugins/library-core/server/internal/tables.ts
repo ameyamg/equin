@@ -31,6 +31,7 @@ const songs = defineEntity(jukeboxSongsEntityRef, {
     touchedBy: {
       id: false,
       title: true,
+      originalTitle: true,
       url: true,
       youtubeId: true,
       source: true,

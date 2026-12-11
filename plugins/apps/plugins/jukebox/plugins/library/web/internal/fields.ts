@@ -20,13 +20,16 @@ function useTagFieldOptions(): LiveFieldOptionsRead {
 
 /**
  * How the stored song fields present in every song list: the tags by name
- * (the tree's options), and its video id — plumbing — left out of the
- * default columns.
+ * (the tree's options); its video id — plumbing — and its original title
+ * left out of the default columns.
  */
 export const songPresentation = FieldPresentation.Register({
   owner: jukeboxSongsEntityRef,
   fields: {
     tags: { useOptions: useTagFieldOptions },
     youtubeId: { visible: false },
+    // The song's free-form text (an imported bookmark's whole title): read
+    // and edited on demand, not a default column beside the cleaned title.
+    originalTitle: { visible: false },
   },
 });

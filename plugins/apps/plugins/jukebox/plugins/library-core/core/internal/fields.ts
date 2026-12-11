@@ -22,6 +22,13 @@ import { jukeboxArtistIdKind, jukeboxSongIdKind } from "./id-kinds";
 export const jukeboxSongFields = {
   id: idKindField(jukeboxSongIdKind),
   title: textField({ label: "Title" }),
+  /**
+   * The song's original free-form text, as the user wrote or saved it — an
+   * imported bookmark's whole title, nothing stripped ("Porter Robinson &
+   * Madeon - Shelter - YouTube"), where `title` is the cleaned name. Null when
+   * there is none (a song added by its link).
+   */
+  originalTitle: nullable(textField({ label: "Original title" })),
   /** The link that plays it. Unique: a link is one song, and an import re-run skips it. */
   url: textField({ label: "Link" }),
   /** The YouTube video id when `url` is a YouTube video; null otherwise. */

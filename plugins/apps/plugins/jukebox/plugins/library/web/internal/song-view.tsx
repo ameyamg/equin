@@ -26,7 +26,10 @@ import {
   type SavedViewId,
   type SongsWhere,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
-import { useJukeboxArtists } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
+import {
+  useJukeboxArtists,
+  useUpdateSong,
+} from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
 import { useJukeboxPlayer } from "@plugins/apps/plugins/jukebox/plugins/player/web";
 import { usePlayScope } from "./play";
 import { SongActions } from "./song-actions";
@@ -237,10 +240,13 @@ function artistFieldOptions({
  * How the song fields present: the artist's values as options — each with
  * its picture (its most recent playable video's still), so a group by artist
  * wears the artist's avatar, and the songs with no known artist grouped as
- * "Other artists" (last, like every "None") — and a song's tags named.
+ * "Other artists" (last, like every "None") — and a song's tags named. The
+ * original title (the song's free-form text, hidden by default) is edited in
+ * place; clearing it stores none.
  */
 function useSongFieldOverrides() {
   const artists = useJukeboxArtists();
+  const { mutateAsync: updateSong } = useUpdateSong();
   const shape = useLive(jukeboxLibraryShape);
   const artistReads = useCombinedResources({ artists, shape });
   const artistOptions = useMemo(
@@ -251,8 +257,16 @@ function useSongFieldOverrides() {
     () =>
       fieldOverrides(jukeboxSongs, {
         artist: { optionsResult: artistOptions },
+        originalTitle: {
+          onEdit: async (song, next) => {
+            await updateSong({
+              params: { id: song.id },
+              body: { originalTitle: next === null ? null : String(next) },
+            });
+          },
+        },
       }),
-    [artistOptions],
+    [artistOptions, updateSong],
   );
 }
 

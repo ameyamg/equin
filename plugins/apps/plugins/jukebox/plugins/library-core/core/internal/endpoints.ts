@@ -37,6 +37,8 @@ export const addSong = defineEndpoint({
 
 export const UpdateSongBodySchema = z.object({
   title: z.string().trim().min(1).optional(),
+  /** The original free-form title; blank or null clears it. Kept as typed. */
+  originalTitle: z.string().nullable().optional(),
   /** The artist's name (found by key, or created); null clears it. */
   artist: z.string().trim().min(1).nullable().optional(),
   /** The whole tag list, replacing the stored one. Every id must be a tag. */

@@ -145,6 +145,11 @@ export async function addSong(
   });
 }
 
+/** A free-form text left blank is no text. */
+export function blankToNull(text: string | null): string | null {
+  return text === null || text.trim() === "" ? null : text;
+}
+
 /** Edits a song; an artist the edit leaves with no song is deleted. */
 export async function updateSong(
   id: string,
@@ -163,6 +168,9 @@ export async function updateSong(
       .update(_jukeboxSongs)
       .set({
         ...(body.title === undefined ? {} : { title: body.title }),
+        ...(body.originalTitle === undefined
+          ? {}
+          : { originalTitle: blankToNull(body.originalTitle) }),
         ...(body.tags === undefined ? {} : { tags: body.tags }),
         ...(body.inbox === undefined ? {} : { inbox: body.inbox }),
         artistId,

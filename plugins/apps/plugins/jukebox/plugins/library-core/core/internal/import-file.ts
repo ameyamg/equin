@@ -8,6 +8,11 @@ import { wholeList } from "@plugins/packages/plugins/list-bound/core";
 export const ImportSongSchema = z.object({
   title: z.string().trim().min(1),
   url: z.string().trim().min(1),
+  /**
+   * The song's original free-form title, kept exactly as given (an exported
+   * bookmark's whole title, nothing stripped); absent, null or blank: none.
+   */
+  originalTitle: z.string().nullable().optional(),
   /** The artist's name; songs whose names share a key share the artist. */
   artist: z.string().trim().min(1).nullable().optional(),
   /**

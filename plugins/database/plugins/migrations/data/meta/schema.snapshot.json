@@ -1,6 +1,6 @@
 {
-  "id": "526287d2-9ee1-4b64-b235-656bc00f7aff",
-  "prevId": "538b79ce-1765-42d3-ba08-9628b5fd3867",
+  "id": "4cd42d5a-cf6c-4933-86bd-7d20e2300b2d",
+  "prevId": "526287d2-9ee1-4b64-b235-656bc00f7aff",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6184,6 +6184,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "original_title": {
+          "name": "original_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "url": {
           "name": "url",

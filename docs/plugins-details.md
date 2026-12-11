@@ -9157,14 +9157,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `song-actions` "add-to-queue" → `AddToQueueAction`
               - `song-actions` "go-to-artist" → `GoToArtistAction`
               - `song-actions` "open-source" → `OpenSourceAction`
-            - Uses: 56 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
+            - Uses: 57 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
               - `primitives/data-view` ×12
               - `network/live/live-state` ×6
               - `primitives/pane` ×5
               - `network/live` ×4
               - `primitives/tree` ×4
+              - `apps/jukebox/library-core` ×3
               - `primitives/css/ui-kit` ×3
-              - `apps/jukebox/library-core` ×2
               - `primitives/app-shell` ×2
               - `apps/jukebox/player.useJukeboxPlayer`
               - `apps/jukebox/shell.JukeboxShell`
