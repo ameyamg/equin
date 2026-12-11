@@ -167,11 +167,14 @@ export async function reapAttempt(
 // build publishes the spec again (`WorkspaceImpl.onResume`, worktree kind).
 export async function reclaimFinishedDatabase(id: string): Promise<void> {
   // Said to whoever opens the worktree from now on: the hold stays until a
-  // build releases it, so the words name the way back, not a wait.
+  // build releases it, so the words name the way back, not a wait. In the
+  // user's words (it is the held page's heading): their way back is resuming
+  // the task, which forks a fresh database and rebuilds. From a shell — and
+  // for an idle stamped namespace, which has no task — it is `./equin db fork`
+  // then `./equin build`, which that checkout's next build names itself.
   const held = await holdBackendDown(asNamespace(id), servedGatewayPort(), {
     reason:
-      "This worktree's database was reclaimed after it went idle. " +
-      "Resume its attempt, or run ./equin db fork then ./equin build, to bring it back",
+      "This app went to sleep after going unused. Resume its task to wake it up",
   });
   await dropNamespaceDatabase(held);
   await unpublishWorktreeSpec(id);
