@@ -7,3 +7,4 @@ export {
   type TokiPonaDerived,
   type TokiPonaPayload,
 } from "./kind";
+export { sitelenPonaText } from "./sitelen-pona";

@@ -5,13 +5,15 @@ import {
   TOKI_FACES,
   TokiPonaDerivedSchema,
   TokiPonaPayloadSchema,
+  sitelenPonaText,
 } from "../../core";
 import { declareNasinNanpa } from "../internal/font";
 import "./toki-pona-face.css";
 
 /**
  * One face of a Toki Pona card: its English meanings (together), its
- * sitelen pona (the nasin-nanpa font's ligatures over the latin text), its
+ * sitelen pona (the nasin-nanpa font's ligatures over the latin text, a
+ * proper name in its name box), its
  * sitelen sitelen (the picture the server rendered when the card was
  * written) or the word itself.
  */
@@ -41,7 +43,7 @@ export function TokiPonaFace({
     case TOKI_FACES.sitelenPona:
       return (
         <div className="fc-tp-face fc-tp-sitelen-pona" {...common}>
-          {card.toki}
+          {sitelenPonaText(card.toki)}
         </div>
       );
     case TOKI_FACES.sitelenSitelen: {

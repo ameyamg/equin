@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.2" preserveAspectRatio="xMidYMin meet" viewBox="-30 -66.25 260 795" overflow="visible">
+<g transform="translate(0, 0)">
+
+<svg width="200" height="425" viewBox="0 0 100 100" y="0" preserveAspectRatio="none" data-ratio="0.4706" overflow="visible">
+<svg viewBox="-1 19 102 102" preserveAspectRatio="none" height="5.882352941176471" width="100" x="0" y="94.11764705882354" overflow="visible">
+<use xlink:href="#tp-wg-comma" transform="matrix(1.2,0,0,1.2,-10,-10)" height="100" width="100" x="0" y="0"></use>
+</svg>
+<use xlink:href="#tp-c-o-tall" transform="matrix(1.2,0,0,1.056,-10,-2.6352941176470637)" height="94.11764705882354" width="100" x="0" y="0"></use>
+<svg viewBox="-16 -31 132 132" preserveAspectRatio="none" height="94.11764705882354" width="100" x="0" y="0" overflow="visible">
+<use xlink:href="#tp-wg-jan" transform="matrix(1.2,0,0,1.2,-10,-5)" height="50" width="100" x="0" y="0"></use>
+<use xlink:href="#tp-wg-'Name'" transform="matrix(1.2,0,0,1.2,-10,-15)" height="50" width="100" x="0" y="50"></use>
+</svg>
+</svg>
+<svg width="200" height="237.5" viewBox="0 0 100 100" y="425" preserveAspectRatio="none" data-ratio="0.8421" overflow="visible">
+<svg viewBox="-1 19 102 102" preserveAspectRatio="none" height="15.789473684210526" width="100" x="0" y="84.21052631578948" overflow="visible">
+<use xlink:href="#tp-wg-question" transform="matrix(1.2,0,0,1.2,-10,-10)" height="100" width="100" x="0" y="0"></use>
+</svg>
+<svg viewBox="-1 -1 102 102" preserveAspectRatio="none" height="84.21052631578948" width="100" x="0" y="0" overflow="visible">
+<use xlink:href="#tp-wg-sina" transform="matrix(1.2,0,0,1.2,-5,-5)" height="50" width="50" x="0" y="0"></use>
+<use xlink:href="#tp-wg-pona" transform="matrix(1.2,0,0,1.2,-5,-15)" height="50" width="50" x="0" y="50"></use>
+<use xlink:href="#tp-wg-ala" transform="matrix(1.2,0,0,1.2,-15,-5)" height="50" width="50" x="50" y="0"></use>
+<use xlink:href="#tp-wg-pona" transform="matrix(1.2,0,0,1.2,-15,-15)" height="50" width="50" x="50" y="50"></use>
+</svg>
+</svg>
+<symbol viewBox="-2 -2 269 25" preserveAspectRatio="none" id="tp-wg-comma">
+        <g id="period" fill="#FFF" stroke-miterlimit="10">
+            <path d="M262.707 11.688c0 5.074-3.526 9.188-7.875 9.188H10.375c-4.35 0-7.875-4.113-7.875-9.188S6.026 2.5 10.375 2.5h244.457c4.35 0 7.875 4.113 7.875 9.188z"/>
+        </g>
+    </symbol>
+<symbol viewBox="0 0 281.756 38.25" preserveAspectRatio="none" id="tp-wg-question">
+        <g id="question">
+            <path d="M279.256,19.125    c0,9.182-7.443,16.625-16.625,16.625H19.125C9.943,35.75,2.5,28.307,2.5,19.125S9.943,2.5,19.125,2.5h243.506    C271.812,2.5,279.256,9.943,279.256,19.125L279.256,19.125z" fill="#FFF" stroke-miterlimit="10"/>
+            <path d="     M30.761,25.679c0,1.949-2.246,3.528-5.017,3.528s-5.017-1.58-5.017-3.528s1.427-2.92,5.017-4.553     c3.59-1.633,5.017-2.605,5.017-4.553s-2.246-3.528-5.017-3.528s-5.017,1.58-5.017,3.528" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path d="     M261.028,25.679c0,1.949-2.246,3.528-5.017,3.528c-2.771,0-5.017-1.58-5.017-3.528s1.427-2.92,5.017-4.553     c3.59-1.633,5.017-2.605,5.017-4.553s-2.246-3.528-5.017-3.528c-2.771,0-5.017,1.58-5.017,3.528" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <line x1="133.651" y1="2.75" x2="132.651" y2="35.75" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <line x1="148.104" y1="2.75" x2="149.105" y2="35.75" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path d="     M88.474,35.75v-1.375c0-6.973,5.652-12.625,12.625-12.625h4.75l2.001-19" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path d="     M193.282,35.75v-1.375c0-6.973-5.652-12.625-12.625-12.625h-4.75l-2.001-19" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+        </g>
+    </symbol>
+<symbol viewBox="-2 -2 129 129" preserveAspectRatio="none" id="tp-wg-sina">
+        <g id="issina" stroke-miterlimit="10">
+            <path d="M122.5 62.5v30c0 16.57-13.43 30-30 30h-60c-16.57 0-30-13.43-30-30v-30c0-33.137 26.863-60 60-60s60 26.863 60 60z" fill="#FFF"/>
+            <path d="M25.596 122.5V67.904C25.596 47.522 42.12 31 62.5 31s36.904 16.522 36.904 36.904V122.5" fill="none"/>
+            <path d="M35.552 122.5V81.156c0-5.523 4.477-10 10-10s10 4.477 10 10V122.5m8.053 0V69.077c0-7.136 5.785-12.92 12.92-12.92 7.137 0 12.922 5.784 12.922 12.92V122.5" fill="none"/>
+        </g>
+    </symbol>
+<symbol viewBox="-2 -2 129 129" preserveAspectRatio="none" id="tp-wg-ala">
+        <g id="acala" stroke-miterlimit="10">
+            <path d="M122.5 92.5c0 16.57-13.43 30-30 30h-60c-16.57 0-30-13.43-30-30v-60c0-16.57 13.43-30 30-30h60c16.57 0 30 13.43 30 30v60z" fill="#FFF"/>
+            <path d="M97.855 76.642L83.713 62.5l14.142-14.142c5.858-5.858 5.858-15.355 0-21.213s-15.355-5.858-21.213 0L62.5 41.287 48.358 27.145c-5.858-5.858-15.355-5.858-21.213 0-5.858 5.858-5.858 15.355 0 21.213L41.287 62.5 27.145 76.642c-5.858 5.858-5.858 15.355 0 21.213s15.355 5.858 21.213 0L62.5 83.713l14.142 14.142c5.858 5.858 15.355 5.858 21.213 0 5.858-5.858 5.858-15.355 0-21.213z" fill="#FFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path fill="none" stroke-linecap="round" stroke-linejoin="round" d="M37.75 37.75l49.5 49.5m0-49.5l-49.5 49.5"/>
+        </g>
+    </symbol>
+<symbol viewBox="-2 -2 138.394 285.546" preserveAspectRatio="none" id="tp-c-o-tall" overflow="visible">
+        <g>
+            <path fill="#FFF" stroke-miterlimit="10" d="M36.6,283.7c-17.9,0-32.5-14.6-32.5-32.5v-175c0-17.9,14.6-32.5,32.5-32.5h65c17.9,0,32.5,14.6,32.5,32.5v175   c0,17.9-14.6,32.5-32.5,32.5H36.6z"/>
+            <path fill="#FFF" stroke-miterlimit="10" d="M94.5,0.4c13.2,6,22,16.6,22,28.7c0,18.8-21.2,34-47.4,34S21.7,47.8,21.7,29c0-12.1,8.8-22.6,22.1-28.7    l12.6,16l12.7-16l12.5,16L94.5,0.4z"/>
+            <circle fill="#FFF" stroke-miterlimit="10" cx="68.9" cy="35.5" r="12.4"/>
+            <circle cx="68.9" cy="35.5" r="5.5"/>
+            <path fill="#FFF" stroke-miterlimit="10" d="M33.9,66.1C43,59.8,55.3,56,69,56c13.4,0,25.6,3.7,34.6,9.8"/>
+        </g>
+    </symbol>
+<symbol viewBox="-2 -2 129 129" preserveAspectRatio="none" id="tp-wg-jan">
+        <g id="aujan">
+            <path d="M115.5 41c0 16.57-13.43 30-30 30h-46c-16.57 0-30-13.43-30-30v-8.5c0-16.57 13.43-30 30-30h46c16.57 0 30 13.43 30 30V41z" fill="#FFF" stroke-miterlimit="10"/>
+            <path d="M68.673 22.084c1.747 2.964 2.783 6.66 2.783 10.666 0 18.417-20.08 17.667-20.08 17.667A7.375 7.375 0 0 1 44 43.042V29.25c0-10.217 8.283-18.5 18.5-18.5S81 19.033 81 29.25V39.5c0 3.75 2.5 8.083 11.73 10.825 16.77 4.842 29.77 19.98 29.77 38.487V92.5c0 16.57-15.433 30-32 30h-56c-16.568 0-32-13.43-32-30v-3.688c0-21.953 18.25-37.312 42-42.062" fill="#FFF" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <circle cx="56.666" cy="31.459" r="3.375"/>
+            <path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" d="M41.167 96.347L72.81 68.164m-20.62 38L83.832 77.98M72.81 106.164L41.168 77.98m42.665 18.367L52.19 68.164"/>
+        </g>
+    </symbol>
+<symbol viewBox="-2 -2 129.01999999999998 129" preserveAspectRatio="none" id="tp-wg-pona">
+        <g id="dqpona" fill="#FFF">
+            <ellipse cx="71.361" cy="40.749" rx="38.75" ry="10.251"/>
+            <path d="M12 38.5c-14.5-14.75-4.75-36 11.5-36 13 0 21 12.54 21 25.54 0-11.97 6.5-23.672 18-23.672 12.5 0 18 11.703 18 23.67C80.5 15.04 89.25 2.5 101.75 2.5c11.6 0 20.77 11.52 20.77 24.52l-.02 35.48c0 33.137-26.862 60-60 60s-60-26.863-60-60c0 0-.5-28.25 22-28.25 19.25 0 25.002 10.5 42.253 10.5 16.75 0 25.545-5.542 30.75-9.5" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path d="M25.002 57.997c9.5-5.5 19.25 6 38 6.416 14.998.334 29.67-9.913 36.75-5.166 9.25 6.2 5.5 37.248-38.5 37.248s-44.35-33.807-36.25-38.498z" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path d="M36.754 72.604s12 7.615 26.75 7.615 23-7.277 23-7.277" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+        </g>
+    </symbol>
+</g>
+</svg>
+

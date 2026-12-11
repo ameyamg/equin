@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.2" preserveAspectRatio="xMidYMin meet" viewBox="-15 -20 130 240" style="overflow: visible;">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.2" preserveAspectRatio="xMidYMin meet" viewBox="-15 -20 130 240" overflow="visible">
 <g transform="translate(0, 0)">
 
-<svg width="100" height="200" viewBox="0 0 100 100" y="0" preserveAspectRatio="none" data-ratio="0.5000" style="overflow: visible;">
-<svg viewBox="-1 -1 102 102" preserveAspectRatio="none" height="100" width="100" x="0" y="0" style="overflow: visible;">
+<svg width="100" height="200" viewBox="0 0 100 100" y="0" preserveAspectRatio="none" data-ratio="0.5000" overflow="visible">
+<svg viewBox="-1 -1 102 102" preserveAspectRatio="none" height="100" width="100" x="0" y="0" overflow="visible">
 <use xlink:href="#tp-wg-loje" transform="matrix(1.2,0,0,1.2,-10,-5)" height="50" width="100" x="0" y="0"></use>
 <use xlink:href="#tp-wg-laso" transform="matrix(1.2,0,0,1.2,-10,-15)" height="50" width="100" x="0" y="50"></use>
 </svg>
@@ -29,3 +29,4 @@
     </symbol>
 </g>
 </svg>
+

@@ -7699,6 +7699,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `TokiPonaPayload`
             - Exports (values):
               - `MEANINGS_MAX`
+              - `sitelenPonaText`
               - `TOKI_FACES`
               - `TokiPonaDerivedSchema`
               - `tokiPonaKind`

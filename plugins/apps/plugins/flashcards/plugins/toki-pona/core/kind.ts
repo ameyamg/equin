@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineCardKind } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
+import { PROPER_NAME_RE } from "./sitelen-pona";
 
 /** The most meanings one card lists. */
 export const MEANINGS_MAX = 12;
@@ -8,7 +9,7 @@ export const MEANINGS_MAX = 12;
 /**
  * Toki Pona text: words of latin letters separated by single spaces — one
  * word, a phrase or a sentence. A capitalised word is a proper name (drawn in
- * a cartouche). Commas and a closing `.`, `!`, `?` or `:` are kept.
+ * a cartouche; its letters are Toki Pona's fourteen). Commas and a closing `.`, `!`, `?` or `:` are kept.
  */
 const TOKI_RE = /^[A-Za-z]+(,? [A-Za-z]+)*[.!?:]?$/;
 
@@ -34,9 +35,11 @@ export const TokiPonaPayloadSchema = z.object({
               .every(
                 (w) =>
                   w === w.toLowerCase() ||
-                  /^[A-Z][a-z]*,?$/.test(w.replace(/[.!?:]$/, "")),
+                  PROPER_NAME_RE.test(
+                    w.replace(/[.!?:]$/, "").replace(/,$/, ""),
+                  ),
               ),
-          "lowercase words; only a proper name starts with a capital",
+          "lowercase words; only a proper name starts with a capital, and holds only Toki Pona's letters (a e i o u j k l m n p s t w)",
         ),
     ),
   meanings: cappedList(
@@ -79,7 +82,7 @@ export const tokiPonaKind = defineCardKind<TokiPonaPayload>({
   },
   payload: TokiPonaPayloadSchema,
   payloadHelp:
-    '`{ "toki": string, "meanings": string[] }` — `toki` is a word, phrase or sentence in latin letters (lowercase; a capitalised word is a proper name; a sentence may end with . ! ? :), `meanings` its English meanings, shown together (1 to 12). E.g. `{ "toki": "wile", "meanings": ["to want", "to need", "to have to", "desire"] }`, `{ "toki": "loje laso", "meanings": ["purple (reddish blue)"] }`. The sitelen sitelen picture is rendered when the card is written; a word the renderer does not know is refused.',
+    '`{ "toki": string, "meanings": string[] }` — `toki` is a word, phrase or sentence in latin letters (lowercase; a capitalised word is a proper name, of Toki Pona letters only; a sentence may end with . ! ? :), `meanings` its English meanings, shown together (1 to 12). E.g. `{ "toki": "wile", "meanings": ["to want", "to need", "to have to", "desire"] }`, `{ "toki": "loje laso", "meanings": ["purple (reddish blue)"] }`. The sitelen sitelen picture is rendered when the card is written; a word the renderer does not know is refused.',
   // One card per text in a deck (its closing mark and commas aside; a proper
   // name's capital counts); meanings may change without making it another card.
   identity: (p) => p.toki.replace(/[.!?:]$/, "").replace(/,/g, ""),

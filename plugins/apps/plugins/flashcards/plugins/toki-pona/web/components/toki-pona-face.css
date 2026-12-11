@@ -43,18 +43,23 @@
 .fc-tp-face[data-size="chip"].fc-tp-sitelen-sitelen svg { height: 44px; }
 .fc-tp-face[data-size="chip"].fc-tp-sitelen-sitelen[data-long] svg { height: 84px; }
 
-/* sitelen sitelen: the server keeps the renderer's shapes and drops its
-   black-stroke <style>; the theme colours them here. The glyphs are
-   <symbol>s drawn through <use>, so a rule must also start at the symbol
-   itself to reach its copies (as the prototype found) — scoped to the
+/* sitelen sitelen: the server keeps the renderer's shapes, drops its
+   black-stroke <style>, turns every inline style into attributes and spells
+   every white fill #FFF (machine/internal/renderer.ts themeableSvg), so
+   the theme colours them here: ink is the foreground — strokes, and the
+   fill of a shape that names none — and the white paper is the card. The
+   glyphs are <symbol>s drawn through <use>, so a rule must also start at the
+   symbol itself to reach its copies (as the prototype found) — scoped to the
    renderer's glyph ids (tp-…), never every symbol of the page. */
+.fc-tp-sitelen-sitelen svg,
+symbol[id^="tp-"] { fill: var(--foreground); }
 .fc-tp-sitelen-sitelen :is(ellipse, polygon, polyline, rect, circle, line, path),
 symbol[id^="tp-"] :is(ellipse, polygon, polyline, rect, circle, line, path) {
   stroke-width: 2;
   stroke: var(--foreground);
   vector-effect: non-scaling-stroke;
 }
-.fc-tp-sitelen-sitelen .filler,
-symbol[id^="tp-"] .filler { stroke: none; }
-.fc-tp-sitelen-sitelen :is([fill="#FFF"], [fill="#fff"]),
-symbol[id^="tp-"] :is([fill="#FFF"], [fill="#fff"]) { fill: var(--card); }
+.fc-tp-sitelen-sitelen :is(.filler, [stroke="none"]),
+symbol[id^="tp-"] :is(.filler, [stroke="none"]) { stroke: none; }
+.fc-tp-sitelen-sitelen [fill="#FFF"],
+symbol[id^="tp-"] [fill="#FFF"] { fill: var(--card); }

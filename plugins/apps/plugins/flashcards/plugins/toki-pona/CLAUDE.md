@@ -18,6 +18,15 @@ is a file of the plugin's artifact, never base64 in the JS) and declared once
 through the FontFace API when a face first renders (`declareNasinNanpa`).
 The latin text is drawn by the font's ligatures; never letter-space it.
 
+The face does not hand the font the card's text as typed: `sitelenPonaText`
+(core) writes each proper name as its name box, `[kasi alasa nena alasa telo
+alasa]` for `Kanata` — one glyph per letter, a word starting with it, as pu
+writes names — since the font draws a typed name as latin letters (each `a`
+as the word `a`). A name may only hold Toki Pona's fourteen letters (the
+payload refuses others). Commas are dropped: the font draws `,` as a
+cartouche tick under the glyph before it. `.` `!` `?` `:` draw as sitelen
+pona punctuation.
+
 ## sitelen sitelen: rendered on write, stored with the card
 
 The `machine/` half's server kind renders each written card with
@@ -27,9 +36,16 @@ installed on first use; a write waits up to 45 s for it, then is refused).
 The wasm-bindgen JS glue is NOT loaded — a backend never imports code by a
 computed path — `machine/internal/sitelen-wasm.ts` binds the pinned wasm's
 few exports itself (a different wasm fails to instantiate). A word the
-renderer has no glyph for refuses the card. The SVG is stored without the
-renderer's `<style>`; `toki-pona-face.css` colours it from the theme (the
-glyphs are `<symbol>`s, so the rules also start at `symbol[id^="tp-"]`).
+renderer has no glyph for refuses the card (it draws a proper name itself,
+as syllable glyphs in a cartouche). The SVG is stored made colourable
+(`themeableSvg`): the renderer's `<style>` removed, every inline `style`
+turned into presentation attributes (an inline style beats the stylesheet:
+the `?` glyph's white paper stayed white in the dark theme) and every white
+fill spelled `#FFF`. `toki-pona-face.css` colours it from the theme — ink
+the foreground, `#FFF` paper the card (the glyphs are `<symbol>`s, so the
+rules also start at `symbol[id^="tp-"]`). A change to `themeableSvg` reaches
+stored cards only when they are written again: an `edit_card` with the same
+payload derives the picture anew.
 
 Exhibit: `flashcards-toki-pona/faces` (every face at every size).
 
@@ -54,6 +70,7 @@ Exhibit: `flashcards-toki-pona/faces` (every face at every size).
     - `TokiPonaPayload`
   - Exports (values):
     - `MEANINGS_MAX`
+    - `sitelenPonaText`
     - `TOKI_FACES`
     - `TokiPonaDerivedSchema`
     - `tokiPonaKind`

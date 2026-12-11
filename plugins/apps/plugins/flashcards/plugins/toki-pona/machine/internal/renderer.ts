@@ -66,12 +66,58 @@ async function renderer(): Promise<SitelenRenderer> {
   return loaded.renderer;
 }
 
+const WHITE = /^(#fff|#ffffff|white)$/i;
+
+/** The inline style properties the renderer writes, all SVG presentation attributes. */
+const PRESENTATION = new Set([
+  "fill",
+  "stroke",
+  "stroke-width",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-miterlimit",
+  "overflow",
+]);
+
+/** One tag's inline `style` as presentation attributes (they replace its own). */
+function styleToAttributes(tag: string): string {
+  const style = /\sstyle="([^"]*)"/.exec(tag);
+  if (style === null) return tag;
+  const decls = style[1]!
+    .split(";")
+    .map((d) => d.split(":").map((x) => x.trim()))
+    .filter((d): d is [string, string] => d.length === 2 && d[0] !== "");
+  for (const [name] of decls)
+    if (!PRESENTATION.has(name))
+      throw new Error(
+        `sitelen sitelen renderer: inline style "${name}" is not a presentation attribute this kind maps (${tag})`,
+      );
+  let out = tag.replace(style[0], "");
+  for (const [name] of decls)
+    out = out.replace(new RegExp(`\\s${name}="[^"]*"`), "");
+  const attrs = decls.map(([n, v]) => ` ${n}="${v}"`).join("");
+  return out.replace(/(\/?>)$/, `${attrs}$1`);
+}
+
 /**
- * The renderer's global `<style>` (black strokes) is removed: the page colours
- * the picture from its theme (`web/components/toki-pona-face.css`).
+ * The renderer's SVG made colourable by the page's theme
+ * (`web/components/toki-pona-face.css`), which only reaches what a stylesheet
+ * can override:
+ *
+ * - its global `<style>` (black strokes) is removed;
+ * - every inline `style` becomes presentation attributes — an inline style
+ *   beats any stylesheet, so a glyph that set its paper white there (`?`,
+ *   `mute`, `telo`, `tawa`, `pi`, `o`) stayed white in the dark theme;
+ * - every white fill is spelled `#FFF`, the one paper colour the theme
+ *   repaints.
  */
-export function stripStyle(svg: string): string {
-  return svg.replace(/<style>[^<]*<\/style>/g, "");
+export function themeableSvg(svg: string): string {
+  return svg
+    .replace(/<style>[^<]*<\/style>/g, "")
+    .replace(/<[a-zA-Z][^>]*>/g, styleToAttributes)
+    .replace(/\sfill="([^"]*)"/g, (all, v: string) =>
+      WHITE.test(v) ? ' fill="#FFF"' : all,
+    );
 }
 
 /** Render each text's sitelen sitelen picture, in order. */
@@ -90,6 +136,6 @@ export async function renderSitelenSitelen(
             : `sitelen sitelen renderer: ${w.type}${w.value === undefined ? "" : ` "${w.value}"`}`,
         ),
       };
-    return { ok: true, svg: stripStyle(svg) };
+    return { ok: true, svg: themeableSvg(svg) };
   });
 }
