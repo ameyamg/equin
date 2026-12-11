@@ -77,19 +77,18 @@ async function writeEffective(
         SELECT u.start_id, p.id, p.folder_id, p.mandate_ref, u.depth + 1
           FROM ${_tasks} p JOIN up u ON p.id = u.folder_id
       ),
-      nearest AS (
-        SELECT DISTINCT ON (start_id) start_id AS id, mandate_ref AS eff,
-               up.id AS src
+      -- One pass grouped by start: the nearest stated task (eff, src) and
+      -- every stated one, outermost first (chain). Never a per-start subquery
+      -- over \`up\`: that rescans the whole walk once per start, O(starts²) —
+      -- 1.2 s per boot over ~6,400 root tasks.
+      top AS (
+        SELECT start_id AS id,
+               (array_agg(mandate_ref ORDER BY depth))[1] AS eff,
+               (array_agg(id ORDER BY depth))[1] AS src,
+               jsonb_agg(id ORDER BY depth DESC) AS chain
           FROM up
          WHERE mandate_ref IS NOT NULL
-         ORDER BY start_id, depth
-      ),
-      top AS (
-        SELECT n.id, n.eff, n.src,
-               (SELECT jsonb_agg(u.id ORDER BY u.depth DESC)
-                  FROM up u
-                 WHERE u.start_id = n.id AND u.mandate_ref IS NOT NULL) AS chain
-          FROM nearest n
+         GROUP BY start_id
       ),
       down(id, eff, src, chain) AS (
         SELECT id, eff, src, chain FROM top
