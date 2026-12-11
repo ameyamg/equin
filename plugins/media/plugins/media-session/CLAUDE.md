@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: The browser's media session for music played through Web Audio: useMediaSession({ title, artist, artwork, playing, position, actions }) lists the caller's music in Chrome's media controls and the OS's Now Playing / media keys — a detached, looping, near-silent <audio> keeps the session open (Chrome lists only pages a media element plays in) while navigator.mediaSession carries the metadata, play state, scrubber position and action handlers. One session per page: the claim that most recently started playing owns it, the previous taking it back when it goes.
+- Description: The browser's media session for music played through Web Audio: useMediaSession({ title, artist, artwork (an asset, or an image URL), playing, position, actions — play, pause, stop, seeks, next / previous track }) lists the caller's music in Chrome's media controls and the OS's Now Playing / media keys — a detached, looping, near-silent <audio> keeps the session open (Chrome lists only pages a media element plays in) while navigator.mediaSession carries the metadata, play state, scrubber position and action handlers. One session per page: the claim that most recently started playing owns it, the previous taking it back when it goes.
 - Web:
   - Uses:
     - `infra/endpoints.useAssetSrcs`
@@ -18,6 +18,7 @@
   - Exports (values): `useMediaSession`
 - Cross-plugin:
   - Imported by:
+    - `apps/jukebox/player`
     - `apps/sonata/now-playing`
     - `music/background`
 

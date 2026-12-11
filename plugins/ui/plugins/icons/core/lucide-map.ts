@@ -387,6 +387,7 @@ export const LUCIDE_MAP = {
   "signal-cellular-alt": "signal",
   signature: "signature",
   "skip-next": "skip-forward",
+  "skip-previous": "skip-back",
   slideshow: "presentation",
   "smart-display": "monitor-play",
   "sort-by-alpha": "arrow-down-a-z",

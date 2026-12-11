@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-jukebox-player",
+  "description": "The Jukebox player: one YouTube player for the app that outlives its views (a background music source), a queue, the player bar, the queue panel, the video, the media session and YouTube autoplay (the Mix after the queue ends).",
+  "private": true,
+  "version": "0.0.1"
+}

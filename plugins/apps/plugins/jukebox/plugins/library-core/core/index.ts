@@ -46,3 +46,9 @@ export {
 } from "./internal/import-file";
 export { artistKey } from "./internal/artist-key";
 export { songSourceOf } from "./internal/source";
+export {
+  DEAD_VIDEO_STATUSES,
+  isDeadVideo,
+  resolveVideoStatus,
+  reportVideoRefused,
+} from "./internal/video-status";

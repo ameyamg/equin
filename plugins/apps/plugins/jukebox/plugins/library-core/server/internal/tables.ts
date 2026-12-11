@@ -1,5 +1,14 @@
 import { sql } from "drizzle-orm";
-import { index, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { parsedText } from "@plugins/database/plugins/sql-column/server";
+import { EmbedStatusSchema } from "@plugins/integrations/plugins/youtube/core";
 import {
   defineEntity,
   defaultNow,
@@ -65,3 +74,27 @@ const tags = defineTagTreeTable(jukeboxTagsEntityRef, {});
 export const _jukeboxSongs = songs.table;
 export const _jukeboxArtists = artists.table;
 export const _jukeboxTags = tags.table;
+
+/**
+ * What is known about each YouTube video a song links to: an observation
+ * ledger (the player's refusals and oEmbed's answers, each in its own
+ * columns, so neither overwrites the other's evidence) plus `status`, the
+ * verdict resolved from both on every write (`resolveVideoStatus`). A video
+ * with no row has never been refused: it is presumed to play. The songs
+ * window joins `status` in as `videoStatus`, so the library dims a dead song
+ * and the queue skips it.
+ */
+export const _jukeboxVideos = pgTable("jukebox_videos", {
+  /** The YouTube id — the value `jukebox_songs.youtube_id` holds. */
+  videoId: text("video_id").primaryKey(),
+  /** The resolved verdict; null while no source has a decided answer. */
+  status: parsedText("status", EmbedStatusSchema),
+  playerStatus: parsedText("player_status", EmbedStatusSchema),
+  /** The IFrame API `onError` code. */
+  playerCode: integer("player_code"),
+  playerCheckedAt: timestamp("player_checked_at", { withTimezone: true }),
+  oembedStatus: parsedText("oembed_status", EmbedStatusSchema),
+  /** The HTTP status oEmbed answered, also the ones that say nothing. */
+  oembedCode: integer("oembed_code"),
+  oembedCheckedAt: timestamp("oembed_checked_at", { withTimezone: true }),
+});

@@ -171,7 +171,8 @@ element `<YouTubePlayer>` renders.
 A failure to load the IFrame API script is thrown during render, to the nearest
 error boundary; the shared promise is cleared, so a remount tries again. A video
 YouTube refuses is not a failure of the player: the state becomes
-`error { code }` and `onError(code)` fires (2 bad parameter, 5 HTML5 error, 100
+`error { code }` — published before `onError(code)` fires, so the callback
+reads which video (and playlist entry) from `getSnapshot()` (2 bad parameter, 5 HTML5 error, 100
 not found or private, 101 / 150 embedding refused — 150 also covers region
 blocks and sign-in-required videos). Only 100, 101 and 150 are a verdict on the
 video (`statusFromPlayerCode`); 2 is the caller's bug and 5 a player fault,
@@ -281,6 +282,7 @@ calls the controller makes; `@types/youtube` is not a dependency.
     - `apps/chord/trainer`
     - `apps/chord/video-availability`
     - `apps/jukebox/library-core`
+    - `apps/jukebox/player`
     - `apps/sonata/recording`
     - `apps/sonata/sources/ultimate-guitar`
     - `apps/sonata/sources/ultimate-guitar/alignment`

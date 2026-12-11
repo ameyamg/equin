@@ -7,6 +7,7 @@ import {
   deleteSong,
   jukeboxArtists,
   jukeboxTagTree,
+  reportVideoRefused,
   updateSong,
   type JukeboxArtist,
   type JukeboxTag,
@@ -37,4 +38,9 @@ export function useUpdateSong() {
 
 export function useDeleteSong() {
   return useEndpointMutation(deleteSong);
+}
+
+/** Report a video the player could not play (its `onError` code): the ledger records it and checks oEmbed. */
+export function useReportVideoRefused() {
+  return useEndpointMutation(reportVideoRefused);
 }

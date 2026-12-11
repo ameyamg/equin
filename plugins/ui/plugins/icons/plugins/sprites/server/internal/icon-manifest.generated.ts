@@ -351,6 +351,7 @@ export const ICON_MANIFEST: {
     "signal-cellular-alt",
     "signature",
     "skip-next",
+    "skip-previous",
     "slideshow",
     "smart-display",
     "smartphone",

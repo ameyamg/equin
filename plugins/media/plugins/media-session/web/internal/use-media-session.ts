@@ -9,14 +9,19 @@ import {
   type MediaSessionActions,
 } from "./registry";
 
-/** One picture of what plays, as an asset the page's transport serves. */
-export interface MediaArtwork {
-  readonly asset: AssetPath;
+/**
+ * One picture of what plays: an asset the page's transport serves, or an
+ * image on the web by its URL (a YouTube video's thumbnail).
+ */
+export type MediaArtwork = (
+  | { readonly asset: AssetPath; readonly url?: never }
+  | { readonly url: string; readonly asset?: never }
+) & {
   /** The image's size, as the Media Session spec spells it ("512x512"). */
   readonly sizes: string;
   /** Its MIME type ("image/png"). */
   readonly type: string;
-}
+};
 
 /** What a player tells the browser about the music it plays. */
 export interface MediaSessionClaim {
@@ -47,16 +52,22 @@ const NO_ARTWORK: readonly MediaArtwork[] = [];
 export function useMediaSession(claim: MediaSessionClaim | null): void {
   const [key] = useState(() => Symbol("media-session"));
   const artwork = claim?.artwork ?? NO_ARTWORK;
-  const srcs = useAssetSrcs(artwork.map((a) => a.asset));
+  const assets = artwork.flatMap((a) => (a.asset === undefined ? [] : [a]));
+  const srcs = useAssetSrcs(assets.map((a) => a.asset));
   const actionsRef = useLatestRef(claim?.actions);
 
   const images: MediaImage[] = [];
   srcs.forEach((src, i) => {
-    const art = artwork[i];
+    const art = assets[i];
     if (src.kind === "ready" && art !== undefined) {
       images.push({ src: src.src, sizes: art.sizes, type: art.type });
     }
   });
+  for (const art of artwork) {
+    if (art.url !== undefined) {
+      images.push({ src: art.url, sizes: art.sizes, type: art.type });
+    }
+  }
   const active = claim !== null;
   const title = claim?.title ?? "";
   const artist = claim?.artist ?? "";
@@ -100,6 +111,12 @@ export function useMediaSession(claim: MediaSessionClaim | null): void {
         seekforward: offered.has("seekforward")
           ? (offset) => latest()?.seekforward?.(offset)
           : undefined,
+        nexttrack: offered.has("nexttrack")
+          ? () => latest()?.nexttrack?.()
+          : undefined,
+        previoustrack: offered.has("previoustrack")
+          ? () => latest()?.previoustrack?.()
+          : undefined,
       },
     });
   }, [
@@ -121,6 +138,8 @@ export function useMediaSession(claim: MediaSessionClaim | null): void {
 
 const OPTIONAL_ACTIONS = [
   "stop",
+  "nexttrack",
+  "previoustrack",
   "seekto",
   "seekbackward",
   "seekforward",

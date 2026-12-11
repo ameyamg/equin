@@ -426,8 +426,8 @@ notification, unbounded, as a DataView (`web/components/notifications-view.tsx`)
     - `ui/tokens/type-scale` ×8
     - `ui/tokens/density` ×6
     - `ui/tokens/shape` ×2
-  - Imported by: 94 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×23
+  - Imported by: 95 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×24
     - `conversations` ×19
     - `tasks` ×14
     - `debug` ×5

@@ -9058,7 +9058,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `snowSettingOf`
     - **`jukebox`** — Jukebox — a music listening library: songs (mostly YouTube links) organised by one nested tag tree and by artist, played through YouTube.
       - Plugins:
-        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add, edit, delete). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, and importSongs (a generic songs file, idempotent by link).
+        - **`library-core`** — Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add, edit, delete). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus).
           - Web:
             - Contributes:
               - `IdKinds.Kind` "jart"
@@ -9074,6 +9074,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useDeleteSong`
               - `useJukeboxArtists`
               - `useJukeboxTags`
+              - `useReportVideoRefused`
               - `useUpdateSong`
           - Server:
             - Contributes:
@@ -9092,12 +9093,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `database.db`
               - `database.DbExecutor`
+              - `database/sql-column.parsedText`
               - `ids.IdKinds`
               - `infra/endpoints.HttpError`
               - `infra/endpoints.implement`
               - `infra/entities.defaultNow`
               - `infra/entities.defineEntity`
+              - `integrations/youtube.checkOembed`
               - `network/live.serveCollection`
+              - `primitives/log-channels.defineLogSink`
               - `tag-tree/engine.defineTagTreeTable`
               - `tag-tree/engine.ensureTagPath`
               - `tag-tree/engine.ServedTagTree`
@@ -9121,6 +9125,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `POST /api/jukebox/songs`
               - `PATCH /api/jukebox/songs/:id`
               - `DELETE /api/jukebox/songs/:id`
+              - `POST /api/jukebox/videos/:videoId/refused`
           - Core:
             - Uses: 21 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
               - `fields` ×3
@@ -9154,9 +9159,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `AddSongBodySchema`
               - `AddSongResultSchema`
               - `artistKey`
+              - `DEAD_VIDEO_STATUSES`
               - `deleteSong`
               - `ImportFileSchema`
               - `ImportSongSchema`
+              - `isDeadVideo`
               - `jukeboxArtistFields`
               - `jukeboxArtistIdKind`
               - `jukeboxArtists`
@@ -9172,17 +9179,88 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `JukeboxTagSchema`
               - `jukeboxTagsEntityRef`
               - `jukeboxTagTree`
+              - `reportVideoRefused`
+              - `resolveVideoStatus`
               - `songSourceOf`
               - `updateSong`
               - `UpdateSongBodySchema`
           - Cli:
             - Uses: `framework/server-core.runExec`
           - Cross-plugin:
-            - Imported by: `apps/jukebox/shell`
-        - **`shell`** — The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer) and its placeholder index pane: the library's songs, inbox, artists and tags, counted live.
+            - Imported by:
+              - `apps/jukebox/player`
+              - `apps/jukebox/shell`
+        - **`player`** — The Jukebox player: one YouTube player for the app — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. A page-global queue (play a list from a song, play next, add to queue, previous / next, jump); the player bar under every view (JukeboxShell.Footer: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video); the queue panel; the media session with next / previous; YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
           - Web:
-            - Slots: `jukebox-home.actions`
-            - Slot contributors: `jukebox-home.actions` ← `primitives.pane`
+            - Contributes:
+              - `ConfigV2.WebRegister` "config"
+              - `BackgroundMusic.Source` "jukebox"
+              - `JukeboxShell.Footer` → `PlayerBar`
+            - Uses: 30 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
+              - `config_v2` ×3
+              - `integrations/youtube` ×3
+              - `apps/jukebox/library-core` ×2
+              - `music/background` ×2
+              - `apps-core/tabs.useSurfaceShown`
+              - `apps/jukebox/shell.JukeboxShell`
+              - `media/media-session.useMediaSession`
+              - `network/live/live-state.matchResource`
+              - `network/live.useLive`
+              - `primitives/bar.Bar`
+              - `primitives/css/center.Center`
+              - `primitives/css/clip.Clip`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/line.Line`
+              - `primitives/css/rigid.rigidClass`
+              - `primitives/css/row.Row`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+              - `primitives/css/ui-kit.Button`
+              - `primitives/icon-button.IconButton`
+              - `primitives/latest-ref.useLatestRef`
+              - `primitives/overlay/popover.InlinePopover`
+              - `shell/notifications.useToast`
+              - `ui/icons.Icon`
+            - Exports (types): `JukeboxPlayer`
+            - Exports (values): `useJukeboxPlayer`
+          - Server:
+            - Contributes: `ConfigV2.Register` "config"
+            - Uses: `config_v2.ConfigV2`
+          - Core:
+            - Uses: `apps/jukebox/library-core.isDeadVideo`
+            - Exports (types):
+              - `Advance`
+              - `Playable`
+              - `QueueEntry`
+              - `QueueSong`
+              - `QueueState`
+            - Exports (values):
+              - `advance`
+              - `currentEntry`
+              - `EMPTY_QUEUE`
+              - `enqueue`
+              - `jump`
+              - `markRefused`
+              - `playableOf`
+              - `playList`
+              - `previous`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --background`
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/density --space-md`
+              - `ui/tokens/density --space-sm`
+              - `ui/tokens/shape --radius`
+              - `ui/tokens/shape --spacing`
+        - **`shell`** — The Jukebox app's rail entry and frame (the standard app shell around the full-pane renderer) its placeholder index pane (the library's songs, inbox, artists and tags, counted live), and the JukeboxShell.Footer slot under the panes, where the player bar sits on every view.
+          - Web:
+            - Slots:
+              - `jukebox-home.actions`
+              - `JukeboxShell.Footer`
+            - Slot contributors:
+              - `jukebox-home.actions` ← `primitives.pane`
+              - `JukeboxShell.Footer` ← `apps.jukebox.player`
             - Contributes:
               - `Apps.App` "Jukebox" → `JukeboxLayout`
               - `Pane.Register` "jukebox-home"
@@ -9192,16 +9270,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.useLive`
               - `network/live/live-state.foldResource`
               - `primitives/app-shell.AppShellLayout`
+              - `primitives/css/column.Column`
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/pane.defineRoute`
               - `primitives/pane.Pane`
               - `primitives/pane.PaneChrome`
+              - `primitives/slot-render.defineRenderSlot`
+            - Exports (values): `JukeboxShell`
           - Core:
             - Uses:
               - `primitives/pane.defineApp`
               - `ui/icons.symbol`
             - Exports (values): `jukeboxApp`
+          - Cross-plugin:
+            - Imported by: `apps/jukebox/player`
     - **`keyboard-party`** — Keyboard Party — a keyboard toy for a small child: every key answers with its own animation and sound.
       - Exemptions:
         - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `.` (debt)
@@ -19587,8 +19670,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSurfaceShowsAppsSideBySide`
           - `useTabs`
       - Cross-plugin:
-        - Imported by: 53 plugins — full list in [`plugins/apps-core/plugins/tabs/REFERENCE.md`](../plugins/apps-core/plugins/tabs/REFERENCE.md)
-          - `apps` ×21
+        - Imported by: 54 plugins — full list in [`plugins/apps-core/plugins/tabs/REFERENCE.md`](../plugins/apps-core/plugins/tabs/REFERENCE.md)
+          - `apps` ×22
           - `apps-core` ×9
           - `debug` ×5
           - `shell` ×3
@@ -22556,8 +22639,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 - **`config_v2`** — Reactive useConfig hook for reading typed JSONC config in the browser. Typed JSONC config handles for server plugins: the registry over the user-layer store (the ConfigStore host service) and the committed layer (ConfigGitLayer), its live values and the scope routes.
   - Web:
     - Slots: `ConfigV2.WebRegister`
-    - Slot contributors: 122 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×122
+    - Slot contributors: 123 contributors — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×123
     - Uses:
       - `infra/endpoints.useEndpointMutation`
       - `network/live.useLive`
@@ -22831,8 +22914,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `withOverrideLegend`
       - `withValueAtMergePath`
   - Cross-plugin:
-    - Imported by: 186 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
-      - `apps` ×56
+    - Imported by: 187 plugins — full list in [`plugins/config_v2/REFERENCE.md`](../plugins/config_v2/REFERENCE.md)
+      - `apps` ×57
       - `conversations` ×18
       - `debug` ×18
       - `tasks` ×14
@@ -32551,8 +32634,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`sql-column`** — Decoded columns: `parsedText` / `parsedJson` derive a column's type from a zod schema that really decodes it — on every read and every write — so a column can no longer declare a string-literal union, or a jsonb shape, that nothing verifies. `withWire` declares a column type's JSON wire form (a codec applied in JS by whatever projects the column onto the wire), carried on the built column's type so a row schema must match it.
       - Cross-plugin:
-        - Imported by: 48 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
-          - `apps` ×18
+        - Imported by: 49 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
+          - `apps` ×19
           - `fields` ×6
           - `infra` ×6
           - `conversations` ×3
@@ -37154,8 +37237,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `boolField`
               - `boolSample`
           - Cross-plugin:
-            - Imported by: 100 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
-              - `apps` ×36
+            - Imported by: 101 plugins — full list in [`plugins/fields/plugins/bool/plugins/config/REFERENCE.md`](../plugins/fields/plugins/bool/plugins/config/REFERENCE.md)
+              - `apps` ×37
               - `debug` ×14
               - `backup` ×11
               - `conversations` ×7
@@ -51458,6 +51541,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/chord/trainer`
           - `apps/chord/video-availability`
           - `apps/jukebox/library-core`
+          - `apps/jukebox/player`
           - `apps/sonata/recording`
           - `apps/sonata/sources/ultimate-guitar`
           - `apps/sonata/sources/ultimate-guitar/alignment`
@@ -52285,7 +52369,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `integrations/billing.ExternalService`
                   - `media/image-gen/images._imageGenRequests`
                   - `media/image-gen/providers.ImageGen`
-    - **`media-session`** — The browser's media session for music played through Web Audio: useMediaSession({ title, artist, artwork, playing, position, actions }) lists the caller's music in Chrome's media controls and the OS's Now Playing / media keys — a detached, looping, near-silent <audio> keeps the session open (Chrome lists only pages a media element plays in) while navigator.mediaSession carries the metadata, play state, scrubber position and action handlers. One session per page: the claim that most recently started playing owns it, the previous taking it back when it goes.
+    - **`media-session`** — The browser's media session for music played through Web Audio: useMediaSession({ title, artist, artwork (an asset, or an image URL), playing, position, actions — play, pause, stop, seeks, next / previous track }) lists the caller's music in Chrome's media controls and the OS's Now Playing / media keys — a detached, looping, near-silent <audio> keeps the session open (Chrome lists only pages a media element plays in) while navigator.mediaSession carries the metadata, play state, scrubber position and action handlers. One session per page: the claim that most recently started playing owns it, the previous taking it back when it goes.
       - Web:
         - Uses:
           - `infra/endpoints.useAssetSrcs`
@@ -52299,6 +52383,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `useMediaSession`
       - Cross-plugin:
         - Imported by:
+          - `apps/jukebox/player`
           - `apps/sonata/now-playing`
           - `music/background`
     - **`player`** — Themed video / audio player in place of the browser's native controls: a floating glass control pill (play, volume, time, seek, settings, full screen) that fades while playing, a vertical volume capsule, a settings panel with a fine speed dial (0.25–3×), presets, loop and picture in picture (a Document Picture-in-Picture window holding the whole player, falling back to the video's own), centre feedback and the YouTube-style keyboard. Audio draws the same controls as a static bar.
@@ -52451,11 +52536,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `SECTION_KINDS`
       - Cross-plugin:
         - Imported by: `apps/isle/world-view`
-    - **`background`** — The background music service: apps offer music as BackgroundMusic.Source contributions (an app, a kind, useTitle, and usePlayer — run from the page root, so the music outlives the app's views; a root host of every scope of which one runs, so a page holding the service only for a scope — the website's live demo — plays it too); the service plays one at a time per page and one page at a time in the browser (a BroadcastChannel claim, the playing page's state mirrored to the others' buttons and driven from them, a per-page Web Lock telling when it is gone). An app view reports itself on screen with useMusicSource(id, { shown }): when the last view leaves, its music pauses unless Keep playing across apps (config, on by default) is on — never across a closed desktop window (useSurfaceShowsAppsSideBySide: leaving there is closing the app); music an app plays itself (useForegroundMusic) pauses background music nobody sees. Music an app played in its view can outlive the view (useMusicSource(id).adopt(), a Sonata song whose page went away): kept across apps (and not left by closing its desktop window), it becomes what the service plays; a source carrying only such music lists itself while it has some (useAvailable) and may keep its own volume (ownVolume: no device slider, no gain). The global action bar's music button (a note, moving bars while playing; on a phone its own entry in the ⋯ menu while music plays, in More otherwise) opens the panel: now playing with its app, play / pause, the device's volume and stop; every app's music; and the across-apps switch. Registers the background music config (Keep playing across apps) for Settings → Config.
+    - **`background`** — The background music service: apps offer music as BackgroundMusic.Source contributions (an app, a kind, useTitle, and usePlayer — or a Player component, for a player that needs the DOM (an embedded YouTube iframe) — run from the page root, so the music outlives the app's views; a root host of every scope of which one runs, so a page holding the service only for a scope — the website's live demo — plays it too); the service plays one at a time per page and one page at a time in the browser (a BroadcastChannel claim, the playing page's state mirrored to the others' buttons and driven from them, a per-page Web Lock telling when it is gone). An app view reports itself on screen with useMusicSource(id, { shown }): when the last view leaves, its music pauses unless Keep playing across apps (config, on by default) is on — never across a closed desktop window (useSurfaceShowsAppsSideBySide: leaving there is closing the app); music an app plays itself (useForegroundMusic) pauses background music nobody sees. Music an app played in its view can outlive the view (useMusicSource(id).adopt(), a Sonata song whose page went away): kept across apps (and not left by closing its desktop window), it becomes what the service plays; a source carrying only such music lists itself while it has some (useAvailable) and may keep its own volume (ownVolume: no device slider, no gain). The global action bar's music button (a note, moving bars while playing; on a phone its own entry in the ⋯ menu while music plays, in More otherwise) opens the panel: now playing with its app, play / pause, the device's volume and stop; every app's music; and the across-apps switch. Registers the background music config (Keep playing across apps) for Settings → Config.
       - Web:
         - Slots: `BackgroundMusic.Source`
         - Slot contributors:
           - `BackgroundMusic.Source` ← `apps.isle.world-view`
+          - `BackgroundMusic.Source` ← `apps.jukebox.player`
           - `BackgroundMusic.Source` ← `apps.sonata.background-music`
         - Contributes:
           - `ConfigV2.WebRegister` "config"
@@ -52499,6 +52585,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --spacing`
         - Imported by:
           - `apps/isle/world-view`
+          - `apps/jukebox/player`
           - `apps/sonata/background-music`
           - `apps/sonata/player`
       - Exemptions:
@@ -52967,8 +53054,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 425 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×125
+        - Imported by: 426 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×126
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
@@ -53422,8 +53509,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 371 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×111
+            - Imported by: 372 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×112
               - `conversations` ×50
               - `debug` ×32
               - `tasks` ×31
@@ -60642,6 +60729,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/browser/bookmarks`
           - `apps/browser/shell`
           - `apps/file-explorer/browser`
+          - `apps/jukebox/player`
           - `conversations/conversation-view`
           - `primitives/app-shell`
           - `primitives/pane`
@@ -61100,8 +61188,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CenterProps`
             - Exports (values): `Center`
           - Cross-plugin:
-            - Imported by: 162 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
-              - `apps` ×56
+            - Imported by: 163 plugins — full list in [`plugins/primitives/plugins/css/plugins/center/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/center/REFERENCE.md)
+              - `apps` ×57
               - `primitives` ×32
               - `page` ×18
               - `conversations` ×13
@@ -61134,8 +61222,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Clip`
               - `clipClasses`
           - Cross-plugin:
-            - Imported by: 69 plugins — full list in [`plugins/primitives/plugins/css/plugins/clip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/clip/REFERENCE.md)
-              - `apps` ×21
+            - Imported by: 70 plugins — full list in [`plugins/primitives/plugins/css/plugins/clip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/clip/REFERENCE.md)
+              - `apps` ×22
               - `primitives` ×13
               - `conversations` ×8
               - `page` ×6
@@ -61259,8 +61347,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --chrome-pad-x`
               - `ui/tokens/density --pad-row-x`
               - `ui/tokens/density --space-sm`
-            - Imported by: 23 plugins — full list in [`plugins/primitives/plugins/css/plugins/column/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/column/REFERENCE.md)
-              - `apps` ×8
+            - Imported by: 24 plugins — full list in [`plugins/primitives/plugins/css/plugins/column/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/column/REFERENCE.md)
+              - `apps` ×9
               - `primitives` ×6
               - `debug` ×4
               - `conversations` ×2
@@ -61401,8 +61489,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 213 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
-              - `apps` ×65
+            - Imported by: 214 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+              - `apps` ×66
               - `primitives` ×36
               - `conversations` ×28
               - `debug` ×19
@@ -61611,8 +61699,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `LineProps`
             - Exports (values): `Line`
           - Cross-plugin:
-            - Imported by: 160 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
-              - `apps` ×54
+            - Imported by: 161 plugins — full list in [`plugins/primitives/plugins/css/plugins/line/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/line/REFERENCE.md)
+              - `apps` ×55
               - `primitives` ×24
               - `conversations` ×21
               - `debug` ×10
@@ -61984,8 +62072,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 165 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
-              - `apps` ×46
+            - Imported by: 166 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+              - `apps` ×47
               - `conversations` ×30
               - `primitives` ×22
               - `debug` ×14
@@ -62046,8 +62134,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×4
               - `ui/tokens/sidebar-metrics` ×4
               - `ui/tokens/shape` ×2
-            - Imported by: 82 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
-              - `apps` ×18
+            - Imported by: 83 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
+              - `apps` ×19
               - `ui` ×15
               - `page` ×11
               - `primitives` ×10
@@ -62254,8 +62342,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 518 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×135
+            - Imported by: 519 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×136
               - `conversations` ×84
               - `primitives` ×61
               - `debug` ×39
@@ -62623,8 +62711,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 500 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×141
+            - Imported by: 501 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×142
               - `conversations` ×90
               - `primitives` ×53
               - `debug` ×40
@@ -62980,8 +63068,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 529 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×140
+            - Imported by: 530 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×141
               - `primitives` ×119
               - `conversations` ×54
               - `page` ×27
@@ -66384,8 +66472,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `IconButton`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 164 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
-          - `apps` ×56
+        - Imported by: 165 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+          - `apps` ×57
           - `primitives` ×26
           - `conversations` ×21
           - `tasks` ×12
@@ -66589,9 +66677,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `seekPredicate`
     - **`latest-ref`** — Latest-value ref idiom as a primitive: useLatestRef(value) mirrors the latest value into a ref written in render (read only in callbacks/effects), useEventCallback(fn) is the stable-identity callback built on it, and useLatestStore(value) / useLatestSelector(store, select) hand a per-render value down to many memoized readers, each re-rendering only when its own selected answer changes. The single sanctioned home + exemption for the idiom, so react-hooks/refs can be enforced at error.
       - Cross-plugin:
-        - Imported by: 104 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
+        - Imported by: 105 plugins — full list in [`plugins/primitives/plugins/latest-ref/REFERENCE.md`](../plugins/primitives/plugins/latest-ref/REFERENCE.md)
           - `primitives` ×42
-          - `apps` ×26
+          - `apps` ×27
           - `page` ×6
           - `conversations` ×3
           - `media` ×3
@@ -66964,8 +67052,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
-        - Imported by: 93 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
-          - `apps` ×17
+        - Imported by: 94 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
+          - `apps` ×18
           - `debug` ×15
           - `infra` ×13
           - `conversations` ×8
@@ -68082,9 +68170,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `InlinePopoverProps`
             - Exports (values): `InlinePopover`
           - Cross-plugin:
-            - Imported by: 36 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md)
+            - Imported by: 37 plugins — full list in [`plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md`](../plugins/primitives/plugins/overlay/plugins/popover/REFERENCE.md)
+              - `apps` ×7
               - `page` ×7
-              - `apps` ×6
               - `conversations` ×6
               - `primitives` ×6
               - `fields` ×2
@@ -69699,8 +69787,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSlotLayout`
           - `useSlotOrder`
       - Cross-plugin:
-        - Imported by: 112 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
-          - `apps` ×40
+        - Imported by: 113 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
+          - `apps` ×41
           - `primitives` ×16
           - `conversations` ×15
           - `apps-core` ×6
@@ -71255,8 +71343,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 346 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×346
+    - Contributes: 347 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×347
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -71282,8 +71370,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 345 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×345
+    - Contributes: 346 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×346
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -73833,8 +73921,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 94 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
-          - `apps` ×23
+        - Imported by: 95 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+          - `apps` ×24
           - `conversations` ×19
           - `tasks` ×14
           - `debug` ×5
@@ -79007,8 +79095,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 672 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×189
+        - Imported by: 673 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×190
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
@@ -80361,8 +80449,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 608 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×145
+            - Tokens used by: 609 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×146
               - `conversations` ×95
               - `primitives` ×90
               - `debug` ×45
@@ -80518,8 +80606,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 380 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×86
+            - Tokens used by: 381 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×87
               - `primitives` ×74
               - `conversations` ×51
               - `ui` ×30
@@ -80992,9 +81080,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 445 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 446 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×96
-              - `apps` ×91
+              - `apps` ×92
               - `primitives` ×66
               - `page` ×36
               - `debug` ×28

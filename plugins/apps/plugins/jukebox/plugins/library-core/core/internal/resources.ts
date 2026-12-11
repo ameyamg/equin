@@ -25,16 +25,22 @@ import {
  *   tagged Synthwave under Electro); null for an untagged song.
  *
  * Both are joins, so an artist rename or a tag rename / move reaches every
- * row through the change feed.
+ * row through the change feed. So is `videoStatus` — the verdict on the
+ * song's YouTube video (`jukebox_videos`): `gone` / `not-embeddable` once a
+ * player refused it (the library dims it, a queue skips it), null while
+ * nothing is known against it. `youtubeId` is listed so a player can ask
+ * which videos are songs (`{ youtubeId: { in: ids } }`).
  */
 export const jukeboxSongs = liveCollection("jukebox.songs", {
   from: jukeboxSongsEntityRef,
-  pick: ["title", "source", "tags", "inbox", "addedAt"],
+  pick: ["title", "source", "tags", "inbox", "addedAt", "youtubeId"],
   fields: {
     artist: nullable(textField({ label: "Artist" })),
     genre: nullable(textField({ label: "Genre" })),
+    /** `ok` | `gone` | `not-embeddable` (`EmbedStatus`), null when unknown. */
+    videoStatus: nullable(textField({ label: "Video" })),
   },
-  carry: { pick: ["id", "url", "youtubeId", "artistId"] },
+  carry: { pick: ["id", "url", "artistId"] },
   id: "id",
   sortable: ["title", "artist", "genre", "source", "addedAt"],
   default: { orderBy: [["addedAt", "desc"]], limit: 100 },

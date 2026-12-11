@@ -1,10 +1,15 @@
 import { useEffect, type ReactNode } from "react";
+import type { Hook } from "@plugins/framework/plugins/hook-value/core";
 import { useConfig } from "@plugins/config_v2/web";
 import { PluginErrorBoundary } from "@plugins/primitives/plugins/error-boundary/web";
 import { useReloadHold } from "@plugins/primitives/plugins/dom/plugins/reload-readiness/web";
 import { useElectedHost } from "@plugins/primitives/plugins/scope/plugins/host-election/web";
 import { backgroundMusicConfig } from "../../shared/config";
-import { BackgroundMusic, type BackgroundMusicSource } from "../slots";
+import {
+  BackgroundMusic,
+  type BackgroundMusicPlayerProps,
+  type BackgroundMusicSource,
+} from "../slots";
 import {
   connectPages,
   setAcrossApps,
@@ -69,7 +74,10 @@ function ElectedMusicRoot(): ReactNode {
   });
 }
 
-/** One source's player, its own component so its hook runs unconditionally. */
+/**
+ * One source's player: its component, or its hook in a component of its own
+ * so the hook runs unconditionally.
+ */
 function SourcePlayer({
   source,
   playing,
@@ -79,7 +87,28 @@ function SourcePlayer({
   playing: boolean;
   gain: number;
 }): ReactNode {
-  const usePlayer = source.usePlayer;
+  if (source.Player !== undefined) {
+    const Player = source.Player;
+    return <Player playing={playing} gain={gain} />;
+  }
+  return (
+    <SourcePlayerHook
+      usePlayer={source.usePlayer}
+      playing={playing}
+      gain={gain}
+    />
+  );
+}
+
+function SourcePlayerHook({
+  usePlayer,
+  playing,
+  gain,
+}: {
+  usePlayer: Hook<(props: BackgroundMusicPlayerProps) => void>;
+  playing: boolean;
+  gain: number;
+}): ReactNode {
   usePlayer({ playing, gain });
   return null;
 }

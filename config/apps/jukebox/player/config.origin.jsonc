@@ -1,0 +1,5 @@
+// @hash 54f77027d0e2
+{
+  // When the queue ends, keep playing YouTube's Mix for its last song (the continuation youtube.com plays). Off, playback stops at the end of the queue.
+  "autoplay": true
+}

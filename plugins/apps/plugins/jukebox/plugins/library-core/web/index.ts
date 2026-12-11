@@ -12,6 +12,7 @@ export {
   useAddSong,
   useUpdateSong,
   useDeleteSong,
+  useReportVideoRefused,
 } from "./internal/hooks";
 
 export default {

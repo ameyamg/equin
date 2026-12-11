@@ -1,6 +1,6 @@
 {
-  "id": "18b97a24-18c2-4225-bd64-5603fe826351",
-  "prevId": "92374fdd-af94-4c18-b99f-0ee37aa1d5a0",
+  "id": "538b79ce-1765-42d3-ba08-9628b5fd3867",
+  "prevId": "18b97a24-18c2-4225-bd64-5603fe826351",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6408,6 +6408,67 @@
           "with": {}
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.jukebox_videos": {
+      "name": "jukebox_videos",
+      "schema": "",
+      "columns": {
+        "video_id": {
+          "name": "video_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "player_status": {
+          "name": "player_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "player_code": {
+          "name": "player_code",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "player_checked_at": {
+          "name": "player_checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "oembed_status": {
+          "name": "oembed_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "oembed_code": {
+          "name": "oembed_code",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "oembed_checked_at": {
+          "name": "oembed_checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

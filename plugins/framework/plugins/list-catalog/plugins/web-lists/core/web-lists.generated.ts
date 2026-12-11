@@ -113,6 +113,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"apps.image-studio.gallery.tile-actions","plugin":"apps.image-studio.gallery","key":"tile-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.isle.buildings.building","plugin":"apps.isle.buildings","key":"building","meta":{"kind":"slot","reorderable":false,"layoutNodes":false},"inMain":true},
   {"id":"apps.isle.world-view.isle.actions","plugin":"apps.isle.world-view","key":"isle.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"apps.jukebox.shell.footer","plugin":"apps.jukebox.shell","key":"footer","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.jukebox.shell.jukebox-home.actions","plugin":"apps.jukebox.shell","key":"jukebox-home.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.mail.deliveries.item-actions","plugin":"apps.mail.deliveries","key":"item-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.mail.facts.extra","plugin":"apps.mail.facts","key":"extra","meta":{"kind":"dispatch","reorderable":false,"layoutNodes":false},"inMain":true},

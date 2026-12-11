@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import { defineSlot } from "@plugins/framework/plugins/web-sdk/core";
 import type { Hook } from "@plugins/framework/plugins/hook-value/core";
 import type { AppRef } from "@plugins/primitives/plugins/pane/core";
@@ -9,7 +10,7 @@ export interface BackgroundMusicPlayerProps {
   readonly gain: number;
 }
 
-export interface BackgroundMusicSource {
+interface BackgroundMusicSourceBase {
   /** The source's id, stable: the app's views and the service name it by it. */
   readonly id: string;
   /** The app the music belongs to: its icon and name, and where "open the app" goes. */
@@ -23,13 +24,6 @@ export interface BackgroundMusicSource {
    * button's now-playing card opens it. Default: the app's base path.
    */
   readonly useHref?: Hook<() => string>;
-  /**
-   * Plays the source's music while `playing`. Called from the page root by
-   * the service — never inside the app — so the music outlives the app's
-   * views; called while the source is current, and (idle) while the music
-   * button's panel is open, so the audio is ready before the click.
-   */
-  readonly usePlayer: Hook<(props: BackgroundMusicPlayerProps) => void>;
   /**
    * Whether the source has music to offer now (default: always). A source
    * that only carries music an app handed it (a Sonata song playing on after
@@ -49,6 +43,31 @@ export interface BackgroundMusicSource {
    */
   readonly ownsMediaSession?: boolean;
 }
+
+/**
+ * How the source plays, one of two spellings — both run from the page root by
+ * the service, never inside the app, so the music outlives the app's views;
+ * while the source is current, and (idle) while the music button's panel is
+ * open, so the audio is ready before the click.
+ */
+export type BackgroundMusicSource = BackgroundMusicSourceBase &
+  (
+    | {
+        /** Plays the source's music while `playing` (Web Audio, nothing drawn). */
+        readonly usePlayer: Hook<(props: BackgroundMusicPlayerProps) => void>;
+        readonly Player?: never;
+      }
+    | {
+        /**
+         * A player that needs the DOM (an embedded YouTube iframe): rendered at
+         * the page root, where it draws nothing in place — it puts whatever it
+         * shows somewhere of its own (a stage an app view moves on screen).
+         * Unmounted when the source stops or another takes over.
+         */
+        readonly Player: ComponentType<BackgroundMusicPlayerProps>;
+        readonly usePlayer?: never;
+      }
+  );
 
 export const BackgroundMusic = {
   /**

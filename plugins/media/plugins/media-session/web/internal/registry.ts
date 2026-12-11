@@ -33,6 +33,10 @@ export interface MediaSessionActions {
   readonly seekbackward?: (offset: number) => void;
   /** Seek forward by `offset` seconds. */
   readonly seekforward?: (offset: number) => void;
+  /** Go to the next track (a queue's next song). */
+  readonly nexttrack?: () => void;
+  /** Go to the previous track. */
+  readonly previoustrack?: () => void;
 }
 
 const ACTIONS = [
@@ -42,6 +46,8 @@ const ACTIONS = [
   "seekto",
   "seekbackward",
   "seekforward",
+  "nexttrack",
+  "previoustrack",
 ] as const satisfies readonly (keyof MediaSessionActions &
   MediaSessionAction)[];
 
@@ -172,8 +178,12 @@ function handle(details: MediaSessionActionDetails) {
     case "seekforward":
       actions.seekforward?.(details.seekOffset ?? DEFAULT_SEEK_OFFSET);
       return;
-    case "previoustrack":
     case "nexttrack":
+      actions.nexttrack?.();
+      return;
+    case "previoustrack":
+      actions.previoustrack?.();
+      return;
     case "skipad":
       throw new Error(
         `media-session: no handler was registered for ${details.action}`,

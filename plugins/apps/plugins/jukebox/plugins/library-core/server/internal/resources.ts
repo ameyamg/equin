@@ -5,7 +5,12 @@ import {
   type LookupJoin,
 } from "@plugins/network/plugins/live/plugins/query-resource/core";
 import { jukeboxArtists, jukeboxSongs, jukeboxTags } from "../../core";
-import { _jukeboxArtists, _jukeboxSongs, _jukeboxTags } from "./tables";
+import {
+  _jukeboxArtists,
+  _jukeboxSongs,
+  _jukeboxTags,
+  _jukeboxVideos,
+} from "./tables";
 
 // The song's artist, N:1 on `artist_id` — LEFT: a song may have none.
 const artistLookup: LookupJoin<"artist", typeof _jukeboxArtists> = {
@@ -45,11 +50,29 @@ const grandTagLookup: LookupJoin<"grandTag", typeof _jukeboxTags> = {
   required: false,
 };
 
+// The verdict on the song's YouTube video — LEFT: most videos were never
+// refused, and a song with no YouTube id has none.
+const videoLookup: LookupJoin<"video", typeof _jukeboxVideos> = {
+  kind: "lookup",
+  alias: "video",
+  table: _jukeboxVideos,
+  pk: _jukeboxVideos.videoId,
+  on: { from: "base", col: _jukeboxSongs.youtubeId },
+  required: false,
+};
+
 export const jukeboxSongsServed = serveCollection(jukeboxSongs, {
   from: _jukeboxSongs,
-  joins: [artistLookup, tagLookup, parentTagLookup, grandTagLookup],
+  joins: [
+    artistLookup,
+    tagLookup,
+    parentTagLookup,
+    grandTagLookup,
+    videoLookup,
+  ],
   columns: {
     artist: (j) => j.artist.name,
+    videoStatus: (j) => j.video.status,
     // The root among the first tag and its ancestors. A tree deeper than
     // three levels names the third level's tag: the jukebox tree is two deep
     // (genre › mood / scene).

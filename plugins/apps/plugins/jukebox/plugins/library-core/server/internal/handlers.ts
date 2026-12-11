@@ -1,5 +1,12 @@
-import { implement } from "@plugins/infra/plugins/endpoints/server";
-import { addSong, deleteSong, updateSong } from "../../core";
+import { HttpError, implement } from "@plugins/infra/plugins/endpoints/server";
+import { youtubeVideoId } from "@plugins/integrations/plugins/youtube/core";
+import {
+  addSong,
+  deleteSong,
+  reportVideoRefused,
+  updateSong,
+} from "../../core";
+import { recordVideoRefused } from "./videos";
 import {
   addSong as saveSong,
   deleteSong as removeSong,
@@ -18,3 +25,14 @@ export const handleUpdateSong = implement(
 export const handleDeleteSong = implement(deleteSong, async ({ params }) => {
   await removeSong(params.id);
 });
+
+export const handleReportVideoRefused = implement(
+  reportVideoRefused,
+  async ({ params, body }) => {
+    // A bare id only: a report never mints a row for something else.
+    if (youtubeVideoId(params.videoId) !== params.videoId) {
+      throw new HttpError(400, `not a YouTube video id: ${params.videoId}`);
+    }
+    return { status: await recordVideoRefused(params.videoId, body.code) };
+  },
+);

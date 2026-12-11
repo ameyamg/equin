@@ -938,6 +938,10 @@
       "name": "@equin/plugin-apps-jukebox-library-core",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/jukebox/plugins/player": {
+      "name": "@equin/plugin-apps-jukebox-player",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/jukebox/plugins/shell": {
       "name": "@equin/plugin-apps-jukebox-shell",
       "version": "0.0.1",
@@ -9612,6 +9616,8 @@
     "@equin/plugin-apps-jukebox": ["@equin/plugin-apps-jukebox@workspace:plugins/apps/plugins/jukebox"],
 
     "@equin/plugin-apps-jukebox-library-core": ["@equin/plugin-apps-jukebox-library-core@workspace:plugins/apps/plugins/jukebox/plugins/library-core"],
+
+    "@equin/plugin-apps-jukebox-player": ["@equin/plugin-apps-jukebox-player@workspace:plugins/apps/plugins/jukebox/plugins/player"],
 
     "@equin/plugin-apps-jukebox-shell": ["@equin/plugin-apps-jukebox-shell@workspace:plugins/apps/plugins/jukebox/plugins/shell"],
 

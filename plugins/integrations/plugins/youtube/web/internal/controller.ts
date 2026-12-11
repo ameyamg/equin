@@ -682,8 +682,10 @@ export class YouTubePlayerControllerImpl implements YouTubePlayerController {
     a.error = code;
     a.playing = false;
     a.advancing = false;
-    this.callbacks().onError?.(code);
+    // Published first: the callback reads the error state (which video,
+    // which playlist entry) from getSnapshot().
     this.emit();
+    this.callbacks().onError?.(code);
     this.syncFrames();
   }
 

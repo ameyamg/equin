@@ -24,7 +24,7 @@ export const jukeboxSongFields = {
   /** The link that plays it. Unique: a link is one song, and an import re-run skips it. */
   url: textField({ label: "Link" }),
   /** The YouTube video id when `url` is a YouTube video; null otherwise. */
-  youtubeId: nullable(textField()),
+  youtubeId: nullable(textField({ label: "YouTube video" })),
   /** Where it plays: `youtube`, else the site's name (`soundcloud`, `bandcamp`, …). */
   source: textField({ label: "Source" }),
   /** Its artist (person, band, composer, franchise); null when unknown. */
