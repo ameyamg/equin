@@ -23,7 +23,7 @@
     },
     {
       "part": "pane.title",
-      "mock": ".top .brand",
+      "mock": ".top .brand-name",
       "props": [
         "type",
         "color",
@@ -50,7 +50,23 @@
         "border-radius",
         "background-color",
         "box-shadow"
-      ]
+      ],
+      "scene": "home"
+    },
+    {
+      "app": ".fc-deck",
+      "label": "deck card (open)",
+      "mock": ".deck",
+      "props": [
+        "x",
+        "y",
+        "width",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "home-toki",
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: the height is not compared here (it is on the home scene)"
     },
     {
       "app": ".fc-deck-top",
@@ -98,7 +114,27 @@
         "type",
         "box-shadow",
         "children"
-      ]
+      ],
+      "scene": "home"
+    },
+    {
+      "app": ".fc-play",
+      "label": "play (open)",
+      "mock": ".deck .btn.primary",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "box-shadow",
+        "children"
+      ],
+      "scene": "home-toki",
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its y is not compared here (it is on the home scene)"
     },
     {
       "app": ".fc-deck > [role=meter]",
@@ -124,9 +160,12 @@
       "label": "deck body",
       "mock": ".deck-body",
       "props": [
-        "box",
+        "x",
+        "y",
+        "width",
         "padding"
-      ]
+      ],
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its height is not compared"
     },
     {
       "scene": "home-toki",
@@ -137,8 +176,42 @@
         "box",
         "type",
         "color",
-        "gap",
-        "children"
+        "gap"
+      ],
+      "note": "Its children are not compared: the row's last child is the known percentage, right-aligned, whose width is the sample's (the mock's 55%, the app's 0% on a fresh deck); the caret, box, count and percentage are compared by their own entries."
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-section[data-parent] .fc-section-caret svg",
+      "label": "section fold caret",
+      "mock": ".tn.parent .car svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-section[data-parent] .fc-section-title",
+      "label": "section title",
+      "mock": ".tn.parent .nm > span:first-child",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-section[data-parent] .fc-section-n",
+      "label": "section count",
+      "mock": ".tn.parent .nm .n",
+      "props": [
+        "x",
+        "type",
+        "color"
       ]
     },
     {
@@ -194,13 +267,16 @@
       "label": "face chip on",
       "mock": ".pair .chip.on",
       "props": [
-        "box",
+        "x",
+        "width",
+        "height",
         "padding",
         "border",
         "background-color",
         "color",
         "type"
-      ]
+      ],
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its y is not compared"
     },
     {
       "scene": "home-toki",
@@ -209,13 +285,16 @@
       "label": "face chip off",
       "mock": ".pair .chip:not(.on)",
       "props": [
-        "box",
+        "x",
+        "width",
+        "height",
         "padding",
         "border",
         "background-color",
         "color",
         "type"
-      ]
+      ],
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its y is not compared"
     },
     {
       "scene": "home-toki",
@@ -233,11 +312,27 @@
       "label": "size stepper",
       "mock": ".deck-foot .count",
       "props": [
-        "box",
+        "x",
+        "width",
+        "height",
         "padding",
         "border-radius",
         "background-color",
         "children"
+      ],
+      "note": "the app's real deck holds more sections than the mock's sample (15 lessons vs 9), so in this scene the open card's height and everything below the section tree sit lower by those rows: its y is not compared"
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-size > button",
+      "label": "size stepper button",
+      "mock": ".deck-foot .count button",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "color",
+        "type"
       ]
     },
     {

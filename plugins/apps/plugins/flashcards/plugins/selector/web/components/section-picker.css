@@ -5,6 +5,9 @@
 .fc-sections { display: flex; flex-direction: column; }
 
 .fc-section {
+  /* Never shrinks to fit the scroll box's cap: the box scrolls instead
+     (a flex item's default shrink squeezed every row to its 28px caret). */
+  flex: none;
   display: grid;
   grid-template-columns: 18px 20px minmax(0, 1fr) 84px 38px;
   align-items: center;

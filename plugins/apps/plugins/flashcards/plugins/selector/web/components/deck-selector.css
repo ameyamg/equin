@@ -1,3 +1,4 @@
 /* The round size (the prototype's .count): its − and + in the page's own
-   size. */
-.fc-size button { font-size: 15px; }
+   type, 15px on the mock's 1.45 line (the round's pane gives them its row's
+   size; the line stays 1.45 there too, as in the mock). */
+.fc-size button { font-size: 15px; line-height: 1.45; }

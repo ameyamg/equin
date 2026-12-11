@@ -112,10 +112,11 @@ const fontFamily = fontFamilyGroup.fragment(
  */
 const surfaceParts = surfacePartsGroup.fragment(
   both({
-    // The decks start where the mock's do, under its 74px brand row (`.top`:
-    // 22 + a 26px line + 26): that row less the 40px pane header and the
-    // 8px the deck list stands below the page's top edge (measured by the
-    // compare: the decks landed at 82px with the header alone subtracted).
+    // The decks start where the mock's do, 74px down (its 40px header row,
+    // `.top`, then the column's 34px top inset): that less the pane header
+    // and the 8px the deck list stands below the page's top edge (measured
+    // by the compare: the decks landed at 82px with the header alone
+    // subtracted).
     partPagePadTop: "calc(4.63rem - var(--chrome-pane-h) - 0.5rem)",
     partPageMaxW: "38.75rem",
     partPagePadX: "1.25rem",
@@ -124,11 +125,10 @@ const surfaceParts = surfacePartsGroup.fragment(
 );
 
 /**
- * The brand row (`.top .brand`) is the pane header: its title at the mock's
- * 18px semibold (the heading rung), with no rule under it. The mock draws the
- * name in Fraunces at the column's edge; the header keeps the system face and
- * the pane edge (no serif pick for a pane title, and a header stands on the
- * pane edge in every app).
+ * The brand row (`.top`) is the standard pane header, top left on the pane
+ * edge like every app's (the user's pick over a brand row on the page
+ * column): its title at the mock's 18px semibold (the heading rung), with no
+ * rule under it.
  */
 const density = densityGroup.fragment(
   both({
