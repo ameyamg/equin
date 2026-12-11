@@ -31,7 +31,7 @@ export {
   sourceFormats,
 } from "./internal/card-kinds";
 export {
-  describeDiff,
+  deckChanges,
   importDeck,
   readDeckState,
   writeDeck,

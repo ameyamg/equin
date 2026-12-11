@@ -288,8 +288,8 @@ to reconcile them; they never needed reconciling.
     - `ui/tokens/type-scale` ×38
     - `ui/tokens/color-palette` ×6
     - `ui/tokens/font-family` ×2
-  - Imported by: 505 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×146
+  - Imported by: 506 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×147
     - `conversations` ×90
     - `primitives` ×53
     - `debug` ×40

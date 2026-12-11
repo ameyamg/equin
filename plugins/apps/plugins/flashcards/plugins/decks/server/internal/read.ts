@@ -1,6 +1,12 @@
 import { count } from "drizzle-orm";
 import { db } from "@plugins/database/server";
-import { type CardId, type CardKind, type NodeId } from "../../core";
+import {
+  type CardId,
+  type CardKind,
+  type NodeId,
+  type ReadDeckAnswer,
+  type ReadDeckSection,
+} from "../../core";
 import { cardKindOf } from "./card-kinds";
 import { loadDeckState, type NodeState } from "./state";
 import { _flashcardsCards, _flashcardsDecks } from "./tables";
@@ -21,7 +27,7 @@ export function kindLines(kinds: readonly CardKind[]): string[] {
 }
 
 /** `flashcards_read_deck` with no deck: every deck, its kind and size. */
-export async function renderDeckList(): Promise<string> {
+export async function readDeckList(): Promise<ReadDeckAnswer> {
   const decks = await db
     .select({
       id: _flashcardsDecks.id,
@@ -38,26 +44,26 @@ export async function renderDeckList(): Promise<string> {
         .groupBy(_flashcardsCards.deckId)
     ).map((r) => [r.deckId, r.n]),
   );
-  if (decks.length === 0)
-    return 'No decks yet. Create one with `flashcards_write_deck({ deck: "<name>", create: { kind }, ops })`.';
-  return [
-    `${decks.length} decks:`,
-    ...decks.map(
-      (d) => `- "${d.name}" ${d.id} — ${d.kind}, ${sizes.get(d.id) ?? 0} cards`,
-    ),
-  ].join("\n");
+  return {
+    kind: "decks",
+    decks: decks.map((d) => ({
+      name: d.name,
+      id: d.id,
+      kind: d.kind,
+      cards: sizes.get(d.id) ?? 0,
+    })),
+  };
 }
 
 /** `flashcards_read_deck({ deck, node? })`: the deck's tree (or one section's) with its cards. */
-export async function renderDeck(
+export async function readDeck(
   deckRef: string,
   nodeRef: string | undefined,
-): Promise<string> {
+): Promise<ReadDeckAnswer> {
   const found = await findDeck(deckRef);
-  if (found === null)
-    return `No deck "${deckRef}". Call without \`deck\` to list them.`;
+  if (found === null) return { kind: "no-deck", deck: deckRef };
   const state = await loadDeckState(db, found.id, { lock: false });
-  if (state === null) return `No deck "${deckRef}".`;
+  if (state === null) return { kind: "no-deck", deck: deckRef };
   const kind = cardKindOf(state.kind)?.kind ?? null;
   const children = new Map<NodeId | null, NodeState[]>();
   for (const n of state.nodes.values()) {
@@ -82,7 +88,8 @@ export async function renderDeck(
     const n =
       state.nodes.get(nodeRef as NodeId) ??
       [...state.nodes.values()].find((x) => x.title === nodeRef);
-    if (n === undefined) return `No section "${nodeRef}" in "${state.name}".`;
+    if (n === undefined)
+      return { kind: "no-section", deck: state.name, section: nodeRef };
     roots = [n];
   }
   const covered = new Set<CardId>();
@@ -97,40 +104,39 @@ export async function renderDeck(
     const c = state.cards.get(id)!;
     return kind === null ? JSON.stringify(c.payload) : kind.summary(c.payload);
   };
-  const lines: string[] = [
-    `Deck "${state.name}" ${state.id} — kind \`${state.kind}\`, ${state.cards.size} cards, ${state.nodes.size} sections.`,
-  ];
-  if (kind === null)
-    lines.push(`(No card kind \`${state.kind}\` here: payloads shown raw.)`);
-  else lines.push(...kindLines([kind]));
-  if (!listCards)
-    lines.push(
-      `${covered.size} cards here: listed per section only; read one section (\`node\`) to see its cards.`,
-    );
-  lines.push("");
+  const tree: ReadDeckSection[] = [];
   const render = (n: NodeState, depth: number) => {
-    const pad = "  ".repeat(depth);
     const own = cardsIn.get(n.id) ?? [];
-    lines.push(`${pad}- ${n.id} "${n.title}" (${own.length} cards)`);
-    if (n.example !== null) lines.push(`${pad}  example: ${n.example}`);
-    if (n.notes !== null)
-      lines.push(`${pad}  notes: ${n.notes.replace(/\n/g, ` / `)}`);
-    if (listCards)
-      for (const p of own) {
-        const elsewhere = (sectionsOf.get(p.cardId) ?? [])
-          .filter((x) => x !== n.id)
-          .map((x) => `"${state.nodes.get(x)?.title}"`);
-        const origin =
-          state.cards.get(p.cardId)!.origin === "generated"
-            ? " [generated]"
-            : "";
-        lines.push(
-          `${pad}  · ${p.cardId} ${summary(p.cardId)}${origin}${elsewhere.length > 0 ? ` (also in ${elsewhere.join(", ")})` : ""}`,
-        );
-      }
+    tree.push({
+      depth,
+      id: n.id,
+      title: n.title,
+      cardCount: own.length,
+      example: n.example,
+      notes: n.notes,
+      cards: listCards
+        ? own.map((p) => ({
+            id: p.cardId,
+            summary: summary(p.cardId),
+            generated: state.cards.get(p.cardId)!.origin === "generated",
+            alsoIn: (sectionsOf.get(p.cardId) ?? [])
+              .filter((x) => x !== n.id)
+              .map((x) => state.nodes.get(x)?.title ?? x),
+          }))
+        : [],
+    });
     for (const c of children.get(n.id) ?? []) render(c, depth + 1);
   };
   roots.forEach((n) => render(n, 0));
-  if (roots.length === 0) lines.push("(no sections yet)");
-  return lines.join("\n");
+  return {
+    kind: "deck",
+    name: state.name,
+    id: state.id,
+    cardKind: state.kind,
+    cards: state.cards.size,
+    sections: state.nodes.size,
+    kindHelp: kind === null ? null : kindLines([kind]).join("\n"),
+    countedOnly: listCards ? null : covered.size,
+    tree,
+  };
 }

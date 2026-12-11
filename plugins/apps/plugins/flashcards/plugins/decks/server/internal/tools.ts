@@ -2,8 +2,9 @@ import { z } from "zod";
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
 import { FlashcardsServer } from "./card-kinds";
 import { DeckOpSchema, OPS_MAX } from "./ops";
-import { kindLines, READ_CARDS_MAX, renderDeck, renderDeckList } from "./read";
-import { describeDiff, writeDeck } from "./write";
+import { formatReadDeckAnswer, formatWriteDeckAnswer } from "../../core";
+import { kindLines, READ_CARDS_MAX, readDeck, readDeckList } from "./read";
+import { deckChanges, writeDeck } from "./write";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
@@ -16,10 +17,16 @@ export const readDeckTool = Mcp.tool({
   },
   async handler(input) {
     if (input.deck === undefined) {
-      if (input.node !== undefined) return text("`node` needs a `deck`.");
-      return text(await renderDeckList());
+      if (input.node !== undefined)
+        return text(
+          formatReadDeckAnswer({
+            kind: "refused",
+            message: "`node` needs a `deck`.",
+          }),
+        );
+      return text(formatReadDeckAnswer(await readDeckList()));
     }
-    return text(await renderDeck(input.deck, input.node));
+    return text(formatReadDeckAnswer(await readDeck(input.deck, input.node)));
   },
 });
 
@@ -53,18 +60,18 @@ A section is named by its \`fcnode-…\` id, a \`$ref\` of this call, or its tit
   },
   async handler(input) {
     const out = await writeDeck(input);
-    if (out.kind === "refused")
-      return text(
-        `Refused — nothing was written:\n${out.problems.map((p) => `- ${p}`).join("\n")}`,
-      );
-    const refs = Object.entries(out.refs);
     return text(
-      [
-        `Deck "${out.name}" ${out.deckId}: ${describeDiff(out.diff, out.created)}.`,
-        ...(refs.length > 0
-          ? ["Refs:", ...refs.map(([k, v]) => `- ${k} → ${v}`)]
-          : []),
-      ].join("\n"),
+      formatWriteDeckAnswer(
+        out.kind === "refused"
+          ? out
+          : {
+              kind: "written",
+              name: out.name,
+              deckId: out.deckId,
+              changes: deckChanges(out.diff, out.created),
+              refs: Object.entries(out.refs),
+            },
+      ),
     );
   },
 });

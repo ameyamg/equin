@@ -30,8 +30,8 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
   - Slots:
     - `renderer`
     - `JsonlViewerTool.Footer`
-  - Slot contributors: 34 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `renderer` ×33
+  - Slot contributors: 35 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `renderer` ×34
     - `JsonlViewerTool.Footer` ← `debug.browser-recordings`
   - Contributes:
     - `JsonlViewer.EventRenderer` "tool-call" → `ToolCallRow`
@@ -115,9 +115,9 @@ JsonlViewerTool.Renderer({ match, icon?, input: Schema, partialInput?: PartialSc
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-normal`
     - `ui/tokens/type-scale --line-height-caption`
-  - Imported by: 38 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 39 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×35
-    - `apps/places/places-map`
+    - `apps` ×2
     - `debug/browser-recordings`
     - `reports/tool-input-drift`
 - Sub-plugins:

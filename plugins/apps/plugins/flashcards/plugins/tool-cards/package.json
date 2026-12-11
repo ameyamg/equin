@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-tool-cards",
+  "description": "The three Flashcards deck tools' cards in a conversation's transcript: flashcards_read_deck, flashcards_write_deck and flashcards_import_deck, each read back through the decks core's answer reader.",
+  "private": true,
+  "version": "0.0.1"
+}

@@ -146,6 +146,7 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/flashcards/plugins/round",
   "apps/plugins/flashcards/plugins/selector",
   "apps/plugins/flashcards/plugins/toki-pona",
+  "apps/plugins/flashcards/plugins/tool-cards",
   "apps/plugins/home/plugins/isle-building",
   "apps/plugins/home/plugins/usage-fields",
   "apps/plugins/image-studio/plugins/canvas",

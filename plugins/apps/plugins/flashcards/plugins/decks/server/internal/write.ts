@@ -3,6 +3,8 @@ import { db } from "@plugins/database/server";
 import { recordVersion } from "@plugins/history/plugins/engine/server";
 import {
   DECK_HISTORY_SOURCE,
+  describeDeckChanges,
+  type DeckChanges,
   DECKS_MAX,
   deckIdKind,
   type CardJson,
@@ -76,23 +78,15 @@ const refused = (...problems: string[]): Refused => ({
   problems,
 });
 
-/** One line saying what a write changed (also the history version's label). */
-export function describeDiff(diff: DeckDiff, created: boolean): string {
-  const parts: string[] = [];
-  if (created) parts.push("deck created");
-  if (diff.renamed) parts.push("renamed");
-  const say = (
-    what: string,
-    c: { added: number; changed: number; removed: number },
-  ) => {
-    if (c.added > 0) parts.push(`${c.added} ${what} added`);
-    if (c.changed > 0) parts.push(`${c.changed} ${what} changed`);
-    if (c.removed > 0) parts.push(`${c.removed} ${what} removed`);
+/** What a write did, as the deck tools' answers and the history label say it. */
+export function deckChanges(diff: DeckDiff, created: boolean): DeckChanges {
+  return {
+    created,
+    renamed: diff.renamed,
+    sections: diff.nodes,
+    cards: diff.cards,
+    placements: diff.placements,
   };
-  say("sections", diff.nodes);
-  say("cards", diff.cards);
-  say("placements", diff.placements);
-  return parts.length === 0 ? "nothing changed" : parts.join(", ");
 }
 
 /**
@@ -264,7 +258,7 @@ async function commitDeck(
     (outcome.created || !emptyDiff(outcome.diff))
   )
     await recordVersion(DECK_HISTORY_SOURCE, outcome.deckId, {
-      label: `${by}: ${describeDiff(outcome.diff, outcome.created)}`,
+      label: `${by}: ${describeDeckChanges(deckChanges(outcome.diff, outcome.created))}`,
     });
   return outcome;
 }

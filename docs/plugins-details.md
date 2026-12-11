@@ -7606,8 +7606,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `_flashcardsPlacements`
               - `cardKindOf`
               - `CardKindUnavailableError`
+              - `deckChanges`
               - `deriveAll`
-              - `describeDiff`
               - `FlashcardsServer`
               - `importDeck`
               - `readDeckState`
@@ -7658,17 +7658,29 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CardKind`
               - `CardKindSpec`
               - `CardOrigin`
+              - `DeckChangeCount`
+              - `DeckChanges`
               - `DeckDocument`
               - `DeckDocumentSection`
               - `DeckId`
+              - `DeckListEntry`
               - `DeckSnapshot`
               - `DeckSourceFormat`
+              - `DeckToolRefusal`
               - `Direction`
               - `DirectionKey`
+              - `ImportDeckAnswer`
               - `NodeId`
               - `PayloadCheck`
+              - `ReadDeckAnswer`
+              - `ReadDeckCard`
+              - `ReadDeckSection`
+              - `ReadImportDeckAnswer`
+              - `ReadReadDeckAnswer`
+              - `ReadWriteDeckAnswer`
               - `RoundMode`
               - `SourceConversion`
+              - `WriteDeckAnswer`
             - Exports (values):
               - `CARD_ORIGINS`
               - `cardFields`
@@ -7685,6 +7697,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `decksEntityRef`
               - `DeckSnapshotSchema`
               - `defineCardKind`
+              - `describeDeckChanges`
               - `directionKey`
               - `directionProblem`
               - `FACES_MAX`
@@ -7692,6 +7705,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `flashcardsDecks`
               - `flashcardsNodes`
               - `flashcardsPlacements`
+              - `formatImportDeckAnswer`
+              - `formatReadDeckAnswer`
+              - `formatWriteDeckAnswer`
               - `GENERIC_ASK_SUGGESTIONS`
               - `nodeFields`
               - `nodeIdKind`
@@ -7700,6 +7716,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `placementFields`
               - `PLACEMENTS_PER_DECK_MAX`
               - `placementsEntityRef`
+              - `readImportDeckAnswer`
+              - `readReadDeckAnswer`
+              - `readWriteDeckAnswer`
               - `ROUND_MODES`
               - `ROUND_SIZE_MAX`
               - `updateDeckSettingsEndpoint`
@@ -7714,6 +7733,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/round`
               - `apps/flashcards/selector`
               - `apps/flashcards/toki-pona`
+              - `apps/flashcards/tool-cards`
           - Machine:
             - Register: `mcpTool('flashcards_import_deck')`
         - **`generate`** — More cards for a lesson, web half: GenerateMore — the "10 more" chip on a lesson row (shown on hover; "writing…" while the cards are written, "Retry" with its reason after a failure, which is also toasted) — and useGenerations, a deck's lessons' last generations read live. More cards for a lesson, the record: flashcards_generations (each lesson's last press of "10 more" — running, done with how many were added and refused, or failed with why), served live as flashcards.generations per deck; POST /api/flashcards/nodes/:nodeId/generate, which marks the lesson running and enqueues flashcards.generate-more — the deck's card kind writes the cards (its server half's generate, from the lesson's notes, the cards before it and the ones the user has met), and the first ten that pass the kind's payload check, are not in the deck yet and render are added to the lesson as generated cards in one deck write. A failure, the Claude usage limit included, is written on the row, never swallowed.
@@ -8218,6 +8238,27 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/font-family --font-serif`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/toki-pona-ask.css` (local-part)
+        - **`tool-cards`** — The Flashcards deck tools' cards in a conversation's transcript, each drawn from the tool's typed answer (the decks core's format/read pair, so the card cannot drift from what the tool says): flashcards_read_deck (the deck's name and card count in the row — or the number of decks; inside, the section tree with each section's card count, example and notes, and its cards with the other sections holding them, or the decks one per line), flashcards_write_deck (the deck's name and what changed — cards added, edited, placed, removed, or nothing changed; inside, the ops the call sent and the ids its $refs got) and flashcards_import_deck (the deck's name and what changed; inside, what the deck holds now, how many cards kept their progress, and the file). A refusal — a write's per-op problems, an import that would remove cards — or a missing deck turns the card to its error tone, open on the tool's reasons.
+          - Web:
+            - Contributes:
+              - `renderer` "mcp__equin__flashcards_read_deck" → `ParsedToolView`
+              - `renderer` "mcp__equin__flashcards_write_deck" → `ParsedToolView`
+              - `renderer` "mcp__equin__flashcards_import_deck" → `ParsedToolView`
+            - Uses:
+              - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
+              - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
+              - `primitives/css/badge.Badge`
+              - `primitives/css/fill.Fill`
+              - `primitives/css/rigid.rigidClass`
+              - `primitives/css/row.Row`
+              - `primitives/css/spacing.Stack`
+              - `primitives/css/text.Text`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --destructive`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/font-family --font-mono`
+              - `ui/tokens/type-scale --font-weight-medium`
     - **`home`** — Home — app launcher and entry point. The Apps task category: the category tasks filed from the Home app's cards, such as building a new app, are grouped under.
       - Server:
         - Contributes: `taskCategory` "apps"
@@ -27248,8 +27289,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Slots:
                   - `renderer`
                   - `JsonlViewerTool.Footer`
-                - Slot contributors: 34 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
-                  - `renderer` ×33
+                - Slot contributors: 35 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                  - `renderer` ×34
                   - `JsonlViewerTool.Footer` ← `debug.browser-recordings`
                 - Contributes:
                   - `JsonlViewer.EventRenderer` "tool-call" → `ToolCallRow`
@@ -27333,9 +27374,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `ui/tokens/type-scale --font-weight-medium`
                   - `ui/tokens/type-scale --font-weight-normal`
                   - `ui/tokens/type-scale --line-height-caption`
-                - Imported by: 38 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
+                - Imported by: 39 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/REFERENCE.md)
                   - `conversations` ×35
-                  - `apps/places/places-map`
+                  - `apps` ×2
                   - `debug/browser-recordings`
                   - `reports/tool-input-drift`
               - Plugins:
@@ -48769,10 +48810,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `readRunStillRunning`
           - `RUN_TOOL_RESUME_PARAM`
       - Cross-plugin:
-        - Imported by: 39 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
+        - Imported by: 40 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
           - `conversations` ×11
           - `tasks` ×9
-          - `apps` ×6
+          - `apps` ×7
           - `debug` ×6
           - `infra` ×2
           - `auth/privileged-access`
@@ -61440,9 +61481,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 216 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 217 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+              - `apps` ×44
               - `debug` ×44
-              - `apps` ×43
               - `conversations` ×34
               - `reports` ×23
               - `tasks` ×14
@@ -61828,8 +61869,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 218 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
-              - `apps` ×70
+            - Imported by: 219 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+              - `apps` ×71
               - `primitives` ×36
               - `conversations` ×28
               - `debug` ×19
@@ -62412,8 +62453,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Rigid`
               - `rigidClass`
           - Cross-plugin:
-            - Imported by: 169 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
-              - `apps` ×50
+            - Imported by: 170 plugins — full list in [`plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/rigid/REFERENCE.md)
+              - `apps` ×51
               - `conversations` ×30
               - `primitives` ×22
               - `debug` ×14
@@ -62474,8 +62515,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×4
               - `ui/tokens/sidebar-metrics` ×4
               - `ui/tokens/shape` ×2
-            - Imported by: 83 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
-              - `apps` ×19
+            - Imported by: 84 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
+              - `apps` ×20
               - `ui` ×15
               - `page` ×11
               - `primitives` ×10
@@ -62682,8 +62723,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 523 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
-              - `apps` ×140
+            - Imported by: 524 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+              - `apps` ×141
               - `conversations` ×84
               - `primitives` ×61
               - `debug` ×39
@@ -63051,8 +63092,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 505 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×146
+            - Imported by: 506 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×147
               - `conversations` ×90
               - `primitives` ×53
               - `debug` ×40
@@ -79461,8 +79502,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 679 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×196
+        - Imported by: 680 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×197
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
@@ -80816,8 +80857,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 613 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×150
+            - Tokens used by: 614 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×151
               - `conversations` ×95
               - `primitives` ×90
               - `debug` ×45
@@ -81073,9 +81114,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `FontFamilyTokenValues`
             - Exports (values): `fontFamilyGroup`
           - Cross-plugin:
-            - Tokens used by: 177 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
+            - Tokens used by: 178 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
               - `conversations` ×40
-              - `apps` ×36
+              - `apps` ×37
               - `plugin-meta` ×23
               - `debug` ×20
               - `primitives` ×15
@@ -81690,8 +81731,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `TypeScaleTokenValues`
             - Exports (values): `typeScaleGroup`
           - Cross-plugin:
-            - Tokens used by: 259 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
-              - `apps` ×74
+            - Tokens used by: 260 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
+              - `apps` ×75
               - `conversations` ×41
               - `primitives` ×40
               - `debug` ×15

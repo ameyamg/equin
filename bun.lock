@@ -846,6 +846,10 @@
       "name": "@equin/plugin-apps-flashcards-toki-pona",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/flashcards/plugins/tool-cards": {
+      "name": "@equin/plugin-apps-flashcards-tool-cards",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/home": {
       "name": "@equin/plugin-apps-home",
       "version": "0.0.1",
@@ -9595,6 +9599,8 @@
     "@equin/plugin-apps-flashcards-shell": ["@equin/plugin-apps-flashcards-shell@workspace:plugins/apps/plugins/flashcards/plugins/shell"],
 
     "@equin/plugin-apps-flashcards-toki-pona": ["@equin/plugin-apps-flashcards-toki-pona@workspace:plugins/apps/plugins/flashcards/plugins/toki-pona"],
+
+    "@equin/plugin-apps-flashcards-tool-cards": ["@equin/plugin-apps-flashcards-tool-cards@workspace:plugins/apps/plugins/flashcards/plugins/tool-cards"],
 
     "@equin/plugin-apps-home": ["@equin/plugin-apps-home@workspace:plugins/apps/plugins/home"],
 

@@ -98,6 +98,12 @@ Consumers (tools, home, round, ask) name no kind.
   so re-importing an unchanged document writes nothing. Same transaction and
   history version as a write (`commitDeck`, shared with `writeDeck`).
 
+Each tool's answer text is written by one formatter and read back by one
+reader in core (`tool-answer.ts`: `formatReadDeckAnswer` /
+`readReadDeckAnswer`, and the same pair for write and import), so the
+transcript cards (the `tool-cards` plugin) cannot drift from what the tool
+says. Change an answer there, never in the tool.
+
 `writeDeck` (the write tool's work, `by` naming the writer in the version's
 label) and `readDeckState` are exported for the generate plugin.
 
@@ -182,8 +188,8 @@ shown as its sections and card counts against the deck now).
     - `_flashcardsPlacements`
     - `cardKindOf`
     - `CardKindUnavailableError`
+    - `deckChanges`
     - `deriveAll`
-    - `describeDiff`
     - `FlashcardsServer`
     - `importDeck`
     - `readDeckState`
@@ -234,17 +240,29 @@ shown as its sections and card counts against the deck now).
     - `CardKind`
     - `CardKindSpec`
     - `CardOrigin`
+    - `DeckChangeCount`
+    - `DeckChanges`
     - `DeckDocument`
     - `DeckDocumentSection`
     - `DeckId`
+    - `DeckListEntry`
     - `DeckSnapshot`
     - `DeckSourceFormat`
+    - `DeckToolRefusal`
     - `Direction`
     - `DirectionKey`
+    - `ImportDeckAnswer`
     - `NodeId`
     - `PayloadCheck`
+    - `ReadDeckAnswer`
+    - `ReadDeckCard`
+    - `ReadDeckSection`
+    - `ReadImportDeckAnswer`
+    - `ReadReadDeckAnswer`
+    - `ReadWriteDeckAnswer`
     - `RoundMode`
     - `SourceConversion`
+    - `WriteDeckAnswer`
   - Exports (values):
     - `CARD_ORIGINS`
     - `cardFields`
@@ -261,6 +279,7 @@ shown as its sections and card counts against the deck now).
     - `decksEntityRef`
     - `DeckSnapshotSchema`
     - `defineCardKind`
+    - `describeDeckChanges`
     - `directionKey`
     - `directionProblem`
     - `FACES_MAX`
@@ -268,6 +287,9 @@ shown as its sections and card counts against the deck now).
     - `flashcardsDecks`
     - `flashcardsNodes`
     - `flashcardsPlacements`
+    - `formatImportDeckAnswer`
+    - `formatReadDeckAnswer`
+    - `formatWriteDeckAnswer`
     - `GENERIC_ASK_SUGGESTIONS`
     - `nodeFields`
     - `nodeIdKind`
@@ -276,6 +298,9 @@ shown as its sections and card counts against the deck now).
     - `placementFields`
     - `PLACEMENTS_PER_DECK_MAX`
     - `placementsEntityRef`
+    - `readImportDeckAnswer`
+    - `readReadDeckAnswer`
+    - `readWriteDeckAnswer`
     - `ROUND_MODES`
     - `ROUND_SIZE_MAX`
     - `updateDeckSettingsEndpoint`
@@ -290,6 +315,7 @@ shown as its sections and card counts against the deck now).
     - `apps/flashcards/round`
     - `apps/flashcards/selector`
     - `apps/flashcards/toki-pona`
+    - `apps/flashcards/tool-cards`
 - Machine:
   - Register: `mcpTool('flashcards_import_deck')`
 

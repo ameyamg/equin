@@ -2,9 +2,13 @@ import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { Mcp } from "@plugins/infra/plugins/mcp/server";
 import { readFile, stat } from "@plugins/packages/plugins/timed-fs/core";
-import { DeckDocumentSchema, type DeckDocument } from "../../core";
 import {
-  describeDiff,
+  DeckDocumentSchema,
+  formatImportDeckAnswer,
+  type DeckDocument,
+} from "../../core";
+import {
+  deckChanges,
   importDeck,
   sourceFormatOf,
   sourceFormats,
@@ -88,6 +92,10 @@ function readDocument(json: unknown): Read {
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
+/** The tool's refusal: nothing was written, each problem in words. */
+const refuse = (...problems: string[]) =>
+  text(formatImportDeckAnswer({ kind: "refused", problems }));
+
 /**
  * `flashcards_import_deck`: a whole deck from a JSON file on this computer —
  * the path for a deck too large to write through `flashcards_write_deck`'s
@@ -132,13 +140,11 @@ Importing again keeps progress: a section is matched by its title path (sibling 
   },
   async handler(input) {
     if (!isAbsolute(input.file))
-      return text(
-        `Refused — \`file\` must be an absolute path (got ${input.file}).`,
-      );
+      return refuse(`\`file\` must be an absolute path (got ${input.file})`);
     const size = (await stat(input.file)).size;
     if (size > DOCUMENT_BYTES_MAX)
-      return text(
-        `Refused — ${input.file} is ${size} bytes; a deck document is at most ${DOCUMENT_BYTES_MAX}.`,
+      return refuse(
+        `${input.file} is ${size} bytes; a deck document is at most ${DOCUMENT_BYTES_MAX}`,
       );
     const raw = new TextDecoder().decode(await readFile(input.file));
     let json: unknown;
@@ -146,19 +152,16 @@ Importing again keeps progress: a section is matched by its title path (sibling 
       json = JSON.parse(raw);
     } catch (err) {
       if (err instanceof SyntaxError)
-        return text(`Refused — ${input.file} is not JSON: ${err.message}`);
+        return refuse(`${input.file} is not JSON: ${err.message}`);
       throw err;
     }
     const depth = nesting(json);
     if (depth > DOCUMENT_NESTING_MAX)
-      return text(
-        `Refused — ${input.file} nests ${depth} levels deep; a deck document nests at most ${DOCUMENT_NESTING_MAX} (sections inside sections, then a card's own fields).`,
+      return refuse(
+        `${input.file} nests ${depth} levels deep; a deck document nests at most ${DOCUMENT_NESTING_MAX} (sections inside sections, then a card's own fields)`,
       );
     const read = readDocument(json);
-    if (!read.ok)
-      return text(
-        `Refused — nothing was written:\n${read.problems.map((p) => `- ${p}`).join("\n")}`,
-      );
+    if (!read.ok) return refuse(...read.problems);
     const out = await importDeck({
       deck: input.deck,
       ...(input.create === undefined ? {} : { create: input.create }),
@@ -167,12 +170,17 @@ Importing again keeps progress: a section is matched by its title path (sibling 
       removeCards: input.removeCards ?? 0,
       by: "flashcards_import_deck",
     });
-    if (out.kind === "refused")
-      return text(
-        `Refused — nothing was written:\n${out.problems.map((p) => `- ${p}`).join("\n")}`,
-      );
+    if (out.kind === "refused") return refuse(...out.problems);
     return text(
-      `Deck "${out.name}" ${out.deckId}: ${describeDiff(out.diff, out.created)}. It now holds ${out.sections} sections and ${out.cards} cards; ${out.kept} of them were in the deck before and kept their progress.`,
+      formatImportDeckAnswer({
+        kind: "imported",
+        name: out.name,
+        deckId: out.deckId,
+        changes: deckChanges(out.diff, out.created),
+        sections: out.sections,
+        cards: out.cards,
+        kept: out.kept,
+      }),
     );
   },
 });
