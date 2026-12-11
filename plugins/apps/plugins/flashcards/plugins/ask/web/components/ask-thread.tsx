@@ -1,0 +1,522 @@
+import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import type {
+  CardId,
+  CardJson,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import {
+  useCardKindParts,
+  type CardKindParts,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/web";
+import { useEndpointMutation } from "@plugins/infra/plugins/endpoints/web";
+import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
+import {
+  Button,
+  Input,
+} from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import {
+  FoldMotion,
+  useCollapsible,
+} from "@plugins/primitives/plugins/collapsible/web";
+import {
+  findScrollParent,
+  scrollChildIntoView,
+  useStickyScroll,
+} from "@plugins/primitives/plugins/dom/plugins/auto-scroll/web";
+import { focusElement } from "@plugins/primitives/plugins/dom/plugins/scroll-reveal/web";
+import { transient } from "@plugins/primitives/plugins/kept-state/core";
+import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { formatRelativeTime } from "@plugins/primitives/plugins/relative-time/web";
+import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
+import { useToast } from "@plugins/shell/plugins/notifications/web";
+import { symbol } from "@plugins/ui/plugins/icons/core";
+import { Icon } from "@plugins/ui/plugins/icons/web";
+import {
+  ASK_QUESTIONS_PER_THREAD,
+  askCardEndpoint,
+  inlineRuns,
+  retryReplyEndpoint,
+  type AskReply,
+  type LastAnswer,
+} from "../../core";
+import {
+  splitThreads,
+  useCardMessages,
+  type AskMessageRow,
+  type Turn,
+} from "../internal/reads";
+import "./ask.css";
+
+const closeIcon = symbol("close");
+const eyeIcon = symbol("visibility");
+const chevronIcon = symbol("chevron-right");
+const sendIcon = symbol("arrow-upward");
+
+/** How many suggestions an empty thread offers, and how many stay after a reply. */
+const SUGGESTIONS_FIRST = 4;
+const SUGGESTIONS_AFTER = 2;
+
+/** The card a thread is about, as the round has it. */
+export interface AskCard {
+  readonly id: CardId;
+  /** The card kind's id (the deck's). */
+  readonly kind: string;
+  readonly payload: CardJson;
+}
+
+/**
+ * A card's ask thread (the prototype's `askPane()`): the head (the card's
+ * glyph and name, close), the strip with the card and how the user last
+ * answered it, the earlier threads folded, this turn's thread, and at the
+ * foot the suggested questions and the field. Drawn inside the round's side
+ * pane.
+ */
+export function AskThread({
+  card,
+  turn,
+  last,
+  onClose,
+}: {
+  card: AskCard;
+  turn: Turn;
+  last: LastAnswer;
+  onClose: () => void;
+}): ReactElement {
+  const parts = useCardKindParts(card.kind);
+  const rows = useCardMessages(card.id);
+  if (parts === null)
+    throw new Error(`flashcards ask: no card kind ${card.kind} here`);
+  const ask = parts.kind.ask;
+  const name = ask.name(card.payload);
+  const Glyph = parts.CardGlyph;
+  return (
+    <>
+      <div className="fc-ask-head">
+        <span className="fc-ask-ttl">
+          {Glyph === undefined ? null : (
+            <span className="fc-ask-glyph">
+              <Glyph payload={card.payload} />
+            </span>
+          )}
+          <b className="fc-ask-title">{name}</b>
+        </span>
+        <button
+          type="button"
+          className="fc-ask-close"
+          aria-label="Close"
+          title="Close"
+          onClick={onClose}
+        >
+          <Icon icon={closeIcon} />
+        </button>
+      </div>
+      <div
+        className="fc-ask-ctx"
+        title="The agent sees this card, both sides, and how you answered it"
+      >
+        <span className="fc-ask-ctx-q">{ask.line(card.payload)}</span>
+        <span className="fc-ask-ctx-last">
+          <LastAnswerWords last={last} />
+        </span>
+        <span className="fc-ask-ctx-eye">
+          <Icon icon={eyeIcon} />
+        </span>
+      </div>
+      {rows.status === "loading" ? (
+        <div className="fc-ask-thread">
+          <Loading variant="spinner" />
+        </div>
+      ) : rows.status === "error" ? (
+        <div className="fc-ask-thread">
+          <ResourceErrorInline
+            variant="block"
+            subject="this card's questions"
+            error={rows.error}
+            refetch={rows.refetch}
+          />
+        </div>
+      ) : (
+        <Thread
+          card={card}
+          parts={parts}
+          turn={turn}
+          rows={rows.data}
+          name={name}
+        />
+      )}
+    </>
+  );
+}
+
+function LastAnswerWords({ last }: { last: LastAnswer }): ReactNode {
+  switch (last.kind) {
+    case "missed-now":
+      return (
+        <>
+          <b data-tone="wrong">Wrong</b> a few cards ago
+        </>
+      );
+    case "new":
+      return "New card, not answered before";
+    case "wrong-before":
+      return (
+        <>
+          <b data-tone="wrong">Wrong</b> last time
+        </>
+      );
+    case "right":
+      return (
+        <>
+          <b data-tone="right">Right</b> last time · rested {last.rested}
+        </>
+      );
+  }
+}
+
+function Thread({
+  card,
+  parts,
+  turn,
+  rows,
+  name,
+}: {
+  card: AskCard;
+  parts: CardKindParts;
+  turn: Turn;
+  rows: readonly AskMessageRow[];
+  name: string;
+}): ReactElement {
+  const { current, past } = splitThreads(rows, turn);
+  const ask = useEndpointMutation(askCardEndpoint);
+  const toast = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState("");
+  // Each question sent follows the thread to its foot again.
+  const [sent, setSent] = useState(0);
+  const { scrollRef, bottomSentinel } = useStickyScroll({ followKey: sent });
+  // The question just sent, drawn until the live read holds it.
+  const [sending, setSending] = useState<{
+    text: string;
+    before: number;
+  } | null>(null);
+  const shownSending =
+    sending !== null && current.length <= sending.before ? sending : null;
+
+  const busy =
+    shownSending !== null || current.some((m) => m.state === "pending");
+  const questions = current.filter((m) => m.role === "user").length;
+  const full = questions >= ASK_QUESTIONS_PER_THREAD;
+  const asked = new Set(
+    rows.flatMap((m) => (m.role === "user" && m.text !== null ? [m.text] : [])),
+  );
+  const suggestions = parts.kind.ask
+    .suggestions(card.payload)
+    .filter((q) => !asked.has(q))
+    .slice(0, current.length === 0 ? SUGGESTIONS_FIRST : SUGGESTIONS_AFTER);
+
+  const count = current.length + (shownSending === null ? 0 : 1);
+
+  useSurfaceShortcuts([
+    {
+      id: "flashcards.ask-focus",
+      keys: "/",
+      label: "Type a question",
+      group: "Flashcards",
+      handler: () => focusElement(inputRef.current, { reveal: true }),
+    },
+  ]);
+
+  const send = (raw: string) => {
+    const question = raw.trim();
+    if (question.length === 0 || busy || full) return;
+    // A suggestion ending in "…" is the start of a question: finish it.
+    if (question.endsWith("…")) {
+      setDraft(`${question.slice(0, -1)} `);
+      focusElement(inputRef.current, { reveal: true });
+      return;
+    }
+    setDraft("");
+    setSent((n) => n + 1);
+    setSending({ text: question, before: current.length });
+    void ask
+      .mutateAsync({
+        params: { roundId: turn.roundId },
+        body: { seq: turn.seq, cardId: card.id, question },
+      })
+      .then(
+        (res) => {
+          if (res.kind === "asked") return;
+          setSending(null);
+          setDraft(question);
+          toast({
+            type: "flashcards-ask-refused",
+            category: "other",
+            title: "Not asked",
+            description: refusedWords[res.kind],
+          });
+        },
+        (err: unknown) => {
+          setSending(null);
+          setDraft(question);
+          throw err;
+        },
+      );
+  };
+
+  return (
+    <>
+      <Scroll
+        className="fc-ask-thread"
+        ref={(el) => {
+          scrollRef.current = el as HTMLDivElement | null;
+        }}
+      >
+        {past.map((t) => (
+          <PastThread key={t.key} messages={t.messages} parts={parts} />
+        ))}
+        {count > 0 ? (
+          <div className="fc-ask-msgs">
+            {current.map((m) => (
+              <Message key={m.id} message={m} parts={parts} />
+            ))}
+            {shownSending === null ? null : (
+              <>
+                <div className="fc-ask-me">{shownSending.text}</div>
+                <div className="fc-ask-ai">
+                  <Waiting />
+                </div>
+              </>
+            )}
+          </div>
+        ) : null}
+        {bottomSentinel}
+      </Scroll>
+      <div className="fc-ask-bottom">
+        {suggestions.length > 0 && !busy && !full ? (
+          <div className="fc-ask-sugg">
+            {suggestions.map((q) => (
+              <button
+                key={q}
+                type="button"
+                className="fc-ask-chip"
+                onClick={() => send(q)}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <form
+          className="fc-ask-in"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(draft);
+          }}
+        >
+          <Input
+            bare
+            keep={transient(
+              "a question about one card's turn: answering the card ends its thread",
+            )}
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              // In the field, Esc only leaves it: the thread stays open.
+              if (e.key === "Escape") {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
+            placeholder={
+              full
+                ? "This thread is full: answer the card to start a new one"
+                : `Ask about ${name}…`
+            }
+            disabled={full}
+            autoComplete="off"
+            aria-label="Your question"
+          />
+          <button
+            type="submit"
+            aria-label="Send"
+            // Dimmed only while a reply is written (or the thread is full);
+            // an empty field's send does nothing.
+            disabled={busy || full}
+          >
+            <Icon icon={sendIcon} />
+          </button>
+        </form>
+      </div>
+    </>
+  );
+}
+
+/** An earlier thread of the card (the prototype's `.past`): folded to its first question, opened in place. */
+function PastThread({
+  messages,
+  parts,
+}: {
+  messages: readonly AskMessageRow[];
+  parts: CardKindParts;
+}): ReactElement {
+  const { open, triggerProps, contentProps } = useCollapsible();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const first = messages.find((m) => m.role === "user");
+  // Opening an earlier thread is the reader going to it: once it has opened,
+  // its head is brought to the top of the thread. A navigation, so the thread's
+  // stick-to-bottom parks there instead of following the content that grew.
+  const reveal = () => {
+    const box = boxRef.current;
+    if (box)
+      scrollChildIntoView(findScrollParent(box), box, { block: "start" });
+  };
+  return (
+    <div ref={boxRef} className="fc-ask-past" data-open={open ? "" : undefined}>
+      <button {...triggerProps}>
+        <Icon icon={chevronIcon} />
+        <span>{open ? "Earlier" : (first?.text ?? "Earlier")}</span>
+        {formatRelativeTime(new Date(messages[0]!.createdAt))}
+      </button>
+      <FoldMotion {...contentProps} onOpened={reveal}>
+        <div className="fc-ask-msgs">
+          {messages.map((m) => (
+            <Message key={m.id} message={m} parts={parts} />
+          ))}
+        </div>
+      </FoldMotion>
+    </div>
+  );
+}
+
+/** Why a question was not asked, in words. */
+const refusedWords = {
+  busy: "The last reply is still being written.",
+  full: "This thread is full: answer the card to start a new one.",
+  over: "This card’s turn is over.",
+} as const;
+
+function Waiting(): ReactElement {
+  return (
+    <span className="fc-ask-wait" role="status" aria-label="Writing a reply">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/** One message: the user's question (`.m-me`), or the agent's reply, its wait or its failure (`.m-ai`). */
+function Message({
+  message,
+  parts,
+}: {
+  message: AskMessageRow;
+  parts: CardKindParts;
+}): ReactElement {
+  if (message.role === "user")
+    return <div className="fc-ask-me">{message.text}</div>;
+  if (message.state === "pending")
+    return (
+      <div className="fc-ask-ai">
+        <Waiting />
+      </div>
+    );
+  if (message.state === "failed")
+    return <FailedReply id={message.id} reason={message.text ?? "Failed."} />;
+  if (message.reply === null)
+    throw new Error(
+      `flashcards ask ${message.id}: a written reply with no reply`,
+    );
+  return (
+    <div className="fc-ask-ai">
+      <Reply reply={message.reply} parts={parts} />
+    </div>
+  );
+}
+
+function FailedReply({
+  id,
+  reason,
+}: {
+  id: string;
+  reason: string;
+}): ReactElement {
+  const retry = useEndpointMutation(retryReplyEndpoint);
+  const toast = useToast();
+  // `not-failed`: written again elsewhere already (the live row shows it).
+  const onRetry = async () => {
+    const res = await retry.mutateAsync({ params: { messageId: id } });
+    if (res.kind === "busy")
+      toast({
+        type: "flashcards-ask-refused",
+        category: "other",
+        title: "Not retried",
+        description: refusedWords.busy,
+      });
+  };
+  return (
+    <div className="fc-ask-ai" data-failed="">
+      <p role="alert">{reason}</p>
+      <Button variant="link" className="fc-ask-retry" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+
+/** A written reply: its paragraphs (bold and italic drawn), bullets and the kind's rows. */
+function Reply({
+  reply,
+  parts,
+}: {
+  reply: AskReply;
+  parts: CardKindParts;
+}): ReactElement {
+  const Line = parts.AskLine;
+  return (
+    <>
+      {reply.blocks.map((b, i) => {
+        if (b.type === "paragraph") return <p key={i}>{runs(b.text)}</p>;
+        if (b.type === "bullets")
+          return (
+            <ul key={i}>
+              {b.items.map((item, j) => (
+                <li key={j}>{runs(item)}</li>
+              ))}
+            </ul>
+          );
+        return (
+          <div key={i} className="fc-ask-lines">
+            {b.lines.map((l, j) =>
+              Line === undefined ? (
+                <p key={j}>
+                  <i>{l.text}</i> — {l.gloss}
+                </p>
+              ) : (
+                <Line
+                  key={j}
+                  text={l.text}
+                  gloss={l.gloss}
+                  big={b.lines.length === 1}
+                />
+              ),
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function runs(text: string): ReactNode {
+  return inlineRuns(text).map((r, i) =>
+    r.mark === "bold" ? (
+      <b key={i}>{r.text}</b>
+    ) : r.mark === "italic" ? (
+      <i key={i}>{r.text}</i>
+    ) : (
+      r.text
+    ),
+  );
+}

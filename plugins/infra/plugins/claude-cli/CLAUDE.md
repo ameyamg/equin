@@ -278,6 +278,7 @@ block keep taking a plain `ClaudeCliCall`.
   - Imported by:
     - `apps/events/sources/source-detail/runs/model-call`
     - `apps/events/sources/url-extract`
+    - `apps/flashcards/ask`
     - `apps/flashcards/generate`
     - `apps/flashcards/toki-pona`
     - `apps/mail/sorting`

@@ -1153,8 +1153,8 @@ connection and every statement on it gives up after 60 s with no reply, and the
     - `TOTAL_JOB_SLOTS`
     - `zombieAfterMsFor`
 - Cross-plugin:
-  - Imported by: 119 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×36
+  - Imported by: 120 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×37
     - `conversations` ×20
     - `infra` ×16
     - `debug` ×14

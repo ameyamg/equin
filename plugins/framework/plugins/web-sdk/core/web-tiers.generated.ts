@@ -135,6 +135,7 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/file-explorer/plugins/git",
   "apps/plugins/file-explorer/plugins/isle-building",
   "apps/plugins/file-explorer/plugins/places",
+  "apps/plugins/flashcards/plugins/ask",
   "apps/plugins/flashcards/plugins/decks",
   "apps/plugins/flashcards/plugins/generate",
   "apps/plugins/flashcards/plugins/home",

@@ -32,6 +32,23 @@ export interface CardKindParts {
     payload: CardJson;
     derived: CardJson | null;
   }>;
+  /**
+   * The card's mark before its name in the ask thread's head (Toki Pona:
+   * its sitelen pona), at the size the head gives (`font-size`). Absent:
+   * the name alone.
+   */
+  readonly CardGlyph?: ComponentType<{ payload: CardJson }>;
+  /**
+   * One row of an agent's reply that the kind draws (`ask.lines`, core;
+   * Toki Pona: a sentence's glyphs, the words, its English and a play
+   * button). `big`: the row stands alone in its block, drawn larger.
+   * Absent: the row as plain text and its gloss.
+   */
+  readonly AskLine?: ComponentType<{
+    text: string;
+    gloss: string;
+    big: boolean;
+  }>;
 }
 
 export const Flashcards = {

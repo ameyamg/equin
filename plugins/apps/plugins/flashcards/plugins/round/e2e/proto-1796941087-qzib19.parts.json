@@ -190,19 +190,108 @@
     {
       "scene": "done",
       "click": "[data-answer=right]"
+    },
+    {
+      "goto": "/flashcards",
+      "note": "the decks",
+      "scene": "ask-open"
+    },
+    {
+      "click": ".fc-play",
+      "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
+      "scene": "ask-open"
+    },
+    {
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer",
+      "scene": "ask-open"
+    },
+    {
+      "click": "[data-answer=right]",
+      "note": "the round's first card may have been asked about (ask-past runs on it): the scene asks about the second, never asked about",
+      "scene": "ask-open"
+    },
+    {
+      "click": ".fc-card",
+      "scene": "ask-open"
+    },
+    {
+      "click": ".fc-ask-btn",
+      "note": "the bubble opens the card's thread",
+      "scene": "ask-open"
+    },
+    {
+      "goto": "/flashcards/round/fcround-1796962748-weavqw",
+      "note": "a running round of this worktree's database whose current card holds a real exchange (one for ask-toki, two for ask-ml), made on the build: another checkout re-points this at its own",
+      "scene": "ask-toki"
+    },
+    {
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer",
+      "scene": "ask-toki"
+    },
+    {
+      "click": ".fc-ask-btn",
+      "note": "the bubble opens the card's thread: its exchange is the turn's, kept",
+      "scene": "ask-toki"
+    },
+    {
+      "goto": "/flashcards/round/fcround-1796962748-weavqw",
+      "note": "a running round of this worktree's database whose current card holds a real exchange (one for ask-toki, two for ask-ml), made on the build: another checkout re-points this at its own",
+      "scene": "ask-ml"
+    },
+    {
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer",
+      "scene": "ask-ml"
+    },
+    {
+      "click": ".fc-ask-btn",
+      "note": "the bubble opens the card's thread: its exchange is the turn's, kept",
+      "scene": "ask-ml"
+    },
+    {
+      "goto": "/flashcards",
+      "note": "the decks",
+      "scene": "ask-past"
+    },
+    {
+      "click": ".fc-play",
+      "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
+      "scene": "ask-past"
+    },
+    {
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer",
+      "scene": "ask-past"
+    },
+    {
+      "click": ".fc-ask-btn",
+      "note": "the bubble opens the card's thread",
+      "scene": "ask-past"
+    },
+    {
+      "click": ".fc-ask-past > button",
+      "note": "the earlier thread opens in place",
+      "scene": "ask-past"
+    },
+    {
+      "goto": "/flashcards",
+      "note": "the decks",
+      "scene": "ask-dot"
+    },
+    {
+      "click": ".fc-play",
+      "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
+      "scene": "ask-dot"
+    },
+    {
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer",
+      "scene": "ask-dot"
     }
   ],
   "mockOnly": [
-    {
-      "scene": "card-revealed",
-      "mock": ".ask-btn",
-      "note": "the ask-about-this-card button: its design is not approved yet; the ask-thread step adds it (the card already keeps its room at the foot)"
-    },
-    {
-      "scene": "card-settings",
-      "mock": ".ask-btn",
-      "note": "the ask-about-this-card button: its design is not approved yet; the ask-thread step adds it (the card already keeps its room at the foot)"
-    },
     {
       "mock": "kbd",
       "note": "key hints: the plan (research/2026-12-11-apps-flashcards.md, Theme and UI) and the task say no visible key hints"
@@ -224,6 +313,11 @@
     },
     {
       "scene": "card-revealed",
+      "mock": ".shell > .pane",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
+    },
+    {
+      "scene": "ask-dot",
       "mock": ".shell > .pane",
       "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
     }
@@ -1419,6 +1513,2175 @@
         "type",
         "color"
       ]
+    },
+    {
+      "app": ".fc-study",
+      "label": "study column (ask-open)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ],
+      "scene": "ask-open"
+    },
+    {
+      "app": ".fc-study-bar",
+      "label": "top bar (ask-open)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-open"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (ask-open)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ],
+      "scene": "ask-open"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (ask-open)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ],
+      "scene": "ask-open"
+    },
+    {
+      "app": ".fc-segs",
+      "label": "segments (ask-open)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-open"
+    },
+    {
+      "app": ".fc-card",
+      "label": "card (ask-open)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "ask-open",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-open",
+      "label": "pane content surface (ask-open)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "ask-open",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (ask-open)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "ask-open",
+      "app": ".fc-answers",
+      "label": "answers (ask-open)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-open",
+      "app": "[data-answer=wrong]",
+      "label": "wrong (ask-open)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-open",
+      "app": "[data-answer=right]",
+      "label": "right (ask-open)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-open",
+      "app": "[data-answer=far]",
+      "label": "not soon (ask-open)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-open",
+      "label": "ask button (ask-open)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "ask-open",
+      "label": "ask button icon (ask-open)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "app": ".fc-study",
+      "label": "study column (ask-toki)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ],
+      "scene": "ask-toki"
+    },
+    {
+      "app": ".fc-study-bar",
+      "label": "top bar (ask-toki)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-toki"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (ask-toki)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ],
+      "scene": "ask-toki"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (ask-toki)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ],
+      "scene": "ask-toki"
+    },
+    {
+      "app": ".fc-segs",
+      "label": "segments (ask-toki)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-toki"
+    },
+    {
+      "app": ".fc-card",
+      "label": "card (ask-toki)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "ask-toki",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "pane content surface (ask-toki)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "ask-toki",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (ask-toki)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "ask-toki",
+      "app": ".fc-answers",
+      "label": "answers (ask-toki)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-toki",
+      "app": "[data-answer=wrong]",
+      "label": "wrong (ask-toki)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-toki",
+      "app": "[data-answer=right]",
+      "label": "right (ask-toki)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-toki",
+      "app": "[data-answer=far]",
+      "label": "not soon (ask-toki)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "ask button (ask-toki)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "ask button icon (ask-toki)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "app": ".fc-study",
+      "label": "study column (ask-ml)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ],
+      "scene": "ask-ml"
+    },
+    {
+      "app": ".fc-study-bar",
+      "label": "top bar (ask-ml)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-ml"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (ask-ml)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ],
+      "scene": "ask-ml"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (ask-ml)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ],
+      "scene": "ask-ml"
+    },
+    {
+      "app": ".fc-segs",
+      "label": "segments (ask-ml)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-ml"
+    },
+    {
+      "app": ".fc-card",
+      "label": "card (ask-ml)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "ask-ml",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "pane content surface (ask-ml)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "ask-ml",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (ask-ml)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "ask-ml",
+      "app": ".fc-answers",
+      "label": "answers (ask-ml)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-ml",
+      "app": "[data-answer=wrong]",
+      "label": "wrong (ask-ml)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-ml",
+      "app": "[data-answer=right]",
+      "label": "right (ask-ml)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-ml",
+      "app": "[data-answer=far]",
+      "label": "not soon (ask-ml)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "ask button (ask-ml)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "ask button icon (ask-ml)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "app": ".fc-study",
+      "label": "study column (ask-past)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ],
+      "scene": "ask-past"
+    },
+    {
+      "app": ".fc-study-bar",
+      "label": "top bar (ask-past)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-past"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (ask-past)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ],
+      "scene": "ask-past"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (ask-past)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ],
+      "scene": "ask-past"
+    },
+    {
+      "app": ".fc-segs",
+      "label": "segments (ask-past)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-past"
+    },
+    {
+      "app": ".fc-card",
+      "label": "card (ask-past)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "ask-past",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-past",
+      "label": "pane content surface (ask-past)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "ask-past",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (ask-past)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "ask-past",
+      "app": ".fc-answers",
+      "label": "answers (ask-past)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-past",
+      "app": "[data-answer=wrong]",
+      "label": "wrong (ask-past)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-past",
+      "app": "[data-answer=right]",
+      "label": "right (ask-past)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-past",
+      "app": "[data-answer=far]",
+      "label": "not soon (ask-past)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "note": "the card's content is the round's own card where the mock's is a sample, so what its height moves is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-past",
+      "label": "ask button (ask-past)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "ask-past",
+      "label": "ask button icon (ask-past)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "app": ".fc-study",
+      "label": "study column (ask-dot)",
+      "mock": ".study",
+      "props": [
+        "box",
+        "padding"
+      ],
+      "scene": "ask-dot"
+    },
+    {
+      "app": ".fc-study-bar",
+      "label": "top bar (ask-dot)",
+      "mock": ".sbar",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-dot"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Leave]",
+      "label": "close (ask-dot)",
+      "mock": ".sbar [data-a=home]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "children"
+      ],
+      "scene": "ask-dot"
+    },
+    {
+      "app": ".fc-study-bar [aria-label=Settings]",
+      "label": "settings button (ask-dot)",
+      "mock": ".sbar [data-a=pane]",
+      "props": [
+        "box",
+        "border-radius",
+        "color",
+        "background-color",
+        "children"
+      ],
+      "scene": "ask-dot"
+    },
+    {
+      "app": ".fc-segs",
+      "label": "segments (ask-dot)",
+      "mock": ".segs",
+      "props": [
+        "box",
+        "gap"
+      ],
+      "scene": "ask-dot"
+    },
+    {
+      "app": ".fc-card",
+      "label": "card (ask-dot)",
+      "mock": ".card",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "scene": "ask-dot",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": ".fc-answers",
+      "label": "answers (ask-dot)",
+      "mock": ".answers",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "gap"
+      ],
+      "scene": "ask-dot",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": "[data-answer=wrong]",
+      "label": "wrong (ask-dot)",
+      "mock": ".ab.no",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "ask-dot",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": "[data-answer=right]",
+      "label": "right (ask-dot)",
+      "mock": ".ab.ok",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "ask-dot",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "app": "[data-answer=far]",
+      "label": "not soon (ask-dot)",
+      "mock": ".ab.far",
+      "props": [
+        "border",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "children",
+        "x",
+        "width",
+        "height"
+      ],
+      "scene": "ask-dot",
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+    },
+    {
+      "scene": "ask-dot",
+      "label": "pane content surface (ask-dot)",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "ask-dot",
+      "app": ".fc-segs i:not([data-state])",
+      "label": "segment to go (ask-dot)",
+      "mock": ".segs i:not(.ok):not(.again)",
+      "props": [
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "ask-dot",
+      "label": "ask button (ask-dot)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "ask-dot",
+      "label": "ask button icon (ask-dot)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "ask-open",
+      "label": "side pane (ask-open)",
+      "mock": ".pane",
+      "app": ".fc-side",
+      "props": [
+        "box",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-open",
+      "label": "side pane body (ask-open)",
+      "mock": ".pane-in",
+      "app": ".fc-side-in",
+      "props": [
+        "box",
+        "padding",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-open",
+      "label": "thread head (ask-open)",
+      "mock": ".pane-head",
+      "app": ".fc-ask-head",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-open",
+      "label": "thread title row (ask-open)",
+      "mock": ".pane-head .ttl",
+      "app": ".fc-ask-ttl",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "gap"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-open",
+      "label": "thread title (ask-open)",
+      "mock": ".pane-head .ttl b",
+      "app": ".fc-ask-title",
+      "props": [
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-open",
+      "label": "thread close (ask-open)",
+      "mock": ".pane-head .icon-btn",
+      "app": ".fc-ask-close"
+    },
+    {
+      "scene": "ask-open",
+      "label": "thread close icon (ask-open)",
+      "mock": ".pane-head .icon-btn svg",
+      "app": ".fc-ask-close svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-open",
+      "label": "context strip (ask-open)",
+      "mock": ".ctx",
+      "app": ".fc-ask-ctx",
+      "props": [
+        "box",
+        "padding",
+        "gap",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-open",
+      "label": "context card (ask-open)",
+      "mock": ".ctx .q",
+      "app": ".fc-ask-ctx-q",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-open",
+      "label": "context last answer (ask-open)",
+      "mock": ".ctx .last",
+      "app": ".fc-ask-ctx-last",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "font-size",
+        "line-height",
+        "font-family"
+      ],
+      "note": "its colour and weight are read off its first words, which are the last answer in its own tone (Right / Wrong, the card's state); its width is its words"
+    },
+    {
+      "scene": "ask-open",
+      "label": "context eye (ask-open)",
+      "mock": ".ctx .eye",
+      "app": ".fc-ask-ctx-eye"
+    },
+    {
+      "scene": "ask-open",
+      "label": "context eye icon (ask-open)",
+      "mock": ".ctx .eye svg",
+      "app": ".fc-ask-ctx-eye svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-open",
+      "label": "thread (ask-open)",
+      "mock": ".thread",
+      "app": ".fc-ask-thread",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-open",
+      "label": "foot (ask-open)",
+      "mock": ".bottom",
+      "app": ".fc-ask-bottom",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "paint"
+      ],
+      "note": "its height follows how many suggestions wrap, which is their words"
+    },
+    {
+      "scene": "ask-open",
+      "label": "field (ask-open)",
+      "mock": ".ask-in",
+      "app": ".fc-ask-in"
+    },
+    {
+      "scene": "ask-open",
+      "label": "field input (ask-open)",
+      "mock": ".ask-in input",
+      "app": ".fc-ask-in input",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-open",
+      "label": "send (ask-open)",
+      "mock": ".ask-in button",
+      "app": ".fc-ask-in button"
+    },
+    {
+      "scene": "ask-open",
+      "label": "send icon (ask-open)",
+      "mock": ".ask-in button svg",
+      "app": ".fc-ask-in button svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-open",
+      "label": "suggestions (ask-open)",
+      "mock": ".sugg",
+      "app": ".fc-ask-sugg",
+      "props": [
+        "x",
+        "width",
+        "gap"
+      ],
+      "note": "its height follows how its chips wrap, which is their words"
+    },
+    {
+      "scene": "ask-open",
+      "label": "suggestion (ask-open)",
+      "mock": ".sugg .chip",
+      "app": ".fc-ask-chip",
+      "props": [
+        "height",
+        "padding",
+        "gap",
+        "type",
+        "border",
+        "paint"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-open",
+      "label": "thread glyph (ask-open)",
+      "mock": ".pane-head .ttl .sp",
+      "app": ".fc-ask-glyph > *",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "side pane (ask-toki)",
+      "mock": ".pane",
+      "app": ".fc-side",
+      "props": [
+        "box",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "side pane body (ask-toki)",
+      "mock": ".pane-in",
+      "app": ".fc-side-in",
+      "props": [
+        "box",
+        "padding",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "thread head (ask-toki)",
+      "mock": ".pane-head",
+      "app": ".fc-ask-head",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "thread title row (ask-toki)",
+      "mock": ".pane-head .ttl",
+      "app": ".fc-ask-ttl",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "gap"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "thread title (ask-toki)",
+      "mock": ".pane-head .ttl b",
+      "app": ".fc-ask-title",
+      "props": [
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "thread close (ask-toki)",
+      "mock": ".pane-head .icon-btn",
+      "app": ".fc-ask-close"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "thread close icon (ask-toki)",
+      "mock": ".pane-head .icon-btn svg",
+      "app": ".fc-ask-close svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-toki",
+      "label": "context strip (ask-toki)",
+      "mock": ".ctx",
+      "app": ".fc-ask-ctx",
+      "props": [
+        "box",
+        "padding",
+        "gap",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "context card (ask-toki)",
+      "mock": ".ctx .q",
+      "app": ".fc-ask-ctx-q",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "context last answer (ask-toki)",
+      "mock": ".ctx .last",
+      "app": ".fc-ask-ctx-last",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "font-size",
+        "line-height",
+        "font-family"
+      ],
+      "note": "its colour and weight are read off its first words, which are the last answer in its own tone (Right / Wrong, the card's state); its width is its words"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "context eye (ask-toki)",
+      "mock": ".ctx .eye",
+      "app": ".fc-ask-ctx-eye"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "context eye icon (ask-toki)",
+      "mock": ".ctx .eye svg",
+      "app": ".fc-ask-ctx-eye svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-toki",
+      "label": "thread (ask-toki)",
+      "mock": ".thread",
+      "app": ".fc-ask-thread",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "foot (ask-toki)",
+      "mock": ".bottom",
+      "app": ".fc-ask-bottom",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "paint"
+      ],
+      "note": "its height follows how many suggestions wrap, which is their words"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "field (ask-toki)",
+      "mock": ".ask-in",
+      "app": ".fc-ask-in"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "field input (ask-toki)",
+      "mock": ".ask-in input",
+      "app": ".fc-ask-in input",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-toki",
+      "label": "send (ask-toki)",
+      "mock": ".ask-in button",
+      "app": ".fc-ask-in button"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "send icon (ask-toki)",
+      "mock": ".ask-in button svg",
+      "app": ".fc-ask-in button svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-toki",
+      "label": "suggestions (ask-toki)",
+      "mock": ".sugg",
+      "app": ".fc-ask-sugg",
+      "props": [
+        "x",
+        "width",
+        "gap"
+      ],
+      "note": "its height follows how its chips wrap, which is their words"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "suggestion (ask-toki)",
+      "mock": ".sugg .chip",
+      "app": ".fc-ask-chip",
+      "props": [
+        "height",
+        "padding",
+        "gap",
+        "type",
+        "border",
+        "paint"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "thread glyph (ask-toki)",
+      "mock": ".pane-head .ttl .sp",
+      "app": ".fc-ask-glyph > *",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "font-size",
+        "font-weight",
+        "line-height",
+        "letter-spacing",
+        "text-transform",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ; its family is not compared here: the mock's sample word (pona) is a 4-letter token one glyph wide, which the harness reads as a ligature icon and so as no words, while the app's card (ona) reads as words — the family is compared on ask-open, where both are words"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "side pane (ask-ml)",
+      "mock": ".pane",
+      "app": ".fc-side",
+      "props": [
+        "box",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "side pane body (ask-ml)",
+      "mock": ".pane-in",
+      "app": ".fc-side-in",
+      "props": [
+        "box",
+        "padding",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "thread head (ask-ml)",
+      "mock": ".pane-head",
+      "app": ".fc-ask-head",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "thread title row (ask-ml)",
+      "mock": ".pane-head .ttl",
+      "app": ".fc-ask-ttl",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "gap"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "thread title (ask-ml)",
+      "mock": ".pane-head .ttl b",
+      "app": ".fc-ask-title",
+      "props": [
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "thread close (ask-ml)",
+      "mock": ".pane-head .icon-btn",
+      "app": ".fc-ask-close"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "thread close icon (ask-ml)",
+      "mock": ".pane-head .icon-btn svg",
+      "app": ".fc-ask-close svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-ml",
+      "label": "context strip (ask-ml)",
+      "mock": ".ctx",
+      "app": ".fc-ask-ctx",
+      "props": [
+        "box",
+        "padding",
+        "gap",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "context card (ask-ml)",
+      "mock": ".ctx .q",
+      "app": ".fc-ask-ctx-q",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "context last answer (ask-ml)",
+      "mock": ".ctx .last",
+      "app": ".fc-ask-ctx-last",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "font-size",
+        "line-height",
+        "font-family"
+      ],
+      "note": "its colour and weight are read off its first words, which are the last answer in its own tone (Right / Wrong, the card's state); its width is its words"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "context eye (ask-ml)",
+      "mock": ".ctx .eye",
+      "app": ".fc-ask-ctx-eye"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "context eye icon (ask-ml)",
+      "mock": ".ctx .eye svg",
+      "app": ".fc-ask-ctx-eye svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-ml",
+      "label": "thread (ask-ml)",
+      "mock": ".thread",
+      "app": ".fc-ask-thread",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "foot (ask-ml)",
+      "mock": ".bottom",
+      "app": ".fc-ask-bottom",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "paint"
+      ],
+      "note": "its height follows how many suggestions wrap, which is their words"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "field (ask-ml)",
+      "mock": ".ask-in",
+      "app": ".fc-ask-in"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "field input (ask-ml)",
+      "mock": ".ask-in input",
+      "app": ".fc-ask-in input",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-ml",
+      "label": "send (ask-ml)",
+      "mock": ".ask-in button",
+      "app": ".fc-ask-in button"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "send icon (ask-ml)",
+      "mock": ".ask-in button svg",
+      "app": ".fc-ask-in button svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-ml",
+      "label": "suggestions (ask-ml)",
+      "mock": ".sugg",
+      "app": ".fc-ask-sugg",
+      "props": [
+        "x",
+        "width",
+        "gap"
+      ],
+      "note": "its height follows how its chips wrap, which is their words"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "suggestion (ask-ml)",
+      "mock": ".sugg .chip",
+      "app": ".fc-ask-chip",
+      "props": [
+        "height",
+        "padding",
+        "gap",
+        "type",
+        "border",
+        "paint"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-past",
+      "label": "side pane (ask-past)",
+      "mock": ".pane",
+      "app": ".fc-side",
+      "props": [
+        "box",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-past",
+      "label": "side pane body (ask-past)",
+      "mock": ".pane-in",
+      "app": ".fc-side-in",
+      "props": [
+        "box",
+        "padding",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-past",
+      "label": "thread head (ask-past)",
+      "mock": ".pane-head",
+      "app": ".fc-ask-head",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-past",
+      "label": "thread title row (ask-past)",
+      "mock": ".pane-head .ttl",
+      "app": ".fc-ask-ttl",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "gap"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-past",
+      "label": "thread title (ask-past)",
+      "mock": ".pane-head .ttl b",
+      "app": ".fc-ask-title",
+      "props": [
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-past",
+      "label": "thread close (ask-past)",
+      "mock": ".pane-head .icon-btn",
+      "app": ".fc-ask-close"
+    },
+    {
+      "scene": "ask-past",
+      "label": "thread close icon (ask-past)",
+      "mock": ".pane-head .icon-btn svg",
+      "app": ".fc-ask-close svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-past",
+      "label": "context strip (ask-past)",
+      "mock": ".ctx",
+      "app": ".fc-ask-ctx",
+      "props": [
+        "box",
+        "padding",
+        "gap",
+        "border",
+        "paint"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-past",
+      "label": "context card (ask-past)",
+      "mock": ".ctx .q",
+      "app": ".fc-ask-ctx-q",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-past",
+      "label": "context last answer (ask-past)",
+      "mock": ".ctx .last",
+      "app": ".fc-ask-ctx-last",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "font-size",
+        "line-height",
+        "font-family"
+      ],
+      "note": "its colour and weight are read off its first words, which are the last answer in its own tone (Right / Wrong, the card's state); its width is its words"
+    },
+    {
+      "scene": "ask-past",
+      "label": "context eye (ask-past)",
+      "mock": ".ctx .eye",
+      "app": ".fc-ask-ctx-eye"
+    },
+    {
+      "scene": "ask-past",
+      "label": "context eye icon (ask-past)",
+      "mock": ".ctx .eye svg",
+      "app": ".fc-ask-ctx-eye svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-past",
+      "label": "thread (ask-past)",
+      "mock": ".thread",
+      "app": ".fc-ask-thread",
+      "props": [
+        "x",
+        "y",
+        "width",
+        "padding",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content; its height is not compared here: it is what the suggestions below leave, and they are the card's unasked ones — the mock's earlier thread asked one of four (two rows of chips), the app's card two (one row); the height is compared on ask-open, ask-toki and ask-dot"
+    },
+    {
+      "scene": "ask-past",
+      "label": "foot (ask-past)",
+      "mock": ".bottom",
+      "app": ".fc-ask-bottom",
+      "props": [
+        "x",
+        "width",
+        "padding",
+        "border",
+        "paint"
+      ],
+      "note": "its height follows how many suggestions wrap, which is their words"
+    },
+    {
+      "scene": "ask-past",
+      "label": "field (ask-past)",
+      "mock": ".ask-in",
+      "app": ".fc-ask-in"
+    },
+    {
+      "scene": "ask-past",
+      "label": "field input (ask-past)",
+      "mock": ".ask-in input",
+      "app": ".fc-ask-in input",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-past",
+      "label": "send (ask-past)",
+      "mock": ".ask-in button",
+      "app": ".fc-ask-in button"
+    },
+    {
+      "scene": "ask-past",
+      "label": "send icon (ask-past)",
+      "mock": ".ask-in button svg",
+      "app": ".fc-ask-in button svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-past",
+      "label": "suggestions (ask-past)",
+      "mock": ".sugg",
+      "app": ".fc-ask-sugg",
+      "props": [
+        "x",
+        "width",
+        "gap"
+      ],
+      "note": "its height follows how its chips wrap, which is their words"
+    },
+    {
+      "scene": "ask-past",
+      "label": "suggestion (ask-past)",
+      "mock": ".sugg .chip",
+      "app": ".fc-ask-chip",
+      "props": [
+        "height",
+        "padding",
+        "gap",
+        "type",
+        "border",
+        "paint"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "messages (ask-toki)",
+      "mock": ".thread > .msgs",
+      "app": ".fc-ask-thread > .fc-ask-msgs",
+      "props": [
+        "x",
+        "y",
+        "width",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "question (ask-toki)",
+      "mock": ".m-me",
+      "app": ".fc-ask-me",
+      "props": [
+        "height",
+        "padding",
+        "border",
+        "paint",
+        "type"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply (ask-toki)",
+      "mock": ".m-ai",
+      "app": ".fc-ask-ai",
+      "props": [
+        "x",
+        "width",
+        "type",
+        "color"
+      ],
+      "note": "its height is the agent's words"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply paragraph (ask-toki)",
+      "mock": ".m-ai p",
+      "app": ".fc-ask-ai p",
+      "props": [
+        "x",
+        "width",
+        "type",
+        "color"
+      ],
+      "note": "its height is the agent's words"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "messages (ask-ml)",
+      "mock": ".thread > .msgs",
+      "app": ".fc-ask-thread > .fc-ask-msgs",
+      "props": [
+        "x",
+        "width",
+        "gap"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content; its y is not compared here: two real replies run past the pane's height, so the thread is scrolled to its newest message (the mock's two canned ones fit) — the column's top is compared on ask-toki"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "question (ask-ml)",
+      "mock": ".m-me",
+      "app": ".fc-ask-me",
+      "props": [
+        "height",
+        "padding",
+        "border",
+        "paint",
+        "type"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "reply (ask-ml)",
+      "mock": ".m-ai",
+      "app": ".fc-ask-ai",
+      "props": [
+        "x",
+        "width",
+        "type",
+        "color"
+      ],
+      "note": "its height is the agent's words"
+    },
+    {
+      "scene": "ask-ml",
+      "label": "reply paragraph (ask-ml)",
+      "mock": ".m-ai p",
+      "app": ".fc-ask-ai p",
+      "props": [
+        "x",
+        "width",
+        "type",
+        "color"
+      ],
+      "note": "its height is the agent's words"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply rows",
+      "mock": ".m-ai .gls",
+      "app": ".fc-ask-ai .fc-ask-lines",
+      "props": [
+        "x",
+        "width",
+        "gap"
+      ],
+      "note": "its height is how many rows the agent wrote"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply row",
+      "mock": ".m-ai .gl",
+      "app": ".fc-ask-ai .fc-tp-gl",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "gap",
+        "border",
+        "paint"
+      ]
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply row glyphs",
+      "mock": ".m-ai .gl > .sp",
+      "app": ".fc-ask-ai .fc-tp-gl-glyph",
+      "props": [
+        "x",
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply row words",
+      "mock": ".m-ai .gl i",
+      "app": ".fc-ask-ai .fc-tp-gl-words i",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply row English",
+      "mock": ".m-ai .gl small",
+      "app": ".fc-ask-ai .fc-tp-gl-words small",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply row play",
+      "mock": ".m-ai .gl .spk",
+      "app": ".fc-ask-ai .fc-tp-spk",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint"
+      ]
+    },
+    {
+      "scene": "ask-toki",
+      "label": "reply row play icon",
+      "mock": ".m-ai .gl .spk svg",
+      "app": ".fc-ask-ai .fc-tp-spk svg",
+      "props": [
+        "width",
+        "height",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-ml",
+      "label": "reply bold",
+      "mock": ".m-ai b",
+      "app": ".fc-ask-ai b",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-past",
+      "label": "earlier thread",
+      "mock": ".past",
+      "app": ".fc-ask-past",
+      "props": [
+        "x",
+        "y",
+        "width",
+        "border",
+        "paint"
+      ],
+      "note": "its height is the earlier exchange's words"
+    },
+    {
+      "scene": "ask-past",
+      "label": "earlier thread toggle",
+      "mock": ".past > button",
+      "app": ".fc-ask-past > button",
+      "props": [
+        "x",
+        "y",
+        "width",
+        "height",
+        "padding",
+        "gap",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-past",
+      "label": "earlier thread chevron",
+      "mock": ".past > button svg",
+      "app": ".fc-ask-past > button svg",
+      "props": [
+        "box",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-past",
+      "label": "earlier thread label",
+      "mock": ".past > button span",
+      "app": ".fc-ask-past > button span",
+      "props": [
+        "x",
+        "y",
+        "height",
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "ask-past",
+      "label": "earlier messages",
+      "mock": ".past .msgs",
+      "app": ".fc-ask-past .fc-ask-msgs",
+      "props": [
+        "x",
+        "y",
+        "width",
+        "padding",
+        "gap",
+        "opacity"
+      ],
+      "note": "its drawn children are each mapped on their own; their heights are the thread's content"
+    },
+    {
+      "scene": "ask-past",
+      "label": "earlier question",
+      "mock": ".past .m-me",
+      "app": ".fc-ask-past .fc-ask-me",
+      "props": [
+        "y",
+        "height",
+        "padding",
+        "border",
+        "paint",
+        "type"
+      ],
+      "note": "its width is its words: the mock's sample card and the app's round card differ"
+    },
+    {
+      "scene": "ask-past",
+      "label": "earlier reply",
+      "mock": ".past .m-ai",
+      "app": ".fc-ask-past .fc-ask-ai",
+      "props": [
+        "x",
+        "width",
+        "type",
+        "color"
+      ],
+      "note": "its height is the agent's words"
     }
   ],
   "appOnly": [
@@ -1435,6 +3698,11 @@
     {
       "app": "div.overflow-hidden.part-reset.bleed-stop.bg-background",
       "note": "the surface's pane frame, painted in the shell's background and covered whole by the pane body (mapped as pane content surface, the mock's page background): none of it shows"
+    },
+    {
+      "scene": "ask-dot",
+      "app": ".fc-side",
+      "note": "the closed side pane: the mock keeps its content in the page, clipped to a zero-width pane; the app keeps an empty pane box until it first opens. Nothing of it is on screen"
     }
   ],
   "sampleContent": [
@@ -1454,6 +3722,150 @@
       "mock": ".also .f-ss, .also .f-ss *",
       "app": ".fc-also .fc-tp-sitelen-sitelen, .fc-also .fc-tp-sitelen-sitelen *",
       "note": "the card's sitelen sitelen picture in the also row: its width is the word's own glyph (and its height whether the card is a word or a sentence), so it is the round's content, not the design"
+    },
+    {
+      "scene": "ask-open",
+      "mock": ".card > :not(.ask-btn), .card > :not(.ask-btn) *",
+      "app": ".fc-card > :not(.fc-ask-btn), .fc-card > :not(.fc-ask-btn) *",
+      "note": "the card's own faces: their look is judged in the round scenes (card, card-revealed, card-settings); here the mock's card and the round's card are different cards (an interview card in the mock's ml scenes, which the app has no deck of yet)"
+    },
+    {
+      "scene": "ask-open",
+      "mock": ".answers small",
+      "app": ".fc-answers small",
+      "note": "what each answer does is the card's own rest (judged in card-revealed)"
+    },
+    {
+      "scene": "ask-toki",
+      "mock": ".card > :not(.ask-btn), .card > :not(.ask-btn) *",
+      "app": ".fc-card > :not(.fc-ask-btn), .fc-card > :not(.fc-ask-btn) *",
+      "note": "the card's own faces: their look is judged in the round scenes (card, card-revealed, card-settings); here the mock's card and the round's card are different cards (an interview card in the mock's ml scenes, which the app has no deck of yet)"
+    },
+    {
+      "scene": "ask-toki",
+      "mock": ".answers small",
+      "app": ".fc-answers small",
+      "note": "what each answer does is the card's own rest (judged in card-revealed)"
+    },
+    {
+      "scene": "ask-ml",
+      "mock": ".card > :not(.ask-btn), .card > :not(.ask-btn) *",
+      "app": ".fc-card > :not(.fc-ask-btn), .fc-card > :not(.fc-ask-btn) *",
+      "note": "the card's own faces: their look is judged in the round scenes (card, card-revealed, card-settings); here the mock's card and the round's card are different cards (an interview card in the mock's ml scenes, which the app has no deck of yet)"
+    },
+    {
+      "scene": "ask-ml",
+      "mock": ".answers small",
+      "app": ".fc-answers small",
+      "note": "what each answer does is the card's own rest (judged in card-revealed)"
+    },
+    {
+      "scene": "ask-past",
+      "mock": ".card > :not(.ask-btn), .card > :not(.ask-btn) *",
+      "app": ".fc-card > :not(.fc-ask-btn), .fc-card > :not(.fc-ask-btn) *",
+      "note": "the card's own faces: their look is judged in the round scenes (card, card-revealed, card-settings); here the mock's card and the round's card are different cards (an interview card in the mock's ml scenes, which the app has no deck of yet)"
+    },
+    {
+      "scene": "ask-past",
+      "mock": ".answers small",
+      "app": ".fc-answers small",
+      "note": "what each answer does is the card's own rest (judged in card-revealed)"
+    },
+    {
+      "scene": "ask-dot",
+      "mock": ".card > :not(.ask-btn), .card > :not(.ask-btn) *",
+      "app": ".fc-card > :not(.fc-ask-btn), .fc-card > :not(.fc-ask-btn) *",
+      "note": "the card's own faces: their look is judged in the round scenes (card, card-revealed, card-settings); here the mock's card and the round's card are different cards (an interview card in the mock's ml scenes, which the app has no deck of yet)"
+    },
+    {
+      "scene": "ask-dot",
+      "mock": ".answers small",
+      "app": ".fc-answers small",
+      "note": "what each answer does is the card's own rest (judged in card-revealed)"
+    },
+    {
+      "scene": "ask-open",
+      "mock": ".ctx .last b",
+      "app": ".fc-ask-ctx-last b",
+      "note": "how the user last answered the card: its tone is the answer (Right green, Wrong red), and the mock's card and the app's were answered differently"
+    },
+    {
+      "scene": "ask-toki",
+      "mock": ".ctx .last b",
+      "app": ".fc-ask-ctx-last b",
+      "note": "how the user last answered the card: its tone is the answer (Right green, Wrong red), and the mock's card and the app's were answered differently"
+    },
+    {
+      "scene": "ask-ml",
+      "app": ".fc-ask-glyph, .fc-ask-glyph *",
+      "mock": ".pane-head .ttl .sp",
+      "note": "the card's mark before its name: the app's round card is a Toki Pona card (its sitelen pona); the mock's is an interview card, which has none"
+    },
+    {
+      "scene": "ask-ml",
+      "mock": ".ctx .last b",
+      "app": ".fc-ask-ctx-last b",
+      "note": "how the user last answered the card: its tone is the answer (Right green, Wrong red), and the mock's card and the app's were answered differently"
+    },
+    {
+      "scene": "ask-past",
+      "app": ".fc-ask-glyph, .fc-ask-glyph *",
+      "mock": ".pane-head .ttl .sp",
+      "note": "the card's mark before its name: the app's round card is a Toki Pona card (its sitelen pona); the mock's is an interview card, which has none"
+    },
+    {
+      "scene": "ask-past",
+      "mock": ".ctx .last b",
+      "app": ".fc-ask-ctx-last b",
+      "note": "how the user last answered the card: its tone is the answer (Right green, Wrong red), and the mock's card and the app's were answered differently"
+    },
+    {
+      "scene": "ask-toki",
+      "mock": ".m-ai *, .m-me",
+      "app": ".fc-ask-ai *, .fc-ask-me",
+      "note": "the agent's reply and the question are the exchange's words: the mock's canned reply, the app's a real model's"
+    },
+    {
+      "scene": "ask-ml",
+      "mock": ".m-ai *, .m-me",
+      "app": ".fc-ask-ai *, .fc-ask-me",
+      "note": "the agent's reply and the question are the exchange's words: the mock's canned reply, the app's a real model's"
+    },
+    {
+      "scene": "ask-past",
+      "mock": ".past .m-ai *",
+      "app": ".fc-ask-past .fc-ask-ai *",
+      "note": "the earlier reply's words: the mock's canned reply about an interview card, the app's a real model's about a Toki Pona card"
+    },
+    {
+      "scene": "ask-open",
+      "mock": ".segs i",
+      "app": ".fc-segs i",
+      "note": "the round's progress so far: the mock opens on a later card of its round than the app's (each compare run starts a new round); the segments' look is judged in the round scenes"
+    },
+    {
+      "scene": "ask-toki",
+      "mock": ".segs i",
+      "app": ".fc-segs i",
+      "note": "the round's progress so far: the mock opens on a later card of its round than the app's (each compare run starts a new round); the segments' look is judged in the round scenes"
+    },
+    {
+      "scene": "ask-ml",
+      "mock": ".segs i",
+      "app": ".fc-segs i",
+      "note": "the round's progress so far: the mock opens on a later card of its round than the app's (each compare run starts a new round); the segments' look is judged in the round scenes"
+    },
+    {
+      "scene": "ask-past",
+      "mock": ".segs i",
+      "app": ".fc-segs i",
+      "note": "the round's progress so far: the mock opens on a later card of its round than the app's (each compare run starts a new round); the segments' look is judged in the round scenes"
+    },
+    {
+      "scene": "ask-dot",
+      "mock": ".segs i",
+      "app": ".fc-segs i",
+      "note": "the round's progress so far: the mock opens on a later card of its round than the app's (each compare run starts a new round); the segments' look is judged in the round scenes"
     }
   ]
 }

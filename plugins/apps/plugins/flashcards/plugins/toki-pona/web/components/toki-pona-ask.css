@@ -1,0 +1,43 @@
+/* The Toki Pona kind in the ask thread (proto-1796941087-qzib19:
+   .pane-head .ttl .sp and the reply rows .gl / .gl.big / .spk). */
+
+.fc-tp-glyph { font-family: "nasin-nanpa", system-ui; font-weight: 400; line-height: 1; letter-spacing: normal; }
+
+.fc-tp-gl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 12px;
+  background: var(--background);
+  border: 1px solid var(--border);
+}
+.fc-tp-gl-glyph {
+  font-family: "nasin-nanpa", system-ui;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: normal;
+  font-size: 26px;
+  color: var(--foreground);
+}
+.fc-tp-gl[data-big] .fc-tp-gl-glyph { font-size: 54px; }
+.fc-tp-gl-words { display: flex; flex-direction: column; min-width: 0; }
+.fc-tp-gl-words i { font-family: var(--font-serif); font-size: 15px; }
+.fc-tp-gl-words small { color: var(--muted-foreground); font-size: 12.5px; }
+
+/* .spk */
+.fc-tp-spk {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--foreground);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+}
+.fc-tp-spk:hover { background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
+.fc-tp-spk:disabled { opacity: 0.4; cursor: default; }
+.fc-tp-spk svg { width: 15px; height: 15px; }

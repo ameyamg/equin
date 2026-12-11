@@ -794,6 +794,10 @@
       "name": "@equin/plugin-apps-flashcards",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/flashcards/plugins/ask": {
+      "name": "@equin/plugin-apps-flashcards-ask",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/flashcards/plugins/decks": {
       "name": "@equin/plugin-apps-flashcards-decks",
       "version": "0.0.1",
@@ -9532,6 +9536,8 @@
     "@equin/plugin-apps-file-explorer-shell": ["@equin/plugin-apps-file-explorer-shell@workspace:plugins/apps/plugins/file-explorer/plugins/shell"],
 
     "@equin/plugin-apps-flashcards": ["@equin/plugin-apps-flashcards@workspace:plugins/apps/plugins/flashcards"],
+
+    "@equin/plugin-apps-flashcards-ask": ["@equin/plugin-apps-flashcards-ask@workspace:plugins/apps/plugins/flashcards/plugins/ask"],
 
     "@equin/plugin-apps-flashcards-decks": ["@equin/plugin-apps-flashcards-decks@workspace:plugins/apps/plugins/flashcards/plugins/decks"],
 

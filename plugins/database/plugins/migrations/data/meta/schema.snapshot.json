@@ -1,6 +1,6 @@
 {
-  "id": "92374fdd-af94-4c18-b99f-0ee37aa1d5a0",
-  "prevId": "fa7f8aac-2b10-480d-9ed3-b228cac5f654",
+  "id": "18b97a24-18c2-4225-bd64-5603fe826351",
+  "prevId": "92374fdd-af94-4c18-b99f-0ee37aa1d5a0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4932,6 +4932,175 @@
           "tableTo": "event_sources",
           "columnsFrom": [
             "source_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.flashcards_ask_messages": {
+      "name": "flashcards_ask_messages",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "deck_id": {
+          "name": "deck_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "card_id": {
+          "name": "card_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "round_id": {
+          "name": "round_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pos": {
+          "name": "pos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reply": {
+          "name": "reply",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_answer": {
+          "name": "last_answer",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "flashcards_ask_messages_card_idx": {
+          "name": "flashcards_ask_messages_card_idx",
+          "columns": [
+            {
+              "expression": "card_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "flashcards_ask_messages_thread_idx": {
+          "name": "flashcards_ask_messages_thread_idx",
+          "columns": [
+            {
+              "expression": "round_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "turn",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "flashcards_ask_messages_deck_id_flashcards_decks_id_fk": {
+          "name": "flashcards_ask_messages_deck_id_flashcards_decks_id_fk",
+          "tableFrom": "flashcards_ask_messages",
+          "tableTo": "flashcards_decks",
+          "columnsFrom": [
+            "deck_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "flashcards_ask_messages_card_id_flashcards_cards_id_fk": {
+          "name": "flashcards_ask_messages_card_id_flashcards_cards_id_fk",
+          "tableFrom": "flashcards_ask_messages",
+          "tableTo": "flashcards_cards",
+          "columnsFrom": [
+            "card_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "flashcards_ask_messages_round_id_flashcards_rounds_id_fk": {
+          "name": "flashcards_ask_messages_round_id_flashcards_rounds_id_fk",
+          "tableFrom": "flashcards_ask_messages",
+          "tableTo": "flashcards_rounds",
+          "columnsFrom": [
+            "round_id"
           ],
           "columnsTo": [
             "id"

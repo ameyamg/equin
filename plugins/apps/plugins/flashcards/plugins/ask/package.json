@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-ask",
+  "description": "Ask an agent about a card: after a card's answer is shown, a thread beside it in the round's side pane — suggested questions fitted to the card by its kind, free typing, the agent's replies (text, bullets and the kind's own rows), each thread saved on its card and found again from it.",
+  "private": true,
+  "version": "0.0.1"
+}

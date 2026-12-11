@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineCardKind } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import { PROPER_NAME_RE } from "./sitelen-pona";
+import { isWordCard } from "./vocabulary";
 
 /** The most meanings one card lists. */
 export const MEANINGS_MAX = 12;
@@ -89,4 +90,33 @@ export const tokiPonaKind = defineCardKind<TokiPonaPayload>({
   summary: (p) => `${p.toki} — ${p.meanings.join("; ")}`,
   // "10 more" on a lesson: sentences written by a model (machine/ half).
   generates: { what: "sentences" },
+  ask: {
+    card: (p) =>
+      `Toki Pona ${isWordCard(p.toki) ? "word" : "text"}: ${p.toki}\nEnglish: ${p.meanings.join("; ")}`,
+    name: (p) => p.toki,
+    line: (p) => p.meanings.join("; "),
+    suggestions: (p) =>
+      isWordCard(p.toki) ? WORD_SUGGESTIONS : SENTENCE_SUGGESTIONS,
+    lines: {
+      what: "a Toki Pona word, phrase or sentence (`text`, latin letters, lowercase but proper names) and its English (`gloss`)",
+    },
+    guidance:
+      "The user is learning Toki Pona. Show Toki Pona as lines (never inside a paragraph, except a single word in *italics*), each with its English. Keep to the official ~120 words, and prefer simple words a learner meets first.",
+  },
 });
+
+/** What a word card's thread suggests asking. */
+const WORD_SUGGESTIONS = [
+  "Use it in a sentence",
+  "Other meanings?",
+  "How is the glyph drawn?",
+  "Easy to confuse with?",
+];
+
+/** What a phrase or sentence card's thread suggests asking. */
+const SENTENCE_SUGGESTIONS = [
+  "Break it down",
+  "Why this word order?",
+  "Say it another way",
+  "Make it a question",
+];

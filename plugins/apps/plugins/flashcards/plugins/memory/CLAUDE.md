@@ -99,6 +99,7 @@ the direction is a deck setting.
     - `_flashcardsAnswers`
     - `_flashcardsMemory`
     - `_flashcardsRounds`
+    - `loadRoundView`
   - Resources:
     - `flashcards.progress` (push, capped: NODES_PER_DECK_MAX)
     - `flashcards.round` (push, capped: ANSWERS_PER_ROUND_MAX, capped: ROUND_SIZE_MAX, capped: FACES_MAX)
@@ -166,6 +167,7 @@ the direction is a deck setting.
     - `startRoundEndpoint`
 - Cross-plugin:
   - Imported by:
+    - `apps/flashcards/ask`
     - `apps/flashcards/generate`
     - `apps/flashcards/home`
     - `apps/flashcards/round`

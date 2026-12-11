@@ -27,18 +27,26 @@ import {
   _flashcardsMemory,
   _flashcardsRounds,
 } from "./tables";
+import type { Db } from "./rounds";
 
-/** One round with its answers, and which of its cards are gone from the deck. */
-export async function loadRoundView(rawId: string): Promise<RoundView> {
+/**
+ * One round with its answers, and which of its cards are gone from the deck,
+ * read on `exec` — the pool, or a transaction holding the round's row (whose
+ * answers then cannot move while it reads).
+ */
+export async function loadRoundView(
+  exec: Pick<Db, "select">,
+  rawId: string,
+): Promise<RoundView> {
   const roundId = roundIdKind.parse(rawId);
-  const [round] = await db
+  const [round] = await exec
     .select()
     .from(_flashcardsRounds)
     .where(eq(_flashcardsRounds.id, roundId));
   if (round === undefined)
     throw new Error(`flashcards.round: no round ${roundId}`);
   const [answers, alive, steps] = await Promise.all([
-    db
+    exec
       .select({
         seq: _flashcardsAnswers.seq,
         cardId: _flashcardsAnswers.cardId,
@@ -50,13 +58,13 @@ export async function loadRoundView(rawId: string): Promise<RoundView> {
       .orderBy(asc(_flashcardsAnswers.seq)),
     round.items.length === 0
       ? Promise.resolve([] as { id: CardId }[])
-      : db
+      : exec
           .select({ id: _flashcardsCards.id })
           .from(_flashcardsCards)
           .where(inArray(_flashcardsCards.id, round.items)),
     round.items.length === 0
       ? Promise.resolve([] as { cardId: CardId; step: number }[])
-      : db
+      : exec
           .select({
             cardId: _flashcardsMemory.cardId,
             step: _flashcardsMemory.step,
@@ -172,7 +180,7 @@ export const roundServed = serveValue(flashcardsRound, {
     reason:
       "a round's row, its answers, which of its cards are still in the deck (a deleted card leaves the queue), and their steps in its direction",
   },
-  loader: ({ roundId }) => loadRoundView(roundId),
+  loader: ({ roundId }) => loadRoundView(db, roundId),
 });
 
 export const progressServed = serveValue(flashcardsProgress, {

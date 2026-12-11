@@ -7,16 +7,30 @@ import {
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import {
+  AskThread,
+  type AskCard,
+  type Turn,
+} from "@plugins/apps/plugins/flashcards/plugins/ask/web";
+import type { LastAnswer } from "@plugins/apps/plugins/flashcards/plugins/ask/core";
 import type { RoundData } from "./study-screen";
 
 const closeIcon = symbol("close");
 
 /**
- * What the round's side pane holds — one content at a time. Settings now;
- * the card's ask-an-agent thread (the prototype's `ask` state) is the next
- * kind, added here and drawn by its own arm below.
+ * What the round's side pane holds — one content at a time: the settings,
+ * or the thread asking an agent about the card on screen (its answer
+ * shown).
  */
-export type SideContent = { readonly kind: "settings" };
+export type SideContent =
+  { readonly kind: "settings" } | { readonly kind: "ask" };
+
+/** The card on screen, for its thread: what it is, its turn, how it was last answered. */
+export interface AskTarget {
+  readonly card: AskCard;
+  readonly turn: Turn;
+  readonly last: LastAnswer;
+}
 
 /**
  * The round's side pane (the prototype's `.pane`): a 400px column sliding in
@@ -26,29 +40,48 @@ export type SideContent = { readonly kind: "settings" };
 export function SidePane({
   content,
   data,
+  ask,
   onClose,
 }: {
   content: SideContent | null;
   data: RoundData;
+  /** The card's thread target while its answer is shown; null before. */
+  ask: AskTarget | null;
   onClose: () => void;
 }): ReactElement {
   const open = content !== null;
   // The last content shown, kept while the pane slides shut.
   const [shown, setShown] = useState<SideContent | null>(content);
   if (content !== null && content !== shown) setShown(content);
+  // The thread is the turn's: one shut by an answer is not drawn again on
+  // the next card while the pane slides shut.
+  const asking = shown?.kind === "ask" && ask !== null;
   return (
     <aside
       className="fc-side"
       data-open={open ? "" : undefined}
+      data-content={shown?.kind}
       aria-hidden={open ? undefined : true}
       inert={!open}
-      aria-label="Round settings"
+      aria-label={asking ? "Ask about this card" : "Round settings"}
     >
-      <Scroll className="fc-side-in">
-        {shown?.kind === "settings" ? (
-          <SettingsContent data={data} onClose={onClose} />
-        ) : null}
-      </Scroll>
+      {asking ? (
+        <div className="fc-side-in" data-ask="">
+          <AskThread
+            key={`${ask.turn.roundId}:${ask.turn.seq}`}
+            card={ask.card}
+            turn={ask.turn}
+            last={ask.last}
+            onClose={onClose}
+          />
+        </div>
+      ) : (
+        <Scroll className="fc-side-in">
+          {shown?.kind === "settings" ? (
+            <SettingsContent data={data} onClose={onClose} />
+          ) : null}
+        </Scroll>
+      )}
     </aside>
   );
 }

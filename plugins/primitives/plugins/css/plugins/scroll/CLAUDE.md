@@ -193,9 +193,9 @@ on a build by surface-parts' `e2e/keyboard-scroll.ts`.
     - `useScrollsSideways`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/density --space-sm`
-  - Imported by: 108 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 109 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×31
-    - `apps` ×25
+    - `apps` ×26
     - `primitives` ×19
     - `debug` ×9
     - `page` ×5

@@ -36,6 +36,9 @@ export {
 } from "./internal/live";
 export {
   defineCardKind,
+  GENERIC_ASK_SUGGESTIONS,
+  type CardAsk,
+  type CardAskSpec,
   type CardFace,
   type CardFaceProps,
   type CardKind,

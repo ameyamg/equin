@@ -27,8 +27,10 @@ import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
 import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { AskButton } from "@plugins/apps/plugins/flashcards/plugins/ask/web";
+import { lastAnswerOf } from "@plugins/apps/plugins/flashcards/plugins/ask/core";
 import { roundPane } from "../panes";
-import { SidePane, type SideContent } from "./side-pane";
+import { SidePane, type AskTarget, type SideContent } from "./side-pane";
 
 const closeIcon = symbol("close");
 const settingsIcon = symbol("tune");
@@ -108,10 +110,17 @@ export function StudyScreen({
   const reveal = () => setRevealedSeq(state.nextSeq);
   const answer = (a: Answer) => {
     if (!revealed) return;
+    // The thread is the card's turn: answering puts it away with the card.
+    setSide((cur) => (cur?.kind === "ask" ? null : cur));
     onAnswer({ seq: state.nextSeq, cardId, answer: a });
   };
   const toggleSettings = () =>
     setSide((cur) => (cur?.kind === "settings" ? null : { kind: "settings" }));
+  // Only once the answer is shown: before, there is nothing to ask about.
+  const toggleAsk = () => {
+    if (!revealed) return;
+    setSide((cur) => (cur?.kind === "ask" ? null : { kind: "ask" }));
+  };
   const leave = () => back?.(PLAIN_GESTURE);
 
   useSurfaceShortcuts([
@@ -162,6 +171,14 @@ export function StudyScreen({
       handler: toggleSettings,
     },
     {
+      id: "flashcards.ask",
+      keys: "a",
+      label: "Ask about this card",
+      group: "Flashcards",
+      when: () => revealed,
+      handler: toggleAsk,
+    },
+    {
       id: "flashcards.close",
       keys: "escape",
       label: "Close the side pane, else leave the round",
@@ -179,9 +196,22 @@ export function StudyScreen({
   const rest = (a: Answer) =>
     `rests ${restLabel(nextStep(step, { answer: a, missedThisRound: missed }).step)}`;
   const left = state.queue.length - 1;
+  const card = data.cards.get(cardId);
+  const ask: AskTarget | null =
+    revealed && card !== undefined
+      ? {
+          card: { id: cardId, kind: data.deck.kind, payload: card.payload },
+          turn: { roundId: view.round.id, seq: state.nextSeq },
+          last: lastAnswerOf({ missedThisRound: missed, step }),
+        }
+      : null;
 
   return (
-    <div className="fc-round" data-side={side !== null ? "" : undefined}>
+    <div
+      className="fc-round"
+      data-side={side !== null ? "" : undefined}
+      data-asking={side?.kind === "ask" ? "" : undefined}
+    >
       <Scroll className="fc-round-main">
         <div className="fc-study">
           <div className="fc-study-bar">
@@ -233,6 +263,8 @@ export function StudyScreen({
               cardId={cardId}
               revealed={revealed}
               onReveal={reveal}
+              asking={side?.kind === "ask"}
+              onAsk={toggleAsk}
             />
             {revealed ? (
               <div className="fc-answers">
@@ -282,7 +314,12 @@ export function StudyScreen({
           </div>
         </div>
       </Scroll>
-      <SidePane content={side} data={data} onClose={() => setSide(null)} />
+      <SidePane
+        content={side}
+        data={data}
+        ask={ask}
+        onClose={() => setSide(null)}
+      />
     </div>
   );
 }
@@ -297,11 +334,16 @@ function CardView({
   cardId,
   revealed,
   onReveal,
+  asking,
+  onAsk,
 }: {
   data: RoundData;
   cardId: CardId;
   revealed: boolean;
   onReveal: () => void;
+  /** Whether the card's thread is open beside it. */
+  asking: boolean;
+  onAsk: () => void;
 }): ReactElement {
   const { deck, view } = data;
   const card = data.cards.get(cardId);
@@ -340,6 +382,14 @@ function CardView({
             <div className="fc-also">{others.map((f) => face(f, "chip"))}</div>
           ) : null}
         </div>
+      ) : null}
+      {revealed ? (
+        <AskButton
+          cardId={cardId}
+          turn={{ roundId: view.round.id, seq: data.state.nextSeq }}
+          open={asking}
+          onToggle={onAsk}
+        />
       ) : null}
     </div>
   );

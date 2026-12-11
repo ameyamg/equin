@@ -13,6 +13,8 @@ import {
 } from "./internal/handlers";
 import { progressServed, roundServed } from "./internal/resources";
 
+export { loadRoundView } from "./internal/resources";
+
 export {
   _flashcardsAnswers,
   _flashcardsMemory,

@@ -454,9 +454,9 @@ even before enough rows arrive to overflow it. Hence an opt-in, not one behavior
   - Uses tokens:
     - `ui/tokens/density --space-xs`
     - `ui/tokens/shape --spacing`
-  - Imported by: 35 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 36 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×14
-    - `apps` ×9
+    - `apps` ×10
     - `conversations` ×6
     - `apps-core/tab-surface`
     - `layouts/miller`

@@ -51,6 +51,62 @@ export interface CardKindSpec<P extends CardJson> {
    * knows to offer it; the kind's server half implements `generate`.
    */
   readonly generates?: { readonly what: string };
+  /**
+   * What the round's "ask about this card" thread needs from the kind — all
+   * optional, each with a generic default (`ask` below).
+   */
+  readonly ask?: CardAskSpec<P>;
+}
+
+/**
+ * How a kind's cards are talked about in the round's ask-an-agent thread.
+ * A kind declaring nothing still gets a thread: the agent is given the
+ * payload's JSON, the generic questions are suggested, the reply is text.
+ */
+export interface CardAskSpec<P extends CardJson> {
+  /**
+   * The card as the agent is told it — both sides (Toki Pona: the text and
+   * its meanings). Default: the payload's JSON.
+   */
+  readonly card?: (payload: P) => string;
+  /** What the thread calls the card: its head and its field's placeholder ("telo"). Default: `summary`. */
+  readonly name?: (payload: P) => string;
+  /** The context strip's line under the head (Toki Pona: its English). Default: `summary`. */
+  readonly line?: (payload: P) => string;
+  /**
+   * Questions to ask without typing, fitted to this card, the most useful
+   * first (four are offered; a card may bring its own, read off its
+   * payload). One ending in "…" fills the field for the user to finish.
+   * Default: `GENERIC_ASK_SUGGESTIONS`.
+   */
+  readonly suggestions?: (payload: P) => readonly string[];
+  /**
+   * Rows the agent may answer, drawn by the kind (`CardKindParts.AskLine`;
+   * Toki Pona: sentences with their glyphs, English and a play button):
+   * `what` tells the agent what goes in a row's `text` and `gloss`. Absent:
+   * the reply is text and bullets only.
+   */
+  readonly lines?: { readonly what: string };
+  /** More words for the agent about this kind of card (how to write it, what to keep to). */
+  readonly guidance?: string;
+}
+
+/** The questions any card is offered when its kind suggests none. */
+export const GENERIC_ASK_SUGGESTIONS: readonly string[] = [
+  "Explain it like I’m new to it",
+  "Give me an example",
+  "Why is this the answer?",
+  "How could I remember it?",
+];
+
+/** A kind's ask spec with every default applied (`CardKind.ask`). */
+export interface CardAsk {
+  readonly card: (payload: CardJson) => string;
+  readonly name: (payload: CardJson) => string;
+  readonly line: (payload: CardJson) => string;
+  readonly suggestions: (payload: CardJson) => readonly string[];
+  readonly lines: { readonly what: string } | null;
+  readonly guidance: string | null;
 }
 
 /**
@@ -69,6 +125,7 @@ export interface CardKind {
   readonly identity: (payload: CardJson) => string;
   readonly summary: (payload: CardJson) => string;
   readonly generates?: CardKindSpec<CardJson>["generates"];
+  readonly ask: CardAsk;
 }
 
 function problemsOf(error: z.ZodError): string[] {
@@ -109,6 +166,26 @@ export function defineCardKind<P extends CardJson>(
     identity: (payload) => spec.identity(parse(payload)),
     summary: (payload) => spec.summary(parse(payload)),
     ...(spec.generates === undefined ? {} : { generates: spec.generates }),
+    ask: askOf(spec, parse),
+  };
+}
+
+function askOf<P extends CardJson>(
+  spec: CardKindSpec<P>,
+  parse: (raw: unknown) => P,
+): CardAsk {
+  const a = spec.ask ?? {};
+  const summary = (p: CardJson) => spec.summary(parse(p));
+  return {
+    card: (p) => (a.card === undefined ? JSON.stringify(p) : a.card(parse(p))),
+    name: (p) => (a.name === undefined ? summary(p) : a.name(parse(p))),
+    line: (p) => (a.line === undefined ? summary(p) : a.line(parse(p))),
+    suggestions: (p) =>
+      a.suggestions === undefined
+        ? GENERIC_ASK_SUGGESTIONS
+        : a.suggestions(parse(p)),
+    lines: a.lines ?? null,
+    guidance: a.guidance ?? null,
   };
 }
 
