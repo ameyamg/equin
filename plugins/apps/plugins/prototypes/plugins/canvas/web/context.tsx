@@ -220,7 +220,9 @@ export interface PrototypeDetailContextValue {
   /**
    * How many times each frame was restarted (absent: never). A prototype
    * frame reloads its document from scratch whenever its count moves — its
-   * origin's storage emptied first — so it is back at its initial state.
+   * origin's storage emptied first — so it is back at its initial state; a
+   * source frame mounts its rendering afresh (a framed app reloads at the
+   * page it was declared at).
    * Not part of the saved canvas: a reload starts every frame fresh anyway.
    */
   restarts: ReadonlyMap<FrameId, number>;

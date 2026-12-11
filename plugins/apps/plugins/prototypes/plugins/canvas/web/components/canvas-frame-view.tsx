@@ -165,6 +165,7 @@ function SourceFrameView({
   bare = false,
   children = justScreen,
 }: CanvasFrameViewProps & { frame: SourceFrame }): ReactElement {
+  const { restarts } = usePrototypeDetail();
   return (
     <FrameSource.Dispatch source={frame.source} meta={meta}>
       {(resolution) =>
@@ -176,7 +177,13 @@ function SourceFrameView({
             status={resolution.status}
             bare={bare}
           >
-            <SourceBody resolution={resolution} layout={layout} />
+            <SourceBody
+              // A restart is a new rendering: remounted, a framed app
+              // reloads at the page it was declared at.
+              key={restarts.get(frame.id) ?? 0}
+              resolution={resolution}
+              layout={layout}
+            />
           </Screen>,
           resolution,
         )

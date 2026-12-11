@@ -16,10 +16,11 @@ const restartIcon = symbol("restart-alt");
 // show only with more than one frame: the canvas never goes empty.
 
 /**
- * Start the prototype over: its storage emptied and its page reloaded, so
- * whatever the reader did in it (clicks, typed values, saved state) is gone.
- * A prototype frame only — a source frame is not a document of ours. The
- * button of the SELECTED frame also owns the `R` key.
+ * Start a frame over. A prototype: its storage emptied and its page reloaded,
+ * so whatever the reader did in it (clicks, typed values, saved state) is
+ * gone. A source frame (the real app): its rendering mounted afresh, so a
+ * framed app is back at the page it was declared at — its storage is the
+ * app's own and stays. The button of the SELECTED frame also owns the `R` key.
  */
 export function RestartFrameAction({
   row,
@@ -30,7 +31,7 @@ export function RestartFrameAction({
     dispatch({ type: "select", id: frame.id });
     restart(frame.id);
   });
-  const holdsR = frame.kind === "prototype" && canvas.selected === frame.id;
+  const holdsR = canvas.selected === frame.id;
   const restartKey = useMemo(
     () =>
       holdsR
@@ -47,12 +48,15 @@ export function RestartFrameAction({
     [holdsR, onRestart],
   );
   useSurfaceShortcuts(restartKey);
-  if (frame.kind !== "prototype") return null;
   return (
     <IconButton
       icon={restartIcon}
       label="Restart"
-      tooltip="Restart from its initial state"
+      tooltip={
+        frame.kind === "prototype"
+          ? "Restart from its initial state"
+          : "Reload at its original page"
+      }
       shortcut="r"
       onClick={onRestart}
     />
