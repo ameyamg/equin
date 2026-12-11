@@ -27145,23 +27145,39 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                     - Uses tokens:
                       - `ui/tokens/font-family --font-mono`
                       - `ui/tokens/shape --spacing`
-                - **`tool-search`** — Renders ToolSearch calls as the deferred tools they loaded: the tool names in the row, a select's not-found names flagged, a keyword search's query and match count.
+                - **`tool-search`** — Renders ToolSearch calls as the deferred tools they loaded: the tool names in the row, each loaded tool a row that opens its spec (description and input schema), a select's not-found names flagged, a keyword search's query and match count.
                   - Web:
                     - Contributes: `renderer` "ToolSearch" → `ParsedToolView`
                     - Uses:
                       - `conversations/conversation-view/jsonl-viewer/tool-call.JsonlViewerTool`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolCallCard`
                       - `conversations/conversation-view/jsonl-viewer/tool-call.ToolNameLabel`
+                      - `conversations/conversation-view/jsonl-viewer/tool-call.ToolSection`
+                      - `primitives/collapsible.Collapsible`
+                      - `primitives/collapsible.CollapsibleChevron`
+                      - `primitives/collapsible.CollapsibleContent`
+                      - `primitives/collapsible.CollapsibleTrigger`
                       - `primitives/css/badge.Badge`
                       - `primitives/css/cluster.Cluster`
+                      - `primitives/css/scroll.Scroll`
                       - `primitives/css/spacing.Stack`
                       - `primitives/css/text.Text`
+                      - `primitives/markdown.Markdown`
+                      - `primitives/syntax-highlight.HighlightedCode`
                   - Cross-plugin:
                     - Uses tokens:
+                      - `ui/tokens/color-palette --accent`
                       - `ui/tokens/color-palette --destructive`
                       - `ui/tokens/color-palette --foreground`
                       - `ui/tokens/color-palette --muted-foreground`
+                      - `ui/tokens/density --space-xs`
                       - `ui/tokens/font-family --font-mono`
+                      - `ui/tokens/shape --radius`
+                      - `ui/tokens/shape --spacing`
+                      - `ui/tokens/type-scale --font-scale`
+                      - `ui/tokens/type-scale --font-size-caption`
+                      - `ui/tokens/type-scale --font-weight-normal`
+                      - `ui/tokens/type-scale --line-height-caption`
                 - **`transcript-paths`** — Renders transcript_paths MCP tool calls as one line: the conversation's chip and the transcript file it answered (with + N more when the chain has several, listed inside), or what it found instead — no such conversation, no transcript on disk yet.
                   - Web:
                     - Contributes: `renderer` "__transcript_paths$" → `ParsedToolView`
@@ -29974,6 +29990,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TeammateMessage`
           - `TokenUsage`
           - `ToolCallResult`
+          - `ToolSpec`
           - `TranscriptChain`
           - `TranscriptImage`
           - `TurnEnd`
@@ -30007,6 +30024,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `taskStopTimes`
           - `tokenUsageOf`
           - `TokenUsageSchema`
+          - `ToolSpecSchema`
           - `transcriptChainOf`
           - `TranscriptImageSchema`
           - `turnLineKind`
@@ -60290,8 +60308,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-caption`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-caption`
-        - Imported by: 66 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
-          - `conversations` ×15
+        - Imported by: 67 plugins — full list in [`plugins/primitives/plugins/collapsible/REFERENCE.md`](../plugins/primitives/plugins/collapsible/REFERENCE.md)
+          - `conversations` ×16
           - `ui` ×13
           - `apps` ×12
           - `primitives` ×11
@@ -61639,8 +61657,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useScrollsSideways`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --space-sm`
-            - Imported by: 106 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
-              - `conversations` ×30
+            - Imported by: 107 plugins — full list in [`plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/scroll/REFERENCE.md)
+              - `conversations` ×31
               - `apps` ×24
               - `primitives` ×19
               - `debug` ×9
@@ -66588,8 +66606,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×4
           - `ui/tokens/shape` ×3
           - `ui/tokens/font-family --font-mono`
-        - Imported by: 27 plugins — full list in [`plugins/primitives/plugins/markdown/REFERENCE.md`](../plugins/primitives/plugins/markdown/REFERENCE.md)
-          - `conversations` ×14
+        - Imported by: 28 plugins — full list in [`plugins/primitives/plugins/markdown/REFERENCE.md`](../plugins/primitives/plugins/markdown/REFERENCE.md)
+          - `conversations` ×15
           - `tasks` ×5
           - `active-data` ×2
           - `debug` ×2
@@ -69388,6 +69406,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/conversation-view/jsonl-viewer/tool-call/browser-tools`
           - `conversations/conversation-view/jsonl-viewer/tool-call/page-tools`
           - `conversations/conversation-view/jsonl-viewer/tool-call/query-db`
+          - `conversations/conversation-view/jsonl-viewer/tool-call/tool-search`
           - `conversations/conversation-view/jsonl-viewer/tool-call/workflow`
           - `conversations/conversation-view/jsonl-viewer/tool-call/write`
           - `debug/mcp-tools`
@@ -79988,10 +80007,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 379 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+            - Tokens used by: 380 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
               - `apps` ×86
               - `primitives` ×74
-              - `conversations` ×50
+              - `conversations` ×51
               - `ui` ×30
               - `debug` ×27
               - `page` ×21
@@ -80462,8 +80481,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 444 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
-              - `conversations` ×95
+            - Tokens used by: 445 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+              - `conversations` ×96
               - `apps` ×91
               - `primitives` ×66
               - `page` ×36
@@ -80704,9 +80723,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `TypeScaleTokenValues`
             - Exports (values): `typeScaleGroup`
           - Cross-plugin:
-            - Tokens used by: 258 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
+            - Tokens used by: 259 plugins — full list in [`plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/type-scale/REFERENCE.md)
               - `apps` ×74
-              - `conversations` ×40
+              - `conversations` ×41
               - `primitives` ×40
               - `debug` ×15
               - `plugin-meta` ×14

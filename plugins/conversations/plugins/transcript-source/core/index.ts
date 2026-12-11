@@ -3,11 +3,13 @@ export type {
   QuestionAnswer,
   TokenUsage,
   ToolCallResult,
+  ToolSpec,
   TranscriptImage,
   UserTextSegment,
 } from "./protocol";
 export {
   JsonlEventSchema,
+  ToolSpecSchema,
   TranscriptImageSchema,
   QuestionAnswerSchema,
   TokenUsageSchema,

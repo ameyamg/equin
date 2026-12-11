@@ -57,6 +57,7 @@
     - `conversations/conversation-view/jsonl-viewer/tool-call/browser-tools`
     - `conversations/conversation-view/jsonl-viewer/tool-call/page-tools`
     - `conversations/conversation-view/jsonl-viewer/tool-call/query-db`
+    - `conversations/conversation-view/jsonl-viewer/tool-call/tool-search`
     - `conversations/conversation-view/jsonl-viewer/tool-call/workflow`
     - `conversations/conversation-view/jsonl-viewer/tool-call/write`
     - `debug/mcp-tools`

@@ -112,6 +112,7 @@ Design: `research/2026-10-19-global-demo-story-from-browser-worker.md` §3.
     - `TeammateMessage`
     - `TokenUsage`
     - `ToolCallResult`
+    - `ToolSpec`
     - `TranscriptChain`
     - `TranscriptImage`
     - `TurnEnd`
@@ -145,6 +146,7 @@ Design: `research/2026-10-19-global-demo-story-from-browser-worker.md` §3.
     - `taskStopTimes`
     - `tokenUsageOf`
     - `TokenUsageSchema`
+    - `ToolSpecSchema`
     - `transcriptChainOf`
     - `TranscriptImageSchema`
     - `turnLineKind`

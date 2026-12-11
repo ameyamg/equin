@@ -162,6 +162,19 @@ export const QuestionAnswerSchema = z.object({
 });
 export type QuestionAnswer = z.infer<typeof QuestionAnswerSchema>;
 
+/**
+ * One tool's definition as the model was sent it: the description it reads
+ * and the JSON Schema its input must match. Lifted from the tool set of the
+ * `api-request-shape` lines (the only place the transcript carries it).
+ */
+export const ToolSpecSchema = z.object({
+  description: z.string(),
+  inputSchema: wholeRecord(z.unknown(), {
+    reason: "one tool's JSON Schema keywords — a handful",
+  }),
+});
+export type ToolSpec = z.infer<typeof ToolSpecSchema>;
+
 const ToolCallResultSchema = z.object({
   at: z.string(),
   content: z.string(),
@@ -191,6 +204,16 @@ const ToolCallResultSchema = z.object({
   toolReferences: wholeList(z.string(), {
     reason:
       "one tool result's tool_reference blocks — the tools one search loaded",
+  }).optional(),
+  /**
+   * The definitions of the tools named by `toolReferences`, by name, as the
+   * model calls after the search were sent them. The result line has only
+   * the names; each spec is read from the request-shape lines, so a tool is
+   * absent here until a shape listing it has been read (the model call right
+   * after the search). Absent when the result has no `toolReferences`.
+   */
+  toolSpecs: wholeRecord(ToolSpecSchema, {
+    reason: "the specs of the tools one search loaded — a handful",
   }).optional(),
   /**
    * The natural size of the result's first image (a Read of a picture, a

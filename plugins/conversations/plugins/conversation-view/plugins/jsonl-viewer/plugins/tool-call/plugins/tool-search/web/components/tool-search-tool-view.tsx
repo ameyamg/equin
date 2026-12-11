@@ -9,6 +9,8 @@ import { Cluster } from "@plugins/primitives/plugins/css/plugins/cluster/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import type { ToolName } from "@plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/plugins/tool-call/core";
+import type { ToolSpec } from "@plugins/conversations/plugins/transcript-source/core";
+import { LoadedToolRow } from "./loaded-tool-row";
 import {
   plural,
   readToolSearch,
@@ -28,6 +30,30 @@ function ToolChip({ tool, missing }: { tool: ToolName; missing?: boolean }) {
     >
       <ToolNameLabel tool={tool} />
     </Badge>
+  );
+}
+
+/** The tools a search loaded, one clickable row each opening its spec. */
+function LoadedTools({
+  title,
+  tools,
+  specs,
+}: {
+  title: string;
+  tools: ToolName[];
+  specs: Record<string, ToolSpec> | undefined;
+}) {
+  return (
+    <Stack gap="xs">
+      <Text as="p" variant="caption" className="text-muted-foreground">
+        {title}
+      </Text>
+      <Stack gap="none">
+        {tools.map((t) => (
+          <LoadedToolRow key={t.id} tool={t} spec={specs?.[t.id]} />
+        ))}
+      </Stack>
+    </Stack>
   );
 }
 
@@ -76,11 +102,11 @@ export function ToolSearchToolView({
       >
         <Stack gap="sm">
           {loaded && loaded.length > 0 && (
-            <ToolGroup title="Loaded">
-              {loaded.map((t) => (
-                <ToolChip key={t.id} tool={t} />
-              ))}
-            </ToolGroup>
+            <LoadedTools
+              title="Loaded"
+              tools={loaded}
+              specs={event.result?.toolSpecs}
+            />
           )}
           {missing.length > 0 && (
             <ToolGroup title="Not found among the deferred tools">
@@ -126,11 +152,11 @@ export function ToolSearchToolView({
           {maxResults !== undefined && ` · top ${maxResults}`}
         </Text>
         {matches && matches.length > 0 && (
-          <ToolGroup title="Loaded">
-            {matches.map((t) => (
-              <ToolChip key={t.id} tool={t} />
-            ))}
-          </ToolGroup>
+          <LoadedTools
+            title="Loaded"
+            tools={matches}
+            specs={event.result?.toolSpecs}
+          />
         )}
         {errorText && (
           <Text as="p" variant="caption" className="text-destructive">

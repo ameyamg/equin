@@ -6,7 +6,7 @@ import { ToolSearchInputSchema } from "./internal/tool-search";
 
 export default {
   description:
-    "Renders ToolSearch calls as the deferred tools they loaded: the tool names in the row, a select's not-found names flagged, a keyword search's query and match count.",
+    "Renders ToolSearch calls as the deferred tools they loaded: the tool names in the row, each loaded tool a row that opens its spec (description and input schema), a select's not-found names flagged, a keyword search's query and match count.",
   contributions: [
     JsonlViewerTool.Renderer({
       match: "ToolSearch",

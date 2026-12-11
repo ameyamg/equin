@@ -29,10 +29,11 @@ import type {
   RequestShape,
   UserTextSegment,
   ToolCallResult,
+  ToolSpec,
   HookRecord,
   TranscriptImage,
 } from "../../core";
-import { requestConfigOf, requestShapeOf } from "./api-request";
+import { requestConfigOf, requestShapeOf, toolSpecsOf } from "./api-request";
 import { base64ImageSize, imageMimeOf } from "./image-key";
 import { transcriptSlicer } from "./slicing";
 
@@ -611,6 +612,13 @@ export class JsonlEventBuilder {
   // The previous `api-request-shape` line's shape: each one is diffed against
   // it, so a later row reads as what changed (a tool loaded, the prompt edited).
   private lastShape: RequestShape | null = null;
+  // Every tool definition the shape lines listed so far, by name (the latest
+  // wins): a tool-search result's `tool_reference`s are names only, and its
+  // `toolSpecs` are filled from here.
+  private readonly toolSpecs = new Map<string, ToolSpec>();
+  // Tool-search results with a reference whose spec no shape listed yet — the
+  // next shape (the model call right after the search) normally lists it.
+  private readonly awaitingSpecs = new Set<string>();
 
   constructor(private readonly readImage: TranscriptImageReader) {}
 
@@ -661,6 +669,51 @@ export class JsonlEventBuilder {
       }
     }
     return out;
+  }
+
+  /**
+   * The result with `toolSpecs` for its `tool_reference`s, from the specs
+   * read so far; a reference no shape listed yet keeps the result awaiting
+   * the next shape line (`recordToolSpecs`).
+   */
+  private withToolSpecs(
+    toolUseId: string,
+    result: ToolCallResult,
+  ): ToolCallResult {
+    const refs = result.toolReferences;
+    if (!refs) return result;
+    const toolSpecs: Record<string, ToolSpec> = {};
+    for (const name of refs) {
+      const spec = this.toolSpecs.get(name);
+      if (spec) toolSpecs[name] = spec;
+    }
+    if (Object.keys(toolSpecs).length < refs.length) {
+      this.awaitingSpecs.add(toolUseId);
+    } else {
+      this.awaitingSpecs.delete(toolUseId);
+    }
+    return { ...result, toolSpecs };
+  }
+
+  /**
+   * Read one shape line's tool definitions, and give the results awaiting a
+   * spec theirs. A result is replaced, never changed in place: an answer of
+   * `events()` already handed out shares the old one.
+   */
+  private recordToolSpecs(obj: Record<string, unknown>): void {
+    for (const [name, spec] of toolSpecsOf(obj)) this.toolSpecs.set(name, spec);
+    for (const toolUseId of [...this.awaitingSpecs]) {
+      const call = this.toolCallByUseId.get(toolUseId);
+      if (call?.result) {
+        this.touch(call).result = this.withToolSpecs(toolUseId, call.result);
+        continue;
+      }
+      const pending = this.pendingResults.find(
+        (p) => p.toolUseId === toolUseId,
+      );
+      if (!pending) throw new Error("a result awaiting specs is not held");
+      pending.result = this.withToolSpecs(toolUseId, pending.result);
+    }
   }
 
   /** Mark an emitted event as changed — before every mutation of one. */
@@ -926,7 +979,7 @@ export class JsonlEventBuilder {
             if (block?.type === "tool_result") {
               const toolUseId =
                 typeof block.tool_use_id === "string" ? block.tool_use_id : "";
-              const result: ToolCallResult = {
+              const result: ToolCallResult = this.withToolSpecs(toolUseId, {
                 at: ts,
                 content: extractText(block.content),
                 isError: block.is_error === true ? true : undefined,
@@ -936,7 +989,7 @@ export class JsonlEventBuilder {
                 images: extractToolImages(block.content),
                 questionAnswer,
                 answerUuid,
-              };
+              });
               const existing = this.toolCallByUseId.get(toolUseId);
               if (existing) {
                 this.touch(existing).result = result;
@@ -1275,6 +1328,7 @@ export class JsonlEventBuilder {
       }
 
       if (type === "api-request-shape") {
+        this.recordToolSpecs(obj);
         const shape = requestShapeOf(obj);
         if (shape) {
           const change = this.lastShape

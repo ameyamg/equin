@@ -1,4 +1,4 @@
-import type { RequestConfig, RequestShape } from "../../core";
+import type { RequestConfig, RequestShape, ToolSpec } from "../../core";
 
 const str = (v: unknown): string | undefined =>
   typeof v === "string" ? v : undefined;
@@ -88,4 +88,28 @@ export function requestShapeOf(
       .map((b) => str(rec(b)?.text))
       .filter((t): t is string => t !== undefined),
   };
+}
+
+/**
+ * The full definitions in one `type: "api-request-shape"` line's tool set, by
+ * name: every tool listed with a description and an input schema (a server
+ * tool like `advisor` carries neither and is left out). Empty when the line
+ * has no tool set.
+ */
+export function toolSpecsOf(
+  obj: Record<string, unknown>,
+): [name: string, spec: ToolSpec][] {
+  const tools = rec(obj.shape)?.tools;
+  if (!Array.isArray(tools)) return [];
+  const out: [string, ToolSpec][] = [];
+  for (const t of tools) {
+    const tool = rec(t);
+    const name = str(tool?.name);
+    const description = str(tool?.description);
+    const inputSchema = rec(tool?.input_schema);
+    if (name !== undefined && description !== undefined && inputSchema) {
+      out.push([name, { description, inputSchema }]);
+    }
+  }
+  return out;
 }

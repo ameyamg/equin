@@ -254,6 +254,70 @@ describe("readJsonlEvents — tool_reference results", () => {
       at: TS,
       content: "",
       toolReferences: ["mcp__equin__add_task", "WebFetch"],
+      toolSpecs: {},
+    });
+  });
+
+  const searchResultLine = (uuid: string, parentUuid: string) => ({
+    type: "user",
+    uuid,
+    parentUuid,
+    timestamp: TS,
+    message: {
+      role: "user",
+      content: [
+        {
+          type: "tool_result",
+          tool_use_id: "tu-t1",
+          content: [{ type: "tool_reference", tool_name: "WebFetch" }],
+        },
+      ],
+    },
+  });
+  const shapeLine = (tools: Record<string, unknown>[]) => ({
+    type: "api-request-shape",
+    timestamp: TS,
+    shape: { system: [], tools },
+  });
+  const webFetch = {
+    name: "WebFetch",
+    description: "Fetch a URL.",
+    input_schema: { type: "object", properties: { url: { type: "string" } } },
+  };
+  const specOf = async (path: string) => {
+    const call = (await readJsonlEvents(path)).find(
+      (e) => e.kind === "tool-call",
+    );
+    return call?.kind === "tool-call" ? call.result?.toolSpecs : "not a call";
+  };
+
+  test("a loaded tool's spec comes from the shape line after the search", async () => {
+    const path = await writeFixture([
+      userLine("root", null, "load the tools"),
+      toolUseLine("t1", "root", "ToolSearch"),
+      searchResultLine("r1", "t1"),
+      shapeLine([webFetch, { name: "advisor", type: "advisor_20260301" }]),
+    ]);
+    expect(await specOf(path)).toEqual({
+      WebFetch: {
+        description: "Fetch a URL.",
+        inputSchema: webFetch.input_schema,
+      },
+    });
+  });
+
+  test("a tool a shape already listed gets its spec at once", async () => {
+    const path = await writeFixture([
+      shapeLine([webFetch]),
+      userLine("root", null, "load the tools"),
+      toolUseLine("t1", "root", "ToolSearch"),
+      searchResultLine("r1", "t1"),
+    ]);
+    expect(await specOf(path)).toEqual({
+      WebFetch: {
+        description: "Fetch a URL.",
+        inputSchema: webFetch.input_schema,
+      },
     });
   });
 
