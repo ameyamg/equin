@@ -44,6 +44,7 @@ read it.
     - `apps/website/live-demo`
     - `apps/website/shell`
     - `framework/web-core`
+    - `music/background`
     - `primitives/dom/static-render`
     - `primitives/link-gesture`
     - `primitives/pane`

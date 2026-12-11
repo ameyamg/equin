@@ -3,6 +3,11 @@ import { useAppLinkProps } from "@plugins/apps-core/plugins/tabs/web";
 import { AppIconTile } from "@plugins/apps-core/plugins/app-icon/web";
 import { appIcon } from "@plugins/apps-core/plugins/app-icon/core";
 import { ControlPanel } from "@plugins/primitives/plugins/css/plugins/control-panel/web";
+import { Row } from "@plugins/primitives/plugins/css/plugins/row/web";
+import {
+  hoverRevealGroup,
+  hoverRevealTarget,
+} from "@plugins/primitives/plugins/hover-reveal/web";
 import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
 import { Slider } from "@plugins/primitives/plugins/css/plugins/slider/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
@@ -11,6 +16,7 @@ import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { withActiveRoutePrefix } from "@plugins/primitives/plugins/pane/plugins/route-prefix/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { backgroundMusicConfig } from "../../shared/config";
 import { nowPlaying, type NowPlaying } from "../../shared/protocol";
@@ -30,6 +36,7 @@ const pauseIcon = symbol("pause");
 const stopIcon = symbol("stop");
 const previousIcon = symbol("skip-previous");
 const nextIcon = symbol("skip-next");
+const openIcon = symbol("chevron-right");
 const volumeOffIcon = symbol("volume-off");
 const volumeDownIcon = symbol("volume-down");
 const volumeUpIcon = symbol("volume-up");
@@ -113,61 +120,48 @@ function NowPlayingCard({
 }) {
   const appLinkProps = useAppLinkProps();
   const volume = useVolume();
-  const link = appLinkProps(source.app.basePath);
   const skips =
     now.where === "here" ? source.useTrackSkip !== undefined : now.skips;
   const pageLink = appLinkProps(href);
   return (
     <Stack gap="sm">
-      <Stack direction="row" gap="md" align="center">
-        <a
-          {...pageLink}
-          onClick={(e) => {
-            pageLink.onClick?.(e);
-            onLeave();
-          }}
-          aria-label={title ? `Open ${title}` : `Open ${source.app.name}`}
-          title={title ? `Open ${title}` : `Open ${source.app.name}`}
-          className="rounded-md transition-transform hover:scale-105 focus-ring"
-        >
+      {/* One link row for the whole header — tile, title and caption: the
+          row's own hover fill and a revealed arrow say it opens, instead of an
+          underline on the title alone. Row with href is a real <a href>, so it
+          gets the hand cursor and the browser's own link gestures. */}
+      <Row
+        {...pageLink}
+        href={withActiveRoutePrefix(href)}
+        onClick={(e) => {
+          pageLink.onClick(e);
+          onLeave();
+        }}
+        title={`Open in ${source.app.name}`}
+        className={hoverRevealGroup}
+      >
+        <Stack direction="row" gap="md" align="center">
           <AppIconTile
             icon={tileOf(source)}
             appId={source.app.id}
             className="size-12"
           />
-        </a>
-        <Fill>
-          <Stack gap="none">
-            <Text variant="label" tone="strong">
-              <a
-                {...pageLink}
-                onClick={(e) => {
-                  pageLink.onClick?.(e);
-                  onLeave();
-                }}
-                title={`Open in ${source.app.name}`}
-                className="underline-offset-2 hover:underline focus-ring rounded-sm"
-              >
+          <Fill>
+            <Stack gap="none">
+              <Text variant="label" tone="strong" className="line-clamp-2">
                 {title}
-              </a>
-            </Text>
-            <Text variant="caption" tone="muted">
-              {source.kind} ·{" "}
-              <a
-                {...link}
-                onClick={(e) => {
-                  link.onClick?.(e);
-                  onLeave();
-                }}
-                className="underline-offset-2 hover:underline"
-              >
-                {source.app.name}
-              </a>
-              {now.where === "remote" ? " · in another tab" : null}
-            </Text>
-          </Stack>
-        </Fill>
-      </Stack>
+              </Text>
+              <Text variant="caption" tone="muted">
+                {source.kind} · {source.app.name}
+                {now.where === "remote" ? " · in another tab" : null}
+              </Text>
+            </Stack>
+          </Fill>
+          <Icon
+            icon={openIcon}
+            className={`text-muted-foreground ${hoverRevealTarget}`}
+          />
+        </Stack>
+      </Row>
       <Stack direction="row" gap="xs" align="center">
         {skips ? (
           <IconButton

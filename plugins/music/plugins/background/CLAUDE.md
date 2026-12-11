@@ -15,14 +15,16 @@
     - `ConfigV2.WebRegister` "config"
     - `Core.Root` → `BackgroundMusicRoot`
     - `ActionBar.Item` → `MusicButton`
-  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `config_v2` ×4
     - `apps-core/tabs` ×2
     - `primitives/css/control-panel` ×2
+    - `primitives/hover-reveal` ×2
     - `apps-core/app-icon.AppIconTile`
     - `media/media-session.useMediaSession`
     - `network/live/live-state.foldResource`
     - `primitives/css/fill.Fill`
+    - `primitives/css/row.Row`
     - `primitives/css/slider.Slider`
     - `primitives/css/spacing.Stack`
     - `primitives/css/text.Text`
@@ -32,6 +34,7 @@
     - `primitives/icon-button.IconButton`
     - `primitives/latest-ref.useEventCallback`
     - `primitives/loading.Loading`
+    - `primitives/pane/route-prefix.withActiveRoutePrefix`
     - `primitives/scope/host-election.useElectedHost`
     - `shell/action-bar.ActionBar`
     - `ui/icons.Icon`
@@ -49,8 +52,7 @@
   - Uses: `config_v2.ConfigV2`
 - Cross-plugin:
   - Uses tokens:
-    - `ui/tokens/color-palette --ring`
-    - `ui/tokens/shape --radius`
+    - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/shape --spacing`
   - Imported by:
     - `apps/isle/world-view`

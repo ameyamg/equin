@@ -53026,14 +53026,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ConfigV2.WebRegister` "config"
           - `Core.Root` → `BackgroundMusicRoot`
           - `ActionBar.Item` → `MusicButton`
-        - Uses: 24 symbols — full list in [`plugins/music/plugins/background/REFERENCE.md`](../plugins/music/plugins/background/REFERENCE.md)
+        - Uses: 28 symbols — full list in [`plugins/music/plugins/background/REFERENCE.md`](../plugins/music/plugins/background/REFERENCE.md)
           - `config_v2` ×4
           - `apps-core/tabs` ×2
           - `primitives/css/control-panel` ×2
+          - `primitives/hover-reveal` ×2
           - `apps-core/app-icon.AppIconTile`
           - `media/media-session.useMediaSession`
           - `network/live/live-state.foldResource`
           - `primitives/css/fill.Fill`
+          - `primitives/css/row.Row`
           - `primitives/css/slider.Slider`
           - `primitives/css/spacing.Stack`
           - `primitives/css/text.Text`
@@ -53043,6 +53045,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/icon-button.IconButton`
           - `primitives/latest-ref.useEventCallback`
           - `primitives/loading.Loading`
+          - `primitives/pane/route-prefix.withActiveRoutePrefix`
           - `primitives/scope/host-election.useElectedHost`
           - `shell/action-bar.ActionBar`
           - `ui/icons.Icon`
@@ -53060,8 +53063,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses: `config_v2.ConfigV2`
       - Cross-plugin:
         - Uses tokens:
-          - `ui/tokens/color-palette --ring`
-          - `ui/tokens/shape --radius`
+          - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/shape --spacing`
         - Imported by:
           - `apps/isle/world-view`
@@ -62616,7 +62618,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×4
               - `ui/tokens/sidebar-metrics` ×4
               - `ui/tokens/shape` ×2
-            - Imported by: 84 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
+            - Imported by: 85 plugins — full list in [`plugins/primitives/plugins/css/plugins/row/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/row/REFERENCE.md)
               - `apps` ×20
               - `ui` ×15
               - `page` ×11
@@ -62630,6 +62632,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `code-explorer/file-resolve`
               - `config_v2/settings`
               - `debug/trace/pane`
+              - `music/background`
               - `search/quick-find`
           - Exemptions:
             - Exempts itself from:
@@ -66928,7 +66931,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `hoverRevealTargetWithGroupFocus`
           - `useHoverReveal`
       - Cross-plugin:
-        - Imported by: 48 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
+        - Imported by: 49 plugins — full list in [`plugins/primitives/plugins/hover-reveal/REFERENCE.md`](../plugins/primitives/plugins/hover-reveal/REFERENCE.md)
           - `apps` ×15
           - `page` ×9
           - `primitives` ×9
@@ -66938,6 +66941,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions/panel`
           - `integrations/youtube`
           - `layouts/miller`
+          - `music/background`
           - `plugin-meta/exhibits`
           - `tasks/task-description`
     - **`icon-button`** — Ghost icon button with tooltip. Composes Button + Tooltip into a single component.
@@ -69250,6 +69254,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/live-demo`
               - `apps/website/shell`
               - `framework/web-core`
+              - `music/background`
               - `primitives/dom/static-render`
               - `primitives/link-gesture`
               - `primitives/pane`
