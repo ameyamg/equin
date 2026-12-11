@@ -93,6 +93,7 @@ Design: `research/2026-10-19-global-demo-story-from-browser-worker.md` §3.
     - `wholeBytes`
 - Core:
   - Uses:
+    - `conversations/turn-ledger.splitQuestionWithdrawn`
     - `conversations/turn-ledger.unwrapEventTurn`
     - `packages/list-bound.wholeList`
     - `packages/list-bound.wholeRecord`
@@ -134,6 +135,7 @@ Design: `research/2026-10-19-global-demo-story-from-browser-worker.md` §3.
     - `mergedSendUuids`
     - `parseSystemPromptAppend`
     - `PREPROMPT_TAG`
+    - `QUESTION_WITHDRAWN_SOURCE`
     - `QuestionAnswerSchema`
     - `questionAnswerText`
     - `replyOf`
@@ -165,6 +167,7 @@ Design: `research/2026-10-19-global-demo-story-from-browser-worker.md` §3.
     - `conversations/conversation-view/jsonl-viewer`
     - `conversations/conversation-view/jsonl-viewer/api-request`
     - `conversations/conversation-view/jsonl-viewer/background-shells`
+    - `conversations/conversation-view/jsonl-viewer/meta-prompt`
     - `conversations/conversation-view/jsonl-viewer/outline`
     - `conversations/conversation-view/jsonl-viewer/subagents`
     - `conversations/conversation-view/jsonl-viewer/tool-call/ask-user-question`

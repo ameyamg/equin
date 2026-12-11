@@ -1,4 +1,7 @@
-import { unwrapEventTurn } from "@plugins/conversations/plugins/turn-ledger/core";
+import {
+  splitQuestionWithdrawn,
+  unwrapEventTurn,
+} from "@plugins/conversations/plugins/turn-ledger/core";
 import { isInterruptContent } from "./interrupt";
 import { unwrapPastedContent } from "./pasted-content";
 
@@ -40,7 +43,8 @@ export function userPromptText(line: Record<string, unknown>): string | null {
   }
   // The `<pasted_content>` wrapper is the terminal's, not the person's — a
   // turn they pasted says the same thing as one they typed.
-  text = unwrapPastedContent(text);
+  // So is the note the runtime appends to a turn that withdrew a question.
+  text = splitQuestionWithdrawn(unwrapPastedContent(text)).text;
   if (!text.trim() || isInterruptContent(text)) return null;
   if (unwrapEventTurn(text) !== null) return null;
   return text;

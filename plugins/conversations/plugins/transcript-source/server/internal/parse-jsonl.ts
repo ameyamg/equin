@@ -1,6 +1,9 @@
 import { XMLParser } from "fast-xml-parser";
 import { z } from "zod";
-import { unwrapEventTurn } from "@plugins/conversations/plugins/turn-ledger/core";
+import {
+  splitQuestionWithdrawn,
+  unwrapEventTurn,
+} from "@plugins/conversations/plugins/turn-ledger/core";
 import { splitUiContext } from "@plugins/primitives/plugins/ui-context/core";
 import {
   extractPreprompt,
@@ -12,6 +15,7 @@ import {
   extractTeammateMessages,
   stripRelayBoilerplate,
   unwrapPastedContent,
+  QUESTION_WITHDRAWN_SOURCE,
   userPromptText,
   questionAnswerText,
   mergedSendUuids,
@@ -762,23 +766,53 @@ export class JsonlEventBuilder {
   }
 
   // One home for user-turn text handling, shared by the string-content branch
-  // and the array text-block branch. In order: lift the launch preprompt,
+  // and the array text-block branch. First, before anything looks for a tag:
+  // the CLI wraps whatever it took as a paste, so a relay envelope or a
+  // task-notification pasted into the prompt would otherwise stay hidden
+  // inside `<pasted_content>`. Then the note the runtime appends to a turn that
+  // withdrew a question is split off: it is the agent's, not part of the
+  // message, and would hide an event turn's envelope. It draws after the
+  // message as its own harness row.
+  private async processUserText(
+    rawText: string,
+    ts: string,
+    promptUuid: string | undefined,
+    lineUuid: string | undefined,
+    merged: string[],
+  ): Promise<number> {
+    const { text, note } = splitQuestionWithdrawn(unwrapPastedContent(rawText));
+    const images = await this.processUserBody(
+      text,
+      ts,
+      promptUuid,
+      lineUuid,
+      merged,
+    );
+    if (note !== null) {
+      this.emit({
+        kind: "meta-prompt",
+        at: ts,
+        source: QUESTION_WITHDRAWN_SOURCE,
+        text: note,
+      });
+    }
+    return images;
+  }
+
+  // In order: lift the launch preprompt,
   // decode any harness relay envelopes, extract teammate-message blocks (each
   // emitted as its own event), strip the relay scaffolding, then route the rest
   // through task-notification extraction + image-aware push. Answers how many
   // images the text drew from its `@<path>` references.
-  private async processUserText(
-    rawText: string,
+  private async processUserBody(
+    text: string,
     ts: string,
     promptUuid: string | undefined,
     lineUuid: string | undefined,
     // The other sends the CLI merged into this line (`mergedSendUuids`).
     merged: string[],
   ): Promise<number> {
-    // First, before anything looks for a tag: the CLI wraps whatever it took
-    // as a paste, so a relay envelope or a task-notification pasted into the
-    // prompt would otherwise stay hidden inside `<pasted_content>`.
-    let body = unwrapPastedContent(rawText);
+    let body = text;
     // An `event` turn the app delivered is the whole text, in the ledger's
     // envelope: one event card, never the user's message (`userPromptText`
     // says the same, so the line carries no rewind cut point).

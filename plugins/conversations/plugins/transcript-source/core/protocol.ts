@@ -329,9 +329,12 @@ export const JsonlEventSchema = z.discriminatedUnion("kind", [
     // Harness-injected prompt turns (loop/queue wakeups, "Continue from where
     // you left off.", local-command caveats). These are `type:"user"` lines
     // with `isMeta:true` — never authored by the human — so they must not
-    // render as user messages.
+    // render as user messages. Also the note the app appends to a turn that
+    // withdrew the agent's open question (`QUESTION_WITHDRAWN_SOURCE`), split
+    // off the turn it rode on.
     kind: z.literal("meta-prompt"),
     at: z.string(),
+    /** The CLI's `promptSource`, or `QUESTION_WITHDRAWN_SOURCE`. */
     source: z.string().optional(),
     text: z.string(),
   }),
@@ -494,3 +497,9 @@ export const JsonlEventSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type JsonlEvent = z.infer<typeof JsonlEventSchema>;
+
+/**
+ * The `meta-prompt` source of the note the app appends to a turn that withdrew
+ * the agent's open AskUserQuestion (turn-ledger's question-withdrawn.ts).
+ */
+export const QUESTION_WITHDRAWN_SOURCE = "question-withdrawn";

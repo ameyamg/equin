@@ -78,6 +78,7 @@ import { watchPartialMessage } from "./partial-stream";
 import { startOutcome, type StartOutcome } from "./start-outcome";
 import { createUnresponsiveTracker } from "./unresponsive";
 import { infoOf } from "./runtime-info";
+import { withQuestionWithdrawnNote } from "@plugins/conversations/plugins/turn-ledger/core";
 
 // The sdk runtime: one Agent SDK process per conversation (bin/agent.ts),
 // started detached (agent-process.ts), so it outlives a backend restart.
@@ -657,18 +658,6 @@ async function launchRewound(
   }
 }
 
-/**
- * Ends the turn that withdrew a question (one a dismiss really withdrew — not
- * one already answered). An interrupting deny makes the CLI
- * write its fixed "The user doesn't want to proceed … STOP … wait for the
- * user" text (the deny's own message is dropped), so the agent read a
- * supervisor's `message_agent` sent over its question as the user refusing
- * and stopped (att-1796408328-umy8nf, 2026-12-04). The turn itself says what
- * happened. No flaw of ours: the CLI's wording is not configurable.
- */
-const QUESTION_WITHDRAWN_NOTE =
-  "<question-withdrawn>Your AskUserQuestion was withdrawn because the message above came in its place (it may answer it). The \"user doesn't want to proceed … STOP\" text before it is Claude Code's fixed wording for a withdrawn question, not a refusal: act on the message above.</question-withdrawn>";
-
 async function sendTurn(id: string, turn: OutgoingTurn): Promise<void> {
   await moveToLaunchAccount(id);
   await commandAgent(
@@ -862,11 +851,13 @@ export const sdkRuntime: ConversationRuntime = {
       );
       withdrew ||= dismissed;
     }
-    // Appended, so the message keeps its own first line.
+    // Appended, so the message keeps its own first line; the note tells the
+    // agent the CLI's "doesn't want to proceed" text is no refusal
+    // (turn-ledger's question-withdrawn.ts).
     await sendTurn(
       id,
       withdrew && explainWithdrawal
-        ? { ...turn, text: `${turn.text}\n\n${QUESTION_WITHDRAWN_NOTE}` }
+        ? { ...turn, text: withQuestionWithdrawnNote(turn.text) }
         : turn,
     );
   },

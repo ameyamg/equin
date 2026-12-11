@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { withQuestionWithdrawnNote } from "@plugins/conversations/plugins/turn-ledger/core";
 import { buildJsonlEvents } from "./parse-jsonl";
 
 // The session ended (a restart) while a tool call was in flight; on resume the
@@ -159,6 +160,63 @@ describe("buildJsonlEvents — an event turn", () => {
         text: "reported · task-1\n\ndigest",
         uuid: "turn-uuid",
       },
+    ]);
+  });
+
+  test("that withdrew a question is still one event card, the note its own row", async () => {
+    const events = await buildJsonlEvents(
+      [
+        {
+          type: "user",
+          uuid: "turn-uuid",
+          parentUuid: null,
+          timestamp: AT,
+          message: {
+            role: "user",
+            content: withQuestionWithdrawnNote(ENVELOPE),
+          },
+        },
+      ],
+      noImages,
+    );
+    expect(events).toEqual([
+      {
+        kind: "event-turn",
+        at: AT,
+        text: "reported · task-1\n\ndigest",
+        uuid: "turn-uuid",
+      },
+      {
+        kind: "meta-prompt",
+        at: AT,
+        source: "question-withdrawn",
+        text: expect.stringContaining("Your AskUserQuestion was withdrawn"),
+      },
+    ]);
+  });
+
+  test("a typed message that withdrew a question reads as typed", async () => {
+    const events = await buildJsonlEvents(
+      [
+        {
+          type: "user",
+          uuid: "u1",
+          parentUuid: null,
+          timestamp: AT,
+          message: {
+            role: "user",
+            content: withQuestionWithdrawnNote("Explain simply"),
+          },
+        },
+      ],
+      noImages,
+    );
+    expect(events).toEqual([
+      expect.objectContaining({ kind: "user-text", text: "Explain simply" }),
+      expect.objectContaining({
+        kind: "meta-prompt",
+        source: "question-withdrawn",
+      }),
     ]);
   });
 

@@ -20,6 +20,7 @@ export {
   extractPreprompt,
   parseSystemPromptAppend,
   InstructionPartSchema,
+  QUESTION_WITHDRAWN_SOURCE,
 } from "./protocol";
 export type { InstructionPart } from "./protocol";
 export { tokenUsageOf } from "./token-usage";

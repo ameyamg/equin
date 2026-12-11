@@ -30873,6 +30873,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeBytes`
       - Core:
         - Uses:
+          - `conversations/turn-ledger.splitQuestionWithdrawn`
           - `conversations/turn-ledger.unwrapEventTurn`
           - `packages/list-bound.wholeList`
           - `packages/list-bound.wholeRecord`
@@ -30914,6 +30915,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `mergedSendUuids`
           - `parseSystemPromptAppend`
           - `PREPROMPT_TAG`
+          - `QUESTION_WITHDRAWN_SOURCE`
           - `QuestionAnswerSchema`
           - `questionAnswerText`
           - `replyOf`
@@ -30945,6 +30947,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/conversation-view/jsonl-viewer`
           - `conversations/conversation-view/jsonl-viewer/api-request`
           - `conversations/conversation-view/jsonl-viewer/background-shells`
+          - `conversations/conversation-view/jsonl-viewer/meta-prompt`
           - `conversations/conversation-view/jsonl-viewer/outline`
           - `conversations/conversation-view/jsonl-viewer/subagents`
           - `conversations/conversation-view/jsonl-viewer/tool-call/ask-user-question`
@@ -31121,12 +31124,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resumesStopped`
           - `RETRYABLE_TURN_STATES`
           - `SETTLED_TURN_STATES`
+          - `splitQuestionWithdrawn`
           - `transcriptUuidOfTurn`
           - `turnIdKind`
           - `TurnKindSchema`
           - `TurnStateSchema`
           - `typedTextOf`
           - `unwrapEventTurn`
+          - `withQuestionWithdrawnNote`
       - Cross-plugin:
         - Imported by:
           - `conversations`

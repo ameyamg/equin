@@ -340,12 +340,14 @@ withdrawn).
     - `resumesStopped`
     - `RETRYABLE_TURN_STATES`
     - `SETTLED_TURN_STATES`
+    - `splitQuestionWithdrawn`
     - `transcriptUuidOfTurn`
     - `turnIdKind`
     - `TurnKindSchema`
     - `TurnStateSchema`
     - `typedTextOf`
     - `unwrapEventTurn`
+    - `withQuestionWithdrawnNote`
 - Cross-plugin:
   - Imported by:
     - `conversations`
