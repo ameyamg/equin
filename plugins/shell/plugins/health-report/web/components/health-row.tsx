@@ -36,6 +36,45 @@ import {
 import { HealthReport } from "../slots";
 import { SUMMARY_CLASS } from "../internal/tone";
 import { HealthDot } from "./health-dot";
+import { HealthStepButton } from "./health-step";
+import { useAcknowledgeActions } from "../internal/acknowledgements";
+
+/**
+ * The report's own step on a line that can be acknowledged: Acknowledge on
+ * an `attention` that offers a key (the dot goes green, the row stays listed,
+ * grey), Undo on one already acknowledged (amber again). Nothing otherwise.
+ */
+function AcknowledgeStep({
+  rowId,
+  status,
+}: {
+  rowId: string;
+  status: ReportedStatus;
+}) {
+  const { acknowledge, unacknowledge } = useAcknowledgeActions();
+  if (status?.state === "attention" && status.acknowledge !== undefined) {
+    const key = status.acknowledge;
+    return (
+      <HealthStepButton
+        tooltip="Seen it: turn the dot green until this changes"
+        onClick={() => acknowledge(rowId, key)}
+      >
+        Acknowledge
+      </HealthStepButton>
+    );
+  }
+  if (status?.state === "info" && status.acknowledged !== undefined) {
+    return (
+      <HealthStepButton
+        tooltip="Count this row in the dot again"
+        onClick={() => unacknowledge(rowId)}
+      >
+        Undo
+      </HealthStepButton>
+    );
+  }
+  return null;
+}
 
 type SealedRow = SealContributions<HealthReportRow>;
 type SealedStatusRow = Extract<SealedRow, { kind: "status" }>;
@@ -308,12 +347,17 @@ export function StatusRowView({
           </ContributedPart>
         ) : undefined
       }
-      actions={withRemedy(
-        row,
-        level,
-        contributedActions(row, parts.actions),
-        parts.remedy,
-      )}
+      actions={
+        <>
+          {withRemedy(
+            row,
+            level,
+            contributedActions(row, parts.actions),
+            parts.remedy,
+          )}
+          <AcknowledgeStep rowId={line.id} status={status} />
+        </>
+      }
       detail={parts.detail}
     />
   );

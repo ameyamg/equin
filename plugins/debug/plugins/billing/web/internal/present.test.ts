@@ -8,7 +8,13 @@ import {
   type MeterRow,
   type Reading,
 } from "@plugins/integrations/plugins/billing/core";
-import { billingItems, readingText, summarize, worstStatus } from "./present";
+import {
+  billingItems,
+  conditionKey,
+  readingText,
+  summarize,
+  worstStatus,
+} from "./present";
 
 const now = new Date("2026-12-11T12:00:00Z");
 
@@ -200,5 +206,12 @@ describe("summarize", () => {
     const state = items[1]!.state;
     if (state.kind !== "reading") throw new Error("expected a reading");
     expect(readingText(state.reading)).toBe("$7 left");
+  });
+});
+
+describe("conditionKey", () => {
+  test("names the meter, its status and the period it belongs to", () => {
+    const [missing] = billingItems([row("m", null)], now);
+    expect(conditionKey(missing!)).toBe("m:missing@");
   });
 });

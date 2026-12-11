@@ -34,6 +34,21 @@ export function levelOf(status: ReportedStatus): RowLevel {
 }
 
 /**
+ * True for an attention the user acknowledged (published as `info` with
+ * `acknowledged`): its row stays listed, grey, but the dot and the verdict
+ * read it as `ok` — the user already knows, so it no longer takes the dot
+ * off green.
+ */
+export function isAcknowledged(status: ReportedStatus): boolean {
+  return status?.state === "info" && status.acknowledged !== undefined;
+}
+
+/** The level a status folds into the dot and the verdict as. */
+function mergedLevelOf(status: ReportedStatus): RowLevel {
+  return isAcknowledged(status) ? "ok" : levelOf(status);
+}
+
+/**
  * True when the status is "not known yet": unreported, or `unknown` without a
  * summary. An `unknown` WITH a summary is known to be unreadable — a different
  * claim, rendered still rather than pulsing.
@@ -102,7 +117,7 @@ function fold(
       marks.push(...ambient);
       continue;
     }
-    const level = levelOf(status);
+    const level = mergedLevelOf(status);
     if (level === "not-applicable" || level === "absent") continue;
     if (RANK[level] < RANK[state]) state = level;
     if (level === "attention" || level === "critical") count++;
@@ -133,7 +148,7 @@ export function verdictOf(statuses: ReadonlyArray<ReportedStatus>): string {
     case "ok":
       return "All systems normal";
     case "info": {
-      const informative = statuses.filter((s) => levelOf(s) === "info");
+      const informative = statuses.filter((s) => mergedLevelOf(s) === "info");
       const only = informative.length === 1 ? informative[0] : undefined;
       const words = only === undefined ? undefined : wordsOf(only);
       return words ?? `${informative.length} things to know`;

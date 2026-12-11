@@ -1,9 +1,17 @@
-import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useMemo,
+  type ErrorInfo,
+  type ReactNode,
+} from "react";
 import { boundaryReportSink } from "@plugins/primitives/plugins/error-boundary/web";
-import type { HealthStatus, SetRows } from "../../core";
+import { effectiveStatus, type HealthStatus, type SetRows } from "../../core";
 import { HealthReport } from "../slots";
+import { storedKeyOf, useAcknowledgedKeys } from "../internal/acknowledgements";
 import {
   HealthStore,
+  setItemId,
   withStatus,
   withStatusesUnder,
   withoutSet,
@@ -44,14 +52,20 @@ function usePublishStatus(id: string, status: HealthStatus): void {
  * (the detail-sections split: one component per contribution keeps every hook
  * call rules-of-hooks clean). Renders nothing.
  */
+type AcknowledgedKeys = ReturnType<typeof useAcknowledgedKeys>;
+
 function StatusProbe({
   id,
   useStatus,
+  acks,
 }: {
   id: string;
   useStatus: Hook<() => HealthStatus>;
+  acks: AcknowledgedKeys;
 }): ReactNode {
-  const status = useStatus();
+  const raw = useStatus();
+  const stored = storedKeyOf(acks, id);
+  const status = useMemo(() => effectiveStatus(raw, stored), [raw, stored]);
   usePublishStatus(id, status);
   return null;
 }
@@ -83,11 +97,29 @@ function usePublishSet(id: string, rows: SetRows): void {
 function SetProbe({
   id,
   useRows,
+  acks,
 }: {
   id: string;
   useRows: Hook<() => SetRows>;
+  acks: AcknowledgedKeys;
 }): ReactNode {
-  const rows = useRows();
+  const raw = useRows();
+  const rows = useMemo(
+    (): SetRows =>
+      raw.kind !== "ready"
+        ? raw
+        : {
+            kind: "ready",
+            rows: raw.rows.map((item) => ({
+              ...item,
+              status: effectiveStatus(
+                item.status,
+                storedKeyOf(acks, setItemId(id, item.key)),
+              ),
+            })),
+          },
+    [raw, acks, id],
+  );
   usePublishSet(id, rows);
   return null;
 }
@@ -164,6 +196,10 @@ class ProbeBoundary extends Component<
 export function StatusProbes(): ReactNode {
   const rows = HealthReport.Row.useContributions();
   const slot = HealthReport.Row.id;
+  // Read once for every probe: an acknowledged attention is published as
+  // the grey `info` it now is, so the merge, verdict and placement read it
+  // as such without knowing about acknowledgements.
+  const acks = useAcknowledgedKeys();
   return (
     <OnScreenScope onScreen={false}>
       {rows.map((row) => {
@@ -177,7 +213,11 @@ export function StatusProbes(): ReactNode {
                 slot={slot}
                 label={label}
               >
-                <StatusProbe id={row.id} useStatus={row.useStatus} />
+                <StatusProbe
+                  id={row.id}
+                  useStatus={row.useStatus}
+                  acks={acks}
+                />
               </ProbeBoundary>
             );
           case "set":
@@ -188,7 +228,7 @@ export function StatusProbes(): ReactNode {
                 slot={slot}
                 label={label}
               >
-                <SetProbe id={row.id} useRows={row.useRows} />
+                <SetProbe id={row.id} useRows={row.useRows} acks={acks} />
               </ProbeBoundary>
             );
           case "info":

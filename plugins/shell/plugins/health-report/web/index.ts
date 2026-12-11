@@ -27,7 +27,7 @@ export type {
 
 export default {
   description:
-    "Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.",
+    "Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. An attention a row gives an `acknowledge` key draws Acknowledge: acknowledged, its row is shown as a grey info with Undo, while the dot and the verdict read it as ok, until its key changes. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.",
   contributions: [
     // The bar's always-visible leading mark. A companion of the bar, so it
     // ships wherever the bar does.

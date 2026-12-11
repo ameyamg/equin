@@ -79,6 +79,13 @@ function wordsOf(
   return [status.summary, "title" in status ? status.title : undefined];
 }
 
+/** The acknowledgement a status carries or offers, as one comparable key ("" for none). */
+function ackKeyOf(status: HealthStatus): string {
+  if (status.state === "attention") return `offer:${status.acknowledge ?? ""}`;
+  if (status.state === "info") return `done:${status.acknowledged ?? ""}`;
+  return "";
+}
+
 function sameStatus(a: HealthStatus, b: HealthStatus): boolean {
   const [aSummary, aTitle] = wordsOf(a);
   const [bSummary, bTitle] = wordsOf(b);
@@ -87,7 +94,8 @@ function sameStatus(a: HealthStatus, b: HealthStatus): boolean {
     aSummary === bSummary &&
     aTitle === bTitle &&
     isTransitioning(a) === isTransitioning(b) &&
-    marksKey(a) === marksKey(b)
+    marksKey(a) === marksKey(b) &&
+    ackKeyOf(a) === ackKeyOf(b)
   );
 }
 

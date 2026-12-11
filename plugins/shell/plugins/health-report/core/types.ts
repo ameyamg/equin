@@ -60,7 +60,20 @@ export type HealthStatus =
       transitioning?: never;
     }
   | {
-      state: "info" | "critical";
+      state: "info";
+      summary: string;
+      title?: string;
+      transitioning?: boolean;
+      /**
+       * Set by the report, never by a row: this is an `attention` the user
+       * acknowledged (its `acknowledge` key), drawn grey with Undo until its
+       * condition changes, while the dot and the verdict fold it as `ok`
+       * (`isAcknowledged`). A row returns `attention` + `acknowledge` instead.
+       */
+      acknowledged?: string;
+    }
+  | {
+      state: "critical";
       summary: string;
       title?: string;
       transitioning?: boolean;
@@ -70,6 +83,16 @@ export type HealthStatus =
       summary: string;
       title?: string;
       transitioning?: boolean;
+      /**
+       * The identity of this condition ("place-photo:warn@2026-12"): the row
+       * draws Acknowledge, and once the user acknowledged this exact key the
+       * report shows the row as `info` (grey, still listed, not counted) —
+       * until the key changes (a worse level, another item, a new period),
+       * which raises amber again. Unset: the attention cannot be
+       * acknowledged (a breakage the user must fix). `critical` has no such
+       * field: it never quiets.
+       */
+      acknowledge?: string;
       /**
        * Ambient attention: a condition worth seeing in the report but too
        * routine to colour the dot (the machine busy, with the watcher already

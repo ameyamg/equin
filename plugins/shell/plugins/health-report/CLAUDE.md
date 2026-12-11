@@ -68,6 +68,18 @@ HealthReport.Row({
   work in progress: it pulses in the `live` tone (blue — running now). Use it instead of `ok` whenever green would hide something
   the user would want to see, and instead of `attention` whenever nothing
   needs them.
+- **An `attention` can be acknowledged** when the row gives it a key:
+  `{ state: "attention", summary, acknowledge: "<what this condition is>" }`.
+  The row draws Acknowledge; once the user clicks it, the report publishes
+  the row as `info` (grey and still listed; the dot and the verdict fold it
+  as `ok` — `isAcknowledged` — so the dot is green again)
+  with Undo — until the row returns a different key, which raises amber
+  again. Build the key from what makes the condition new (the items at
+  their level, the period), never from what wobbles inside it (a count, a
+  pace). Leave it unset for a breakage the user must fix. `critical` cannot
+  carry one. Stored per row id in `health_acknowledgement` (the
+  `health-report.acknowledgements` live collection); `acknowledged` on
+  `info` is the report's, never a row's.
 - **`unknown` is a state, not a stand-in.** Without a summary it means "not
   known yet": grey and pulsing, and the report says "Checking…". With one it
   means "known to be unreadable right now" ("Unknown while disconnected"): grey
@@ -213,20 +225,22 @@ probes, is mounted per page.
 
 ## Plugin reference
 
-- Description: Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.
+- Description: Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. An attention a row gives an `acknowledge` key draws Acknowledge: acknowledged, its row is shown as a grey info with Undo, while the dot and the verdict read it as ok, until its key changes. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor. Owns the health_acknowledgement table — one row per acknowledged health row (the condition key acknowledged, when) — served as the health-report.acknowledgements live collection (boot-preloaded), with the acknowledge upsert and the un-acknowledge delete.
 - Web:
   - Slots: `HealthReport.Row`
   - Slot contributors: 26 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `HealthReport.Row` ×26
   - Contributes: `ActionBar.Lead` → `HealthReportButton`
-  - Uses: 38 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 41 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/slot-render` ×7
     - `primitives/collapsible` ×4
+    - `network/live/live-state` ×3
     - `primitives/css/activity-ring` ×3
     - `primitives/css/ui-kit` ×3
-    - `network/live/live-state` ×2
     - `primitives/css/status-dot` ×2
     - `primitives/error-boundary` ×2
+    - `infra/endpoints.useFetchEndpoint`
+    - `network/live.useLive`
     - `primitives/action-presentation.PanelActionRow`
     - `primitives/css/center.Center`
     - `primitives/css/fill.Fill`
@@ -259,6 +273,72 @@ probes, is mounted per page.
     - `HealthLineView`
     - `HealthReport`
     - `HealthStepButton`
+- Server:
+  - Contributes:
+    - `resource.declare` "health-report.acknowledgements"
+    - `resource.declare` "health-report.acknowledgements:groups"
+    - `resource.declare` "health-report.acknowledgements:rows"
+  - Uses:
+    - `database.db`
+    - `infra/endpoints.implement`
+    - `infra/entities.defaultNow`
+    - `infra/entities.defineEntity`
+    - `network/live.serveCollection`
+  - DB schema: `plugins/shell/plugins/health-report/server/internal/tables.ts`
+  - Resources:
+    - `health-report.acknowledgements` (keyed, window)
+    - `health-report.acknowledgements:groups` (push)
+    - `health-report.acknowledgements:rows` (keyed, point)
+  - Routes:
+    - `POST /api/health-report/acknowledge`
+    - `POST /api/health-report/unacknowledge`
+- Core:
+  - Uses:
+    - `fields.FieldsRecord`
+    - `fields.fieldsToZodObject`
+    - `fields/date/config.dateField`
+    - `fields/text/config.textField`
+    - `infra/endpoints.defineEndpoint`
+    - `infra/entities.entityRef`
+    - `network/live.liveCollection`
+  - Exports (types):
+    - `DotMerge`
+    - `GlanceProps`
+    - `HealthAcknowledgement`
+    - `HealthInfo`
+    - `HealthLevel`
+    - `HealthMark`
+    - `HealthMerge`
+    - `HealthReportRow`
+    - `HealthState`
+    - `HealthStatus`
+    - `InfoRow`
+    - `ReportedStatus`
+    - `RowLevel`
+    - `SetItem`
+    - `SetItemProps`
+    - `SetRow`
+    - `SetRows`
+    - `StatusRow`
+  - Exports (values):
+    - `AcknowledgeBodySchema`
+    - `acknowledgeHealthEndpoint`
+    - `effectiveStatus`
+    - `healthAcknowledgementEntityRef`
+    - `healthAcknowledgements`
+    - `HealthAcknowledgementSchema`
+    - `isAcknowledged`
+    - `isPending`
+    - `isPulsing`
+    - `isTransitioning`
+    - `levelOf`
+    - `mergeDot`
+    - `mergeHealth`
+    - `placeRows`
+    - `standsOut`
+    - `UnacknowledgeBodySchema`
+    - `unacknowledgeHealthEndpoint`
+    - `verdictOf`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --destructive`
@@ -290,34 +370,5 @@ probes, is mounted per page.
     - `upstream`
 - Exemptions:
   - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/health-row.tsx`, `web/components/status-probes.tsx` (debt)
-- Core:
-  - Exports (types):
-    - `DotMerge`
-    - `GlanceProps`
-    - `HealthInfo`
-    - `HealthLevel`
-    - `HealthMark`
-    - `HealthMerge`
-    - `HealthReportRow`
-    - `HealthState`
-    - `HealthStatus`
-    - `InfoRow`
-    - `ReportedStatus`
-    - `RowLevel`
-    - `SetItem`
-    - `SetItemProps`
-    - `SetRow`
-    - `SetRows`
-    - `StatusRow`
-  - Exports (values):
-    - `isPending`
-    - `isPulsing`
-    - `isTransitioning`
-    - `levelOf`
-    - `mergeDot`
-    - `mergeHealth`
-    - `placeRows`
-    - `standsOut`
-    - `verdictOf`
 
 <!-- AUTOGENERATED:END -->

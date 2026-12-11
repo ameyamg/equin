@@ -1187,6 +1187,7 @@ export const hostReads: readonly {
   { key: "files.systems", needsMachine: false },
   { key: "google-maps.browser-config", needsMachine: false },
   { key: "google-maps.usage", needsMachine: false },
+  { key: "health-report.acknowledgements", needsMachine: false },
   { key: "hints.seen", needsMachine: false },
   { key: "history.version", needsMachine: false },
   { key: "history.versions", needsMachine: false },

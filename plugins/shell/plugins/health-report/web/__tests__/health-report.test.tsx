@@ -44,9 +44,30 @@ import type { Activity } from "@plugins/primitives/plugins/css/plugins/activity-
 
 const accountTreeIcon = symbol("account-tree");
 
+// The acknowledgements are a live read and two endpoints: stubbed here, so a
+// test sets what is acknowledged and sees what was sent.
+const acks = vi.hoisted(() => ({
+  keys: new Map<string, string>() as ReadonlyMap<string, string> | "loading",
+  sent: [] as string[],
+}));
+vi.mock("../internal/acknowledgements", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useAcknowledgedKeys: () => acks.keys,
+  useAcknowledgeActions: () => ({
+    acknowledge: async (rowId: string, key: string) => {
+      acks.sent.push(`ack ${rowId} ${key}`);
+    },
+    unacknowledge: async (rowId: string) => {
+      acks.sent.push(`undo ${rowId}`);
+    },
+  }),
+}));
+
 const consoleError = console.error;
 afterEach(() => {
   cleanup();
+  acks.keys = new Map();
+  acks.sent = [];
   boundaryReportSink.register(null);
   console.error = consoleError;
 });
@@ -204,6 +225,35 @@ describe("the health dot", () => {
     expect(button().textContent).toBe("1");
     expect(button().getAttribute("aria-label")).toBe("Reconnecting to server…");
     expect(dotClass()).toContain("bg-warning");
+  });
+
+  it("lets an acknowledgeable attention be acknowledged, then reads it grey and uncounted", async () => {
+    const row = status("billing", {
+      state: "attention",
+      summary: "Near its limit: Place Photos",
+      acknowledge: "photos:warn",
+    });
+    renderReport([row]);
+    expect(button().dataset.health).toBe("attention");
+    await openReport();
+    fireEvent.click(screen.getByRole("button", { name: "Acknowledge" }));
+    expect(acks.sent).toEqual(["ack billing photos:warn"]);
+    cleanup();
+
+    acks.keys = new Map([["billing", "photos:warn"]]);
+    renderReport([row]);
+    expect(button().dataset.health).toBe("ok");
+    expect(button().textContent).toBe("");
+    await openReport();
+    expect(summary("Near its limit: Place Photos · acknowledged")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(acks.sent).toEqual(["ack billing photos:warn", "undo billing"]);
+    cleanup();
+
+    // Another condition: amber again.
+    acks.keys = new Map([["billing", "photos:warn@last-month"]]);
+    renderReport([row]);
+    expect(button().dataset.health).toBe("attention");
   });
 
   it("pulses while a row is transitioning", () => {

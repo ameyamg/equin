@@ -90,6 +90,28 @@ export const STATUS_TONE: Record<MeterStatus, StatusTone> = {
 };
 
 /**
+ * What one meter needing a look is, as a stable key: its id, its status, and
+ * the period that status belongs to — a quota's (or a plan's carried limit's)
+ * reset, a lapsed value's lapse, a failed read's reason — so pace wobbling inside one period keeps
+ * the same key, and a new period does not.
+ */
+export function conditionKey(item: BillingItem): string {
+  return `${item.row.id}:${item.status}@${epochOf(item.state)}`;
+}
+
+function epochOf(state: MeterState): string {
+  // A failed live read: its reason (a refused key, an unreadable answer), so
+  // a different failure is a new condition — never its time, which moves
+  // with every read.
+  if (state.kind === "read-failed") return state.reason;
+  if (state.kind !== "reading") return "";
+  if (state.unconfirmedSince !== null) return state.unconfirmedSince;
+  const r = state.reading;
+  const quota = r.kind === "plan" ? r.extra : r.kind === "quota" ? r : null;
+  return quota?.resetsAt ?? "";
+}
+
+/**
  * Whether a status asks for a look: anything but fine, not held, a live
  * meter whose first read is still queued (nothing the user can do yet), or
  * one equin is not set up for (a checkout without that key is not in

@@ -1,13 +1,18 @@
 import type { HealthStatus } from "@plugins/shell/plugins/health-report/web";
 import { useBillingItems } from "../components/billing-view";
-import { STATUS_LABEL, summarize, worstStatus } from "./present";
+import { conditionKey, STATUS_LABEL, summarize, worstStatus } from "./present";
 
 /**
- * The health report's Billing row: the worst meter's status — critical at a
- * limit, attention near one, while a manual value is missing or lapsed, or
- * while a live meter's read fails — so trouble shows without opening Debug. A
- * live meter not read yet is not trouble (its first read is queued), nor one
- * equin holds no credential for (not set up: a fact about this checkout).
+ * The health report's Billing row: the worst meter's status — attention near
+ * a limit or at it, while a manual value is missing or lapsed, or while a
+ * live meter's read fails — so trouble shows without opening Debug. A live
+ * meter not read yet is not trouble (its first read is queued), nor one equin
+ * holds no credential for (not set up: a fact about this checkout). Never
+ * critical: a meter is something to know about, and the user may acknowledge
+ * it (its key names every meter that needs a look, at its level, in its
+ * period — so a new month, a worse level or another meter raises it again).
+ * The meters failing to load is not acknowledgeable: a breakage, not a
+ * condition.
  */
 export function useBillingHealth(): HealthStatus {
   const { result, items, now } = useBillingItems();
@@ -31,11 +36,13 @@ export function useBillingHealth(): HealthStatus {
         (notSetUp === 0 ? "" : `, ${notSetUp} not set up`),
     };
   }
-  const names = summarize(items, now)
-    .attention.filter((i) => i.status === worst)
+  const { attention } = summarize(items, now);
+  const names = attention
+    .filter((i) => i.status === worst)
     .map((i) => i.row.label);
   return {
-    state: worst === "limit" ? "critical" : "attention",
+    state: "attention",
     summary: `${STATUS_LABEL[worst]}: ${names.join(", ")}`,
+    acknowledge: attention.map(conditionKey).sort().join(" "),
   };
 }

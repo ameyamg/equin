@@ -31114,7 +31114,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 235 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 236 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×70
       - `tasks` ×26
       - `conversations` ×24
@@ -31133,6 +31133,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `apps-core` ×2
       - `backup` ×2
       - `reports` ×2
+      - `shell` ×2
       - `auth/privileged-access`
       - `code-explorer`
       - `companions/browser-extension/recorder`
@@ -31141,7 +31142,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `history/engine`
       - `release`
       - `search/engine`
-      - `shell/notifications`
       - `tag-tree/engine`
       - `ui/theme-engine/saved-themes`
       - `upstream`
@@ -36765,7 +36765,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 169 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 170 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
       - `apps` ×38
       - `conversations` ×14
@@ -36778,6 +36778,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `backup` ×2
       - `build` ×2
       - `integrations` ×2
+      - `shell` ×2
       - `auth/privileged-access`
       - `config_v2`
       - `hints`
@@ -36788,7 +36789,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `release`
       - `reports`
       - `runs`
-      - `shell/notifications`
       - `tag-tree/engine`
   - Core:
     - Exports (types):
@@ -37211,7 +37211,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `DateFieldDef`
             - Exports (values): `dateField`
           - Cross-plugin:
-            - Imported by: 87 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
+            - Imported by: 88 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
               - `apps` ×30
               - `conversations` ×13
               - `tasks` ×9
@@ -37219,6 +37219,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `debug` ×5
               - `page` ×5
               - `primitives` ×3
+              - `shell` ×2
               - `active-data`
               - `apps-core/app-category`
               - `auth/privileged-access`
@@ -37231,7 +37232,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `release`
               - `reports`
               - `runs`
-              - `shell/notifications`
               - `tag-tree/engine`
               - `upstream`
         - **`data-view-codec`** — Date field type: data-view custom-column value codec (native Date ↔ canonical ISO text).
@@ -39182,7 +39182,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 140 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+            - Imported by: 141 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
               - `apps` ×45
               - `conversations` ×26
               - `tasks` ×18
@@ -39195,6 +39195,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `build` ×2
               - `fields` ×2
               - `integrations` ×2
+              - `shell` ×2
               - `active-data`
               - `backup`
               - `hints`
@@ -39205,7 +39206,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `reports`
               - `review/code-review`
               - `runs`
-              - `shell/notifications`
               - `stats/commits`
               - `tag-tree/engine`
               - `upstream`
@@ -45166,7 +45166,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 334 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 335 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×115
           - `conversations` ×40
           - `infra` ×24
@@ -45185,11 +45185,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2` ×3
           - `media` ×3
           - `network` ×3
+          - `shell` ×3
           - `active-data` ×2
           - `fields` ×2
           - `history` ×2
           - `screenshot` ×2
-          - `shell` ×2
           - `tag-tree` ×2
           - `upstream` ×2
           - `backup`
@@ -45286,7 +45286,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `entityRef`
           - `wireSchema`
       - Cross-plugin:
-        - Imported by: 72 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
+        - Imported by: 73 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
           - `apps` ×21
           - `conversations` ×10
           - `infra` ×7
@@ -45294,6 +45294,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `tasks` ×6
           - `debug` ×5
           - `primitives` ×3
+          - `shell` ×2
           - `active-data`
           - `apps-core/app-category`
           - `auth/privileged-access`
@@ -45305,7 +45306,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `media/image-gen/images`
           - `release`
           - `reports`
-          - `shell/notifications`
           - `tag-tree/engine`
     - **`entity-extensions`** — Lets sub-plugins attach typed DB fields to a parent's entity table via 1:1 side-tables. Each consumer owns its <parent>_ext_<name> table; FK CASCADE on parent delete.
       - Server:
@@ -52746,7 +52746,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 423 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 424 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×124
           - `conversations` ×77
           - `tasks` ×38
@@ -52774,13 +52774,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `history` ×2
           - `release` ×2
           - `search` ×2
+          - `shell` ×2
           - `upstream` ×2
           - `fields/secret/config`
           - `framework/browser-server/demo/scope`
           - `network/live/optimistic-mutation`
           - `runs`
           - `screenshot`
-          - `shell/notifications`
           - `tag-tree/engine`
           - `wish/github-issue`
       - Exemptions:
@@ -73306,20 +73306,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from:
           - `page-hosts-on-demand` — `web/index.ts` (sanctioned)
           - `react-compiler:no-silent-skips` — `web/internal/use-bar-activities.tsx` (debt)
-    - **`health-report`** — Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.
+    - **`health-report`** — Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. An attention a row gives an `acknowledge` key draws Acknowledge: acknowledged, its row is shown as a grey info with Undo, while the dot and the verdict read it as ok, until its key changes. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor. Owns the health_acknowledgement table — one row per acknowledged health row (the condition key acknowledged, when) — served as the health-report.acknowledgements live collection (boot-preloaded), with the acknowledge upsert and the un-acknowledge delete.
       - Web:
         - Slots: `HealthReport.Row`
         - Slot contributors: 26 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `HealthReport.Row` ×26
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
-        - Uses: 38 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Uses: 41 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
           - `primitives/collapsible` ×4
+          - `network/live/live-state` ×3
           - `primitives/css/activity-ring` ×3
           - `primitives/css/ui-kit` ×3
-          - `network/live/live-state` ×2
           - `primitives/css/status-dot` ×2
           - `primitives/error-boundary` ×2
+          - `infra/endpoints.useFetchEndpoint`
+          - `network/live.useLive`
           - `primitives/action-presentation.PanelActionRow`
           - `primitives/css/center.Center`
           - `primitives/css/fill.Fill`
@@ -73352,6 +73354,72 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `HealthLineView`
           - `HealthReport`
           - `HealthStepButton`
+      - Server:
+        - Contributes:
+          - `resource.declare` "health-report.acknowledgements"
+          - `resource.declare` "health-report.acknowledgements:groups"
+          - `resource.declare` "health-report.acknowledgements:rows"
+        - Uses:
+          - `database.db`
+          - `infra/endpoints.implement`
+          - `infra/entities.defaultNow`
+          - `infra/entities.defineEntity`
+          - `network/live.serveCollection`
+        - DB schema: `plugins/shell/plugins/health-report/server/internal/tables.ts`
+        - Resources:
+          - `health-report.acknowledgements` (keyed, window)
+          - `health-report.acknowledgements:groups` (push)
+          - `health-report.acknowledgements:rows` (keyed, point)
+        - Routes:
+          - `POST /api/health-report/acknowledge`
+          - `POST /api/health-report/unacknowledge`
+      - Core:
+        - Uses:
+          - `fields.FieldsRecord`
+          - `fields.fieldsToZodObject`
+          - `fields/date/config.dateField`
+          - `fields/text/config.textField`
+          - `infra/endpoints.defineEndpoint`
+          - `infra/entities.entityRef`
+          - `network/live.liveCollection`
+        - Exports (types):
+          - `DotMerge`
+          - `GlanceProps`
+          - `HealthAcknowledgement`
+          - `HealthInfo`
+          - `HealthLevel`
+          - `HealthMark`
+          - `HealthMerge`
+          - `HealthReportRow`
+          - `HealthState`
+          - `HealthStatus`
+          - `InfoRow`
+          - `ReportedStatus`
+          - `RowLevel`
+          - `SetItem`
+          - `SetItemProps`
+          - `SetRow`
+          - `SetRows`
+          - `StatusRow`
+        - Exports (values):
+          - `AcknowledgeBodySchema`
+          - `acknowledgeHealthEndpoint`
+          - `effectiveStatus`
+          - `healthAcknowledgementEntityRef`
+          - `healthAcknowledgements`
+          - `HealthAcknowledgementSchema`
+          - `isAcknowledged`
+          - `isPending`
+          - `isPulsing`
+          - `isTransitioning`
+          - `levelOf`
+          - `mergeDot`
+          - `mergeHealth`
+          - `placeRows`
+          - `standsOut`
+          - `UnacknowledgeBodySchema`
+          - `unacknowledgeHealthEndpoint`
+          - `verdictOf`
       - Cross-plugin:
         - Uses tokens:
           - `ui/tokens/color-palette --destructive`
@@ -73383,35 +73451,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `upstream`
       - Exemptions:
         - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/health-row.tsx`, `web/components/status-probes.tsx` (debt)
-      - Core:
-        - Exports (types):
-          - `DotMerge`
-          - `GlanceProps`
-          - `HealthInfo`
-          - `HealthLevel`
-          - `HealthMark`
-          - `HealthMerge`
-          - `HealthReportRow`
-          - `HealthState`
-          - `HealthStatus`
-          - `InfoRow`
-          - `ReportedStatus`
-          - `RowLevel`
-          - `SetItem`
-          - `SetItemProps`
-          - `SetRow`
-          - `SetRows`
-          - `StatusRow`
-        - Exports (values):
-          - `isPending`
-          - `isPulsing`
-          - `isTransitioning`
-          - `levelOf`
-          - `mergeDot`
-          - `mergeHealth`
-          - `placeRows`
-          - `standsOut`
-          - `verdictOf`
     - **`notifications`** — Persistent bell-button notifications backed by the DB, and the one toast API: useToast() shows a toast and records it in the notification history (a liveAction — an Undo closure — is drawn on the live toast only). Persistent bell-button notifications backed by the DB (the fork exclusion of its table is the machine half's).
       - Web:
         - Slots: `Notifications.Action`

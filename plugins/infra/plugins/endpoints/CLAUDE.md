@@ -651,7 +651,7 @@ const { mutateAsync } = useEndpointMutation(deleteTask, { meta: { suppressError:
     - `unmatchedApiResponse`
     - `unsupportedEndpointResponse`
 - Cross-plugin:
-  - Imported by: 334 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 335 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×115
     - `conversations` ×40
     - `infra` ×24
@@ -670,11 +670,11 @@ const { mutateAsync } = useEndpointMutation(deleteTask, { meta: { suppressError:
     - `config_v2` ×3
     - `media` ×3
     - `network` ×3
+    - `shell` ×3
     - `active-data` ×2
     - `fields` ×2
     - `history` ×2
     - `screenshot` ×2
-    - `shell` ×2
     - `tag-tree` ×2
     - `upstream` ×2
     - `backup`

@@ -17,6 +17,7 @@ export type {
   StatusRow,
 } from "./types";
 export {
+  isAcknowledged,
   isPending,
   isPulsing,
   isTransitioning,
@@ -28,3 +29,14 @@ export {
   verdictOf,
   type ReportedStatus,
 } from "./merge";
+export {
+  AcknowledgeBodySchema,
+  acknowledgeHealthEndpoint,
+  effectiveStatus,
+  HealthAcknowledgementSchema,
+  healthAcknowledgementEntityRef,
+  healthAcknowledgements,
+  UnacknowledgeBodySchema,
+  unacknowledgeHealthEndpoint,
+  type HealthAcknowledgement,
+} from "./acknowledgements";
