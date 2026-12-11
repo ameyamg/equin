@@ -98,7 +98,7 @@ function NowPlayingCard({
   now: NowPlaying;
   source: BackgroundMusicSource;
   title: string;
-  /** The page of what plays (a song's), the tile's link. */
+  /** The page of what plays (a song's), the tile's and the title's link. */
   href: string;
   onLeave: () => void;
 }) {
@@ -128,7 +128,17 @@ function NowPlayingCard({
         <Fill>
           <Stack gap="none">
             <Text variant="label" tone="strong">
-              {title}
+              <a
+                {...pageLink}
+                onClick={(e) => {
+                  pageLink.onClick?.(e);
+                  onLeave();
+                }}
+                title={`Open in ${source.app.name}`}
+                className="underline-offset-2 hover:underline focus-ring rounded-sm"
+              >
+                {title}
+              </a>
             </Text>
             <Text variant="caption" tone="muted">
               {source.kind} ·{" "}
