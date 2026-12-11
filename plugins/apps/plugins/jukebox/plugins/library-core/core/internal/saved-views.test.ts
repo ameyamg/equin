@@ -1,0 +1,47 @@
+import { describe, expect, test } from "bun:test";
+import { savedViewFilter } from "./saved-views";
+
+const NOW = Date.UTC(2026, 11, 11, 12);
+
+describe("savedViewFilter", () => {
+  test("this month in an earlier year", () => {
+    expect(savedViewFilter("month", { now: NOW, recentSince: null })).toEqual({
+      and: [
+        { column: "addedMonth", op: "eq", operand: 12 },
+        { column: "addedAt", op: "lt", operand: "2026-01-01T00:00:00.000Z" },
+      ],
+    });
+  });
+
+  test("forgotten gems: saved before 2016", () => {
+    expect(
+      savedViewFilter("forgotten", { now: NOW, recentSince: null }),
+    ).toEqual({
+      column: "addedAt",
+      op: "lt",
+      operand: "2016-01-01T00:00:00.000Z",
+    });
+  });
+
+  test("recently saved: from the cut, or everything while the library is small", () => {
+    expect(
+      savedViewFilter("recent", {
+        now: NOW,
+        recentSince: "2024-03-01T00:00:00.000Z",
+      }),
+    ).toEqual({
+      column: "addedAt",
+      op: "gte",
+      operand: "2024-03-01T00:00:00.000Z",
+    });
+    expect(savedViewFilter("recent", { now: NOW, recentSince: null })).toEqual({
+      and: [],
+    });
+  });
+
+  test("not on YouTube: no video id", () => {
+    expect(
+      savedViewFilter("elsewhere", { now: NOW, recentSince: null }),
+    ).toEqual({ column: "youtubeId", op: "isEmpty" });
+  });
+});

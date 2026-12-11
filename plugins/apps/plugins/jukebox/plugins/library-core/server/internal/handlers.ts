@@ -7,6 +7,7 @@ import {
   updateSong,
 } from "../../core";
 import { recordVideoRefused } from "./videos";
+import { titleOfLink } from "./link-title";
 import {
   addSong as saveSong,
   deleteSong as removeSong,
@@ -14,7 +15,7 @@ import {
 } from "./songs-repo";
 
 export const handleAddSong = implement(addSong, async ({ body }) =>
-  saveSong(body),
+  saveSong({ ...body, title: body.title ?? (await titleOfLink(body.url)) }),
 );
 
 export const handleUpdateSong = implement(

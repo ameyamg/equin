@@ -970,9 +970,9 @@ out of the way: **what it opens takes its column**.
 - Load-bearing: yes
 - Web:
   - Slots: `Pane.Register`
-  - Slot contributors: 117 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Pane.Register` ×117
-  - Contributes: 155 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 118 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Pane.Register` ×118
+  - Contributes: 157 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `FileBrowserHeader` "title" → `PaneTitleItem`
     - `FilePreviewHeader` "title" → `PaneTitleItem`
     - `SlotRender.ListMiddleware`
@@ -1051,6 +1051,7 @@ out of the way: **what it opens takes its column**.
     - `isle.actions` "title" → `PaneTitleItem`
     - `jukebox-artist.actions` "title" → `PaneTitleItem`
     - `jukebox-home.actions` "title" → `PaneTitleItem`
+    - `jukebox-inbox.actions` "title" → `PaneTitleItem`
     - `jukebox-songs.actions` "title" → `PaneTitleItem`
     - `jukebox-tag.actions` "title" → `PaneTitleItem`
     - `liveStateEmitPane.Actions` "title" → `PaneTitleItem`
@@ -1094,6 +1095,7 @@ out of the way: **what it opens takes its column**.
     - `reportDetailPane.Actions` "title" → `PaneTitleItem`
     - `reportsPane.Actions` "title" → `PaneTitleItem`
     - `roundPane.Actions` "title" → `PaneTitleItem`
+    - `savedViewPane.Actions` "title" → `PaneTitleItem`
     - `scoreboardPane.Actions` "title" → `PaneTitleItem`
     - `screenshotPane.Actions` "title" → `PaneTitleItem`
     - `serverDetailPane.Actions` "title" → `PaneTitleItem`
@@ -1310,8 +1312,8 @@ out of the way: **what it opens takes its column**.
     - `ui/tokens/density --space-md`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
-  - Imported by: 241 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×94
+  - Imported by: 243 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×96
     - `conversations` ×33
     - `debug` ×31
     - `active-data` ×14

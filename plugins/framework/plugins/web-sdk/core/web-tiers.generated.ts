@@ -26,7 +26,6 @@
 //   - apps/plugins/home/plugins/app-cards: dependency closure (imported by an eager plugin)
 //   - apps/plugins/home/plugins/new-app: dependency closure (imported by an eager plugin)
 //   - apps/plugins/home/plugins/tour: watched boot slot Core.Root
-//   - apps/plugins/jukebox/plugins/library-core: dependency closure (imported by an eager plugin)
 //   - apps/plugins/keyboard-party/plugins/party: dependency closure (imported by an eager plugin)
 //   - apps/plugins/mail/plugins/avatars: dependency closure (imported by an eager plugin)
 //   - apps/plugins/mail/plugins/cache: dependency closure (imported by an eager plugin)
@@ -156,7 +155,10 @@ export const DEFERRED_PLUGIN_PATHS: ReadonlySet<string> = new Set([
   "apps/plugins/isle/plugins/dev",
   "apps/plugins/isle/plugins/renderer",
   "apps/plugins/isle/plugins/world-view",
+  "apps/plugins/jukebox/plugins/inbox",
   "apps/plugins/jukebox/plugins/library",
+  "apps/plugins/jukebox/plugins/library-core",
+  "apps/plugins/jukebox/plugins/listen",
   "apps/plugins/jukebox/plugins/player",
   "apps/plugins/keyboard-party/plugins/isle-building",
   "apps/plugins/mail/plugins/deliveries",

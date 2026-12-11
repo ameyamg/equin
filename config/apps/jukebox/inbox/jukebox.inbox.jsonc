@@ -1,0 +1,25 @@
+// @hash 6ec84829688d
+// The inbox: one list of the songs not filed yet, newest saved first, its
+// filing actions (the suggested artist, a tag) painted at rest.
+{
+  "views": [
+    {
+      "id": "list",
+      "name": "Inbox",
+      "icon": "inbox",
+      "view": {
+        "type": "list",
+        "properties": [
+          { "id": "title" },
+          { "id": "artist" },
+          { "id": "addedAt" }
+        ],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
+        "actionsAtRest": true
+      }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

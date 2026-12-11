@@ -40,6 +40,8 @@ const songs = defineEntity(jukeboxSongsEntityRef, {
       primaryTagId: false,
       inbox: true,
       addedAt: true,
+      // Generated from `addedAt`.
+      addedMonth: false,
       createdAt: false,
     },
   },
@@ -48,6 +50,10 @@ const songs = defineEntity(jukeboxSongsEntityRef, {
     primaryTagId: { generated: () => sql`(tags ->> 0)` },
     inbox: { default: false },
     addedAt: { default: defaultNow() },
+    addedMonth: {
+      generated: () =>
+        sql`(EXTRACT(MONTH FROM (added_at AT TIME ZONE 'UTC')))::integer`,
+    },
     createdAt: { default: defaultNow() },
     updatedAt: { default: defaultNow() },
   },
@@ -57,6 +63,7 @@ const songs = defineEntity(jukeboxSongsEntityRef, {
     index("jukebox_songs_added_at_idx").on(t.addedAt),
     index("jukebox_songs_artist_id_idx").on(t.artistId),
     index("jukebox_songs_primary_tag_id_idx").on(t.primaryTagId),
+    index("jukebox_songs_added_month_idx").on(t.addedMonth),
   ],
 });
 

@@ -33,7 +33,15 @@ import {
  */
 export const jukeboxSongs = liveCollection("jukebox.songs", {
   from: jukeboxSongsEntityRef,
-  pick: ["title", "source", "tags", "inbox", "addedAt", "youtubeId"],
+  pick: [
+    "title",
+    "source",
+    "tags",
+    "inbox",
+    "addedAt",
+    "addedMonth",
+    "youtubeId",
+  ],
   fields: {
     artist: nullable(textField({ label: "Artist" })),
     genre: nullable(textField({ label: "Genre" })),

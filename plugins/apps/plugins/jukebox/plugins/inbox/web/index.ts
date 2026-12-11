@@ -1,0 +1,38 @@
+import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
+import { Pane } from "@plugins/primitives/plugins/pane/web";
+import { opensPane } from "@plugins/primitives/plugins/app-shell/web";
+import { symbol } from "@plugins/ui/plugins/icons/core";
+import { JukeboxShell } from "@plugins/apps/plugins/jukebox/plugins/shell/web";
+import {
+  FileUnderArtistAction,
+  FileUnderTagAction,
+  InboxActions,
+  inboxPane,
+  PlayInboxAction,
+  useInboxSongPlaying,
+} from "./components/inbox-pane";
+import { InboxCount } from "./components/inbox-count";
+
+export default {
+  description:
+    "The Jukebox's Inbox — the sidebar's Inbox entry (its count) and its pane: the songs not filed yet, newest first, as a DataView (search, sort), each row filed in one press under its suggested known artist (the artist it was saved with, or one whose name is in its title) or under a tag picked from the tag tree (it then leads the song's tags); File all N known artists files every suggested song at once (server side, the whole inbox); Listen through plays the inbox; a box on top adds a song by pasting its link (titled from the link — a YouTube video's own title —, into the inbox; a link already saved says so).",
+  contributions: [
+    Pane.Register({ pane: inboxPane }),
+    JukeboxShell.Sidebar({
+      id: "inbox",
+      title: "Inbox",
+      icon: symbol("inbox"),
+      opens: opensPane(inboxPane, {}),
+      trail: InboxCount,
+    }),
+    InboxActions({
+      id: "play",
+      zone: "primary",
+      useActive: useInboxSongPlaying,
+      component: PlayInboxAction,
+    }),
+    InboxActions({ id: "file-artist", component: FileUnderArtistAction }),
+    InboxActions({ id: "file-tag", component: FileUnderTagAction }),
+  ],
+  slots: { "jukebox-inbox": inboxPane, "inbox-actions": InboxActions },
+} satisfies PluginDefinition;

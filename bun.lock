@@ -934,12 +934,20 @@
       "name": "@equin/plugin-apps-jukebox",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/jukebox/plugins/inbox": {
+      "name": "@equin/plugin-apps-jukebox-inbox",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/jukebox/plugins/library": {
       "name": "@equin/plugin-apps-jukebox-library",
       "version": "0.0.1",
     },
     "plugins/apps/plugins/jukebox/plugins/library-core": {
       "name": "@equin/plugin-apps-jukebox-library-core",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/jukebox/plugins/listen": {
+      "name": "@equin/plugin-apps-jukebox-listen",
       "version": "0.0.1",
     },
     "plugins/apps/plugins/jukebox/plugins/player": {
@@ -9620,9 +9628,13 @@
 
     "@equin/plugin-apps-jukebox": ["@equin/plugin-apps-jukebox@workspace:plugins/apps/plugins/jukebox"],
 
+    "@equin/plugin-apps-jukebox-inbox": ["@equin/plugin-apps-jukebox-inbox@workspace:plugins/apps/plugins/jukebox/plugins/inbox"],
+
     "@equin/plugin-apps-jukebox-library": ["@equin/plugin-apps-jukebox-library@workspace:plugins/apps/plugins/jukebox/plugins/library"],
 
     "@equin/plugin-apps-jukebox-library-core": ["@equin/plugin-apps-jukebox-library-core@workspace:plugins/apps/plugins/jukebox/plugins/library-core"],
+
+    "@equin/plugin-apps-jukebox-listen": ["@equin/plugin-apps-jukebox-listen@workspace:plugins/apps/plugins/jukebox/plugins/listen"],
 
     "@equin/plugin-apps-jukebox-player": ["@equin/plugin-apps-jukebox-player@workspace:plugins/apps/plugins/jukebox/plugins/player"],
 

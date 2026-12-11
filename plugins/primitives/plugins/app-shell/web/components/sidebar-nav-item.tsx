@@ -52,7 +52,9 @@ export function SidebarItem(item: AppShellSidebarItem) {
 
 /**
  * The `opens` arm: opens its pane as the route root, and is active while the
- * surface's root pane is that pane. A component of its own so only these rows
+ * surface's root pane is that pane opened with these params — two entries
+ * opening one pane with different params (a view id, a folder) are each
+ * current only on their own. A component of its own so only these rows
  * read the route (an `onClick` row neither needs it nor re-renders with it).
  *
  * Read off the surface's MATCH, not the raw route: at the app's bare root the
@@ -73,6 +75,9 @@ function SidebarNavOpensItem({
   const root = panes[0]?.pane;
   const isActive =
     root === target.pane._internal &&
+    Object.entries(target.params).every(
+      ([k, v]) => panes[0]?.params[k] === v,
+    ) &&
     (!root.appIndex || root.pinned || panes.slice(1).every((p) => p.pane.peek));
   return (
     <SidebarNavRow

@@ -39,8 +39,8 @@ truncation leaf (it ellipsizes via the ambient single-line context).
     - `Clip`
     - `clipClasses`
 - Cross-plugin:
-  - Imported by: 71 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×23
+  - Imported by: 72 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×24
     - `primitives` ×13
     - `conversations` ×8
     - `page` ×6

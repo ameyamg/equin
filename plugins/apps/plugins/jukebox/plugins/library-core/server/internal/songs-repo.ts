@@ -109,7 +109,9 @@ async function requireSong(
 }
 
 /** Saves a link as a song, into the inbox, dated now. */
-export async function addSong(body: AddSongBody): Promise<AddSongResult> {
+export async function addSong(
+  body: AddSongBody & { title: string },
+): Promise<AddSongResult> {
   const link = linkOf(body.url);
   return db.transaction(async (tx) => {
     const tags = body.tags ?? [];

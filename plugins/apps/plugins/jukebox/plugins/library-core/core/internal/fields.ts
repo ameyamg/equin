@@ -4,6 +4,7 @@ import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
 import { dateField } from "@plugins/fields/plugins/date/plugins/config/core";
 import { boolField } from "@plugins/fields/plugins/bool/plugins/config/core";
 import { tagsField } from "@plugins/fields/plugins/tags/plugins/config/core";
+import { intField } from "@plugins/fields/plugins/int/plugins/config/core";
 import { jukeboxArtistIdKind, jukeboxSongIdKind } from "./id-kinds";
 
 // Web-safe field records for the Jukebox tables (the tag tree's are
@@ -44,6 +45,12 @@ export const jukeboxSongFields = {
   inbox: boolField({ label: "Inbox" }),
   /** When it was saved (the bookmark's date for an imported song). */
   addedAt: dateField({ label: "Added" }),
+  /**
+   * The calendar month `addedAt` falls in (1–12, read in UTC — an imported
+   * bookmark is dated at UTC midnight), a STORED generated column: what
+   * "This month, years ago" filters on. Never written.
+   */
+  addedMonth: nullable(intField({ label: "Month saved" })),
   createdAt: dateField(),
   updatedAt: dateField(),
 } satisfies FieldsRecord;

@@ -1,0 +1,143 @@
+import {
+  and,
+  clause,
+  type Filter,
+} from "@plugins/network/plugins/live/plugins/filter/core";
+import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
+import { jukeboxSongs } from "./resources";
+
+// The library's saved views: songs picked by WHEN they were saved or WHERE
+// they play, each opened as a whole song view (the sidebar's Views, the
+// Listen shelves' "See all"), and played as a scope (`jukebox.playlist`'s
+// `{ kind: "view" }`) — so Play plays what the view shows. One definition
+// for both sides: the browser scopes the songs window by the filter, the
+// server compiles the same filter into the playlist's SQL.
+
+/** How many of the latest saves "Recently saved" holds. */
+export const RECENTLY_SAVED_COUNT = 150;
+
+/** "Forgotten gems" are the songs saved before this year. */
+export const FORGOTTEN_BEFORE_YEAR = 2016;
+
+export const SAVED_VIEW_IDS = [
+  "month",
+  "forgotten",
+  "recent",
+  "elsewhere",
+] as const;
+export type SavedViewId = (typeof SAVED_VIEW_IDS)[number];
+
+export function isSavedViewId(id: string): id is SavedViewId {
+  return (SAVED_VIEW_IDS as readonly string[]).includes(id);
+}
+
+/** What a view's filter reads besides the songs: the clock and the library. */
+export interface SavedViewContext {
+  /** Epoch ms — "this month" is read from it (in UTC, as `addedMonth` is). */
+  readonly now: number;
+  /**
+   * When the {@link RECENTLY_SAVED_COUNT}th latest save was saved
+   * (`LibraryShape.recentSince`); null while the library holds fewer.
+   */
+  readonly recentSince: string | null;
+}
+
+export interface SavedView {
+  readonly id: SavedViewId;
+  /** Its title: a shelf's heading, the view's header ("Saved in December, years ago"). */
+  readonly title: (now: number) => string;
+  /** Its sidebar entry ("This month, years ago"). */
+  readonly short: string;
+  readonly icon: IconRef;
+  /** What it holds, in a few words; absent when the title says it. */
+  readonly note?: string;
+}
+
+/** The app speaks English: a month's name, by its UTC index. */
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+const monthName = (now: number) => MONTH_NAMES[new Date(now).getUTCMonth()]!;
+
+export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
+  month: {
+    id: "month",
+    title: (now) => `Saved in ${monthName(now)}, years ago`,
+    short: "This month, years ago",
+    icon: symbol("history"),
+  },
+  forgotten: {
+    id: "forgotten",
+    title: () => "Forgotten gems",
+    short: "Forgotten gems",
+    icon: symbol("auto-awesome"),
+    note: `saved before ${FORGOTTEN_BEFORE_YEAR}`,
+  },
+  recent: {
+    id: "recent",
+    title: () => "Recently saved",
+    short: "Recently saved",
+    icon: symbol("update"),
+    note: `your last ${RECENTLY_SAVED_COUNT} saves`,
+  },
+  elsewhere: {
+    id: "elsewhere",
+    title: () => "Not on YouTube",
+    short: "Not on YouTube",
+    icon: symbol("link"),
+    note: "SoundCloud, Bandcamp, Dailymotion…",
+  },
+};
+
+/** A filter over the songs window's columns: a scope's `where`, and the playlist's SQL. */
+export type SongsWhere = Filter<(typeof jukeboxSongs)["filterable"]>;
+
+/**
+ * The songs a saved view holds, as the songs window's filter:
+ *
+ * - `month` — saved in this calendar month (UTC) of an earlier year;
+ * - `forgotten` — saved before {@link FORGOTTEN_BEFORE_YEAR};
+ * - `recent` — the {@link RECENTLY_SAVED_COUNT} latest saves (from the
+ *   date of the last of them: a tie on that day keeps them all);
+ * - `elsewhere` — no YouTube video (SoundCloud, Bandcamp, …).
+ */
+export function savedViewFilter(
+  id: SavedViewId,
+  { now, recentSince }: SavedViewContext,
+): SongsWhere {
+  switch (id) {
+    case "month": {
+      const today = new Date(now);
+      const yearStart = Date.UTC(today.getUTCFullYear(), 0, 1);
+      return and(
+        clause("addedMonth", "eq", today.getUTCMonth() + 1),
+        clause("addedAt", "lt", new Date(yearStart).toISOString()),
+      );
+    }
+    case "forgotten":
+      return clause(
+        "addedAt",
+        "lt",
+        new Date(Date.UTC(FORGOTTEN_BEFORE_YEAR, 0, 1)).toISOString(),
+      );
+    case "recent":
+      // Fewer saves than the count: every song is a recent one.
+      return recentSince === null
+        ? and()
+        : clause("addedAt", "gte", recentSince);
+    case "elsewhere":
+      return clause("youtubeId", "isEmpty");
+  }
+}

@@ -22,6 +22,8 @@ import {
   type JukeboxArtist,
   type JukeboxSong,
   type LibraryShape,
+  type SavedViewId,
+  type SongsWhere,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { useJukeboxArtists } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
 import { useJukeboxPlayer } from "@plugins/apps/plugins/jukebox/plugins/player/web";
@@ -43,6 +45,15 @@ import {
 export const ALL_SONGS_VIEW = defineDataView("jukebox.songs.all");
 export const TAG_SONGS_VIEW = defineDataView("jukebox.songs.tag");
 export const ARTIST_SONGS_VIEW = defineDataView("jukebox.songs.artist");
+/** Each saved view its own surface: its own grouping and order, kept apart. */
+export const MONTH_SONGS_VIEW = defineDataView("jukebox.songs.view.month");
+export const FORGOTTEN_SONGS_VIEW = defineDataView(
+  "jukebox.songs.view.forgotten",
+);
+export const RECENT_SONGS_VIEW = defineDataView("jukebox.songs.view.recent");
+export const ELSEWHERE_SONGS_VIEW = defineDataView(
+  "jukebox.songs.view.elsewhere",
+);
 
 const UNSCOPED = {
   reason:
@@ -66,13 +77,38 @@ const artistSongsSource = liveDataSource(jukeboxSongs, {
   searchable: SEARCHABLE,
 });
 
+const savedViewSources = {
+  month: liveDataSource(jukeboxSongs, {
+    surface: MONTH_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+  forgotten: liveDataSource(jukeboxSongs, {
+    surface: FORGOTTEN_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+  recent: liveDataSource(jukeboxSongs, {
+    surface: RECENT_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+  elsewhere: liveDataSource(jukeboxSongs, {
+    surface: ELSEWHERE_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+} satisfies Record<SavedViewId, unknown>;
+
 /** What the songs view narrows the collection to, for its scope. */
 export type SongViewFilter =
   | { kind: "all" }
   /** The tag and every tag under it (`tags` holds the most specific ones). */
   | { kind: "tag"; tagIds: readonly string[] }
   /** The artist's songs, by name (an artist's name is unique: one per key). */
-  | { kind: "artist"; artistName: string };
+  | { kind: "artist"; artistName: string }
+  /** A saved view: its filter (`savedViewFilter`), over its own surface. */
+  | { kind: "view"; viewId: SavedViewId; where: SongsWhere };
 
 const playGroupIcon = symbol("play-arrow");
 
@@ -101,9 +137,11 @@ export function SongView({
         ? tagSongsSource.scoped({
             where: { tags: { hasAny: [...filter.tagIds] } },
           })
-        : artistSongsSource.scoped({
-            where: { artist: filter.artistName },
-          });
+        : filter.kind === "artist"
+          ? artistSongsSource.scoped({
+              where: { artist: filter.artistName },
+            })
+          : savedViewSources[filter.viewId].scoped({ where: filter.where });
   const overrides = useSongFieldOverrides();
   const { nowPlayingSongId } = useJukeboxPlayer();
   return (

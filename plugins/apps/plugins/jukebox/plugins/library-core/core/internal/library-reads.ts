@@ -2,6 +2,7 @@ import { z } from "zod";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import { liveValue } from "@plugins/network/plugins/live/core";
 import { TAG_TREE_MAX } from "@plugins/tag-tree/plugins/engine/core";
+import { SAVED_VIEW_IDS } from "./saved-views";
 import {
   jukeboxArtistIdKind,
   jukeboxSongIdKind,
@@ -54,6 +55,11 @@ export const LibraryShapeSchema = z.object({
   /** Every tag at least one song reaches; a tag absent here holds no song. */
   tags: cappedList(LibraryShapeTagSchema, { max: TAG_TREE_MAX }),
   artists: cappedList(LibraryShapeArtistSchema, { max: SHAPE_ARTISTS_MAX }),
+  /**
+   * When the `RECENTLY_SAVED_COUNT`th latest save was saved (ISO): where
+   * "Recently saved" starts. Null while the library holds fewer songs.
+   */
+  recentSince: z.iso.datetime().nullable(),
 });
 export type LibraryShape = z.infer<typeof LibraryShapeSchema>;
 
@@ -76,6 +82,10 @@ export const PlaylistScopeSchema = z.discriminatedUnion("kind", [
   /** The tag and every tag nested under it. */
   z.object({ kind: z.literal("tag"), tagId: jukeboxTagIdKind.schema }),
   z.object({ kind: z.literal("artist"), artistId: jukeboxArtistIdKind.schema }),
+  /** A saved view (`SAVED_VIEWS`), its filter read on the server's clock. */
+  z.object({ kind: z.literal("view"), viewId: z.enum(SAVED_VIEW_IDS) }),
+  /** The songs not filed yet. */
+  z.object({ kind: z.literal("inbox") }),
 ]);
 export type PlaylistScope = z.infer<typeof PlaylistScopeSchema>;
 

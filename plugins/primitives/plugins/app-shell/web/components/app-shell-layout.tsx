@@ -64,7 +64,8 @@ const hoverFillVar = defineScriptVar({
  * against the pane's own.
  *
  * Being data is what lets the shell answer "is this entry the current one?":
- * the row is active exactly while the route's ROOT pane is this pane. A
+ * the row is active exactly while the route's ROOT pane is this pane, opened
+ * with these params. A
  * callback cannot say where it goes, so an `onClick` entry is never marked.
  */
 export interface SidebarNavTarget {

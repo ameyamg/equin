@@ -6,7 +6,8 @@ A nav entry (`AppShellSidebarNav`) says what a click does in one of two arms:
 
 - **`opens: opensPane(pane, params)`** — a pane, as data. The shell opens it as
   the route root AND marks the row active (`SidebarMenuButton isActive`) while
-  the route's root pane is that pane, so the current section is highlighted
+  the route's root pane is that pane with those params (entries opening one
+  pane with different params are each lit only on their own), so the current section is highlighted
   with nothing to keep in sync. Prefer it whenever the entry opens a pane.
   An entry opening the app's index pane (`appIndex`) is active at the bare
   root, and only while nothing but companion panes follows the index — it
@@ -314,8 +315,8 @@ reads what is on screen rather than a per-app flag.
     - `ui/tokens/sidebar-palette --sidebar-accent`
     - `ui/tokens/sidebar-palette --sidebar-foreground`
     - `ui/tokens/sidebar-palette --sidebar-icon`
-  - Imported by: 39 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×29
+  - Imported by: 41 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×31
     - `tasks` ×4
     - `apps-core` ×2
     - `conversations` ×2

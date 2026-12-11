@@ -5,6 +5,7 @@ import { useTagTree } from "@plugins/tag-tree/plugins/engine/web";
 import {
   addSong,
   deleteSong,
+  fileSuggestedInbox,
   jukeboxArtists,
   jukeboxTagTree,
   reportVideoRefused,
@@ -43,4 +44,9 @@ export function useDeleteSong() {
 /** Report a video the player could not play (its `onError` code): the ledger records it and checks oEmbed. */
 export function useReportVideoRefused() {
   return useEndpointMutation(reportVideoRefused);
+}
+
+/** File every inbox song that has a suggested artist under it. */
+export function useFileSuggestedInbox() {
+  return useEndpointMutation(fileSuggestedInbox);
 }

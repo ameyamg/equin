@@ -21,6 +21,7 @@ import type {
   LibraryShapeArtist,
   LibraryShapeTag,
   PlaylistScope,
+  SavedView,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
 import { usePlayScope } from "./play";
 
@@ -74,8 +75,19 @@ function ScopeHeader({
 }
 
 /** Up to four stills in a square: a tag's cover. One still fills it; none, a note. */
-function Mosaic({ covers }: { covers: readonly string[] }): ReactNode {
-  const box = cn("size-32 rounded-lg bg-muted", rigidClass());
+export function Mosaic({
+  covers,
+  size = "lg",
+}: {
+  covers: readonly string[];
+  /** `lg`: a header's square; `fill`: the width of its box (a station card). */
+  size?: "lg" | "fill";
+}): ReactNode {
+  const box = cn(
+    size === "lg" ? "size-32" : "aspect-square w-full",
+    "rounded-lg bg-muted",
+    rigidClass(),
+  );
   if (covers.length === 0) {
     return (
       <Center axis="both" className={box}>
@@ -226,6 +238,54 @@ export function ArtistHeader({
           </Button>
         ))}
       </ControlSizeProvider>
+    </ScopeHeader>
+  );
+}
+
+/** A saved view's header: its mark, its title and what it holds, Play / Shuffle. */
+export function SavedViewHeader({
+  view,
+  now,
+  songs,
+}: {
+  view: SavedView;
+  now: number;
+  /** How many songs it holds; undefined while counted. */
+  songs: number | undefined;
+}): ReactNode {
+  const play = usePlayScope();
+  const name = view.title(now);
+  const scope: PlaylistScope = { kind: "view", viewId: view.id };
+  const counted = songs === undefined ? "…" : plural(songs, "song");
+  return (
+    <ScopeHeader
+      art={
+        <Center
+          axis="both"
+          className={cn("size-32 rounded-lg bg-muted", rigidClass())}
+        >
+          <Icon icon={view.icon} className="size-10 text-muted-foreground" />
+        </Center>
+      }
+      kind="View"
+      name={name}
+      sub={view.note === undefined ? counted : `${counted} · ${view.note}`}
+    >
+      <Button
+        disabled={songs === 0}
+        onClick={() => play({ query: { scope }, name })}
+      >
+        <Icon icon={playIcon} />
+        Play
+      </Button>
+      <Button
+        variant="outline"
+        disabled={songs === 0}
+        onClick={() => play({ query: { scope }, name, shuffle: true })}
+      >
+        <Icon icon={shuffleIcon} />
+        Shuffle
+      </Button>
     </ScopeHeader>
   );
 }

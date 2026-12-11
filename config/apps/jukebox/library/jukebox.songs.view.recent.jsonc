@@ -1,0 +1,39 @@
+// @hash 6ec84829688d
+// One list and one gallery of the latest saves: grouped by the year saved,
+// newest first.
+{
+  "views": [
+    {
+      "id": "list",
+      "name": "List",
+      "icon": "view-list",
+      "view": {
+        "type": "list",
+        // The prototype's row: the still, the title over its artist, the
+        // tags as chips, the date saved.
+        "properties": [
+          { "id": "title" },
+          { "id": "artist" },
+          { "id": "tags" },
+          { "id": "addedAt" }
+        ],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
+        "groupBy": { "fieldId": "addedAt", "groupingId": "year" }
+      }
+    },
+    {
+      "id": "gallery",
+      "name": "Gallery",
+      "icon": "grid-view",
+      "view": {
+        "type": "gallery",
+        "properties": [{ "id": "title" }, { "id": "artist" }],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
+        "groupBy": { "fieldId": "addedAt", "groupingId": "year" }
+      }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

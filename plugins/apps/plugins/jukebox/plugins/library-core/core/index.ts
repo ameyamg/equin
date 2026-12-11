@@ -68,3 +68,24 @@ export {
   PLAYLIST_MAX,
   type Playlist,
 } from "./internal/library-reads";
+export {
+  SAVED_VIEW_IDS,
+  SAVED_VIEWS,
+  type SavedViewId,
+  type SavedView,
+  type SavedViewContext,
+  type SongsWhere,
+  isSavedViewId,
+  savedViewFilter,
+  RECENTLY_SAVED_COUNT,
+  FORGOTTEN_BEFORE_YEAR,
+} from "./internal/saved-views";
+export {
+  suggestArtist,
+  type ArtistSuggestionWhy,
+  jukeboxInboxSuggestions,
+  InboxSuggestionsSchema,
+  type InboxSuggestions,
+  type InboxSuggestion,
+  fileSuggestedInbox,
+} from "./internal/inbox";

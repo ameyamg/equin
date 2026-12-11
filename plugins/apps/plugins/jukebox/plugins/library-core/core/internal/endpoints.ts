@@ -12,7 +12,8 @@ const TagIdsSchema = cappedList(jukeboxTagIdKind.schema, { max: 50 });
 
 export const AddSongBodySchema = z.object({
   url: z.string().trim().min(1),
-  title: z.string().trim().min(1),
+  /** Absent: read from the link (a YouTube video's own title, else the link's last path part). */
+  title: z.string().trim().min(1).optional(),
   /** The artist's name: found by its key, or created. */
   artist: z.string().trim().min(1).optional(),
   tags: TagIdsSchema.optional(),

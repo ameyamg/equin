@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@plugins/database/server";
 import { executeRows } from "@plugins/database/plugins/sql-rows/core";
 import { serveValue } from "@plugins/network/plugins/live/server";
+import { filterSql } from "@plugins/network/plugins/live/plugins/filter/server";
 import {
   DEAD_VIDEO_STATUSES,
   jukeboxArtistIdKind,
@@ -11,6 +12,9 @@ import {
   jukeboxLibraryShape,
   jukeboxPlaylist,
   PLAYLIST_MAX,
+  RECENTLY_SAVED_COUNT,
+  savedViewFilter,
+  jukeboxSongs,
   TAG_COVERS_MAX,
   type LibraryShape,
   type Playlist,
@@ -62,6 +66,18 @@ const ShapeArtistRow = z.object({
   cover: z.string().nullable(),
 });
 
+/** When the `RECENTLY_SAVED_COUNT`th latest save was saved; null while there are fewer. */
+async function loadRecentSince(): Promise<string | null> {
+  const rows = await executeRows(db, {
+    query: sql`SELECT to_json(added_at) #>> '{}' AS at FROM jukebox_songs
+       ORDER BY added_at DESC, id
+       OFFSET ${RECENTLY_SAVED_COUNT - 1} LIMIT 1`,
+    row: z.object({ at: z.string() }),
+  });
+  const at = rows[0]?.at;
+  return at === undefined ? null : new Date(at).toISOString();
+}
+
 async function loadLibraryShape(): Promise<LibraryShape> {
   const tags = await executeRows(db, {
     query: sql`WITH RECURSIVE ${TAG_ANCESTRY},
@@ -105,6 +121,7 @@ async function loadLibraryShape(): Promise<LibraryShape> {
     // No playable song: no cover (an aggregate over no row is NULL).
     tags: tags.map((t) => ({ ...t, covers: t.covers ?? [] })),
     artists,
+    recentSince: await loadRecentSince(),
   };
 }
 
@@ -133,7 +150,25 @@ const GENRE = sql`(SELECT CASE WHEN t1.parent_id IS NULL THEN t1.name
                      LEFT JOIN jukebox_tags t3 ON t3.id = t2.parent_id
                     WHERE t1.id = s.primary_tag_id)`;
 
-function scopeWhere(scope: PlaylistQuery["scope"]): SQL {
+/**
+ * The songs window's columns as the playlist query spells them — so a saved
+ * view's filter (the same one the browser scopes the window by) compiles
+ * into the playlist's SQL.
+ */
+const SONG_COLUMNS = {
+  title: sql`s.title`,
+  source: sql`s.source`,
+  tags: sql`s.tags`,
+  inbox: sql`s.inbox`,
+  addedAt: sql`s.added_at`,
+  addedMonth: sql`s.added_month`,
+  youtubeId: sql`s.youtube_id`,
+  artist: sql`a.name`,
+  genre: GENRE,
+  videoStatus: sql`v.status`,
+};
+
+async function scopeWhere(scope: PlaylistQuery["scope"]): Promise<SQL> {
   switch (scope.kind) {
     case "all":
       return sql`true`;
@@ -143,6 +178,17 @@ function scopeWhere(scope: PlaylistQuery["scope"]): SQL {
       return sql`EXISTS (SELECT 1 FROM jsonb_array_elements_text(s.tags) AS st(tag_id)
                    JOIN tag_anc ta ON ta.tag_id = st.tag_id
                   WHERE ta.anc_id = ${scope.tagId})`;
+    case "inbox":
+      return sql`s.inbox`;
+    case "view": {
+      const filter = savedViewFilter(scope.viewId, {
+        now: Date.now(),
+        recentSince: scope.viewId === "recent" ? await loadRecentSince() : null,
+      });
+      return (
+        filterSql(filter, SONG_COLUMNS, jukeboxSongs.filterable) ?? sql`true`
+      );
+    }
   }
 }
 
@@ -194,7 +240,7 @@ async function loadPlaylist(query: PlaylistQuery): Promise<Playlist> {
         LEFT JOIN jukebox_artists a ON a.id = s.artist_id
         LEFT JOIN jukebox_videos v ON v.video_id = s.youtube_id
        WHERE ${PLAYABLE}
-         AND ${scopeWhere(query.scope)}
+         AND ${await scopeWhere(query.scope)}
          AND ${groupWhere(query.group)}
        ORDER BY ${orderBy(query.order)}
        LIMIT ${PLAYLIST_MAX}`,

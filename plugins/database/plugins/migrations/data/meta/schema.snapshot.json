@@ -1,6 +1,6 @@
 {
-  "id": "538b79ce-1765-42d3-ba08-9628b5fd3867",
-  "prevId": "18b97a24-18c2-4225-bd64-5603fe826351",
+  "id": "526287d2-9ee1-4b64-b235-656bc00f7aff",
+  "prevId": "538b79ce-1765-42d3-ba08-9628b5fd3867",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6240,6 +6240,16 @@
           "notNull": true,
           "default": "now()"
         },
+        "added_month": {
+          "name": "added_month",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "(EXTRACT(MONTH FROM (added_at AT TIME ZONE 'UTC')))::integer",
+            "type": "stored"
+          }
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -6306,6 +6316,21 @@
           "columns": [
             {
               "expression": "primary_tag_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "jukebox_songs_added_month_idx": {
+          "name": "jukebox_songs_added_month_idx",
+          "columns": [
+            {
+              "expression": "added_month",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

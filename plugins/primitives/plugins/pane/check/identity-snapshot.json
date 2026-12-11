@@ -595,6 +595,12 @@
       "parent": null
     },
     {
+      "paneId": "jukebox-inbox",
+      "segment": "inbox",
+      "appIndex": false,
+      "parent": null
+    },
+    {
       "paneId": "jukebox-songs",
       "segment": "songs",
       "appIndex": false,
@@ -603,6 +609,12 @@
     {
       "paneId": "jukebox-tag",
       "segment": "tag/:tagId",
+      "appIndex": false,
+      "parent": null
+    },
+    {
+      "paneId": "jukebox-view",
+      "segment": "view/:viewId",
       "appIndex": false,
       "parent": null
     },

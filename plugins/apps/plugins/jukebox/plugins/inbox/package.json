@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-jukebox-inbox",
+  "description": "The Jukebox's Inbox: songs not filed yet, filed under a suggested known artist or a tag, listened through; and adding a song by pasting its link.",
+  "private": true,
+  "version": "0.0.1"
+}

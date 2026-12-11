@@ -1,4 +1,4 @@
-// @hash f271189ab876
+// @hash 909f798e7240
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,8 +7,13 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
+    "apps.jukebox.inbox:inbox",
+    "apps.jukebox.library:view-month",
+    "apps.jukebox.library:view-forgotten",
+    "apps.jukebox.library:view-recent",
+    "apps.jukebox.library:view-elsewhere",
     "apps.jukebox.library:all-songs",
     "apps.jukebox.library:tags",
-    "apps.jukebox.shell:listen"
+    "apps.jukebox.listen:listen"
   ]
 }

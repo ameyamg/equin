@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-jukebox-listen",
+  "description": "The Jukebox's Listen home: Shuffle everything / Rediscover, a station per genre, and a shelf per saved view.",
+  "private": true,
+  "version": "0.0.1"
+}
