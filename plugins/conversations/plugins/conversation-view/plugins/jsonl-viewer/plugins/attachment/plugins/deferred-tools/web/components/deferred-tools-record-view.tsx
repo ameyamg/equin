@@ -22,6 +22,9 @@ interface DeferredToolsRecordPayload {
  * schema prose — hundreds of lines apiece — and pasting sixteen of them into
  * the transcript would bury the conversation for a fact the reader almost
  * never needs. The row's raw-JSON action is where the full entries live.
+ *
+ * A record with no entries never reaches here: the plugin's EventFilter hides
+ * it (it is the harness's per-call tool-input bookkeeping, not a roster).
  */
 export function DeferredToolsRecordView({ event }: AttachmentRendererProps) {
   const att = event.attachment as DeferredToolsRecordPayload;
@@ -36,30 +39,20 @@ export function DeferredToolsRecordView({ event }: AttachmentRendererProps) {
       label="Deferred tools"
       note={`· ${entries.length} ${entries.length === 1 ? "tool" : "tools"}`}
     >
-      {entries.length === 0 ? (
-        <Text
-          as="p"
-          variant="caption"
-          className="text-muted-foreground/60 italic"
-        >
-          No tools.
-        </Text>
-      ) : (
-        <Scroll className="max-h-64">
-          <Stack as="div" gap="2xs" className="font-mono">
-            {entries.map((entry) => (
-              <Text
-                as="p"
-                variant="caption"
-                key={entry.name}
-                className="break-all text-muted-foreground"
-              >
-                {entry.name}
-              </Text>
-            ))}
-          </Stack>
-        </Scroll>
-      )}
+      <Scroll className="max-h-64">
+        <Stack as="div" gap="2xs" className="font-mono">
+          {entries.map((entry) => (
+            <Text
+              as="p"
+              variant="caption"
+              key={entry.name}
+              className="break-all text-muted-foreground"
+            >
+              {entry.name}
+            </Text>
+          ))}
+        </Stack>
+      </Scroll>
     </CollapsibleCard>
   );
 }

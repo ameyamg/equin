@@ -25867,11 +25867,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `JsonlViewer.ContextRole`
               - `JsonlViewer.Overlay`
               - `JsonlViewer.TranscriptEnd`
-            - Slot contributors: 59 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
+            - Slot contributors: 60 contributors — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
               - `JsonlViewer.ContextRole` ×32
               - `JsonlViewer.EventRenderer` ×18
               - `JsonlViewer.Overlay` ×4
-              - `JsonlViewer.EventFilter` ×2
+              - `JsonlViewer.EventFilter` ×3
               - `JsonlViewer.PendingPrompt` ×2
               - `JsonlViewer.TranscriptEnd` ← `tasks.decisions.tray`
             - Contributes:
@@ -26020,8 +26020,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
               - `ui/tokens/type-scale --measure-reading`
-            - Imported by: 55 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
-              - `conversations` ×51
+            - Imported by: 56 plugins — full list in [`plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/jsonl-viewer/REFERENCE.md)
+              - `conversations` ×52
               - `active-data/plugin-link`
               - `apps/places/places-map`
               - `network/live`
@@ -26220,14 +26220,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                     - Uses tokens:
                       - `ui/tokens/color-palette --foreground`
                       - `ui/tokens/shape --spacing`
-                - **`deferred-tools`** — Renders both spellings of the deferred-tool roster: the full deferred_tools_record listing and the deferred_tools_delta showing tools becoming available or removed mid-session.
+                - **`deferred-tools`** — Renders both spellings of the deferred-tool roster: the full deferred_tools_record listing (an empty one — the harness's per-call tool-input bookkeeping — hidden) and the deferred_tools_delta showing tools becoming available or removed mid-session.
                   - Web:
                     - Contributes:
                       - `JsonlViewerAttachment.Renderer` "deferred_tools_delta" → `DeferredToolsDeltaView`
                       - `JsonlViewerAttachment.Renderer` "deferred_tools_record" → `DeferredToolsRecordView`
                       - `JsonlViewer.ContextRole` "attachment:deferred_tools_delta"
                       - `JsonlViewer.ContextRole` "attachment:deferred_tools_record"
+                      - `JsonlViewer.EventFilter` "empty-deferred-tools-record"
                     - Uses:
+                      - `conversations/conversation-view/jsonl-viewer.JsonlViewer`
                       - `conversations/conversation-view/jsonl-viewer/attachment.attachmentRenderer`
                       - `conversations/conversation-view/jsonl-viewer/collapsible-card.CollapsibleCard`
                       - `primitives/css/scroll.Scroll`

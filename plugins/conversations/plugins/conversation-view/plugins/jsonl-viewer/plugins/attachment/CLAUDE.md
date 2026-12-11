@@ -41,7 +41,7 @@
   - **`command-permissions`** — Renders command-permissions attachment events showing permission grants for the session.
   - **`credential-org`** — Renders the credential_org attachment — which organization the session's credential belongs to — as one quiet line in the session context, naming the organization by the start of its uuid.
   - **`date`** — Renders the harness calendar-date attachments — the routine date stamp and the mid-conversation date change — across both the current `date` spelling and the legacy `date_change` one.
-  - **`deferred-tools`** — Renders both spellings of the deferred-tool roster: the full deferred_tools_record listing and the deferred_tools_delta showing tools becoming available or removed mid-session.
+  - **`deferred-tools`** — Renders both spellings of the deferred-tool roster: the full deferred_tools_record listing (an empty one — the harness's per-call tool-input bookkeeping — hidden) and the deferred_tools_delta…
   - **`directory-listing`** — Renders the directory listings the harness hands the agent: the directory and its entry count on the collapsed line, the entry names in the body.
   - **`edited-text-file`** — Renders edited-text-file attachment events as a collapsible file path with the resulting file content shown as a syntax-highlighted code listing.
   - **`environment`** — Renders the environment attachment — where the agent is running — as either the opening snapshot or, when the harness reports changes, the fields that moved with their from → to values.

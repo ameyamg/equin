@@ -21,6 +21,15 @@ sixteen of those pasted into the conversation would bury it for a fact almost
 nobody is looking for. The row's raw-JSON action is the place for the full
 entries, which is exactly what it is for.
 
+**An empty record is not a roster.** The harness writes a
+`deferred_tools_record` after every tool call carrying only `toolInputCopies`
+(which copy of that call's input — `"wire"`, the bytes the model emitted — to
+replay to the API; the stored transcript copy can be tidied, e.g. a redundant
+`cd <cwd> &&` dropped). It has `entries: []` and the model never sees it, so the
+plugin's `JsonlViewer.EventFilter` hides it rather than drawing a
+"Deferred tools · 0 tools" row after every call. A real change to the roster
+still shows, as a `deferred_tools_delta` or a record with entries.
+
 (The plugin was called `deferred-tools-delta` while the delta was the only
 spelling it rendered.)
 
@@ -28,14 +37,16 @@ spelling it rendered.)
 
 ## Plugin reference
 
-- Description: Renders both spellings of the deferred-tool roster: the full deferred_tools_record listing and the deferred_tools_delta showing tools becoming available or removed mid-session.
+- Description: Renders both spellings of the deferred-tool roster: the full deferred_tools_record listing (an empty one — the harness's per-call tool-input bookkeeping — hidden) and the deferred_tools_delta showing tools becoming available or removed mid-session.
 - Web:
   - Contributes:
     - `JsonlViewerAttachment.Renderer` "deferred_tools_delta" → `DeferredToolsDeltaView`
     - `JsonlViewerAttachment.Renderer` "deferred_tools_record" → `DeferredToolsRecordView`
     - `JsonlViewer.ContextRole` "attachment:deferred_tools_delta"
     - `JsonlViewer.ContextRole` "attachment:deferred_tools_record"
+    - `JsonlViewer.EventFilter` "empty-deferred-tools-record"
   - Uses:
+    - `conversations/conversation-view/jsonl-viewer.JsonlViewer`
     - `conversations/conversation-view/jsonl-viewer/attachment.attachmentRenderer`
     - `conversations/conversation-view/jsonl-viewer/collapsible-card.CollapsibleCard`
     - `primitives/css/scroll.Scroll`

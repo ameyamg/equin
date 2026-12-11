@@ -171,11 +171,11 @@ back.
     - `JsonlViewer.ContextRole`
     - `JsonlViewer.Overlay`
     - `JsonlViewer.TranscriptEnd`
-  - Slot contributors: 59 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 60 contributors — full list in [REFERENCE.md](./REFERENCE.md)
     - `JsonlViewer.ContextRole` ×32
     - `JsonlViewer.EventRenderer` ×18
     - `JsonlViewer.Overlay` ×4
-    - `JsonlViewer.EventFilter` ×2
+    - `JsonlViewer.EventFilter` ×3
     - `JsonlViewer.PendingPrompt` ×2
     - `JsonlViewer.TranscriptEnd` ← `tasks.decisions.tray`
   - Contributes:
@@ -324,8 +324,8 @@ back.
     - `ui/tokens/shape --radius`
     - `ui/tokens/shape --spacing`
     - `ui/tokens/type-scale --measure-reading`
-  - Imported by: 55 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `conversations` ×51
+  - Imported by: 56 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `conversations` ×52
     - `active-data/plugin-link`
     - `apps/places/places-map`
     - `network/live`
