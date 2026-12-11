@@ -1,5 +1,6 @@
 import type { InitialConfigType } from "@lexical/react/LexicalComposer";
 import type { NodeExtension } from "./node-extensions";
+import { ProvisionalTextNode } from "./provisional-text-node";
 
 export const TEXT_EDITOR_THEME = {
   text: { base: "" },
@@ -13,7 +14,11 @@ export function buildInitialConfig(opts: {
   return {
     namespace: opts.namespace,
     theme: TEXT_EDITOR_THEME,
-    nodes: opts.extensions.map((ext) => ext.node.Node),
+    nodes: [
+      ...opts.extensions.map((ext) => ext.node.Node),
+      // Every editor can show text not settled yet (`useProvisionalText`).
+      ProvisionalTextNode,
+    ],
     onError: opts.onError,
   };
 }

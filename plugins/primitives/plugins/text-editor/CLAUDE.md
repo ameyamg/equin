@@ -126,6 +126,21 @@ start matching across lines.
   leaves a literal `\n` inside a text node, which has no caret rect the browser
   can place, and skips the extension deserialization.
 
+## Provisional text (`useProvisionalText`)
+
+Text drawn in the field that is not part of it yet — the words a dictation
+engine heard but has not settled (`prompt-editor/voice-input`'s mic).
+`show(text)` draws it faintly at the caret (`""` removes it), `settle(text)`
+replaces it with real text through the one insert, as one undoable step.
+
+- It is a `ProvisionalTextNode` — an inline decorator every editor registers,
+  so the caret never enters it and typing never lands in it.
+- **Never part of the value**: the serializer and the caret mapping skip it
+  (`markdown.ts`), so `onChange`, a kept draft and a submit never carry it.
+  Showing it changes no markdown, adds no undo entry and takes no focus.
+- One live node per editor: `ProvisionalTextPlugin` removes any other that
+  appears (an undo restoring a state taken while it showed).
+
 ## Sub-plugins
 
 - **`paste-images`** — Image paste/drop support. Registers an `ImageNode`
@@ -175,6 +190,7 @@ start matching across lines.
     - `TextEditorSlots`
     - `useInsertMarkdown`
     - `useNodeClasses`
+    - `useProvisionalText`
     - `useReadMarkdown`
     - `useTakeMarkdownWith`
 - Cross-plugin:

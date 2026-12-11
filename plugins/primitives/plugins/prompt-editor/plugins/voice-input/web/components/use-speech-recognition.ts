@@ -53,14 +53,21 @@ const ERROR_MESSAGES: Record<string, string> = {
   network: "Network error",
 };
 
+/**
+ * Dictation on the browser's speech service: each settled result goes to
+ * `onFinalResult`, the words not settled yet (the interim results after it)
+ * to `onInterim` — `""` once they settle or the session ends.
+ */
 export function useSpeechRecognition(
   onFinalResult: (transcript: string) => void,
+  onInterim: (transcript: string) => void,
 ) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const mountedRef = useRef(true);
   const callbackRef = useLatestRef(onFinalResult);
+  const interimRef = useLatestRef(onInterim);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -82,20 +89,23 @@ export function useSpeechRecognition(
 
     const recognition = new Ctor();
     recognition.continuous = true;
-    recognition.interimResults = false;
+    recognition.interimResults = true;
     recognitionRef.current = recognition;
 
     recognition.onresult = (event) => {
+      let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
-        if (result?.isFinal && result[0]) {
-          callbackRef.current(result[0].transcript);
-        }
+        if (!result?.[0]) continue;
+        if (result.isFinal) callbackRef.current(result[0].transcript);
+        else interim += result[0].transcript;
       }
+      interimRef.current(interim);
     };
 
     recognition.onerror = (event) => {
       if (!mountedRef.current) return;
+      interimRef.current("");
       const message = ERROR_MESSAGES[event.error];
       if (message) setError(message);
       setListening(false);
@@ -104,6 +114,7 @@ export function useSpeechRecognition(
 
     recognition.onend = () => {
       if (!mountedRef.current) return;
+      interimRef.current("");
       setListening(false);
       recognitionRef.current = null;
     };

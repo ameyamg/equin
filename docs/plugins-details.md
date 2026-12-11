@@ -63154,10 +63154,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 506 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 505 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×147
               - `conversations` ×90
-              - `primitives` ×53
+              - `primitives` ×52
               - `debug` ×40
               - `page` ×26
               - `tasks` ×22
@@ -69509,11 +69509,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations/conversation-view/push-and-exit`
           - `primitives/prompt-editor/voice-input`
       - Plugins:
-        - **`voice-input`** — Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. The same mic is exported as DictationButton for any TextEditor bottom bar (the composer draws it beside its send control). Registers the Voice input engine setting (browser | on-device) for Settings → Config.
+        - **`voice-input`** — Voice dictation for the prompt editor: the browser's Web Speech API by default, or on-device dictation through the local speech host (media/speech) when the Voice input engine setting says so — set up from the mic itself, which downloads the model once. The words heard but not settled yet are drawn faintly in the field at the caret (text-editor's useProvisionalText) and become text there. The same mic is exported as DictationButton for any TextEditor bottom bar (the composer draws it beside its send control). Registers the Voice input engine setting (browser | on-device) for Settings → Config.
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "config"
-              - `PromptEditorSlots.FloatingAction` → `VoiceInputButton`
+              - `PromptEditorSlots.FloatingAction` → `DictationButton`
             - Uses:
               - `config_v2.ConfigV2`
               - `config_v2.useConfigResult`
@@ -69522,7 +69522,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `media/speech.useSpeechSession`
               - `media/speech.useSpeechSetup`
               - `network/live/live-state.foldResource`
-              - `primitives/css/text.Text`
               - `primitives/css/ui-kit.cn`
               - `primitives/css/ui-kit.DropdownMenuRadioGroup`
               - `primitives/css/ui-kit.DropdownMenuRadioItem`
@@ -69533,7 +69532,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/overlay/cursor-menu.CursorAnchor`
               - `primitives/overlay/cursor-menu.CursorAnchoredMenu`
               - `primitives/prompt-editor.PromptEditorSlots`
-              - `primitives/text-editor.useInsertMarkdown`
+              - `primitives/text-editor.useProvisionalText`
             - Exports (values): `DictationButton`
           - Server:
             - Contributes: `ConfigV2.Register` "config"
@@ -69549,7 +69548,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --destructive`
               - `ui/tokens/color-palette --toolbar-foreground`
-              - `ui/tokens/shape --spacing`
             - Imported by: `primitives/text-editor/composer`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/use-speech-recognition.ts` (debt)
@@ -70609,6 +70607,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TextEditorSlots`
           - `useInsertMarkdown`
           - `useNodeClasses`
+          - `useProvisionalText`
           - `useReadMarkdown`
           - `useTakeMarkdownWith`
       - Cross-plugin:
@@ -81555,10 +81554,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 449 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 448 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×96
               - `apps` ×95
-              - `primitives` ×66
+              - `primitives` ×65
               - `page` ×36
               - `debug` ×28
               - `ui` ×26

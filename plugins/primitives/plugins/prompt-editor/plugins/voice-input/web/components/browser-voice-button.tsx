@@ -7,9 +7,11 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 const micIcon = symbol("mic");
 
 /** The mic on the browser's own speech service (Web Speech). */
-export function BrowserVoiceButton({ insertText }: VoiceInputProps) {
-  const { isListening, error, toggle, isSupported } =
-    useSpeechRecognition(insertText);
+export function BrowserVoiceButton({ show, settle }: VoiceInputProps) {
+  const { isListening, error, toggle, isSupported } = useSpeechRecognition(
+    settle,
+    show,
+  );
 
   if (!isSupported) return null;
 

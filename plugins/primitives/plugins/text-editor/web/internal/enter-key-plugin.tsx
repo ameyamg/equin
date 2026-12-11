@@ -39,24 +39,24 @@ export function EnterKeyPlugin({
 
   useEffect(() => {
     const submitRule = (event: KeyboardEvent | null): boolean => {
-        if (!event) return false;
-        if (event.isComposing) return false;
-        const modSubmit = event.metaKey || event.ctrlKey;
-        if (
-          onSubmit === null ||
-          submitMode === "none" ||
-          (submitMode === "bare-enter" && modSubmit)
-        )
-          // Handled (no paragraph) but not prevented: it reaches the page.
-          return modSubmit;
-        const bareSubmit =
-          (submitMode === "enter" || submitMode === "bare-enter") &&
-          !event.shiftKey &&
-          !event.altKey;
-        if (!modSubmit && !bareSubmit) return false;
-        event.preventDefault();
-        onSubmit();
-        return true;
+      if (!event) return false;
+      if (event.isComposing) return false;
+      const modSubmit = event.metaKey || event.ctrlKey;
+      if (
+        onSubmit === null ||
+        submitMode === "none" ||
+        (submitMode === "bare-enter" && modSubmit)
+      )
+        // Handled (no paragraph) but not prevented: it reaches the page.
+        return modSubmit;
+      const bareSubmit =
+        (submitMode === "enter" || submitMode === "bare-enter") &&
+        !event.shiftKey &&
+        !event.altKey;
+      if (!modSubmit && !bareSubmit) return false;
+      event.preventDefault();
+      onSubmit();
+      return true;
     };
     const unregisterEnter = editor.registerCommand(
       KEY_ENTER_COMMAND,

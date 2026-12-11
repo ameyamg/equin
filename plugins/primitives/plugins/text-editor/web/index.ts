@@ -10,6 +10,7 @@ export type {
 export { TextEditorSlots, type TextEditorPluginProps } from "./slots";
 export type { NodeExtension } from "./internal/node-extensions";
 export { useInsertMarkdown } from "./internal/use-insert-markdown";
+export { useProvisionalText } from "./internal/provisional-text";
 export { useTakeMarkdownWith } from "./internal/use-take-markdown-with";
 export { useReadMarkdown } from "./internal/use-read-markdown";
 export { useNodeClasses, type NodeClasses } from "./internal/use-node-classes";

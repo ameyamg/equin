@@ -30,6 +30,7 @@ import {
   $selectMarkdownRange,
 } from "../internal/markdown";
 import { useInsertMarkdown } from "../internal/use-insert-markdown";
+import { ProvisionalTextPlugin } from "../internal/provisional-text";
 import { yieldClass } from "@plugins/primitives/plugins/css/plugins/yield/web";
 import {
   resolveTextKeep,
@@ -177,6 +178,7 @@ export function TextEditor({
         <TokenBoundaryPlugin extensions={extensions} />
         <EnterKeyPlugin onSubmit={onSubmit ?? null} submitMode={submitMode} />
         {insertRef && <InsertPlugin insertRef={insertRef} />}
+        <ProvisionalTextPlugin />
         <HistoryPlugin />
       </ImageGallery>
     </LexicalComposer>

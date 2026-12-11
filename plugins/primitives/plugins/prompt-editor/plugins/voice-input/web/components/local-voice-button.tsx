@@ -1,6 +1,6 @@
+import { useEffect } from "react";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
-import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import type { VoiceInputProps } from "./voice-input-props";
 import { PARAKEET_ENGINE } from "@plugins/media/plugins/speech/core";
 import {
@@ -19,11 +19,16 @@ const ENGINE = PARAKEET_ENGINE.id;
  * The mic on the on-device engine (media/speech). Until the engine's
  * dependencies are installed it is the Set up button — pressing it is the
  * opt-in that downloads them; then it starts and stops dictation sessions,
- * the words not settled yet drawn faintly beside it.
+ * the words not settled yet drawn in the field.
  */
-export default function LocalVoiceButton({ insertText }: VoiceInputProps) {
+export default function LocalVoiceButton({ show, settle }: VoiceInputProps) {
   const { setup, install } = useSpeechSetup(ENGINE);
-  const session = useSpeechSession({ engine: ENGINE, onFinal: insertText });
+  const session = useSpeechSession({ engine: ENGINE, onFinal: settle });
+  const partial =
+    session.state.kind === "listening" || session.state.kind === "finishing"
+      ? session.state.partial
+      : "";
+  useEffect(() => show(partial), [show, partial]);
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
   switch (setup.kind) {
@@ -106,35 +111,20 @@ function SessionButton({
 }) {
   const active = state.kind !== "idle" && state.kind !== "error";
   const label = labelOf(state);
-  const partial =
-    state.kind === "listening" || state.kind === "finishing"
-      ? state.partial
-      : "";
   return (
-    <>
-      {partial !== "" && (
-        <Text
-          variant="caption"
-          tone="muted"
-          className="max-w-40 truncate italic"
-        >
-          {partial}
-        </Text>
+    <IconButton
+      icon={micIcon}
+      motion={active ? "pulse" : undefined}
+      label={label}
+      tooltip={label}
+      onMouseDown={keepFocus}
+      onClick={active ? stop : start}
+      aria-pressed={active}
+      className={cn(
+        "text-toolbar-foreground",
+        active && "text-destructive bg-destructive/10",
+        state.kind === "error" && "text-destructive",
       )}
-      <IconButton
-        icon={micIcon}
-        motion={active ? "pulse" : undefined}
-        label={label}
-        tooltip={label}
-        onMouseDown={keepFocus}
-        onClick={active ? stop : start}
-        aria-pressed={active}
-        className={cn(
-          "text-toolbar-foreground",
-          active && "text-destructive bg-destructive/10",
-          state.kind === "error" && "text-destructive",
-        )}
-      />
-    </>
+    />
   );
 }

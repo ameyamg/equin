@@ -20,6 +20,7 @@ import {
   $tokenizedTextLines,
 } from "@plugins/primitives/plugins/text-editor/plugins/token-extension/plugins/node/core";
 import { getNodeExtensions, type NodeExtension } from "./node-extensions";
+import { $isProvisionalTextNode } from "./provisional-text-node";
 
 export function serializeEditorToMarkdown(
   editor: LexicalEditor,
@@ -41,6 +42,8 @@ export function $serializeRootToMarkdown(
     if (!$isElementNode(para)) continue;
     let buf = "";
     for (const child of para.getChildren()) {
+      // Shown, not written: text not settled yet is never part of the value.
+      if ($isProvisionalTextNode(child)) continue;
       if ($isLineBreakNode(child)) {
         buf += "\n";
       } else if ($isTextNode(child)) {
@@ -234,6 +237,7 @@ function rawNodeLength(
   node: LexicalNode,
   extensions: readonly NodeExtension[],
 ): number {
+  if ($isProvisionalTextNode(node)) return 0;
   if ($isLineBreakNode(node)) return 1;
   if ($isTextNode(node)) return node.getTextContent().length;
   for (const ext of extensions) {
