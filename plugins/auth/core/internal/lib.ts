@@ -131,6 +131,13 @@ export type CheckoutAccess =
 export interface AuthProviderDescriptor {
   id: string;
   name: string;
+  /**
+   * The id of the external service (integrations/billing's catalogue) this
+   * connection is used for — required, so every account a user connects has
+   * a billing answer: what it costs, or why it is free. The
+   * `billing:auth-provider-service` check holds it to a declared service.
+   */
+  externalService: string;
   kind: AuthProviderKind;
   checkoutAccess: CheckoutAccess;
   oauth?: OAuth2Config;

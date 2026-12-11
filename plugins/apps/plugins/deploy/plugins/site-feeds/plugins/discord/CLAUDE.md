@@ -74,7 +74,9 @@ own, so a plan that fits here fits there.
   - Contributes: `SyndicationTargets.Target` "discord"
   - Uses: `apps/deploy/site-feeds/syndication.SyndicationTargets`
 - Server:
-  - Contributes: `site-feeds.syndication-target` "discord"
+  - Contributes:
+    - `site-feeds.syndication-target` "discord"
+    - `external-services` "discord"
 - Machine:
   - Uses: `media/ffmpeg.transcodeToBudget`
 - Core:

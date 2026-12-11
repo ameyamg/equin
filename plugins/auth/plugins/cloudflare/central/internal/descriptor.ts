@@ -69,6 +69,7 @@ async function verifyCloudflareToken(token: string): Promise<AuthIdentity> {
 export const cloudflareDescriptor: AuthProviderDescriptor = defineAuthProvider({
   id: CLOUDFLARE_PROVIDER_ID,
   name: "Cloudflare",
+  externalService: "cloudflare",
   kind: "apikey",
   checkoutAccess: {
     kind: "refused",

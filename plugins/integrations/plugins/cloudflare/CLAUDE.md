@@ -41,12 +41,14 @@ purge on every ship).
 
 ## Plugin reference
 
-- Description: Stateless Cloudflare API client: listZones(token) (the zones a token can read), zoneOfHostname(zones, hostname) (the zone a hostname belongs to) and purgeCacheTags(token, zone, tags) (drop what the edge cached under a Cache-Tag) readEmailRouting(token, zone) (a zone's Email Routing settings, address rules and catch-all), and readCacheRules / writeCacheRules(token, zone, rules) (a zone's Cache Rules, read in order or replaced whole), every answer's v4 envelope zod-parsed and a refusal thrown in Cloudflare's own words. Takes the token per call.
-- Cross-plugin:
-  - Imported by:
-    - `apps/deploy/site-messages/mail-flow`
-    - `framework/cli/deploy`
+- Description: Stateless Cloudflare API client: listZones(token) (the zones a token can read), zoneOfHostname(zones, hostname) (the zone a hostname belongs to) and purgeCacheTags(token, zone, tags) (drop what the edge cached under a Cache-Tag) readEmailRouting(token, zone) (a zone's Email Routing settings, address rules and catch-all), and readCacheRules / writeCacheRules(token, zone, rules) (a zone's Cache Rules, read in order or replaced whole), every answer's v4 envelope zod-parsed and a refusal thrown in Cloudflare's own words. Takes the token per call. Declares Cloudflare's API (cloudflare) and its public DNS-over-HTTPS resolver (cloudflare-dns) in the external-service catalogue, both free.
 - Server:
+  - Contributes:
+    - `external-services` "cloudflare"
+    - `external-services` "cloudflare-dns"
+  - Uses:
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
   - Exports (types):
     - `CloudflareCacheRule`
     - `CloudflareCacheRuleInput`
@@ -60,6 +62,10 @@ purge on every ship).
     - `readEmailRouting`
     - `writeCacheRules`
     - `zoneOfHostname`
+- Cross-plugin:
+  - Imported by:
+    - `apps/deploy/site-messages/mail-flow`
+    - `framework/cli/deploy`
 - Core:
   - Exports (types):
     - `EmailRoute`

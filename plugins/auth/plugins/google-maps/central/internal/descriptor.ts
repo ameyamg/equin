@@ -66,6 +66,7 @@ async function verifyMapsKey(apiKey: string): Promise<AuthIdentity> {
 export const googleMapsDescriptor: AuthProviderDescriptor = defineAuthProvider({
   id: GOOGLE_MAPS_PROVIDER_ID,
   name: "Google Maps Platform",
+  externalService: "google-maps-places",
   kind: "apikey",
   checkoutAccess: {
     kind: "cannot-write",

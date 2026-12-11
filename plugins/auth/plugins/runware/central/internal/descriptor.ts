@@ -44,6 +44,7 @@ async function verifyRunwareKey(apiKey: string): Promise<AuthIdentity> {
 export const runwareDescriptor: AuthProviderDescriptor = defineAuthProvider({
   id: RUNWARE_PROVIDER_ID,
   name: "Runware",
+  externalService: "runware",
   kind: "apikey",
   checkoutAccess: {
     kind: "cannot-write",

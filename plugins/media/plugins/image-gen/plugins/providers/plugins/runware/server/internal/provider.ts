@@ -8,11 +8,13 @@ import {
   type GenerateDeps,
 } from "./generate";
 import { centralRunwareKey } from "./key";
+import { runwareFetch } from "./billing";
 import { COLLECT_BUDGET_MS, collectFromRunware } from "./collect";
 
 const deps: GenerateDeps = {
   key: centralRunwareKey,
-  fetch: (url, init) => fetch(url, init),
+  // Through Runware's client, so the egress audit sees every call as its own.
+  fetch: runwareFetch,
   budgetMs: GENERATE_BUDGET_MS,
   taskUUID: () => crypto.randomUUID(),
   // Ticket stamps judged against Runware's own lag (`taskNotFound` grace).

@@ -22,8 +22,13 @@ files tasks. An app that runs Python but must stay free of the agent runtime
 
 - Description: The `uv` updater: moves every python/ project's uv.lock and its exact .python-version pin (the CPython release) under a 3-day release cooldown, contributed to the infra/deps updater registry.
 - Server:
-  - Contributes: `updater` "uv"
-  - Uses: `infra/deps/updates.UpdaterDeclare`
+  - Contributes:
+    - `external-services` "pypi"
+    - `updater` "uv"
+  - Uses:
+    - `infra/deps/updates.UpdaterDeclare`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
 - Exemptions:
   - Exempts itself from:
     - `boundaries/no-platform-api` — `server/internal/uv-updater.ts` (debt)

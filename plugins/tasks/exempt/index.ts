@@ -55,4 +55,11 @@ export default [
     reason:
       "A strip in or beside a DataView that must stand on the list's gutter (a custom toolbar, a notice, a strip above the list): DataView hands feature code a raw band, and no surface part pays for it. Goes when DataView pays for its own slots, or when a part places a strip on the text edge without changing its block padding.",
   },
+  {
+    rule: "billing:no-undeclared-host",
+    paths: ["machine/internal/repo-info.ts"],
+    kind: "sanctioned",
+    reason:
+      "Builds the repository's github.com web address from the git remote, for links the user opens: never fetched.",
+  },
 ] satisfies Exemptions;

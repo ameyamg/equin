@@ -423,7 +423,7 @@ presence only — **no re-exports**; import from `core/`.
     - `spawnToFile`
     - `watchChildKills`
 - Cross-plugin:
-  - Imported by: 126 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 127 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×36
     - `framework` ×34
     - `apps` ×14
@@ -433,6 +433,7 @@ presence only — **no re-exports**; import from `core/`.
     - `build` ×2
     - `code-explorer` ×2
     - `installer` ×2
+    - `integrations` ×2
     - `primitives` ×2
     - `release` ×2
     - `reports` ×2
@@ -442,7 +443,6 @@ presence only — **no re-exports**; import from `core/`.
     - `backup`
     - `companions/browser-extension/recorder`
     - `hints/ask`
-    - `integrations/github-events`
     - `media/ffmpeg`
     - `plugin-meta/relocate`
     - `review/plugin-changes`

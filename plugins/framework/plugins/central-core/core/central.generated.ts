@@ -15,6 +15,7 @@ export interface CollectedEntry {
 
 export const centralEntries: CollectedEntry[] = [
   { pluginPath: "auth", id: "auth", loader: () => import("@plugins/auth/central"), dependsOn: ["infra/plugins/background/plugins/timer", "infra/plugins/endpoints", "infra/plugins/secrets", "network/plugins/live"], core: () => import("@plugins/auth/core") },
+  { pluginPath: "auth/plugins/anthropic-admin", id: "auth.anthropic-admin", loader: () => import("@plugins/auth/plugins/anthropic-admin/central"), dependsOn: ["auth"], core: () => import("@plugins/auth/plugins/anthropic-admin/core") },
   { pluginPath: "auth/plugins/cloudflare", id: "auth.cloudflare", loader: () => import("@plugins/auth/plugins/cloudflare/central"), dependsOn: ["auth"], core: () => import("@plugins/auth/plugins/cloudflare/core") },
   { pluginPath: "auth/plugins/gemini", id: "auth.gemini", loader: () => import("@plugins/auth/plugins/gemini/central"), dependsOn: ["auth"], core: () => import("@plugins/auth/plugins/gemini/core") },
   { pluginPath: "auth/plugins/google-maps", id: "auth.google-maps", loader: () => import("@plugins/auth/plugins/google-maps/central"), dependsOn: ["auth"], core: () => import("@plugins/auth/plugins/google-maps/core") },

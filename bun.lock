@@ -1954,6 +1954,10 @@
       "name": "@equin/plugin-auth",
       "version": "0.0.1",
     },
+    "plugins/auth/plugins/anthropic-admin": {
+      "name": "@equin/plugin-auth-anthropic-admin",
+      "version": "0.0.1",
+    },
     "plugins/auth/plugins/apple-signing": {
       "name": "@equin/plugin-auth-apple-signing",
       "version": "0.0.1",
@@ -5647,6 +5651,10 @@
     },
     "plugins/integrations/plugins/cloudflare": {
       "name": "@equin/plugin-integrations-cloudflare",
+      "version": "0.0.1",
+    },
+    "plugins/integrations/plugins/github-billing": {
+      "name": "@equin/plugin-integrations-github-billing",
       "version": "0.0.1",
     },
     "plugins/integrations/plugins/github-events": {
@@ -10049,6 +10057,8 @@
 
     "@equin/plugin-auth": ["@equin/plugin-auth@workspace:plugins/auth"],
 
+    "@equin/plugin-auth-anthropic-admin": ["@equin/plugin-auth-anthropic-admin@workspace:plugins/auth/plugins/anthropic-admin"],
+
     "@equin/plugin-auth-apple-signing": ["@equin/plugin-auth-apple-signing@workspace:plugins/auth/plugins/apple-signing"],
 
     "@equin/plugin-auth-apple-signing-setup-wizard": ["@equin/plugin-auth-apple-signing-setup-wizard@workspace:plugins/auth/plugins/apple-signing/plugins/setup-wizard"],
@@ -11822,6 +11832,8 @@
     "@equin/plugin-integrations-billing": ["@equin/plugin-integrations-billing@workspace:plugins/integrations/plugins/billing"],
 
     "@equin/plugin-integrations-cloudflare": ["@equin/plugin-integrations-cloudflare@workspace:plugins/integrations/plugins/cloudflare"],
+
+    "@equin/plugin-integrations-github-billing": ["@equin/plugin-integrations-github-billing@workspace:plugins/integrations/plugins/github-billing"],
 
     "@equin/plugin-integrations-github-events": ["@equin/plugin-integrations-github-events@workspace:plugins/integrations/plugins/github-events"],
 

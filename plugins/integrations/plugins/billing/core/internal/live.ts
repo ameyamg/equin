@@ -16,7 +16,10 @@ import {
   METER_SOURCES,
   ManualValueSchema,
   MeterDeclSchema,
+  ReadingSchema,
+  ReadResultSchema,
   type ManualMeterDecl,
+  type ReadFailure,
   type Reading,
 } from "./meters";
 import { MoneySchema } from "./money";
@@ -76,6 +79,17 @@ export const AdaptedStateSchema = z.discriminatedUnion("kind", [
 export type AdaptedState = z.infer<typeof AdaptedStateSchema>;
 
 /**
+ * A live meter's reads: the newest one (a reading or why there was none), and
+ * the newest that gave a reading — what a failed read still shows, marked as
+ * old. `null` arms: never read / never read successfully.
+ */
+export const LiveStateSchema = z.object({
+  latest: z.object({ result: ReadResultSchema, at: Instant }),
+  lastReading: z.object({ reading: ReadingSchema, at: Instant }).nullable(),
+});
+export type LiveState = z.infer<typeof LiveStateSchema>;
+
+/**
  * The service id of the items the user adds on the page itself (plans and
  * credits no plugin declares): `custom.<slug>`. No declared service may take it.
  */
@@ -108,6 +122,7 @@ export const billingMeters = liveCollection("billing.meters", {
       counted: nullable(jsonField({ schema: CountStateSchema })),
       manual: nullable(jsonField({ schema: ManualStateSchema })),
       adapted: nullable(jsonField({ schema: AdaptedStateSchema })),
+      live: nullable(jsonField({ schema: LiveStateSchema })),
     },
   },
   id: "id",
@@ -145,7 +160,9 @@ export const billingMeterHistory = liveValue("billing.meter-history", {
  * for a manual value, since when it has needed confirming (a renewal, an
  * expiry or its `confirmEveryDays` passed with nothing new typed). A manual
  * meter nobody has typed in yet is unknown (never a zero); one the user said
- * they do not hold is `not-held`. Live meters add their arms in a later phase.
+ * they do not hold is `not-held`. A live meter not read yet is `not-read-yet`;
+ * one whose newest read failed is `read-failed` — why, and the last reading
+ * it had (shown as old), never a zero.
  */
 export type MeterState =
   | {
@@ -155,9 +172,20 @@ export type MeterState =
       unconfirmedSince: string | null;
     }
   | { kind: "never-entered" }
-  | { kind: "not-held"; at: string };
+  | { kind: "not-held"; at: string }
+  | { kind: "not-read-yet" }
+  | {
+      kind: "read-failed";
+      reason: ReadFailure;
+      detail: string;
+      at: string;
+      last: { reading: Reading; at: string } | null;
+    };
 
 const DAY_MS = 24 * 3600 * 1000;
+
+/** How many of its cadences a live reading holds before it reads unconfirmed. */
+export const LIVE_STALE_CADENCES = 2;
 
 /**
  * When a manual value stops being trusted: the first of its plan's renewal,
@@ -289,6 +317,33 @@ export function meterState(row: MeterRow, now: Date): MeterState {
             : null,
       };
     }
+    case "live": {
+      const l = row.live;
+      if (l === null) return { kind: "not-read-yet" };
+      const r = l.latest.result;
+      if (r.ok) {
+        // A read that threw stores nothing (a 5xx, a timeout: the job
+        // retries), so a reading older than two cadences no longer says
+        // where the meter stands: it reads unconfirmed, never as current.
+        const staleAt =
+          Date.parse(l.latest.at) +
+          LIVE_STALE_CADENCES * decl.everyMinutes * 60_000;
+        return {
+          kind: "reading",
+          reading: r.reading,
+          at: l.latest.at,
+          unconfirmedSince:
+            staleAt <= now.getTime() ? new Date(staleAt).toISOString() : null,
+        };
+      }
+      return {
+        kind: "read-failed",
+        reason: r.reason,
+        detail: r.detail,
+        at: l.latest.at,
+        last: l.lastReading,
+      };
+    }
     default:
       return decl satisfies never;
   }
@@ -321,17 +376,23 @@ export function paceAtReset(
  * read, since a lapsed value no longer says where the meter stands (a weekly
  * limit typed at 95% has reset since) — and `missing` while a
  * manual meter has no value yet — both need the user, so they read as
- * attention, never as fine; `off` for one the user does not hold.
+ * attention, never as fine; `failed` while a live meter's newest read failed
+ * (a credential missing or refused, an answer it cannot parse) — attention,
+ * since what it last read may no longer hold; `pending` for a live meter not
+ * read yet (its first read is queued); `off` for one the user does not hold.
  */
-export type MeterStatus = MeterLevel | "unconfirmed" | "missing" | "off";
+export type MeterStatus =
+  MeterLevel | "unconfirmed" | "failed" | "missing" | "pending" | "off";
 
 /** The statuses, worst first. */
 export const METER_STATUSES = [
   "limit",
   "warn",
   "unconfirmed",
+  "failed",
   "missing",
   "ok",
+  "pending",
   "off",
 ] as const satisfies readonly MeterStatus[];
 
@@ -341,6 +402,10 @@ export function meterStatus(state: MeterState): MeterStatus {
       return "missing";
     case "not-held":
       return "off";
+    case "not-read-yet":
+      return "pending";
+    case "read-failed":
+      return "failed";
     case "reading":
       return state.unconfirmedSince !== null
         ? "unconfirmed"

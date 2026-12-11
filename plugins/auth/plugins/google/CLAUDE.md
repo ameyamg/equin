@@ -14,12 +14,19 @@
     - `auth/google/setup-wizard.GoogleSetup`
     - `config_v2.ConfigV2`
 - Server:
-  - Contributes: `ConfigV2.Register` "auth-google"
-  - Uses: `config_v2.ConfigV2`
+  - Contributes:
+    - `ConfigV2.Register` "auth-google"
+    - `external-services` "google-apis"
+  - Uses:
+    - `config_v2.ConfigV2`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
 - Central:
   - Uses:
     - `auth.registerAuthProvider`
     - `fields/secret/config.readSecretConfig`
+- Exemptions:
+  - Exempts itself from: `billing:no-undeclared-host` — `central/internal/descriptor.ts` (sanctioned)
 - Shared:
   - Exports (values):
     - `GOOGLE_DEFAULT_SCOPES`

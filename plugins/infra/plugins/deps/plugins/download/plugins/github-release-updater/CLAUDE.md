@@ -37,8 +37,13 @@ which files tasks (the python/uv-updater split). First user:
 
 - Description: The github-release updater: moves every githubReleaseDownload's pin (a JSON file beside its declaration: tag, publish instant, asset sha256) to the repository's newest release past a 3-day cooldown, honouring reviewed holds, contributed to the infra/deps updater registry.
 - Server:
-  - Contributes: `updater` "github-release"
-  - Uses: `infra/deps/updates.UpdaterDeclare`
+  - Contributes:
+    - `updater` "github-release"
+    - `external-services` "github-api"
+  - Uses:
+    - `infra/deps/updates.UpdaterDeclare`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
 - Exemptions:
   - Exempts itself from: `boundaries/no-platform-api` — `server/internal/github-release-updater.ts` (debt)
 - Core:

@@ -8,6 +8,7 @@ import type {
   ProviderResult,
   ProviderSlot,
 } from "@plugins/media/plugins/image-gen/plugins/providers/server";
+import { geminiService } from "./billing";
 import { GOOGLE_IMAGE_MODELS, ratesOf } from "./models";
 import {
   INTERACTIONS_URL,
@@ -32,7 +33,11 @@ export interface BatchDeps {
   deadlineMs: number;
 }
 
-const REAL: BatchDeps = { fetchImpl: fetch, deadlineMs: IMAGE_DEADLINE_MS };
+/** The real network: the Gemini API's own client, so the call is in its service's egress scope. */
+const REAL: BatchDeps = {
+  fetchImpl: (url, init) => geminiService.fetch(new Request(url, init)),
+  deadlineMs: IMAGE_DEADLINE_MS,
+};
 
 /** One image's interaction: the POST, bounded, read. */
 async function oneImage(

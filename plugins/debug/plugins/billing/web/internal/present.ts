@@ -1,5 +1,6 @@
 import {
   formatMoney,
+  METER_STATUSES,
   meterState,
   meterStatus,
   totalsByCurrency,
@@ -9,6 +10,7 @@ import {
   type MeterState,
   type MeterStatus,
   type Money,
+  type ReadFailure,
   type Reading,
 } from "@plugins/integrations/plugins/billing/core";
 import type { StatusTone } from "@plugins/primitives/plugins/css/plugins/badge/core";
@@ -58,7 +60,7 @@ export function sourceHint(item: BillingItem): string {
 export const SOURCE_HINT: Record<MeterSource, string> = {
   counted:
     "equin counts its own calls; the provider has no usage API for this.",
-  live: "Read from the provider's API.",
+  live: "Read from the provider's own API, on a schedule and on Refresh now.",
   manual: "The provider has no API for this. Typed in by you.",
 };
 
@@ -67,8 +69,10 @@ export const STATUS_LABEL: Record<MeterStatus, string> = {
   limit: "At its limit",
   warn: "Near its limit",
   unconfirmed: "Needs confirming",
+  failed: "Read failed",
   missing: "Not entered yet",
   ok: "Fine",
+  pending: "Not read yet",
   off: "Not held",
 };
 
@@ -76,14 +80,33 @@ export const STATUS_TONE: Record<MeterStatus, StatusTone> = {
   limit: "failed",
   warn: "attention",
   unconfirmed: "attention",
+  failed: "attention",
   missing: "attention",
   ok: "success",
+  pending: "faint",
   off: "neutral",
 };
 
-/** Whether a status asks for a look: anything but fine or not held. */
+/**
+ * Whether a status asks for a look: anything but fine, not held, or a live
+ * meter whose first read is still queued (nothing the user can do yet).
+ */
 export const needsLook = (status: MeterStatus): boolean =>
-  status !== "ok" && status !== "off";
+  status !== "ok" && status !== "off" && status !== "pending";
+
+/** Why a live read gave no reading, in words (the read's own detail follows it). */
+export const FAILURE_LABEL: Record<ReadFailure, string> = {
+  "no-credential": "No credential",
+  refused: "Refused",
+  unparseable: "Unreadable answer",
+};
+
+/** A live meter's read interval in words: `every 60 min`, `every 6 h`. */
+export function everyText(minutes: number): string {
+  return minutes % 60 === 0 && minutes >= 120
+    ? `every ${minutes / 60} h`
+    : `every ${minutes} min`;
+}
 
 /** The meter bar's tone for a status. */
 export function meterTone(
@@ -125,7 +148,9 @@ export function readingText(reading: Reading): string {
     case "plan":
       return `${formatMoney(reading.price)} / ${reading.per}`;
     case "balance":
-      return `${formatMoney(reading.left)} left of ${formatMoney(reading.total)}`;
+      return reading.total === null
+        ? `${formatMoney(reading.left)} left`
+        : `${formatMoney(reading.left)} left of ${formatMoney(reading.total)}`;
     case "spend":
       return reading.budget === null
         ? formatMoney(reading.amount)
@@ -190,14 +215,10 @@ export interface BillingSummary {
   attention: BillingItem[];
 }
 
-const STATUS_RANK: Record<MeterStatus, number> = {
-  limit: 0,
-  warn: 1,
-  unconfirmed: 2,
-  missing: 3,
-  ok: 4,
-  off: 5,
-};
+/** Worst first, as billing's core orders them. */
+const STATUS_RANK = Object.fromEntries(
+  METER_STATUSES.map((s, i) => [s, i]),
+) as Record<MeterStatus, number>;
 
 /** The worst status of a set (`ok` for none). */
 export function worstStatus(items: readonly BillingItem[]): MeterStatus {
@@ -211,6 +232,9 @@ export function summarize(
   items: readonly BillingItem[],
   now: Date,
 ): BillingSummary {
+  // Only a current reading counts in a total: a live meter whose read failed
+  // adds nothing, even with an older reading — that value may no longer hold,
+  // and the meter already shows under Need a look.
   const readings = items.flatMap((i) =>
     i.state.kind === "reading" ? [{ item: i, reading: i.state.reading }] : [],
   );

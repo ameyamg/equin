@@ -6,9 +6,12 @@
 
 - Description: Imports tweakcn themes by id: fetches one from tweakcn.com, converts it into token-group fragments, and saves it as a saved theme.
 - Server:
+  - Contributes: `external-services` "tweakcn"
   - Uses:
     - `infra/endpoints.HttpError`
     - `infra/endpoints.implement`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
     - `ui/theme-engine/saved-themes.saveTheme`
   - Routes: `POST /api/tweakcn/themes`
 - Core:

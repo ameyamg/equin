@@ -20,7 +20,7 @@ export function pressure(reading: Reading): number | null {
       // A quota switched off (limit 0) is never called: it has no edge.
       return reading.limit > 0 ? reading.used / reading.limit : null;
     case "balance":
-      return reading.total.micros > 0
+      return reading.total !== null && reading.total.micros > 0
         ? 1 - reading.left.micros / reading.total.micros
         : null;
     case "spend":

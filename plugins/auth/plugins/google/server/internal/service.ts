@@ -1,0 +1,33 @@
+import { defineExternalService } from "@plugins/integrations/plugins/billing/server";
+
+/**
+ * Google's APIs reached with the user's own Google connection (one OAuth
+ * client, one token): sign-in and token refresh (accounts.google.com,
+ * oauth2 / openidconnect.googleapis.com, central's descriptor), Gmail, Drive
+ * (backups), People (Mail's sender photos), and Pub/Sub (Gmail's push).
+ * One service because one connection and one Cloud project carry them all;
+ * the Places API and the Gemini API bill per call and are services of their
+ * own (`google-maps-places`, `gemini`).
+ *
+ * The callers still call `fetch` themselves (the central half cannot import
+ * this server barrel): the hosts are listed so the catalogue accounts for
+ * them, and a free service's raw call is never an egress bypass.
+ */
+export const googleApisService = defineExternalService({
+  id: "google-apis",
+  provider: "google",
+  account: "cloud-project",
+  hosts: [
+    "accounts.google.com",
+    "oauth2.googleapis.com",
+    "openidconnect.googleapis.com",
+    "www.googleapis.com",
+    "gmail.googleapis.com",
+    "people.googleapis.com",
+    "pubsub.googleapis.com",
+  ],
+  consoleUrl: "https://console.cloud.google.com/apis/dashboard",
+  billing: {
+    free: "OAuth, Gmail, Drive and People API calls cost nothing: Google meters them only against the Cloud project's per-minute quotas; Drive storage is the user's own Google One plan. Pub/Sub carries only Gmail's change notifications, a few KB a day, far inside its free 10 GiB a month.",
+  },
+});

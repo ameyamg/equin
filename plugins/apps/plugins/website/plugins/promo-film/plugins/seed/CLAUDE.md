@@ -195,6 +195,8 @@ seed` → record, and get the same state. Design:
   - Imported by:
     - `apps/website/pages/tips`
     - `apps/website/promo-film`
+- Exemptions:
+  - Exempts itself from: `billing:no-undeclared-host` — `machine/internal/story/deploy.ts`, `machine/internal/story/piece.ts` (sanctioned)
 - Structure:
   - Non-standard folders: `data/`
 

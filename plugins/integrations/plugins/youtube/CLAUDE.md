@@ -164,6 +164,17 @@ calls the controller makes; `@types/youtube` is not a dependency.
 ## Plugin reference
 
 - Description: Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop autoplay audio onReady onPlaying onError onStateChange/> bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
+- Server:
+  - Contributes: `external-services` "youtube"
+  - Uses: `integrations/billing.defineExternalService`
+  - Exports (types):
+    - `OembedCheck`
+    - `SearchOptions`
+    - `YouTubeSearchResult`
+  - Exports (values):
+    - `checkOembed`
+    - `searchYouTube`
+    - `searchYouTubeWith`
 - Web:
   - Uses:
     - `primitives/css/center.Center`
@@ -236,15 +247,6 @@ calls the controller makes; `@types/youtube` is not a dependency.
     - `integrations/youtube/song-videos/youtube-search`
 - Exemptions:
   - Exempts itself from: `surface-parts/no-spacing-in-feature` — `.` (debt)
-- Server:
-  - Exports (types):
-    - `OembedCheck`
-    - `SearchOptions`
-    - `YouTubeSearchResult`
-  - Exports (values):
-    - `checkOembed`
-    - `searchYouTube`
-    - `searchYouTubeWith`
 - Sub-plugins:
   - **`audio-fetch`** [test helpers] [exempt] — YouTube audio download: fetchYouTubeAudio(videoId, exec) returns one video's best audio stream as served (webm/opus or m4a, no ffmpeg), downloaded by yt-dlp — JavaScript challenges solved on bun…
   - **`song-videos`** [1 sub-plugin] — Which YouTube videos are this song? The SongVideos.Source contribution (a source's find(query, exec) → answered videos | unavailable) and findSongVideos(query, exec): every source asked at once…

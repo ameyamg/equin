@@ -1,6 +1,6 @@
 {
-  "id": "b2b551a1-3cd1-4ca1-a57a-8790409e9775",
-  "prevId": "de096cb2-6e12-45e6-b3f1-40d0980d98df",
+  "id": "686d7c9d-d32d-43f3-ba14-246cd910c7fc",
+  "prevId": "b2b551a1-3cd1-4ca1-a57a-8790409e9775",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -18811,6 +18811,46 @@
           "columns": [
             "meter",
             "entered_at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.billing_readings": {
+      "name": "billing_readings",
+      "schema": "",
+      "columns": {
+        "meter": {
+          "name": "meter",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "billing_readings_meter_read_at_pk": {
+          "name": "billing_readings_meter_read_at_pk",
+          "columns": [
+            "meter",
+            "read_at"
           ]
         }
       },

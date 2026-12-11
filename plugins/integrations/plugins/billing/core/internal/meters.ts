@@ -107,12 +107,31 @@ export const ManualMeterDeclSchema = z.object({
 });
 export type ManualMeterDecl = z.infer<typeof ManualMeterDeclSchema>;
 
+/** The shortest gap between two reads of a live meter: the refresh job runs hourly. */
+export const LIVE_MIN_EVERY_MINUTES = 60;
+
+/**
+ * A meter a reader asks the provider for (`BillingReader`, contributed by the
+ * plugin owning the credential): a balance, a usage, a cost report. Read every
+ * `everyMinutes` by the hourly `billing.refresh` job (providers have no usage
+ * webhooks), and on demand (Refresh now). `cadence` says why that often.
+ */
+export const LiveMeterDeclSchema = z.object({
+  kind: z.enum(METER_KINDS),
+  source: z.literal("live"),
+  label: LabelSchema,
+  everyMinutes: z.number().int().min(LIVE_MIN_EVERY_MINUTES),
+  cadence: z.string().trim().min(1),
+});
+export type LiveMeterDecl = z.infer<typeof LiveMeterDeclSchema>;
+
 /** A meter's declaration, by how it is read. Live meters come with their readers. */
 export const MeterDeclSchema = z.union([
   CountedQuotaDeclSchema,
   AdaptedQuotaDeclSchema,
   AdaptedSpendDeclSchema,
   ManualMeterDeclSchema,
+  LiveMeterDeclSchema,
 ]);
 export type MeterDecl = z.infer<typeof MeterDeclSchema>;
 
@@ -159,6 +178,19 @@ export function manual(spec: {
   confirmEveryDays?: number;
 }): ManualMeterDecl {
   return ManualMeterDeclSchema.parse({ ...spec, source: "manual" });
+}
+
+/**
+ * A meter of `kind` a reader asks the provider for, every `everyMinutes` (at
+ * least hourly — the refresh job's beat) — `cadence` says why that often.
+ */
+export function live(spec: {
+  kind: MeterKind;
+  label: string;
+  everyMinutes: number;
+  cadence: string;
+}): LiveMeterDecl {
+  return LiveMeterDeclSchema.parse({ ...spec, source: "live" });
 }
 
 /**
@@ -231,18 +263,22 @@ export const PlanReadingSchema = z.object({
 });
 export type PlanReading = z.infer<typeof PlanReadingSchema>;
 
-/** A prepaid credit: `left` of `total`, until it expires. */
+/**
+ * A prepaid credit: `left` of `total`, until it expires. `total` is `null` for
+ * a balance topped up at will whose provider tells only what is left
+ * (Runware): it has no edge to measure against.
+ */
 export const BalanceReadingSchema = z
   .object({
     kind: z.literal("balance"),
     left: MoneySchema,
-    total: MoneySchema,
+    total: MoneySchema.nullable(),
     expiresAt: Instant.nullable(),
   })
-  .refine((b) => b.left.currency === b.total.currency, {
+  .refine((b) => b.total === null || b.left.currency === b.total.currency, {
     message: "a balance's left and total are in one currency",
   })
-  .refine((b) => b.left.micros <= b.total.micros, {
+  .refine((b) => b.total === null || b.left.micros <= b.total.micros, {
     message: "a balance cannot have more left than its total",
   });
 export type BalanceReading = z.infer<typeof BalanceReadingSchema>;

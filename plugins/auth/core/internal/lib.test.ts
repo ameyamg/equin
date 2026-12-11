@@ -18,6 +18,7 @@ test("defineAuthProvider: password kind with .password is accepted as-is", () =>
   const descriptor = {
     id: "example",
     name: "Example",
+    externalService: "example",
     kind: "password" as const,
     checkoutAccess: { kind: "refused" as const, why: "test" },
     password,
@@ -30,6 +31,7 @@ test("defineAuthProvider: password kind without .password throws", () => {
     defineAuthProvider({
       id: "example",
       name: "Example",
+      externalService: "example",
       checkoutAccess: REFUSED,
       kind: "password",
     }),
@@ -43,6 +45,7 @@ test("defineAuthProvider: password kind is not satisfied by another kind's confi
     defineAuthProvider({
       id: "example",
       name: "Example",
+      externalService: "example",
       checkoutAccess: REFUSED,
       kind: "password",
       apiKey: { verify: async () => ({ accountId: "primary" }) },
@@ -55,6 +58,7 @@ test("defineAuthProvider: the existing kinds still require their own config", ()
     defineAuthProvider({
       id: "example",
       name: "Example",
+      externalService: "example",
       checkoutAccess: REFUSED,
       kind: "apikey",
     }),
@@ -63,6 +67,7 @@ test("defineAuthProvider: the existing kinds still require their own config", ()
     defineAuthProvider({
       id: "example",
       name: "Example",
+      externalService: "example",
       checkoutAccess: REFUSED,
       kind: "oauth2",
     }),
@@ -74,6 +79,7 @@ test("defineAuthProvider: a password provider still has its id validated", () =>
     defineAuthProvider({
       id: "Bad Id",
       name: "Example",
+      externalService: "example",
       checkoutAccess: REFUSED,
       kind: "password",
       password,
@@ -86,6 +92,7 @@ test("defineAuthProvider: read-only-scopes checkout access needs an oauth2 provi
     defineAuthProvider({
       id: "example",
       name: "Example",
+      externalService: "example",
       kind: "password",
       checkoutAccess: { kind: "read-only-scopes", readOnlyOf: {} },
       password,

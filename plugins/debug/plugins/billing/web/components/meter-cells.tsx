@@ -1,15 +1,22 @@
 import type { ReactElement } from "react";
-import { formatMoney } from "@plugins/integrations/plugins/billing/core";
+import {
+  formatMoney,
+  type MeterState,
+} from "@plugins/integrations/plugins/billing/core";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import { Meter } from "@plugins/primitives/plugins/css/plugins/meter/web";
 import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import { StatusDot } from "@plugins/primitives/plugins/css/plugins/status-dot/web";
 import { WithTooltip } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { formatRelativeTime } from "@plugins/primitives/plugins/relative-time/web";
+import type { StatusTone } from "@plugins/primitives/plugins/css/plugins/badge/core";
 import {
+  FAILURE_LABEL,
   formatDay,
   meterTone,
   num,
+  readingText,
   SOURCE_HINT,
   SOURCE_LABEL,
   type BillingItem,
@@ -32,6 +39,29 @@ export function MeterCell({ item }: { item: BillingItem }): ReactElement {
         You don't have this
       </Text>
     );
+  if (item.state.kind === "not-read-yet")
+    return (
+      <Text variant="caption" tone="faint">
+        Not read yet
+      </Text>
+    );
+  if (item.state.kind === "read-failed") {
+    const { reason, detail, last } = item.state;
+    // Never a zero: the reason, and the last reading marked as old.
+    return (
+      <Stack gap="2xs">
+        <Text variant="caption" tone="destructive">
+          {FAILURE_LABEL[reason]}: {detail}
+        </Text>
+        {last !== null && (
+          <Text variant="caption" tone="muted">
+            {readingText(last.reading)} · last read{" "}
+            {formatRelativeTime(new Date(last.at))}
+          </Text>
+        )}
+      </Stack>
+    );
+  }
   const r = item.state.reading;
   const tone = meterTone(item.status);
   switch (r.kind) {
@@ -80,6 +110,13 @@ export function MeterCell({ item }: { item: BillingItem }): ReactElement {
         </Stack>
       );
     case "balance":
+      // A balance with no total (topped up at will) has no edge: no bar.
+      if (r.total === null)
+        return (
+          <Text variant="count">
+            {formatMoney(r.left)} <Text tone="muted">left</Text>
+          </Text>
+        );
       return (
         <Stack gap="2xs">
           <Stack direction="row" gap="sm" justify="between">
@@ -165,6 +202,35 @@ export function WhenCell({
   );
 }
 
+/** A live meter's dot: live once read, attention while its read fails, faint before the first. */
+function liveTone(state: MeterState): StatusTone {
+  return state.kind === "read-failed"
+    ? "attention"
+    : state.kind === "not-read-yet"
+      ? "faint"
+      : "live";
+}
+
+/** When a live meter was last read (or tried), in words: `read 3h ago`. */
+function liveWhen(state: MeterState): string {
+  switch (state.kind) {
+    case "reading":
+      return state.at === null
+        ? ""
+        : ` · read ${formatRelativeTime(new Date(state.at))}`;
+    case "read-failed":
+      return ` · failed ${formatRelativeTime(new Date(state.at))}`;
+    case "not-read-yet":
+      return " · not read yet";
+    // A manual meter's states: never a live one's.
+    case "never-entered":
+    case "not-held":
+      return "";
+    default:
+      return state satisfies never;
+  }
+}
+
 /** How the value is known: a dot and its words, the reason on hover. */
 export function SourceTag({ item }: { item: BillingItem }): ReactElement {
   const source = item.row.meter.source;
@@ -174,10 +240,13 @@ export function SourceTag({ item }: { item: BillingItem }): ReactElement {
         <StatusDot
           {...(source === "manual"
             ? { tone: "neutral", hollow: true }
-            : { tone: "live" })}
+            : source === "live"
+              ? { tone: liveTone(item.state) }
+              : { tone: "live" })}
         />
         <Text variant="caption" tone="muted">
           {SOURCE_LABEL[source]}
+          {source === "live" && liveWhen(item.state)}
         </Text>
       </Stack>
     </WithTooltip>

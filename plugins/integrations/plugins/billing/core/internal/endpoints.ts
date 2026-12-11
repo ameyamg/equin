@@ -47,3 +47,14 @@ export const addCustomItem = defineEndpoint({
 export const deleteCustomItem = defineEndpoint({
   route: "DELETE /api/billing/custom-items/:id",
 });
+
+/** Read a live meter now (Refresh now): queues its read, which writes its new state. */
+export const RefreshMeterBodySchema = z.object({
+  /** `<service>.<meter>` of a live meter. */
+  meter: z.string().min(1),
+});
+
+export const refreshMeter = defineEndpoint({
+  route: "POST /api/billing/refresh",
+  body: RefreshMeterBodySchema,
+});

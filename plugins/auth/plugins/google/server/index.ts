@@ -1,12 +1,18 @@
 import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-core/core";
 import { ConfigV2 } from "@plugins/config_v2/server";
+import { ExternalService } from "@plugins/integrations/plugins/billing/server";
 import { googleAuthConfig } from "../shared";
+import { googleApisService } from "./internal/service";
 
 // Worktree-side registration carrier. The OAuth runtime (descriptor, refresh
-// loop, token store) lives in `../central/`. This stub exists solely so the
-// config plugin's registry — which discovers ConfigV2.Register contributions — can
-// render the Google credentials section in the per-worktree Settings UI.
-// No HTTP routes, no onReady, no internal/.
+// loop, token store) lives in `../central/`. This half registers the Google
+// credentials section in the per-worktree Settings UI (ConfigV2.Register),
+// and declares the Google APIs the connection reaches in the external-service
+// catalogue (central cannot import integrations/billing's server barrel).
+// No HTTP routes, no onReady.
 export default {
-  contributions: [ConfigV2.Register({ descriptor: googleAuthConfig })],
+  contributions: [
+    ConfigV2.Register({ descriptor: googleAuthConfig }),
+    ExternalService(googleApisService),
+  ],
 } satisfies ServerPluginDefinition;

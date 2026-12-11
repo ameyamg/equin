@@ -105,7 +105,7 @@ function draftOf(reading: Reading | null): Draft {
         ...d,
         currency: reading.left.currency,
         amount: units(reading.left.micros),
-        total: units(reading.total.micros),
+        total: reading.total === null ? "" : units(reading.total.micros),
         date: isoDay(reading.expiresAt),
       };
     case "spend":
@@ -169,13 +169,15 @@ function readingOf(kind: MeterKind, d: Draft): Reading {
       };
     case "balance": {
       const left = amountOf(d.amount, "What is left");
-      const total = amountOf(d.total, "The total");
-      if (left > total)
+      // No total: a balance topped up at will, with no edge to measure against.
+      const total =
+        d.total.trim() === "" ? null : amountOf(d.total, "The total");
+      if (total !== null && left > total)
         throw new DraftError("What is left cannot be more than the total");
       return {
         kind,
         left: money(left, d.currency),
-        total: money(total, d.currency),
+        total: total === null ? null : money(total, d.currency),
         expiresAt: instantOf(d.date),
       };
     }
@@ -368,7 +370,7 @@ function ReadingInputs({
               placeholder="9.11"
             />
           </Field>
-          <Field label="Of a total of">
+          <Field label="Of a total of (optional)">
             <TextInput
               value={draft.total}
               onChange={(total) => set({ total })}

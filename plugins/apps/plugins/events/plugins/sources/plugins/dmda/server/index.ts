@@ -3,6 +3,8 @@ import { defineEventSourceType } from "@plugins/apps/plugins/events/plugins/even
 import { DMDA_SOURCE_TYPE_ID, dmdaSourceConfigFields } from "../core";
 import { extractDmdaVisits } from "./internal/extract";
 import { probeDmdaVisits } from "./internal/probe";
+import { ExternalService } from "@plugins/integrations/plugins/billing/server";
+import { dmdaService } from "./internal/service";
 
 export default {
   description:
@@ -15,4 +17,5 @@ export default {
       extract: extractDmdaVisits,
     }),
   ],
+  contributions: [ExternalService(dmdaService)],
 } satisfies ServerPluginDefinition;

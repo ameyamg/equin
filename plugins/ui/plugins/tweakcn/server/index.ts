@@ -1,6 +1,8 @@
 import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-core/core";
 import { importTweakcnTheme } from "../core";
 import { handleImport } from "./internal/handle-import";
+import { ExternalService } from "@plugins/integrations/plugins/billing/server";
+import { tweakcnService } from "./internal/service";
 
 export default {
   description:
@@ -8,4 +10,5 @@ export default {
   httpRoutes: {
     [importTweakcnTheme.route]: handleImport,
   },
+  contributions: [ExternalService(tweakcnService)],
 } satisfies ServerPluginDefinition;

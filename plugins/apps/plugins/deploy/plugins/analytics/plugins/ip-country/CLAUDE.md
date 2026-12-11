@@ -57,7 +57,11 @@ file, and `buildSnapshot(csv, yyyymm)` makes one from a small CSV fixture.
 
 - Description: IP-to-country lookup from a local copy of DB-IP IP-to-Country Lite: lookupCountry(ip) answers found / unlisted / unavailable by binary search over an in-memory snapshot read lazily from the machine-wide cache, and the weekly ip-country.refresh job (also enqueued at boot when the snapshot is missing or stale) downloads the CSV, builds the compact binary snapshot and swaps it in. The IP never leaves the process.
 - Server:
-  - Uses: `infra/jobs.defineJob`
+  - Contributes: `external-services` "db-ip"
+  - Uses:
+    - `infra/jobs.defineJob`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
   - Exports (types): `IpCountryResult`
   - Exports (values):
     - `ipCountryRefreshJob`

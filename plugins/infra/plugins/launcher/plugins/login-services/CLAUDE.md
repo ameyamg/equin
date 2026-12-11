@@ -283,7 +283,9 @@ folder needs only its boundary row, not a barrel's doc and shipping policy.
     - `infra/launcher/instance-owner`
     - `infra/paths/root-migration`
 - Exemptions:
-  - Exempts itself from: `user-path/no-unproven-claim` — `machine/internal/launchd.ts`, `machine/internal/systemd.ts` (sanctioned)
+  - Exempts itself from:
+    - `user-path/no-unproven-claim` — `machine/internal/launchd.ts`, `machine/internal/systemd.ts` (sanctioned)
+    - `billing:no-undeclared-host` — `machine/internal/launchd-plist.ts`, `machine/internal/macos-app-plist.ts` (sanctioned)
 - Machine:
   - Exports (types):
     - `DefineLoginServiceSpec`

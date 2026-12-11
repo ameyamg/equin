@@ -166,6 +166,7 @@
     - `surface-parts:no-spacing-in-feature-css` — `plugins/background-supervisors/plugins/spend/web/components/spend.css` (debt)
     - `rail/no-rail-in-feature` — `plugins/attempt-view/web/components/attempt-pane.tsx` (debt)
     - `rail/no-rail-in-feature` — `plugins/decisions/web/components/submit-bar.tsx`, `plugins/decisions/web/components/task-decisions-panel.tsx` (debt)
+    - `billing:no-undeclared-host` — `machine/internal/repo-info.ts` (sanctioned)
 - Sub-plugins:
   - **`attempt-status`** — Single source of truth for Attempt status display metadata — badge tint, dot tint and sentence-case label, so a chip and a badge for the same attempt cannot disagree.
   - **`attempt-view`** — Main pane at /a/:id showing an attempt's conversations on the left and the selected conversation on the right. Adds a toolbar button to the conversation view to switch into it.

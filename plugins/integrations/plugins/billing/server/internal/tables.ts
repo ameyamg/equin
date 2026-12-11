@@ -8,7 +8,11 @@ import {
 } from "drizzle-orm/pg-core";
 import { externalIdColumn } from "@plugins/ids/server";
 import { parsedJson } from "@plugins/database/plugins/sql-column/server";
-import { ManualMeterDeclSchema, ManualValueSchema } from "../../core";
+import {
+  ManualMeterDeclSchema,
+  ManualValueSchema,
+  ReadResultSchema,
+} from "../../core";
 
 /**
  * What equin counted against its counted meters: one row per (meter, period).
@@ -73,3 +77,20 @@ export const _billingCustomMeters = pgTable("billing_custom_meters", {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * What each read of a live meter answered (`billing.read-meter`): a reading,
+ * or why there was none — a failure is the meter's state, never a zero.
+ * `meter` is `<service>.<meter>`. Kept: every meter's newest read, plus its
+ * last read of each earlier UTC day (each write drops the same day's older
+ * reads) for a year — a few hundred rows per meter at most.
+ */
+export const _billingReadings = pgTable(
+  "billing_readings",
+  {
+    meter: text("meter").notNull(),
+    result: parsedJson("result", ReadResultSchema).notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.meter, t.readAt] })],
+);

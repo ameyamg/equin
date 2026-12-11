@@ -9,7 +9,10 @@ manual-entry and custom-item endpoints, and the Debug page
 adapter meters (Maps' per-SKU quotas, Claude Code's spend), services with no
 client, the provider plugins' manual meters (`integrations/google-billing`,
 `integrations/anthropic-billing`), "not held" and unconfirmed manual values.
-Live readers, `drawsFrom` and the egress guards are later phases.
+Phase 2: live meters and their readers, the refresh jobs, the host check, the
+report-only egress audit, and a required `externalService` on every auth
+provider. `drawsFrom`, the audit refusing undeclared hosts, and Cloud spend
+from BigQuery are phase 3.
 
 ## The model (`core`)
 
@@ -24,10 +27,14 @@ Live readers, `drawsFrom` and the egress guards are later phases.
     config) — and `adaptedSpend({ label, period, ledger, billed })`, where
     `billed: false` is spend a plan already pays for (left out of
     pay-as-you-go);
-  - manual meters, `manual({ kind, label, why, confirmEveryDays? })`.
+  - manual meters, `manual({ kind, label, why, confirmEveryDays? })`;
+  - live meters, `live({ kind, label, everyMinutes, cadence })` — a reader
+    asks the provider (below).
   A plan reading says how often it bills (`per: month | year`) and may carry
   a usage limit (`extra`, Claude Max's weekly limit). A quota whose limit is
   0 is switched off: it has no edge.
+- A balance's `total` may be `null`: a balance topped up at will whose
+  provider tells only what is left (Runware) — it has no edge.
 - **Money** is integer micros in one currency (`EUR` / `USD`), never converted.
 - **Period** is `month(zone)`, `day(zone)` or none; `periodKey(period, now)`
   names the period a count is stored under, `periodResetsAt` when it ends.
@@ -53,6 +60,13 @@ returns the service's only client. `billing` is required: `{ meters }` or
   sent, no charge counted. `allow-overage` always counts. Charges are
   counted in meter-id order, so two call sites charging the same meters in
   different orders cannot deadlock.
+- A paid service whose meters are all read some other way (live, adapter)
+  has a client with no charge: `fetch(request): Promise<Response>` — the
+  provider bills the call and the meter reads it back.
+- `hosts` are host names, or `*.domain` for any subdomain (a provider's
+  per-object hosts).
+- Every client sends inside its service's egress scope, so the egress audit
+  tells a call through it from one around it.
 - A request to a host the service does not declare throws; so does a call
   from a service no plugin lists in the catalogue, and a call in a process
   that installed no list entries (the check never skips).
@@ -85,6 +99,65 @@ adapter meter no adapter reads makes `loadMeters` throw. Today:
 account, not billed). Adapters do not file quota reports: their owners step
 down themselves (Maps' `budgetRung`).
 
+## Live meters
+
+`BillingReader(defineBillingReader(service, "<meter>", read))`, from the
+plugin holding the credential (server or machine barrel): `read({ now,
+signal })` answers a `ReadResult` — a reading of the meter's kind (another
+kind throws), or `no-credential` / `refused` / `unparseable` with a `detail`
+that tells the user what to do. Never a zero for a failure.
+
+- `billing.refresh` (hourly cron, singleton): queues one `billing.read-meter`
+  per live meter that is due (never read, or read `everyMinutes` ago, with 5
+  minutes of slack for the beat). No change signal upstream: providers have
+  no usage webhooks. A due meter with no reader on this host fails the job,
+  naming it.
+- `billing.read-meter` (dedup per meter): reads within a 60 s bound (a
+  third party's), stores the result in `billing_readings` (per UTC day, the
+  newest read and the newest read that gave a reading — a failure never
+  erases the day's good reading — for a year), and files
+  `billing-read-failed` (fingerprint meter × reason) or `billing-level`
+  (warn / limit, fingerprint meter × edge × level, where the edge is the
+  reset, renewal or expiry it is tied to).
+- `POST /api/billing/refresh` (Refresh now): queues one read; 400 for a meter
+  that is not live, 409 when its reader is not running on this host.
+- State: `not-read-yet` (status `pending`), a reading, or `read-failed` with
+  the last reading kept as old (status `failed`, attention). A read that
+  throws (a 5xx, a timeout, central offline — transient, the job retries)
+  stores nothing, so a reading older than `LIVE_STALE_CADENCES` (2) of its
+  `everyMinutes` reads unconfirmed, never as current.
+- `billing.refresh` is a schedule, so it runs on main only (the jobs
+  default); a worktree reads a live meter only when asked (Refresh now).
+- Readers today: Runware's balance (media/image-gen runware), the Anthropic
+  Admin API's cost report (integrations/anthropic-billing), GitHub's billing
+  usage through `gh` (integrations/github-billing).
+
+## The egress guards
+
+- **Check `billing:no-undeclared-host`** (rung 3): every `http(s)://` host a
+  `server/`, `machine/` or `central/` module names (comments masked, tests
+  and generated files skipped) is a declared host of a catalogue service, or
+  a service's `consoleUrl` host. A link shown to the user is exempted by the
+  plugin naming it (`exempt/index.ts`). It reads the catalogue from the
+  build's list entries. Compensates for: global fetch is reachable from every
+  module; a URL built at run time slips past it.
+- **Check `billing:auth-provider-service`**: every auth descriptor's
+  `externalService` id names a catalogue service (central cannot import the
+  server catalogue, so the id is a string).
+- **Egress audit** (`machine/`, report-only, user decision 2026-12-10): at
+  boot it wraps the backend's `fetch` and judges each call
+  (`judgeEgress`): local hosts and IP literals (safeFetch's pinned dials of
+  user-given URLs) are internal; a host no service declares files
+  `egress-undeclared-host`; a paid service's host reached outside its
+  client's scope files `egress-bypass`. Once per host × caller module per
+  process; the fingerprint is host × caller. The census of every host equin
+  calls: phase 3 makes it throw on an undeclared host once it is clean.
+  Not covered: `node:http(s)` used directly, subprocesses, central's own
+  process (auth key checks), a `fetch` a module captured before the audit
+  installed itself (`onReadyBlocking`) or called from an earlier boot hook,
+  and every IP-literal host — public ones included, so safeFetch's dials of
+  user-given URLs are invisible to it.
+
 ## Manual meters and custom items
 
 - A manual meter's reading is the newest entry the user typed
@@ -115,7 +188,8 @@ down themselves (Maps' `budgetRung`).
   its first entry; `DELETE /api/billing/custom-items/:id` forgets it and its
   entries.
 - `meterStatus(state)` is the page's and the health row's one verdict:
-  `limit`, `warn`, `unconfirmed`, `missing`, `ok` or `off`.
+  `limit`, `warn`, `unconfirmed`, `failed`, `missing`, `ok`, `pending` or
+  `off`.
 
 ## Reports
 
@@ -139,8 +213,8 @@ report for the period; the next crossing line, or a refusal, still files.
 ## Live reads
 
 - `billing.meters` — every declared meter and custom item with its newest
-  count or entry, or its adapter's state (an external `all` collection over
-  the catalogue, the three tables and every adapter's ledger, re-read on
+  count, entry or live read, or its adapter's state (an external `all`
+  collection over the catalogue, the four tables and every adapter's ledger, re-read on
   every write through its declared `reads` — a thunk over the adapters). Which period is current is the
   reader's clock: `meterState(row, now)` turns a row into a reading (zero once
   the stored count belongs to an earlier period).
@@ -151,12 +225,16 @@ report for the period; the next crossing line, or a refusal, still files.
 
 ## Plugin reference
 
-- Description: The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Serves billing.meters — every declared meter and custom item with its newest count or entry — and billing.meter-history (one meter's counts per period).
+- Description: The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence })) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed or billing-level. A paid service whose meters are all live or adapter-read gets a client with no charge. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
 - Server:
   - Contributes:
+    - `report-kind` "billing-level"
     - `report-kind` "billing-overage"
     - `report-kind` "billing-quota"
+    - `report-kind` "billing-read-failed"
     - `report-kind` "billing-unconfirmed"
+    - `report-kind` "egress-bypass"
+    - `report-kind` "egress-undeclared-host"
     - `resource.declare` "billing.meter-history"
     - `resource.declare` "billing.meters"
     - `resource.declare` "billing.meters:rows"
@@ -181,29 +259,42 @@ report for the period; the next crossing line, or a refusal, still files.
     - `AnyExternalService`
     - `Billing`
     - `BillingAdapterEntry`
+    - `BillingReaderEntry`
     - `Charge`
     - `CountedMeterId`
     - `DeclaredService`
     - `FreeService`
+    - `LiveMeterId`
     - `MeteredEntry`
     - `MeteredFetchResult`
     - `MeteredService`
     - `MeteringDeps`
+    - `ReadContext`
     - `ServiceEntry`
     - `ServiceTransport`
   - Exports (values):
     - `_billingCounts`
     - `_billingCustomMeters`
     - `_billingManualEntries`
+    - `_billingReadings`
+    - `BILLING_LEVEL_REPORT_KIND`
     - `BILLING_OVERAGE_REPORT_KIND`
     - `BILLING_QUOTA_REPORT_KIND`
+    - `BILLING_READ_FAILED_REPORT_KIND`
     - `BILLING_UNCONFIRMED_REPORT_KIND`
     - `BillingAdapter`
+    - `BillingReader`
     - `declareExternalService`
     - `defineBillingAdapter`
+    - `defineBillingReader`
     - `defineExternalService`
+    - `EGRESS_BYPASS_REPORT_KIND`
+    - `EGRESS_UNDECLARED_REPORT_KIND`
     - `ExternalService`
-  - Register: `defineJob('billing.unconfirmed')`
+  - Register:
+    - `defineJob('billing.unconfirmed')`
+    - `defineJob('billing.refresh')`
+    - `defineJob('billing.read-meter')`
   - Resources:
     - `billing.meter-history` (push, capped: METER_HISTORY_PERIODS)
     - `billing.meters` (keyed)
@@ -212,6 +303,7 @@ report for the period; the next crossing line, or a refusal, still files.
     - `POST /api/billing/manual-entries`
     - `POST /api/billing/custom-items`
     - `DELETE /api/billing/custom-items/:id`
+    - `POST /api/billing/refresh`
 - Core:
   - Uses:
     - `fields.nullable`
@@ -235,6 +327,8 @@ report for the period; the next crossing line, or a refusal, still files.
     - `CountedQuotaDecl`
     - `CountState`
     - `Currency`
+    - `LiveMeterDecl`
+    - `LiveState`
     - `ManualMeterDecl`
     - `ManualState`
     - `ManualValue`
@@ -275,6 +369,10 @@ report for the period; the next crossing line, or a refusal, still files.
     - `day`
     - `deleteCustomItem`
     - `formatMoney`
+    - `live`
+    - `LIVE_MIN_EVERY_MINUTES`
+    - `LiveMeterDeclSchema`
+    - `LiveStateSchema`
     - `manual`
     - `ManualMeterDeclSchema`
     - `ManualStateSchema`
@@ -309,6 +407,8 @@ report for the period; the next crossing line, or a refusal, still files.
     - `READ_FAILURES`
     - `ReadingSchema`
     - `ReadResultSchema`
+    - `refreshMeter`
+    - `RefreshMeterBodySchema`
     - `setManualEntry`
     - `SetManualEntryBodySchema`
     - `SpendReadingSchema`
@@ -316,12 +416,14 @@ report for the period; the next crossing line, or a refusal, still files.
     - `unconfirmedAt`
     - `WARN_FRACTION`
 - Cross-plugin:
-  - Imported by:
+  - Imported by: 27 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `integrations` ×8
+    - `apps` ×7
+    - `infra` ×5
+    - `auth` ×2
+    - `media` ×2
     - `conversations/usage`
     - `debug/billing`
-    - `integrations/anthropic-billing`
-    - `integrations/google-billing`
-    - `integrations/google-maps/usage`
-    - `integrations/resend`
+    - `ui/tweakcn`
 
 <!-- AUTOGENERATED:END -->

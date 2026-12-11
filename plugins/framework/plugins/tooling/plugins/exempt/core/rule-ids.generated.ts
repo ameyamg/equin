@@ -14,6 +14,7 @@ export type ExemptableRuleId =
   | "aria-safety/no-orphan-composite-role"
   | "audio-context/no-raw-audio-context"
   | "bar/no-adhoc-bar"
+  | "billing:no-undeclared-host"
   | "blocking-fs/no-sync-fs"
   | "blocking-fs/sync-named"
   | "blocking-write/no-bare-stdio-write-sync"

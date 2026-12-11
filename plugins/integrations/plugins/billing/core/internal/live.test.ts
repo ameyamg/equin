@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { MeterRow } from "./live";
 import { meterState, meterStatus, unconfirmedAt } from "./live";
-import { adaptedQuota, adaptedSpend, manual, quota } from "./meters";
+import { adaptedQuota, adaptedSpend, live, manual, quota } from "./meters";
 import { day, month } from "./period";
 
 const row = (counted: MeterRow["counted"]): MeterRow =>
@@ -24,6 +24,7 @@ const row = (counted: MeterRow["counted"]): MeterRow =>
     counted,
     manual: null,
     adapted: null,
+    live: null,
   }) as MeterRow;
 
 describe("meterState", () => {
@@ -329,5 +330,129 @@ describe("pace", () => {
       new Date("2026-12-11T00:30:00Z"),
     );
     expect(s).toMatchObject({ reading: { forecastAtReset: null } });
+  });
+});
+
+describe("live meters", () => {
+  const now = new Date("2026-12-11T12:00:00Z");
+  const decl = live({
+    kind: "balance",
+    label: "Runware balance",
+    everyMinutes: 60,
+    cadence: "test",
+  });
+  const liveRow = (l: MeterRow["live"]): MeterRow =>
+    ({
+      ...row(null),
+      id: "runware.balance",
+      kind: "balance",
+      source: "live",
+      meter: decl,
+      live: l,
+    }) as MeterRow;
+  const reading = {
+    kind: "balance" as const,
+    left: { micros: 4_000_000, currency: "USD" as const },
+    total: null,
+    expiresAt: null,
+  };
+
+  test("never read is pending, never a zero", () => {
+    const s = meterState(liveRow(null), now);
+    expect(s).toEqual({ kind: "not-read-yet" });
+    expect(meterStatus(s)).toBe("pending");
+  });
+
+  test("a read that gave a reading is the meter's reading", () => {
+    const s = meterState(
+      liveRow({
+        latest: {
+          result: { ok: true, reading },
+          at: "2026-12-11T11:00:00.000Z",
+        },
+        lastReading: { reading, at: "2026-12-11T11:00:00.000Z" },
+      }),
+      now,
+    );
+    expect(s).toMatchObject({
+      kind: "reading",
+      reading,
+      at: "2026-12-11T11:00:00.000Z",
+    });
+    // A balance with no total has no edge.
+    expect(meterStatus(s)).toBe("ok");
+  });
+
+  test("a failed read is its state, with the last reading kept as old", () => {
+    const s = meterState(
+      liveRow({
+        latest: {
+          result: {
+            ok: false,
+            reason: "no-credential",
+            detail: "connect a key",
+          },
+          at: "2026-12-11T11:00:00.000Z",
+        },
+        lastReading: { reading, at: "2026-12-10T11:00:00.000Z" },
+      }),
+      now,
+    );
+    expect(s).toEqual({
+      kind: "read-failed",
+      reason: "no-credential",
+      detail: "connect a key",
+      at: "2026-12-11T11:00:00.000Z",
+      last: { reading, at: "2026-12-10T11:00:00.000Z" },
+    });
+    expect(meterStatus(s)).toBe("failed");
+  });
+
+  test("a live meter is read at most hourly", () => {
+    expect(() =>
+      live({
+        kind: "spend",
+        label: "x",
+        everyMinutes: 5,
+        cadence: "too often",
+      }),
+    ).toThrow();
+  });
+});
+
+describe("a live reading not refreshed", () => {
+  test("reads unconfirmed once two cadences pass with no new read", () => {
+    const decl = live({
+      kind: "spend",
+      label: "s",
+      everyMinutes: 60,
+      cadence: "t",
+    });
+    const reading = {
+      kind: "spend" as const,
+      amount: { micros: 1, currency: "USD" as const },
+      budget: null,
+    };
+    const r = {
+      ...row(null),
+      source: "live",
+      kind: "spend",
+      meter: decl,
+      live: {
+        latest: {
+          result: { ok: true as const, reading },
+          at: "2026-12-11T10:00:00.000Z",
+        },
+        lastReading: { reading, at: "2026-12-11T10:00:00.000Z" },
+      },
+    } as MeterRow;
+    expect(meterStatus(meterState(r, new Date("2026-12-11T11:30:00Z")))).toBe(
+      "ok",
+    );
+    const late = meterState(r, new Date("2026-12-11T12:30:00Z"));
+    expect(late).toMatchObject({
+      unconfirmedSince: "2026-12-11T12:00:00.000Z",
+    });
+    expect(meterStatus(late)).toBe("unconfirmed");
   });
 });

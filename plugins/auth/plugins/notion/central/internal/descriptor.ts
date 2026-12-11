@@ -47,6 +47,7 @@ async function fetchNotionIdentity(accessToken: string): Promise<AuthIdentity> {
 export const notionDescriptor: AuthProviderDescriptor = defineAuthProvider({
   id: "notion",
   name: "Notion",
+  externalService: "notion",
   kind: "oauth2",
   checkoutAccess: {
     kind: "refused",

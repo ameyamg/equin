@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-auth-anthropic-admin",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Anthropic Admin API key credential for the auth registry: the key the Anthropic API cost meter reads the organization's cost report with."
+}

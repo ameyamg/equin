@@ -11,6 +11,7 @@ import {
   METER_HISTORY_PERIODS,
   type AdaptedState,
   type CountState,
+  type LiveState,
   type ManualState,
   type MeterRow,
 } from "../../core";
@@ -20,6 +21,7 @@ import {
   _billingCounts,
   _billingCustomMeters,
   _billingManualEntries,
+  _billingReadings,
 } from "./tables";
 
 /** Each counted meter's newest count (its latest period), by meter id. */
@@ -66,6 +68,33 @@ async function latestEntries(): Promise<Map<string, ManualState>> {
   );
 }
 
+/**
+ * Each live meter's newest read, and its newest read that gave a reading, by
+ * meter id. Bounded: a year of daily reads per live meter at most.
+ */
+async function latestReads(): Promise<Map<string, LiveState>> {
+  const rows = await db
+    .select({
+      meter: _billingReadings.meter,
+      result: _billingReadings.result,
+      readAt: _billingReadings.readAt,
+    })
+    .from(_billingReadings)
+    .orderBy(_billingReadings.meter, desc(_billingReadings.readAt));
+  const out = new Map<string, LiveState>();
+  for (const r of rows) {
+    const at = r.readAt.toISOString();
+    let state = out.get(r.meter);
+    if (state === undefined) {
+      state = { latest: { result: r.result, at }, lastReading: null };
+      out.set(r.meter, state);
+    }
+    if (state.lastReading === null && r.result.ok)
+      state.lastReading = { reading: r.result.reading, at };
+  }
+  return out;
+}
+
 /** Every adapter's states, by meter id (`<service>.<meter>`). */
 async function adaptedStates(): Promise<Map<string, AdaptedState>> {
   const read = await Promise.all(
@@ -84,11 +113,12 @@ async function adaptedStates(): Promise<Map<string, AdaptedState>> {
  * no adapter read throws: its owner declared it and contributed no reader.
  */
 export async function loadMeters(): Promise<MeterRow[]> {
-  const [counts, entries, custom, adapted] = await Promise.all([
+  const [counts, entries, custom, adapted, reads] = await Promise.all([
     latestCounts(),
     latestEntries(),
     db.select().from(_billingCustomMeters),
     adaptedStates(),
+    latestReads(),
   ]);
   const declared = ExternalService.getContributions().flatMap((service) =>
     "free" in service.billing
@@ -117,6 +147,7 @@ export async function loadMeters(): Promise<MeterRow[]> {
             counted: counts.get(id) ?? null,
             manual: entries.get(id) ?? null,
             adapted: state,
+            live: reads.get(id) ?? null,
           };
         }),
   );
@@ -133,6 +164,7 @@ export async function loadMeters(): Promise<MeterRow[]> {
     counted: null,
     manual: entries.get(c.id) ?? null,
     adapted: null,
+    live: null,
   }));
   return [...declared, ...added];
 }
@@ -149,14 +181,19 @@ export const billingMetersServed = serveCollection(billingMeters, {
   source: "external",
   changes: "notified",
   reads: () => ({
+    // Two adapters may read one ledger (image generation's requests, per
+    // provider): a table is listed once.
     tables: [
-      _billingCounts,
-      _billingManualEntries,
-      _billingCustomMeters,
-      ...BillingAdapter.getContributions().flatMap((a) => a.reads.tables),
+      ...new Set([
+        _billingCounts,
+        _billingManualEntries,
+        _billingCustomMeters,
+        _billingReadings,
+        ...BillingAdapter.getContributions().flatMap((a) => a.reads.tables),
+      ]),
     ],
     reason: [
-      "each meter's row carries its newest count or entry; custom items are rows of their own",
+      "each meter's row carries its newest count, entry or live read; custom items are rows of their own",
       ...BillingAdapter.getContributions().map(
         (a) => `${a.service}: ${a.reads.reason}`,
       ),

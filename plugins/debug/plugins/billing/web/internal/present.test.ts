@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
   adaptedSpend,
+  live,
   manual,
   money,
   month,
   type MeterRow,
   type Reading,
 } from "@plugins/integrations/plugins/billing/core";
-import { billingItems, summarize, worstStatus } from "./present";
+import { billingItems, readingText, summarize, worstStatus } from "./present";
 
 const now = new Date("2026-12-11T12:00:00Z");
 
@@ -29,6 +30,23 @@ function row(id: string, reading: Reading | null): MeterRow {
         ? null
         : { value: reading, enteredAt: "2026-12-10T00:00:00.000Z" },
     adapted: null,
+    live: null,
+  } as MeterRow;
+}
+
+/** A live balance meter with the given state. */
+function liveRow(id: string, state: MeterRow["live"]): MeterRow {
+  return {
+    ...row(id, null),
+    kind: "balance",
+    source: "live",
+    meter: live({
+      kind: "balance",
+      label: id,
+      everyMinutes: 60,
+      cadence: "test",
+    }),
+    live: state,
   } as MeterRow;
 }
 
@@ -112,5 +130,58 @@ describe("summarize", () => {
     expect(s.spend).toBe("€4");
     expect(s.attention).toEqual([]);
     expect(worstStatus(items)).toBe("ok");
+  });
+
+  test("a failed live read needs a look and adds nothing, even with a last reading", () => {
+    const failed = liveRow("runware", {
+      latest: {
+        result: { ok: false, reason: "no-credential", detail: "set a key" },
+        at: "2026-12-11T09:00:00.000Z",
+      },
+      lastReading: {
+        reading: {
+          kind: "balance",
+          left: money(5, "USD"),
+          total: null,
+          expiresAt: null,
+        },
+        at: "2026-12-10T09:00:00.000Z",
+      },
+    });
+    const items = billingItems([failed], now);
+    const s = summarize(items, now);
+    expect(items[0]!.status).toBe("failed");
+    expect(s.credits).toBeNull();
+    expect(s.attention.map((i) => i.status)).toEqual(["failed"]);
+    expect(worstStatus(items)).toBe("failed");
+  });
+
+  test("a live meter not read yet waits quietly; a balance with no total reads what is left", () => {
+    const pending = liveRow("queued", null);
+    const read = liveRow("read", {
+      latest: {
+        result: {
+          ok: true,
+          reading: {
+            kind: "balance",
+            left: money(7, "USD"),
+            total: null,
+            expiresAt: null,
+          },
+        },
+        // Within two cadences (60 min each): still current.
+        at: "2026-12-11T11:30:00.000Z",
+      },
+      lastReading: null,
+    });
+    const items = billingItems([pending, read], now);
+    const s = summarize(items, now);
+    expect(items.map((i) => i.status)).toEqual(["pending", "ok"]);
+    expect(s.attention).toEqual([]);
+    expect(worstStatus(items)).toBe("ok");
+    expect(s.credits).toBe("$7");
+    const state = items[1]!.state;
+    if (state.kind !== "reading") throw new Error("expected a reading");
+    expect(readingText(state.reading)).toBe("$7 left");
   });
 });

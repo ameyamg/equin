@@ -148,8 +148,13 @@ functions in `core/internal/coherence.ts` over `readWorkspace(files)` (a check r
 
 - Description: The `npm` updater: moves every npm package a workspace package.json declares (its range and bun.lock) to the newest release past a 3-day cooldown, lockstep groups together, honouring reviewed holds — contributed to the infra/deps updater registry.
 - Server:
-  - Contributes: `updater` "npm"
-  - Uses: `infra/deps/updates.UpdaterDeclare`
+  - Contributes:
+    - `external-services` "npm-registry"
+    - `updater` "npm"
+  - Uses:
+    - `infra/deps/updates.UpdaterDeclare`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
 - Core:
   - Uses:
     - `infra/deps/hold.heldBy`

@@ -1,4 +1,5 @@
 import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-core/core";
+import { ExternalService } from "@plugins/integrations/plugins/billing/server";
 import {
   theorytabSectionEndpoint,
   trendNodesEndpoint,
@@ -9,6 +10,7 @@ import {
   handleTrendNodes,
   handleTrendSongs,
 } from "./internal/handlers";
+import { hooktheoryService } from "./internal/service";
 
 export {
   getTrendNodes,
@@ -24,4 +26,5 @@ export default {
     [trendSongsEndpoint.route]: handleTrendSongs,
     [theorytabSectionEndpoint.route]: handleTheorytabSection,
   },
+  contributions: [ExternalService(hooktheoryService)],
 } satisfies ServerPluginDefinition;

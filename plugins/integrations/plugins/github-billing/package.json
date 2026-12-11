@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-integrations-github-billing",
+  "private": true,
+  "version": "0.0.1",
+  "description": "What GitHub bills the personal account gh is signed in as — Actions compute and storage against the plan's included amounts, and the month's net spend — as live billing meters read through gh api."
+}

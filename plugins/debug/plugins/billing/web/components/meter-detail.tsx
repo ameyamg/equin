@@ -4,10 +4,14 @@ import {
   CUSTOM_SERVICE,
   deleteCustomItem,
   formatMoney,
+  meterLevel,
   periodKey,
   periodStartsAt,
+  refreshMeter,
   type CountedQuotaDecl,
+  type MeterStatus,
   type QuotaReading,
+  type Reading as ReadingValue,
 } from "@plugins/integrations/plugins/billing/core";
 import { useLive } from "@plugins/network/plugins/live/web";
 import { useFetchEndpoint } from "@plugins/infra/plugins/endpoints/web";
@@ -26,9 +30,12 @@ import {
   matchResource,
   ResourceErrorInline,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { formatRelativeTime } from "@plugins/primitives/plugins/relative-time/web";
 import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
 import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
 import {
+  everyText,
+  FAILURE_LABEL,
   formatDay,
   KIND_LABEL,
   meterTone,
@@ -151,15 +158,59 @@ function MeterDetailBody({
           You said you don't have this ({formatDay(dates, state.at, now)}). It
           is left out of every total and never asks for a value.
         </Placeholder>
+      ) : state.kind === "not-read-yet" ? (
+        <Placeholder tone="muted">
+          Not read yet: its first read is queued. Refresh now reads it at once.
+        </Placeholder>
+      ) : state.kind === "read-failed" ? (
+        <Stack gap="md">
+          {/* The detail says what to set up: the remedy, shown first. */}
+          <Placeholder tone="error">
+            {FAILURE_LABEL[state.reason]}: {state.detail}
+          </Placeholder>
+          {state.last === null ? (
+            <Text variant="caption" tone="muted">
+              It has never been read: there is no value to show.
+            </Text>
+          ) : (
+            <Section
+              title={`Last read ${formatRelativeTime(new Date(state.last.at))} · may no longer hold`}
+            >
+              <Reading
+                item={item}
+                reading={state.last.reading}
+                status={meterLevel(state.last.reading)}
+                now={now}
+                dates={dates}
+              />
+            </Section>
+          )}
+        </Stack>
       ) : (
-        <Reading item={item} now={now} dates={dates} />
+        <Reading
+          item={item}
+          reading={state.reading}
+          status={status}
+          now={now}
+          dates={dates}
+        />
       )}
 
       {state.kind === "reading" && state.unconfirmedSince !== null && (
         <Placeholder tone="muted">
-          This value lapsed {formatDay(dates, state.unconfirmedSince, now)} (a
-          renewal or expiry passed, or it was due to be confirmed). Check the
-          provider's billing page and type the current one.
+          {decl.source === "live" ? (
+            <>
+              No new read since {formatDay(dates, state.unconfirmedSince, now)}:
+              the provider has not answered for two of its read intervals, so
+              this value may no longer hold. Refresh now asks again.
+            </>
+          ) : (
+            <>
+              This value lapsed {formatDay(dates, state.unconfirmedSince, now)}{" "}
+              (a renewal or expiry passed, or it was due to be confirmed). Check
+              the provider's billing page and type the current one.
+            </>
+          )}
         </Placeholder>
       )}
 
@@ -179,10 +230,26 @@ function MeterDetailBody({
         <Text variant="caption" tone="muted">
           {sourceHint(item)}
         </Text>
+        {decl.source === "live" && (
+          <Text variant="caption" tone="muted">
+            Read {everyText(decl.everyMinutes)}: {decl.cadence}
+          </Text>
+        )}
         {state.kind === "reading" && state.at !== null && (
           <Text variant="caption" tone="faint">
-            {decl.source === "manual" ? "Entered" : "Last counted"}{" "}
+            {decl.source === "manual"
+              ? "Entered"
+              : decl.source === "live"
+                ? "Read"
+                : "Last counted"}{" "}
             {formatDay(dates, state.at, now)}
+          </Text>
+        )}
+        {state.kind === "read-failed" && (
+          <Text variant="caption" tone="faint">
+            Last tried {formatDay(dates, state.at, now)}
+            {state.last !== null &&
+              ` · last read ${formatDay(dates, state.last.at, now)}`}
           </Text>
         )}
       </Section>
@@ -192,19 +259,25 @@ function MeterDetailBody({
   );
 }
 
-/** The big number, the bar, and when it next changes. */
+/**
+ * The big number, the bar, and when it next changes — of the meter's current
+ * reading, or of a live meter's last one while its read fails (`status` the
+ * old reading's own level then).
+ */
 function Reading({
   item,
+  reading: r,
+  status,
   now,
   dates,
 }: {
   item: BillingItem;
+  reading: ReadingValue;
+  status: MeterStatus;
   now: Date;
   dates: DateFormatter;
 }) {
-  if (item.state.kind !== "reading") return null;
-  const r = item.state.reading;
-  const tone = meterTone(item.status);
+  const tone = meterTone(status);
   const when = readingWhen(r);
   const [big, small, share]: [string, string, number | null] =
     r.kind === "quota"
@@ -218,11 +291,14 @@ function Reading({
       : r.kind === "plan"
         ? [formatMoney(r.price), `/ ${r.per}`, null]
         : r.kind === "balance"
-          ? [
-              formatMoney(r.left),
-              `left of ${formatMoney(r.total)}`,
-              r.total.micros > 0 ? r.left.micros / r.total.micros : null,
-            ]
+          ? r.total === null
+            ? // Topped up at will: no total, so no edge and no bar.
+              [formatMoney(r.left), "left", null]
+            : [
+                formatMoney(r.left),
+                `left of ${formatMoney(r.total)}`,
+                r.total.micros > 0 ? r.left.micros / r.total.micros : null,
+              ]
           : [
               formatMoney(r.amount),
               r.budget === null ? "this period" : `of ${formatMoney(r.budget)}`,
@@ -241,7 +317,7 @@ function Reading({
       {share !== null && (
         <Meter
           value={share}
-          tone={r.kind === "balance" && item.status === "ok" ? "success" : tone}
+          tone={r.kind === "balance" && status === "ok" ? "success" : tone}
           label={`${big} ${small}`}
         />
       )}
@@ -342,7 +418,10 @@ function CountedHistory({
   );
 }
 
-/** Open provider billing; for a manual meter, type its value; for a custom item, delete it. */
+/**
+ * Open provider billing; for a manual meter, type its value; for a live one,
+ * read it now; for a custom item, delete it.
+ */
 function Actions({
   item,
   onDeleted,
@@ -370,6 +449,17 @@ function Actions({
             : row.kind === "balance"
               ? "Update balance"
               : "Update value"}
+        </Button>
+      )}
+      {decl.source === "live" && (
+        // Queues the read; its new state arrives live through billing.meters.
+        <Button
+          variant="outline"
+          onClick={async () => {
+            await fetchEndpoint(refreshMeter, {}, { body: { meter: row.id } });
+          }}
+        >
+          Refresh now
         </Button>
       )}
       <Fill />

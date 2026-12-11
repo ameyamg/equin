@@ -122,11 +122,14 @@ published — no live session needs it today.
   - Contributes: `EventSources.Type` "CoworkMeet"
   - Uses: `apps/events/events-core.EventSources`
 - Server:
+  - Contributes: `external-services` "coworkmeet"
   - Uses:
     - `apps/events/events-core.defineEventSourceType`
     - `infra/jobs.NonRetryableError`
     - `infra/safe-fetch.parsePublicUrl`
     - `infra/safe-fetch.safeFetch`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
   - Register: `defineEventSourceType('coworkmeet')`
 - Core:
   - Uses: `fields/tags/config.tagsField`

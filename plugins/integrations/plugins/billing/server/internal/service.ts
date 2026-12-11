@@ -6,6 +6,7 @@ import {
 } from "@plugins/framework/plugins/server-core/core";
 import { CUSTOM_SERVICE, type MeterDecl } from "../../core";
 import { chargeMeters, type CountedCharge } from "./count";
+import { hostMatches, inServiceScope } from "./egress-scope";
 import { crossingReports, refusalReport } from "./reports";
 
 // ── The catalogue ────────────────────────────────────────────────────────────
@@ -92,26 +93,39 @@ export type MeteredFetchResult =
       resetsAt: string | null;
     };
 
-/** A paid service: its client counts every call on the meters it charges. */
-export interface MeteredService<M> extends AnyExternalService {
+/**
+ * A paid service. When it has counted meters, its client counts every call
+ * on the meters it charges; when its meters are all read some other way (a
+ * live reader asks the provider for the balance, an adapter reads the
+ * owner's ledger), its client takes no charge — the provider bills the call,
+ * and the meter reads it back.
+ */
+export type MeteredService<M> = AnyExternalService & {
   readonly id: string;
   readonly entry: MeteredEntry<M>;
-  /**
-   * Send `request`, counting `charge` first (so counts err high, never low).
-   * `charge` names at least one of the service's counted meters: a paid call
-   * with no meter has no spelling. A blocking quota the charge would pass
-   * refuses it, typed — nothing is sent and nothing counted.
-   */
-  fetch(
-    request: Request,
-    opts: {
-      charge: readonly [
-        Charge<CountedMeterId<M>>,
-        ...Charge<CountedMeterId<M>>[],
-      ];
-    },
-  ): Promise<MeteredFetchResult>;
-}
+} & ([CountedMeterId<M>] extends [never]
+    ? {
+        /** Send `request` to one of the service's hosts. */
+        fetch(request: Request): Promise<Response>;
+      }
+    : {
+        /**
+         * Send `request`, counting `charge` first (so counts err high, never
+         * low). `charge` names at least one of the service's counted meters:
+         * a paid call with no meter has no spelling. A blocking quota the
+         * charge would pass refuses it, typed — nothing is sent and nothing
+         * counted.
+         */
+        fetch(
+          request: Request,
+          opts: {
+            charge: readonly [
+              Charge<CountedMeterId<M>>,
+              ...Charge<CountedMeterId<M>>[],
+            ];
+          },
+        ): Promise<MeteredFetchResult>;
+      });
 
 /** A service that costs nothing: its client takes no charge. */
 export interface FreeService extends AnyExternalService {
@@ -170,9 +184,14 @@ export function defineExternalService(
 export function defineExternalService(
   spec: ServiceSpec & { billing: Billing },
   deps: Partial<MeteringDeps> = {},
-): MeteredService<Record<string, MeterDecl>> | FreeService {
+): AnyExternalService & {
+  readonly id: string;
+  readonly fetch: (...args: never[]) => Promise<unknown>;
+} {
   const entry = entryOf(spec);
   const run = (): MeteringDeps => ({ ...defaultDeps(), ...deps });
+  const send = (request: Request, d: MeteringDeps): Promise<Response> =>
+    inServiceScope(entry.id, () => d.fetch(request));
   if ("free" in entry.billing) {
     return {
       id: entry.id,
@@ -180,16 +199,41 @@ export function defineExternalService(
       fetch: (request: Request) => {
         const d = run();
         assertCallable(entry, request, d);
-        return d.fetch(request);
+        return send(request, d);
       },
     };
   }
   const meters = entry.billing.meters;
+  // Not free (checked above): the entry carries the meter set.
+  const metered = entry as MeteredEntry<Record<string, MeterDecl>>;
+  const counted = Object.values(meters).some(
+    (m) => m.source === "counted" && m.by === "client",
+  );
+  if (!counted)
+    return {
+      id: entry.id,
+      entry: metered,
+      fetch: (request: Request) => {
+        const d = run();
+        assertCallable(entry, request, d);
+        return send(request, d);
+      },
+    };
   return {
     id: entry.id,
-    // Not free (checked above): the entry carries the meter set.
-    entry: entry as MeteredEntry<Record<string, MeterDecl>>,
-    fetch: async (request, { charge }) => {
+    entry: metered,
+    fetch: async (
+      request: Request,
+      opts: { charge: readonly Charge<string>[] } | undefined,
+    ): Promise<MeteredFetchResult> => {
+      // The type offers a charge-less fetch only for a service with no
+      // client-counted meter; a meter set typed wider than its literal
+      // declarations can still land a call here without one.
+      if (opts === undefined || opts.charge.length === 0)
+        throw new Error(
+          `[billing] ${entry.id} has client-counted meters: a call charges at least one of them`,
+        );
+      const { charge } = opts;
       const d = run();
       assertCallable(entry, request, d);
       const now = d.now();
@@ -218,10 +262,13 @@ export function defineExternalService(
       }
       for (const report of crossingReports(entry, outcome.counted))
         d.report(report);
-      return { ok: true, response: await d.fetch(request) };
+      return { ok: true, response: await send(request, d) };
     },
   };
 }
+
+/** A declared host: `api.example.com`, or `*.example.com` (any subdomain). */
+const HOST = /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 /** A service or meter id: it is spelled into `<service>.<meter>@<period>`, so no `.` or `@`. */
 const ID = /^[a-z0-9-]+$/;
@@ -292,6 +339,11 @@ function entryOf(
         );
   if (transport === "http" && spec.hosts.length === 0)
     throw new Error(`[billing] ${spec.id}: a service calls at least one host`);
+  for (const host of spec.hosts)
+    if (!HOST.test(host))
+      throw new Error(
+        `[billing] ${spec.id}: host "${host}" must be a lowercase host name, or *.<domain> for its subdomains (no scheme, port or path)`,
+      );
   if ("free" in spec.billing) {
     if (spec.billing.free.trim() === "")
       throw new Error(
@@ -327,7 +379,7 @@ function assertCallable(
   deps: MeteringDeps,
 ): void {
   const host = new URL(request.url).hostname;
-  if (!entry.hosts.includes(host))
+  if (!hostMatches(entry.hosts, host))
     throw new Error(
       `[billing] ${entry.id} calls ${host}, which it does not declare (hosts: ${entry.hosts.join(", ")})`,
     );

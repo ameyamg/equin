@@ -232,6 +232,8 @@ An image is never deleted by a user action: `DELETE /api/image-gen/images/:id` m
     - `apps/website/demos/workspace/story`
     - `conversations/conversation-view/jsonl-viewer/tool-call/generate-image`
     - `media/image-gen/fixtures`
+    - `media/image-gen/providers/google`
+    - `media/image-gen/providers/runware`
 - Exemptions:
   - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
 

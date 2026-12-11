@@ -90,6 +90,7 @@ const GOOGLE_READ_ONLY_OF: Readonly<Record<string, string | null>> = {
 export const googleDescriptor: AuthProviderDescriptor = defineAuthProvider({
   id: "google",
   name: "Google",
+  externalService: "google-apis",
   kind: "oauth2",
   checkoutAccess: { kind: "read-only-scopes", readOnlyOf: GOOGLE_READ_ONLY_OF },
   oauth: {

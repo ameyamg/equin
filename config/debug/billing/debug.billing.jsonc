@@ -34,6 +34,7 @@
                 "limit",
                 "warn",
                 "unconfirmed",
+                "failed",
                 "missing"
               ]
             }

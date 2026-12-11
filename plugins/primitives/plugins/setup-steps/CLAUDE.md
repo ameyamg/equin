@@ -49,6 +49,7 @@
     - `apps/deploy/ssh-setup/hetzner`
     - `apps/mail/providers/gmail`
     - `auth`
+    - `auth/anthropic-admin`
     - `auth/apple-signing/setup-wizard`
     - `auth/cloudflare`
     - `auth/gemini`

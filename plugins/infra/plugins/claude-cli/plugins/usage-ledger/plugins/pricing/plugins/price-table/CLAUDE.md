@@ -36,7 +36,9 @@ system.
 
 - Description: The Claude price table as a file and a fetch, and what keeps the dated price history current: our merge-only copy of LiteLLM's model_prices_and_context_window.json (parseLiteLlmTable — the Anthropic-relevant slice; mergePriceTable — never drops a key) persisted in the host's cost-usage data dir (loadPriceTable / savePriceTable, the vendored litellm-fallback.json floor), the daily claude-cli.pricing.refresh job on main (fetch, merge, save, record a new price version when a rate moved, file cost-unpriced-model for every model the priced view leaves unpriced) and the boot warm-up recording the held table as the first version. Not portable (file persistence); the price history itself (versions, rates, the priced view) is its portable parent's.
 - Server:
-  - Contributes: `report-kind` "cost-unpriced-model"
+  - Contributes:
+    - `external-services` "litellm-prices"
+    - `report-kind` "cost-unpriced-model"
   - Uses:
     - `database.db`
     - `infra/claude-cli/usage-ledger/pricing.claudeSpendHoursView`
@@ -44,6 +46,8 @@ system.
     - `infra/jobs.defineJob`
     - `infra/safe-fetch.safeFetch`
     - `infra/warmup.defineWarmup`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
     - `primitives/log-channels.Log`
     - `reports.ReportKind`
     - `reports.ReportRow`

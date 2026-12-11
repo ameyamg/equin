@@ -13,8 +13,13 @@
     - `auth.Auth`
     - `config_v2.ConfigV2`
 - Server:
-  - Contributes: `ConfigV2.Register` "auth-notion"
-  - Uses: `config_v2.ConfigV2`
+  - Contributes:
+    - `ConfigV2.Register` "auth-notion"
+    - `external-services` "notion"
+  - Uses:
+    - `config_v2.ConfigV2`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
 - Central:
   - Uses:
     - `auth.registerAuthProvider`

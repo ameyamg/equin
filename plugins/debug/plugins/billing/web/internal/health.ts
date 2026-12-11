@@ -4,8 +4,9 @@ import { STATUS_LABEL, summarize, worstStatus } from "./present";
 
 /**
  * The health report's Billing row: the worst meter's status — critical at a
- * limit, attention near one or while a manual value is missing — so trouble
- * shows without opening Debug.
+ * limit, attention near one, while a manual value is missing or lapsed, or
+ * while a live meter's read fails — so trouble shows without opening Debug. A
+ * live meter not read yet is not trouble: its first read is queued.
  */
 export function useBillingHealth(): HealthStatus {
   const { result, items, now } = useBillingItems();
@@ -18,10 +19,13 @@ export function useBillingHealth(): HealthStatus {
   if (items.length === 0) return { state: "absent" };
   const worst = worstStatus(items);
   if (worst === "ok") {
-    const held = items.filter((i) => i.status !== "off").length;
+    const fine = items.filter((i) => i.status === "ok").length;
+    const pending = items.filter((i) => i.status === "pending").length;
     return {
       state: "ok",
-      summary: `${held} meters within their limits`,
+      summary:
+        `${fine} meters within their limits` +
+        (pending === 0 ? "" : `, ${pending} not read yet`),
     };
   }
   const names = summarize(items, now)

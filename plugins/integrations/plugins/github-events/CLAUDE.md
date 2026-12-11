@@ -259,6 +259,8 @@ GitHub's state, and a later green run does not close the report.
     - `installer/release-assets`
     - `integrations/github-events/runs-arm`
     - `upstream`
+- Exemptions:
+  - Exempts itself from: `billing:no-undeclared-host` — `machine/internal/gh.ts` (sanctioned)
 - Sub-plugins:
   - **`runs-arm`** — The GitHub arm's presence on the merged run surface: a row opens its run on GitHub, a failed one offers Investigate, and the workflow / ref / repository / commit / status columns only a GitHub run…
 

@@ -72,11 +72,14 @@ one-file edit.
   - Contributes: `EventSources.Type` "SalsaNueva"
   - Uses: `apps/events/events-core.EventSources`
 - Server:
+  - Contributes: `external-services` "salsanueva"
   - Uses:
     - `apps/events/events-core.defineEventSourceType`
     - `infra/jobs.NonRetryableError`
     - `infra/safe-fetch.parsePublicUrl`
     - `infra/safe-fetch.safeFetch`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
   - Register: `defineEventSourceType('salsanueva')`
 - Core:
   - Uses: `fields/tags/config.tagsField`

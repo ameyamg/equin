@@ -6,6 +6,8 @@ import {
 } from "../core";
 import { extractCoworkmeetSessions } from "./internal/extract";
 import { probeCoworkmeetSessions } from "./internal/probe";
+import { ExternalService } from "@plugins/integrations/plugins/billing/server";
+import { coworkmeetService } from "./internal/service";
 
 export default {
   description:
@@ -18,4 +20,5 @@ export default {
       extract: extractCoworkmeetSessions,
     }),
   ],
+  contributions: [ExternalService(coworkmeetService)],
 } satisfies ServerPluginDefinition;

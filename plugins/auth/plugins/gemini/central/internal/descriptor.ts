@@ -42,6 +42,7 @@ export async function verifyGeminiKey(apiKey: string): Promise<AuthIdentity> {
 export const geminiDescriptor: AuthProviderDescriptor = defineAuthProvider({
   id: GEMINI_PROVIDER_ID,
   name: "Gemini API",
+  externalService: "gemini",
   kind: "apikey",
   checkoutAccess: {
     kind: "cannot-write",

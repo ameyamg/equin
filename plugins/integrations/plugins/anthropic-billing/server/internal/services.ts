@@ -25,9 +25,9 @@ export const claudeMax = declareExternalService({
 });
 
 /**
- * Prepaid API credits on the Anthropic Console. The Admin API that reports
- * them needs an admin key equin does not hold yet (a live reader is a later
- * phase), so the user types the balance.
+ * Prepaid API credits on the Anthropic Console. The Admin API reports what
+ * the API cost (`anthropic-api.cost-month`), not the credit balance left, so
+ * the user types the balance.
  */
 export const consoleCredits = declareExternalService({
   id: "anthropic-console",
@@ -40,7 +40,7 @@ export const consoleCredits = declareExternalService({
       credits: manual({
         kind: "balance",
         label: "Anthropic Console credits",
-        why: "Reading the balance needs an Anthropic Admin API key, which equin does not hold: type it from the Console's billing page.",
+        why: "No Anthropic API reports the credit balance (the Admin API reports only what was spent, read as Anthropic API this month): type it from the Console's billing page.",
       }),
     },
   },

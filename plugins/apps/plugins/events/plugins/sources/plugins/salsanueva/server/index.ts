@@ -6,6 +6,8 @@ import {
 } from "../core";
 import { extractSalsanuevaCourses } from "./internal/extract";
 import { probeSalsanuevaCourses } from "./internal/probe";
+import { ExternalService } from "@plugins/integrations/plugins/billing/server";
+import { salsanuevaService } from "./internal/service";
 
 export default {
   description:
@@ -18,4 +20,5 @@ export default {
       extract: extractSalsanuevaCourses,
     }),
   ],
+  contributions: [ExternalService(salsanuevaService)],
 } satisfies ServerPluginDefinition;

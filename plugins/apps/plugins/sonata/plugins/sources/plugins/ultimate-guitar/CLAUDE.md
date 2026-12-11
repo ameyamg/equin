@@ -293,6 +293,7 @@ reported) — the kind worth surfacing as crash tasks, not just toasts.
     - `resource.declare` "sonata.ultimate-guitar.search"
     - `resource.declare` "sonata.ultimate-guitar.songs:rows"
     - `resource.declare` "sonata.ultimate-guitar.tab"
+    - `external-services` "ultimate-guitar"
   - Uses:
     - `apps/sonata/library._songs`
     - `apps/sonata/library.createSongRow`

@@ -86,6 +86,7 @@ async function exchangeHooktheoryPassword(creds: {
 export const hooktheoryDescriptor: AuthProviderDescriptor = defineAuthProvider({
   id: HOOKTHEORY_PROVIDER_ID,
   name: "Hooktheory",
+  externalService: "hooktheory",
   kind: "password",
   // Not checked: whether Hooktheory's API lets this token change the account.
   // Until it is, it is treated as able to (fail closed).

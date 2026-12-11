@@ -2519,7 +2519,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `HOST_ONLY_PREFIX`
             - **`ip-country`** — IP-to-country lookup from a local copy of DB-IP IP-to-Country Lite: lookupCountry(ip) answers found / unlisted / unavailable by binary search over an in-memory snapshot read lazily from the machine-wide cache, and the weekly ip-country.refresh job (also enqueued at boot when the snapshot is missing or stale) downloads the CSV, builds the compact binary snapshot and swaps it in. The IP never leaves the process.
               - Server:
-                - Uses: `infra/jobs.defineJob`
+                - Contributes: `external-services` "db-ip"
+                - Uses:
+                  - `infra/jobs.defineJob`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
                 - Exports (types): `IpCountryResult`
                 - Exports (values):
                   - `ipCountryRefreshJob`
@@ -4606,7 +4610,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes: `SyndicationTargets.Target` "discord"
                 - Uses: `apps/deploy/site-feeds/syndication.SyndicationTargets`
               - Server:
-                - Contributes: `site-feeds.syndication-target` "discord"
+                - Contributes:
+                  - `site-feeds.syndication-target` "discord"
+                  - `external-services` "discord"
               - Machine:
                 - Uses: `media/ffmpeg.transcodeToBudget`
               - Core:
@@ -6098,12 +6104,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `apps/desktop/wallpaper.WallpaperCandidate`
                   - `apps/desktop/wallpaper.WallpaperSearchPanel`
               - Server:
+                - Contributes: `external-services` "openverse"
                 - Uses:
                   - `apps/desktop/wallpaper.defineWallpaperProvider`
                   - `infra/safe-fetch.parsePublicUrl`
                   - `infra/safe-fetch.safeFetch`
                   - `infra/safe-fetch.SsrfError`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
                 - Register: `defineWallpaperProvider('openverse')`
+              - Exemptions:
+                - Exempts itself from: `billing:no-undeclared-host` — `server/internal/search.ts` (sanctioned)
             - **`upload`** — Upload wallpaper source: contributes the Upload tab to the desktop wallpaper picker, emitting a local image file the picker funnels through the upload endpoint.
               - Web:
                 - Contributes: `Wallpaper.Provider` "Upload"
@@ -6717,11 +6728,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes: `EventSources.Type` "CoworkMeet"
                 - Uses: `apps/events/events-core.EventSources`
               - Server:
+                - Contributes: `external-services` "coworkmeet"
                 - Uses:
                   - `apps/events/events-core.defineEventSourceType`
                   - `infra/jobs.NonRetryableError`
                   - `infra/safe-fetch.parsePublicUrl`
                   - `infra/safe-fetch.safeFetch`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
                 - Register: `defineEventSourceType('coworkmeet')`
               - Core:
                 - Uses: `fields/tags/config.tagsField`
@@ -6748,11 +6762,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes: `EventSources.Type` "Des Mots et Des Arts"
                 - Uses: `apps/events/events-core.EventSources`
               - Server:
+                - Contributes: `external-services` "dmda"
                 - Uses:
                   - `apps/events/events-core.defineEventSourceType`
                   - `infra/jobs.NonRetryableError`
                   - `infra/safe-fetch.parsePublicUrl`
                   - `infra/safe-fetch.safeFetch`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
                 - Register: `defineEventSourceType('dmda')`
               - Core:
                 - Uses: `fields/enum/config.enumField`
@@ -6794,11 +6811,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Contributes: `EventSources.Type` "SalsaNueva"
                 - Uses: `apps/events/events-core.EventSources`
               - Server:
+                - Contributes: `external-services` "salsanueva"
                 - Uses:
                   - `apps/events/events-core.defineEventSourceType`
                   - `infra/jobs.NonRetryableError`
                   - `infra/safe-fetch.parsePublicUrl`
                   - `infra/safe-fetch.safeFetch`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
                 - Register: `defineEventSourceType('salsanueva')`
               - Core:
                 - Uses: `fields/tags/config.tagsField`
@@ -9707,6 +9727,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/mail/sorting/check`
               - `apps/mail/thread-chip`
               - `apps/mail/threads`
+          - Exemptions:
+            - Exempts itself from: `billing:no-undeclared-host` — `machine/internal/image.ts` (sanctioned)
         - **`shell`** — The Mail app's rail entry and frame: the standard app shell — Mail's sidebar (MailShell.Sidebar: the views and labels) beside the column renderer (the threads list is the index pane, the thread being read the column beside it), both inside MailShell.Provider (app-scoped wrappers: the views the sidebar and the list share), and the app's own dark theme from the approved prototype.
           - Web:
             - Slots:
@@ -16123,6 +16145,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `resource.declare` "sonata.ultimate-guitar.search"
                   - `resource.declare` "sonata.ultimate-guitar.songs:rows"
                   - `resource.declare` "sonata.ultimate-guitar.tab"
+                  - `external-services` "ultimate-guitar"
                 - Uses:
                   - `apps/sonata/library._songs`
                   - `apps/sonata/library.createSongRow`
@@ -16792,6 +16815,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/pages/vision`
               - `apps/website/shell`
               - `companions/browser-extension/equin-site`
+          - Exemptions:
+            - Exempts itself from: `billing:no-undeclared-host` — `server/internal/render.ts` (sanctioned)
           - Plugins:
             - **`snapshot-render`** (excluded) — The crawlable snapshot's render half, build-only: renderSiteSnapshot renders each declared website page once by its path through the real app (static-render over the composition's plugins and a boot snapshot), filters it to semantic HTML, titles it as the live app titles its tab, and returns the snapshot manifest (with the composition's home) and fragments — loaded by the snapshot take in Bun by path, and in no composition (base-exclusions), so no browser registry holds it.
               - Web:
@@ -17789,6 +17814,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                 - Imported by:
                   - `apps/website/pages/tips`
                   - `apps/website/promo-film`
+              - Exemptions:
+                - Exempts itself from: `billing:no-undeclared-host` — `machine/internal/story/deploy.ts`, `machine/internal/story/piece.ts` (sanctioned)
               - Structure:
                 - Non-standard folders: `data/`
         - **`readme`** — The repo README's images: the animated hero (the logo drawing itself in, beside a living plugin network), the link pills (Watch the film, Try the demo, Install, Discord), the app shelf and the Try the demo card, rendered as SVG (the pills and the shelf once per GitHub theme) from the logo, the apps catalog and the website's tile colours, and held in sync by a check.
@@ -19006,6 +19033,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `accountsPane.Actions`
       - `accountPane.Actions`
     - Slot contributors:
+      - `Auth.Provider` ← `auth.anthropic-admin`
       - `Auth.Provider` ← `auth.cloudflare`
       - `Auth.Provider` ← `auth.gemini`
       - `Auth.Provider` ← `auth.google`
@@ -19243,10 +19271,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ui/tokens/type-scale --font-weight-medium`
       - `ui/tokens/type-scale --font-weight-normal`
       - `ui/tokens/type-scale --line-height-caption`
-    - Imported by: 29 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
-      - `auth` ×11
+    - Imported by: 31 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
+      - `auth` ×12
       - `apps` ×7
-      - `integrations` ×5
+      - `integrations` ×6
       - `backup` ×2
       - `media` ×2
       - `companions/browser-extension/accounts-row`
@@ -19260,6 +19288,35 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `react-compiler:no-silent-skips` — `web/components/account-detail.tsx`, `web/components/accounts-pane.tsx`, `web/components/connect-button.tsx`, `web/components/grant-access-button.tsx`, `web/components/oauth-client-setup.tsx`, `web/components/scope-requirement-probes.tsx` (debt)
       - `surface-parts/no-spacing-in-feature` — `plugins/privileged-access/web/components/main-write-watch-view.tsx`, `web/components/account-detail.tsx`, `web/components/accounts-pane.tsx` (debt)
   - Plugins:
+    - **`anthropic-admin`** — Anthropic Admin Accounts row: create an Admin key in the Console (organization admins only) and paste it, inline in its Accounts pane; central accepts it only once the Admin API answers with it. Anthropic Admin API-key provider. The key is stored in the central auth token store (encrypted, shared across worktrees), accepted only once the Admin API answers with it (GET /v1/organizations/me, a read), and handed to main only (refused for other checkouts: an Admin key manages the organization — its API keys, members and workspaces).
+      - Web:
+        - Contributes: `Auth.Provider` "Anthropic Admin"
+        - Uses:
+          - `auth.Auth`
+          - `auth.useAccountStatus`
+          - `infra/endpoints.getEndpointErrorMessage`
+          - `infra/endpoints.useFetchEndpoint`
+          - `network/live/live-state.foldResource`
+          - `network/live/live-state.ResourceErrorInline`
+          - `primitives/css/spacing.Stack`
+          - `primitives/css/text.Text`
+          - `primitives/css/ui-kit.Button`
+          - `primitives/css/ui-kit.Input`
+          - `primitives/setup-steps.Step`
+          - `primitives/setup-steps.StepDone`
+          - `primitives/setup-steps.StepLink`
+          - `primitives/setup-steps.StepNote`
+          - `primitives/setup-steps.Steps`
+      - Central:
+        - Uses: `auth.registerAuthProvider`
+      - Cross-plugin:
+        - Uses tokens: `ui/tokens/color-palette --destructive`
+        - Imported by: `integrations/anthropic-billing`
+      - Core:
+        - Exports (values):
+          - `ANTHROPIC_ADMIN_KEYS_URL`
+          - `ANTHROPIC_ADMIN_PROVIDER_ID`
+          - `ANTHROPIC_API_VERSION`
     - **`apple-signing`** — Apple code-signing config registration (web). The Accounts provider row + setup wizard UI live in the setup-wizard sub-plugin. Apple code-signing credentials: config fields + certificate upload + Tauri release env provider.
       - Web:
         - Contributes: `ConfigV2.WebRegister` "apple-signing"
@@ -19397,12 +19454,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth/google/setup-wizard.GoogleSetup`
           - `config_v2.ConfigV2`
       - Server:
-        - Contributes: `ConfigV2.Register` "auth-google"
-        - Uses: `config_v2.ConfigV2`
+        - Contributes:
+          - `ConfigV2.Register` "auth-google"
+          - `external-services` "google-apis"
+        - Uses:
+          - `config_v2.ConfigV2`
+          - `integrations/billing.defineExternalService`
+          - `integrations/billing.ExternalService`
       - Central:
         - Uses:
           - `auth.registerAuthProvider`
           - `fields/secret/config.readSecretConfig`
+      - Exemptions:
+        - Exempts itself from: `billing:no-undeclared-host` — `central/internal/descriptor.ts` (sanctioned)
       - Shared:
         - Exports (values):
           - `GOOGLE_DEFAULT_SCOPES`
@@ -19493,8 +19557,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth.Auth`
           - `config_v2.ConfigV2`
       - Server:
-        - Contributes: `ConfigV2.Register` "auth-notion"
-        - Uses: `config_v2.ConfigV2`
+        - Contributes:
+          - `ConfigV2.Register` "auth-notion"
+          - `external-services` "notion"
+        - Uses:
+          - `config_v2.ConfigV2`
+          - `integrations/billing.defineExternalService`
+          - `integrations/billing.ExternalService`
       - Central:
         - Uses:
           - `auth.registerAuthProvider`
@@ -30554,7 +30623,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 230 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 232 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×67
       - `tasks` ×26
       - `conversations` ×24
@@ -30567,6 +30636,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `build` ×5
       - `primitives` ×4
       - `integrations` ×3
+      - `media` ×3
       - `network` ×3
       - `stats` ×3
       - `apps-core` ×2
@@ -30578,7 +30648,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `config_v2`
       - `hints`
       - `history/engine`
-      - `media/image-gen/images`
       - `release`
       - `search/engine`
       - `shell/notifications`
@@ -32214,7 +32283,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses: `tasks/task-category.TaskCategory`
           - Core:
             - Exports (values): `BACKGROUND_CATEGORY_ID`
-    - **`billing`** — Debug → Subscriptions & quotas: every meter of billing.meters (integrations/billing) — per-currency totals (subscriptions a month, credits left, pay-as-you-go spend, how many need a look, opening the worst), then a DataView whose views slice the one collection (Needs attention — the default —, All by provider, Subscriptions, Credits, Free tiers, Spend), and a detail pane per meter: the reading, a counted quota's period against its cap with its pace to the reset and its earlier periods, where the value comes from, Open provider billing, Edit plan / Update balance for a manual meter, and Add custom item / Delete item for the ones the user adds. Plus the health report's Billing row: the worst meter's status. A pure consumer of the generic collection: it never names a provider.
+    - **`billing`** — Debug → Subscriptions & quotas: every meter of billing.meters (integrations/billing) — per-currency totals (subscriptions a month, credits left, pay-as-you-go spend, how many need a look, opening the worst), then a DataView whose views slice the one collection (Needs attention — the default —, All by provider, Subscriptions, Credits, Free tiers, Spend), and a detail pane per meter: the reading, a counted quota's period against its cap with its pace to the reset and its earlier periods, where the value comes from (a live meter: when it was read and how often, or why its read failed with its last reading marked old — never a zero), Open provider billing, Refresh now for a live meter, Edit plan / Update balance for a manual meter, and Add custom item / Delete item for the ones the user adds. Plus the health report's Billing row: the worst meter's status (a failed live read is attention; one not read yet is not). A pure consumer of the generic collection: it never names a provider.
       - Web:
         - Slots:
           - `billing.actions`
@@ -32227,11 +32296,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `Pane.Register` "debug-billing-meter"
           - `DebugApp.Sidebar` "Subscriptions & quotas"
           - `HealthReport.Row` "Billing"
-        - Uses: 45 symbols — full list in [`plugins/debug/plugins/billing/REFERENCE.md`](../plugins/debug/plugins/billing/REFERENCE.md)
+        - Uses: 46 symbols — full list in [`plugins/debug/plugins/billing/REFERENCE.md`](../plugins/debug/plugins/billing/REFERENCE.md)
           - `primitives/css/ui-kit` ×12
           - `primitives/pane` ×7
           - `network/live/live-state` ×3
           - `primitives/data-view` ×3
+          - `primitives/relative-time` ×2
           - `apps-core/tabs.useAppLinkProps`
           - `apps/debug/shell.DebugApp`
           - `fields/date/format.useDateFormatter`
@@ -32250,7 +32320,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/link-gesture/new-tab.NewTabButton`
           - `primitives/link-gesture.activationProps`
           - `primitives/loading.Loading`
-          - `primitives/relative-time.useNow`
           - `shell/health-report.HealthReport`
       - Cross-plugin:
         - Uses tokens:
@@ -43755,7 +43824,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Plugins:
                 - **`price-table`** — The Claude price table as a file and a fetch, and what keeps the dated price history current: our merge-only copy of LiteLLM's model_prices_and_context_window.json (parseLiteLlmTable — the Anthropic-relevant slice; mergePriceTable — never drops a key) persisted in the host's cost-usage data dir (loadPriceTable / savePriceTable, the vendored litellm-fallback.json floor), the daily claude-cli.pricing.refresh job on main (fetch, merge, save, record a new price version when a rate moved, file cost-unpriced-model for every model the priced view leaves unpriced) and the boot warm-up recording the held table as the first version. Not portable (file persistence); the price history itself (versions, rates, the priced view) is its portable parent's.
                   - Server:
-                    - Contributes: `report-kind` "cost-unpriced-model"
+                    - Contributes:
+                      - `external-services` "litellm-prices"
+                      - `report-kind` "cost-unpriced-model"
                     - Uses:
                       - `database.db`
                       - `infra/claude-cli/usage-ledger/pricing.claudeSpendHoursView`
@@ -43763,6 +43834,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                       - `infra/jobs.defineJob`
                       - `infra/safe-fetch.safeFetch`
                       - `infra/warmup.defineWarmup`
+                      - `integrations/billing.defineExternalService`
+                      - `integrations/billing.ExternalService`
                       - `primitives/log-channels.Log`
                       - `reports.ReportKind`
                       - `reports.ReportRow`
@@ -44119,8 +44192,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Plugins:
             - **`github-release-updater`** — The github-release updater: moves every githubReleaseDownload's pin (a JSON file beside its declaration: tag, publish instant, asset sha256) to the repository's newest release past a 3-day cooldown, honouring reviewed holds, contributed to the infra/deps updater registry.
               - Server:
-                - Contributes: `updater` "github-release"
-                - Uses: `infra/deps/updates.UpdaterDeclare`
+                - Contributes:
+                  - `updater` "github-release"
+                  - `external-services` "github-api"
+                - Uses:
+                  - `infra/deps/updates.UpdaterDeclare`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
               - Exemptions:
                 - Exempts itself from: `boundaries/no-platform-api` — `server/internal/github-release-updater.ts` (debt)
               - Core:
@@ -44175,8 +44253,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `boundaries/no-platform-api` — `core/internal/mise-updater.ts`, `core/internal/mise.ts` (debt)
         - **`npm`** — The `npm` updater: moves every npm package a workspace package.json declares (its range and bun.lock) to the newest release past a 3-day cooldown, lockstep groups together, honouring reviewed holds — contributed to the infra/deps updater registry.
           - Server:
-            - Contributes: `updater` "npm"
-            - Uses: `infra/deps/updates.UpdaterDeclare`
+            - Contributes:
+              - `external-services` "npm-registry"
+              - `updater` "npm"
+            - Uses:
+              - `infra/deps/updates.UpdaterDeclare`
+              - `integrations/billing.defineExternalService`
+              - `integrations/billing.ExternalService`
           - Core:
             - Uses:
               - `infra/deps/hold.heldBy`
@@ -44329,8 +44412,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Plugins:
             - **`uv-updater`** — The `uv` updater: moves every python/ project's uv.lock and its exact .python-version pin (the CPython release) under a 3-day release cooldown, contributed to the infra/deps updater registry.
               - Server:
-                - Contributes: `updater` "uv"
-                - Uses: `infra/deps/updates.UpdaterDeclare`
+                - Contributes:
+                  - `external-services` "pypi"
+                  - `updater` "uv"
+                - Uses:
+                  - `infra/deps/updates.UpdaterDeclare`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
               - Exemptions:
                 - Exempts itself from:
                   - `boundaries/no-platform-api` — `server/internal/uv-updater.ts` (debt)
@@ -44366,12 +44454,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Plugins:
             - **`cargo-updater`** — The `cargo` updater: moves every rust/ crate's Cargo.lock to the newest crates.io releases past a 3-day cooldown (within each Cargo.toml's requirements), contributed to the infra/deps updater registry.
               - Server:
-                - Contributes: `updater` "cargo"
-                - Uses: `infra/deps/updates.UpdaterDeclare`
+                - Contributes:
+                  - `external-services` "crates-io"
+                  - `updater` "cargo"
+                - Uses:
+                  - `infra/deps/updates.UpdaterDeclare`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
               - Exemptions:
                 - Exempts itself from:
                   - `boundaries/no-platform-api` — `server/internal/cargo-updater.ts` (debt)
                   - `repo-walk-safety/no-adhoc-repo-listing` — `server/internal/cargo-updater.ts` (sanctioned)
+                  - `billing:no-undeclared-host` — `server/internal/cargo-updater.ts` (sanctioned)
               - Core:
                 - Exports (values):
                   - `CARGO_HOLDS`
@@ -44578,7 +44672,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 327 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 328 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×109
           - `conversations` ×40
           - `infra` ×24
@@ -44586,7 +44680,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `debug` ×23
           - `page` ×18
           - `primitives` ×15
-          - `auth` ×10
+          - `auth` ×11
           - `ui` ×8
           - `reports` ×6
           - `framework` ×5
@@ -47398,7 +47492,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/launcher/instance-owner`
               - `infra/paths/root-migration`
           - Exemptions:
-            - Exempts itself from: `user-path/no-unproven-claim` — `machine/internal/launchd.ts`, `machine/internal/systemd.ts` (sanctioned)
+            - Exempts itself from:
+              - `user-path/no-unproven-claim` — `machine/internal/launchd.ts`, `machine/internal/systemd.ts` (sanctioned)
+              - `billing:no-undeclared-host` — `machine/internal/launchd-plist.ts`, `machine/internal/macos-app-plist.ts` (sanctioned)
           - Machine:
             - Exports (types):
               - `DefineLoginServiceSpec`
@@ -48894,7 +48990,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `spawnToFile`
           - `watchChildKills`
       - Cross-plugin:
-        - Imported by: 126 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
+        - Imported by: 127 plugins — full list in [`plugins/infra/plugins/spawn/REFERENCE.md`](../plugins/infra/plugins/spawn/REFERENCE.md)
           - `infra` ×36
           - `framework` ×34
           - `apps` ×14
@@ -48904,6 +49000,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `build` ×2
           - `code-explorer` ×2
           - `installer` ×2
+          - `integrations` ×2
           - `primitives` ×2
           - `release` ×2
           - `reports` ×2
@@ -48913,7 +49010,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `backup`
           - `companions/browser-extension/recorder`
           - `hints/ask`
-          - `integrations/github-events`
           - `media/ffmpeg`
           - `plugin-meta/relocate`
           - `review/plugin-changes`
@@ -49560,20 +49656,31 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`integrations`** — Umbrella for third-party service integrations that consume an auth connection (Gmail, …).
   - Plugins:
-    - **`anthropic-billing`** — What Anthropic bills that no API equin holds a key for tells it: the Claude Max plan (claude-max, with its weekly limit as the plan's extra quota) and the Anthropic Console's prepaid credits (anthropic-console), declared as manual billing meters the user types — or marks as not held — on Debug → Subscriptions & quotas.
+    - **`anthropic-billing`** — What Anthropic bills that no API equin holds a key for tells it: the Claude Max plan (claude-max, with its weekly limit as the plan's extra quota) and the Anthropic Console's prepaid credits (anthropic-console), declared as manual billing meters the user types — or marks as not held — on Debug → Subscriptions & quotas; and the Claude API the Console organization pays for (anthropic-api, api.anthropic.com): its cost this UTC month, a live meter read every 6 h from the Admin API's cost report (GET /v1/organizations/cost_report, daily buckets, amounts in cents) with the Anthropic Admin key (auth/anthropic-admin) — no key is no-credential, a refused key refused.
       - Server:
         - Contributes:
+          - `external-services` "anthropic-api"
           - `external-services` "anthropic-console"
           - `external-services` "claude-max"
+          - `billing-readers` "anthropic-api.cost-month"
         - Uses:
+          - `auth.getTokenFromCentral`
+          - `integrations/billing.BillingReader`
           - `integrations/billing.declareExternalService`
+          - `integrations/billing.defineBillingReader`
+          - `integrations/billing.defineExternalService`
           - `integrations/billing.ExternalService`
-    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Serves billing.meters — every declared meter and custom item with its newest count or entry — and billing.meter-history (one meter's counts per period).
+          - `integrations/billing.ReadContext`
+    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence })) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed or billing-level. A paid service whose meters are all live or adapter-read gets a client with no charge. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
       - Server:
         - Contributes:
+          - `report-kind` "billing-level"
           - `report-kind` "billing-overage"
           - `report-kind` "billing-quota"
+          - `report-kind` "billing-read-failed"
           - `report-kind` "billing-unconfirmed"
+          - `report-kind` "egress-bypass"
+          - `report-kind` "egress-undeclared-host"
           - `resource.declare` "billing.meter-history"
           - `resource.declare` "billing.meters"
           - `resource.declare` "billing.meters:rows"
@@ -49598,29 +49705,42 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `AnyExternalService`
           - `Billing`
           - `BillingAdapterEntry`
+          - `BillingReaderEntry`
           - `Charge`
           - `CountedMeterId`
           - `DeclaredService`
           - `FreeService`
+          - `LiveMeterId`
           - `MeteredEntry`
           - `MeteredFetchResult`
           - `MeteredService`
           - `MeteringDeps`
+          - `ReadContext`
           - `ServiceEntry`
           - `ServiceTransport`
         - Exports (values):
           - `_billingCounts`
           - `_billingCustomMeters`
           - `_billingManualEntries`
+          - `_billingReadings`
+          - `BILLING_LEVEL_REPORT_KIND`
           - `BILLING_OVERAGE_REPORT_KIND`
           - `BILLING_QUOTA_REPORT_KIND`
+          - `BILLING_READ_FAILED_REPORT_KIND`
           - `BILLING_UNCONFIRMED_REPORT_KIND`
           - `BillingAdapter`
+          - `BillingReader`
           - `declareExternalService`
           - `defineBillingAdapter`
+          - `defineBillingReader`
           - `defineExternalService`
+          - `EGRESS_BYPASS_REPORT_KIND`
+          - `EGRESS_UNDECLARED_REPORT_KIND`
           - `ExternalService`
-        - Register: `defineJob('billing.unconfirmed')`
+        - Register:
+          - `defineJob('billing.unconfirmed')`
+          - `defineJob('billing.refresh')`
+          - `defineJob('billing.read-meter')`
         - Resources:
           - `billing.meter-history` (push, capped: METER_HISTORY_PERIODS)
           - `billing.meters` (keyed)
@@ -49629,6 +49749,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `POST /api/billing/manual-entries`
           - `POST /api/billing/custom-items`
           - `DELETE /api/billing/custom-items/:id`
+          - `POST /api/billing/refresh`
       - Core:
         - Uses:
           - `fields.nullable`
@@ -49652,6 +49773,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CountedQuotaDecl`
           - `CountState`
           - `Currency`
+          - `LiveMeterDecl`
+          - `LiveState`
           - `ManualMeterDecl`
           - `ManualState`
           - `ManualValue`
@@ -49692,6 +49815,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `day`
           - `deleteCustomItem`
           - `formatMoney`
+          - `live`
+          - `LIVE_MIN_EVERY_MINUTES`
+          - `LiveMeterDeclSchema`
+          - `LiveStateSchema`
           - `manual`
           - `ManualMeterDeclSchema`
           - `ManualStateSchema`
@@ -49726,6 +49853,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `READ_FAILURES`
           - `ReadingSchema`
           - `ReadResultSchema`
+          - `refreshMeter`
+          - `RefreshMeterBodySchema`
           - `setManualEntry`
           - `SetManualEntryBodySchema`
           - `SpendReadingSchema`
@@ -49733,19 +49862,23 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unconfirmedAt`
           - `WARN_FRACTION`
       - Cross-plugin:
-        - Imported by:
+        - Imported by: 27 plugins — full list in [`plugins/integrations/plugins/billing/REFERENCE.md`](../plugins/integrations/plugins/billing/REFERENCE.md)
+          - `integrations` ×8
+          - `apps` ×7
+          - `infra` ×5
+          - `auth` ×2
+          - `media` ×2
           - `conversations/usage`
           - `debug/billing`
-          - `integrations/anthropic-billing`
-          - `integrations/google-billing`
-          - `integrations/google-maps/usage`
-          - `integrations/resend`
-    - **`cloudflare`** — Stateless Cloudflare API client: listZones(token) (the zones a token can read), zoneOfHostname(zones, hostname) (the zone a hostname belongs to) and purgeCacheTags(token, zone, tags) (drop what the edge cached under a Cache-Tag) readEmailRouting(token, zone) (a zone's Email Routing settings, address rules and catch-all), and readCacheRules / writeCacheRules(token, zone, rules) (a zone's Cache Rules, read in order or replaced whole), every answer's v4 envelope zod-parsed and a refusal thrown in Cloudflare's own words. Takes the token per call.
-      - Cross-plugin:
-        - Imported by:
-          - `apps/deploy/site-messages/mail-flow`
-          - `framework/cli/deploy`
+          - `ui/tweakcn`
+    - **`cloudflare`** — Stateless Cloudflare API client: listZones(token) (the zones a token can read), zoneOfHostname(zones, hostname) (the zone a hostname belongs to) and purgeCacheTags(token, zone, tags) (drop what the edge cached under a Cache-Tag) readEmailRouting(token, zone) (a zone's Email Routing settings, address rules and catch-all), and readCacheRules / writeCacheRules(token, zone, rules) (a zone's Cache Rules, read in order or replaced whole), every answer's v4 envelope zod-parsed and a refusal thrown in Cloudflare's own words. Takes the token per call. Declares Cloudflare's API (cloudflare) and its public DNS-over-HTTPS resolver (cloudflare-dns) in the external-service catalogue, both free.
       - Server:
+        - Contributes:
+          - `external-services` "cloudflare"
+          - `external-services` "cloudflare-dns"
+        - Uses:
+          - `integrations/billing.defineExternalService`
+          - `integrations/billing.ExternalService`
         - Exports (types):
           - `CloudflareCacheRule`
           - `CloudflareCacheRuleInput`
@@ -49759,6 +49892,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `readEmailRouting`
           - `writeCacheRules`
           - `zoneOfHostname`
+      - Cross-plugin:
+        - Imported by:
+          - `apps/deploy/site-messages/mail-flow`
+          - `framework/cli/deploy`
       - Core:
         - Exports (types):
           - `EmailRoute`
@@ -49775,6 +49912,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `judgeMx`
           - `routeFor`
           - `spfIncludesCloudflare`
+    - **`github-billing`** — What GitHub bills the personal account `gh` is signed in as (service github, transport subprocess), as live billing meters read every 6 h through `gh api` — GET /user (login, plan) and GET /users/{login}/settings/billing/usage for this UTC month: actions-compute (Actions compute at list price, in cents, against the plan's included amount — $12 Free, $18 Pro), storage (Actions artifacts and Packages storage averaged over the month so far, in MB, against 500 MB Free / 1 GB Pro; the Actions cache left out) and spend (every usage item's net amount, USD). gh missing or signed out → no-credential (install and sign in); gh's token without the user scope (GitHub answers 404) → no-credential (gh auth refresh -s user); another plan → unparseable, naming it.
+      - Server:
+        - Contributes:
+          - `external-services` "github"
+          - `billing-readers` "github.actions-compute"
+          - `billing-readers` "github.spend"
+          - `billing-readers` "github.storage"
     - **`github-events`** — GitHub events in the browser: the health report's GitHub events row (on the publisher's main only — absent elsewhere): connected once GitHub pinged every watched repo's forwarder, pulsing while one connects, attention while one reconnects or gave up (naming why) or while forwarding is not set up (with the command that sets it up); and the github-run-failed report kind's Debug → Reports summary line. GitHub events, every host's half: the GitHubEvents.Watch contribution (repo, workflow file, releases?, remedy? — an open set each repo's owner contributes, read through githubWatches / watchedRepos / watchFor), the github_runs table (one row per run attempt of a watched workflow: status, conclusion, head, failed jobs and steps, reported_at) and github_releases (one per release of a watched repo: draft, asset names), served as the github-events.runs / github-events.releases live windows and swept after 180 days / 2 years, and the github-run-failed report kind (fingerprint repo + workflow + head; its task names the failed jobs and steps, the run, `gh run view <id> --log-failed`, and the watch's own remedy).
       - Web:
         - Contributes:
@@ -49892,6 +50036,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `installer/release-assets`
           - `integrations/github-events/runs-arm`
           - `upstream`
+      - Exemptions:
+        - Exempts itself from: `billing:no-undeclared-host` — `machine/internal/gh.ts` (sanctioned)
       - Plugins:
         - **`runs-arm`** — The GitHub arm's presence on the merged run surface: a row opens its run on GitHub, a failed one offers Investigate, and the workflow / ref / repository / commit / status columns only a GitHub run has (off by default — the label says the workflow and ref). The GitHub arm of the merged run space: binds `github_runs` (every watched workflow's run attempts — the release publish included) into the runs union, its outcome from GitHub's status and conclusion, its label the workflow and the ref it ran on, its message the failed jobs.
           - Web:
@@ -50424,10 +50570,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `PubSubUnreachableError`
     - **`hooktheory`** — Hooktheory (TheoryTab) API client: getTrendNodes / getTrendSongs (signed-in account, token read from auth/central) and getTheorytabSection (public), every body zod-parsed at the fetch boundary; plus GET /api/hooktheory/{trends/nodes,trends/songs,sections/:id} wrappers. Core adds pure readers: sectionFromHookpadDoc (a Hookpad document to a section) and hookpadChordSound (a chord to its root pitch class and intervals, ported from Sheet Sage and checked against its whole dataset).
       - Server:
+        - Contributes: `external-services` "hooktheory"
         - Uses:
           - `auth.getTokenFromCentral`
           - `infra/endpoints.HttpError`
           - `infra/endpoints.implement`
+          - `integrations/billing.defineExternalService`
+          - `integrations/billing.ExternalService`
         - Exports (values):
           - `getTheorytabSection`
           - `getTrendNodes`
@@ -50514,6 +50663,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Cross-plugin:
         - Imported by: `apps/deploy/site-messages/intake`
     - **`youtube`** — Embedded YouTube player the app controls: loadYouTubeIframeApi (the IFrame API, loaded once), <YouTubePlayer controller videoId loop autoplay audio onReady onPlaying onError onStateChange/> bound to a useYouTubePlayer() controller (without controls the iframe takes no pointer and its thumbnail covers it until it first plays, so none of YouTube's chrome shows, and a click opens the video on youtube.com at the playhead) (play, pause, isPlaying, isAdvancing, playRange for one pass then back to the loop, seek — re-cueing a video that has not started rather than starting it — getCurrentTime, getDuration, getPlaybackRate, setPlaybackRate resolving to the rate the video took), useYouTubePlayerState, useYouTubePlayhead (one read per animation frame while playing), and createMediaClock (a smoothed, slewed reading of the playhead for something slaved to it). Loops without polling: one timer to the loop's end, reset on every state change. Server-side YouTube: checkOembed(videoId) asks oEmbed whether a video plays in an embed (status code mapped by the core's statusFromOembedCode, plus the title and channel of a 200), and searchYouTube(query, exec) lists YouTube's results for a query (id, title, channel, duration, views, verified, art track) through yt-dlp's flat search, from the on-demand `youtube-audio` dependency this plugin owns.
+      - Server:
+        - Contributes: `external-services` "youtube"
+        - Uses: `integrations/billing.defineExternalService`
+        - Exports (types):
+          - `OembedCheck`
+          - `SearchOptions`
+          - `YouTubeSearchResult`
+        - Exports (values):
+          - `checkOembed`
+          - `searchYouTube`
+          - `searchYouTubeWith`
       - Web:
         - Uses:
           - `primitives/css/center.Center`
@@ -50586,15 +50746,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `integrations/youtube/song-videos/youtube-search`
       - Exemptions:
         - Exempts itself from: `surface-parts/no-spacing-in-feature` — `.` (debt)
-      - Server:
-        - Exports (types):
-          - `OembedCheck`
-          - `SearchOptions`
-          - `YouTubeSearchResult`
-        - Exports (values):
-          - `checkOembed`
-          - `searchYouTube`
-          - `searchYouTubeWith`
       - Plugins:
         - **`audio-fetch`** — YouTube audio download: fetchYouTubeAudio(videoId, exec) returns one video's best audio stream as served (webm/opus or m4a, no ffmpeg), downloaded by yt-dlp — JavaScript challenges solved on bun — from the on-demand `youtube-audio` Python dependency into a host-wide cache under a per-video host flock; a hit is a file read. A video YouTube will not serve throws YouTubeAudioUnavailableError (non-retryable); a stream YouTube refuses (HTTP 403, intermittent) is re-extracted with a freshly signed URL and retried up to 3 times; still refused, or another download error of the video, throws YouTubeAudioDownloadError — isYouTubeAudioError answers 'the video's failure, not the machine's' for both. A bot check, rate limit or unreachable YouTube throws YouTubeAccessError (retryable, the machine's failure). Failures come back from the Python module as a classified document, never a traceback. The daily youtube-audio.sweep keeps the cache within 30 days unused and 2 GB.
           - Server:
@@ -51276,6 +51427,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/demos/workspace/story`
               - `conversations/conversation-view/jsonl-viewer/tool-call/generate-image`
               - `media/image-gen/fixtures`
+              - `media/image-gen/providers/google`
+              - `media/image-gen/providers/runware`
           - Exemptions:
             - Exempts itself from: `no-raw-websocket` — `e2e/generate-image-tool.ts` (sanctioned)
         - **`providers`** — The image-provider contract: ImageGen.Provider (an open set — each provider's id, label, the auth account it calls with, its curated models as data and its generate), imageProviders() / resolveImageModel(id) / generateImages(request, signal) — the one generation path: fit checked before the paid call, a batch answering exactly count slots (each image made, or its own failure — a partial batch keeps what it made), a whole-request failure a discriminated ProviderError, and both carrying what the provider billed; or a handoff (a provider still making the images, with no way to be waited on: a flat-JSON ticket and a delay) that collectImages(request, signal) asks about again through the provider's collect — and the image-gen.models live catalog, fixed for the process. Models carry their sizes per aspect ratio (a subset of the closed ASPECT_RATIOS), quality knob as their pricing's shape, max count, max references and transparency; the cost estimate and fit check are pure core functions shared with the web.
@@ -51375,18 +51528,39 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - `FAKE_MODEL`
                   - `FAKE_PROVIDER_ID`
                   - `fakeImageProvider`
-            - **`google`** — Google's Nano Banana image models (Nano Banana 3, Nano Banana Pro) as one ImageGen.Provider, called directly on the Gemini API's Interactions endpoint with the user's Gemini API key — so generations bill the key's Google Cloud project, where a Google AI Pro / Ultra plan's monthly credit pays first. Generate and edit with up to 14 reference images, multi-turn continuation through Google's stored interaction ids, one bounded call per image, cost computed from each interaction's token usage.
+            - **`google`** — Google's Nano Banana image models (Nano Banana 3, Nano Banana Pro) as one ImageGen.Provider, called directly on the Gemini API's Interactions endpoint with the user's Gemini API key — so generations bill the key's Google Cloud project, where a Google AI Pro / Ultra plan's monthly credit pays first. Generate and edit with up to 14 reference images, multi-turn continuation through Google's stored interaction ids, one bounded call per image, cost computed from each interaction's token usage. Declares the Gemini API as the paid external service gemini, every call sent through its client; its image-spend meter is this month's Google requests in image_gen_requests (recorded cost, else the estimate), read by its billing adapter.
               - Server:
-                - Contributes: `image-gen.provider` "google"
+                - Contributes:
+                  - `image-gen.provider` "google"
+                  - `external-services` "gemini"
+                  - `billing-adapters` "gemini"
                 - Uses:
                   - `auth.getTokenFromCentral`
+                  - `database.db`
+                  - `integrations/billing.BillingAdapter`
+                  - `integrations/billing.defineBillingAdapter`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
+                  - `media/image-gen/images._imageGenRequests`
                   - `media/image-gen/providers.ImageGen`
-            - **`runware`** — Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at every aspect ratio from 21:9 to 9:16 (~1 MP), generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never resent: a task still running past Runware's 120 s window (or our deadline, or a dropped connection) is handed off by its UUID and collected with getResponse (1 s, ×1.5, at most 10 s between checks — Runware has no change signal a desktop can receive). Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts.
+            - **`runware`** — Runware as an image provider (ImageGen.Provider "runware"): the curated launch models — Nano Banana 3, GPT Image 2.6, FLUX 3 — each at every aspect ratio from 21:9 to 9:16 (~1 MP), generated and edited (reference images as data URIs) through one sync imageInference task per request, bounded by an awake-time deadline, never resent: a task still running past Runware's 120 s window (or our deadline, or a dropped connection) is handed off by its UUID and collected with getResponse (1 s, ×1.5, at most 10 s between checks — Runware has no change signal a desktop can receive). Each image's size is read from its bytes; a partial batch keeps the images made and fails the rest with Runware's error; Runware's errors map to the contract's ProviderError (401 key-refused, 402 out-of-credit, rejectedContent content-rejected, request errors invalid-request, the rest — 403 included — provider-failed with Runware's retryable); the cost is Runware's own (0 for a request refused before it ran, null when unknown). The key is the Runware account in Settings → Accounts. Every call goes through the runware external service's client (api.runware.ai and *.runware.ai); its billing meters are the live balance (accountManagement / getDetails, every 6 h) and this UTC month's spend, adapted from image-gen's request ledger (each Runware request's cost, or its estimate while unknown).
               - Server:
-                - Contributes: `image-gen.provider` "runware"
+                - Contributes:
+                  - `image-gen.provider` "runware"
+                  - `external-services` "runware"
+                  - `billing-readers` "runware.balance"
+                  - `billing-adapters` "runware"
                 - Uses:
                   - `auth.AuthCentralOfflineError`
                   - `auth.getTokenFromCentral`
+                  - `database.db`
+                  - `integrations/billing.BillingAdapter`
+                  - `integrations/billing.BillingReader`
+                  - `integrations/billing.defineBillingAdapter`
+                  - `integrations/billing.defineBillingReader`
+                  - `integrations/billing.defineExternalService`
+                  - `integrations/billing.ExternalService`
+                  - `media/image-gen/images._imageGenRequests`
                   - `media/image-gen/providers.ImageGen`
     - **`media-session`** — The browser's media session for music played through Web Audio: useMediaSession({ title, artist, artwork, playing, position, actions }) lists the caller's music in Chrome's media controls and the OS's Now Playing / media keys — a detached, looping, near-silent <audio> keeps the session open (Chrome lists only pages a media element plays in) while navigator.mediaSession carries the metadata, play state, scrubber position and action handlers. One session per page: the claim that most recently started playing owns it, the previous taking it back when it goes.
       - Web:
@@ -52524,7 +52698,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 366 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 367 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×107
               - `conversations` ×50
               - `debug` ×32
@@ -52533,8 +52707,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives` ×19
               - `page` ×16
               - `infra` ×12
+              - `auth` ×9
               - `build` ×9
-              - `auth` ×8
               - `apps-core` ×6
               - `active-data` ×5
               - `config_v2` ×4
@@ -53166,18 +53340,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 113 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+        - Imported by: 115 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
           - `infra` ×27
           - `apps` ×20
           - `debug` ×15
           - `framework` ×14
           - `conversations` ×7
           - `media` ×5
+          - `auth` ×4
           - `database` ×4
           - `packages` ×4
-          - `auth` ×3
+          - `integrations` ×3
           - `network` ×3
-          - `integrations` ×2
           - `tasks` ×2
           - `backup/targets/google-drive`
           - `build`
@@ -61335,7 +61509,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 516 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 517 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×134
               - `conversations` ×84
               - `primitives` ×61
@@ -61345,8 +61519,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks` ×21
               - `plugin-meta` ×16
               - `fields` ×15
+              - `auth` ×10
               - `infra` ×10
-              - `auth` ×9
               - `apps-core` ×7
               - `stats` ×7
               - `companions` ×6
@@ -61704,7 +61878,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 497 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 498 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×139
               - `conversations` ×90
               - `primitives` ×53
@@ -61714,8 +61888,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui` ×18
               - `plugin-meta` ×15
               - `fields` ×13
+              - `auth` ×10
               - `infra` ×10
-              - `auth` ×9
               - `stats` ×7
               - `build` ×5
               - `companions` ×5
@@ -62061,7 +62235,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 522 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 523 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×135
               - `primitives` ×118
               - `conversations` ×54
@@ -62071,8 +62245,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks` ×21
               - `fields` ×14
               - `apps-core` ×12
+              - `auth` ×10
               - `plugin-meta` ×10
-              - `auth` ×9
               - `infra` ×8
               - `shell` ×6
               - `build` ×5
@@ -65583,13 +65757,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 150 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+        - Imported by: 151 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
           - `apps` ×44
           - `primitives` ×29
           - `conversations` ×14
           - `fields` ×11
+          - `auth` ×9
           - `page` ×9
-          - `auth` ×8
           - `tasks` ×6
           - `ui` ×5
           - `debug` ×4
@@ -68602,6 +68776,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/deploy/ssh-setup/hetzner`
           - `apps/mail/providers/gmail`
           - `auth`
+          - `auth/anthropic-admin`
           - `auth/apple-signing/setup-wizard`
           - `auth/cloudflare`
           - `auth/gemini`
@@ -73795,6 +73970,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `surface-parts:no-spacing-in-feature-css` — `plugins/background-supervisors/plugins/spend/web/components/spend.css` (debt)
       - `rail/no-rail-in-feature` — `plugins/attempt-view/web/components/attempt-pane.tsx` (debt)
       - `rail/no-rail-in-feature` — `plugins/decisions/web/components/submit-bar.tsx`, `plugins/decisions/web/components/task-decisions-panel.tsx` (debt)
+      - `billing:no-undeclared-host` — `machine/internal/repo-info.ts` (sanctioned)
   - Plugins:
     - **`attempt-status`** — Single source of truth for Attempt status display metadata — badge tint, dot tint and sentence-case label, so a chip and a badge for the same attempt cannot disagree.
       - Web:
@@ -78030,7 +78206,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 664 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 665 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×182
           - `conversations` ×130
           - `primitives` ×61
@@ -78041,7 +78217,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `plugin-meta` ×16
           - `ui` ×13
           - `active-data` ×12
-          - `auth` ×10
+          - `auth` ×11
           - `companions` ×9
           - `infra` ×9
           - `apps-core` ×8
@@ -79384,7 +79560,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 600 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 601 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×139
               - `conversations` ×95
               - `primitives` ×89
@@ -79395,7 +79571,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tasks` ×20
               - `reports` ×18
               - `fields` ×15
-              - `auth` ×8
+              - `auth` ×9
               - `active-data` ×7
               - `apps-core` ×7
               - `infra` ×7
@@ -80381,9 +80557,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens: `ui/tokens/shape --spacing`
     - **`tweakcn`** — Imports tweakcn themes by id: fetches one from tweakcn.com, converts it into token-group fragments, and saves it as a saved theme.
       - Server:
+        - Contributes: `external-services` "tweakcn"
         - Uses:
           - `infra/endpoints.HttpError`
           - `infra/endpoints.implement`
+          - `integrations/billing.defineExternalService`
+          - `integrations/billing.ExternalService`
           - `ui/theme-engine/saved-themes.saveTheme`
         - Routes: `POST /api/tweakcn/themes`
       - Core:

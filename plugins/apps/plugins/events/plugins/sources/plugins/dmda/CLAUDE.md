@@ -52,11 +52,14 @@ Monday. **The weekday is the year.**
   - Contributes: `EventSources.Type` "Des Mots et Des Arts"
   - Uses: `apps/events/events-core.EventSources`
 - Server:
+  - Contributes: `external-services` "dmda"
   - Uses:
     - `apps/events/events-core.defineEventSourceType`
     - `infra/jobs.NonRetryableError`
     - `infra/safe-fetch.parsePublicUrl`
     - `infra/safe-fetch.safeFetch`
+    - `integrations/billing.defineExternalService`
+    - `integrations/billing.ExternalService`
   - Register: `defineEventSourceType('dmda')`
 - Core:
   - Uses: `fields/enum/config.enumField`
