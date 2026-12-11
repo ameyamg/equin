@@ -315,8 +315,8 @@ reads what is on screen rather than a per-app flag.
     - `ui/tokens/sidebar-palette --sidebar-accent`
     - `ui/tokens/sidebar-palette --sidebar-foreground`
     - `ui/tokens/sidebar-palette --sidebar-icon`
-  - Imported by: 41 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×31
+  - Imported by: 42 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×32
     - `tasks` ×4
     - `apps-core` ×2
     - `conversations` ×2

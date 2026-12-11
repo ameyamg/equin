@@ -4,7 +4,7 @@
 
 ## Plugin reference
 
-- Description: Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write.
+- Description: Contract layer for the Jukebox app, web half: the live artists and tag-tree hooks and the song mutations (add — by link alone too —, edit, delete, file the inbox's suggested songs, sweep the videos not checked yet). The songs are read through `jukeboxSongs` (core) — a DataView's live source. Contract layer for the Jukebox app, server half: the jukebox_songs / jukebox_artists / jukebox_tags tables, the live songs window (artist and genre joined in, so a rename reaches every row), the whole artists and tags sets, the song writes (add into the inbox, edit title / artist by name / tags / inbox, delete — an artist left with no song is deleted), the tag tree served through the tag-tree engine, importSongs (a generic songs file, idempotent by link), and the jukebox_video_saves rollup (per video, how many songs link to it — the songs window's saves), the dead-video ledger jukebox_videos (the player's refusal, POST /api/jukebox/videos/:videoId/refused, recorded with oEmbed's answer and resolved to a verdict the songs window joins in as videoStatus); the library's shape (jukebox.library-shape: per tag its rolled-up song / artist counts and cover, per artist its songs, inbox count, tags and avatar) and its playlists (jukebox.playlist: a scope's playable songs — all, a tag, an artist, a saved view or the inbox — one group of it, in the song view's order — read on demand by Play, Shuffle and a group's play); a song added by its link alone is titled from it (a YouTube video's own title through oEmbed); the inbox's suggestions (jukebox.inbox-suggestions: each inbox song's likely known artist — its own, or one named in its title) and POST /api/jukebox/inbox/file-suggested, which files every suggested song under its artist in one write; Explore's numbers (jukebox.explore: totals, songs per year and per genre × year, the most-saved artists, and the housekeeping counts — saved twice, not on YouTube, deleted from YouTube, videos not checked yet) and the jukebox.videos.sweep job (POST /api/jukebox/videos/sweep) that asks oEmbed about every video not checked yet, 8 in flight.
 - Web:
   - Contributes:
     - `IdKinds.Kind` "jart"
@@ -22,6 +22,7 @@
     - `useJukeboxArtists`
     - `useJukeboxTags`
     - `useReportVideoRefused`
+    - `useSweepVideos`
     - `useUpdateSong`
 - Server:
   - Contributes:
@@ -30,6 +31,7 @@
     - `ids.kind` "jtag"
     - `resource.declare` "jukebox.artists.all"
     - `resource.declare` "jukebox.artists.all:rows"
+    - `resource.declare` "jukebox.explore"
     - `resource.declare` "jukebox.inbox-suggestions"
     - `resource.declare` "jukebox.library-shape"
     - `resource.declare` "jukebox.playlist"
@@ -40,15 +42,18 @@
     - `resource.declare` "jukebox.tags.all"
     - `resource.declare` "jukebox.tags.all:rows"
     - `tag-tree.tree` "jukebox"
+    - `derived-table` "jukebox_video_saves"
   - Uses:
     - `database.db`
     - `database.DbExecutor`
+    - `database/derived-tables.DerivedTable`
     - `database/sql-column.parsedText`
     - `ids.IdKinds`
     - `infra/endpoints.HttpError`
     - `infra/endpoints.implement`
     - `infra/entities.defaultNow`
     - `infra/entities.defineEntity`
+    - `infra/jobs.defineJob`
     - `integrations/youtube.checkOembed`
     - `network/live.serveCollection`
     - `network/live.serveValue`
@@ -59,14 +64,18 @@
     - `tag-tree/engine.ServedTagTree`
     - `tag-tree/engine.serveTagTree`
     - `tag-tree/engine.TagTrees`
-  - DB schema: `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/tables.ts`
+  - DB schema:
+    - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/tables.ts`
+    - `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/video-saves.ts`
   - Exports (types): `ImportSongsResult`
   - Exports (values):
     - `importSongs`
     - `jukeboxTagTreeServed`
+  - Register: `defineJob('jukebox.videos.sweep')`
   - Resources:
     - `jukebox.artists.all` (keyed)
     - `jukebox.artists.all:rows` (keyed, point)
+    - `jukebox.explore` (push, capped: YEARS_MAX, capped: TAG_TREE_MAX, capped: TOP_ARTISTS_COUNT)
     - `jukebox.inbox-suggestions` (push, capped: INBOX_SUGGESTIONS_MAX)
     - `jukebox.library-shape` (push, capped: TAG_TREE_MAX, capped: SHAPE_ARTISTS_MAX, capped: TAG_COVERS_MAX)
     - `jukebox.playlist` (invalidate, capped: PLAYLIST_MAX, capped: PLAYLIST_ORDER_FIELDS.length)
@@ -82,6 +91,7 @@
     - `DELETE /api/jukebox/songs/:id`
     - `POST /api/jukebox/videos/:videoId/refused`
     - `POST /api/jukebox/inbox/file-suggested`
+    - `POST /api/jukebox/videos/sweep`
 - Core:
   - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `network/live/filter` ×5
@@ -104,6 +114,7 @@
     - `AddSongBody`
     - `AddSongResult`
     - `ArtistSuggestionWhy`
+    - `Explore`
     - `ImportFile`
     - `ImportSong`
     - `InboxSuggestion`
@@ -134,6 +145,8 @@
     - `artistKey`
     - `DEAD_VIDEO_STATUSES`
     - `deleteSong`
+    - `EXPLORE_FIRST_YEAR`
+    - `ExploreSchema`
     - `fileSuggestedInbox`
     - `FORGOTTEN_BEFORE_YEAR`
     - `ImportFileSchema`
@@ -146,6 +159,7 @@
     - `jukeboxArtists`
     - `JukeboxArtistSchema`
     - `jukeboxArtistsEntityRef`
+    - `jukeboxExplore`
     - `jukeboxInboxSuggestions`
     - `jukeboxLibraryShape`
     - `jukeboxPlaylist`
@@ -171,13 +185,16 @@
     - `savedViewFilter`
     - `songSourceOf`
     - `suggestArtist`
+    - `sweepVideos`
     - `TAG_COVERS_MAX`
+    - `TOP_ARTISTS_COUNT`
     - `updateSong`
     - `UpdateSongBodySchema`
 - Cli:
   - Uses: `framework/server-core.runExec`
 - Cross-plugin:
   - Imported by:
+    - `apps/jukebox/explore`
     - `apps/jukebox/inbox`
     - `apps/jukebox/library`
     - `apps/jukebox/listen`

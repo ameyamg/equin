@@ -10,6 +10,7 @@
     - `JukeboxShell.Sidebar`
     - `JukeboxShell.Footer`
   - Slot contributors:
+    - `JukeboxShell.Sidebar` ← `apps.jukebox.explore`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.inbox`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.library`
     - `JukeboxShell.Sidebar` ← `apps.jukebox.listen`
@@ -29,6 +30,7 @@
   - Exports (values): `jukeboxApp`
 - Cross-plugin:
   - Imported by:
+    - `apps/jukebox/explore`
     - `apps/jukebox/inbox`
     - `apps/jukebox/library`
     - `apps/jukebox/listen`

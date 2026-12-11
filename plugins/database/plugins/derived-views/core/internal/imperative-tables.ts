@@ -310,6 +310,16 @@ export const DECISION_EXCHANGE_FACTS_TABLE = "decision_exchange_facts";
  * value. A non-shorthand entry — or a constant missing from the barrel every
  * create site imports it from — fails there, loudly, at the push gate.
  */
+/**
+ * How many Jukebox songs link to each YouTube video (a derived-tables rollup
+ * over `jukebox_songs`, in
+ * `plugins/apps/plugins/jukebox/plugins/library-core/server/internal/video-saves.ts`):
+ * one row per video a song links to, so the songs window can say which songs
+ * share their video with another ("Saved twice"). Created and reconciled by
+ * `rebuildDerivedTables` like the ones above.
+ */
+export const JUKEBOX_VIDEO_SAVES_TABLE = "jukebox_video_saves";
+
 export const IMPERATIVE_PUBLIC_TABLES = {
   MIGRATIONS_TABLE_NAME,
   DERIVED_VIEW_STATE_TABLE_NAME,
@@ -337,6 +347,7 @@ export const IMPERATIVE_PUBLIC_TABLES = {
   PAGE_LIVE_TABLE,
   PAGE_TREE_RANK_TABLE,
   DECISION_EXCHANGE_FACTS_TABLE,
+  JUKEBOX_VIDEO_SAVES_TABLE,
 } as const satisfies Record<string, string>;
 
 /**

@@ -37,12 +37,12 @@ const READS = {
 } as const;
 
 /** A song's video plays: it has one, and no source said it is dead. */
-const PLAYABLE = sql.raw(
+export const PLAYABLE = sql.raw(
   `s.youtube_id IS NOT NULL AND (v.status IS NULL OR v.status NOT IN (${DEAD_VIDEO_STATUSES.map((s) => `'${s}'`).join(", ")}))`,
 );
 
 /** Every (tag, ancestor-or-self) pair of the tree — how a tag reaches its subtree. */
-const TAG_ANCESTRY = sql`tag_anc(tag_id, anc_id) AS (
+export const TAG_ANCESTRY = sql`tag_anc(tag_id, anc_id) AS (
     SELECT id, id FROM jukebox_tags
     UNION ALL
     SELECT ta.tag_id, t.parent_id FROM tag_anc ta
@@ -131,7 +131,7 @@ export const jukeboxLibraryShapeServed = serveValue(jukeboxLibraryShape, {
   reads: {
     ...READS,
     reason:
-      "the shape counts every song by tag and artist, and a cover drops a song the ledger finds dead",
+      "the shape counts every song by tag and artist, a cover drops a song the ledger finds dead",
   },
   loader: loadLibraryShape,
 });
@@ -167,6 +167,7 @@ const SONG_COLUMNS = {
   artist: sql`a.name`,
   genre: GENRE,
   videoStatus: sql`v.status`,
+  saves: sql`(SELECT count(*)::int FROM jukebox_songs s2 WHERE s2.youtube_id = s.youtube_id)`,
 };
 
 async function scopeWhere(scope: PlaylistQuery["scope"]): Promise<SQL> {

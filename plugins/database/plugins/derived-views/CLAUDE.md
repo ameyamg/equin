@@ -171,6 +171,7 @@ and re-export it from `core/index.ts`. See
     - `IMPERATIVE_PUBLIC_TABLE_CONSTS`
     - `IMPERATIVE_PUBLIC_TABLE_NAMES`
     - `IMPERATIVE_PUBLIC_TABLES`
+    - `JUKEBOX_VIDEO_SAVES_TABLE`
     - `LIVE_STATE_CHANGELOG_HORIZON_TABLE`
     - `LIVE_STATE_CHANGELOG_TABLE`
     - `LIVE_STATE_HANDOFF_TABLE`
@@ -197,6 +198,7 @@ and re-export it from `core/index.ts`. See
 - Cross-plugin:
   - Imported by:
     - `apps/chord/video-availability`
+    - `apps/jukebox/library-core`
     - `conversations/agents`
     - `database`
     - `database/derived-tables`

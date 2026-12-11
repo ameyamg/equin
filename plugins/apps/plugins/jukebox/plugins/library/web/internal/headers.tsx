@@ -274,21 +274,27 @@ export function SavedViewHeader({
       name={name}
       sub={view.note === undefined ? counted : `${counted} · ${view.note}`}
     >
-      <Button
-        disabled={songs === 0}
-        onClick={() => play({ query: playlistQuery(), name })}
-      >
-        <Icon icon={playIcon} />
-        Play
-      </Button>
-      <Button
-        variant="outline"
-        disabled={songs === 0}
-        onClick={() => play({ query: playlistQuery(), name, shuffle: true })}
-      >
-        <Icon icon={shuffleIcon} />
-        Shuffle
-      </Button>
+      {view.plays ? (
+        <>
+          <Button
+            disabled={songs === 0}
+            onClick={() => play({ query: playlistQuery(), name })}
+          >
+            <Icon icon={playIcon} />
+            Play
+          </Button>
+          <Button
+            variant="outline"
+            disabled={songs === 0}
+            onClick={() =>
+              play({ query: playlistQuery(), name, shuffle: true })
+            }
+          >
+            <Icon icon={shuffleIcon} />
+            Shuffle
+          </Button>
+        </>
+      ) : null}
     </ScopeHeader>
   );
 }

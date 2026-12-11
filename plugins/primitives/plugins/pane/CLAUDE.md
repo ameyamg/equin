@@ -970,9 +970,9 @@ out of the way: **what it opens takes its column**.
 - Load-bearing: yes
 - Web:
   - Slots: `Pane.Register`
-  - Slot contributors: 118 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Pane.Register` ×118
-  - Contributes: 157 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 119 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Pane.Register` ×119
+  - Contributes: 158 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `FileBrowserHeader` "title" → `PaneTitleItem`
     - `FilePreviewHeader` "title" → `PaneTitleItem`
     - `SlotRender.ListMiddleware`
@@ -1050,6 +1050,7 @@ out of the way: **what it opens takes its column**.
     - `imagePeekPane.Actions` "title" → `PaneTitleItem`
     - `isle.actions` "title" → `PaneTitleItem`
     - `jukebox-artist.actions` "title" → `PaneTitleItem`
+    - `jukebox-explore.actions` "title" → `PaneTitleItem`
     - `jukebox-home.actions` "title" → `PaneTitleItem`
     - `jukebox-inbox.actions` "title" → `PaneTitleItem`
     - `jukebox-songs.actions` "title" → `PaneTitleItem`
@@ -1312,8 +1313,8 @@ out of the way: **what it opens takes its column**.
     - `ui/tokens/density --space-md`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
-  - Imported by: 243 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×96
+  - Imported by: 244 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×97
     - `conversations` ×33
     - `debug` ×31
     - `active-data` ×14

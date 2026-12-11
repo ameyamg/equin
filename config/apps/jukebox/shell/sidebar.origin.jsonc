@@ -1,4 +1,4 @@
-// @hash 909f798e7240
+// @hash 2a154e2b370b
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,6 +7,7 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
+    "apps.jukebox.explore:explore",
     "apps.jukebox.inbox:inbox",
     "apps.jukebox.library:view-month",
     "apps.jukebox.library:view-forgotten",

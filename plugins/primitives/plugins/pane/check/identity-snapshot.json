@@ -589,6 +589,12 @@
       "parent": null
     },
     {
+      "paneId": "jukebox-explore",
+      "segment": "explore",
+      "appIndex": false,
+      "parent": null
+    },
+    {
       "paneId": "jukebox-home",
       "segment": "",
       "appIndex": true,

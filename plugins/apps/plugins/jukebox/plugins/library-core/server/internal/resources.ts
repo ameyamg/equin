@@ -11,6 +11,7 @@ import {
   _jukeboxTags,
   _jukeboxVideos,
 } from "./tables";
+import { _jukeboxVideoSaves } from "./video-saves";
 
 // The song's artist, N:1 on `artist_id` — LEFT: a song may have none.
 const artistLookup: LookupJoin<"artist", typeof _jukeboxArtists> = {
@@ -61,6 +62,17 @@ const videoLookup: LookupJoin<"video", typeof _jukeboxVideos> = {
   required: false,
 };
 
+// How many songs link to the song's video — absent for a song with none.
+// A lookup on the rollup's table, which is on the change feed (`fed`).
+const savesJoin: LookupJoin<"saves", typeof _jukeboxVideoSaves> = {
+  kind: "lookup",
+  alias: "saves",
+  table: _jukeboxVideoSaves,
+  pk: _jukeboxVideoSaves.videoId,
+  on: { from: "base", col: _jukeboxSongs.youtubeId },
+  required: false,
+};
+
 export const jukeboxSongsServed = serveCollection(jukeboxSongs, {
   from: _jukeboxSongs,
   joins: [
@@ -69,10 +81,12 @@ export const jukeboxSongsServed = serveCollection(jukeboxSongs, {
     parentTagLookup,
     grandTagLookup,
     videoLookup,
+    savesJoin,
   ],
   columns: {
     artist: (j) => j.artist.name,
     videoStatus: (j) => j.video.status,
+    saves: (j) => j.saves.songs,
     // The root among the first tag and its ancestors. A tree deeper than
     // three levels names the third level's tag: the jukebox tree is two deep
     // (genre › mood / scene).

@@ -5,6 +5,7 @@ import {
 } from "@plugins/network/plugins/live/plugins/filter/core";
 import { symbol, type IconRef } from "@plugins/ui/plugins/icons/core";
 import { jukeboxSongs } from "./resources";
+import { DEAD_VIDEO_STATUSES } from "./video-status";
 
 // The library's saved views: songs picked by WHEN they were saved or WHERE
 // they play, each opened as a whole song view (the sidebar's Views, the
@@ -24,6 +25,8 @@ export const SAVED_VIEW_IDS = [
   "forgotten",
   "recent",
   "elsewhere",
+  "dead",
+  "twice",
 ] as const;
 export type SavedViewId = (typeof SAVED_VIEW_IDS)[number];
 
@@ -51,6 +54,16 @@ export interface SavedView {
   readonly icon: IconRef;
   /** What it holds, in a few words; absent when the title says it. */
   readonly note?: string;
+  /**
+   * Where it is listed: `sidebar` — a Views entry of its own; `housekeeping`
+   * — opened from Explore's housekeeping only (a list to tidy, not to browse).
+   */
+  readonly listed: "sidebar" | "housekeeping";
+  /**
+   * Whether any of its songs can play: false for a view of songs with no
+   * YouTube video, or a dead one — it offers no Play / Shuffle.
+   */
+  readonly plays: boolean;
 }
 
 /** The app speaks English: a month's name, by its UTC index. */
@@ -77,6 +90,8 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     title: (now) => `Saved in ${monthName(now)}, years ago`,
     short: "This month, years ago",
     icon: symbol("history"),
+    listed: "sidebar",
+    plays: true,
   },
   forgotten: {
     id: "forgotten",
@@ -84,6 +99,8 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     short: "Forgotten gems",
     icon: symbol("auto-awesome"),
     note: `saved before ${FORGOTTEN_BEFORE_YEAR}`,
+    listed: "sidebar",
+    plays: true,
   },
   recent: {
     id: "recent",
@@ -91,6 +108,8 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     short: "Recently saved",
     icon: symbol("update"),
     note: `your last ${RECENTLY_SAVED_COUNT} saves`,
+    listed: "sidebar",
+    plays: true,
   },
   elsewhere: {
     id: "elsewhere",
@@ -98,6 +117,26 @@ export const SAVED_VIEWS: Readonly<Record<SavedViewId, SavedView>> = {
     short: "Not on YouTube",
     icon: symbol("link"),
     note: "SoundCloud, Bandcamp, Dailymotion…",
+    listed: "sidebar",
+    plays: false,
+  },
+  dead: {
+    id: "dead",
+    title: () => "Deleted from YouTube",
+    short: "Deleted from YouTube",
+    icon: symbol("videocam-off"),
+    note: "removed, private or closed to other sites",
+    listed: "housekeeping",
+    plays: false,
+  },
+  twice: {
+    id: "twice",
+    title: () => "Saved twice",
+    short: "Saved twice",
+    icon: symbol("content-copy"),
+    note: "songs linking to the same YouTube video",
+    listed: "housekeeping",
+    plays: true,
   },
 };
 
@@ -111,7 +150,9 @@ export type SongsWhere = Filter<(typeof jukeboxSongs)["filterable"]>;
  * - `forgotten` — saved before {@link FORGOTTEN_BEFORE_YEAR};
  * - `recent` — the {@link RECENTLY_SAVED_COUNT} latest saves (from the
  *   date of the last of them: a tie on that day keeps them all);
- * - `elsewhere` — no YouTube video (SoundCloud, Bandcamp, …).
+ * - `elsewhere` — no YouTube video (SoundCloud, Bandcamp, …);
+ * - `dead` — a YouTube video found dead (`DEAD_VIDEO_STATUSES`);
+ * - `twice` — a YouTube video another song links to too (`saves` > 1).
  */
 export function savedViewFilter(
   id: SavedViewId,
@@ -139,5 +180,9 @@ export function savedViewFilter(
         : clause("addedAt", "gte", recentSince);
     case "elsewhere":
       return clause("youtubeId", "isEmpty");
+    case "dead":
+      return clause("videoStatus", "in", [...DEAD_VIDEO_STATUSES]);
+    case "twice":
+      return clause("saves", "gt", 1);
   }
 }

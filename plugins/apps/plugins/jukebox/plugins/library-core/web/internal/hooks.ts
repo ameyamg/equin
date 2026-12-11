@@ -9,6 +9,7 @@ import {
   jukeboxArtists,
   jukeboxTagTree,
   reportVideoRefused,
+  sweepVideos,
   updateSong,
   type JukeboxArtist,
   type JukeboxTag,
@@ -49,4 +50,9 @@ export function useReportVideoRefused() {
 /** File every inbox song that has a suggested artist under it. */
 export function useFileSuggestedInbox() {
   return useEndpointMutation(fileSuggestedInbox);
+}
+
+/** Start checking every video not checked yet with YouTube (a background sweep; joins one already running). */
+export function useSweepVideos() {
+  return useEndpointMutation(sweepVideos);
 }

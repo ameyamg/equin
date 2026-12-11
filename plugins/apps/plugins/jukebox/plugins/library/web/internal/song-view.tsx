@@ -19,6 +19,7 @@ import {
   isDeadVideo,
   jukeboxLibraryShape,
   jukeboxSongs,
+  SAVED_VIEWS,
   type JukeboxArtist,
   type JukeboxSong,
   type LibraryShape,
@@ -54,6 +55,8 @@ export const RECENT_SONGS_VIEW = defineDataView("jukebox.songs.view.recent");
 export const ELSEWHERE_SONGS_VIEW = defineDataView(
   "jukebox.songs.view.elsewhere",
 );
+export const DEAD_SONGS_VIEW = defineDataView("jukebox.songs.view.dead");
+export const TWICE_SONGS_VIEW = defineDataView("jukebox.songs.view.twice");
 
 const UNSCOPED = {
   reason:
@@ -95,6 +98,16 @@ const savedViewSources = {
   }),
   elsewhere: liveDataSource(jukeboxSongs, {
     surface: ELSEWHERE_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+  dead: liveDataSource(jukeboxSongs, {
+    surface: DEAD_SONGS_VIEW,
+    unscoped: UNSCOPED,
+    searchable: SEARCHABLE,
+  }),
+  twice: liveDataSource(jukeboxSongs, {
+    surface: TWICE_SONGS_VIEW,
     unscoped: UNSCOPED,
     searchable: SEARCHABLE,
   }),
@@ -254,7 +267,7 @@ function PlayGroupAction({
 }: {
   section: DataViewSection<unknown>;
 }): ReactNode {
-  const { name } = useSongScope();
+  const { scope, name } = useSongScope();
   const activeState = useDataViewActiveState();
   const playlistQuery = useViewPlaylistQuery();
   const play = usePlayScope();
@@ -266,6 +279,8 @@ function PlayGroupAction({
           none: isNoneSection(section),
         });
   const label = typeof section.label === "string" ? section.label : name;
+  // A view none of whose songs plays (Not on YouTube, Deleted) offers no play.
+  const playable = scope.kind !== "view" || SAVED_VIEWS[scope.viewId].plays;
   const onPlay = useCallback(() => {
     if (group === null) return;
     return play({
@@ -273,7 +288,7 @@ function PlayGroupAction({
       name: `${name} · ${label}`,
     });
   }, [group, playlistQuery, play, name, label]);
-  if (group === null) return null;
+  if (group === null || !playable) return null;
   return (
     <IconButton
       icon={playGroupIcon}

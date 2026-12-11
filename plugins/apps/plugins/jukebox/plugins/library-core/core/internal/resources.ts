@@ -1,5 +1,6 @@
 import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
 import { nullable } from "@plugins/fields/core";
+import { intField } from "@plugins/fields/plugins/int/plugins/config/core";
 import {
   liveCollection,
   type LiveRowsCollection,
@@ -47,6 +48,11 @@ export const jukeboxSongs = liveCollection("jukebox.songs", {
     genre: nullable(textField({ label: "Genre" })),
     /** `ok` | `gone` | `not-embeddable` (`EmbedStatus`), null when unknown. */
     videoStatus: nullable(textField({ label: "Video" })),
+    /**
+     * How many songs link to the song's YouTube video (itself included); null
+     * for a song with none. More than one: the video was saved twice.
+     */
+    saves: nullable(intField({ label: "Saves of its video" })),
   },
   carry: { pick: ["id", "url", "artistId"] },
   id: "id",

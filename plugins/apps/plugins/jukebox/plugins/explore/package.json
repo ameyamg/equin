@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-jukebox-explore",
+  "description": "The Jukebox's Explore page: the library's numbers, a genre × year heatmap of saves, the most-saved artists, and housekeeping.",
+  "private": true,
+  "version": "0.0.1"
+}

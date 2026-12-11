@@ -1,18 +1,21 @@
-import { eq } from "drizzle-orm";
-import { db } from "@plugins/database/server";
+import { eq, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
+import { defineJob } from "@plugins/infra/plugins/jobs/server";
+import { db, type DbExecutor } from "@plugins/database/server";
 import { checkOembed } from "@plugins/integrations/plugins/youtube/server";
 import {
   statusFromPlayerCode,
   type EmbedStatus,
 } from "@plugins/integrations/plugins/youtube/core";
+import { executeRows } from "@plugins/database/plugins/sql-rows/core";
 import { defineLogSink } from "@plugins/primitives/plugins/log-channels/server";
 import { resolveVideoStatus } from "../../core";
-import { _jukeboxVideos } from "./tables";
+import { _jukeboxSongs, _jukeboxVideos } from "./tables";
 
 const videoCheckLog = defineLogSink({
   id: "jukebox-video-check",
   description:
-    "Jukebox dead videos: the oEmbed checks run when the player refuses a video that got no answer, or a code that says nothing about the video.",
+    "Jukebox dead videos: the oEmbed checks (a player's refusal, the library sweep) that got no answer or a code that says nothing about the video, and each sweep's tally.",
 });
 
 /**
@@ -48,31 +51,210 @@ export async function recordVideoRefused(
   // No answer now keeps oEmbed's last one, which the verdict still reads.
   // An undecided code (2, 5) keeps the player's last verdict, as no answer
   // from oEmbed keeps its last one.
-  const [prev] = await db
-    .select({
-      oembedStatus: _jukeboxVideos.oembedStatus,
-      playerStatus: _jukeboxVideos.playerStatus,
-    })
-    .from(_jukeboxVideos)
-    .where(eq(_jukeboxVideos.videoId, videoId));
-  const status = resolveVideoStatus({
-    player: player ?? prev?.playerStatus ?? null,
-    oembed: answered ? oembed : (prev?.oembedStatus ?? null),
-  });
-  const now = new Date();
-  const playerCols =
-    player !== null
-      ? { status, playerStatus: player, playerCode: code, playerCheckedAt: now }
-      : { status };
-  const oembedCols = answered
-    ? { oembedStatus: oembed, oembedCode, oembedCheckedAt: now }
-    : {};
-  await db
-    .insert(_jukeboxVideos)
-    .values({ videoId, ...playerCols, ...oembedCols })
-    .onConflictDoUpdate({
-      target: _jukeboxVideos.videoId,
-      set: { ...playerCols, ...oembedCols },
+  return db.transaction(async (tx) => {
+    await lockVideos(tx, [videoId]);
+    const [prev] = await tx
+      .select({
+        oembedStatus: _jukeboxVideos.oembedStatus,
+        playerStatus: _jukeboxVideos.playerStatus,
+      })
+      .from(_jukeboxVideos)
+      .where(eq(_jukeboxVideos.videoId, videoId));
+    const status = resolveVideoStatus({
+      player: player ?? prev?.playerStatus ?? null,
+      oembed: answered ? oembed : (prev?.oembedStatus ?? null),
     });
-  return status;
+    const now = new Date();
+    const playerCols =
+      player !== null
+        ? {
+            status,
+            playerStatus: player,
+            playerCode: code,
+            playerCheckedAt: now,
+          }
+        : { status };
+    const oembedCols = answered
+      ? { oembedStatus: oembed, oembedCode, oembedCheckedAt: now }
+      : {};
+    await tx
+      .insert(_jukeboxVideos)
+      .values({ videoId, ...playerCols, ...oembedCols })
+      .onConflictDoUpdate({
+        target: _jukeboxVideos.videoId,
+        set: { ...playerCols, ...oembedCols },
+      });
+    return status;
+  });
 }
+
+/**
+ * Take each video's ledger lock for this transaction, in sorted order. Every
+ * write resolves the verdict from the OTHER source's evidence it read first,
+ * so two writers of one video (a player refusal and a sweep) must not read
+ * before the other wrote: without the lock the later upsert would resolve
+ * from stale evidence (a region block the player just reported overwritten
+ * by oEmbed's `ok`).
+ */
+async function lockVideos(tx: DbExecutor, videoIds: readonly string[]) {
+  for (const id of [...videoIds].sort()) {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`jukebox-video:${id}`}, 0))`,
+    );
+  }
+}
+
+// ── The sweep ────────────────────────────────────────────────────────────────
+
+/** oEmbed requests in flight during a sweep (the chord trainer measured 12 as tolerated). */
+const SWEEP_IN_FLIGHT = 8;
+
+/** Answers written per upsert: one change for the live reads every 50 videos, not one per video. */
+const SWEEP_WRITE_BATCH = 50;
+
+/** One oEmbed answer to record. */
+interface OembedAnswer {
+  videoId: string;
+  code: number;
+  status: EmbedStatus | null;
+}
+
+/**
+ * Record oEmbed's answers in one upsert, each verdict resolved against the
+ * player's evidence already in the ledger (`resolveVideoStatus`).
+ */
+async function recordOembedAnswers(answers: readonly OembedAnswer[]) {
+  if (answers.length === 0) return;
+  await db.transaction(async (tx) => {
+    await lockVideos(
+      tx,
+      answers.map((a) => a.videoId),
+    );
+    const prev = await tx
+      .select({
+        videoId: _jukeboxVideos.videoId,
+        playerStatus: _jukeboxVideos.playerStatus,
+      })
+      .from(_jukeboxVideos)
+      .where(
+        inArray(
+          _jukeboxVideos.videoId,
+          answers.map((a) => a.videoId),
+        ),
+      );
+    const player = new Map(prev.map((r) => [r.videoId, r.playerStatus]));
+    const now = new Date();
+    await tx
+      .insert(_jukeboxVideos)
+      .values(
+        answers.map((a) => ({
+          videoId: a.videoId,
+          status: resolveVideoStatus({
+            player: player.get(a.videoId) ?? null,
+            oembed: a.status,
+          }),
+          oembedStatus: a.status,
+          oembedCode: a.code,
+          oembedCheckedAt: now,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: _jukeboxVideos.videoId,
+        set: {
+          status: sql`excluded.status`,
+          oembedStatus: sql`excluded.oembed_status`,
+          oembedCode: sql`excluded.oembed_code`,
+          oembedCheckedAt: sql`excluded.oembed_checked_at`,
+        },
+      });
+  });
+}
+
+/**
+ * Ask oEmbed about every video a song links to that it has no decided answer
+ * for (never asked, or answered with a code that says nothing), so the count
+ * of videos deleted from YouTube covers the whole library — not only the ones
+ * the player tried. Started from Explore (POST /api/jukebox/videos/sweep),
+ * never on a schedule: it is the user's own library, checked when they ask.
+ *
+ * {@link SWEEP_IN_FLIGHT} requests at a time, each bounded by `checkOembed`'s
+ * own timeout; answers are written {@link SWEEP_WRITE_BATCH} at a time. A video
+ * oEmbed does not answer for is logged and left unchecked (the next sweep asks
+ * again); a failing write throws.
+ */
+export const sweepVideosJob = defineJob({
+  name: "jukebox.videos.sweep",
+  description:
+    "Checks with YouTube every Jukebox video not checked yet, so the library knows which songs were deleted from YouTube.",
+  // One request per unchecked video (a few thousand at most), each bounded, but
+  // nothing bounds the run shorter than the library.
+  hold: "minutes",
+  inProcess:
+    "Answers are written every 50 videos and the sweep selects only the videos still unchecked, so a restart mid-run loses at most one batch of requests.",
+  input: z.object({}),
+  event: z.never(),
+  dedup: "singleton",
+  async run() {
+    const rows = await executeRows(db, {
+      query: sql`SELECT DISTINCT s.youtube_id AS id
+          FROM ${_jukeboxSongs} s
+          LEFT JOIN ${_jukeboxVideos} v ON v.video_id = s.youtube_id
+         WHERE s.youtube_id IS NOT NULL AND v.oembed_status IS NULL
+         ORDER BY s.youtube_id`,
+      row: z.object({ id: z.string() }),
+    });
+    const queue = rows.map((r) => r.id);
+    let pending: OembedAnswer[] = [];
+    let unanswered = 0;
+    let answered = 0;
+    const flush = async () => {
+      const batch = pending;
+      pending = [];
+      answered += batch.length;
+      await recordOembedAnswers(batch);
+    };
+    // The first failing write stops every worker (none takes another video),
+    // then the run fails with it — never a sweep half-running past its failure.
+    let failed = false;
+    const worker = async () => {
+      for (
+        let id = failed ? undefined : queue.shift();
+        id !== undefined;
+        id = failed ? undefined : queue.shift()
+      ) {
+        const check = await checkOembed(id);
+        if (check.kind === "unreachable") {
+          unanswered += 1;
+          videoCheckLog.publish(`${id}: no answer (${check.reason})`, "stderr");
+          continue;
+        }
+        const status =
+          check.verdict.kind === "decided" ? check.verdict.status : null;
+        if (status === null) {
+          videoCheckLog.publish(
+            `${id}: oEmbed answered ${check.code}, which says nothing about the video`,
+            "stderr",
+          );
+        }
+        pending.push({ videoId: id, code: check.code, status });
+        if (pending.length >= SWEEP_WRITE_BATCH) {
+          try {
+            await flush();
+          } catch (err) {
+            failed = true;
+            throw err;
+          }
+        }
+      }
+    };
+    const runs = await Promise.allSettled(
+      Array.from({ length: SWEEP_IN_FLIGHT }, worker),
+    );
+    const failure = runs.find((r) => r.status === "rejected");
+    if (failure !== undefined) throw failure.reason;
+    await flush();
+    videoCheckLog.publish(
+      `sweep: ${answered} of ${rows.length} videos answered, ${unanswered} gave no answer`,
+    );
+  },
+});

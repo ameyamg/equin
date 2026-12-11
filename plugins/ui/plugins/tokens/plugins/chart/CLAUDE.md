@@ -15,6 +15,7 @@
 - Cross-plugin:
   - Tokens used by:
     - `apps/deploy/analytics/dashboard`
+    - `apps/jukebox/explore`
     - `apps/mail/facts`
     - `apps/website/pages/plugin-system`
     - `apps/website/pages/vision`

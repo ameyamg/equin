@@ -273,6 +273,7 @@ is recomputed in `onReady`.
   - Exports (values): `defineRollup`
 - Cross-plugin:
   - Imported by:
+    - `apps/jukebox/library-core`
     - `conversations/agents`
     - `database`
     - `database/migrations`

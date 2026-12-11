@@ -1,0 +1,37 @@
+// @hash 6ec84829688d
+// One list and one gallery of the songs whose video was deleted from
+// YouTube: grouped by artist (to find each one again), newest first.
+{
+  "views": [
+    {
+      "id": "list",
+      "name": "List",
+      "icon": "view-list",
+      "view": {
+        "type": "list",
+        "properties": [
+          { "id": "title" },
+          { "id": "artist" },
+          { "id": "tags" },
+          { "id": "addedAt" }
+        ],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
+        "groupBy": { "fieldId": "artist", "groupingId": "value" }
+      }
+    },
+    {
+      "id": "gallery",
+      "name": "Gallery",
+      "icon": "grid-view",
+      "view": {
+        "type": "gallery",
+        "properties": [{ "id": "title" }, { "id": "artist" }],
+        "sort": [{ "fieldId": "addedAt", "direction": "desc" }],
+        "groupBy": { "fieldId": "artist", "groupingId": "value" }
+      }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

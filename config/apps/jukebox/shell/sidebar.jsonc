@@ -1,4 +1,4 @@
-// @hash 909f798e7240
+// @hash 2a154e2b370b
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -37,6 +37,7 @@
     "apps.jukebox.listen:listen",
     "apps.jukebox.library:all-songs",
     "apps.jukebox.inbox:inbox",
+    "apps.jukebox.explore:explore",
     {
       "type": "header",
       "label": "Views",

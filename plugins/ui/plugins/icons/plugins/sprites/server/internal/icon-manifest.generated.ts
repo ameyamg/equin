@@ -411,6 +411,7 @@ export const ICON_MANIFEST: {
     "vertical-align-bottom",
     "vertical-align-top",
     "videocam",
+    "videocam-off",
     "view-agenda",
     "view-carousel",
     "view-column",

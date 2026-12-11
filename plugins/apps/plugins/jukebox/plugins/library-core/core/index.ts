@@ -89,3 +89,11 @@ export {
   type InboxSuggestion,
   fileSuggestedInbox,
 } from "./internal/inbox";
+export {
+  jukeboxExplore,
+  ExploreSchema,
+  type Explore,
+  EXPLORE_FIRST_YEAR,
+  TOP_ARTISTS_COUNT,
+  sweepVideos,
+} from "./internal/explore";

@@ -65,8 +65,8 @@ slots-as-props, which is what `<Frame>` did before it was deleted.
     - `Rigid`
     - `rigidClass`
 - Cross-plugin:
-  - Imported by: 168 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×49
+  - Imported by: 169 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×50
     - `conversations` ×30
     - `primitives` ×22
     - `debug` ×14

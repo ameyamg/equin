@@ -113,6 +113,7 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"apps.image-studio.gallery.tile-actions","plugin":"apps.image-studio.gallery","key":"tile-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.isle.buildings.building","plugin":"apps.isle.buildings","key":"building","meta":{"kind":"slot","reorderable":false,"layoutNodes":false},"inMain":true},
   {"id":"apps.isle.world-view.isle.actions","plugin":"apps.isle.world-view","key":"isle.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"apps.jukebox.explore.jukebox-explore.actions","plugin":"apps.jukebox.explore","key":"jukebox-explore.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.jukebox.inbox.inbox-actions","plugin":"apps.jukebox.inbox","key":"inbox-actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.jukebox.inbox.jukebox-inbox.actions","plugin":"apps.jukebox.inbox","key":"jukebox-inbox.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"apps.jukebox.library.jukebox-artist.actions","plugin":"apps.jukebox.library","key":"jukebox-artist.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},

@@ -4,9 +4,10 @@ import {
   addSong,
   deleteSong,
   reportVideoRefused,
+  sweepVideos,
   updateSong,
 } from "../../core";
-import { recordVideoRefused } from "./videos";
+import { recordVideoRefused, sweepVideosJob } from "./videos";
 import { titleOfLink } from "./link-title";
 import {
   addSong as saveSong,
@@ -37,3 +38,8 @@ export const handleReportVideoRefused = implement(
     return { status: await recordVideoRefused(params.videoId, body.code) };
   },
 );
+
+export const handleSweepVideos = implement(sweepVideos, async () => {
+  await sweepVideosJob.enqueue({});
+  return { queued: true as const };
+});

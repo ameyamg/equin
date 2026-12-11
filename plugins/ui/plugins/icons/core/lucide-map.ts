@@ -450,6 +450,7 @@ export const LUCIDE_MAP = {
   "vertical-align-top": "arrow-up-to-line",
   "video-file": "file-video",
   videocam: "video",
+  "videocam-off": "video-off",
   "view-agenda": "rows-2",
   "view-carousel": "gallery-thumbnails",
   "view-column": "columns-3",

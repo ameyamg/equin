@@ -55,6 +55,8 @@ export function useSavedViewFilters(): ResourceResult<
         forgotten: savedViewFilter("forgotten", ctx),
         recent: savedViewFilter("recent", ctx),
         elsewhere: savedViewFilter("elsewhere", ctx),
+        dead: savedViewFilter("dead", ctx),
+        twice: savedViewFilter("twice", ctx),
       })),
     [context],
   );

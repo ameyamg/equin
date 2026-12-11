@@ -35,7 +35,7 @@ export const serverContributors: Readonly<Record<string, readonly string[]>> = {
   "db-trigger-claim": ["database/plugins/table-mirror/plugins/source","network/plugins/live/plugins/change-feed"],
   "deploy-secrets.local-value": ["integrations/plugins/google-maps/plugins/browser-config#machine"],
   "deploy.gate": ["apps/plugins/deploy/plugins/deploy-secrets/plugins/approvals"],
-  "derived-table": ["conversations/plugins/agents","page/plugins/editor","page/plugins/links","stats/plugins/tasks","tasks/plugins/decisions","tasks/plugins/tasks-core"],
+  "derived-table": ["apps/plugins/jukebox/plugins/library-core","conversations/plugins/agents","page/plugins/editor","page/plugins/links","stats/plugins/tasks","tasks/plugins/decisions","tasks/plugins/tasks-core"],
   "derived-view": ["apps/plugins/chord/plugins/video-availability","conversations/plugins/agents","infra/plugins/claude-cli/plugins/usage-ledger/plugins/pricing","tasks/plugins/tasks-core"],
   "DocumentHead.Fragment": ["apps-core/plugins/app-manifest","apps-core/plugins/app-preload#machine","apps/plugins/website/plugins/landing/plugins/hero","framework/plugins/cli/plugins/build/plugins/experimental-marks","network/plugins/live/plugins/boot-snapshot","ui/plugins/icons/plugins/sprites","ui/plugins/theme-engine"],
   "DocumentHead.FrameAncestors": ["companions/plugins/browser-extension#machine","companions/plugins/browser-extension/plugins/recorder#machine"],
