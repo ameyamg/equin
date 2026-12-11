@@ -24,6 +24,8 @@ export const NODES_PER_DECK_MAX = 2000;
 export const CARDS_PER_DECK_MAX = 10000;
 /** The most placements (card in a node) one deck holds (read whole per deck). */
 export const PLACEMENTS_PER_DECK_MAX = 20000;
+/** The most cards one round asks (a deck's round size is at most this). */
+export const ROUND_SIZE_MAX = 200;
 /** The most faces a card kind declares. */
 export const FACES_MAX = 8;
 

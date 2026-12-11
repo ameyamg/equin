@@ -23,6 +23,7 @@ export {
   placementFields,
   placementsEntityRef,
   ROUND_MODES,
+  ROUND_SIZE_MAX,
   type CardJson,
   type CardOrigin,
   type RoundMode,
@@ -46,3 +47,10 @@ export {
   DeckSnapshotSchema,
   type DeckSnapshot,
 } from "./internal/history";
+export {
+  directionKey,
+  directionProblem,
+  type Direction,
+  type DirectionKey,
+} from "./internal/direction";
+export { updateDeckSettingsEndpoint } from "./internal/endpoints";

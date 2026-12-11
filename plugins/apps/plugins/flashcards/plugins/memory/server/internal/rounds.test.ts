@@ -1,0 +1,188 @@
+/**
+ * Real-DB suite for the round writes (start, answer, finish) against a
+ * throwaway Postgres with the real migration chain: what lands in the
+ * memory / rounds / answers tables, the turn check, and the live loaders'
+ * answers over the same rows.
+ *
+ * Run: `./equin test plugins/apps/plugins/flashcards/plugins/memory`
+ * (requires the running embedded cluster — `./equin build` first).
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { and, eq } from "drizzle-orm";
+import { type TestDb } from "@plugins/database/plugins/db-test-fixture/server/testing";
+import { createMigratedTestDb } from "@plugins/database/plugins/db-test-fixture/plugins/migrated/server/testing";
+import {
+  cardIdKind,
+  deckIdKind,
+  nodeIdKind,
+  type CardId,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import {
+  _flashcardsCards,
+  _flashcardsDecks,
+  _flashcardsNodes,
+  _flashcardsPlacements,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/server";
+import { roundState } from "../../core";
+import { answerCard, finishRound, startRound, type Db } from "./rounds";
+import {
+  _flashcardsAnswers,
+  _flashcardsMemory,
+  _flashcardsRounds,
+} from "./tables";
+
+let t: TestDb;
+let db: Db;
+const deckId = deckIdKind.mint();
+const lesson = nodeIdKind.mint();
+const cards: CardId[] = [0, 1, 2, 3].map(() => cardIdKind.mint());
+const DIRECTION = "sitelen-pona,word>english";
+const now = new Date("2026-12-11T10:00:00Z");
+
+beforeAll(async () => {
+  t = await createMigratedTestDb({ prefix: "flashcards_rounds_test" });
+  db = t.db as unknown as Db;
+  await db.insert(_flashcardsDecks).values({
+    id: deckId,
+    name: "Toki",
+    kind: "toki-pona",
+    showFaces: ["word", "sitelen-pona"],
+    recallFaces: ["english"],
+    pickedNodeIds: [lesson],
+  });
+  await db
+    .insert(_flashcardsNodes)
+    .values({ id: lesson, deckId, parentId: null, title: "Lesson", rank: "a" });
+  await db
+    .insert(_flashcardsCards)
+    .values(cards.map((id, i) => ({ id, deckId, payload: { toki: `w${i}` } })));
+  await db.insert(_flashcardsPlacements).values(
+    cards.map((cardId, i) => ({
+      cardId,
+      nodeId: lesson,
+      deckId,
+      rank: `a${i}`,
+    })),
+  );
+});
+
+afterAll(async () => {
+  await t?.drop();
+});
+
+/** The round's state as the server derives it. */
+async function stateOf(roundId: Parameters<typeof finishRound>[1]) {
+  const [round] = await db
+    .select()
+    .from(_flashcardsRounds)
+    .where(eq(_flashcardsRounds.id, roundId));
+  const answers = await db
+    .select()
+    .from(_flashcardsAnswers)
+    .where(eq(_flashcardsAnswers.roundId, roundId));
+  return { round: round!, state: roundState(round!, answers) };
+}
+
+describe("rounds on a real database", () => {
+  test("a round plays to the end: a miss comes back, memory moves, the round finishes", async () => {
+    const started = await startRound(db, deckId, "new", 3, now);
+    if (started.kind !== "started") throw new Error("nothing to ask");
+    const { round, state } = await stateOf(started.roundId);
+    expect(round.items).toEqual(cards.slice(0, 3));
+    expect(round.direction).toBe(DIRECTION);
+    const [deck] = await db
+      .select()
+      .from(_flashcardsDecks)
+      .where(eq(_flashcardsDecks.id, deckId));
+    expect(deck).toMatchObject({ lastMode: "new", roundSize: 3 });
+
+    // Miss the first card, answer everything else right.
+    let s = state;
+    let missed = false;
+    while (!s.done) {
+      const head = s.queue[0]!;
+      const answer = head === cards[0] && !missed ? "wrong" : "right";
+      if (answer === "wrong") missed = true;
+      const out = await answerCard(
+        db,
+        started.roundId,
+        { seq: s.nextSeq, cardId: head, answer },
+        now,
+      );
+      if (out.kind !== "recorded") throw new Error(out.kind);
+      // A repeated click on the same turn writes nothing: out of turn, or
+      // finished when that answer ended the round.
+      expect(
+        (
+          await answerCard(
+            db,
+            started.roundId,
+            { seq: s.nextSeq, cardId: head, answer },
+            now,
+          )
+        ).kind,
+      ).toBe(out.done ? "finished" : "out-of-turn");
+      s = (await stateOf(started.roundId)).state;
+    }
+    const { round: done } = await stateOf(started.roundId);
+    expect(done.finishedAt).not.toBeNull();
+    expect(s.missed.has(cards[0]!)).toBe(true);
+
+    const memory = await db
+      .select()
+      .from(_flashcardsMemory)
+      .where(eq(_flashcardsMemory.direction, DIRECTION));
+    const of = (id: CardId) => memory.find((m) => m.cardId === id)!;
+    expect(of(cards[0]!)).toMatchObject({
+      step: 0,
+      lastAnswer: "right",
+      lastMissedRoundId: started.roundId,
+    });
+    expect(of(cards[1]!)).toMatchObject({ step: 1, lastMissedRoundId: null });
+    expect(of(cards[1]!).restUntil!.getTime() - now.getTime()).toBe(86_400_000);
+
+    // A finished round refuses answers.
+    expect(
+      (
+        await answerCard(
+          db,
+          started.roundId,
+          { seq: 99, cardId: cards[0]!, answer: "right" },
+          now,
+        )
+      ).kind,
+    ).toBe("finished");
+  });
+
+  test("Mix asks the last round's misses first; New only what was never seen; a new round finishes the open one", async () => {
+    const mix = await startRound(db, deckId, "mix", 2, now);
+    if (mix.kind !== "started") throw new Error("nothing to ask");
+    const { round } = await stateOf(mix.roundId);
+    // cards[0] was missed last round; nothing else is ready (all rest a day); then new.
+    expect(round.items).toEqual([cards[0]!, cards[3]!]);
+
+    const fresh = await startRound(db, deckId, "new", 10, now);
+    if (fresh.kind !== "started") throw new Error("nothing to ask");
+    expect((await stateOf(fresh.roundId)).round.items).toEqual([cards[3]!]);
+    expect((await stateOf(mix.roundId)).round.finishedAt).not.toBeNull();
+
+    // Nothing is ready to rehearse today: nothing is written.
+    expect((await startRound(db, deckId, "rehearse", 10, now)).kind).toBe(
+      "nothing-to-ask",
+    );
+    // Two days later every answered card is ready.
+    const later = new Date(now.getTime() + 2 * 86_400_000);
+    const rehearse = await startRound(db, deckId, "rehearse", 10, later);
+    if (rehearse.kind !== "started") throw new Error("nothing to ask");
+    expect(new Set((await stateOf(rehearse.roundId)).round.items)).toEqual(
+      new Set(cards.slice(0, 3)),
+    );
+    await finishRound(db, rehearse.roundId, later);
+    const open = await db
+      .select()
+      .from(_flashcardsRounds)
+      .where(and(eq(_flashcardsRounds.deckId, deckId)));
+    expect(open.filter((r) => r.finishedAt === null)).toEqual([]);
+  });
+});

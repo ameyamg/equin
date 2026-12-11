@@ -17,7 +17,7 @@ import {
 // cards and PLACEMENTS_PER_DECK_MAX placements per deck.
 //
 // Deleting a deck's node or card cascades to what hangs off it: its child
-// nodes' placements, its placements, and (step 4) a card's memory rows.
+// nodes' placements, its placements, and a card's memory rows (memory).
 
 const decks = defineEntity(decksEntityRef, {
   primaryKey: "id",

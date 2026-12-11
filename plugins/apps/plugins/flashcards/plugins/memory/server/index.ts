@@ -1,0 +1,35 @@
+import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-core/core";
+import { IdKinds } from "@plugins/ids/server";
+import {
+  answerCardEndpoint,
+  finishRoundEndpoint,
+  roundIdKind,
+  startRoundEndpoint,
+} from "../core";
+import {
+  handleAnswerCard,
+  handleFinishRound,
+  handleStartRound,
+} from "./internal/handlers";
+import { progressServed, roundServed } from "./internal/resources";
+
+export {
+  _flashcardsAnswers,
+  _flashcardsMemory,
+  _flashcardsRounds,
+} from "./internal/tables";
+
+export default {
+  description:
+    "Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its step on the rest ladder, until when it rests, the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; at most one running per deck) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).",
+  httpRoutes: {
+    [startRoundEndpoint.route]: handleStartRound,
+    [answerCardEndpoint.route]: handleAnswerCard,
+    [finishRoundEndpoint.route]: handleFinishRound,
+  },
+  contributions: [
+    IdKinds.Kind({ kind: roundIdKind }),
+    ...roundServed.declare,
+    ...progressServed.declare,
+  ],
+} satisfies ServerPluginDefinition;

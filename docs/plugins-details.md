@@ -7417,7 +7417,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/resolve-places.tsx` (debt)
     - **`flashcards`** — Flashcards — a calm flashcard app you open when you like, for as long as you like: a round is a queue of cards, a missed card comes back a few cards later, a known card rests for a growing time before it is asked again.
       - Plugins:
-        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind's server half (its payload check and what it derives on write); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); and the deck history source (every tool write a version, restorable).
+        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind's server half (its payload check and what it derives on write); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
           - Web:
             - Slots: `Flashcards.CardKind`
             - Slot contributors: `Flashcards.CardKind` ← `apps.flashcards.toki-pona`
@@ -7451,6 +7451,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `history/engine.defineHistorySource`
               - `history/engine.recordVersion`
               - `ids.IdKinds`
+              - `infra/endpoints.HttpError`
+              - `infra/endpoints.implement`
               - `infra/entities.defaultNow`
               - `infra/entities.defineEntity`
               - `infra/mcp.Mcp`
@@ -7480,6 +7482,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `flashcards.nodes:rows` (keyed, point)
               - `flashcards.placements` (keyed)
               - `flashcards.placements:rows` (keyed, point)
+            - Routes: `PATCH /api/flashcards/decks/:deckId/settings`
           - Core:
             - Uses:
               - `fields.FieldsRecord`
@@ -7493,6 +7496,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ids.defineIdKind`
               - `ids.idKindField`
               - `ids.IdOf`
+              - `infra/endpoints.defineEndpoint`
               - `infra/entities.entityRef`
               - `network/live.liveCollection`
               - `network/live/query-resource.compositeKey`
@@ -7508,6 +7512,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `CardOrigin`
               - `DeckId`
               - `DeckSnapshot`
+              - `Direction`
+              - `DirectionKey`
               - `NodeId`
               - `PayloadCheck`
               - `RoundMode`
@@ -7525,6 +7531,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `decksEntityRef`
               - `DeckSnapshotSchema`
               - `defineCardKind`
+              - `directionKey`
+              - `directionProblem`
               - `FACES_MAX`
               - `flashcardsCards`
               - `flashcardsDecks`
@@ -7538,8 +7546,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PLACEMENTS_PER_DECK_MAX`
               - `placementsEntityRef`
               - `ROUND_MODES`
+              - `ROUND_SIZE_MAX`
+              - `updateDeckSettingsEndpoint`
           - Cross-plugin:
-            - Imported by: `apps/flashcards/toki-pona`
+            - Imported by:
+              - `apps/flashcards/memory`
+              - `apps/flashcards/toki-pona`
         - **`home`** — The Flashcards home pane, the app's index (/flashcards): a page in the prototype's home column. Empty for now; the decks, what a round asks and Play come with the decks.
           - Web:
             - Slots: `flashcards-home.actions`
@@ -7557,6 +7569,97 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses: 25 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md)
               - `apps/isle/buildings` ×25
             - Exports (values): `cardBox`
+        - **`memory`** — Flashcards memory, web half: registers the fcround id kind. The screens read the rounds and progress live (flashcards.round, flashcards.progress) and derive a round's queue with roundState, all from core. Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its step on the rest ladder, until when it rests, the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; at most one running per deck) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).
+          - Web:
+            - Contributes: `IdKinds.Kind` "fcround"
+            - Uses: `ids.IdKinds`
+          - Server:
+            - Contributes:
+              - `ids.kind` "fcround"
+              - `resource.declare` "flashcards.progress"
+              - `resource.declare` "flashcards.round"
+            - Uses:
+              - `apps/flashcards/decks._flashcardsCards`
+              - `apps/flashcards/decks._flashcardsDecks`
+              - `apps/flashcards/decks._flashcardsNodes`
+              - `apps/flashcards/decks._flashcardsPlacements`
+              - `database.db`
+              - `database/sql-column.parsedJson`
+              - `database/sql-column.parsedText`
+              - `ids.idColumn`
+              - `ids.IdKinds`
+              - `ids.idRef`
+              - `infra/endpoints.HttpError`
+              - `infra/endpoints.implement`
+              - `network/live.serveValue`
+            - DB schema: `plugins/apps/plugins/flashcards/plugins/memory/server/internal/tables.ts`
+            - Exports (values):
+              - `_flashcardsAnswers`
+              - `_flashcardsMemory`
+              - `_flashcardsRounds`
+            - Resources:
+              - `flashcards.progress` (push, capped: NODES_PER_DECK_MAX)
+              - `flashcards.round` (push, capped: ANSWERS_PER_ROUND_MAX, capped: ROUND_SIZE_MAX, capped: FACES_MAX)
+            - Routes:
+              - `POST /api/flashcards/decks/:deckId/rounds`
+              - `POST /api/flashcards/rounds/:roundId/answers`
+              - `POST /api/flashcards/rounds/:roundId/finish`
+          - Core:
+            - Uses:
+              - `apps/flashcards/decks.cardIdKind`
+              - `apps/flashcards/decks.deckIdKind`
+              - `apps/flashcards/decks.FACES_MAX`
+              - `apps/flashcards/decks.nodeIdKind`
+              - `apps/flashcards/decks.NODES_PER_DECK_MAX`
+              - `apps/flashcards/decks.ROUND_MODES`
+              - `apps/flashcards/decks.ROUND_SIZE_MAX`
+              - `ids.defineIdKind`
+              - `ids.IdOf`
+              - `infra/endpoints.defineEndpoint`
+              - `network/live.liveValue`
+              - `packages/list-bound.cappedList`
+              - `packages/seeded-random.mulberry32`
+            - Exports (types):
+              - `Answer`
+              - `AnswerEvent`
+              - `BuildRoundInput`
+              - `CardOutcome`
+              - `DeckProgress`
+              - `LoggedAnswer`
+              - `Memory`
+              - `Round`
+              - `RoundAnswer`
+              - `RoundId`
+              - `RoundState`
+              - `RoundView`
+              - `Tally`
+            - Exports (values):
+              - `answerCardEndpoint`
+              - `ANSWERS`
+              - `ANSWERS_PER_ROUND_MAX`
+              - `buildRound`
+              - `deckOrder`
+              - `DeckProgressSchema`
+              - `FAR_STEPS`
+              - `finishRoundEndpoint`
+              - `flashcardsProgress`
+              - `flashcardsRound`
+              - `isKnown`
+              - `isReady`
+              - `MAX_STEP`
+              - `nextMemory`
+              - `REASK_MAX_GAP`
+              - `REASK_MIN_GAP`
+              - `reaskGap`
+              - `REST_LADDER_DAYS`
+              - `restMs`
+              - `RoundAnswerSchema`
+              - `roundIdKind`
+              - `RoundSchema`
+              - `roundState`
+              - `RoundViewSchema`
+              - `sectionProgress`
+              - `startRoundEndpoint`
         - **`shell`** — The Flashcards app's rail entry and frame: the standard sidebar-less app shell around the full-pane renderer (the home pane's header carries the app launcher), and the app's own theme measured off the prototype — its warm dark palette (the light one kept as the light side), the persimmon accent, the system face and Fraunces for display.
           - Web:
             - Contributes:
@@ -30623,8 +30726,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 232 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×67
+    - Imported by: 233 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×68
       - `tasks` ×26
       - `conversations` ×24
       - `infra` ×19
@@ -31846,8 +31949,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`sql-column`** — Decoded columns: `parsedText` / `parsedJson` derive a column's type from a zod schema that really decodes it — on every read and every write — so a column can no longer declare a string-literal union, or a jsonb shape, that nothing verifies. `withWire` declares a column type's JSON wire form (a codec applied in JS by whatever projects the column onto the wire), carried on the built column's type so a row schema must match it.
       - Cross-plugin:
-        - Imported by: 47 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
-          - `apps` ×17
+        - Imported by: 48 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
+          - `apps` ×18
           - `fields` ×6
           - `infra` ×6
           - `conversations` ×3
@@ -42808,8 +42911,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 63 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `IdKinds.Kind` ×49
+    - Slot contributors: 64 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `IdKinds.Kind` ×50
       - `IdKinds.Presenter` ×14
     - Exports (types):
       - `IdPresenter`
@@ -42866,8 +42969,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 78 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `apps` ×31
+    - Imported by: 79 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `apps` ×32
       - `conversations` ×10
       - `tasks` ×8
       - `infra` ×4
@@ -44672,8 +44775,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 328 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×109
+        - Imported by: 330 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×111
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
@@ -52248,8 +52351,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 417 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×118
+        - Imported by: 418 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×119
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
@@ -53610,8 +53713,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 164 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
-          - `apps` ×44
+        - Imported by: 165 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+          - `apps` ×45
           - `debug` ×21
           - `conversations` ×19
           - `infra` ×17
@@ -53905,6 +54008,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`seeded-random`** — Seeded pseudo-random streams in plain JS: mulberry32(seed) returns a () => number in [0, 1) that yields the same sequence for the same 32-bit seed on every host — for generated art and worlds that must come out identical every time.
       - Cross-plugin:
         - Imported by:
+          - `apps/flashcards/memory`
           - `apps/isle/buildings`
           - `apps/isle/renderer`
           - `apps/isle/world`

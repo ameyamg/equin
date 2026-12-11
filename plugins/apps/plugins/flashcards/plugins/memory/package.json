@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-memory",
+  "description": "Flashcards memory: what the user knows of each card in each direction, the rounds they play and every answer given — the scheduler (rest ladder, misses that come back a few cards later, round building for New / Mix / Rehearse, the in-round queue derived from a round's answers) as pure core code, the tables, the live round and progress reads, and the start / answer / finish endpoints.",
+  "private": true,
+  "version": "0.0.1"
+}

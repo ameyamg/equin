@@ -1,0 +1,97 @@
+import { z } from "zod";
+import {
+  cardIdKind,
+  deckIdKind,
+  FACES_MAX,
+  NODES_PER_DECK_MAX,
+  nodeIdKind,
+  ROUND_MODES,
+  ROUND_SIZE_MAX,
+} from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { liveValue } from "@plugins/network/plugins/live/core";
+import { cappedList } from "@plugins/packages/plugins/list-bound/core";
+import { roundIdKind } from "./id-kinds";
+import { ANSWERS } from "./scheduler";
+
+/** The most answers one round logs (a missed card is asked until right). */
+export const ANSWERS_PER_ROUND_MAX = 2000;
+
+const FaceIds = cappedList(z.string().min(1), { max: FACES_MAX });
+
+export const RoundSchema = z.object({
+  id: roundIdKind.schema,
+  deckId: deckIdKind.schema,
+  mode: z.enum(ROUND_MODES),
+  /** The direction the round asks in: the deck's when it started. */
+  show: FaceIds,
+  recall: FaceIds,
+  seed: z.number().int(),
+  /** The cards it asks, in order (before any miss sends one back). */
+  items: cappedList(cardIdKind.schema, { max: ROUND_SIZE_MAX }),
+  /** Epoch ms. */
+  startedAt: z.number(),
+  /** Epoch ms; null while it runs. A round whose queue empties is finished by its last answer. */
+  finishedAt: z.number().nullable(),
+});
+export type Round = z.infer<typeof RoundSchema>;
+
+export const RoundAnswerSchema = z.object({
+  seq: z.number().int().min(0),
+  cardId: cardIdKind.schema,
+  answer: z.enum(ANSWERS),
+  /** Epoch ms. */
+  at: z.number(),
+});
+export type RoundAnswer = z.infer<typeof RoundAnswerSchema>;
+
+export const RoundViewSchema = z.object({
+  round: RoundSchema,
+  /** Every answer given, in `seq` order. */
+  answers: cappedList(RoundAnswerSchema, { max: ANSWERS_PER_ROUND_MAX }),
+  /** The round's cards no longer in the deck (deleted while it ran): `roundState`'s `exists` is "not in here". */
+  goneCardIds: cappedList(cardIdKind.schema, { max: ROUND_SIZE_MAX }),
+});
+export type RoundView = z.infer<typeof RoundViewSchema>;
+
+/**
+ * One round as stored — its items, seed and answers — read live:
+ * `useLive(flashcardsRound, { roundId })`. The queue is not stored: derive
+ * it with `roundState(view.round, view.answers, id => !gone.has(id))`, the
+ * same function the server checks each answer against (so a surface may
+ * apply its own answer before the push lands). A round that does not exist
+ * fails the read.
+ */
+export const flashcardsRound = liveValue("flashcards.round", {
+  schema: RoundViewSchema,
+  params: ["roundId"],
+});
+
+const TallySchema = z.object({
+  known: z.number().int().min(0),
+  total: z.number().int().min(0),
+});
+
+export const DeckProgressSchema = z.object({
+  /** The deck's current direction (`directionKey`), which the counts are for. */
+  direction: z.string(),
+  /** Every section's bar: its cards and the cards under it, how many known (step ≥ 1). */
+  sections: cappedList(TallySchema.extend({ nodeId: nodeIdKind.schema }), {
+    max: NODES_PER_DECK_MAX,
+  }),
+  /** Every card of the deck. */
+  deck: TallySchema,
+  /** The deck's round still running (to resume), or null. */
+  openRoundId: roundIdKind.schema.nullable(),
+});
+export type DeckProgress = z.infer<typeof DeckProgressSchema>;
+
+/**
+ * One deck's progress in its current direction, read live:
+ * `useLive(flashcardsProgress, { deckId })` — the bar of every section on
+ * home, and the round to resume. Pushed again on every answer, deck edit and
+ * settings change. No due counts: what is resting is not counted.
+ */
+export const flashcardsProgress = liveValue("flashcards.progress", {
+  schema: DeckProgressSchema,
+  params: ["deckId"],
+});
