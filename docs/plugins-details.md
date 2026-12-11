@@ -31890,7 +31890,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 241 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 242 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×75
       - `tasks` ×26
       - `conversations` ×24
@@ -31902,10 +31902,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `framework` ×6
       - `build` ×5
       - `primitives` ×4
+      - `stats` ×4
       - `integrations` ×3
       - `media` ×3
       - `network` ×3
-      - `stats` ×3
       - `apps-core` ×2
       - `backup` ×2
       - `reports` ×2
@@ -33190,7 +33190,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `toMapper`
     - **`sql-rows`** — Parsed raw-SQL row reads: queryRows / executeRows parse every row against a zod schema and throw a SqlRowError naming the column, the value and its Postgres type OID — closing the pool.query<T>() assertion hole.
       - Cross-plugin:
-        - Imported by: 71 plugins — full list in [`plugins/database/plugins/sql-rows/REFERENCE.md`](../plugins/database/plugins/sql-rows/REFERENCE.md)
+        - Imported by: 72 plugins — full list in [`plugins/database/plugins/sql-rows/REFERENCE.md`](../plugins/database/plugins/sql-rows/REFERENCE.md)
           - `database` ×19
           - `apps` ×12
           - `debug` ×7
@@ -33198,8 +33198,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `infra` ×5
           - `conversations` ×4
           - `network` ×4
+          - `stats` ×4
           - `page` ×3
-          - `stats` ×3
           - `framework` ×2
           - `build/run-ledger`
           - `primitives/metrics`
@@ -50568,19 +50568,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `WarmupHost`
           - `warmupRunOf`
       - Cross-plugin:
-        - Imported by: 42 plugins — full list in [`plugins/infra/plugins/warmup/REFERENCE.md`](../plugins/infra/plugins/warmup/REFERENCE.md)
+        - Imported by: 43 plugins — full list in [`plugins/infra/plugins/warmup/REFERENCE.md`](../plugins/infra/plugins/warmup/REFERENCE.md)
           - `apps` ×10
           - `tasks` ×7
           - `infra` ×6
           - `conversations` ×5
           - `debug` ×4
           - `database` ×2
+          - `stats` ×2
           - `apps-core/app-category`
           - `config_v2/auto-merge`
           - `page/links`
           - `plugin-meta/plugin-tree`
           - `reports/engine`
-          - `stats/cost`
           - `ui/icons/sprites/bundled-symbols`
           - `upstream`
       - Plugins:
@@ -54927,7 +54927,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `installInflightJoinMeter`
     - **`keyed-mutex`** — Keyed FIFO mutex: createKeyedMutex(name).run(key, fn) runs fn once every earlier run for the same key has settled, in arrival order, while different keys run concurrently; a key's entry is dropped the moment its queue drains.
       - Cross-plugin:
-        - Imported by: 32 plugins — full list in [`plugins/packages/plugins/keyed-mutex/REFERENCE.md`](../plugins/packages/plugins/keyed-mutex/REFERENCE.md)
+        - Imported by: 33 plugins — full list in [`plugins/packages/plugins/keyed-mutex/REFERENCE.md`](../plugins/packages/plugins/keyed-mutex/REFERENCE.md)
           - `infra` ×12
           - `conversations` ×7
           - `apps` ×6
@@ -54937,6 +54937,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `integrations/github-events`
           - `plugin-meta/plugin-records`
           - `reports/engine`
+          - `stats/commits`
           - `tasks/outcome-report`
       - Core:
         - Exports (types):
@@ -55563,7 +55564,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `packages/source-digest/prune`
           - `page/links`
           - `reports/engine`
-          - `stats/commits`
           - `stats/cost`
           - `ui/icons/saved-sources`
       - Exemptions:
@@ -55823,7 +55823,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `withChangedFilesWork`
           - `withFsCallTally`
       - Cross-plugin:
-        - Imported by: 214 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
+        - Imported by: 213 plugins — full list in [`plugins/packages/plugins/timed-fs/REFERENCE.md`](../plugins/packages/plugins/timed-fs/REFERENCE.md)
           - `infra` ×60
           - `framework` ×34
           - `apps` ×24
@@ -55845,7 +55845,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps-core/app-preload`
           - `code-explorer`
           - `hints/ask`
-          - `stats/commits`
           - `toolchain`
           - `ui/icons/icon-sets`
           - `wish/github-issue`
@@ -74731,6 +74730,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resource.declare` "stats.commits.lines"
           - `resource.declare` "stats.commits.lines-by-ext"
         - Uses: `config_v2.ConfigV2`
+        - DB schema: `plugins/stats/plugins/commits/server/internal/tables.ts`
         - Resources:
           - `stats.commits.counts` (invalidate, notified)
           - `stats.commits.counts-by-category` (invalidate, notified, whole: one entry per item configured in the category (plus Unknown) — a handful the user names)
@@ -74738,6 +74738,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `stats.commits.lines-by-ext` (invalidate, notified, whole: one key per file extension the history touched (~50) — the repo's file kinds, never its files)
       - Machine:
         - Uses: `network/live.serveValue`
+        - Register: `defineWarmup('stats.commit-lines')`
       - Cross-plugin:
         - Uses tokens:
           - `ui/tokens/color-palette --border`

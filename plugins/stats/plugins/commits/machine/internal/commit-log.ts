@@ -1,43 +1,41 @@
-import { createHash } from "node:crypto";
-import { open, rename } from "node:fs/promises";
-import { z } from "zod";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { db } from "@plugins/database/server";
 import { ensureMainWorktreeRoot } from "@plugins/infra/plugins/worktree/server";
+import { lastKnownMainSha } from "@plugins/infra/plugins/git/plugins/git-watcher/server";
 import { GIT } from "@plugins/infra/plugins/paths/server";
-import { readFile } from "@plugins/packages/plugins/timed-fs/core";
-import { sourceDigest } from "@plugins/packages/plugins/source-digest/server";
+import { createKeyedMutex } from "@plugins/packages/plugins/keyed-mutex/core";
+import type { SpawnTier } from "@plugins/packages/plugins/spawn-priority/core";
 import {
   spawnCaptured,
   spawnExpectOk,
 } from "@plugins/infra/plugins/spawn/core";
-import { commitHistoryDir } from "../../data-dirs";
 import {
-  CommitInfoSchema,
   LOG_FORMAT,
   parseHeaders,
-  parseLogCode,
-  parseNumstatLog,
+  parseNumstatFiles,
+  type CommitFiles,
   type CommitHeader,
   type CommitInfo,
 } from "./parse-log";
+import { readCommitLines, readCoveredTip, storeChunk } from "./line-store";
 
 export type { CommitHeader, CommitInfo } from "./parse-log";
 
 // Two reads of the main checkout's history, priced very differently:
 //
 // - The commit list (date, push and conversation trailers) is `git log`
-//   without diffs: ~0.1 s for the whole history. The commit counts read only
-//   this, recomputed per HEAD in memory.
+//   without diffs: ~0.1 s for the whole history, memoized per tip.
 // - Line stats need `git log --numstat`, a tree and blob diff per commit:
-//   ~8 ms of git CPU per commit (our parse is ~50 ms for the whole 11 MB
-//   output), 40–90 s for the whole history on a busy host — three quarters of
-//   it diffing the 3 MB generated docs/plugins-details.md, changed by every
-//   other commit. Main restarts on every push, so an in-memory memo alone made
-//   every push's first chart read pay all of it. A commit's line stats never
-//   change, so they are stored per excluded-paths filter (`commitHistoryDir`)
-//   and a read at a newer HEAD diffs only the commits since the stored one:
-//   O(new commits). Only the first read on a host (or a history not
-//   descending from the stored one) diffs the whole history, a chunk at a
-//   time, each chunk stored as it lands.
+//   ~8 ms of git CPU per commit, 36 s for the whole history (8,283 commits,
+//   main, Dec 11 — report-1797002569-ia6k5b). A commit's diff never changes,
+//   so each commit is diffed ONCE into the database (`line-store.ts`): main's
+//   boot warm-up brings it to the new tip (`ingest.ts`), and a read brings it
+//   to the tip it reads at first (a no-op once the warm-up ran). A chart is
+//   then the commit list plus one grouped DB read, whatever the excluded
+//   paths. (Before, the diffs were stored in files named by a digest of the
+//   parse code and by the excluded-paths filter, so an edit to the commit
+//   trailers' code, or a new filter, re-diffed the whole history on the next
+//   open: 36 s for a person waiting.)
 //
 // Two minutes is far above one chunk and exists only to stop a wedged child
 // holding a stats read open forever.
@@ -46,44 +44,87 @@ const REV_PARSE_TIMEOUT_MS = 10_000;
 
 /**
  * How many first-parent commits one `git log --numstat` call covers while a
- * history is built up: every call stays well inside GIT_LOG_TIMEOUT_MS on a
- * busy host, and a build cut short (a timeout, a restart) resumes from the last
- * stored chunk instead of starting over.
+ * history is walked: every call stays well inside GIT_LOG_TIMEOUT_MS on a
+ * busy host (~2.5 s each on Dec 11), and a walk cut short (a timeout, a
+ * restart) resumes from the last stored chunk instead of starting over.
  */
 const CHUNK_COMMITS = 400;
 
-async function git(root: string, args: string[], timeoutMs: number) {
-  return spawnExpectOk([GIT, "-C", root, ...args], { timeoutMs });
-}
-
-/** The main checkout's HEAD — the history every series reads. */
-async function readHead(root: string): Promise<string> {
-  const result = await git(root, ["rev-parse", "HEAD"], REV_PARSE_TIMEOUT_MS);
-  return result.stdout.trim();
+async function git(
+  root: string,
+  args: string[],
+  timeoutMs: number,
+  tier?: SpawnTier,
+) {
+  return spawnExpectOk([GIT, "-C", root, ...args], { timeoutMs, tier });
 }
 
 /**
- * Whether `ancestor` is in `head`'s history. A commit this clone does not have
- * (a stored history from before a re-clone) is in no history.
+ * `main`'s tip — the history every series reads: as the ref watcher last
+ * heard it (no spawn), else as git holds it now.
  */
+export async function mainTip(root: string): Promise<string> {
+  const known = lastKnownMainSha();
+  if (known !== null) return known;
+  const result = await git(
+    root,
+    ["rev-parse", "refs/heads/main"],
+    REV_PARSE_TIMEOUT_MS,
+  );
+  return result.stdout.trim();
+}
+
+/** Whether `rev` names a commit this clone has (a stored tip from before a re-clone may not). */
+async function hasCommit(root: string, rev: string): Promise<boolean> {
+  const result = await spawnCaptured(
+    [GIT, "-C", root, "cat-file", "-e", `${rev}^{commit}`],
+    { timeoutMs: REV_PARSE_TIMEOUT_MS },
+  );
+  if (result.exitCode === 0) return true;
+  // git's own answer for a name it cannot resolve; a kill, a timeout or any
+  // other failure is no answer at all.
+  if (
+    result.exitCode === 128 &&
+    !result.timedOut &&
+    result.stderr.includes("Not a valid object name")
+  )
+    return false;
+  throw new Error(
+    `git cat-file -e ${rev} failed (${result.ended}): ${result.stderr.trim()}`,
+  );
+}
+
+/** Whether `ancestor` is in `head`'s history (both known commits). */
 async function isAncestor(
   root: string,
   ancestor: string,
   head: string,
 ): Promise<boolean> {
-  const known = await spawnCaptured(
-    [GIT, "-C", root, "cat-file", "-e", `${ancestor}^{commit}`],
-    { timeoutMs: REV_PARSE_TIMEOUT_MS },
-  );
-  if (known.exitCode !== 0) return false;
   const result = await spawnCaptured(
     [GIT, "-C", root, "merge-base", "--is-ancestor", ancestor, head],
     { timeoutMs: REV_PARSE_TIMEOUT_MS },
   );
   if (result.exitCode === 0) return true;
-  if (result.exitCode === 1) return false;
+  if (result.exitCode === 1 && !result.timedOut) return false;
   throw new Error(
     `git merge-base --is-ancestor ${ancestor} ${head} failed (${result.ended}): ${result.stderr.trim()}`,
+  );
+}
+
+/** The newest commit both histories hold, or null when they share none. */
+async function mergeBase(
+  root: string,
+  a: string,
+  b: string,
+): Promise<string | null> {
+  const result = await spawnCaptured([GIT, "-C", root, "merge-base", a, b], {
+    timeoutMs: REV_PARSE_TIMEOUT_MS,
+  });
+  if (result.exitCode === 0) return result.stdout.trim();
+  if (result.exitCode === 1 && !result.timedOut && result.stdout === "")
+    return null;
+  throw new Error(
+    `git merge-base ${a} ${b} failed (${result.ended}): ${result.stderr.trim()}`,
   );
 }
 
@@ -91,10 +132,13 @@ async function isAncestor(
 
 let headers: { head: string; commits: Promise<CommitHeader[]> } | null = null;
 
-/** Every commit of the main checkout's history, oldest first, without line stats. */
+/** Every commit of `main`'s history, oldest first, without line stats. */
 export async function getCommitHeaders(): Promise<CommitHeader[]> {
   const root = await ensureMainWorktreeRoot();
-  const head = await readHead(root);
+  return headersAt(root, await mainTip(root));
+}
+
+function headersAt(root: string, head: string): Promise<CommitHeader[]> {
   if (headers?.head === head) return headers.commits;
   const entry = {
     head,
@@ -113,88 +157,18 @@ export async function getCommitHeaders(): Promise<CommitHeader[]> {
   return entry.commits;
 }
 
-// --- Line stats (stored, extended per HEAD) --------------------------------
-
-/** One filter's line stats as stored: every commit up to `head`. */
-const StoredHistorySchema = z.object({
-  filter: z.string(),
-  head: z.string(),
-  commits: z.array(CommitInfoSchema),
-});
-type StoredHistory = z.infer<typeof StoredHistorySchema>;
-
-/**
- * The file one filter's history lives in. Named by the parse code's digest
- * too: every backend on the host (worktrees included) shares the directory,
- * and a process never extends a history another parse wrote.
- */
-async function historyPath(filterKey: string): Promise<string> {
-  const code = await sourceDigest([parseLogCode]);
-  const digest = createHash("sha256")
-    .update(`${code}\0${filterKey}`)
-    .digest("hex")
-    .slice(0, 24);
-  return commitHistoryDir.file(`history-${digest}.json`);
-}
-
-/** The stored history of `filterKey`, or null when none was written yet. */
-async function readStored(filterKey: string): Promise<StoredHistory | null> {
-  const path = await historyPath(filterKey);
-  let raw: string;
-  try {
-    raw = await readFile(path, "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
-    return null;
-  }
-  // Written whole and synced before its rename, by the code of this digest:
-  // a file that does not parse is a bug, thrown, never rebuilt over.
-  const stored = StoredHistorySchema.parse(JSON.parse(raw));
-  if (stored.filter !== filterKey)
-    throw new Error(
-      `${path} holds the history of filter "${stored.filter}", not "${filterKey}" (a digest collision)`,
-    );
-  return stored;
-}
-
-/** Store `history` whole: synced, then renamed over the old file. */
-async function writeStored(history: StoredHistory): Promise<void> {
-  const path = await historyPath(history.filter);
-  await commitHistoryDir.ensure();
-  const tmp = `${path}.${process.pid}.${Date.now()}.tmp`;
-  const handle = await open(tmp, "w");
-  try {
-    await handle.writeFile(JSON.stringify(history), "utf8");
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  await rename(tmp, path);
-}
-
-/** The line stats of the commits `revs` names, oldest first. */
-async function parseNumstat(
-  root: string,
-  revs: string[],
-  pathArgs: string[],
-): Promise<CommitInfo[]> {
-  const result = await git(
-    root,
-    ["log", LOG_FORMAT, "--numstat", "--reverse", ...revs, ...pathArgs],
-    GIT_LOG_TIMEOUT_MS,
-  );
-  return parseNumstatLog(result.stdout);
-}
+// --- Line stats (stored once per commit) ------------------------------------
 
 /**
  * The first-parent commits after `since` (null = from the root) up to `head`,
- * every CHUNK_COMMITS-th one and `head` itself: the tips a build walks. Each is
- * an ancestor of the next, so the ranges between them tile the history.
+ * every CHUNK_COMMITS-th one and `head` itself: the tips a walk stores. Each
+ * is an ancestor of the next, so the ranges between them tile the history.
  */
 async function chunkTips(
   root: string,
   head: string,
   since: string | null,
+  chunkCommits: number,
 ): Promise<string[]> {
   const result = await git(
     root,
@@ -209,7 +183,7 @@ async function chunkTips(
   );
   const chain = result.stdout.split("\n").filter(Boolean);
   const tips = chain.filter(
-    (_sha, i) => (i + 1) % CHUNK_COMMITS === 0 || i === chain.length - 1,
+    (_sha, i) => (i + 1) % chunkCommits === 0 || i === chain.length - 1,
   );
   if (tips.at(-1) !== head)
     throw new Error(
@@ -218,136 +192,117 @@ async function chunkTips(
   return tips;
 }
 
-/** What a read at a HEAD starts from: the history at another HEAD. */
-interface Base {
-  head: string;
-  commits: CommitInfo[];
-}
-
-/**
- * Every commit up to `head` for one filter, from `base`:
- * - `base` at `head`: itself;
- * - `base` past `head` (another backend stored a newer HEAD before this one
- *   read its own): `base` minus the commits after `head`;
- * - `base` behind `head`: extended by the commits since, a chunk at a time,
- *   each stored;
- * - no usable base: built from the root the same way.
- */
-async function historyAt(
+/** The files each commit `revs` names changed, oldest first. */
+async function numstat(
   root: string,
-  head: string,
-  filterKey: string,
-  pathArgs: string[],
-  base: Base | null,
-): Promise<CommitInfo[]> {
-  if (base !== null && base.head === head) return base.commits;
-  if (base !== null && (await isAncestor(root, head, base.head))) {
-    const after = await git(
-      root,
-      ["rev-list", base.head, `^${head}`],
-      REV_PARSE_TIMEOUT_MS,
-    );
-    const later = new Set(after.stdout.split("\n").filter(Boolean));
-    return base.commits.filter((c) => !later.has(c.sha));
-  }
-  const from =
-    base !== null && (await isAncestor(root, base.head, head)) ? base : null;
-  let commits = from?.commits ?? [];
-  let prev = from?.head ?? null;
-  for (const tip of await chunkTips(root, head, prev)) {
-    // `^from.head` on every range: a tip's history may reach the base's
-    // commits through a merge the base's own first-parent chain never crossed.
-    const excludes = [prev, from?.head ?? null]
-      .filter((s): s is string => s !== null)
-      .map((s) => `^${s}`);
-    commits = [
-      ...commits,
-      ...(await parseNumstat(root, [tip, ...excludes], pathArgs)),
-    ];
-    prev = tip;
-    await writeStored({ filter: filterKey, head: tip, commits });
-  }
-  return commits;
-}
-
-interface Parse {
-  head: string;
-  commits: Promise<CommitInfo[]>;
-}
-
-// One parse per filter, kept while HEAD stays where it was parsed at, and the
-// base the next HEAD's read extends. Keyed by the sha, not a TTL: the values
-// recompute on every ref advance (`recomputeOn: [refHeadServed]`), and a
-// time-boxed cache would answer that recompute with the history from before
-// the advance. The promise is stored, so charts reading at once share one
-// read; a failed one is dropped so the next read retries.
-//
-// Bounded: one entry per filter (a read at a new HEAD replaces it), and at most
-// MAX_PARSES excluded-path combinations, least recently read dropped first —
-// toggling the excluded chips through many combinations cannot pin a history
-// copy per combination.
-const parses = new Map<string, Parse>();
-const MAX_PARSES = 3;
-
-function keepBounded(): void {
-  // Map order is insertion order, and a read re-inserts its key: the first
-  // keys are the least recently read.
-  for (const key of [...parses.keys()].slice(0, -MAX_PARSES)) {
-    parses.delete(key);
-  }
-}
-
-/** The history a read at a new HEAD starts from: this process's, else the stored one. */
-async function baseOf(
-  previous: Parse | undefined,
-  filterKey: string,
-): Promise<Base | null> {
-  if (previous !== undefined) {
-    const commits = await previous.commits.then(
-      (c) => c,
-      // A failed earlier read leaves nothing to extend; its error was
-      // already its own readers'.
-      (_err: unknown) => null,
-    );
-    if (commits !== null) return { head: previous.head, commits };
-  }
-  return readStored(filterKey);
+  revs: string[],
+  tier: SpawnTier,
+): Promise<CommitFiles[]> {
+  const result = await git(
+    root,
+    ["log", LOG_FORMAT, "--numstat", "--reverse", ...revs],
+    GIT_LOG_TIMEOUT_MS,
+    tier,
+  );
+  return parseNumstatFiles(result.stdout);
 }
 
 /**
- * Every commit of the main checkout's history with its line stats, oldest
- * first. `excludedPaths` leaves those path prefixes out of each commit's line
- * stats (a commit that touched only excluded paths is left out).
+ * Bring the stored line stats to cover `tip`: diff the commits since the
+ * stored tip, a chunk at a time, each chunk stored with the tip it reaches. A
+ * stored tip already past `tip` covers it. One that is not in `tip`'s history
+ * (a rewritten history) is walked from where the two histories meet — every
+ * commit before that is stored already; the rows of the abandoned commits
+ * stay, unread (a read joins on `tip`'s commit list). None stored, or one this
+ * clone does not have: from the root. Another process moving the stored tip
+ * mid-walk (main's old and new slot across a switch) stops this walk at its
+ * next chunk, and it starts over from where that one got.
+ */
+export async function walkLines(
+  database: NodePgDatabase,
+  root: string,
+  tip: string,
+  tier: SpawnTier,
+  chunkCommits: number = CHUNK_COMMITS,
+): Promise<void> {
+  for (;;) {
+    const covered = await readCoveredTip(database);
+    if (covered === tip) return;
+    let since: string | null = null;
+    if (covered !== null && (await hasCommit(root, covered))) {
+      if (await isAncestor(root, tip, covered)) return;
+      since = (await isAncestor(root, covered, tip))
+        ? covered
+        : await mergeBase(root, covered, tip);
+    }
+    // The compare-and-set expects the stored tip as read, whatever the walk
+    // starts from.
+    let from = covered;
+    let prev = since;
+    let raced = false;
+    for (const chunkTip of await chunkTips(root, tip, since, chunkCommits)) {
+      // `^since` on every range: a tip's history may reach the stored
+      // commits through a merge the first-parent chain never crossed.
+      const excludes = [prev, since]
+        .filter((s): s is string => s !== null)
+        .map((s) => `^${s}`);
+      const commits = await numstat(root, [chunkTip, ...excludes], tier);
+      if (!(await storeChunk(database, { from, to: chunkTip, commits }))) {
+        raced = true;
+        break;
+      }
+      from = chunkTip;
+      prev = chunkTip;
+    }
+    if (!raced) return;
+  }
+}
+
+// One walk at a time in this process; the tip this process last saw covered
+// skips the DB read on every later read at that tip.
+const walks = createKeyedMutex("stats.commit-lines");
+let coveredHere: string | null = null;
+
+/**
+ * The stored line stats cover `main`'s current tip once this resolves. Free
+ * when this process already saw that tip covered; one DB read when another
+ * process (main's boot warm-up) covered it; otherwise it diffs the commits
+ * since — at `tier`: `background` for the warm-up, `inherit` for a read a
+ * person waits on.
+ */
+export async function ensureCommitLinesFresh(tier: SpawnTier): Promise<string> {
+  const root = await ensureMainWorktreeRoot();
+  const tip = await mainTip(root);
+  if (coveredHere === tip) return tip;
+  await walks.run("main", async () => {
+    if (coveredHere === tip) return;
+    await walkLines(db, root, tip, tier);
+    coveredHere = tip;
+  });
+  return tip;
+}
+
+/**
+ * Every commit of `main`'s history with its line stats, oldest first.
+ * `excludedPaths` leaves the files under those path prefixes out of each
+ * commit's line stats; a commit with no file left (or none at all — a merge)
+ * is left out.
  */
 export async function getCommits(
   excludedPaths: readonly string[],
 ): Promise<CommitInfo[]> {
+  const tip = await ensureCommitLinesFresh("inherit");
   const root = await ensureMainWorktreeRoot();
-  const head = await readHead(root);
-  const key = [...excludedPaths].sort().join("|");
-  const cached = parses.get(key);
-  if (cached && cached.head === head) {
-    parses.delete(key);
-    parses.set(key, cached); // most recently read
-    return cached.commits;
+  const [commits, lines] = await Promise.all([
+    headersAt(root, tip),
+    readCommitLines(db, excludedPaths),
+  ]);
+  const result: CommitInfo[] = [];
+  for (const c of commits) {
+    const l = lines.get(c.sha);
+    if (l !== undefined) result.push({ ...c, ...l });
   }
-  const pathArgs =
-    excludedPaths.length === 0
-      ? []
-      : ["--", ".", ...excludedPaths.map((p) => `:(exclude)${p}`)];
-  const entry: Parse = {
-    head,
-    commits: baseOf(cached, key)
-      .then((base) => historyAt(root, head, key, pathArgs, base))
-      .catch((err: unknown) => {
-        if (parses.get(key) === entry) parses.delete(key);
-        throw err;
-      }),
-  };
-  parses.delete(key);
-  parses.set(key, entry);
-  keepBounded();
-  return entry.commits;
+  return result;
 }
 
 // --- One commit per push ----------------------------------------------------

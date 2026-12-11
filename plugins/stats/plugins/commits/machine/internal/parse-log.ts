@@ -1,20 +1,12 @@
-import { z } from "zod";
 import {
   CONVERSATION_TRAILER,
   PUSH_TRAILER,
   firstTrailerValue,
   trailerPlaceholder,
 } from "@plugins/infra/plugins/git/plugins/commit-trailers/core";
-import { defineSourceSet } from "@plugins/packages/plugins/source-digest/core";
 
 // The pure half of reading the history: the `git log` format asked for and
-// the parse of its output. Its code (this module's import closure) versions
-// the stored history (`commit-log.ts`): a change here makes every process
-// running it rebuild instead of extending a file another parse wrote.
-export const parseLogCode = defineSourceSet(
-  "stats/commits: the git log format and its parse, which shape every stored commit",
-);
-parseLogCode.include(import.meta);
+// the parse of its output.
 
 /** One commit as every series reads it: when, and which push / conversation. */
 export interface CommitHeader {
@@ -30,19 +22,6 @@ export interface CommitInfo extends CommitHeader {
   removed: number;
   byExt: Record<string, { added: number; removed: number }>;
 }
-
-export const CommitInfoSchema = z.object({
-  sha: z.string(),
-  iso: z.string(),
-  pushId: z.string().nullable(),
-  conversationId: z.string().nullable(),
-  added: z.number(),
-  removed: z.number(),
-  byExt: z.record(
-    z.string(),
-    z.object({ added: z.number(), removed: z.number() }),
-  ),
-}) satisfies z.ZodType<CommitInfo>;
 
 /** The `--format` every read asks for: `parseLog` reads exactly it. */
 // A trailer carried twice (under its old and new key) prints both values,
@@ -82,33 +61,34 @@ export function parseHeaders(text: string): CommitHeader[] {
   return parseChunks(text).map((c) => c.header);
 }
 
-/** The commits of a `git log LOG_FORMAT --numstat`, in output order. */
-export function parseNumstatLog(text: string): CommitInfo[] {
+/** One file a commit changed, as `git log --numstat` prints it. */
+export interface FileStat {
+  path: string;
+  added: number;
+  removed: number;
+}
+
+/** A commit's sha and the files it changed. */
+export interface CommitFiles {
+  sha: string;
+  files: FileStat[];
+}
+
+/** The commits of a `git log LOG_FORMAT --numstat`, each with its files, in output order. */
+export function parseNumstatFiles(text: string): CommitFiles[] {
   return parseChunks(text).map(({ header, statLines }) => {
-    const current: CommitInfo = {
-      ...header,
-      added: 0,
-      removed: 0,
-      byExt: {},
-    };
+    const files: FileStat[] = [];
     for (const line of statLines) {
       if (!line.trim()) continue;
       const parts = line.split("\t");
-      if (parts.length >= 3) {
-        const ins = parts[0]! === "-" ? 0 : parseInt(parts[0]!, 10) || 0;
-        const del = parts[1]! === "-" ? 0 : parseInt(parts[1]!, 10) || 0;
-        current.added += ins;
-        current.removed += del;
-        const filepath = parts[2]!;
-        const dotIdx = filepath.lastIndexOf(".");
-        const ext =
-          dotIdx >= 0 ? filepath.slice(dotIdx).toLowerCase() : "(none)";
-        const e = current.byExt[ext] ?? { added: 0, removed: 0 };
-        e.added += ins;
-        e.removed += del;
-        current.byExt[ext] = e;
-      }
+      if (parts.length < 3) continue;
+      // A binary file prints `-`: it counts no lines.
+      const added = parts[0] === "-" ? 0 : parseInt(parts[0]!, 10) || 0;
+      const removed = parts[1] === "-" ? 0 : parseInt(parts[1]!, 10) || 0;
+      // A path holding a tab is the rest of the line.
+      const path = parts.slice(2).join("\t");
+      files.push({ path, added, removed });
     }
-    return current;
+    return { sha: header.sha, files };
   });
 }

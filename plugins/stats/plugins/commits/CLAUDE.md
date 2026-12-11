@@ -46,6 +46,7 @@
     - `resource.declare` "stats.commits.lines"
     - `resource.declare` "stats.commits.lines-by-ext"
   - Uses: `config_v2.ConfigV2`
+  - DB schema: `plugins/stats/plugins/commits/server/internal/tables.ts`
   - Resources:
     - `stats.commits.counts` (invalidate, notified)
     - `stats.commits.counts-by-category` (invalidate, notified, whole: one entry per item configured in the category (plus Unknown) — a handful the user names)
@@ -53,6 +54,7 @@
     - `stats.commits.lines-by-ext` (invalidate, notified, whole: one key per file extension the history touched (~50) — the repo's file kinds, never its files)
 - Machine:
   - Uses: `network/live.serveValue`
+  - Register: `defineWarmup('stats.commit-lines')`
 - Cross-plugin:
   - Uses tokens:
     - `ui/tokens/color-palette --border`

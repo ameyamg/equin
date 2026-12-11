@@ -23,6 +23,10 @@ import {
   type CommitHeader,
   type CommitInfo,
 } from "./commit-log";
+import {
+  _statsCommitLines,
+  _statsCommitLinesCovered,
+} from "../../server/internal/tables";
 import { buildItemMap, getConfigItemOrder, itemFor } from "./category-map";
 import {
   countByItemPoints,
@@ -65,6 +69,17 @@ async function lineCommits(dedup: boolean): Promise<CommitInfo[]> {
   const commits = await getCommits(active);
   return dedup ? deduplicateByPushId(commits) : commits;
 }
+
+/**
+ * Beside git, the line values read each commit's stored line stats: a chunk
+ * stored while a chart is open (main's boot warm-up, a read at a newer tip)
+ * moves its points.
+ */
+const LINE_STATS_READS = {
+  tables: [_statsCommitLines, _statsCommitLinesCovered],
+  reason:
+    "each commit's line stats are diffed once into the database, so a stored chunk adds commits to every series",
+};
 
 /** The newest `COMMIT_POINTS_MAX` of a series (ascending), and whether older points were dropped. */
 function newestPoints<P>(points: P[]): { points: P[]; truncated: boolean } {
@@ -123,6 +138,7 @@ export const commitsCountsByCategoryServed = serveValue(
 export const commitsLinesServed = serveValue(commitsLines, {
   source: "external",
   changes: "notified",
+  reads: LINE_STATS_READS,
   recomputeOn: [refHeadServed],
   loader: async ({ series, dedup }) =>
     newestPoints(linesPoints(await lineCommits(dedup), series)),
@@ -132,6 +148,7 @@ export const commitsLinesServed = serveValue(commitsLines, {
 export const commitsLinesByExtServed = serveValue(commitsLinesByExt, {
   source: "external",
   changes: "notified",
+  reads: LINE_STATS_READS,
   recomputeOn: [refHeadServed],
   loader: async ({ series, dedup }) =>
     newestPoints(linesByExtPoints(await lineCommits(dedup), series)),

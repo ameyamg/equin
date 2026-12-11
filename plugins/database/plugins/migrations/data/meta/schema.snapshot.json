@@ -1,6 +1,6 @@
 {
-  "id": "b1ed3ced-744f-4dbc-91fe-5b854937d4ff",
-  "prevId": "b5edabf0-085f-48aa-a6ff-b9af53f76eb7",
+  "id": "08966063-d341-45d8-9344-789b82cc4f01",
+  "prevId": "b1ed3ced-744f-4dbc-91fe-5b854937d4ff",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -23198,6 +23198,79 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.stats_commit_lines": {
+      "name": "stats_commit_lines",
+      "schema": "",
+      "columns": {
+        "sha": {
+          "name": "sha",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "paths": {
+          "name": "paths",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added": {
+          "name": "added",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "removed": {
+          "name": "removed",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "stats_commit_lines_parallel": {
+          "name": "stats_commit_lines_parallel",
+          "value": "cardinality(\"stats_commit_lines\".\"paths\") = cardinality(\"stats_commit_lines\".\"added\") AND cardinality(\"stats_commit_lines\".\"paths\") = cardinality(\"stats_commit_lines\".\"removed\")"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.stats_commit_lines_covered": {
+      "name": "stats_commit_lines_covered",
+      "schema": "",
+      "columns": {
+        "singleton": {
+          "name": "singleton",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "tip": {
+          "name": "tip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "stats_commit_lines_covered_one_row": {
+          "name": "stats_commit_lines_covered_one_row",
+          "value": "\"stats_commit_lines_covered\".\"singleton\""
+        }
+      },
       "isRLSEnabled": false
     },
     "public.claude_spend_days": {

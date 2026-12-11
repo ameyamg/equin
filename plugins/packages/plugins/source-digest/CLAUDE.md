@@ -134,7 +134,6 @@ backfill runs once per change of its derivation code: `page/links`,
     - `packages/source-digest/prune`
     - `page/links`
     - `reports/engine`
-    - `stats/commits`
     - `stats/cost`
     - `ui/icons/saved-sources`
 - Exemptions:
