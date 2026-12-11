@@ -37,15 +37,17 @@ export interface LiveWhereParts {
   base: Filter[];
   /** `base` plus the search: the read's `where`. */
   parts: Filter[];
-  /** The headed fold in effect — `null` while searching everywhere. */
+  /** The headed fold in effect — `null` while a search is typed (search suspends every fold). */
   fold: FoldHeadColumns | null;
 }
 
 /**
  * Assemble a live read's filter parts. Searching everywhere
  * (`everywhere` non-null, see {@link searchEverywhereInEffect}), the view's
- * filter and its fold are not applied: `scope ∧ everywhere.where ∧ search`.
- * Otherwise `scope ∧ view [∧ fold head] ∧ search`, as before.
+ * filter is not applied: `scope ∧ everywhere.where ∧ search`. Otherwise
+ * `scope ∧ view ∧ search`. A headed fold's clause is ANDed in only while no
+ * search is typed — search suspends every fold, and the read is what says
+ * whether its rows are heads (the host draws the fold from it).
  */
 export function liveWhereParts(args: {
   scope: Filter | undefined;
@@ -55,7 +57,7 @@ export function liveWhereParts(args: {
   everywhere: LiveSearchEverywhere | null;
 }): LiveWhereParts {
   const { scope, view, search, everywhere } = args;
-  const fold = everywhere === null ? args.fold : null;
+  const fold = search === undefined ? args.fold : null;
   const unfolded = [
     scope,
     everywhere === null ? view : (everywhere.where ?? undefined),

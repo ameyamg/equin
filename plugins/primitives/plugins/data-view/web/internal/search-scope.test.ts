@@ -25,12 +25,12 @@ describe("searchEverywhereInEffect", () => {
 });
 
 describe("liveWhereParts", () => {
-  test("in the view: scope, the view's filter, the fold's heads, the search", () => {
+  test("no search: scope, the view's filter, the fold's heads", () => {
     const parts = liveWhereParts({
       scope,
       view,
       fold,
-      search,
+      search: undefined,
       everywhere: null,
     });
     const head = or(
@@ -39,8 +39,22 @@ describe("liveWhereParts", () => {
     );
     expect(parts.unfolded).toEqual([scope, view]);
     expect(parts.base).toEqual([scope, view, head]);
-    expect(parts.parts).toEqual([scope, view, head, search]);
+    expect(parts.parts).toEqual([scope, view, head]);
     expect(parts.fold).toEqual(fold);
+  });
+
+  test("searching in the view: the search suspends the fold, as every fold", () => {
+    const parts = liveWhereParts({
+      scope,
+      view,
+      fold,
+      search,
+      everywhere: null,
+    });
+    expect(parts.unfolded).toEqual([scope, view]);
+    expect(parts.base).toEqual([scope, view]);
+    expect(parts.parts).toEqual([scope, view, search]);
+    expect(parts.fold).toBeNull();
   });
 
   test("everywhere: the view's filter and fold dropped for the source's where", () => {

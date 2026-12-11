@@ -226,6 +226,8 @@ function mount(
     /** The source declares a `searchEverywhere` over `labelIds hasNone [SPAM]`. */
     everywhere?: boolean;
     searchScope?: SearchScope;
+    /** The view's headed fold (`FoldByHeadRule`), by field ids. */
+    foldHead?: { by: string; head: string };
   },
 ) {
   const all = liveDataSource(c, {
@@ -261,6 +263,9 @@ function mount(
         now: 0,
         collapsedSections: NO_COLLAPSED,
         searchScope: initial.searchScope ?? "everywhere",
+        ...(initial.foldHead !== undefined
+          ? { foldHead: initial.foldHead }
+          : {}),
       }),
     { wrapper: providedBy(live), initialProps: { state: initial.state } },
   );
@@ -423,6 +428,63 @@ describe("useLiveSource — lowering", () => {
     });
     await waitFor(() => expect(result.current!.rows).toEqual([]));
     expect(result.current!.loading).toBe(false);
+  });
+
+  it("a headed fold is the read's: asked, and said (`foldsHeads`), only while the debounced search is empty", async () => {
+    const c = threads();
+    const live = createLiveStateHarness();
+    const client = live.queryClient;
+    const foldHead = { by: "subject", head: "unread" };
+    const { result, rerender } = mount(live, c, {
+      state: baseState,
+      everywhere: true,
+      foldHead,
+    });
+    const heads = or(
+      clause("subject", "isEmpty"),
+      clause("unread", "eq", true),
+    );
+    expect(tuples(client, c)).toContainEqual(
+      c.window.window.encode({
+        where: and(heads) as LiveWhere<C["filterable"]>,
+        limit: 2,
+      }),
+    );
+    expect(result.current!.foldsHeads).toBe(true);
+
+    // A keystroke: until the search settles the read is still the fold's,
+    // and says so.
+    rerender({ state: { ...baseState, query: "hello" } });
+    expect(result.current!.foldsHeads).toBe(true);
+    const searched = c.window.window.encode({
+      where: and(
+        clause("labelIds", "hasNone", ["SPAM"]),
+        or(clause("subject", "contains", "hello")),
+      ),
+      limit: 2,
+    });
+    await waitFor(() => expect(tuples(client, c)).toContainEqual(searched), {
+      timeout: 1000,
+    });
+    expect(result.current!.foldsHeads).toBe(false);
+    act(() => {
+      client.setQueryData(queryKeyFor(c.key, searched), wire([7]));
+    });
+    await waitFor(() =>
+      expect(result.current!.rows.map((r) => r.id)).toEqual(["t7"]),
+    );
+
+    // The search cleared: until the debounce the rows are still the
+    // search's (headless), so the read does not say it folds — the host
+    // draws no fold over them (report-1796990009-gotgo5).
+    rerender({ state: baseState });
+    expect(result.current!.foldsHeads).toBe(false);
+    expect(result.current!.rows.map((r) => r.id)).toEqual(["t7"]);
+    await waitFor(() => expect(result.current!.foldsHeads).toBe(true), {
+      timeout: 1000,
+    });
+    // Folding again starts the read over: no search row is held under it.
+    expect(result.current!.rows.map((r) => r.id)).not.toContain("t7");
   });
 
   describe("search everywhere (`searchEverywhere`)", () => {

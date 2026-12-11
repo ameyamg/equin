@@ -1217,9 +1217,14 @@ fold line.
   (live's `LiveSourceRead.wait` doc; Mail's headed fold, report-1795741309-f9e293).
 - **Search suspends it** (`effectiveFold`), like every fold.
 - **A headed fold** (`FoldByHeadRule`: `{ by, head }`, no `keep`; a live
-  source only): the SOURCE folds. While the fold is in effect the live read
+  source only): the SOURCE folds. While no search is typed the live read
   asks `where ∧ (by isEmpty ∨ head = true)` — the rows with no value plus one
-  head row per value — so a fold row stands for its whole value however far
+  head row per value — and the fold is in effect exactly while the read the
+  rows come from asks it (`SourceViewBase.foldsHeads`): the source suspends
+  it under the debounced query it reads with, so the fold never meets rows
+  a read without it answered (a search just cleared still drew the search's
+  rows, headless, for the debounce — report-1796990009-gotgo5). So a fold row
+  stands for its whole value however far
   the list paged: its `count` / `more` come from the head row
   (`DataViewFoldByConfig.headSummary`, required — missing, the sections
   throw), and opened, it reads the value's rows on its own (`where ∧ by =

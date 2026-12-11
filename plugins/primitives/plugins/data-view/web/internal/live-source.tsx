@@ -114,6 +114,13 @@ interface SourceViewBase<TRow> {
   waiting: LoadWait | null;
   /** What the view reads, as the server reads it — `useDataViewLiveRead`. */
   read: DataViewLiveRead;
+  /**
+   * The read asks a headed fold's clause (`foldHead`, no search typed): its
+   * rows are the ones holding no value plus one head per value, each head
+   * carrying what its value holds. The host draws the headed fold exactly
+   * while this holds — never over rows a read without it answered.
+   */
+  foldsHeads: boolean;
 }
 
 /** One paged read over the whole query; any grouping partitions its loaded rows. */
@@ -219,9 +226,10 @@ export function useLiveSource<TRow>(args: {
    */
   tree?: { orderTail: string; include?: "ancestors" };
   /**
-   * A headed fold IN EFFECT (`FoldByHeadRule`, the list, no search): the read
-   * asks for the rows with no `by` value plus the heads, and each value's
-   * own rows are read when its fold row opens (`FlatSourceView.foldMembers`).
+   * The view's headed fold (`FoldByHeadRule`, the list): while no search is
+   * typed (the debounced query this read runs) the read asks for the rows
+   * with no `by` value plus the heads (`foldsHeads`), and each value's own
+   * rows are read when its fold row opens (`FlatSourceView.foldMembers`).
    */
   foldHead?: { by: string; head: string };
   /**
@@ -266,6 +274,8 @@ export function useLiveSource<TRow>(args: {
     | {
         kind: "ok";
         where: Filter | undefined;
+        /** The read asks a headed fold's clause (`SourceViewBase.foldsHeads`). */
+        foldsHeads: boolean;
         /** A headed fold's members read: the view's where for one value. */
         foldMembers: {
           by: string;
@@ -493,6 +503,7 @@ export function useLiveSource<TRow>(args: {
         kind: "ok",
         where,
         viewWhere,
+        foldsHeads: fold !== null,
         foldMembers,
         orderBy: order,
         columns,
@@ -663,12 +674,14 @@ export function useLiveSource<TRow>(args: {
             read,
             paging: NOT_PAGING as DataViewPaging<TRow>,
             sectionOrder: "bucket",
+            foldsHeads: false,
             foldMembers: null,
             readOrder: null,
           },
     [loweringError, read],
   );
   const loading = lowering.kind !== "ok" || pages.status === "loading";
+  const foldsHeads = lowering.kind === "ok" && lowering.foldsHeads;
   const readError = pages.status === "error" ? pages : null;
   const waiting = pages.status === "loading" ? (pages.waiting ?? null) : null;
   const sectionOrder =
@@ -722,11 +735,13 @@ export function useLiveSource<TRow>(args: {
       read,
       paging: paging as DataViewPaging<TRow>,
       sectionOrder,
+      foldsHeads,
       foldMembers,
       readOrder,
     }),
     [
       read,
+      foldsHeads,
       foldMembers,
       readOrder,
       rows,
@@ -796,6 +811,8 @@ interface SectionedLowering<TRow> {
   declared: Filterable;
   resetKey: string;
   grouped: SectionsGrouping<TRow>;
+  /** The reads ask a headed fold's clause (`SourceViewBase.foldsHeads`). */
+  foldsHeads: boolean;
 }
 
 /**
@@ -819,6 +836,7 @@ function useSectionedReads<TRow>(args: {
   read: DataViewLiveRead;
 }): SectionedSourceView<TRow> | null {
   const { source, lowering, now, collapsedSections, read } = args;
+  const foldsHeads = lowering?.foldsHeads ?? false;
   const format = useDateFormatter();
   const resetKey = lowering?.resetKey ?? null;
   // What the groups read is OF — the column and the whole `where`, search
@@ -1019,8 +1037,19 @@ function useSectionedReads<TRow>(args: {
       readError,
       waiting,
       read,
+      foldsHeads,
     }),
-    [rows, sections, groupsPaging, readers, loading, readError, waiting, read],
+    [
+      rows,
+      sections,
+      groupsPaging,
+      readers,
+      loading,
+      readError,
+      waiting,
+      read,
+      foldsHeads,
+    ],
   );
   if (lowering === null || source === undefined || groupsKey === null) {
     return null;

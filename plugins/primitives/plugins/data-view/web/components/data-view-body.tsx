@@ -775,13 +775,25 @@ function DataViewBodyInner<TRow>(
   // A fold by a field applies only on a view type drawing fold rows
   // (`foldsBy`, the list): elsewhere its `keep` alone would fold the rest
   // behind a line, which the rule never asked for.
-  const storedFold = activeSupportsFold
-    ? effectiveFold(activeState)
-    : undefined;
-  const fold =
-    storedFold?.by !== undefined && activeInstance.viewType.foldsBy !== true
+  const viewFold = activeSupportsFold ? activeState.fold : undefined;
+  const drawnFold =
+    viewFold?.by !== undefined && activeInstance.viewType.foldsBy !== true
       ? undefined
-      : storedFold;
+      : viewFold;
+  // A headed fold is the READ's (`FoldByHeadRule`): handed to the live source
+  // as stored, and in effect exactly while the read the rows come from asks
+  // for heads (`SourceViewBase.foldsHeads`, below) — the source suspends it
+  // under its own search, the debounced query it reads with. Decided here
+  // from the typed query, the fold came back the moment a search was cleared
+  // while the rows were still the search's (no head, no summary: Mail's
+  // bundle rows crashed, report-1796990009-gotgo5).
+  const headedFold = drawnFold?.head !== undefined ? drawnFold : undefined;
+  // Every other fold runs on the rows in memory: suspended while a search is
+  // typed (`effectiveFold`).
+  const memoryFold =
+    headedFold === undefined && drawnFold !== undefined
+      ? effectiveFold({ ...activeState, fold: drawnFold })
+      : undefined;
   // Which sections' fold lines are open. Ephemeral on purpose — in memory, keyed
   // by the view it was opened in, so switching views or reloading re-closes
   // every fold (a fold is a standing narrowing; an open one is a glance).
@@ -810,7 +822,7 @@ function DataViewBodyInner<TRow>(
   // The fold rule's `keep` tree as a row filter. One naming an unavailable
   // rule never folds: the body renders the rule error instead (below).
   const foldKeepFilter = useRowFilter(
-    fold?.keep ?? null,
+    memoryFold?.keep ?? null,
     fields,
     resolveOperatorSet,
   );
@@ -897,9 +909,9 @@ function DataViewBodyInner<TRow>(
         : activeState,
     [liveSource, activeState],
   );
-  // A headed fold in effect: the live read folds (`FoldByHeadRule`).
-  const foldHeadBy = fold?.head !== undefined ? fold.by : undefined;
-  const foldHeadField = fold?.head;
+  // A headed fold: the live read folds (`FoldByHeadRule`) unless it searches.
+  const foldHeadBy = headedFold?.by;
+  const foldHeadField = headedFold?.head;
   const liveFoldHead = useMemo(
     () =>
       foldHeadBy !== undefined && foldHeadField !== undefined
@@ -920,6 +932,20 @@ function DataViewBodyInner<TRow>(
     collapsedSections,
     searchScope,
   });
+  // No flaw: a headed fold is a live source's read (`FoldByHeadRule`), and a
+  // view's fold is authored data no type can tie to its origin.
+  if (headedFold !== undefined && flatLiveSource === undefined) {
+    throw new Error(
+      `[data-view] fold.head "${headedFold.head}": a headed fold is read by a live source, and this view has none`,
+    );
+  }
+  // The fold in effect: a headed one only while the rows are a folded read's.
+  const fold =
+    headedFold !== undefined
+      ? live?.foldsHeads === true
+        ? headedFold
+        : undefined
+      : memoryFold;
   const treeView = useLiveTree({
     source: treeNests ? (liveSource as LiveTreeDataSource<TRow>) : undefined,
     collection: liveSource?.collection ?? null,
