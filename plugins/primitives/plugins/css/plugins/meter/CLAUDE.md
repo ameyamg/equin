@@ -10,7 +10,7 @@ div), each with its own height, track colour and fill.
   value={0.51}                 // 0..1, clamped when drawn (over 1 draws full)
   label="Week usage"           // aria-label (required)
   tone="default"               // default (accent) | success | warning | destructive | muted
-  size="default"               // default (5px) | thin (3px)
+  size="default"               // default (5px) | thin (3px) | strip (4px, square ends)
   marker={0.32}                // optional target / pace tick
   markerLabel="An even pace through the week"
   role="meter"                 // meter (a measurement) | progressbar (a task's progress)
@@ -25,9 +25,14 @@ div), each with its own height, track colour and fill.
 - **Width is the container's.** The meter is `w-full`; size it with layout
   primitives or `className` (`w-16`, `rigidClass()`). Thickness is `size`, a
   closed scale — never a height class.
-- **The track is a translucent ink** (`bg-foreground/10`), never a palette fill:
-  it is a step off whatever it sits on (canvas, sidebar, popover, a selected
-  row), where `bg-muted` vanished on a popover whose tone is `--muted` (Mist).
+- **The track and the default fill are the palette's `meterTrack` / `meterFill`**
+  (`bg-meter-track`, `bg-meter-fill`). Their defaults: a translucent ink
+  (`--foreground` at 10%), a step off whatever it sits on (canvas, sidebar,
+  popover, a selected row — `bg-muted` vanished on a popover whose tone is
+  `--muted`, Mist), and the accent as text. An app theme sets them (Flashcards:
+  its sunk tone and green).
+- **`strip`** is a card's edge: 4px, square ends, as wide as the card that
+  clips it (Flashcards' deck card: how much of the deck is known).
 - **The track never clips**, so the marker (1.5px, ~45% foreground) overhangs
   it by 2px each side (1.5px on `thin`).
 - `aria-valuenow` is the drawn percentage; pass `valueText` when the reading is
@@ -70,6 +75,8 @@ sidebar's icon rail. 1em square by default; size it as a glyph
   - Uses tokens:
     - `ui/tokens/color-palette --destructive`
     - `ui/tokens/color-palette --foreground`
+    - `ui/tokens/color-palette --meter-fill`
+    - `ui/tokens/color-palette --meter-track`
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary-text`
     - `ui/tokens/color-palette --success`
@@ -80,6 +87,7 @@ sidebar's icon rail. 1em square by default; size it as a glyph
     - `apps/deploy/box-link/site-row`
     - `apps/deploy/remote-deploy/site-live`
     - `apps/file-explorer/places`
+    - `apps/flashcards/home`
     - `apps/sonata/playback-history`
     - `conversations/runtime-sdk`
     - `debug/billing`

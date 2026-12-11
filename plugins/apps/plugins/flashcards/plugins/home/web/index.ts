@@ -1,10 +1,10 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 import { Pane } from "@plugins/primitives/plugins/pane/web";
-import { homePane } from "./panes";
+import { homePane } from "./components/home-pane";
 
 export default {
   description:
-    "The Flashcards home pane, the app's index (/flashcards): a page in the prototype's home column. Empty for now; the decks, what a round asks and Play come with the decks.",
+    "The Flashcards home pane, the app's index (/flashcards): every deck as a card (a DataView list) — its name, the sections picked, how much of it is known and Play, which starts a round at once; open, a card shows what to study: the section tree as tri-state boxes with each section's known bar (any sections, any order, several at once), the kind's Show / Recall faces, the number of cards and Play. Every choice is saved on the deck.",
   contributions: [Pane.Register({ pane: homePane })],
   slots: { "flashcards-home": homePane },
 } satisfies PluginDefinition;

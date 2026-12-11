@@ -1,0 +1,254 @@
+{
+  "proto": "proto-1796941087-qzib19",
+  "appSetup": [
+    {
+      "goto": "/flashcards",
+      "note": "the home pane, the app's index"
+    },
+    {
+      "scene": "home-toki",
+      "click": ".fc-deck-info",
+      "note": "the mock's home-toki scene opens the Toki Pona deck; the app opens it by its head"
+    }
+  ],
+  "parts": [
+    {
+      "part": "pane.header",
+      "mock": ".top",
+      "props": [
+        "height",
+        "border"
+      ],
+      "note": "the brand row is the pane header: the same height under the decks' start, no rule"
+    },
+    {
+      "part": "pane.title",
+      "mock": ".top .brand",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ],
+      "note": "the mock's brand row is the pane header: the launcher mark, then the app's name"
+    },
+    {
+      "app": "[data-part~=\"pane.header\"] svg",
+      "label": "brand mark",
+      "mock": ".brand-mark",
+      "props": [
+        "width",
+        "height"
+      ],
+      "note": "the mock's mark is a drawn ink tile with an accent square; the app's is its launcher (the app's own icon)"
+    },
+    {
+      "app": ".fc-deck",
+      "label": "deck card",
+      "mock": ".deck",
+      "props": [
+        "box",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ]
+    },
+    {
+      "app": ".fc-deck-top",
+      "label": "deck head",
+      "mock": ".deck-top",
+      "props": [
+        "box",
+        "padding",
+        "gap"
+      ]
+    },
+    {
+      "app": ".fc-deck-name",
+      "label": "deck name",
+      "mock": ".deck-name",
+      "props": [
+        "type",
+        "color",
+        "x",
+        "y",
+        "children"
+      ]
+    },
+    {
+      "app": ".fc-deck-sum",
+      "label": "deck summary",
+      "mock": ".deck-sum",
+      "props": [
+        "type",
+        "color",
+        "x",
+        "y"
+      ]
+    },
+    {
+      "app": ".fc-play",
+      "label": "play",
+      "mock": ".deck .btn.primary",
+      "props": [
+        "box",
+        "padding",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "box-shadow",
+        "children"
+      ]
+    },
+    {
+      "app": ".fc-deck > [role=meter]",
+      "label": "known strip",
+      "mock": ".deck-bar",
+      "props": [
+        "box",
+        "background-color"
+      ]
+    },
+    {
+      "app": ".fc-deck > [role=meter] > [data-meter-fill]",
+      "label": "known strip fill",
+      "mock": ".deck-bar i",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body",
+      "label": "deck body",
+      "mock": ".deck-body",
+      "props": [
+        "box",
+        "padding"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-section[data-parent]",
+      "label": "section row",
+      "mock": ".tn.parent",
+      "props": [
+        "box",
+        "type",
+        "color",
+        "gap",
+        "children"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-section-box",
+      "label": "check box",
+      "mock": ".tn .cb",
+      "props": [
+        "box",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-section-pct",
+      "label": "section percent",
+      "mock": ".tn .pc",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-section > [role=meter]",
+      "label": "section bar",
+      "mock": ".tn .bar",
+      "props": [
+        "box",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-faces-label",
+      "label": "face side label",
+      "mock": ".pair > span",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "slot": "toggle-chip",
+      "app": "[data-slot=toggle-chip][aria-pressed=true]",
+      "label": "face chip on",
+      "mock": ".pair .chip.on",
+      "props": [
+        "box",
+        "padding",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "slot": "toggle-chip",
+      "app": "[data-slot=toggle-chip][aria-pressed=false]",
+      "label": "face chip off",
+      "mock": ".pair .chip:not(.on)",
+      "props": [
+        "box",
+        "padding",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-count",
+      "label": "selected count",
+      "mock": ".deck-foot .muted",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-size",
+      "label": "size stepper",
+      "mock": ".deck-foot .count",
+      "props": [
+        "box",
+        "padding",
+        "border-radius",
+        "background-color",
+        "children"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-section > [role=meter] > [data-meter-fill]",
+      "label": "section bar fill",
+      "mock": ".tn .bar i",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    }
+  ]
+}

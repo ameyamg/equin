@@ -609,7 +609,8 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
   } = useItemActionZones(itemActions, {
     hasPersistentSlot: false,
     hasPrimarySlot: layout.thumbnail !== null,
-    editFields: drawn,
+    // A chromeless row has no `⋯` to list touch "Edit <field>" entries in.
+    editFields: options.rowChrome === "none" ? NO_EDIT_FIELDS : drawn,
   });
   // Row detail (`options.detail`): which rows are open is the view's expand
   // map — the one home for per-row disclosure state.
@@ -639,6 +640,23 @@ export function ListView(props: DataViewRenderProps<unknown>): ReactNode {
     throw new Error(
       "data-view list: `detailExclusive` needs a `detail` to open",
     );
+  }
+  if (options.rowChrome === "none") {
+    // No chrome: nothing is drawn around the body, so what only the chrome
+    // draws has no place to go.
+    const refused = [
+      options.renderRow === undefined && "no `renderRow` (the row is its body)",
+      detail && "`detail`",
+      options.frame !== undefined && "`frame`",
+      // The descriptor is always there (the collection's actions are merged
+      // into it); what is refused is an action that could land on a row.
+      (revealed !== null || primary !== null) && "item actions",
+      props.selection !== undefined && "checkbox `selection`",
+    ].filter((r): r is string => typeof r === "string");
+    if (refused.length > 0)
+      throw new Error(
+        `data-view list: \`rowChrome: "none"\` draws no row chrome, so it refuses ${refused.join(", ")}`,
+      );
   }
   const frame = options.frame;
   if (frame && options.rowChrome === "tree") {
@@ -1617,6 +1635,7 @@ function NewGroupTarget({ label }: { label: string }): ReactNode {
 }
 
 const NEW_GROUP_ICON = symbol("add");
+const NO_EDIT_FIELDS: readonly FieldDef<unknown>[] = [];
 
 /**
  * The list's caption row (`columnCaptions`): the title field's label where the
@@ -2123,6 +2142,18 @@ function listRowNode(
     return (
       <LiveRowScope rowKey={key}>
         {renderTreeChromeRow(props, toneClass, presentation)}
+      </LiveRowScope>
+    );
+  }
+  if (config.rowChrome === "none") {
+    // Checked at the view (`assertBareRows`): a body of its own, nothing the
+    // chrome would have drawn around it.
+    const body = config.renderRow!;
+    return (
+      <LiveRowScope rowKey={key}>
+        <div data-row-key={key}>
+          {body(row, { open, cell: rowCellOf(config, row) })}
+        </div>
       </LiveRowScope>
     );
   }

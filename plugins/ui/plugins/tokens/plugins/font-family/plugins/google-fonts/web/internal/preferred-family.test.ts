@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { loadGoogleFontFamilies } from "./google-font-catalog";
+import { loadGoogleFontCatalog } from "./google-font-catalog";
 import { preferredFontFamily } from "./preferred-font-family";
 
 /**
@@ -8,7 +8,7 @@ import { preferredFontFamily } from "./preferred-font-family";
  * plus the catalog filter in google-fonts-loader.tsx.
  */
 async function wouldDownload(stack: string): Promise<string | null> {
-  const families = await loadGoogleFontFamilies();
+  const { families } = await loadGoogleFontCatalog();
   const preferred = preferredFontFamily(stack);
   return preferred !== null && families.has(preferred) ? preferred : null;
 }

@@ -7430,8 +7430,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ids.IdKinds`
               - `primitives/css/text.Text`
               - `primitives/slot-render.defineDispatchSlot`
+            - Exports (types): `CardKindParts`
             - Exports (values):
               - `Flashcards`
+              - `useCardKindParts`
               - `useCardKinds`
           - Server:
             - Contributes:
@@ -7551,17 +7553,49 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `updateDeckSettingsEndpoint`
           - Cross-plugin:
             - Imported by:
+              - `apps/flashcards/home`
               - `apps/flashcards/memory`
               - `apps/flashcards/toki-pona`
-        - **`home`** — The Flashcards home pane, the app's index (/flashcards): a page in the prototype's home column. Empty for now; the decks, what a round asks and Play come with the decks.
+        - **`home`** — The Flashcards home pane, the app's index (/flashcards): every deck as a card (a DataView list) — its name, the sections picked, how much of it is known and Play, which starts a round at once; open, a card shows what to study: the section tree as tri-state boxes with each section's known bar (any sections, any order, several at once), the kind's Show / Recall faces, the number of cards and Play. Every choice is saved on the deck.
           - Web:
             - Slots: `flashcards-home.actions`
             - Slot contributors: `flashcards-home.actions` ← `primitives.pane`
             - Contributes: `Pane.Register` "flashcards-home"
             - Uses:
+              - `apps/flashcards/decks.useCardKindParts`
+              - `infra/endpoints.useEndpointMutation`
+              - `network/live.useLive`
+              - `network/live/live-state.matchResource`
+              - `network/live/live-state.ResourceErrorInline`
+              - `network/live/live-state.useCombinedResources`
+              - `primitives/css/meter.Meter`
+              - `primitives/css/number-stepper.NumberStepper`
+              - `primitives/css/toggle-chip.ToggleChip`
+              - `primitives/css/ui-kit.Button`
+              - `primitives/data-view.DataView`
+              - `primitives/data-view.defineDataView`
+              - `primitives/loading.Loading`
               - `primitives/pane.defineRoute`
               - `primitives/pane.Pane`
               - `primitives/pane.PaneChrome`
+              - `shell/notifications.useToast`
+              - `ui/icons.Icon`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --background`
+              - `ui/tokens/color-palette --border`
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --card-foreground`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --primary`
+              - `ui/tokens/font-family --font-serif`
+              - `ui/tokens/shadow --shadow-lg`
+          - Exemptions:
+            - Exempts itself from:
+              - `surface-parts:no-spacing-in-feature-css` — `web/components/deck-card.css` (local-part)
+              - `surface-parts:no-spacing-in-feature-css` — `web/components/section-picker.css` (local-part)
         - **`isle-building`** — Flashcards' building on Isle: the card box — a great index-card box in night-dark lacquer with its lid thrown back, cream cards standing in it between coloured dividers, a persimmon door in its front. Every so often a card rises out of the front, shows a sitelen pona glyph, turns over to its meaning and is filed further back to rest (or, missed, dropped back in front).
           - Web:
             - Contributes: `Isle.Building` "flashcards"
@@ -7661,6 +7695,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `RoundViewSchema`
               - `sectionProgress`
               - `startRoundEndpoint`
+          - Cross-plugin:
+            - Imported by: `apps/flashcards/home`
         - **`shell`** — The Flashcards app's rail entry and frame: the standard sidebar-less app shell around the full-pane renderer (the home pane's header carries the app launcher), and the app's own theme measured off the prototype — its warm dark palette (the light one kept as the light side), the persimmon accent, the system face and Fraunces for display.
           - Web:
             - Contributes:
@@ -7679,10 +7715,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.symbol`
             - Exports (values): `flashcardsApp`
           - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/density --chrome-pane-h`
+              - `ui/tokens/shadow --shadow`
+              - `ui/tokens/shadow --shadow-lg`
             - Imported by:
               - `apps/flashcards/home`
               - `apps/flashcards/isle-building`
-        - **`toki-pona`** — The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word.
+        - **`toki-pona`** — The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word — its face chips ("pona" in each face, for the Show / Recall pickers) and a lesson's example in sitelen pona.
           - Web:
             - Contributes: `Flashcards.CardKind` "toki-pona" → `TokiPonaFace`
             - Uses:
@@ -7715,6 +7755,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --card`
               - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/font-family --font-sans`
               - `ui/tokens/font-family --font-serif`
     - **`home`** — Home — app launcher and entry point. The Apps task category: the category tasks filed from the Home app's cards, such as building a new app, are grouped under.
@@ -44777,8 +44818,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 330 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
-          - `apps` ×111
+        - Imported by: 331 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+          - `apps` ×112
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
@@ -52355,8 +52396,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 418 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×119
+        - Imported by: 419 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×120
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
@@ -52809,8 +52850,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 367 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
-              - `apps` ×107
+            - Imported by: 368 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+              - `apps` ×108
               - `conversations` ×50
               - `debug` ×32
               - `tasks` ×31
@@ -61094,6 +61135,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --destructive`
               - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --meter-fill`
+              - `ui/tokens/color-palette --meter-track`
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary-text`
               - `ui/tokens/color-palette --success`
@@ -61104,6 +61147,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-link/site-row`
               - `apps/deploy/remote-deploy/site-live`
               - `apps/file-explorer/places`
+              - `apps/flashcards/home`
               - `apps/sonata/playback-history`
               - `conversations/runtime-sdk`
               - `debug/billing`
@@ -61150,6 +61194,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/jsonl-viewer`
               - `hints/ask`
               - `reorder`
+        - **`number-stepper`** — Number stepper: <NumberStepper value min max step label onChange/> — a − button, the whole number typed in place, a + button, in one sunk track; every value it hands out is a whole number clamped to [min, max] (a step past an end lands on the end), and a typed value is taken while it is one (an empty or partial field is kept as typed and never handed out).
+          - Web:
+            - Uses: `primitives/css/ui-kit.cn`
+            - Exports (types): `NumberStepperProps`
+            - Exports (values):
+              - `clampStep`
+              - `NumberStepper`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/color-palette --muted`
+              - `ui/tokens/color-palette --muted-foreground`
+              - `ui/tokens/color-palette --ring`
+            - Imported by: `apps/flashcards/home`
         - **`overlay`** — In-flow positioning layout primitive: <Overlay behind above clickThrough> paints full-bleed layers under/over its content within its own box, plus the click-through-toggle idiom.
           - Web:
             - Uses:
@@ -62125,8 +62184,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density` ×15
               - `ui/tokens/type-scale` ×7
               - `ui/tokens/shape` ×5
-            - Imported by: 60 plugins — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
-              - `apps` ×24
+            - Imported by: 61 plugins — full list in [`plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/toggle-chip/REFERENCE.md)
+              - `apps` ×25
               - `primitives` ×8
               - `debug` ×5
               - `stats` ×5
@@ -62332,10 +62391,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `useSingleLine`
               - `WithTooltip`
           - Cross-plugin:
-            - Uses tokens: 421 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Uses tokens: 423 vars — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `ui/tokens/data-view` ×115
               - `ui/tokens/density` ×97
-              - `ui/tokens/color-palette` ×69
+              - `ui/tokens/color-palette` ×71
               - `ui/tokens/type-scale` ×44
               - `ui/tokens/shape` ×18
               - `ui/tokens/overlay` ×16
@@ -62347,9 +62406,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 523 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
-              - `apps` ×135
-              - `primitives` ×118
+            - Imported by: 525 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+              - `apps` ×136
+              - `primitives` ×119
               - `conversations` ×54
               - `page` ×27
               - `debug` ×26
@@ -62677,8 +62736,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 138 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×128
+        - Contributes: 139 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×129
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -63005,8 +63064,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 130 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×128
+        - Contributes: 131 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×129
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -63241,8 +63300,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 147 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `apps` ×40
+        - Imported by: 148 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `apps` ×41
           - `fields` ×40
           - `debug` ×18
           - `primitives` ×11
@@ -66222,8 +66281,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 261 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
-          - `apps` ×85
+        - Imported by: 262 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+          - `apps` ×86
           - `conversations` ×26
           - `ui` ×25
           - `debug` ×21
@@ -69966,6 +70025,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/rank.computeFlatReorder`
           - `primitives/rank.Rank`
         - Exports (types):
+          - `CheckNode`
+          - `CheckState`
           - `ChildPlaceholder`
           - `DropZone`
           - `ExpandChange`
@@ -69984,7 +70045,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `TreeSharing`
         - Exports (values):
           - `buildTree`
+          - `checkStates`
           - `childPlaceholder`
+          - `closeChecked`
           - `computeDrop`
           - `createTreeSharing`
           - `extendTarget`
@@ -69997,6 +70060,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `resolveDropParent`
           - `selectionRoots`
           - `subtreeIds`
+          - `toggleChecked`
           - `treeKeyMove`
       - Cross-plugin:
         - Uses tokens: 25 vars — full list in [`plugins/primitives/plugins/tree/REFERENCE.md`](../plugins/primitives/plugins/tree/REFERENCE.md)
@@ -70005,6 +70069,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×4
           - `ui/tokens/shape` ×3
         - Imported by:
+          - `apps/flashcards/home`
           - `apps/pages/page-tree`
           - `page/editor`
           - `primitives/data-view`
@@ -73145,8 +73210,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×8
           - `ui/tokens/density` ×6
           - `ui/tokens/shape` ×2
-        - Imported by: 91 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
-          - `apps` ×20
+        - Imported by: 92 plugins — full list in [`plugins/shell/plugins/notifications/REFERENCE.md`](../plugins/shell/plugins/notifications/REFERENCE.md)
+          - `apps` ×21
           - `conversations` ×19
           - `tasks` ×14
           - `debug` ×5
@@ -78318,8 +78383,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 665 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
-          - `apps` ×182
+        - Imported by: 666 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+          - `apps` ×183
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
@@ -79672,10 +79737,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 601 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×139
+            - Tokens used by: 603 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×140
               - `conversations` ×95
-              - `primitives` ×89
+              - `primitives` ×90
               - `debug` ×45
               - `page` ×34
               - `plugin-meta` ×27
@@ -79829,8 +79894,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `densityGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --radius`
-            - Tokens used by: 378 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×85
+            - Tokens used by: 379 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×86
               - `primitives` ×74
               - `conversations` ×50
               - `ui` ×30
@@ -79864,8 +79929,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `tag-tree/picker`
               - `upstream`
               - `wish/github-issue`
-            - Imported by: 23 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
-              - `apps` ×16
+            - Imported by: 24 plugins — full list in [`plugins/ui/plugins/tokens/plugins/density/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/density/REFERENCE.md)
+              - `apps` ×17
               - `primitives` ×2
               - `apps-core/chrome-theme`
               - `companions/panel`
@@ -79929,9 +79994,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `FontFamilyTokenValues`
             - Exports (values): `fontFamilyGroup`
           - Cross-plugin:
-            - Tokens used by: 173 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
+            - Tokens used by: 174 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
               - `conversations` ×40
-              - `apps` ×32
+              - `apps` ×33
               - `plugin-meta` ×23
               - `debug` ×20
               - `primitives` ×15
@@ -80227,8 +80292,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ShadowParamsSchema`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --popover`
-            - Tokens used by: 61 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
-              - `apps` ×27
+            - Tokens used by: 63 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
+              - `apps` ×29
               - `primitives` ×13
               - `ui` ×6
               - `page` ×3
@@ -80244,6 +80309,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps-core/chrome-theme`
               - `apps/deploy/shell`
               - `apps/desktop/shell`
+              - `apps/flashcards/shell`
               - `apps/image-studio/gallery`
               - `apps/image-studio/shell`
               - `apps/mail/shell`

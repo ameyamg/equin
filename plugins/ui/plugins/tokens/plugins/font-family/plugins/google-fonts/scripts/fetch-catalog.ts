@@ -35,15 +35,39 @@ const METADATA_URL = "https://fonts.google.com/metadata/fonts";
  */
 const MIN_PLAUSIBLE_FAMILIES = 1000;
 
+interface AxisMetadata {
+  tag: string;
+  min: number;
+  max: number;
+}
+
 interface FamilyMetadata {
   family: string;
+  axes?: AxisMetadata[];
+}
+
+/**
+ * A family's optical-size axis, and its weight axis when it has one: the
+ * loader requests the whole `opsz` range so the browser reshapes the letters
+ * at each size (`font-optical-sizing: auto`), and only weights inside `wght`.
+ * Recorded only for families with `opsz` — every other family is requested
+ * by fixed weights, as before.
+ */
+interface OpticalAxes {
+  opsz: [number, number];
+  wght: [number, number] | null;
+}
+
+interface Fetched {
+  families: string[];
+  opticalSize: Record<string, OpticalAxes>;
 }
 
 interface Metadata {
   familyMetadataList: FamilyMetadata[];
 }
 
-async function fetchFamilies(): Promise<string[]> {
+async function fetchFamilies(): Promise<Fetched> {
   console.log(`Fetching ${METADATA_URL} ...`);
   const res = await fetch(METADATA_URL);
   if (!res.ok) {
@@ -73,14 +97,28 @@ async function fetchFamilies(): Promise<string[]> {
     );
   }
 
-  return families;
+  const opticalSize: Record<string, OpticalAxes> = {};
+  for (const f of json.familyMetadataList) {
+    const axis = (tag: string): [number, number] | null => {
+      const a = f.axes?.find((x) => x.tag === tag);
+      return a === undefined ? null : [a.min, a.max];
+    };
+    const opsz = axis("opsz");
+    if (opsz !== null) opticalSize[f.family] = { opsz, wght: axis("wght") };
+  }
+
+  return { families, opticalSize };
 }
 
 async function main(): Promise<void> {
-  const families = await fetchFamilies();
+  const { families, opticalSize } = await fetchFamilies();
 
   const json = `${JSON.stringify(
-    { generatedAt: new Date().toISOString().slice(0, 10), families },
+    {
+      generatedAt: new Date().toISOString().slice(0, 10),
+      families,
+      opticalSize,
+    },
     null,
     2,
   )}\n`;

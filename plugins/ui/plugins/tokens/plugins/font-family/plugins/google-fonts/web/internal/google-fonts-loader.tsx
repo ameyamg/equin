@@ -10,7 +10,11 @@ import {
   useThemes,
 } from "@plugins/ui/plugins/theme-engine/web";
 import { fontFamilyGroup } from "@plugins/ui/plugins/tokens/plugins/font-family/core";
-import { loadGoogleFontFamilies } from "./google-font-catalog";
+import {
+  loadGoogleFontCatalog,
+  type GoogleFontCatalog,
+} from "./google-font-catalog";
+import { buildGoogleFontsUrl } from "./google-fonts-url";
 import { preferredFontFamily } from "./preferred-font-family";
 
 const FONT_KEYS = ["fontSans", "fontSerif", "fontMono"] as const;
@@ -39,16 +43,20 @@ function collectPreferredFamilies(
   return [...names].sort();
 }
 
-// Discrete weights every font on Google Fonts is guaranteed to expose. A
-// `wght@100..900` range request 400-errors (font silently fails to load) for
-// fonts that don't ship the full variable axis, so we list concrete weights
-// and let the API serve the nearest available for each.
-const REQUESTED_WEIGHTS = [400, 500, 600, 700];
-
-function buildGoogleFontsUrl(familyName: string): string {
-  const encoded = familyName.replace(/ /g, "+");
-  const weights = REQUESTED_WEIGHTS.join(";");
-  return `https://fonts.googleapis.com/css2?family=${encoded}:wght@${weights}&display=swap`;
+/**
+ * The preferred faces of the token sets that ask for a font's optical-size
+ * axis (`fontOpticalAxis: "variable"`): only these are requested with their
+ * `opsz` range, so a theme that does not ask keeps the fixed cut it was
+ * designed against.
+ */
+function collectOpticalFamilies(
+  tokenSets: Record<string, string>[],
+): ReadonlySet<string> {
+  return new Set(
+    collectPreferredFamilies(
+      tokenSets.filter((t) => t.fontOpticalAxis === "variable"),
+    ),
+  );
 }
 
 // Establish the connection to the font CDN up front so the first stylesheet +
@@ -90,13 +98,12 @@ export function GoogleFontsLoader() {
   // on the *filtered* set: two themes differing only in their system fallbacks
   // then produce the same key, instead of tearing down and re-requesting every
   // font sheet.
-  const [googleFamilies, setGoogleFamilies] =
-    useState<ReadonlySet<string> | null>(null);
+  const [catalog, setCatalog] = useState<GoogleFontCatalog | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void loadGoogleFontFamilies().then((families) => {
-      if (!cancelled) setGoogleFamilies(families);
+    void loadGoogleFontCatalog().then((loaded) => {
+      if (!cancelled) setCatalog(loaded);
     });
     return () => {
       cancelled = true;
@@ -106,7 +113,7 @@ export function GoogleFontsLoader() {
   const fontsToLoad = useMemo(() => {
     // Nothing to preload until the selections, the themes they name and the
     // catalog are all known; fonts kick off as soon as they are.
-    if (selections.pending || themes.pending || !googleFamilies) return [];
+    if (selections.pending || themes.pending || !catalog) return [];
     const { themesById } = themes;
     const descriptors = groups.map((g) => g.descriptor);
 
@@ -134,10 +141,16 @@ export function GoogleFontsLoader() {
     // anything else returns `400 text/html`, which Chromium blocks as an opaque
     // response (ERR_BLOCKED_BY_ORB) — and a blocked sheet is what left
     // `document.fonts.ready` unsettled.
-    return collectPreferredFamilies(tokenSets).filter((name) =>
-      googleFamilies.has(name),
-    );
-  }, [selections, themes, groups, fixedThemes, googleFamilies]);
+    const optical = collectOpticalFamilies(tokenSets);
+    return collectPreferredFamilies(tokenSets)
+      .filter((name) => catalog.families.has(name))
+      .map((name) =>
+        buildGoogleFontsUrl(
+          name,
+          optical.has(name) ? catalog.opticalSize.get(name) : undefined,
+        ),
+      );
+  }, [selections, themes, groups, fixedThemes, catalog]);
 
   const fontsKey = fontsToLoad.join("\0");
 
@@ -153,16 +166,16 @@ export function GoogleFontsLoader() {
       existing.set(el.dataset.googleFont!, el);
     }
 
-    for (const [name, el] of existing) {
-      if (!needed.has(name)) el.remove();
+    for (const [href, el] of existing) {
+      if (!needed.has(href)) el.remove();
     }
 
-    for (const name of needed) {
-      if (existing.has(name)) continue;
+    for (const href of needed) {
+      if (existing.has(href)) continue;
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.dataset.googleFont = name;
-      link.href = buildGoogleFontsUrl(name);
+      link.dataset.googleFont = href;
+      link.href = href;
       document.head.appendChild(link);
     }
 

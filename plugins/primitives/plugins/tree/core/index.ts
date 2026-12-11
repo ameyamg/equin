@@ -23,6 +23,12 @@ export type {
   TreeKeyMove,
 } from "./internal/flatten";
 export type { ExpandChange } from "./internal/expand";
+export {
+  checkStates,
+  closeChecked,
+  toggleChecked,
+} from "./internal/check-state";
+export type { CheckNode, CheckState } from "./internal/check-state";
 export { createTreeSharing } from "./internal/share";
 export type { TreeSharing } from "./internal/share";
 export { extendTarget, nextRowSelection } from "./internal/row-selection";

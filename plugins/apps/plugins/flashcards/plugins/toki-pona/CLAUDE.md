@@ -53,7 +53,7 @@ Exhibit: `flashcards-toki-pona/faces` (every face at every size).
 
 ## Plugin reference
 
-- Description: The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word.
+- Description: The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word — its face chips ("pona" in each face, for the Show / Recall pickers) and a lesson's example in sitelen pona.
 - Web:
   - Contributes: `Flashcards.CardKind` "toki-pona" → `TokiPonaFace`
   - Uses:
@@ -86,6 +86,7 @@ Exhibit: `flashcards-toki-pona/faces` (every face at every size).
   - Uses tokens:
     - `ui/tokens/color-palette --card`
     - `ui/tokens/color-palette --foreground`
+    - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/font-family --font-sans`
     - `ui/tokens/font-family --font-serif`
 

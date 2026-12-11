@@ -16,9 +16,39 @@ import { loadAcrossReachLoss } from "@plugins/framework/plugins/web-sdk/core";
  * `scripts/fetch-catalog.ts` for how the snapshot is refreshed.
  */
 
+/**
+ * A family's optical-size axis (and its weight axis, null when it has none),
+ * recorded by `scripts/fetch-catalog.ts` for the families that have one.
+ */
+export interface OpticalAxes {
+  opsz: readonly [number, number];
+  wght: readonly [number, number] | null;
+}
+
 interface Catalog {
   generatedAt: string;
   families: string[];
+  opticalSize: Record<string, { opsz: number[]; wght: number[] | null }>;
+}
+
+/** The JSON spells a range as an array; a range is exactly two numbers, or the snapshot is broken. */
+function range(
+  family: string,
+  axis: string,
+  r: number[],
+): readonly [number, number] {
+  const [min, max] = r;
+  if (r.length !== 2 || min === undefined || max === undefined)
+    throw new Error(
+      `google-fonts catalog: ${family} ${axis} range is not [min, max]: ${JSON.stringify(r)}`,
+    );
+  return [min, max];
+}
+
+/** What the loader needs from the catalog: who Google serves, and who has `opsz`. */
+export interface GoogleFontCatalog {
+  families: ReadonlySet<string>;
+  opticalSize: ReadonlyMap<string, OpticalAxes>;
 }
 
 /**
@@ -29,17 +59,31 @@ interface Catalog {
  * Fonts are inherently async (`display=swap`), so paying a chunk fetch here
  * costs nothing a user can see.
  */
-let familiesPromise: Promise<ReadonlySet<string>> | undefined;
+let catalogPromise: Promise<GoogleFontCatalog> | undefined;
 
-export function loadGoogleFontFamilies(): Promise<ReadonlySet<string>> {
-  if (familiesPromise === undefined) {
+export function loadGoogleFontCatalog(): Promise<GoogleFontCatalog> {
+  if (catalogPromise === undefined) {
     // Through `loadAcrossReachLoss`, like every chunk the page loads: a
     // navigation cancels the import in flight (Firefox, right after
     // `beforeunload`), and the bare import's rejection was reported as a
     // visitor crash (equin.ai/foundations, report-1794609421-fk1a49).
-    familiesPromise = loadAcrossReachLoss(
+    catalogPromise = loadAcrossReachLoss(
       () => import("./google-fonts-catalog.json"),
-    ).then((mod) => new Set((mod.default as Catalog).families));
+    ).then((mod) => {
+      const catalog = mod.default as Catalog;
+      return {
+        families: new Set(catalog.families),
+        opticalSize: new Map(
+          Object.entries(catalog.opticalSize).map(([family, a]) => [
+            family,
+            {
+              opsz: range(family, "opsz", a.opsz),
+              wght: a.wght === null ? null : range(family, "wght", a.wght),
+            },
+          ]),
+        ),
+      };
+    });
   }
-  return familiesPromise;
+  return catalogPromise;
 }

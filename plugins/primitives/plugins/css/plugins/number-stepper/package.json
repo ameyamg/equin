@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-primitives-css-number-stepper",
+  "description": "Number stepper: − / a typed whole number / +, clamped to its range.",
+  "private": true,
+  "version": "0.0.1"
+}

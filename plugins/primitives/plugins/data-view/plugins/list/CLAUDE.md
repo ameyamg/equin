@@ -97,6 +97,15 @@ table's outline row draws its secondary fields); `lines` does not apply. Manual 
 and item actions work as in the default chrome. `labelClassName` (both
 chromes) is the per-row title class, the nested table's option of the same name.
 
+### No row chrome (`rowChrome: "none"`)
+
+For rows that are their own surface (Flashcards' deck cards, each a raised
+card that opens in place): the row is `renderRow`'s body alone, in a box
+carrying `data-row-key` under its `LiveRowScope` — no `Row` padding, hover,
+selection tier or action cluster. The body spaces itself. Everything only the
+chrome draws is refused (thrown): a missing `renderRow`, `detail`, `frame`,
+item actions, checkbox `selection`.
+
 ### Placement-driven body
 
 The row draws the view's placement (`usePlacement(…, LIST_SLOTS)`; data-view

@@ -80,8 +80,8 @@ filter rule reads as "custom").
     - `ui/tokens/density` ×15
     - `ui/tokens/type-scale` ×7
     - `ui/tokens/shape` ×5
-  - Imported by: 60 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×24
+  - Imported by: 61 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×25
     - `primitives` ×8
     - `debug` ×5
     - `stats` ×5

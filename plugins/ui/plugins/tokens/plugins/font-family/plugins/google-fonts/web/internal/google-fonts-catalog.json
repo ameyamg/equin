@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-30",
+  "generatedAt": "2026-12-11",
   "families": [
     "ABeeZee",
     "Abel",
@@ -17,6 +17,7 @@
     "Afacad Flux",
     "Agbalumo",
     "Agdasima",
+    "Agrave Pro",
     "Agu Display",
     "Aguafina Script",
     "Akatab",
@@ -122,6 +123,7 @@
     "Arya",
     "Asap",
     "Asap Condensed",
+    "Asap Sharp",
     "Asar",
     "Asimovian",
     "Asset",
@@ -279,6 +281,7 @@
     "Butcherman",
     "Butterfly Kids",
     "Bytesized",
+    "Caacupe One",
     "Cabin",
     "Cabin Condensed",
     "Cabin Sketch",
@@ -347,6 +350,7 @@
     "Chonburi",
     "Cinzel",
     "Cinzel Decorative",
+    "Clarity City",
     "Clicker Script",
     "Climate Crisis",
     "Coda",
@@ -517,6 +521,7 @@
     "Fira Sans",
     "Fira Sans Condensed",
     "Fira Sans Extra Condensed",
+    "Firjar",
     "Fjalla One",
     "Fjord One",
     "Flamenco",
@@ -709,6 +714,7 @@
     "Iosevka Charon Mono",
     "Irish Grover",
     "Island Moments",
+    "Isometra",
     "Istok Web",
     "Italiana",
     "Italianno",
@@ -803,6 +809,7 @@
     "Koulen",
     "Kranky",
     "Kreon",
+    "Kripa",
     "Kristi",
     "Krona One",
     "Krub",
@@ -854,6 +861,7 @@
     "Libre Barcode EAN13 Text",
     "Libre Baskerville",
     "Libre Bodoni",
+    "Libre Caslon Condensed",
     "Libre Caslon Display",
     "Libre Caslon Text",
     "Libre Franklin",
@@ -1540,6 +1548,13 @@
     "Red Rose",
     "Redacted",
     "Redacted Script",
+    "Redaction",
+    "Redaction 10",
+    "Redaction 100",
+    "Redaction 20",
+    "Redaction 35",
+    "Redaction 50",
+    "Redaction 70",
     "Reddit Mono",
     "Reddit Sans",
     "Reddit Sans Condensed",
@@ -1644,6 +1659,7 @@
     "Schoolbell",
     "Science Gothic",
     "Scope One",
+    "Scoutie Sans",
     "Seaweed Script",
     "Secular One",
     "Sedan",
@@ -1804,6 +1820,7 @@
     "Timmana",
     "Tinos",
     "Tiny5",
+    "Tiny5 Duo",
     "Tiro Bangla",
     "Tiro Devanagari Hindi",
     "Tiro Devanagari Marathi",
@@ -1850,6 +1867,7 @@
     "UoqMunThenKhung",
     "Updock",
     "Urbanist",
+    "Valley Sans",
     "Vampiro One",
     "Varela",
     "Varela Round",
@@ -1895,6 +1913,7 @@
     "Work Sans",
     "Workbench",
     "Xanh Mono",
+    "Xmind",
     "Yaldevi",
     "Yanone Kaffeesatz",
     "Yantramanav",
@@ -1943,5 +1962,288 @@
     "Zhi Mang Xing",
     "Zilla Slab",
     "Zilla Slab Highlight"
-  ]
+  ],
+  "opticalSize": {
+    "Ballet": {
+      "opsz": [
+        16,
+        72
+      ],
+      "wght": null
+    },
+    "Big Shoulders": {
+      "opsz": [
+        10,
+        72
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Big Shoulders Inline": {
+      "opsz": [
+        10,
+        72
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Big Shoulders Stencil": {
+      "opsz": [
+        10,
+        72
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Bodoni Moda": {
+      "opsz": [
+        6,
+        96
+      ],
+      "wght": [
+        400,
+        900
+      ]
+    },
+    "Bodoni Moda SC": {
+      "opsz": [
+        6,
+        96
+      ],
+      "wght": [
+        400,
+        900
+      ]
+    },
+    "Bricolage Grotesque": {
+      "opsz": [
+        12,
+        96
+      ],
+      "wght": [
+        200,
+        800
+      ]
+    },
+    "DM Sans": {
+      "opsz": [
+        9,
+        40
+      ],
+      "wght": [
+        100,
+        1000
+      ]
+    },
+    "Fraunces": {
+      "opsz": [
+        9,
+        144
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Google Sans": {
+      "opsz": [
+        17,
+        18
+      ],
+      "wght": [
+        400,
+        700
+      ]
+    },
+    "Google Sans Flex": {
+      "opsz": [
+        1,
+        144
+      ],
+      "wght": [
+        1,
+        1000
+      ]
+    },
+    "Hedvig Letters Serif": {
+      "opsz": [
+        12,
+        24
+      ],
+      "wght": null
+    },
+    "Imbue": {
+      "opsz": [
+        10,
+        100
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Inter": {
+      "opsz": [
+        14,
+        32
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Jaro": {
+      "opsz": [
+        6,
+        72
+      ],
+      "wght": null
+    },
+    "Literata": {
+      "opsz": [
+        7,
+        72
+      ],
+      "wght": [
+        200,
+        900
+      ]
+    },
+    "Merriweather": {
+      "opsz": [
+        18,
+        144
+      ],
+      "wght": [
+        300,
+        900
+      ]
+    },
+    "Montagu Slab": {
+      "opsz": [
+        16,
+        144
+      ],
+      "wght": [
+        100,
+        700
+      ]
+    },
+    "Newsreader": {
+      "opsz": [
+        6,
+        72
+      ],
+      "wght": [
+        200,
+        800
+      ]
+    },
+    "Nunito Sans": {
+      "opsz": [
+        6,
+        12
+      ],
+      "wght": [
+        200,
+        1000
+      ]
+    },
+    "Pathway Extreme": {
+      "opsz": [
+        8,
+        144
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Piazzolla": {
+      "opsz": [
+        8,
+        30
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Playfair": {
+      "opsz": [
+        5,
+        1200
+      ],
+      "wght": [
+        300,
+        900
+      ]
+    },
+    "Roboto Flex": {
+      "opsz": [
+        8,
+        144
+      ],
+      "wght": [
+        100,
+        1000
+      ]
+    },
+    "Roboto Serif": {
+      "opsz": [
+        8,
+        144
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "Source Serif 4": {
+      "opsz": [
+        8,
+        60
+      ],
+      "wght": [
+        200,
+        900
+      ]
+    },
+    "Texturina": {
+      "opsz": [
+        12,
+        72
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    },
+    "TikTok Sans": {
+      "opsz": [
+        12,
+        36
+      ],
+      "wght": [
+        300,
+        900
+      ]
+    },
+    "Truculenta": {
+      "opsz": [
+        12,
+        72
+      ],
+      "wght": [
+        100,
+        900
+      ]
+    }
+  }
 }

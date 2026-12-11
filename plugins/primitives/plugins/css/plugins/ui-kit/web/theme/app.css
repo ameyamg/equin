@@ -346,6 +346,9 @@
     --color-toolbar-foreground: var(--toolbar-foreground);
     --color-selected: var(--selected);
     --color-selected-foreground: var(--selected-foreground);
+    /* A meter's track and fill (primitives/css/meter). */
+    --color-meter-track: var(--meter-track);
+    --color-meter-fill: var(--meter-fill);
     /* A row's secondary text (`text-row-meta`): muted, unless the row publishes
        `--row-meta` — a selected tree row publishes `--selected-meta-foreground`,
        whose default is that same muted tier. */

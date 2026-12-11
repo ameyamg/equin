@@ -94,6 +94,7 @@ const NOT_A_LAYOUT_MECHANIC: Record<string, string> = {
     "a linear meter / progress bar — a leaf that fills the width it is given, arranging no other boxes",
   motion:
     "how floating surfaces animate (Presence's exit, a surface's size tween) — it moves boxes that are already arranged, it does not arrange them",
+  "number-stepper": "a form control (− / number / +) — a leaf",
   placeholder: "muted loading/empty text — a leaf",
   "radio-group": "a form control + its own lint rule",
   radius: "a token standard (corner radius) + its own lint rule",

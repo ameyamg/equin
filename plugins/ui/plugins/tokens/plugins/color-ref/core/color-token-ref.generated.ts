@@ -63,6 +63,8 @@ export type ColorTokenRef =
   | "--menu-label-foreground"
   | "--message-card"
   | "--message-card-border"
+  | "--meter-fill"
+  | "--meter-track"
   | "--muted"
   | "--muted-foreground"
   | "--outline-border"

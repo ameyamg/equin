@@ -3,7 +3,12 @@ import { IdKinds } from "@plugins/ids/web";
 import { cardIdKind, deckIdKind, nodeIdKind } from "../core";
 import { Flashcards } from "./slots";
 
-export { Flashcards, useCardKinds } from "./slots";
+export {
+  Flashcards,
+  useCardKindParts,
+  useCardKinds,
+  type CardKindParts,
+} from "./slots";
 
 export default {
   description:

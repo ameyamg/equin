@@ -85,8 +85,8 @@ value.
   - Exports (values): `densityGroup`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/shape --radius`
-  - Tokens used by: 378 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×85
+  - Tokens used by: 379 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×86
     - `primitives` ×74
     - `conversations` ×50
     - `ui` ×30
@@ -120,8 +120,8 @@ value.
     - `tag-tree/picker`
     - `upstream`
     - `wish/github-issue`
-  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×16
+  - Imported by: 24 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×17
     - `primitives` ×2
     - `apps-core/chrome-theme`
     - `companions/panel`

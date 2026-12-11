@@ -1,0 +1,9 @@
+// @hash 6ec84829688d
+// The home page's one list: every deck as a card, in the order the decks
+// were made (no sort — the list's own order).
+{
+  "views": [{ "id": "decks", "name": "Decks", "view": { "type": "list" } }],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

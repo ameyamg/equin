@@ -6982,6 +6982,10 @@
       "name": "@equin/plugin-primitives-css-motion",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/css/plugins/number-stepper": {
+      "name": "@equin/plugin-primitives-css-number-stepper",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/css/plugins/overlay": {
       "name": "@equin/plugin-primitives-css-overlay",
       "version": "0.0.1",
@@ -12456,6 +12460,8 @@
     "@equin/plugin-primitives-css-meter": ["@equin/plugin-primitives-css-meter@workspace:plugins/primitives/plugins/css/plugins/meter"],
 
     "@equin/plugin-primitives-css-motion": ["@equin/plugin-primitives-css-motion@workspace:plugins/primitives/plugins/css/plugins/motion"],
+
+    "@equin/plugin-primitives-css-number-stepper": ["@equin/plugin-primitives-css-number-stepper@workspace:plugins/primitives/plugins/css/plugins/number-stepper"],
 
     "@equin/plugin-primitives-css-overlay": ["@equin/plugin-primitives-css-overlay@workspace:plugins/primitives/plugins/css/plugins/overlay"],
 

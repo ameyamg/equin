@@ -378,6 +378,8 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `primitives/rank.computeFlatReorder`
     - `primitives/rank.Rank`
   - Exports (types):
+    - `CheckNode`
+    - `CheckState`
     - `ChildPlaceholder`
     - `DropZone`
     - `ExpandChange`
@@ -396,7 +398,9 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `TreeSharing`
   - Exports (values):
     - `buildTree`
+    - `checkStates`
     - `childPlaceholder`
+    - `closeChecked`
     - `computeDrop`
     - `createTreeSharing`
     - `extendTarget`
@@ -409,6 +413,7 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `resolveDropParent`
     - `selectionRoots`
     - `subtreeIds`
+    - `toggleChecked`
     - `treeKeyMove`
 - Cross-plugin:
   - Uses tokens: 25 vars — full list in [REFERENCE.md](./REFERENCE.md)
@@ -417,6 +422,7 @@ that layout — while row-fold moves rows with transform / clip / opacity.
     - `ui/tokens/type-scale` ×4
     - `ui/tokens/shape` ×3
   - Imported by:
+    - `apps/flashcards/home`
     - `apps/pages/page-tree`
     - `page/editor`
     - `primitives/data-view`

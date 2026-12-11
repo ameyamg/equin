@@ -86,8 +86,10 @@ otherwise. Ids are kept, so restored cards keep their memory. Restore through
     - `ids.IdKinds`
     - `primitives/css/text.Text`
     - `primitives/slot-render.defineDispatchSlot`
+  - Exports (types): `CardKindParts`
   - Exports (values):
     - `Flashcards`
+    - `useCardKindParts`
     - `useCardKinds`
 - Server:
   - Contributes:
@@ -207,6 +209,7 @@ otherwise. Ids are kept, so restored cards keep their memory. Restore through
     - `updateDeckSettingsEndpoint`
 - Cross-plugin:
   - Imported by:
+    - `apps/flashcards/home`
     - `apps/flashcards/memory`
     - `apps/flashcards/toki-pona`
 

@@ -22,6 +22,10 @@
     - `ui/icons.symbol`
   - Exports (values): `flashcardsApp`
 - Cross-plugin:
+  - Uses tokens:
+    - `ui/tokens/density --chrome-pane-h`
+    - `ui/tokens/shadow --shadow`
+    - `ui/tokens/shadow --shadow-lg`
   - Imported by:
     - `apps/flashcards/home`
     - `apps/flashcards/isle-building`

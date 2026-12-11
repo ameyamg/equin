@@ -130,8 +130,14 @@ export interface ListViewOptions<TRow> {
    * truncates and every other body field
    * renders as a rigid inline cell after it, exactly as the tree view draws
    * its secondary fields; `lines` does not apply.
+   *
+   * `"none"` draws no chrome at all: the row IS `renderRow`'s body (a card
+   * that is its own surface — Flashcards' deck cards), with no padding,
+   * hover, selection or action cluster around it. It needs `renderRow`, and
+   * refuses what only the chrome draws (`detail`, `frame`, item actions,
+   * checkbox selection).
    */
-  rowChrome?: "row" | "tree";
+  rowChrome?: "row" | "tree" | "none";
   /**
    * The disclosure look this list pins for its rows' expand/collapse (a
    * `Tree.Disclosure` variant id: `"merged"` — the chevron in the glyph's

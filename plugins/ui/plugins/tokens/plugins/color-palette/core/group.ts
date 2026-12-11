@@ -271,6 +271,18 @@ export const colorPaletteGroup = defineTokenGroup("color-palette", {
     default: "transparent",
     label: "Slider knob ring",
   },
+  // A meter (`css/meter`): its empty track and its default fill. Defaults =
+  // the translucent ink track (a step off any surface) and the accent text
+  // colour it always wore; a theme sets a solid track and a fill of its own
+  // (Flashcards' known-cards green).
+  meterTrack: {
+    default: "color-mix(in oklab, var(--foreground) 10%, transparent)",
+    label: "Meter track",
+  },
+  meterFill: {
+    default: "var(--primary-text)",
+    label: "Meter fill",
+  },
   // A segmented control's track (`SegmentedControl variant="track"`,
   // `css/toggle-chip`): the track's fill and hairline, and the selected
   // segment's fill and ring. Defaults = the muted track with the selected

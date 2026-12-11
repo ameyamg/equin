@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { ComponentType, ReactElement } from "react";
 import { defineDispatchSlot } from "@plugins/primitives/plugins/slot-render/web";
 import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
 import type { CardFaceProps, CardKind } from "../core";
@@ -10,14 +10,36 @@ import type { CardFaceProps, CardKind } from "../core";
  * `<Flashcards.CardKind.Dispatch kind face payload derived size />`, reading a
  * kind's faces off `useCardKinds()`, never naming one.
  */
+/** What else a kind draws besides a card's faces, each optional. */
+export interface CardKindParts {
+  readonly kind: CardKind;
+  /**
+   * A face as a choice in the Show / Recall pickers: a sample of the face
+   * (Toki Pona: "pona" in sitelen pona). Absent: the face's label.
+   */
+  readonly FaceChip?: ComponentType<{ face: string }>;
+  /**
+   * A section's `example`, drawn after its title in the section picker
+   * (Toki Pona: the sentence in sitelen pona). Absent: not drawn.
+   */
+  readonly NodeExample?: ComponentType<{ example: string }>;
+}
+
 export const Flashcards = {
-  CardKind: defineDispatchSlot<CardFaceProps, string, { kind: CardKind }>({
+  CardKind: defineDispatchSlot<CardFaceProps, string, CardKindParts>({
     key: (p) => p.kind,
     fallback: UnknownKindFace,
     fallbackIs: "stand-in",
     docLabel: (c) => c.kind.id,
   }),
 };
+
+/** What the kind `id` draws, or null when no plugin here knows it. */
+export function useCardKindParts(id: string): CardKindParts | null {
+  return (
+    Flashcards.CardKind.useContributions().find((c) => c.kind.id === id) ?? null
+  );
+}
 
 /** Every card kind this page knows. */
 export function useCardKinds(): readonly CardKind[] {

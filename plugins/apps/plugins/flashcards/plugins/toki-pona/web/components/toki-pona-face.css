@@ -63,3 +63,20 @@ symbol[id^="tp-"] :is(ellipse, polygon, polyline, rect, circle, line, path) {
 symbol[id^="tp-"] :is(.filler, [stroke="none"]) { stroke: none; }
 .fc-tp-sitelen-sitelen [fill="#FFF"],
 symbol[id^="tp-"] [fill="#FFF"] { fill: var(--card); }
+
+/* A face as a picker choice (the prototype's .chip .sp / .chip .ss). */
+.fc-tp-chip-sp { font-family: "nasin-nanpa", system-ui; font-weight: 400; line-height: 1; letter-spacing: normal; font-size: 18px; }
+.fc-tp-chip-ss.fc-tp-sitelen-sitelen svg { display: block; overflow: visible; height: 22px; width: 22px; }
+/* On a selected chip the ink is the page's: the picture inverts with it. */
+[aria-pressed="true"] .fc-tp-chip-ss { filter: invert(1); }
+
+/* A lesson's example in the section picker (the prototype's .tn .nm .sp). */
+.fc-tp-node-example {
+  font-family: "nasin-nanpa", system-ui;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: normal;
+  font-size: 17px;
+  color: var(--muted-foreground);
+  flex: none;
+}

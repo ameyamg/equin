@@ -1,0 +1,124 @@
+import { useState, type ReactElement } from "react";
+import { useCardKindParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
+import type { DeckProgress } from "@plugins/apps/plugins/flashcards/plugins/memory/core";
+import { Meter } from "@plugins/primitives/plugins/css/plugins/meter/web";
+import {
+  checkStates,
+  toggleChecked,
+  type CheckState,
+} from "@plugins/primitives/plugins/tree/core";
+import { symbol } from "@plugins/ui/plugins/icons/core";
+import { Icon } from "@plugins/ui/plugins/icons/web";
+import type { NodeRow } from "../internal/deck-reads";
+import "./section-picker.css";
+
+const chevronIcon = symbol("chevron-right");
+
+const byRank = (a: NodeRow, b: NodeRow) =>
+  a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0;
+
+/**
+ * What to study (the prototype's `.tree`): the deck's sections as a tree of
+ * tri-state boxes — a section and everything in it, any of them, in any
+ * order, several at once; nothing is locked — each with how many cards it
+ * holds and how much of it is known. A section with sections under it folds.
+ */
+export function SectionPicker({
+  kind,
+  nodes,
+  picked,
+  progress,
+  onPick,
+}: {
+  kind: string;
+  nodes: readonly NodeRow[];
+  picked: ReadonlySet<string>;
+  progress: DeckProgress;
+  onPick: (next: ReadonlySet<string>) => void;
+}): ReactElement {
+  const parts = useCardKindParts(kind);
+  const Example = parts?.NodeExample;
+  // Folded sections: this page's, every section open to start with.
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const states = checkStates(nodes, picked);
+  const tally = new Map(progress.sections.map((s) => [s.nodeId, s] as const));
+  const children = new Map<string | null, NodeRow[]>();
+  for (const n of nodes) {
+    const list = children.get(n.parentId) ?? [];
+    list.push(n);
+    children.set(n.parentId, list);
+  }
+  const lines: { node: NodeRow; depth: number; parent: boolean }[] = [];
+  const walk = (parent: string | null, depth: number): void => {
+    for (const n of (children.get(parent) ?? []).sort(byRank)) {
+      const isParent = children.has(n.id);
+      lines.push({ node: n, depth, parent: isParent });
+      if (isParent && !folded.has(n.id)) walk(n.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+
+  return (
+    <div className="fc-sections" role="tree">
+      {lines.map(({ node, depth, parent }) => {
+        const state: CheckState = states.get(node.id) ?? "off";
+        const t = tally.get(node.id) ?? { known: 0, total: 0 };
+        const share = t.total === 0 ? 0 : t.known / t.total;
+        const pct = Math.round(share * 100);
+        return (
+          <div
+            key={node.id}
+            role="treeitem"
+            aria-level={depth + 1}
+            aria-expanded={parent ? !folded.has(node.id) : undefined}
+            className="fc-section"
+            data-parent={parent ? "" : undefined}
+            data-depth={depth}
+          >
+            {parent ? (
+              <button
+                type="button"
+                className="fc-section-caret"
+                aria-label={folded.has(node.id) ? "Unfold" : "Fold"}
+                onClick={() =>
+                  setFolded((cur) => {
+                    const next = new Set(cur);
+                    if (next.has(node.id)) next.delete(node.id);
+                    else next.add(node.id);
+                    return next;
+                  })
+                }
+              >
+                <Icon icon={chevronIcon} className="fc-section-caret-icon" />
+              </button>
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={
+                state === "on" ? true : state === "some" ? "mixed" : false
+              }
+              className="fc-section-pick"
+              onClick={() => onPick(toggleChecked(nodes, picked, node.id))}
+            >
+              <span className="fc-section-box" data-state={state}>
+                {state === "some" ? "–" : "✓"}
+              </span>
+              <span className="fc-section-name">
+                <span className="fc-section-title">{node.title}</span>
+                {Example !== undefined && node.example !== null ? (
+                  <Example example={node.example} />
+                ) : null}
+                <span className="fc-section-n">{t.total}</span>
+              </span>
+            </button>
+            <Meter value={share} label={`${node.title}: known`} />
+            <span className="fc-section-pct">{pct}%</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

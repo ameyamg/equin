@@ -9,7 +9,7 @@ export type MeterTone =
   "default" | "success" | "warning" | "destructive" | "muted";
 
 /** The bar's thickness. */
-export type MeterSize = "default" | "thin";
+export type MeterSize = "default" | "thin" | "strip";
 
 /** `meter`: a measurement (usage, storage). `progressbar`: a task's progress. */
 export type MeterRole = "meter" | "progressbar";
@@ -38,7 +38,7 @@ export interface MeterProps {
 const FILL_CLASS: Record<MeterTone, string> = {
   // The accent as it reads on a surface — the palette's text twin of the
   // primary fill, so a deep primary stays visible on a dark surface.
-  default: "bg-primary-text",
+  default: "bg-meter-fill",
   // A reading that is healthy news (a server's load well within its means).
   success: "bg-success",
   warning: "bg-warning",
@@ -48,24 +48,34 @@ const FILL_CLASS: Record<MeterTone, string> = {
 };
 
 /**
- * The empty track: a translucent ink over whatever the meter sits on, so it is
+ * The empty track, the palette's `meterTrack` (default: a translucent ink
+ * over whatever the meter sits on), so it is
  * a visible step off ANY surface by construction — the canvas, a card, the
  * sidebar, a popover, a selected row's fill. A palette fill (`bg-muted`) is
  * calibrated for the canvas only: in Mist the popover IS `--muted`, so an
  * empty meter in a menu drew nothing at all; and a surface-published step
  * (`--hover-fill`) equals a selected row's fill on that same popover.
  */
-const TRACK_PAINT = "bg-foreground/10";
+const TRACK_PAINT = "bg-meter-track";
 
 const TRACK_CLASS: Record<MeterSize, string> = {
-  default: "h-[5px]",
-  thin: "h-[3px]",
+  default: "h-[5px] rounded-full",
+  thin: "h-[3px] rounded-full",
+  // A card's edge: square ends, as wide as the card that clips it.
+  strip: "h-[4px]",
+};
+
+const FILL_SHAPE: Record<MeterSize, string> = {
+  default: "rounded-full",
+  thin: "rounded-full",
+  strip: "",
 };
 
 /** How far the tick overhangs the bar, above and below (px). */
 const MARKER_OVERHANG: Record<MeterSize, number> = {
   default: 2,
   thin: 1.5,
+  strip: 1,
 };
 
 /** A reading as a drawable fraction: 0..1, a non-number as 0. */
@@ -102,7 +112,7 @@ export function Meter({
       aria-valuetext={valueText}
       title={title}
       className={cn(
-        "relative w-full rounded-full",
+        "relative w-full",
         TRACK_PAINT,
         TRACK_CLASS[size],
         className,
@@ -111,7 +121,8 @@ export function Meter({
       <div
         data-meter-fill=""
         className={cn(
-          "h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none",
+          "h-full transition-[width] duration-300 ease-out motion-reduce:transition-none",
+          FILL_SHAPE[size],
           FILL_CLASS[tone],
         )}
         style={{ width: pct(shown) }}

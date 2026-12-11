@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { loadGoogleFontFamilies } from "./google-font-catalog";
+import { loadGoogleFontCatalog } from "./google-font-catalog";
 
 describe("google fonts catalog", () => {
   test("rejects the system fonts that were being requested from Google", async () => {
-    const families = await loadGoogleFontFamilies();
+    const { families } = await loadGoogleFontCatalog();
 
     // Every one of these was requested on each boot. Google answers an unknown
     // family with `400 text/html`, which Chromium blocks as an opaque response
@@ -23,7 +23,7 @@ describe("google fonts catalog", () => {
   });
 
   test("rejects the near-misses the old hand-written denylist let through", async () => {
-    const families = await loadGoogleFontFamilies();
+    const { families } = await loadGoogleFontCatalog();
 
     // The denylist held `SF Mono`, `Segoe UI` and `Helvetica`, so each of these
     // slipped past it. Enumerating system font names can never be complete —
@@ -45,7 +45,7 @@ describe("google fonts catalog", () => {
   });
 
   test("admits real Google Fonts", async () => {
-    const families = await loadGoogleFontFamilies();
+    const { families } = await loadGoogleFontCatalog();
 
     for (const name of [
       "Inter",
@@ -60,13 +60,13 @@ describe("google fonts catalog", () => {
   });
 
   test("holds the full published catalog", async () => {
-    const families = await loadGoogleFontFamilies();
+    const { families } = await loadGoogleFontCatalog();
     // ~1,942 at the time of the snapshot. A drastically smaller set means the
     // committed file was truncated.
     expect(families.size).toBeGreaterThan(1000);
   });
 
   test("memoizes the load", async () => {
-    expect(loadGoogleFontFamilies()).toBe(loadGoogleFontFamilies());
+    expect(loadGoogleFontCatalog()).toBe(loadGoogleFontCatalog());
   });
 });
