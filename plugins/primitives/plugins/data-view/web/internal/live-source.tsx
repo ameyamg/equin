@@ -33,6 +33,7 @@ import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/w
 import type {
   DataViewDeclaredSection,
   DataViewFoldMembersSource,
+  DataViewLiveRead,
   DataViewPaging,
   FieldDef,
   FieldGrouping,
@@ -111,6 +112,8 @@ interface SourceViewBase<TRow> {
   readError: Extract<ResourceReadiness, { status: "error" }> | null;
   /** While loading: what the server says the read's answer waits on (a provider's quota), if known. */
   waiting: LoadWait | null;
+  /** What the view reads, as the server reads it — `useDataViewLiveRead`. */
+  read: DataViewLiveRead;
 }
 
 /** One paged read over the whole query; any grouping partitions its loaded rows. */
@@ -270,7 +273,9 @@ export function useLiveSource<TRow>(args: {
         } | null;
         /** The query minus search — a change of it starts the read over. */
         resetKey: string;
-        orderBy: LiveOrderBy<string> | undefined;
+        /** What the view narrows its source by (`DataViewLiveRead.viewWhere`). */
+        viewWhere: Filter | undefined;
+        orderBy: LiveOrderBy<string>;
         /** The contributed-column handles the query names — the codec validates against them. */
         columns: readonly LiveColumnsDeclaration[];
         /** The collection's filterable columns plus the contributed ones named. */
@@ -442,6 +447,16 @@ export function useLiveSource<TRow>(args: {
                 return members;
               },
             };
+      // What the view narrows by — the read's `where` without the source's
+      // scope and a headed fold's clause (`DataViewLiveRead`).
+      const narrowing = [
+        everywhere === null ? renamed : (everywhere.where ?? undefined),
+        search,
+      ].filter((f): f is Filter => f !== undefined);
+      const viewWhere =
+        narrowing.length === 0
+          ? undefined
+          : canonicalizeFilter(and(...narrowing), declared);
       // The reset key's filter, without the search: canonicalized the same way.
       const resetWhere =
         base.length === 0
@@ -477,6 +492,7 @@ export function useLiveSource<TRow>(args: {
       return {
         kind: "ok",
         where,
+        viewWhere,
         foldMembers,
         orderBy: order,
         columns,
@@ -511,6 +527,9 @@ export function useLiveSource<TRow>(args: {
     orderTail,
     foldHead,
   ]);
+
+  // What the view reads (`useDataViewLiveRead`), on every view it answers.
+  const read = useMemo(() => liveReadOf(lowering), [lowering]);
 
   const pagesQuery = useMemo(
     () =>
@@ -555,6 +574,7 @@ export function useLiveSource<TRow>(args: {
     lowering: sectionedLowering,
     now,
     collapsedSections,
+    read,
   });
 
   // The total, when cheap: a collection declared `count: true`, read over the
@@ -640,12 +660,13 @@ export function useLiveSource<TRow>(args: {
             error: loweringError,
             readError: null,
             waiting: null,
+            read,
             paging: NOT_PAGING as DataViewPaging<TRow>,
             sectionOrder: "bucket",
             foldMembers: null,
             readOrder: null,
           },
-    [loweringError],
+    [loweringError, read],
   );
   const loading = lowering.kind !== "ok" || pages.status === "loading";
   const readError = pages.status === "error" ? pages : null;
@@ -698,12 +719,14 @@ export function useLiveSource<TRow>(args: {
       error: null,
       readError,
       waiting,
+      read,
       paging: paging as DataViewPaging<TRow>,
       sectionOrder,
       foldMembers,
       readOrder,
     }),
     [
+      read,
       foldMembers,
       readOrder,
       rows,
@@ -721,6 +744,34 @@ export function useLiveSource<TRow>(args: {
   if (errorView !== null) return errorView;
   if (sectioned !== null) return sectioned;
   return flatView;
+}
+
+/** The read a lowering stands for (`DataViewLiveRead`). */
+function liveReadOf(
+  lowering:
+    | { kind: "none" }
+    | { kind: "pending" }
+    | { kind: "error"; error: Error }
+    | {
+        kind: "ok";
+        viewWhere: Filter | undefined;
+        orderBy: LiveOrderBy<string>;
+      },
+): DataViewLiveRead {
+  switch (lowering.kind) {
+    case "none":
+      return { kind: "none" };
+    case "pending":
+      return { kind: "loading" };
+    case "error":
+      return { kind: "error", error: lowering.error };
+    case "ok":
+      return {
+        kind: "ready",
+        viewWhere: lowering.viewWhere,
+        orderBy: lowering.orderBy,
+      };
+  }
 }
 
 /** How the view's group-by lowered. */
@@ -764,8 +815,10 @@ function useSectionedReads<TRow>(args: {
   lowering: SectionedLowering<TRow> | null;
   now: number;
   collapsedSections: ReadonlySet<string>;
+  /** What the view reads (`SourceViewBase.read`). */
+  read: DataViewLiveRead;
 }): SectionedSourceView<TRow> | null {
-  const { source, lowering, now, collapsedSections } = args;
+  const { source, lowering, now, collapsedSections, read } = args;
   const format = useDateFormatter();
   const resetKey = lowering?.resetKey ?? null;
   // What the groups read is OF — the column and the whole `where`, search
@@ -965,8 +1018,9 @@ function useSectionedReads<TRow>(args: {
       error: null,
       readError,
       waiting,
+      read,
     }),
-    [rows, sections, groupsPaging, readers, loading, readError, waiting],
+    [rows, sections, groupsPaging, readers, loading, readError, waiting, read],
   );
   if (lowering === null || source === undefined || groupsKey === null) {
     return null;

@@ -91,6 +91,7 @@ export type {
 export { getDataViewDescriptor } from "./internal/descriptors";
 export { useDataViewControls } from "./components/controls/controls-context";
 export { useDataViewActiveState } from "./internal/active-state";
+export { useDataViewLiveRead } from "./internal/live-read";
 export {
   DataViewViewChip,
   DataViewViewList,

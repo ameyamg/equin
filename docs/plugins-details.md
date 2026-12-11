@@ -9120,8 +9120,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `song-actions` "add-to-queue" → `AddToQueueAction`
               - `song-actions` "go-to-artist" → `GoToArtistAction`
               - `song-actions` "open-source" → `OpenSourceAction`
-            - Uses: 54 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
-              - `primitives/data-view` ×10
+            - Uses: 56 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library/REFERENCE.md)
+              - `primitives/data-view` ×12
               - `network/live/live-state` ×6
               - `primitives/pane` ×5
               - `network/live` ×4
@@ -9230,7 +9230,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `jukebox.artists.all:rows` (keyed, point)
               - `jukebox.inbox-suggestions` (push, capped: INBOX_SUGGESTIONS_MAX)
               - `jukebox.library-shape` (push, capped: TAG_TREE_MAX, capped: SHAPE_ARTISTS_MAX, capped: TAG_COVERS_MAX)
-              - `jukebox.playlist` (invalidate, capped: PLAYLIST_MAX)
+              - `jukebox.playlist` (invalidate, capped: PLAYLIST_MAX, capped: PLAYLIST_ORDER_FIELDS.length)
               - `jukebox.songs` (keyed, window)
               - `jukebox.songs:count` (push)
               - `jukebox.songs:groups` (push)
@@ -9244,10 +9244,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `POST /api/jukebox/videos/:videoId/refused`
               - `POST /api/jukebox/inbox/file-suggested`
           - Core:
-            - Uses: 28 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+            - Uses: 30 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/library-core/REFERENCE.md)
+              - `network/live/filter` ×5
               - `fields` ×3
               - `ids` ×3
-              - `network/live/filter` ×3
               - `network/live` ×3
               - `tag-tree/engine` ×3
               - `packages/list-bound` ×2
@@ -53483,8 +53483,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - Types: `ChangeFeedLayerOptions`, `TestChangeFeedListenerOptions`
         - **`filter`** — The filter language's SQL half: renderOpSql renders one op's dialect-free template over a rendered target (operands as params cast to the domain's SQL type, lists as ONE array param), and filterSql compiles a whole and/or Filter tree over a column → rendered-SQL target map.
           - Cross-plugin:
-            - Imported by: 25 plugins — full list in [`plugins/network/plugins/live/plugins/filter/REFERENCE.md`](../plugins/network/plugins/live/plugins/filter/REFERENCE.md)
-              - `apps` ×11
+            - Imported by: 26 plugins — full list in [`plugins/network/plugins/live/plugins/filter/REFERENCE.md`](../plugins/network/plugins/live/plugins/filter/REFERENCE.md)
+              - `apps` ×12
               - `fields` ×7
               - `tasks` ×2
               - `infra/jobs`
@@ -63887,6 +63887,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `UNGROUPED_FOLD_KEY`
           - `useDataViewActiveState`
           - `useDataViewControls`
+          - `useDataViewLiveRead`
           - `useDataViewSections`
           - `useDataViewViews`
           - `useFieldIdentities`
@@ -63967,6 +63968,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewId`
           - `DataViewInMemoryOrigin`
           - `DataViewLiveOrigin`
+          - `DataViewLiveRead`
           - `DataViewLoadedFrameProps`
           - `DataViewLoadedWindow`
           - `DataViewLockedView`

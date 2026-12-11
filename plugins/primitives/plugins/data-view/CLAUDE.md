@@ -1644,8 +1644,14 @@ For a surface whose view IS its canvas (a map; reference `floating-toolbar`, Pla
 - **`useDataViewActiveState()`** — the active view's applied state (sort,
   filter, grouping), read-only, anywhere inside a DataView: its rows, item
   actions and group headers (which `useDataViewControls` — the toolbar's — does
-  not reach). For a row action that acts in the view's order or within the
-  row's group (Jukebox's Play: the rest of the list from this row on).
+  not reach). For a row action that acts within the row's group.
+- **`useDataViewLiveRead()`** — what a live view reads, as the server reads
+  it (`DataViewLiveRead`): `ready` with `viewWhere` (filter + search, over
+  columns, without the source's scope or a fold head) and `orderBy` (the
+  whole order); `loading` / `error` / `none`. Anywhere inside a DataView,
+  title included. For an action over exactly what the view shows, read from
+  the server (Jukebox's Play). Set by `useLiveSource` on every view it
+  answers (`SourceViewBase.read`), so it cannot drift from the read.
 - **`asideEnd?: ReactNode`** — the right-edge mirror, below the band; overlay only.
 - **A surface with an in-flow aside owns its scroller**: the root fills its
   parent (`h-full`, like an overlay surface — the host gives it a definite
@@ -3453,6 +3459,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `UNGROUPED_FOLD_KEY`
     - `useDataViewActiveState`
     - `useDataViewControls`
+    - `useDataViewLiveRead`
     - `useDataViewSections`
     - `useDataViewViews`
     - `useFieldIdentities`
@@ -3533,6 +3540,7 @@ restyled 20.6k elements before, 10.4k after (`fullscreen-budget` cases unchanged
     - `DataViewId`
     - `DataViewInMemoryOrigin`
     - `DataViewLiveOrigin`
+    - `DataViewLiveRead`
     - `DataViewLoadedFrameProps`
     - `DataViewLoadedWindow`
     - `DataViewLockedView`

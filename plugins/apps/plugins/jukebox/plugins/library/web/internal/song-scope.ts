@@ -1,11 +1,18 @@
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext } from "react";
+import { encodeFilter } from "@plugins/network/plugins/live/plugins/filter/core";
 import {
+  jukeboxSongs,
   PLAYLIST_ORDER_FIELDS,
   type PlaylistGroup,
   type PlaylistQuery,
   type PlaylistScope,
+  type SongsWhere,
 } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
-import type { ViewState } from "@plugins/primitives/plugins/data-view/web";
+import type { DataViewLiveRead } from "@plugins/primitives/plugins/data-view/core";
+import {
+  useDataViewLiveRead,
+  type ViewState,
+} from "@plugins/primitives/plugins/data-view/web";
 import type { LinkTarget } from "@plugins/primitives/plugins/link-gesture/core";
 
 /** What a song view shows: a scope of the library, and what it is called. */
@@ -40,14 +47,62 @@ function isValueGroup(fieldId: string): fieldId is ValueGroup {
   return (VALUE_GROUPS as readonly string[]).includes(fieldId);
 }
 
-/** The view's order as a playlist reads it: its first sort, when the server orders by it. */
-export function playlistOrder(state: ViewState): PlaylistQuery["order"] {
-  const first = state.sort[0];
-  if (first === undefined) return undefined;
-  const field = PLAYLIST_ORDER_FIELDS.find((f) => f === first.fieldId);
-  return field === undefined
-    ? undefined
-    : { field, direction: first.direction };
+/**
+ * The playlist of what a song view shows: its scope (one group of it, when
+ * given), narrowed by the view's filter and search and in the view's whole
+ * order — read off the view's own live read, so the queue holds exactly the
+ * rows the view stands for, in the order shown. Throws while the view cannot
+ * be read (still loading, or a rule it cannot run): the pressed button shows
+ * it.
+ */
+export function viewPlaylistQuery(
+  scope: PlaylistScope,
+  read: DataViewLiveRead,
+  group?: PlaylistGroup,
+): PlaylistQuery {
+  switch (read.kind) {
+    case "none":
+      throw new Error(
+        "viewPlaylistQuery: the song view reads no live source — it cannot say what it shows",
+      );
+    case "loading":
+      throw new Error("The songs are still loading — try again in a moment");
+    case "error":
+      throw read.error;
+    case "ready":
+      break;
+  }
+  const orderBy = read.orderBy.map(([column, direction]) => {
+    const field = PLAYLIST_ORDER_FIELDS.find((f) => f === column);
+    if (field === undefined) {
+      throw new Error(
+        `viewPlaylistQuery: the song view orders by "${column}", which a playlist cannot order by`,
+      );
+    }
+    return { field, direction };
+  });
+  const where =
+    read.viewWhere === undefined
+      ? undefined
+      : encodeFilter(read.viewWhere as SongsWhere, jukeboxSongs.filterable);
+  return {
+    scope,
+    ...(group === undefined ? {} : { group }),
+    ...(where === undefined ? {} : { where }),
+    orderBy,
+  };
+}
+
+/** {@link viewPlaylistQuery} for the song view this is drawn in (its title, rows, group headers). */
+export function useViewPlaylistQuery(): (
+  group?: PlaylistGroup,
+) => PlaylistQuery {
+  const { scope } = useSongScope();
+  const read = useDataViewLiveRead();
+  return useCallback(
+    (group) => viewPlaylistQuery(scope, read, group),
+    [scope, read],
+  );
 }
 
 /**

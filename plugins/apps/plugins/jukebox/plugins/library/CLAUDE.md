@@ -35,8 +35,8 @@
     - `song-actions` "add-to-queue" → `AddToQueueAction`
     - `song-actions` "go-to-artist" → `GoToArtistAction`
     - `song-actions` "open-source" → `OpenSourceAction`
-  - Uses: 54 symbols — full list in [REFERENCE.md](./REFERENCE.md)
-    - `primitives/data-view` ×10
+  - Uses: 56 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `primitives/data-view` ×12
     - `network/live/live-state` ×6
     - `primitives/pane` ×5
     - `network/live` ×4

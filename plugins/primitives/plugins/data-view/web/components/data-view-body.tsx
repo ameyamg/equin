@@ -1,4 +1,5 @@
 import { ActiveStateProvider } from "../internal/active-state";
+import { LiveReadProvider } from "../internal/live-read";
 import {
   ControlSizeProvider,
   railEmptyProps,
@@ -55,6 +56,7 @@ import {
   type DataViewFoldedRows,
   type ViewRowDropConfig,
   type ViewState,
+  type DataViewLiveRead,
   viewKeepOf,
 } from "../../core";
 import type { ResolvedViewInstance } from "@plugins/primitives/plugins/data-view/plugins/view-core/web";
@@ -1859,13 +1861,15 @@ function DataViewBodyInner<TRow>(
   // nested DataView — sits under that bar, so none of it is one.
   const framed = (node: ReactNode): ReactNode => (
     <ActiveStateProvider state={activeState}>
-      <TopChromeTaken>
-        {LoadedFrame === undefined ? (
-          node
-        ) : (
-          <LoadedFrame loaded={loadedWindow}>{node}</LoadedFrame>
-        )}
-      </TopChromeTaken>
+      <LiveReadProvider read={live?.read ?? NO_LIVE_READ}>
+        <TopChromeTaken>
+          {LoadedFrame === undefined ? (
+            node
+          ) : (
+            <LoadedFrame loaded={loadedWindow}>{node}</LoadedFrame>
+          )}
+        </TopChromeTaken>
+      </LiveReadProvider>
     </ActiveStateProvider>
   );
   if (sectionHidden) {
@@ -2561,3 +2565,6 @@ const NO_FOLDED: DataViewFoldedRows = { held: [], away: [] };
 function sameKeyList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((k, i) => k === b[i]);
 }
+
+/** A DataView with no flat live read (rows in memory, a live tree drawn nested). */
+const NO_LIVE_READ: DataViewLiveRead = { kind: "none" };

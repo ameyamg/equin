@@ -62,6 +62,7 @@ import {
 } from "@plugins/network/plugins/live/core";
 import {
   and,
+  canonicalizeFilter,
   clause,
   or,
   type Filter,
@@ -331,6 +332,67 @@ describe("useLiveSource — lowering", () => {
       orderBy: [["subject", "asc"]],
       limit: 2,
     });
+  });
+
+  it("says what it reads: the view's filter and search without the source's scope, and its whole order", () => {
+    const c = threads();
+    const live = createLiveStateHarness();
+    const { result } = mount(live, c, {
+      scoped: true,
+      state: {
+        ...baseState,
+        query: "hello",
+        sort: [
+          { fieldId: "folder", direction: "asc" },
+          { fieldId: "lastMessageAt", direction: "desc" },
+        ],
+        filter: {
+          kind: "group",
+          id: "g",
+          conjunction: "and",
+          children: [
+            {
+              kind: "rule",
+              id: "r",
+              fieldId: "labels",
+              operatorId: "has-any",
+              value: ["INBOX"],
+            },
+          ],
+        },
+      },
+    });
+    expect(result.current?.read).toEqual({
+      kind: "ready",
+      viewWhere: canonicalizeFilter(
+        and(
+          clause("labelIds", "hasAny", ["INBOX"]),
+          or(clause("subject", "contains", "hello")),
+        ),
+        c.filterable,
+      ),
+      orderBy: [
+        ["folder", "asc"],
+        ["lastMessageAt", "desc"],
+      ],
+    });
+  });
+
+  it("a view narrowing nothing reads its source's default order; one not known yet is loading", () => {
+    const c = threads();
+    const live = createLiveStateHarness();
+    const { result } = mount(live, c, { scoped: true, state: baseState });
+    expect(result.current?.read).toEqual({
+      kind: "ready",
+      viewWhere: undefined,
+      orderBy: c.window.window.defaultOrderBy,
+    });
+    cleanup();
+    const awaiting = mount(createLiveStateHarness(), c, {
+      awaiting: true,
+      state: baseState,
+    });
+    expect(awaiting.result.current?.read).toEqual({ kind: "loading" });
   });
 
   it("debounces the search, and a search-only change keeps the previous rows until the new head settles", async () => {

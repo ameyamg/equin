@@ -4,6 +4,7 @@ import { db } from "@plugins/database/server";
 import { executeRows } from "@plugins/database/plugins/sql-rows/core";
 import { serveValue } from "@plugins/network/plugins/live/server";
 import { filterSql } from "@plugins/network/plugins/live/plugins/filter/server";
+import { decodeFilter } from "@plugins/network/plugins/live/plugins/filter/core";
 import {
   DEAD_VIDEO_STATUSES,
   jukeboxArtistIdKind,
@@ -208,19 +209,37 @@ function groupWhere(group: PlaylistQuery["group"]): SQL {
     : sql`${column} = ${group.value}`;
 }
 
-function orderBy(order: PlaylistQuery["order"]): SQL {
-  if (order === undefined) return sql`s.added_at DESC, s.id`;
-  const column = {
-    title: sql`s.title`,
-    artist: sql`a.name`,
-    genre: GENRE,
-    source: sql`s.source`,
-    addedAt: sql`s.added_at`,
-  }[order.field];
-  // Nulls last both ways, as the song view's keyset order reads them.
-  return order.direction === "asc"
-    ? sql`${column} ASC NULLS LAST, s.id`
-    : sql`${column} DESC NULLS LAST, s.id`;
+/** What the song view narrows the scope by (its filter and search), compiled as the window compiles it. */
+function viewWhere(where: PlaylistQuery["where"]): SQL {
+  if (where === undefined) return sql`true`;
+  const filter = decodeFilter(where, jukeboxSongs.filterable);
+  return filterSql(filter, SONG_COLUMNS, jukeboxSongs.filterable) ?? sql`true`;
+}
+
+/**
+ * The song view's order, as the songs window reads it: each key NULLS LAST
+ * both ways, then the song's id — the window's tiebreaker — so "play from
+ * this row on" follows the rows as shown. Absent: the window's default order.
+ */
+function orderBy(order: PlaylistQuery["orderBy"]): SQL {
+  const keys =
+    order ??
+    jukeboxSongs.window.window.defaultOrderBy.map(([field, direction]) => ({
+      field,
+      direction,
+    }));
+  return sql.join(
+    [
+      ...keys.map(({ field, direction }) => {
+        const column = SONG_COLUMNS[field];
+        return direction === "asc"
+          ? sql`${column} ASC NULLS LAST`
+          : sql`${column} DESC NULLS LAST`;
+      }),
+      sql`s.id ASC`,
+    ],
+    sql`, `,
+  );
 }
 
 const PlaylistRow = z.object({
@@ -242,7 +261,8 @@ async function loadPlaylist(query: PlaylistQuery): Promise<Playlist> {
        WHERE ${PLAYABLE}
          AND ${await scopeWhere(query.scope)}
          AND ${groupWhere(query.group)}
-       ORDER BY ${orderBy(query.order)}
+         AND ${viewWhere(query.where)}
+       ORDER BY ${orderBy(query.orderBy)}
        LIMIT ${PLAYLIST_MAX}`,
     row: PlaylistRow,
   });

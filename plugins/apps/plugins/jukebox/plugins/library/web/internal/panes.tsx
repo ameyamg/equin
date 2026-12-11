@@ -166,7 +166,6 @@ function TagSongs({
           path={path}
           isRoot={tag.parentId === null}
           stats={shape.tags.find((t) => t.id === tagId)}
-          scope={songScope.scope}
         />
       }
     />
@@ -228,12 +227,7 @@ function ArtistSongs({
       songScope={songScope}
       filter={{ kind: "artist", artistName: artist.name }}
       header={
-        <ArtistHeader
-          name={artist.name}
-          stats={stats}
-          tags={artistTags}
-          scope={songScope.scope}
-        />
+        <ArtistHeader name={artist.name} stats={stats} tags={artistTags} />
       }
     />
   );

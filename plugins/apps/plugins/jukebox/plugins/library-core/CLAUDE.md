@@ -69,7 +69,7 @@
     - `jukebox.artists.all:rows` (keyed, point)
     - `jukebox.inbox-suggestions` (push, capped: INBOX_SUGGESTIONS_MAX)
     - `jukebox.library-shape` (push, capped: TAG_TREE_MAX, capped: SHAPE_ARTISTS_MAX, capped: TAG_COVERS_MAX)
-    - `jukebox.playlist` (invalidate, capped: PLAYLIST_MAX)
+    - `jukebox.playlist` (invalidate, capped: PLAYLIST_MAX, capped: PLAYLIST_ORDER_FIELDS.length)
     - `jukebox.songs` (keyed, window)
     - `jukebox.songs:count` (push)
     - `jukebox.songs:groups` (push)
@@ -83,10 +83,10 @@
     - `POST /api/jukebox/videos/:videoId/refused`
     - `POST /api/jukebox/inbox/file-suggested`
 - Core:
-  - Uses: 28 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+    - `network/live/filter` ×5
     - `fields` ×3
     - `ids` ×3
-    - `network/live/filter` ×3
     - `network/live` ×3
     - `tag-tree/engine` ×3
     - `packages/list-bound` ×2

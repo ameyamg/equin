@@ -30,10 +30,10 @@ import { useJukeboxPlayer } from "@plugins/apps/plugins/jukebox/plugins/player/w
 import { usePlayScope } from "./play";
 import { SongActions } from "./song-actions";
 import {
-  playlistOrder,
   sectionGroup,
   SongScopeProvider,
   useSongScope,
+  useViewPlaylistQuery,
   type SongScope,
 } from "./song-scope";
 
@@ -244,8 +244,9 @@ function useSongFieldOverrides() {
 }
 
 /**
- * A group header's play: every playable song of the group — read from the
- * server, the whole group, never just its loaded rows — in the view's order.
+ * A group header's play: every playable song of the group the view shows —
+ * read from the server, the whole group under the view's search and
+ * filters, never just its loaded rows — in the view's order.
  * Absent where the view groups by something a playlist cannot narrow by.
  */
 function PlayGroupAction({
@@ -253,8 +254,9 @@ function PlayGroupAction({
 }: {
   section: DataViewSection<unknown>;
 }): ReactNode {
-  const { scope, name } = useSongScope();
+  const { name } = useSongScope();
   const activeState = useDataViewActiveState();
+  const playlistQuery = useViewPlaylistQuery();
   const play = usePlayScope();
   const group =
     section.key === null
@@ -266,12 +268,11 @@ function PlayGroupAction({
   const label = typeof section.label === "string" ? section.label : name;
   const onPlay = useCallback(() => {
     if (group === null) return;
-    const order = playlistOrder(activeState);
     return play({
-      query: { scope, group, ...(order === undefined ? {} : { order }) },
+      query: playlistQuery(group),
       name: `${name} · ${label}`,
     });
-  }, [group, activeState, play, scope, name, label]);
+  }, [group, playlistQuery, play, name, label]);
   if (group === null) return null;
   return (
     <IconButton

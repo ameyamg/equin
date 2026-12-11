@@ -2,6 +2,11 @@ import { z } from "zod";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import { liveValue } from "@plugins/network/plugins/live/core";
 import { TAG_TREE_MAX } from "@plugins/tag-tree/plugins/engine/core";
+import {
+  decodeFilter,
+  FilterError,
+} from "@plugins/network/plugins/live/plugins/filter/core";
+import { jukeboxSongs } from "./resources";
 import { SAVED_VIEW_IDS } from "./saved-views";
 import {
   jukeboxArtistIdKind,
@@ -108,25 +113,52 @@ export const PlaylistGroupSchema = z.discriminatedUnion("by", [
 ]);
 export type PlaylistGroup = z.infer<typeof PlaylistGroupSchema>;
 
-/** The song view's sortable columns, as a playlist orders by them. */
+/** The songs window's sortable columns (`jukeboxSongs.sortable`), as a playlist orders by them. */
 export const PLAYLIST_ORDER_FIELDS = [
   "title",
   "artist",
   "genre",
   "source",
   "addedAt",
-] as const;
+] as const satisfies readonly (typeof jukeboxSongs.sortable)[number][];
+
+/** True when `json` is the canonical encoding of a filter over the songs window's columns. */
+function isSongsFilter(json: string): boolean {
+  try {
+    decodeFilter(json, jukeboxSongs.filterable);
+    return true;
+  } catch (err) {
+    if (err instanceof FilterError) return false;
+    throw err;
+  }
+}
 
 export const PlaylistQuerySchema = z.object({
   scope: PlaylistScopeSchema,
   group: PlaylistGroupSchema.optional(),
-  /** Absent: most recently saved first (the song view's default). */
-  order: z
-    .object({
+  /**
+   * What the song view narrows the scope by — its filter and its search
+   * (data-view's `DataViewLiveRead.viewWhere`) — in the filter language's
+   * canonical encoding over the songs window's columns. Absent: the whole
+   * scope.
+   */
+  where: z
+    .string()
+    .refine(isSongsFilter, "not a filter over the songs window's columns")
+    .optional(),
+  /**
+   * The order the song view reads its songs in (`DataViewLiveRead.orderBy`:
+   * its sort, else the window's default), ties broken by the song's id as
+   * the window breaks them. Absent: the window's default, most recently
+   * saved first.
+   */
+  orderBy: cappedList(
+    z.object({
       field: z.enum(PLAYLIST_ORDER_FIELDS),
       direction: z.enum(["asc", "desc"]),
-    })
-    .optional(),
+    }),
+    { max: PLAYLIST_ORDER_FIELDS.length },
+  ).optional(),
 });
 export type PlaylistQuery = z.infer<typeof PlaylistQuerySchema>;
 

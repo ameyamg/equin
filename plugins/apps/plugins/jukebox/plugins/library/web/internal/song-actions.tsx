@@ -16,7 +16,7 @@ import {
 } from "@plugins/apps/plugins/jukebox/plugins/player/core";
 import { useJukeboxPlayer } from "@plugins/apps/plugins/jukebox/plugins/player/web";
 import { usePlayScope } from "./play";
-import { playlistOrder, rowGroup, useSongScope } from "./song-scope";
+import { rowGroup, useSongScope, useViewPlaylistQuery } from "./song-scope";
 
 const playIcon = symbol("play-arrow");
 const equalizerIcon = symbol("graphic-eq");
@@ -40,16 +40,18 @@ function queueSong(row: JukeboxSong): QueueSong | null {
 
 /**
  * Play — the row's primary verb: the rest of its list plays from it (the
- * scope's playable songs in the view's order — its group's, while the view
- * groups — read from the server, never just the loaded page). A song with
+ * scope's playable songs the view shows — under its search and filters,
+ * in its whole order, its group's while the view groups — read from the
+ * server, never just the loaded page). A song with
  * no YouTube video opens its link; a dead one offers nothing.
  */
 export function PlaySongAction({
   row,
   placement,
 }: ItemActionProps<JukeboxSong>): ReactNode {
-  const { scope, name } = useSongScope();
+  const { name } = useSongScope();
   const activeState = useDataViewActiveState();
+  const playlistQuery = useViewPlaylistQuery();
   const play = usePlayScope();
   const playing = useSongPlaying(row);
   const playable = playableOf(row);
@@ -71,13 +73,8 @@ export function PlaySongAction({
             window.open(playable.url, "_blank", "noopener");
             return;
           }
-          const order = playlistOrder(activeState);
           return play({
-            query: {
-              scope,
-              ...(group === undefined ? {} : { group }),
-              ...(order === undefined ? {} : { order }),
-            },
+            query: playlistQuery(group),
             name:
               group === undefined ||
               group.by === "addedAt" ||
