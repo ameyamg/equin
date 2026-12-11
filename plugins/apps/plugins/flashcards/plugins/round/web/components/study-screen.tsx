@@ -9,8 +9,10 @@ import {
   useCardKindParts,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import {
+  ANSWERS,
   nextStep,
   restLabel,
+  type ClearedCard,
   type Answer,
   type DeckProgress,
   type LoggedAnswer,
@@ -36,6 +38,8 @@ import { SidePane, type AskTarget, type SideContent } from "./side-pane";
 
 const closeIcon = symbol("close");
 const settingsIcon = symbol("tune");
+const chevronIcon = symbol("chevron-right");
+const checkIcon = symbol("check");
 
 /** Everything a round's screens read, loaded. */
 export interface RoundData {
@@ -56,18 +60,35 @@ export interface RoundData {
   readonly state: RoundState;
 }
 
+const ANSWER_NAME: Record<Answer, string> = {
+  wrong: "Wrong",
+  right: "Right",
+  far: "Not soon",
+};
+
 /**
- * Each card cleared so far, in the order it was cleared: whether it took
- * more than one try (the prototype's `.segs i.ok` / `.again`).
+ * The step a cleared card had before the answer that clears it — where a
+ * change of that answer starts from (`AnswerBefore`): `unknown` for an answer
+ * logged before rounds recorded it (it cannot be changed). A stored answer
+ * carries it; one given here and not stored yet has the card's step as the
+ * live read still holds it, or the one of the stored answer it changes.
  */
-export function clearedInOrder(answers: readonly LoggedAnswer[]): boolean[] {
-  const missed = new Set<CardId>();
-  const out: boolean[] = [];
-  for (const a of [...answers].sort((x, y) => x.seq - y.seq)) {
-    if (a.answer === "wrong") missed.add(a.cardId);
-    else out.push(missed.has(a.cardId));
-  }
-  return out;
+function stepBefore(
+  data: RoundData,
+  seq: number,
+): { kind: "known"; step: number | null } | { kind: "unknown" } {
+  const stored = data.view.answers.find((a) => a.seq === seq);
+  if (stored !== undefined)
+    return stored.before === null
+      ? { kind: "unknown" }
+      : { kind: "known", step: stored.before.step };
+  const given = data.answers.find((a) => a.seq === seq);
+  if (given === undefined)
+    throw new Error(`flashcards round: no answer at seq ${seq}`);
+  if (given.amends !== null) return stepBefore(data, given.amends);
+  const step =
+    data.view.steps.find((s) => s.cardId === given.cardId)?.step ?? null;
+  return { kind: "known", step };
 }
 
 /**
@@ -109,7 +130,7 @@ export function StudyScreen({
   onAnswer,
 }: {
   data: RoundData;
-  onAnswer: (turn: { seq: number; cardId: CardId; answer: Answer }) => void;
+  onAnswer: (turn: LoggedAnswer) => void;
 }): ReactElement {
   const { view, state } = data;
   const cardId = state.queue[0];
@@ -117,6 +138,10 @@ export function StudyScreen({
     throw new Error("the study screen is drawn for a round with a card left");
   const [revealedSeq, setRevealedSeq] = useState<number | null>(null);
   const [side, setSide] = useState<SideContent | null>(null);
+  // The past card looked at (a cleared segment clicked), while it is still
+  // cleared: changed to wrong, it is back in the round and the look ends.
+  const [lookingAt, setLookingAt] = useState<CardId | null>(null);
+  const looked = state.cleared.find((c) => c.cardId === lookingAt) ?? null;
   const back = roundPane.useBack();
   const revealed = revealedSeq === state.nextSeq;
   const reveal = () => setRevealedSeq(state.nextSeq);
@@ -124,7 +149,25 @@ export function StudyScreen({
     if (!revealed) return;
     // The thread is the card's turn: answering puts it away with the card.
     setSide((cur) => (cur?.kind === "ask" ? null : cur));
-    onAnswer({ seq: state.nextSeq, cardId, answer: a });
+    onAnswer({ seq: state.nextSeq, cardId, answer: a, amends: null });
+  };
+  const lookAt = (c: CardId) => {
+    // The thread is the current card's: looking back puts it away.
+    setSide((cur) => (cur?.kind === "ask" ? null : cur));
+    setLookingAt((cur) => (cur === c ? null : c));
+  };
+  const stopLooking = () => setLookingAt(null);
+  /** Change the looked-at card's answer (the same one: just back to the round). */
+  const change = (a: Answer) => {
+    if (looked === null) return;
+    setLookingAt(null);
+    if (a === looked.answer) return;
+    onAnswer({
+      seq: state.nextSeq,
+      cardId: looked.cardId,
+      answer: a,
+      amends: looked.seq,
+    });
   };
   const toggleSettings = () =>
     setSide((cur) => (cur?.kind === "settings" ? null : { kind: "settings" }));
@@ -144,15 +187,17 @@ export function StudyScreen({
       // Space on a control reached by keyboard (Send, a suggestion,
       // Retry, Wrong) is that control's, never also the card's answer.
       when: (e: KeyboardEvent) => !keyActivatesFocusedControl(e),
-      handler: () => (revealed ? answer("right") : reveal()),
+      handler: () =>
+        looked !== null ? stopLooking() : revealed ? answer("right") : reveal(),
     },
     {
       id: "flashcards.reveal-enter",
       keys: "enter",
-      label: "Show the answer",
+      label: "Show the answer / back to the round",
       group: "Flashcards",
-      when: (e: KeyboardEvent) => !revealed && !keyActivatesFocusedControl(e),
-      handler: reveal,
+      when: (e: KeyboardEvent) =>
+        (looked !== null || !revealed) && !keyActivatesFocusedControl(e),
+      handler: () => (looked !== null ? stopLooking() : reveal()),
     },
     ...(
       [
@@ -168,8 +213,8 @@ export function StudyScreen({
       keys,
       label,
       group: "Flashcards",
-      when: () => revealed,
-      handler: () => answer(a),
+      when: () => revealed || looked !== null,
+      handler: () => (looked !== null ? change(a) : answer(a)),
     })),
     {
       id: "flashcards.settings-s",
@@ -190,19 +235,23 @@ export function StudyScreen({
       keys: "a",
       label: "Ask about this card",
       group: "Flashcards",
-      when: () => revealed,
+      when: () => revealed && looked === null,
       handler: toggleAsk,
     },
     {
       id: "flashcards.close",
       keys: "escape",
-      label: "Close the side pane, else leave the round",
+      label: "Close the side pane, else back to the round, else leave it",
       group: "Flashcards",
-      handler: () => (side !== null ? setSide(null) : leave()),
+      handler: () =>
+        side !== null
+          ? setSide(null)
+          : looked !== null
+            ? stopLooking()
+            : leave(),
     },
   ]);
 
-  const cleared = clearedInOrder(data.answers);
   const total = [...state.outcomes.keys()].filter(
     (id) => !view.goneCardIds.includes(id),
   ).length;
@@ -213,7 +262,7 @@ export function StudyScreen({
   const left = state.queue.length - 1;
   const card = data.cards.get(cardId);
   const ask: AskTarget | null =
-    revealed && card !== undefined
+    revealed && looked === null && card !== undefined
       ? {
           card: { id: cardId, kind: data.deck.kind, payload: card.payload },
           turn: { roundId: view.round.id, seq: state.nextSeq },
@@ -245,20 +294,35 @@ export function StudyScreen({
               aria-label="Cards cleared"
               aria-valuemin={0}
               aria-valuemax={total}
-              aria-valuenow={cleared.length}
+              aria-valuenow={state.cleared.length}
             >
-              {Array.from({ length: total }, (_, i) => (
-                <i
-                  key={i}
-                  data-state={
-                    i < cleared.length
-                      ? cleared[i]
-                        ? "again"
-                        : "ok"
-                      : undefined
-                  }
-                />
-              ))}
+              {Array.from({ length: total }, (_, i) => {
+                const c = state.cleared[i];
+                if (c === undefined) return <i key={i} />;
+                const bar = <i data-state={c.again ? "again" : "ok"} />;
+                // A past card is a button: look back at it, change its answer.
+                return stepBefore(data, c.seq).kind === "unknown" ? (
+                  <span
+                    key={c.cardId}
+                    className="fc-seg"
+                    title={`Card ${i + 1} · ${ANSWER_NAME[c.answer]} — answered before answers could be changed`}
+                  >
+                    {bar}
+                  </span>
+                ) : (
+                  <button
+                    key={c.cardId}
+                    type="button"
+                    className="fc-seg"
+                    aria-label={`Card ${i + 1}: ${ANSWER_NAME[c.answer]}`}
+                    title={`Card ${i + 1} · ${ANSWER_NAME[c.answer]} — look back, change the answer`}
+                    aria-pressed={looked?.cardId === c.cardId}
+                    onClick={() => lookAt(c.cardId)}
+                  >
+                    {bar}
+                  </button>
+                );
+              })}
             </div>
             <button
               type="button"
@@ -272,6 +336,16 @@ export function StudyScreen({
             </button>
           </div>
           <div className="fc-stage">
+            {looked !== null ? (
+              <LookBack
+                data={data}
+                looked={looked}
+                index={state.cleared.indexOf(looked)}
+                onChange={change}
+                onBack={stopLooking}
+              />
+            ) : (
+              <>
             <CardView
               key={state.nextSeq}
               data={data}
@@ -326,6 +400,8 @@ export function StudyScreen({
                 </button>
               </div>
             )}
+              </>
+            )}
           </div>
         </div>
       </Scroll>
@@ -336,6 +412,97 @@ export function StudyScreen({
         onClose={() => setSide(null)}
       />
     </div>
+  );
+}
+
+/**
+ * A past card looked back at (the prototype's `card-review` scene): a strip
+ * naming it and the answer given, with the way back to the round; the card
+ * revealed; and the answers again — the one given marked ("your answer", a
+ * press goes back), each other saying what picking it now does: Wrong sends
+ * the card back into the round, Right / Not soon rest it from the step it
+ * had before.
+ */
+function LookBack({
+  data,
+  looked,
+  index,
+  onChange,
+  onBack,
+}: {
+  data: RoundData;
+  looked: ClearedCard;
+  index: number;
+  onChange: (a: Answer) => void;
+  onBack: () => void;
+}): ReactElement {
+  const before = stepBefore(data, looked.seq);
+  if (before.kind === "unknown")
+    throw new Error(
+      `flashcards round: card ${looked.cardId} cannot be changed, yet it is looked at`,
+    );
+  const rest = (a: Answer) =>
+    `rests ${restLabel(nextStep(before.step, { answer: a, missedThisRound: looked.again }).step)}`;
+  const sub: Record<Answer, string> = {
+    wrong: "back in a few cards",
+    right: rest("right"),
+    far: rest("far"),
+  };
+  const title: Record<Answer, string> = {
+    wrong:
+      "Change to Wrong: it comes back in this round until you get it right",
+    right: "Change to Right: it rests before it comes back",
+    far: "Change to Not soon: a much longer rest",
+  };
+  return (
+    <>
+      <div className="fc-lookback">
+        <span>
+          <b>Card {index + 1}</b> · you answered {ANSWER_NAME[looked.answer]}
+        </span>
+        <button type="button" title="Back to the round" onClick={onBack}>
+          Back to card {data.state.cleared.length + 1}
+          <Icon icon={chevronIcon} />
+        </button>
+      </div>
+      <CardView
+        key={`look-${looked.cardId}`}
+        data={data}
+        cardId={looked.cardId}
+        revealed
+        onReveal={onBack}
+        asking={false}
+        onAsk={null}
+      />
+      <div className="fc-answers">
+        {ANSWERS.map((a) => {
+          const given = a === looked.answer;
+          return (
+            <button
+              key={a}
+              type="button"
+              className="fc-ab"
+              data-answer={a}
+              data-given={given ? "" : undefined}
+              aria-pressed={given}
+              title={given ? "Your answer: keep it" : title[a]}
+              onClick={() => onChange(a)}
+            >
+              {ANSWER_NAME[a]}
+              <small>
+                {given ? (
+                  <>
+                    <Icon icon={checkIcon} /> your answer
+                  </>
+                ) : (
+                  sub[a]
+                )}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -359,7 +526,8 @@ function CardView({
   onReveal: () => void;
   /** Whether the card's thread is open beside it. */
   asking: boolean;
-  onAsk: () => void;
+  /** Null: no thread for this card here (a past card looked back at). */
+  onAsk: (() => void) | null;
 }): ReactElement {
   const { deck, view } = data;
   const card = data.cards.get(cardId);
@@ -419,7 +587,7 @@ function CardView({
           ) : null}
         </div>
       ) : null}
-      {revealed ? (
+      {revealed && onAsk !== null ? (
         <AskButton
           cardId={cardId}
           turn={{ roundId: view.round.id, seq: data.state.nextSeq }}

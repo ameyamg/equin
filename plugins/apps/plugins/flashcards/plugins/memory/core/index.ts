@@ -20,6 +20,7 @@ export {
   reaskGap,
   roundState,
   type CardOutcome,
+  type ClearedCard,
   type LoggedAnswer,
   type RoundState,
 } from "./internal/queue";
@@ -31,12 +32,14 @@ export {
 export { sectionProgress, type Tally } from "./internal/progress";
 export {
   ANSWERS_PER_ROUND_MAX,
+  AnswerBeforeSchema,
   DeckProgressSchema,
   flashcardsProgress,
   flashcardsRound,
   RoundAnswerSchema,
   RoundSchema,
   RoundViewSchema,
+  type AnswerBefore,
   type DeckProgress,
   type Round,
   type RoundAnswer,

@@ -49,6 +49,24 @@
 .fc-segs i { flex: 1; height: 6px; border-radius: 99px; background: var(--muted); transition: background-color 0.3s; }
 .fc-segs i[data-state="ok"] { background: var(--success); }
 .fc-segs i[data-state="again"] { background: var(--primary); }
+/* A past card's segment is a button (the mock's .segs button.seg, scene
+   card-review): a taller hit area around the 6px bar; hovered it thickens,
+   the one looked at wears a ring. */
+.fc-segs .fc-seg { flex: 1; height: 22px; padding: 0; display: flex; align-items: center; }
+.fc-segs button.fc-seg { cursor: pointer; }
+.fc-segs .fc-seg i { transition: background-color 0.3s, height 0.12s, box-shadow 0.12s; }
+.fc-segs button.fc-seg:hover i { height: 10px; }
+.fc-segs button.fc-seg[aria-pressed="true"] i {
+  height: 10px;
+  /* outside-ring: the 10px bar sits inside its 22px segment button, so the 3.5px ring stays within the button's box and the bar never scrolls or clips */
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 3.5px var(--foreground); }
+
+/* .back: looking back at a past card — what it was answered, and the way back */
+.fc-lookback { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 13px; color: var(--muted-foreground); animation: fc-fade-in 0.2s; }
+.fc-lookback b { color: var(--foreground); font-weight: 600; }
+.fc-lookback button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 99px; background: var(--foreground); color: var(--background); font-weight: 600; font-size: 13px; cursor: pointer; transition: transform 0.1s; }
+.fc-lookback button:hover { transform: translateY(-1px); }
+.fc-lookback button svg { width: 14px; height: 14px; }
 
 .fc-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 20px 0; }
 
@@ -153,6 +171,13 @@
 .fc-ab[data-answer="right"]:hover { border-color: var(--success); background: color-mix(in srgb, var(--success) 9%, var(--card)); }
 .fc-ab[data-answer="far"] { color: var(--info); font-size: 14px; }
 .fc-ab[data-answer="far"]:hover { border-color: var(--info); background: color-mix(in srgb, var(--info) 9%, var(--card)); }
+/* A past card's answer as given (.ab.given): tinted and held still. */
+.fc-ab[data-given] { cursor: default; }
+.fc-ab[data-given]:hover { transform: none; }
+.fc-ab[data-given][data-answer="wrong"] { border-color: var(--destructive); background: color-mix(in srgb, var(--destructive) 10%, var(--card)); }
+.fc-ab[data-given][data-answer="right"] { border-color: var(--success); background: color-mix(in srgb, var(--success) 11%, var(--card)); }
+.fc-ab[data-given][data-answer="far"] { border-color: var(--info); background: color-mix(in srgb, var(--info) 11%, var(--card)); }
+.fc-ab small svg { width: 12px; height: 12px; }
 .fc-ab[data-answer="show"] {
   background: var(--foreground);
   color: var(--background);

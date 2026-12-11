@@ -20,7 +20,8 @@ import {
   nextMemory,
   roundIdKind,
   roundState,
-  type Answer,
+  type AnswerBefore,
+  type LoggedAnswer,
   type Memory,
   type RoundId,
 } from "../../core";
@@ -149,6 +150,7 @@ export async function startRound(
 export type AnswerOutcome =
   | { kind: "recorded"; done: boolean }
   | { kind: "out-of-turn" }
+  | { kind: "not-changeable" }
   | { kind: "finished" };
 
 /** Which of `cardIds` are still cards. */
@@ -163,14 +165,17 @@ async function existing(tx: Tx, cardIds: readonly CardId[]) {
 
 /**
  * `answerCardEndpoint`'s work, in one transaction holding the round's row:
- * the queue is replayed from the logged answers (`roundState`), the answer
- * must be for its head at its `seq`, then it is logged, the card's memory
- * moves (`nextMemory`) and an emptied queue finishes the round.
+ * the queue is replayed from the logged answers (`roundState`); an answer
+ * must be for its head at its `seq`, a change (`amends`) for a cleared
+ * card's answer as it stands. Then it is logged with the step the card had
+ * before (a change: the step before the answer it replaces), the card's
+ * memory moves (`nextMemory`, a change from that step) and an emptied queue
+ * finishes the round.
  */
 export async function answerCard(
   db: Db,
   roundId: RoundId,
-  input: { seq: number; cardId: CardId; answer: Answer },
+  input: LoggedAnswer,
   now: Date = new Date(),
 ): Promise<AnswerOutcome> {
   return db.transaction(async (tx) => {
@@ -186,12 +191,22 @@ export async function answerCard(
         seq: _flashcardsAnswers.seq,
         cardId: _flashcardsAnswers.cardId,
         answer: _flashcardsAnswers.answer,
+        amends: _flashcardsAnswers.amends,
+        before: _flashcardsAnswers.before,
       })
       .from(_flashcardsAnswers)
       .where(eq(_flashcardsAnswers.roundId, roundId));
     const alive = await existing(tx, round.items);
     const state = roundState(round, answers, (id) => alive.has(id));
-    if (state.nextSeq !== input.seq || state.queue[0] !== input.cardId)
+    if (state.nextSeq !== input.seq) return { kind: "out-of-turn" as const };
+    if (input.amends === null) {
+      if (state.queue[0] !== input.cardId)
+        return { kind: "out-of-turn" as const };
+    } else if (
+      !state.cleared.some(
+        (c) => c.seq === input.amends && c.cardId === input.cardId,
+      )
+    )
       return { kind: "out-of-turn" as const };
     if (answers.length >= ANSWERS_PER_ROUND_MAX)
       throw new HttpError(
@@ -199,17 +214,37 @@ export async function answerCard(
         `round ${roundId} holds ${ANSWERS_PER_ROUND_MAX} answers, the most a round logs: start another`,
       );
 
+    const current =
+      (await memoryOf(tx, round.direction, [input.cardId])).get(input.cardId) ??
+      null;
+    let before: AnswerBefore;
+    if (input.amends === null) before = { step: current?.step ?? null };
+    else {
+      const replaced = answers.find((a) => a.seq === input.amends);
+      if (replaced === undefined)
+        throw new Error(`round ${roundId}: no answer at ${input.amends}`);
+      if (replaced.before === null) return { kind: "not-changeable" as const };
+      before = replaced.before;
+    }
     await tx.insert(_flashcardsAnswers).values({
       roundId,
       seq: input.seq,
       cardId: input.cardId,
       direction: round.direction,
       answer: input.answer,
+      amends: input.amends,
+      before,
       at: now,
     });
+    // A change starts from the step the card had before the answer it
+    // replaces; the rest of the row (the round it was last missed in) is
+    // the card's as it stands.
     const prev =
-      (await memoryOf(tx, round.direction, [input.cardId])).get(input.cardId) ??
-      null;
+      current === null
+        ? null
+        : input.amends === null
+          ? current
+          : { ...current, step: before.step ?? 0 };
     const next = nextMemory(prev, {
       answer: input.answer,
       missedThisRound: state.missed.has(input.cardId),
@@ -228,14 +263,7 @@ export async function answerCard(
         target: [_flashcardsMemory.cardId, _flashcardsMemory.direction],
         set: next,
       });
-    const after = roundState(
-      round,
-      [
-        ...answers,
-        { seq: input.seq, cardId: input.cardId, answer: input.answer },
-      ],
-      (id) => alive.has(id),
-    );
+    const after = roundState(round, [...answers, input], (id) => alive.has(id));
     if (after.done)
       await tx
         .update(_flashcardsRounds)

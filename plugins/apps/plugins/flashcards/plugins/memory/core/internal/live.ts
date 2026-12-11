@@ -35,10 +35,25 @@ export const RoundSchema = z.object({
 });
 export type Round = z.infer<typeof RoundSchema>;
 
+/**
+ * The card's step on the rest ladder in the round's direction before an
+ * answer took effect (null: never answered in it) — where a change of that
+ * answer recomputes its memory from. A change records the step of the answer
+ * it replaces.
+ */
+export const AnswerBeforeSchema = z.object({
+  step: z.number().int().min(0).nullable(),
+});
+export type AnswerBefore = z.infer<typeof AnswerBeforeSchema>;
+
 export const RoundAnswerSchema = z.object({
   seq: z.number().int().min(0),
   cardId: cardIdKind.schema,
   answer: z.enum(ANSWERS),
+  /** The seq of the answer this one changes (`LoggedAnswer.amends`), or null. */
+  amends: z.number().int().min(0).nullable(),
+  /** Null for an answer logged before rounds recorded it: that answer cannot be changed. */
+  before: AnswerBeforeSchema.nullable(),
   /** Epoch ms. */
   at: z.number(),
 });

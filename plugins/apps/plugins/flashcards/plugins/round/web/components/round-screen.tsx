@@ -7,7 +7,6 @@ import {
   answerCardEndpoint,
   flashcardsRound,
   roundState,
-  type Answer,
   type LoggedAnswer,
   type RoundView,
 } from "@plugins/apps/plugins/flashcards/plugins/memory/core";
@@ -109,19 +108,19 @@ function RoundWithDeck({ view }: { view: RoundView }): ReactElement {
 /**
  * The round's answers: the stored ones, then the ones given here that the
  * live read does not hold yet — so the next card shows the moment an answer
- * is given. An answer the server did not record (out of turn: another tab
- * answered first; the round finished) is dropped, and the live read says
- * where the round stands.
+ * (or a change of a past one) is given. An answer the server did not record
+ * (out of turn: another tab answered first; the round finished) is dropped,
+ * and the live read says where the round stands.
  */
 function usePendingAnswers(view: RoundView): {
   list: readonly LoggedAnswer[];
-  give: (turn: { seq: number; cardId: CardId; answer: Answer }) => void;
+  give: (turn: LoggedAnswer) => void;
 } {
   const [pending, setPending] = useState<readonly LoggedAnswer[]>([]);
   const answer = useEndpointMutation(answerCardEndpoint);
   const stored = view.answers.length;
   const list = [...view.answers, ...pending.filter((p) => p.seq >= stored)];
-  const give = (turn: { seq: number; cardId: CardId; answer: Answer }) => {
+  const give = (turn: LoggedAnswer) => {
     setPending((cur) => [...cur.filter((p) => p.seq >= stored), turn]);
     void answer
       .mutateAsync({ params: { roundId: view.round.id }, body: turn })

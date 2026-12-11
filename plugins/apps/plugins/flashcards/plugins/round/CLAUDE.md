@@ -27,6 +27,15 @@ its queue is empty (every card answered right) or it was stopped.
   `.meta`, first drawn in its v2): the deck, the sections the card sits in,
   and — for a kind with more than two faces — the direction it asked.
   Hidden before: a section can give the answer away.
+- A past card can be looked back at (prototype scene `card-review`): each
+  cleared segment is a button. It shows the card revealed under a strip
+  ("Card 2 · you answered Right", Back to card N), and the answers again —
+  the one given marked "your answer", each other saying what picking it now
+  does. A pick is a change (`amends`, memory's `roundState`): Wrong sends the
+  card back into the round, Right / Not soon re-rest it from the step it had
+  before. Space / Enter / Esc go back; 1 / 2 / 3 change. The thread and
+  its A key are the current card's, off while looking back. An answer logged
+  before changes were recorded is a plain segment.
 - A card asks one (shown, recalled) pair of the round's direction, picked by
   its place in the round, so it asks the same way after a reload.
 - The answer buttons say what each does by the scheduler's own rule

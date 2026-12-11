@@ -28,12 +28,16 @@ export const startRoundEndpoint = defineEndpoint({
 });
 
 /**
- * Answer the card at the head of the round's queue. `seq` and `cardId` say
- * which turn the answer is for: when the round has moved on (another tab
- * answered it, a repeated click) the answer is `out-of-turn` and not
- * written; on a finished round, `finished`. The card's memory in the round's
- * direction is updated in the same transaction; the answer that empties the
- * queue finishes the round (`done`).
+ * Answer the card at the head of the round's queue — or, with `amends`,
+ * change a cleared card's answer (`RoundState.cleared`: its seq there). `seq`
+ * and `cardId` say which turn the answer is for: when the round has moved on
+ * (another tab answered it, a repeated click) or `amends` is no longer the
+ * card's clearing answer, it is `out-of-turn` and not written; on a finished
+ * round, `finished`. The card's memory in the round's direction is updated in
+ * the same transaction (a change recomputes it from the step the card had
+ * before the answer it changes); the answer that empties the queue finishes
+ * the round (`done`). `not-changeable`: the answer was logged before rounds
+ * recorded the step a change starts from.
  */
 export const answerCardEndpoint = defineEndpoint({
   route: "POST /api/flashcards/rounds/:roundId/answers",
@@ -41,10 +45,12 @@ export const answerCardEndpoint = defineEndpoint({
     seq: z.number().int().min(0),
     cardId: cardIdKind.schema,
     answer: z.enum(ANSWERS),
+    amends: z.number().int().min(0).nullable(),
   }),
   response: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("recorded"), done: z.boolean() }),
     z.object({ kind: z.literal("out-of-turn") }),
+    z.object({ kind: z.literal("not-changeable") }),
     z.object({ kind: z.literal("finished") }),
   ]),
 });

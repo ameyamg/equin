@@ -51,6 +51,8 @@ export async function loadRoundView(
         seq: _flashcardsAnswers.seq,
         cardId: _flashcardsAnswers.cardId,
         answer: _flashcardsAnswers.answer,
+        amends: _flashcardsAnswers.amends,
+        before: _flashcardsAnswers.before,
         at: _flashcardsAnswers.at,
       })
       .from(_flashcardsAnswers)

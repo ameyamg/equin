@@ -7887,9 +7887,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `packages/seeded-random.mulberry32`
             - Exports (types):
               - `Answer`
+              - `AnswerBefore`
               - `AnswerEvent`
               - `BuildRoundInput`
               - `CardOutcome`
+              - `ClearedCard`
               - `DeckProgress`
               - `LoggedAnswer`
               - `Memory`
@@ -7900,6 +7902,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `RoundView`
               - `Tally`
             - Exports (values):
+              - `AnswerBeforeSchema`
               - `answerCardEndpoint`
               - `ANSWERS`
               - `ANSWERS_PER_ROUND_MAX`

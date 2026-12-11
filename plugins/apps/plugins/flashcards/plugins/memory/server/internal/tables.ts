@@ -26,7 +26,7 @@ import {
 } from "@plugins/database/plugins/sql-column/server";
 import { idColumn, idRef } from "@plugins/ids/server";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
-import { ANSWERS, roundIdKind } from "../../core";
+import { AnswerBeforeSchema, ANSWERS, roundIdKind } from "../../core";
 
 // What the user knows and has played: nothing can rebuild it, so the three
 // tables are kept in forks, backups and the change feed (the feed pushes
@@ -71,7 +71,8 @@ export const _flashcardsRounds = pgTable(
 );
 
 /**
- * Every answer of a round, append-only, `seq` 0, 1, 2 … in the order given.
+ * Every answer of a round, append-only, `seq` 0, 1, 2 … in the order given;
+ * a changed answer is a later row naming it (`amends`), never an update.
  * `cardId` has no foreign key on purpose: the round's queue is replayed from
  * these rows, so a card deleted from the deck keeps its past answers (the
  * replay drops it from the queue where it would be asked next).
@@ -86,6 +87,10 @@ export const _flashcardsAnswers = pgTable(
     cardId: parsedText("card_id", cardIdKind.schema).notNull(),
     direction: text("direction").notNull(),
     answer: parsedText("answer", AnswerColumn).notNull(),
+    /** The seq of the answer this row changes (`LoggedAnswer.amends`); null for an answer to the card asked. */
+    amends: integer("amends"),
+    /** The card's step before this answer (`AnswerBefore`); null on rows logged before it was recorded. */
+    before: parsedJson("before", AnswerBeforeSchema),
     at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.roundId, t.seq] })],

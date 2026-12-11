@@ -31,7 +31,7 @@ function play(
   const log: LoggedAnswer[] = [];
   for (const answer of answers) {
     const s = roundState(round, log, exists);
-    log.push({ seq: s.nextSeq, cardId: s.queue[0]!, answer });
+    log.push({ seq: s.nextSeq, cardId: s.queue[0]!, answer, amends: null });
   }
   return log;
 }
@@ -78,7 +78,7 @@ describe("roundState", () => {
       const head = st.queue[0]!;
       const answer = head === a && misses < 2 ? "wrong" : "right";
       if (answer === "wrong") misses++;
-      all.push({ seq: st.nextSeq, cardId: head, answer });
+      all.push({ seq: st.nextSeq, cardId: head, answer, amends: null });
     }
     expect(all.filter((x) => x.cardId === a).map((x) => x.answer)).toEqual([
       "wrong",
@@ -120,12 +120,12 @@ describe("roundState", () => {
 
   test("an answer not for the head is refused", () => {
     expect(() =>
-      roundState(round, [{ seq: 0, cardId: b, answer: "right" }]),
+      roundState(round, [{ seq: 0, cardId: b, answer: "right", amends: null }]),
     ).toThrow(/was asked/);
     expect(() =>
       roundState(round, [
-        { seq: 0, cardId: a, answer: "right" },
-        { seq: 0, cardId: b, answer: "right" },
+        { seq: 0, cardId: a, answer: "right", amends: null },
+        { seq: 0, cardId: b, answer: "right", amends: null },
       ]),
     ).toThrow(/two answers/);
   });
@@ -141,11 +141,98 @@ describe("roundState", () => {
     const alive = (id: CardId) => id !== c;
     expect(roundState(round2, before, alive).queue).toEqual([a, d]);
     // The next answer is for a (c is skipped), and replays the same later.
-    const after = [...before, { seq: 2, cardId: a, answer: "right" as const }];
+    const after = [
+      ...before,
+      { seq: 2, cardId: a, answer: "right" as const, amends: null },
+    ];
     expect(roundState(round2, after, alive).queue).toEqual([d]);
   });
 
   test("a card listed twice is refused", () => {
     expect(() => roundState({ items: [a, a], seed: 0 }, [])).toThrow();
+  });
+});
+
+describe("roundState: changing a past answer", () => {
+  const round = { items: [a, b, c, d, e, f], seed: 7 };
+
+  test("cleared lists the cards cleared, in order, with whether they took two tries", () => {
+    const s = roundState(round, play(round, ["right", "wrong", "far"]));
+    expect(s.cleared).toEqual([
+      { cardId: a, seq: 0, answer: "right", again: false },
+      { cardId: c, seq: 2, answer: "far", again: false },
+    ]);
+  });
+
+  test("right → not soon keeps the card's place and the queue", () => {
+    const log = play(round, ["right", "right"]);
+    const before = roundState(round, log);
+    const s = roundState(round, [
+      ...log,
+      { seq: 2, cardId: a, answer: "far", amends: 0 },
+    ]);
+    expect(s.queue).toEqual(before.queue);
+    expect(s.nextSeq).toBe(3);
+    expect(s.cleared.map((x) => [x.cardId, x.seq, x.answer])).toEqual([
+      [a, 2, "far"],
+      [b, 1, "right"],
+    ]);
+    expect(s.outcomes.get(a)).toBe("far");
+  });
+
+  test("→ wrong sends the card back into the round, missed", () => {
+    const log = play(round, ["right", "right"]);
+    const s = roundState(round, [
+      ...log,
+      { seq: 2, cardId: a, answer: "wrong", amends: 0 },
+    ]);
+    expect(s.cleared.map((x) => x.cardId)).toEqual([b]);
+    expect(s.missed.has(a)).toBe(true);
+    expect(s.outcomes.get(a)).toBe("missed");
+    expect(s.queue.indexOf(a)).toBe(reaskGap(round.seed, 2));
+    // Cleared again, it takes the next place and counts as a second try.
+    const changed: LoggedAnswer[] = [
+      ...log,
+      { seq: 2, cardId: a, answer: "wrong", amends: 0 },
+    ];
+    while (!changed.slice(3).some((x) => x.cardId === a)) {
+      const st = roundState(round, changed);
+      changed.push({
+        seq: st.nextSeq,
+        cardId: st.queue[0]!,
+        answer: "right",
+        amends: null,
+      });
+    }
+    const after = roundState(round, changed);
+    expect(after.cleared.at(-1)).toMatchObject({ cardId: a, again: true });
+  });
+
+  test("a change must name the card's clearing answer as it stands", () => {
+    const log = play(round, ["right", "wrong"]);
+    // b's answer at 1 was wrong: not a clearing answer.
+    expect(() =>
+      roundState(round, [
+        ...log,
+        { seq: 2, cardId: b, answer: "right", amends: 1 },
+      ]),
+    ).toThrow();
+    // Changed once (now at 2), the old seq no longer counts.
+    const changed = [
+      ...log,
+      { seq: 2, cardId: a, answer: "far" as const, amends: 0 },
+    ];
+    expect(() =>
+      roundState(round, [
+        ...changed,
+        { seq: 3, cardId: a, answer: "right", amends: 0 },
+      ]),
+    ).toThrow();
+    expect(
+      roundState(round, [
+        ...changed,
+        { seq: 3, cardId: a, answer: "right", amends: 2 },
+      ]).cleared[0],
+    ).toMatchObject({ cardId: a, seq: 3, answer: "right" });
   });
 });

@@ -21,6 +21,11 @@ counts, no streaks, no timers anywhere.
   the round runs is skipped where it would be asked; its past answers still
   replay, so the others do not move. The server checks every answer against
   it; a surface may run it on its own answer before the push lands.
+  `cleared` lists the cards cleared (right / not soon) in order — the
+  progress segments. A logged answer with `amends` changes a cleared card's
+  answer (it names its seq in `cleared`) instead of answering the head:
+  right ↔ not soon keeps its place, wrong takes it out and sends it back
+  `reaskGap(seed, seq)` cards later, missed.
 - `deckOrder(nodes, placements, picked)` — the picked sections' cards (a
   picked section counts with everything under it), depth first by rank, each
   card once. `buildRound({ mode, size, cards, memory, lastRoundId, now })`:
@@ -44,8 +49,11 @@ the direction is a deck setting.
   when, the round it was last missed in. Cascades with its card and deck.
 - `flashcards_rounds` — deck, mode, direction (faces and key), seed, items,
   started, finished. At most one running per deck (partial unique index).
-- `flashcards_answers` — (round, seq) → card, direction, answer, at.
-  Append-only; no FK to the card (see `roundState`).
+- `flashcards_answers` — (round, seq) → card, direction, answer, amends (the
+  seq it changes, or null), before (the card's step before it — a change
+  copies the one of the answer it replaces; null on rows logged before it
+  was recorded, which cannot be changed), at. Append-only — a change is a
+  later row, never an update; no FK to the card (see `roundState`).
 
 ## Reads (live) and writes
 
@@ -59,10 +67,12 @@ the direction is a deck setting.
 - `startRoundEndpoint` `POST /api/flashcards/decks/:deckId/rounds { mode, size }`
   → `started { roundId }` | `nothing-to-ask`. Finishes the deck's running
   round; records `mode` / `size` as the deck's last mode and round size.
-- `answerCardEndpoint` `POST /api/flashcards/rounds/:roundId/answers { seq, cardId, answer }`
-  → `recorded { done }` | `out-of-turn` (not the queue's head at that seq:
-  nothing written) | `finished`. The answer that empties the queue finishes
-  the round.
+- `answerCardEndpoint` `POST /api/flashcards/rounds/:roundId/answers { seq, cardId, answer, amends }`
+  → `recorded { done }` | `out-of-turn` (not the queue's head at that seq,
+  or `amends` not the card's clearing answer: nothing written) |
+  `not-changeable` (the answer changed predates `before`) | `finished`. A
+  change recomputes the card's memory from the step before the answer it
+  replaces. The answer that empties the queue finishes the round.
 - `finishRoundEndpoint` `POST /api/flashcards/rounds/:roundId/finish` — stop early.
 - Deck settings (picked sections, faces, round size, last mode):
   `updateDeckSettingsEndpoint` in `decks`.
@@ -124,9 +134,11 @@ the direction is a deck setting.
     - `packages/seeded-random.mulberry32`
   - Exports (types):
     - `Answer`
+    - `AnswerBefore`
     - `AnswerEvent`
     - `BuildRoundInput`
     - `CardOutcome`
+    - `ClearedCard`
     - `DeckProgress`
     - `LoggedAnswer`
     - `Memory`
@@ -137,6 +149,7 @@ the direction is a deck setting.
     - `RoundView`
     - `Tally`
   - Exports (values):
+    - `AnswerBeforeSchema`
     - `answerCardEndpoint`
     - `ANSWERS`
     - `ANSWERS_PER_ROUND_MAX`

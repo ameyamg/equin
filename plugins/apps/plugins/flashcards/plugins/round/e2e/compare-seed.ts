@@ -206,7 +206,7 @@ async function head(
   items: CardId[],
 ): Promise<{ seq: number; cardId: CardId | undefined }> {
   const answers = await db.query<LoggedAnswer & Record<string, unknown>>(
-    `select seq, card_id as "cardId", answer from flashcards_answers where round_id = $1`,
+    `select seq, card_id as "cardId", answer, amends from flashcards_answers where round_id = $1`,
     [id],
   );
   const state = roundState({ items, seed: 1 }, answers);
@@ -222,6 +222,7 @@ async function answer(id: string, items: CardId[], a: Answer): Promise<void> {
       seq,
       cardId,
       answer: a,
+      amends: null,
     },
   );
   if (res.kind !== "recorded") throw new Error(`answer ${seq}: ${res.kind}`);

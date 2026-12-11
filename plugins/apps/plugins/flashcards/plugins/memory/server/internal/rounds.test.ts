@@ -109,7 +109,7 @@ describe("rounds on a real database", () => {
       const out = await answerCard(
         db,
         started.roundId,
-        { seq: s.nextSeq, cardId: head, answer },
+        { seq: s.nextSeq, cardId: head, answer, amends: null },
         now,
       );
       if (out.kind !== "recorded") throw new Error(out.kind);
@@ -120,7 +120,7 @@ describe("rounds on a real database", () => {
           await answerCard(
             db,
             started.roundId,
-            { seq: s.nextSeq, cardId: head, answer },
+            { seq: s.nextSeq, cardId: head, answer, amends: null },
             now,
           )
         ).kind,
@@ -150,11 +150,115 @@ describe("rounds on a real database", () => {
         await answerCard(
           db,
           started.roundId,
-          { seq: 99, cardId: cards[0]!, answer: "right" },
+          { seq: 99, cardId: cards[0]!, answer: "right", amends: null },
           now,
         )
       ).kind,
     ).toBe("finished");
+  });
+
+  test("a past answer changed: right → not soon moves the rest from the step before; → wrong sends the card back", async () => {
+    const other = deckIdKind.mint();
+    const node = nodeIdKind.mint();
+    const own: CardId[] = [0, 1, 2, 3].map(() => cardIdKind.mint());
+    await db.insert(_flashcardsDecks).values({
+      id: other,
+      name: "Change",
+      kind: "toki-pona",
+      showFaces: ["word", "sitelen-pona"],
+      recallFaces: ["english"],
+      pickedNodeIds: [node],
+    });
+    await db.insert(_flashcardsNodes).values({
+      id: node,
+      deckId: other,
+      parentId: null,
+      title: "L",
+      rank: "a",
+    });
+    await db
+      .insert(_flashcardsCards)
+      .values(
+        own.map((id, i) => ({ id, deckId: other, payload: { toki: `c${i}` } })),
+      );
+    await db.insert(_flashcardsPlacements).values(
+      own.map((cardId, i) => ({
+        cardId,
+        nodeId: node,
+        deckId: other,
+        rank: `a${i}`,
+      })),
+    );
+    const started = await startRound(db, other, "new", 4, now);
+    if (started.kind !== "started") throw new Error("nothing to ask");
+    const id = started.roundId;
+    const memoryOf = async (cardId: CardId) =>
+      (
+        await db
+          .select()
+          .from(_flashcardsMemory)
+          .where(eq(_flashcardsMemory.cardId, cardId))
+      )[0]!;
+    // Card 0 right (step 1), card 1 right.
+    for (const seq of [0, 1])
+      expect(
+        (
+          await answerCard(
+            db,
+            id,
+            { seq, cardId: own[seq]!, answer: "right", amends: null },
+            now,
+          )
+        ).kind,
+      ).toBe("recorded");
+    expect((await memoryOf(own[0]!)).step).toBe(1);
+
+    // Not soon instead: three steps from the step before (never answered → 3).
+    expect(
+      (
+        await answerCard(
+          db,
+          id,
+          { seq: 2, cardId: own[0]!, answer: "far", amends: 0 },
+          now,
+        )
+      ).kind,
+    ).toBe("recorded");
+    expect((await memoryOf(own[0]!)).step).toBe(3);
+    // The old seq no longer names its clearing answer.
+    expect(
+      (
+        await answerCard(
+          db,
+          id,
+          { seq: 3, cardId: own[0]!, answer: "right", amends: 0 },
+          now,
+        )
+      ).kind,
+    ).toBe("out-of-turn");
+
+    // Card 1 changed to wrong: step 0, missed, back in the queue.
+    expect(
+      (
+        await answerCard(
+          db,
+          id,
+          { seq: 3, cardId: own[1]!, answer: "wrong", amends: 1 },
+          now,
+        )
+      ).kind,
+    ).toBe("recorded");
+    const m = await memoryOf(own[1]!);
+    expect(m).toMatchObject({
+      step: 0,
+      restUntil: null,
+      lastMissedRoundId: id,
+    });
+    const { state } = await stateOf(id);
+    expect(state.queue).toContain(own[1]!);
+    expect(state.missed.has(own[1]!)).toBe(true);
+    expect(state.cleared.map((c) => c.cardId)).toEqual([own[0]!]);
+    await finishRound(db, id, now);
   });
 
   test("Mix asks the last round's misses first; New only what was never seen; a new round finishes the open one", async () => {
