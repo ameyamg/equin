@@ -45,7 +45,11 @@ import type {
   HostedToolbar,
   HostedToolbarParts,
 } from "@plugins/primitives/plugins/data-view/core";
-import { PopupTheme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
+import {
+  PopupTheme,
+  Theme,
+} from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
+import { appThemeScope } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 import { chromeThemeScope } from "@plugins/apps-core/plugins/chrome-theme/web";
 import type { AppShellBrandForm } from "@plugins/primitives/plugins/app-shell/web";
 import { ChromeDismiss } from "@plugins/primitives/plugins/action-presentation/plugins/chrome-region/web";
@@ -146,6 +150,14 @@ export function LauncherTip() {
   return null;
 }
 
+/**
+ * The launcher's glyph: the current app's own mark, else its icon (the equin
+ * logo when no app is focused). A mark is the app's logo, painted with its
+ * theme's tokens, so it is drawn inside its own app's theme boundary — the
+ * launcher may sit in another (the floating launcher and its button wear the
+ * chrome), and the logo must read the same wherever it is drawn. `contents`:
+ * the boundary scopes the tokens without adding a box around the mark.
+ */
 function LauncherMark({
   app,
   className,
@@ -154,7 +166,17 @@ function LauncherMark({
   className: string;
 }) {
   if (!app) return <Logo className={className} />;
-  if (app.mark) return <app.mark className={className} />;
+  if (app.mark)
+    return (
+      <Theme
+        name={appThemeScope(app.id)}
+        surface="none"
+        as="span"
+        className="contents"
+      >
+        <app.mark className={className} />
+      </Theme>
+    );
   return <AppIconView icon={app.icon} className={className} />;
 }
 

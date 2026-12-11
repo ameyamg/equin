@@ -11,7 +11,9 @@ import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
  * with the persimmon card (the theme's primary; inset 4.6px, 2.3px corners)
  * lifted 2.3px up and right on it — as fractions of the mark, so it scales
  * with the box the launcher gives it. The app's brand mark (`Apps.App`
- * `mark`): drawn only in the app's own header, so it takes the app's theme.
+ * `mark`): the launcher draws it inside the app's own theme boundary wherever
+ * it sits (the header, the floating launcher in the chrome), so it takes the
+ * app's theme.
  * Two painted boxes, as the mock builds it, so the compare reads its paint.
  */
 export function FlashcardsMark({ className }: { className?: string }) {
