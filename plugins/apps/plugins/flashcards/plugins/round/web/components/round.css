@@ -44,8 +44,9 @@
 .fc-icon-btn svg { width: 18px; height: 18px; }
 
 /* .segs: one segment per card, green when right first try, the accent once
-   cleared after a miss */
-.fc-segs { flex: 1; display: flex; gap: 4px; }
+   cleared after a miss. Centred: a cleared segment is a 22px button around
+   its bar, a pending one the bare 6px bar, and both must share one midline. */
+.fc-segs { flex: 1; display: flex; align-items: center; gap: 4px; }
 .fc-segs i { flex: 1; height: 6px; border-radius: 99px; background: var(--muted); transition: background-color 0.3s; }
 .fc-segs i[data-state="ok"] { background: var(--success); }
 .fc-segs i[data-state="again"] { background: var(--primary); }
