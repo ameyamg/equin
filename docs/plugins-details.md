@@ -7406,14 +7406,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/pane.defineRoute`
               - `primitives/pane.Pane`
               - `primitives/pane.PaneChrome`
-        - **`isle-building`** — Flashcards' building on Isle: the memory cottage — a half-timbered scholar's cottage under a persimmon-clay roof, the app's mark over its teal door, where a great flashcard on the ridge turns over from the word to its meaning and a drawer of the card cabinet in the yard slides out and home.
+        - **`isle-building`** — Flashcards' building on Isle: the card box — a great index-card box in night-dark lacquer with its lid thrown back, cream cards standing in it between coloured dividers, a persimmon door in its front. Every so often a card rises out of the front, shows a sitelen pona glyph, turns over to its meaning and is filed further back to rest (or, missed, dropped back in front).
           - Web:
             - Contributes: `Isle.Building` "flashcards"
             - Uses: `apps/isle/buildings.Isle`
           - Core:
-            - Uses: 30 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md)
-              - `apps/isle/buildings` ×30
-            - Exports (values): `memoryCottage`
+            - Uses: 25 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md)
+              - `apps/isle/buildings` ×25
+            - Exports (values): `cardBox`
         - **`shell`** — The Flashcards app's rail entry and frame: the standard sidebar-less app shell around the full-pane renderer (the home pane's header carries the app launcher), and the app's own theme measured off the prototype — its warm dark palette (the light one kept as the light side), the persimmon accent, the system face and Fraunces for display.
           - Web:
             - Contributes:

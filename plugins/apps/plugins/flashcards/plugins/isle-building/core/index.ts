@@ -1,1 +1,1 @@
-export { memoryCottage } from "./memory-cottage";
+export { cardBox } from "./card-box";

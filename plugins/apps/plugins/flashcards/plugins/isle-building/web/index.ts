@@ -1,12 +1,10 @@
 import type { PluginDefinition } from "@plugins/framework/plugins/web-sdk/core";
 import { Isle } from "@plugins/apps/plugins/isle/plugins/buildings/web";
 import { flashcardsApp } from "@plugins/apps/plugins/flashcards/plugins/shell/core";
-import { memoryCottage } from "../core";
+import { cardBox } from "../core";
 
 export default {
   description:
-    "Flashcards' building on Isle: the memory cottage — a half-timbered scholar's cottage under a persimmon-clay roof, the app's mark over its teal door, where a great flashcard on the ridge turns over from the word to its meaning and a drawer of the card cabinet in the yard slides out and home.",
-  contributions: [
-    Isle.Building({ app: flashcardsApp, building: memoryCottage }),
-  ],
+    "Flashcards' building on Isle: the card box — a great index-card box in night-dark lacquer with its lid thrown back, cream cards standing in it between coloured dividers, a persimmon door in its front. Every so often a card rises out of the front, shows a sitelen pona glyph, turns over to its meaning and is filed further back to rest (or, missed, dropped back in front).",
+  contributions: [Isle.Building({ app: flashcardsApp, building: cardBox })],
 } satisfies PluginDefinition;
