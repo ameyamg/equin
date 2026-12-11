@@ -30,9 +30,10 @@ const ANSWERS_PER_CARD_MAX = 10;
 /**
  * Write `fixture` through the Flashcards app's real write paths: each deck
  * through `importDeck` (the import tool's path — every payload checked by
- * the deck's kind, one transaction, one history version, the first
- * section with cards picked) with the kind's core alone, deriving nothing,
- * so a host without the kind's server half writes them; then each of its rounds played through the round endpoints
+ * the deck's kind as this host declares it, deriving what its writer derives
+ * here, one transaction, one history version, the first section with cards
+ * picked) — a deck whose kind this host does not declare is refused, so the
+ * seed fails, never a visitor's click; then each of its rounds played through the round endpoints
  * on `host`, as the round screen plays one — start, then the queue's head
  * answered until the queue is empty. Any refusal throws, naming the deck.
  */
@@ -54,7 +55,6 @@ async function writeDeck(deck: FlashcardsFixtureDeck): Promise<string> {
     document: deck.document,
     removeCards: 0,
     by: "fixture",
-    kindCore: deck.kind,
   });
   if (outcome.kind === "refused")
     throw new Error(

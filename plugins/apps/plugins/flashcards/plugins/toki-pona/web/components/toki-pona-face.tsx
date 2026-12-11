@@ -16,7 +16,7 @@ import "./toki-pona-face.css";
  * proper name in its name box), its
  * sitelen sitelen (the picture the server rendered when the card was
  * written) or the word itself. A card written where the renderer does not
- * run (the website's demo, whose seed has no Toki Pona server kind) holds no
+ * run (the website's demo, which boots no Toki Pona writer) holds no
  * picture: its sitelen sitelen is left out of the revealed card's other
  * faces, and says so where it is the face asked.
  */

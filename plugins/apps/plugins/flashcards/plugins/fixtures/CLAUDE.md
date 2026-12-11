@@ -10,11 +10,11 @@ writer.
   the answers given in turn).
 - **`writeFlashcardsFixture(fixture, host)`** (`server`) writes each deck
   through `importDeck` — the import tool's path, never hand-written rows —
-  with the kind's core in place of the host's server half (`kindCore`): its
-  payload check and identity, deriving nothing. So a host without the
-  kind's server half writes them — Toki Pona's sitelen sitelen renderer is
-  `machine/` only, so its cards are written without a picture and show
-  sitelen pona only.
+  with the kind as the host declares it (`FlashcardsServer.CardKind`), so a
+  deck of a kind the host does not declare refuses the seed, never a
+  visitor's later write. It derives what the host's writer derives: a browser
+  host has no Toki Pona writer (`machine/` only), so its cards are written
+  without a picture and show sitelen pona only.
   Then each round is played through the round endpoints on `host` (start,
   then the queue's head answered until the queue is empty), so memory is
   the app's own.
@@ -26,7 +26,7 @@ The website's live demo is the first user (`demos/workspace`, `story`'s
 
 ## Plugin reference
 
-- Description: Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's kind, one transaction, one history version), with the kind's core alone (deriving nothing: Toki Pona's cards get no sitelen sitelen picture) so a host without the kind's server half — a browser host — writes them, then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.
+- Description: Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's kind as the host declares it — a kind it does not declare refuses the seed —, deriving what the host's writer derives (a browser host has no Toki Pona writer: its cards get no sitelen sitelen picture), one transaction, one history version), then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.
 - Server:
   - Uses:
     - `apps/flashcards/decks.importDeck`

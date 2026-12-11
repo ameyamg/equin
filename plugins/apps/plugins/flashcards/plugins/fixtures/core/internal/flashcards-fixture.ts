@@ -23,9 +23,8 @@ export interface FlashcardsFixtureDeck {
   /** The deck's name (unique). */
   readonly name: string;
   /**
-   * The deck's card kind — its core (payload check, identity), never its
-   * server half: nothing is derived (Toki Pona's cards get no sitelen
-   * sitelen picture).
+   * The deck's card kind — its core; the host must declare it
+   * (`FlashcardsServer.CardKind`), else the fixture is refused.
    */
   readonly kind: CardKind;
   /** The sections in order, each with its cards' payloads. */

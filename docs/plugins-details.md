@@ -7535,7 +7535,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `presets`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/ask.css` (local-part)
-        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind's server half (its payload check and what it derives on write); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
+        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind a deck may be (its payload check, identity and faces — on every host), and FlashcardsServer.CardKindWriter, what a kind computes when its cards are written, where that can run (derived data, generated cards); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
           - Web:
             - Slots: `Flashcards.CardKind`
             - Slot contributors:
@@ -7581,6 +7581,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `network/live.serveCollection`
             - DB schema: `plugins/apps/plugins/flashcards/plugins/decks/server/internal/tables.ts`
             - Exports (types):
+              - `CardKindWriterSpec`
               - `CardState`
               - `DeckOp`
               - `DeckState`
@@ -7733,7 +7734,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/demos/workspace/story`
           - Machine:
             - Register: `mcpTool('flashcards_import_deck')`
-        - **`fixtures`** — Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's kind, one transaction, one history version), with the kind's core alone (deriving nothing: Toki Pona's cards get no sitelen sitelen picture) so a host without the kind's server half — a browser host — writes them, then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.
+        - **`fixtures`** — Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's kind as the host declares it — a kind it does not declare refuses the seed —, deriving what the host's writer derives (a browser host has no Toki Pona writer: its cards get no sitelen sitelen picture), one transaction, one history version), then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.
           - Server:
             - Uses:
               - `apps/flashcards/decks.importDeck`
@@ -8191,7 +8192,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/flashcards/home`
               - `apps/flashcards/isle-building`
               - `apps/flashcards/round`
-        - **`toki-pona`** — The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word — its face chips ("pona" in each face, for the Show / Recall pickers), a lesson's example in sitelen pona, a card named in a list (its glyph and its text), and its parts of the round's ask thread: the card's glyph in the thread's head and a reply's row (the sentence in sitelen pona, its words and English, and a play button reading it aloud with the browser's speech synthesis in an Italian voice).
+        - **`toki-pona`** — The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word — its face chips ("pona" in each face, for the Show / Recall pickers), a lesson's example in sitelen pona, a card named in a list (its glyph and its text), and its parts of the round's ask thread: the card's glyph in the thread's head and a reply's row (the sentence in sitelen pona, its words and English, and a play button reading it aloud with the browser's speech synthesis in an Italian voice). The Toki Pona card kind, server half: the kind a deck may be (its payload checked on every write, its faces checked by the deck settings) on every host that serves decks — the website's demo included. Its sitelen sitelen picture and its generated sentences are the machine half's (FlashcardsServer.CardKindWriter): on a host without the computer its cards are written without a picture and show sitelen pona.
           - Web:
             - Contributes: `Flashcards.CardKind` "toki-pona" → `TokiPonaFace`
             - Uses:
@@ -8200,7 +8201,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/dom/speech-synthesis.speechSupport`
               - `ui/icons.Icon`
           - Server:
-            - Contributes: `flashcards.card-kind` "toki-pona"
+            - Contributes:
+              - `flashcards.card-kind` "toki-pona"
+              - `flashcards.card-kind-writer` "toki-pona"
+            - Uses: `apps/flashcards/decks.FlashcardsServer`
           - Core:
             - Uses:
               - `apps/flashcards/decks.defineCardKind`

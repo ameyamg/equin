@@ -48,7 +48,8 @@ export interface CardKindSpec<P extends CardJson> {
    * More cards for a lesson, written by a model from the lesson's notes
    * (Toki Pona: sentences): `what` names them in the UI ("10 more
    * sentences"). Absent: the kind writes none. Declared here so the page
-   * knows to offer it; the kind's server half implements `generate`.
+   * knows to offer it; the kind's `FlashcardsServer.CardKindWriter`
+   * implements `generate` (asserted where generating runs).
    */
   readonly generates?: { readonly what: string };
   /**

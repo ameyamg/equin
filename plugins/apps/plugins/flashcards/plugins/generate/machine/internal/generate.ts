@@ -33,7 +33,7 @@ export interface GenerationOutcome {
 
 /**
  * Write `GENERATE_COUNT` more cards for the lesson `nodeId`: its deck's kind
- * writes them (`ServerCardKind.generate`) from the lesson, the cards before it
+ * writes them (its writer's `generate`, joined by `cardKindOf`) from the lesson, the cards before it
  * and the ones the user has met; each answer is then checked here as any
  * write is — the kind's payload schema, not a card the deck already holds
  * (nor twice in the answer), its derived data renders — and the first

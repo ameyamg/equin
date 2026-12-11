@@ -1628,4 +1628,22 @@ describe.if(IN_CHILD)("the demo's browser host", () => {
     const capitals = decks.find((d) => d.name === "World capitals")!;
     expect(cards.some((c) => c.deckId === capitals.id)).toBe(true);
   });
+
+  test("every seeded deck's settings save here: its card kind is on this host", async () => {
+    const decks = await db.select().from(_flashcardsDecks);
+    for (const deck of decks) {
+      // Its faces are checked against its kind (report-1797006037-r5ds35:
+      // a 409 "no card kind toki-pona here" on the demo).
+      const res = await request(
+        "PATCH",
+        `/api/flashcards/decks/${deck.id}/settings`,
+        { showFaces: deck.showFaces, recallFaces: deck.recallFaces },
+      );
+      expect({
+        deck: deck.name,
+        status: res.status,
+        body: await res.text(),
+      }).toMatchObject({ deck: deck.name, status: 204 });
+    }
+  });
 });

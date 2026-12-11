@@ -12,7 +12,7 @@ content is never shipped in the repo. Agents edit them through two MCP tools
 - `flashcards_nodes` — the section tree (groups, lessons, topics): parent,
   title, fractional `rank` among siblings, `example`, `notes`.
 - `flashcards_cards` — a card: `payload` (authored, checked by its kind) and
-  `derived` (computed by the kind's server half on write — Toki Pona's
+  `derived` (computed by the kind's writer on write, where it runs — Toki Pona's
   sitelen sitelen SVG), `origin` (`authored` | `generated`).
 - `flashcards_placements` — (card, node) at a `rank` among the node's cards.
   **A card can sit in several sections and stays ONE card** (one id, so one
@@ -44,11 +44,20 @@ schema + `payloadHelp`, `identity`, `summary`. A kind plugin contributes:
 - web: `Flashcards.CardKind({ match: kind.id, kind, component })` — a
   dispatch slot drawing one face (`CardFaceProps`: kind, face, payload,
   derived, size `card` | `answer` | `chip`); `useCardKinds()` lists kinds.
-- server: `FlashcardsServer.CardKind({ kind, derive?, generate? })` —
-  `derive` takes a write's payloads at once; throw `CardKindUnavailableError`
-  when it cannot run at all (the write is refused, nothing written).
-  `generate` writes more cards for a lesson ("10 more", the `generate`
-  plugin); declared exactly when the kind's core declares `generates`.
+- server: `FlashcardsServer.CardKind({ kind })` from the kind's portable
+  `server/` half — a complete list, so every host serving decks knows every
+  kind (the browser-host coverage guard fails the build of a host booting
+  the decks without one of its contributors; report-1797006037-r5ds35: the
+  demo answered a Toki Pona deck's settings save with a 409 when the kind
+  lived in `machine/` only).
+- where it can run (often `machine/`): `FlashcardsServer.CardKindWriter({
+  kind, derive?, generate? })` — what the kind computes when its cards are
+  written. `derive` takes a write's payloads at once; throw
+  `CardKindUnavailableError` when it cannot run at all (the write is
+  refused, nothing written). `generate` writes more cards for a lesson ("10
+  more", the `generate` plugin); only for a kind whose core declares
+  `generates`. A host without the writer writes the kind's cards with
+  nothing derived. `cardKindOf(id)` joins the two (`ServerCardKind`).
 
 Optional `ask` (core) and the web parts `CardGlyph` / `AskLine` say how a
 kind's cards are talked about in the round's ask thread (the `ask` plugin's
@@ -122,7 +131,7 @@ shown as its sections and card counts against the deck now).
 
 ## Plugin reference
 
-- Description: Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind's server half (its payload check and what it derives on write); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
+- Description: Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind a deck may be (its payload check, identity and faces — on every host), and FlashcardsServer.CardKindWriter, what a kind computes when its cards are written, where that can run (derived data, generated cards); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); the deck history source (every tool write a version, restorable); and the deck settings endpoint (picked sections, shown / recalled faces — the deck's direction — round size, last mode).
 - Web:
   - Slots: `Flashcards.CardKind`
   - Slot contributors:
@@ -168,6 +177,7 @@ shown as its sections and card counts against the deck now).
     - `network/live.serveCollection`
   - DB schema: `plugins/apps/plugins/flashcards/plugins/decks/server/internal/tables.ts`
   - Exports (types):
+    - `CardKindWriterSpec`
     - `CardState`
     - `DeckOp`
     - `DeckState`

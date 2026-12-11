@@ -5,8 +5,10 @@ write, added to the lesson as `origin: generated` cards.
 
 - **Who writes what.** Generic here; the card kind writes the cards. A kind
   that can declares `generates: { what }` in core (the page offers the
-  button) and `generate(input)` in its server half (`ServerCardKind`, decks);
-  `cardKindOf` asserts the two go together. The input: the lesson (title,
+  button) and `generate(input)` in its writer (`FlashcardsServer.CardKindWriter`,
+  decks; joined by `cardKindOf`, which refuses a `generate` without
+  `generates`; the machine half's `onReady` reports a kind declaring
+  `generates` with no `generate` here). The input: the lesson (title,
   notes, example), its cards, the cards of the lessons ranked before it, the
   cards the user has met (any `flashcards_memory` row), every card of the
   deck. The kind answers payloads and the ones it refused (Toki Pona: any

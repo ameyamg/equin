@@ -83,7 +83,7 @@ export const tokiPonaKind = defineCardKind<TokiPonaPayload>({
   },
   payload: TokiPonaPayloadSchema,
   payloadHelp:
-    '`{ "toki": string, "meanings": string[] }` — `toki` is a word, phrase or sentence in latin letters (lowercase; a capitalised word is a proper name, of Toki Pona letters only; a sentence may end with . ! ? :), `meanings` its English meanings, shown together (1 to 12). E.g. `{ "toki": "wile", "meanings": ["to want", "to need", "to have to", "desire"] }`, `{ "toki": "loje laso", "meanings": ["purple (reddish blue)"] }`. The sitelen sitelen picture is rendered when the card is written; a word the renderer does not know is refused.',
+    '`{ "toki": string, "meanings": string[] }` — `toki` is a word, phrase or sentence in latin letters (lowercase; a capitalised word is a proper name, of Toki Pona letters only; a sentence may end with . ! ? :), `meanings` its English meanings, shown together (1 to 12). E.g. `{ "toki": "wile", "meanings": ["to want", "to need", "to have to", "desire"] }`, `{ "toki": "loje laso", "meanings": ["purple (reddish blue)"] }`. On the computer the sitelen sitelen picture is rendered when the card is written, and a word the renderer does not know is refused; a host without the renderer (the website demo) writes the card without a picture.',
   // One card per text in a deck (its closing mark and commas aside; a proper
   // name's capital counts); meanings may change without making it another card.
   identity: (p) => p.toki.replace(/[.!?:]$/, "").replace(/,/g, ""),

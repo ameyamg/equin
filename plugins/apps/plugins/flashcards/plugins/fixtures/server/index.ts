@@ -7,5 +7,5 @@ export {
 
 export default {
   description:
-    "Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's kind, one transaction, one history version), with the kind's core alone (deriving nothing: Toki Pona's cards get no sitelen sitelen picture) so a host without the kind's server half — a browser host — writes them, then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.",
+    "Flashcards fixtures, server half: writeFlashcardsFixture writes each deck through the decks' import path (importDeck: every payload checked by the deck's kind as the host declares it — a kind it does not declare refuses the seed —, deriving what the host's writer derives (a browser host has no Toki Pona writer: its cards get no sitelen sitelen picture), one transaction, one history version), then plays the deck's rounds through the round endpoints on the given host, each queue head answered until the queue is empty. Derives nothing else.",
 } satisfies ServerPluginDefinition;
