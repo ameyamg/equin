@@ -37,14 +37,15 @@
       "note": "the mock's brand row is the pane header: the launcher mark, then the app's name"
     },
     {
-      "app": "[data-part~=\"pane.header\"] svg",
+      "app": "[data-part~=\"pane.header\"] [data-lead-mark] > span",
       "label": "brand mark",
       "mock": ".brand-mark",
       "props": [
-        "width",
-        "height"
+        "box",
+        "border-radius",
+        "background-color"
       ],
-      "note": "the mock's mark is a drawn ink tile with an accent square; the app's is its launcher (the app's own icon)"
+      "note": "the launcher's mark: the ink card; the persimmon card on it is the mock's ::after, not readable"
     },
     {
       "app": ".fc-deck",
@@ -527,6 +528,346 @@
         "height",
         "background-color"
       ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]) > [role=meter] > [data-meter-fill]",
+      "label": "lesson bar fill",
+      "mock": ".deck-body .tn.kid .bar i",
+      "props": [
+        "height",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]) .fc-section-box",
+      "label": "lesson check box",
+      "mock": ".deck-body .tn.kid .cb",
+      "props": [
+        "box",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]) .fc-section-title",
+      "label": "lesson name",
+      "mock": ".deck-body .tn.kid .nm > span:not(.n)",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]) .fc-section-n",
+      "label": "lesson count",
+      "mock": ".deck-body .tn.kid .nm .n",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]) > [role=meter]",
+      "label": "lesson bar",
+      "mock": ".deck-body .tn.kid .bar",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]) .fc-section-pct",
+      "label": "lesson percent",
+      "mock": ".deck-body .tn.kid .pc",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body [data-slot=toggle-chip][aria-pressed=true] .fc-tp-chip-sp",
+      "label": "chip glyph on",
+      "mock": ".deck-body .chip.on > .sp",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body [data-slot=toggle-chip][aria-pressed=false] .fc-tp-chip-sp",
+      "label": "chip glyph off",
+      "mock": ".deck-body .chip:not(.on) > .sp",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body [data-slot=toggle-chip][aria-pressed=true] .fc-tp-chip-word",
+      "label": "chip word on",
+      "mock": ".deck-body .chip.on > i",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body [data-slot=toggle-chip][aria-pressed=false] .fc-tp-chip-word",
+      "label": "chip word off",
+      "mock": ".deck-body .chip:not(.on) > i",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-tp-chip-ss svg",
+      "label": "chip picture",
+      "mock": ".deck-body .chip .ss svg",
+      "props": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-box",
+      "label": "lesson check box (off)",
+      "mock": ".deck-body .tn.kid:not(.on) .cb",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "background-color",
+        "color",
+        "type"
+      ],
+      "note": "its y follows how many lessons the real deck lists before it"
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-title",
+      "label": "lesson name (off)",
+      "mock": ".deck-body .tn.kid:not(.on) .nm > span:not(.n)",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-n",
+      "label": "lesson count (off)",
+      "mock": ".deck-body .tn.kid:not(.on) .nm .n",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) > [role=meter]",
+      "label": "lesson bar (off)",
+      "mock": ".deck-body .tn.kid:not(.on) .bar",
+      "props": [
+        "width",
+        "height",
+        "border-radius",
+        "background-color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-section-pct",
+      "label": "lesson percent (off)",
+      "mock": ".deck-body .tn.kid:not(.on) .pc",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-tp-chip-ss svg > g > svg",
+      "label": "chip picture glyph",
+      "mock": ".deck-body .chip .ss svg > g > svg",
+      "props": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-body .fc-tp-chip-ss svg > g > svg > svg",
+      "label": "chip picture inner",
+      "mock": ".deck-body .chip .ss svg > g > svg > svg",
+      "props": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "label": "lesson example",
+      "mock": ".tn.kid .nm .sp",
+      "app": ".fc-section .fc-tp-node-example",
+      "props": [
+        "type",
+        "color"
+      ],
+      "note": "a lesson's example sentence in sitelen pona after its title"
+    },
+    {
+      "scene": "home-toki",
+      "label": "chip label (English)",
+      "mock": ".pair .chip:not(:has(i))",
+      "app": "[data-slot=toggle-chip]:not(:has(.fc-tp-chip-word)) .truncate > span",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "label": "pane content surface",
+      "mock": "body",
+      "app": "div.bleed-stop.bg-background > div.bg-background",
+      "props": [
+        "background-color"
+      ],
+      "note": "the pane body's fill inside the pane surface: the mock's page background"
+    },
+    {
+      "scene": "home-toki",
+      "label": "lesson example (off)",
+      "mock": ".tn.kid:not(.on) .nm .sp",
+      "app": ".fc-section:not([data-parent]):has(.fc-section-box[data-state=off]) .fc-tp-node-example",
+      "props": [
+        "type",
+        "color"
+      ]
+    },
+    {
+      "scene": "home-toki",
+      "label": "ML deck card (closed)",
+      "mock": ".decks > .deck:nth-child(2)",
+      "app": ".fc-deck[data-name='ML interview']",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border-radius",
+        "background-color",
+        "box-shadow"
+      ],
+      "note": "the closed ML interview deck under the open Toki Pona one: its y follows how many lessons the real Toki Pona deck lists above it (15, the mock's sample 9), so y is not compared"
+    },
+    {
+      "scene": "home-toki",
+      "label": "ML deck name (closed)",
+      "mock": ".decks > .deck:nth-child(2) .deck-name",
+      "app": ".fc-deck[data-name='ML interview'] .fc-deck-name",
+      "props": [
+        "type",
+        "color",
+        "x",
+        "children"
+      ],
+      "note": "the closed ML interview deck under the open Toki Pona one: its y follows how many lessons the real Toki Pona deck lists above it (15, the mock's sample 9), so y is not compared"
+    },
+    {
+      "scene": "home-toki",
+      "label": "ML deck summary (closed)",
+      "mock": ".decks > .deck:nth-child(2) .deck-sum",
+      "app": ".fc-deck[data-name='ML interview'] .fc-deck-sum",
+      "props": [
+        "type",
+        "color",
+        "x"
+      ],
+      "note": "the closed ML interview deck under the open Toki Pona one: its y follows how many lessons the real Toki Pona deck lists above it (15, the mock's sample 9), so y is not compared"
+    },
+    {
+      "scene": "home-toki",
+      "label": "ML deck play (closed)",
+      "mock": ".decks > .deck:nth-child(2) .btn.primary",
+      "app": ".fc-deck[data-name='ML interview'] .fc-play",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "padding",
+        "border-radius",
+        "background-color",
+        "color",
+        "type",
+        "box-shadow",
+        "children"
+      ],
+      "note": "the closed ML interview deck under the open Toki Pona one: its y follows how many lessons the real Toki Pona deck lists above it (15, the mock's sample 9), so y is not compared"
+    },
+    {
+      "scene": "home-toki",
+      "label": "ML deck known strip (closed)",
+      "mock": ".decks > .deck:nth-child(2) .deck-bar",
+      "app": ".fc-deck[data-name='ML interview'] > [role=meter]",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "background-color"
+      ],
+      "note": "the closed ML interview deck under the open Toki Pona one: its y follows how many lessons the real Toki Pona deck lists above it (15, the mock's sample 9), so y is not compared"
+    },
+    {
+      "scene": "home-toki",
+      "label": "ML deck known strip fill (closed)",
+      "mock": ".decks > .deck:nth-child(2) .deck-bar i",
+      "app": ".fc-deck[data-name='ML interview'] > [role=meter] > [data-meter-fill]",
+      "props": [
+        "height",
+        "background-color"
+      ],
+      "note": "the closed ML interview deck under the open Toki Pona one: its y follows how many lessons the real Toki Pona deck lists above it (15, the mock's sample 9), so y is not compared"
+    }
+  ],
+  "mockOnly": [
+    {
+      "mock": ".decks > button.add",
+      "note": "+ New deck: out of the plan's scope (research/2026-12-11-apps-flashcards.md, Out of scope); a deck is made by an agent through flashcards_write_deck"
+    }
+  ],
+  "appOnly": [
+    {
+      "app": "div.overflow-hidden.part-reset.bleed-stop.bg-background",
+      "note": "the surface's pane frame, painted in the shell's background and covered whole by the pane body (mapped as pane content surface, the mock's page background): none of it shows"
+    },
+    {
+      "scene": "home-toki",
+      "app": ".fc-deck-top [aria-label='Deck history'], .fc-deck-top [aria-label='Deck history'] svg",
+      "note": "the open deck's history (every agent write a version, restorable): asked by the close-out task, not drawn by the mock; it takes Play's place in the open card's head"
+    }
+  ],
+  "sampleContent": [
+    {
+      "scene": "home-toki",
+      "mock": ".tn.kid:not(.on) .bar i",
+      "note": "an unpicked lesson's known fill: the mock's sample progress; the seeded deck knows nothing yet. The picked lessons' fill is judged (lesson bar fill)"
     }
   ]
 }

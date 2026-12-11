@@ -133,7 +133,7 @@ export function VersionHistoryDialog({
           <DialogTitle>Restore this version?</DialogTitle>
           <Stack gap="lg">
             <DialogDescription>
-              Your current page is saved as a version before restoring, so you
+              What you have now is saved as a version before restoring, so you
               can undo this.
             </DialogDescription>
             <Stack direction="row" gap="sm" justify="end">

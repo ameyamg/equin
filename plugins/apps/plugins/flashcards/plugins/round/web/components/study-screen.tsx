@@ -27,6 +27,7 @@ import { PLAIN_GESTURE } from "@plugins/primitives/plugins/link-gesture/core";
 import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { keyActivatesFocusedControl } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { AskButton } from "@plugins/apps/plugins/flashcards/plugins/ask/web";
 import { lastAnswerOf } from "@plugins/apps/plugins/flashcards/plugins/ask/core";
 import { roundPane } from "../panes";
@@ -129,6 +130,9 @@ export function StudyScreen({
       keys: "space",
       label: "Show the answer / Right",
       group: "Flashcards",
+      // Space on a control reached by keyboard (Send, a suggestion,
+      // Retry, Wrong) is that control's, never also the card's answer.
+      when: (e: KeyboardEvent) => !keyActivatesFocusedControl(e),
       handler: () => (revealed ? answer("right") : reveal()),
     },
     {
@@ -136,7 +140,7 @@ export function StudyScreen({
       keys: "enter",
       label: "Show the answer",
       group: "Flashcards",
-      when: () => !revealed,
+      when: (e: KeyboardEvent) => !revealed && !keyActivatesFocusedControl(e),
       handler: reveal,
     },
     ...(

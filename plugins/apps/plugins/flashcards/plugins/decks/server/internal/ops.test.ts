@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { defineCardKind, deckIdKind, type CardJson } from "../../core";
 import { applyOps, type DeckOp } from "./ops";
-import type { DeckState } from "./state";
+import { pickAfterWrite, type DeckState } from "./state";
 
 const kind = defineCardKind({
   id: "test",
@@ -175,5 +175,40 @@ describe("applyOps", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.problem).toStartWith("op 1 (move_node)");
     expect(s.nodes.size).toBe(2);
+  });
+});
+
+describe("pickAfterWrite", () => {
+  const deck = () =>
+    ok(
+      run(empty(), [
+        { op: "add_node", ref: "$words", title: "Words" },
+        { op: "add_node", ref: "$empty", title: "Empty", parent: "$words" },
+        { op: "add_node", ref: "$w1", title: "Words 1", parent: "$words" },
+        { op: "add_node", ref: "$lessons", title: "Lessons" },
+        {
+          op: "add_card",
+          payload: { front: "loje", back: "red" },
+          nodes: ["$w1"],
+        },
+      ]),
+    );
+
+  test("a deck with nothing picked gets its first section holding cards", () => {
+    const r = deck();
+    expect(pickAfterWrite([], r.state)).toEqual([r.refs.$w1 as never]);
+  });
+
+  test("a deleted pick falls back the same way; a live one is kept", () => {
+    const r = deck();
+    const lessons = r.refs.$lessons as never;
+    expect(pickAfterWrite([lessons], r.state)).toEqual([lessons]);
+    const gone = "fcnode-1-gone" as never;
+    expect(pickAfterWrite([gone, lessons], r.state)).toEqual([lessons]);
+    expect(pickAfterWrite([gone], r.state)).toEqual([r.refs.$w1 as never]);
+  });
+
+  test("a deck with no section picks nothing", () => {
+    expect(pickAfterWrite([], empty())).toEqual([]);
   });
 });

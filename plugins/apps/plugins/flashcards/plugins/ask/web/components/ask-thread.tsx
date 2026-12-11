@@ -12,6 +12,7 @@ import { ResourceErrorInline } from "@plugins/network/plugins/live/plugins/live-
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import {
   Button,
+  cn,
   Input,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import {
@@ -76,11 +77,18 @@ export function AskThread({
   turn,
   last,
   onClose,
+  barBand = false,
 }: {
   card: AskCard;
   turn: Turn;
   last: LastAnswer;
   onClose: () => void;
+  /**
+   * The head is the line the app's floating action bar sits on (the round's
+   * pane at the surface's top-right corner): it names itself the bar's
+   * anchor and leaves the bar its room (ask.css).
+   */
+  barBand?: boolean;
 }): ReactElement {
   const parts = useCardKindParts(card.kind);
   const rows = useCardMessages(card.id);
@@ -91,7 +99,10 @@ export function AskThread({
   const Glyph = parts.CardGlyph;
   return (
     <>
-      <div className="fc-ask-head">
+      <div
+        className={cn("fc-ask-head", barBand && "anchor-floating-bar-band")}
+        data-bar-band={barBand ? "" : undefined}
+      >
         <span className="fc-ask-ttl">
           {Glyph === undefined ? null : (
             <span className="fc-ask-glyph">

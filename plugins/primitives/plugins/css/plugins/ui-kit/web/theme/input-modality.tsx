@@ -122,3 +122,32 @@ const POINTER_FOCUS_ATTR = "data-pointer-focus";
 export function isPointerModality(doc: Document): boolean {
   return MODALITY.read(doc.documentElement) === POINTER;
 }
+
+/** What a key activates natively on the element focus is on. */
+const ACTIVATED_BY: readonly { selector: string; keys: ReadonlySet<string> }[] =
+  [
+    {
+      selector: "button, [role=button], [role=switch], summary",
+      keys: new Set([" ", "Enter"]),
+    },
+    { selector: "a[href]", keys: new Set(["Enter"]) },
+  ];
+
+/**
+ * Whether this key press activates the control the user reached by
+ * keyboard: Space or Enter on a button (`role=button`, `role=switch`, a
+ * `<summary>`), Enter on a link. A plain-key shortcut on that key must yield
+ * there — firing too would act twice, or, since the shortcut manager
+ * prevents the key's default, act INSTEAD of the button (a Send in a side
+ * pane answering a flashcard). A control merely left focused by a click does
+ * not claim the key: the user is not on it, so Space still plays the video
+ * the click opened. `targetClaimsKey` (shortcuts) answers the text-field half;
+ * this is the keyboard-modality half, which only ui-kit can read.
+ */
+export function keyActivatesFocusedControl(event: KeyboardEvent): boolean {
+  const target = event.target instanceof Element ? event.target : null;
+  if (target === null || isPointerModality(target.ownerDocument)) return false;
+  return ACTIVATED_BY.some(
+    (a) => a.keys.has(event.key) && target.closest(a.selector) !== null,
+  );
+}

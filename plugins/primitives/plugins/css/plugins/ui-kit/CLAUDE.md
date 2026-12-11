@@ -655,6 +655,7 @@ yes/no guard: `useConfirmDialog` (`imperative-dialog/plugins/confirm`); native
     - `iconSizeFor`
     - `Input`
     - `isPointerModality`
+    - `keyActivatesFocusedControl`
     - `MENU_LABEL`
     - `MENU_LABEL_PAINT`
     - `MENU_ROW`

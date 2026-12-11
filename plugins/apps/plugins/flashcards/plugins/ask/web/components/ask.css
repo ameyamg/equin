@@ -193,3 +193,8 @@
   .fc-ask-btn, .fc-ask-ai { animation: none; }
   .fc-ask-wait i { animation: none; }
 }
+/* The head as the line the app's floating action bar sits on (the round's
+   pane at the surface's top-right corner, `barBand`): its close button ends
+   where the bar's room begins. The room is the bar's published safe area,
+   measured from the viewport's right edge — the head's own. */
+.fc-ask-head[data-bar-band] { padding-right: max(16px, var(--floating-bar-safe-area, 0px)); transition: padding-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }

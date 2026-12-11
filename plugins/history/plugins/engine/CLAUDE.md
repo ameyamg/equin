@@ -120,6 +120,7 @@ through the change feed — the restore mutation invalidates nothing. The plain
 - Cross-plugin:
   - Imported by:
     - `apps/flashcards/decks`
+    - `apps/flashcards/home`
     - `apps/pages/history`
     - `debug/read-set`
     - `history/dialog`

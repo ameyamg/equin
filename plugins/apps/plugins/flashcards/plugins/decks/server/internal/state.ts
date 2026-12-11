@@ -301,7 +301,62 @@ export async function writeDeckState(
       .insert(_flashcardsPlacements)
       .values(newP.slice(i, i + 1000).map((p) => ({ ...p, deckId })));
   diff.placements.added = newP.length;
+
+  // The pick follows the content: never a deleted section, never nothing on
+  // a deck that has sections.
+  const [deck] = await tx
+    .select({ picked: _flashcardsDecks.pickedNodeIds })
+    .from(_flashcardsDecks)
+    .where(eq(_flashcardsDecks.id, deckId));
+  if (deck === undefined)
+    throw new Error(`flashcards: deck ${deckId} gone inside its own write`);
+  const picked = pickAfterWrite(deck.picked, after);
+  if (!sameJson(picked, deck.picked))
+    await tx
+      .update(_flashcardsDecks)
+      .set({ pickedNodeIds: picked })
+      .where(eq(_flashcardsDecks.id, deckId));
   return diff;
+}
+
+/**
+ * The deck's picked sections once its content is `after`: the ones still in
+ * the deck; and when none is left while the deck has sections, the first
+ * section in deck order that holds cards and has no sub-sections (else the
+ * first top-level one). So a deck is playable the first time it is seen — a
+ * new deck written by an agent, or one whose picked sections were deleted —
+ * and the choice is made here, where content is written, never by the
+ * screens. A pick the user empties on purpose (the settings endpoint) stays
+ * empty until the deck's content is next written.
+ */
+export function pickAfterWrite(
+  picked: readonly NodeId[],
+  after: DeckState,
+): NodeId[] {
+  const kept = picked.filter((id) => after.nodes.has(id));
+  if (kept.length > 0 || after.nodes.size === 0) return kept;
+  const children = new Map<NodeId | null, NodeState[]>();
+  for (const n of after.nodes.values()) {
+    const list = children.get(n.parentId) ?? [];
+    list.push(n);
+    children.set(n.parentId, list);
+  }
+  for (const list of children.values())
+    list.sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
+  const holding = new Set([...after.placements.values()].map((p) => p.nodeId));
+  const firstLeaf = (parent: NodeId | null): NodeId | null => {
+    for (const n of children.get(parent) ?? []) {
+      if (!children.has(n.id)) {
+        if (holding.has(n.id)) return n.id;
+        continue;
+      }
+      const found = firstLeaf(n.id);
+      if (found !== null) return found;
+    }
+    return null;
+  };
+  const leaf = firstLeaf(null);
+  return [leaf ?? children.get(null)![0]!.id];
 }
 
 /** Mint ids for a new node / card. */

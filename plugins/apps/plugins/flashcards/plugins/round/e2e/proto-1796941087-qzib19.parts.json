@@ -3,216 +3,46 @@
   "appSetup": [
     {
       "scene": "card",
-      "goto": "/flashcards",
-      "note": "the decks"
-    },
-    {
-      "scene": "card",
-      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
-      "note": "Play starts a round of the deck's last mode and opens it"
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
     },
     {
       "scene": "card-revealed",
-      "goto": "/flashcards",
-      "note": "the decks"
-    },
-    {
-      "scene": "card-revealed",
-      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
-      "note": "Play starts a round of the deck's last mode and opens it"
-    },
-    {
-      "scene": "card-revealed",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "card-revealed",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "card-revealed",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "card-revealed",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "card-revealed",
-      "click": ".fc-card",
-      "note": "a click on the card shows the answer: the pointer stays on the card, off the answer buttons"
-    },
-    {
-      "scene": "card-settings",
-      "goto": "/flashcards",
-      "note": "the decks"
-    },
-    {
-      "scene": "card-settings",
-      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
-      "note": "Play starts a round of the deck's last mode and opens it"
-    },
-    {
-      "scene": "card-settings",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "card-settings",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "card-settings",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "card-settings",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "card-settings",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "card-settings",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "card-settings",
-      "click": ".fc-card",
-      "note": "a click on the card shows the answer: the pointer stays on the card, off the answer buttons"
-    },
-    {
-      "scene": "card-settings",
-      "click": "[aria-label=Settings]"
-    },
-    {
-      "scene": "done",
-      "goto": "/flashcards",
-      "note": "the decks"
-    },
-    {
-      "scene": "done",
-      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
-      "note": "Play starts a round of the deck's last mode and opens it"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=wrong]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=wrong]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=show]"
-    },
-    {
-      "scene": "done",
-      "click": "[data-answer=right]"
-    },
-    {
-      "goto": "/flashcards",
-      "note": "the decks",
-      "scene": "ask-open"
-    },
-    {
-      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
-      "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
-      "scene": "ask-open"
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
     },
     {
       "click": ".fc-card",
       "note": "a click on the card shows the answer",
-      "scene": "ask-open"
+      "scene": "card-revealed"
     },
     {
-      "click": "[data-answer=right]",
-      "note": "the round's first card may have been asked about (ask-past runs on it): the scene asks about the second, never asked about",
-      "scene": "ask-open"
+      "scene": "card-settings",
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
     },
     {
       "click": ".fc-card",
+      "note": "a click on the card shows the answer",
+      "scene": "card-settings"
+    },
+    {
+      "click": "[aria-label=Settings]",
+      "scene": "card-settings"
+    },
+    {
+      "scene": "done",
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
+    },
+    {
+      "scene": "ask-open",
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
+    },
+    {
+      "click": ".fc-card",
+      "note": "a click on the card shows the answer",
       "scene": "ask-open"
     },
     {
@@ -221,9 +51,9 @@
       "scene": "ask-open"
     },
     {
-      "goto": "/flashcards/round/fcround-1796962748-weavqw",
-      "note": "a running round of this worktree's database whose current card holds a real exchange (one for ask-toki, two for ask-ml), made on the build: another checkout re-points this at its own",
-      "scene": "ask-toki"
+      "scene": "ask-toki",
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
     },
     {
       "click": ".fc-card",
@@ -232,13 +62,13 @@
     },
     {
       "click": ".fc-ask-btn",
-      "note": "the bubble opens the card's thread: its exchange is the turn's, kept",
+      "note": "the bubble opens the card's thread",
       "scene": "ask-toki"
     },
     {
-      "goto": "/flashcards/round/fcround-1796962748-weavqw",
-      "note": "a running round of this worktree's database whose current card holds a real exchange (one for ask-toki, two for ask-ml), made on the build: another checkout re-points this at its own",
-      "scene": "ask-ml"
+      "scene": "ask-ml",
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
     },
     {
       "click": ".fc-card",
@@ -247,18 +77,13 @@
     },
     {
       "click": ".fc-ask-btn",
-      "note": "the bubble opens the card's thread: its exchange is the turn's, kept",
+      "note": "the bubble opens the card's thread",
       "scene": "ask-ml"
     },
     {
-      "goto": "/flashcards",
-      "note": "the decks",
-      "scene": "ask-past"
-    },
-    {
-      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
-      "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
-      "scene": "ask-past"
+      "scene": "ask-past",
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
     },
     {
       "click": ".fc-card",
@@ -276,14 +101,9 @@
       "scene": "ask-past"
     },
     {
-      "goto": "/flashcards",
-      "note": "the decks",
-      "scene": "ask-dot"
-    },
-    {
-      "click": ".fc-deck[data-name='Toki Pona'] .fc-play",
-      "note": "Play resumes the deck's running round: the scene needs that round on a card in the state the scene shows (see the round CLAUDE.md, Compare)",
-      "scene": "ask-dot"
+      "scene": "ask-dot",
+      "goto": "/flashcards/round/fcround-1000000000-compare",
+      "note": "the round compare-seed.ts --scene <scene> left in the scene's state (run it first)"
     },
     {
       "click": ".fc-card",
@@ -789,11 +609,10 @@
       "label": "other faces",
       "mock": ".also",
       "props": [
-        "gap",
-        "color"
+        "gap"
       ],
       "scene": "card-revealed",
-      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size"
+      "note": "the card's content is the round's own card (a word or a sentence, whichever the build's memory brings up) where the mock's is a sample sentence, so what its height moves (the card's height, everything's y) is not judged here; the scene card judges the bare card's size. Its colour is judged per face (other face: …): read off the container, it is the first face's whose words are not one ligature, which is the round's card's, not the design's"
     },
     {
       "app": ".fc-also .fc-tp-sitelen-pona",
@@ -872,10 +691,10 @@
         "box",
         "type",
         "color",
-        "gap",
-        "children"
+        "gap"
       ],
-      "scene": "card-settings"
+      "scene": "card-settings",
+      "note": "Its children are not compared as a list: the last is the known percentage, right-aligned, whose width is the sample's (the mock's 92%, the seeded deck's 0%); the box, title, count and percentage are compared by their own entries."
     },
     {
       "app": ".fc-side .fc-section-box",
@@ -4669,6 +4488,62 @@
     {
       "scene": "card-ml-plain",
       "label": "ask button icon (card-ml-plain)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-revealed",
+      "label": "ask button (card-revealed)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-settings",
+      "label": "ask button (card-settings)",
+      "mock": ".ask-btn",
+      "app": ".fc-ask-btn",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "border",
+        "paint",
+        "children"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-revealed",
+      "label": "ask button icon (card-revealed)",
+      "mock": ".ask-btn svg",
+      "app": ".fc-ask-btn svg",
+      "props": [
+        "x",
+        "width",
+        "height",
+        "color"
+      ],
+      "note": "its y follows the card's height, which is the card's own content (see card)"
+    },
+    {
+      "scene": "card-settings",
+      "label": "ask button icon (card-settings)",
       "mock": ".ask-btn svg",
       "app": ".fc-ask-btn svg",
       "props": [

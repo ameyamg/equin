@@ -4,6 +4,7 @@ import {
   DeckSelector,
   RoundSizeStepper,
 } from "@plugins/apps/plugins/flashcards/plugins/selector/web";
+import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
@@ -13,6 +14,7 @@ import {
   type Turn,
 } from "@plugins/apps/plugins/flashcards/plugins/ask/web";
 import type { LastAnswer } from "@plugins/apps/plugins/flashcards/plugins/ask/core";
+import { useReservesFloatingBar } from "@plugins/primitives/plugins/pane/web";
 import type { RoundData } from "./study-screen";
 
 const closeIcon = symbol("close");
@@ -56,6 +58,11 @@ export function SidePane({
   // The thread is the turn's: one shut by an answer is not drawn again on
   // the next card while the pane slides shut.
   const asking = shown?.kind === "ask" && ask !== null;
+  // At the surface's top-right corner (solo), the pane's head is the line
+  // the app's floating action bar sits on: it names itself the bar's anchor
+  // and leaves the bar its room, so the bar never covers its close button.
+  // Only while open: a shut pane's head is no line on screen.
+  const barBand = useReservesFloatingBar() && open;
   return (
     <aside
       className="fc-side"
@@ -73,12 +80,13 @@ export function SidePane({
             turn={ask.turn}
             last={ask.last}
             onClose={onClose}
+            barBand={barBand}
           />
         </div>
       ) : (
         <Scroll className="fc-side-in">
           {shown?.kind === "settings" ? (
-            <SettingsContent data={data} onClose={onClose} />
+            <SettingsContent data={data} onClose={onClose} barBand={barBand} />
           ) : null}
         </Scroll>
       )}
@@ -90,14 +98,19 @@ export function SidePane({
 function SettingsContent({
   data,
   onClose,
+  barBand,
 }: {
   data: RoundData;
   onClose: () => void;
+  barBand: boolean;
 }): ReactElement {
   const { deck, nodes, progress, generations } = data;
   return (
     <>
-      <div className="fc-side-head">
+      <div
+        className={cn("fc-side-head", barBand && "anchor-floating-bar-band")}
+        data-bar-band={barBand ? "" : undefined}
+      >
         <b className="fc-side-title">{deck.name}</b>
         <button
           type="button"

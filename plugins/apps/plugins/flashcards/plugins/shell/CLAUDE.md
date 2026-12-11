@@ -13,6 +13,8 @@
     - `apps-core.Apps`
     - `layouts/full-pane.FullPane`
     - `primitives/app-shell.AppShellLayout`
+    - `primitives/css/coords.pct`
+    - `primitives/css/coords.Placed`
     - `primitives/css/rigid.rigidClass`
     - `primitives/css/ui-kit.cn`
     - `ui/theme-engine.ThemeEngine`
@@ -26,6 +28,8 @@
     - `flashcardsHomeRoute`
 - Cross-plugin:
   - Uses tokens:
+    - `ui/tokens/color-palette --foreground`
+    - `ui/tokens/color-palette --primary`
     - `ui/tokens/density --chrome-pane-h`
     - `ui/tokens/shadow --shadow`
     - `ui/tokens/shadow --shadow-lg`

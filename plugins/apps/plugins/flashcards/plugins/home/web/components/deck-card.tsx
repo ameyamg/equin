@@ -25,6 +25,7 @@ import { Loading } from "@plugins/primitives/plugins/loading/web";
 import { closeChecked } from "@plugins/primitives/plugins/tree/core";
 import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
+import { DeckHistoryButton } from "./deck-history";
 import "./deck-card.css";
 
 const chevronIcon = symbol("chevron-right");
@@ -80,12 +81,21 @@ export function DeckCard({
   const { nodes, placements, progress, generations } = all.data;
   const picked = closeChecked(nodes, deck.pickedNodeIds);
   const cardCount = deckOrder(nodes, placements, picked as Set<NodeId>).length;
+  // Why Play cannot start, said where the user looks: closed, Play opens
+  // the card onto the sections; open, the line beside Play says it.
+  const blocked =
+    cardCount > 0
+      ? null
+      : picked.size === 0
+        ? "Pick a section to play"
+        : "No cards in what is picked";
   const play = (
     <PlayButton
       deckId={deck.id}
       mode={deck.lastMode}
       size={deck.roundSize}
-      disabled={cardCount === 0}
+      blocked={blocked}
+      onBlocked={open ? null : onToggle}
     >
       {open ? (
         <>
@@ -111,7 +121,15 @@ export function DeckCard({
           onToggle={onToggle}
           summary={pickedSummary(nodes, picked)}
         />
-        {open ? null : play}
+        {open ? (
+          <DeckHistoryButton
+            deckId={deck.id}
+            nodes={nodes}
+            placements={placements}
+          />
+        ) : (
+          play
+        )}
       </div>
       <KnownStrip progress={progress} />
       {open ? (
@@ -124,7 +142,13 @@ export function DeckCard({
             generations={generations}
           />
           <div className="fc-deck-foot">
-            <span className="fc-deck-count">{cardCount} cards selected</span>
+            <span
+              className="fc-deck-count"
+              data-blocked={blocked === null ? undefined : ""}
+              role={blocked === null ? undefined : "status"}
+            >
+              {blocked ?? `${cardCount} cards selected`}
+            </span>
             <RoundSizeStepper deck={deck} />
             {play}
           </div>
@@ -214,26 +238,35 @@ function pickedSummary(
   return names.length === 0 ? "Nothing selected" : names.join(" · ");
 }
 
-/** Play: a round of the deck's last mode and size, started at once and opened. */
+/**
+ * Play: a round of the deck's last mode and size, started at once and
+ * opened. When it cannot start (`blocked`, the reason), it opens the deck
+ * card onto its sections (`onBlocked`) — or, the card open with the reason
+ * beside it, is disabled.
+ */
 function PlayButton({
   deckId,
   mode,
   size,
-  disabled,
+  blocked,
+  onBlocked,
   children,
 }: {
   deckId: DeckId;
   mode: DeckRow["lastMode"];
   size: number;
-  disabled: boolean;
+  blocked: string | null;
+  onBlocked: (() => void) | null;
   children: ReactNode;
 }): ReactElement {
   const start = useStartRound();
   return (
     <Button
       className="fc-play"
-      disabled={disabled}
-      onClick={() => start(deckId, mode, size)}
+      disabled={blocked !== null && onBlocked === null}
+      onClick={() =>
+        blocked === null ? start(deckId, mode, size) : onBlocked?.()
+      }
     >
       <Icon icon={playIcon} className="fc-play-icon" />
       {children}

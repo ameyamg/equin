@@ -113,11 +113,8 @@ const fontFamily = fontFamilyGroup.fragment(
 const surfaceParts = surfacePartsGroup.fragment(
   both({
     // The decks start where the mock's do, 74px down (its 40px header row,
-    // `.top`, then the column's 34px top inset): that less the pane header
-    // and the 8px the deck list stands below the page's top edge (measured
-    // by the compare: the decks landed at 82px with the header alone
-    // subtracted).
-    partPagePadTop: "calc(4.63rem - var(--chrome-pane-h) - 0.5rem)",
+    // `.top`, then the column's 34px top inset): that less the pane header.
+    partPagePadTop: "calc(4.63rem - var(--chrome-pane-h))",
     partPageMaxW: "38.75rem",
     partPagePadX: "1.25rem",
     partPagePadBottom: "4rem",
@@ -135,6 +132,9 @@ const density = densityGroup.fragment(
     chromePaneTitleRole: "heading",
     chromePaneTitleEmphasis: "semibold",
     chromePaneRule: "0px",
+    // The decks are one ungrouped DataView section: no band above its rows
+    // (the mock's list starts at the column's top inset).
+    sectionBodyPadTop: "0px",
   }),
 );
 

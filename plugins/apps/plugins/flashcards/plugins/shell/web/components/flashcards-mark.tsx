@@ -1,22 +1,37 @@
+import {
+  Placed,
+  pct,
+} from "@plugins/primitives/plugins/css/plugins/coords/web";
 import { rigidClass } from "@plugins/primitives/plugins/css/plugins/rigid/web";
 import { cn } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 
 /**
- * The prototype's brand mark (`.brand-mark`): a 26px dark card with 8px
- * corners, a persimmon card (inset 6px, 3px corners) lifted 3px up and right
- * on it. Fixed colours — it is the app's identity, drawn the same in the rail
- * and the launcher whatever theme paints around it. The app's brand mark
- * (`Apps.App` `mark`), sized by the launcher that draws it.
+ * The prototype's brand mark (`.brand-mark`, 20px): a card in the theme's
+ * ink (6px corners — cream on the dark theme, near-black on the light one)
+ * with the persimmon card (the theme's primary; inset 4.6px, 2.3px corners)
+ * lifted 2.3px up and right on it — as fractions of the mark, so it scales
+ * with the box the launcher gives it. The app's brand mark (`Apps.App`
+ * `mark`): drawn only in the app's own header, so it takes the app's theme.
+ * Two painted boxes, as the mock builds it, so the compare reads its paint.
  */
 export function FlashcardsMark({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 26 26"
+    <span
       aria-hidden="true"
-      className={cn(rigidClass(), className)}
+      // eslint-disable-next-line radius/no-adhoc-radius -- a logo's fixed geometry: corners that are the mark's own proportion (30% of it), never the theme's radius scale
+      className={cn(
+        rigidClass(),
+        "relative inline-block rounded-[30%] bg-foreground",
+        className,
+      )}
     >
-      <rect width="26" height="26" rx="8" fill="#1c1a17" />
-      <rect x="9" y="3" width="14" height="14" rx="3" fill="#e4572e" />
-    </svg>
+      <Placed
+        as="span"
+        x={{ start: pct(0.345), size: pct(0.54) }}
+        y={{ start: pct(0.115), size: pct(0.54) }}
+        // eslint-disable-next-line radius/no-adhoc-radius -- the mark's inner card: 2.3px of its 10.8px, its own proportion, never the theme's radius scale
+        className="rounded-[21%] bg-primary"
+      />
+    </span>
   );
 }

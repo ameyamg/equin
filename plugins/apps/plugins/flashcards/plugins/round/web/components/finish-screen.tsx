@@ -3,7 +3,10 @@ import type { RoundMode } from "@plugins/apps/plugins/flashcards/plugins/decks/c
 import { useCardKindParts } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import { RoundSizeStepper } from "@plugins/apps/plugins/flashcards/plugins/selector/web";
 import { Scroll } from "@plugins/primitives/plugins/css/plugins/scroll/web";
-import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import {
+  Button,
+  keyActivatesFocusedControl,
+} from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { gestureOf } from "@plugins/primitives/plugins/link-gesture/web";
 import { useSurfaceShortcuts } from "@plugins/primitives/plugins/shortcuts/web";
 import { symbol } from "@plugins/ui/plugins/icons/core";
@@ -32,6 +35,8 @@ export function FinishScreen({ data }: { data: RoundData }): ReactElement {
       keys: "enter",
       label: "Continue with the last mode",
       group: "Flashcards",
+      // Enter on a mode button reached by keyboard starts that mode.
+      when: (e: KeyboardEvent) => !keyActivatesFocusedControl(e),
       handler: () => void go(deck.lastMode),
     },
   ]);
