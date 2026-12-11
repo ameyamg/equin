@@ -184,6 +184,19 @@ export function placementOwnsChrome(
 }
 
 /**
+ * Whether surface mode `id` paints every open tab, focused or not (the
+ * desktop's windows) — its surface is then no one app's: the focused app
+ * fills a window, not the surface's box. `null` (not registered yet) is
+ * `false`.
+ */
+export function placementShowsUnfocused(
+  caps: PlacementCapabilities | null,
+  id: string,
+): boolean {
+  return caps?.showsUnfocused.has(id) ?? false;
+}
+
+/**
  * Whether the surface may hold no tab at all in mode `id` (the desktop). For
  * the tab manager's actions (closing the last tab, switching mode), which run
  * after the surface registered and pass their registry's `peek()`. Not

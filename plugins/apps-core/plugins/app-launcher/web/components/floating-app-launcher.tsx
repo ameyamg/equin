@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   placementOwnsChrome,
+  placementShowsUnfocused,
   usePlacementRegistry,
   useTabs,
 } from "@plugins/apps-core/plugins/tabs/web";
@@ -47,11 +48,10 @@ function usePointerNearTopLeft(corner: RefObject<HTMLElement | null>): boolean {
  * no brand of its own — an app with no shell chrome, like the app gallery, the
  * website or Keyboard Party. Without it such an app has no way to another:
  *
- * - solo (fullscreen) hides the app rail and tab bar;
- * - a contained tab set (an `AppEmbed`) never draws them, so there every mode
- *   that relies on them — one that does not draw its own frame (docked) — has
- *   none either. A mode that draws its own frame keeps its own answer (the
- *   desktop's shelf has a launcher; solo has none).
+ * - a mode that draws its own frame (solo, the desktop) hides the app rail and
+ *   tab bar — the desktop's shelf has a launcher at the bottom, but every
+ *   other surface switches apps from the top-left, so it gets this one too;
+ * - a contained tab set (an `AppEmbed`) never draws them, whatever its mode.
  *
  * Mounted at `Apps.Overlay` — inside the tab state, which switching apps
  * needs; the page's layout and every `AppEmbed` mount it — and mirroring the
@@ -61,7 +61,8 @@ function usePointerNearTopLeft(corner: RefObject<HTMLElement | null>): boolean {
  *
  * Whether the focused surface draws the brand is read from what is mounted
  * (`useBrandDrawnOn`), never declared per app, so an app that gains or loses
- * its shell chrome needs no change here.
+ * its shell chrome needs no change here. In a mode that paints every tab (the
+ * desktop's windows) the corner is no app's, so the brand does not count.
  */
 export function FloatingAppLauncher() {
   const { focusedTabId, mode, contained } = useTabs();
@@ -75,10 +76,15 @@ export function FloatingAppLauncher() {
   // lands on the ⋯, which carries its anchor.
   if (isPhone) return isChromelessDocument() ? null : <LauncherTip />;
   // Until the surface body registers, what frames the surface is not known.
-  if (caps === null || brandDrawn || isChromelessDocument()) return null;
-  const noSwitcher =
-    mode === "solo" || (contained && !placementOwnsChrome(caps, mode));
+  if (caps === null || isChromelessDocument()) return null;
+  // No rail or tab bar: a mode that draws its own frame (solo, the desktop),
+  // or a contained tab set, which never draws them.
+  const noSwitcher = contained || placementOwnsChrome(caps, mode);
   if (!noSwitcher) return null;
+  // The corner already holds the focused app's brand — unless the mode paints
+  // every tab (the desktop's windows): the corner is then the surface's own,
+  // and the focused app's brand sits inside its window.
+  if (brandDrawn && !placementShowsUnfocused(caps, mode)) return null;
   return <RevealedLauncher />;
 }
 

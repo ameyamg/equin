@@ -57,6 +57,7 @@ export {
   placementIsNewTabFollows,
   placementHasAppThemeScope,
   placementOwnsChrome,
+  placementShowsUnfocused,
   type PlacementCapabilities,
   type PlacementRegistry,
 } from "./internal/placement-registry";

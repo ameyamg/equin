@@ -74,6 +74,13 @@ const UNSNAP_GRAB_MAX_Y = 20;
 
 /** Snaps whose titlebar reaches the desktop's top-right corner, under the action-bar dot. */
 const TOP_RIGHT_SNAPS = new Set<SnapZone>(["maximize", "right", "top-right"]);
+/** Snaps whose titlebar reaches the desktop's top-left corner, where the
+ * floating app launcher (apps-core/app-launcher) reveals as the pointer nears. */
+const TOP_LEFT_SNAPS = new Set<SnapZone>(["maximize", "left", "top-left"]);
+/** The titlebar's left inset under the floating launcher: its `left-3` offset
+ * plus its icon button (`size-chrome-brand-mark` in a `Button`), so the
+ * window's app button sits beside the launcher instead of under it. */
+const UNDER_LAUNCHER_PAD_LEFT = 48;
 
 interface WindowChromeProps {
   /** The window this chrome paints (one titlebar per window — the active member). */
@@ -352,6 +359,7 @@ export function WindowChrome({
   // The action-bar dot floats over the desktop's top-right corner: a window
   // reaching it insets its controls by the dot's published safe area.
   const underActionBar = geo.snap !== null && TOP_RIGHT_SNAPS.has(geo.snap);
+  const underLauncher = geo.snap !== null && TOP_LEFT_SNAPS.has(geo.snap);
 
   // The way back to one app: the focused window's Full screen control carries
   // the tip, asked for while a window is focused on the desktop (shown once —
@@ -448,6 +456,7 @@ export function WindowChrome({
                   "padding-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1)",
               }
             : null),
+          ...(underLauncher ? { paddingLeft: UNDER_LAUNCHER_PAD_LEFT } : null),
           height: WINDOW_TITLEBAR_INSET,
           touchAction: "none",
           ...(fullscreen

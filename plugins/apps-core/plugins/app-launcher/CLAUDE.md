@@ -72,10 +72,14 @@ never draw their own header (the shell places it; see
   launcher alone.
 - **Floating** (`FloatingAppLauncher`, `Apps.Overlay` — inside the tab state, which switching apps needs; `Core.Root` is outside it; the page's layout and every `AppEmbed` mount it) — a surface no app switcher frames would leave an
   app that draws no brand (Home's gallery, the website, Keyboard Party) with
-  no way to another app: solo (fullscreen) hides the rail and tab bar, and a
-  contained tab set (an `AppEmbed`) never draws them, so there a mode that
-  does not draw its own frame (docked) has none either (the desktop keeps its
-  shelf's launcher). There, when the focused surface draws no brand, the
+  no way to another app: a mode that draws its own frame (solo, the desktop)
+  hides the rail and tab bar, and a contained tab set (an `AppEmbed`) never
+  draws them. The desktop gets it too, beside its shelf's launcher, so the
+  top-left corner switches apps everywhere; there the brand does not count
+  (a mode that paints every tab — `placementShowsUnfocused` — puts the focused
+  app's brand in its window, not the corner), and a window whose titlebar
+  reaches the corner keeps the launcher's room. Elsewhere, when the focused
+  surface draws no brand, the
   launcher floats at the top-left of its box (the viewport, or the embed's)
   on the same anchored band as the floating action bar
   (`floating-bar-band`), hidden until the pointer comes within 96px of that
@@ -89,7 +93,7 @@ never draw their own header (the shell places it; see
 
 ## Plugin reference
 
-- Description: The app brand every app shell draws (AppShell.Brand): the launcher — the current app's own mark — click for the composition's home app (the app gallery on main), hover or ArrowDown for a grid of every other installed app (switching exactly as the rail does) — plus, as the sidebar header, the current app's name linking to its own home. Where no app switcher frames the surface — solo (fullscreen), or an AppEmbed, which draws no rail or tab bar — a surface that draws no brand gets the launcher floating at the top-left of its box, revealed as the pointer nears that corner. The popover's head line (Back to <app>, when the user came from a launcher app or a surface mode) and foot line (All apps, hidden while Back already goes to the home app) are chrome regions (AppLauncherSlots.Head / Foot). On a phone neither the top-left launcher nor the floating one is drawn: the phone action button's Apps sheet (PhoneActions.Action 'apps') is the app grid there, headed by the regions' rows, and Back to <app> is its own entry in the ⋯ menu, nearest the button.
+- Description: The app brand every app shell draws (AppShell.Brand): the launcher — the current app's own mark — click for the composition's home app (the app gallery on main), hover or ArrowDown for a grid of every other installed app (switching exactly as the rail does) — plus, as the sidebar header, the current app's name linking to its own home. Where no app switcher frames the surface — solo (fullscreen), the desktop, or an AppEmbed, which draws no rail or tab bar — a surface that draws no brand (on the desktop, always) gets the launcher floating at the top-left of its box, revealed as the pointer nears that corner. The popover's head line (Back to <app>, when the user came from a launcher app or a surface mode) and foot line (All apps, hidden while Back already goes to the home app) are chrome regions (AppLauncherSlots.Head / Foot). On a phone neither the top-left launcher nor the floating one is drawn: the phone action button's Apps sheet (PhoneActions.Action 'apps') is the app grid there, headed by the regions' rows, and Back to <app> is its own entry in the ⋯ menu, nearest the button.
 - Web:
   - Slots:
     - `AppLauncherSlots.Head`
@@ -111,9 +115,9 @@ never draw their own header (the shell places it; see
     - `FieldPresentation.Register` "collection:apps.installed-app"
     - `Fields.Identity` "app-icon"
     - `Hints.Hint` "app-launcher.switch-apps"
-  - Uses: 63 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 64 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps-core` ×8
-    - `apps-core/tabs` ×6
+    - `apps-core/tabs` ×7
     - `apps-core/phone-actions` ×4
     - `primitives/data-view` ×4
     - `hints` ×3

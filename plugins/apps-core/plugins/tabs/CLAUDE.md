@@ -322,6 +322,7 @@ same browser tab from finding the blob. Both call sites are marked for removal.
     - `placementHasAppThemeScope`
     - `placementIsNewTabFollows`
     - `placementOwnsChrome`
+    - `placementShowsUnfocused`
     - `setSurfaceMode`
     - `tabKeepSegment`
     - `TabsProvider`

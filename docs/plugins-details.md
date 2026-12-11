@@ -19474,7 +19474,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `config_v2/settings`
           - `framework/cli/release`
           - `music/background`
-    - **`app-launcher`** — The app brand every app shell draws (AppShell.Brand): the launcher — the current app's own mark — click for the composition's home app (the app gallery on main), hover or ArrowDown for a grid of every other installed app (switching exactly as the rail does) — plus, as the sidebar header, the current app's name linking to its own home. Where no app switcher frames the surface — solo (fullscreen), or an AppEmbed, which draws no rail or tab bar — a surface that draws no brand gets the launcher floating at the top-left of its box, revealed as the pointer nears that corner. The popover's head line (Back to <app>, when the user came from a launcher app or a surface mode) and foot line (All apps, hidden while Back already goes to the home app) are chrome regions (AppLauncherSlots.Head / Foot). On a phone neither the top-left launcher nor the floating one is drawn: the phone action button's Apps sheet (PhoneActions.Action 'apps') is the app grid there, headed by the regions' rows, and Back to <app> is its own entry in the ⋯ menu, nearest the button.
+    - **`app-launcher`** — The app brand every app shell draws (AppShell.Brand): the launcher — the current app's own mark — click for the composition's home app (the app gallery on main), hover or ArrowDown for a grid of every other installed app (switching exactly as the rail does) — plus, as the sidebar header, the current app's name linking to its own home. Where no app switcher frames the surface — solo (fullscreen), the desktop, or an AppEmbed, which draws no rail or tab bar — a surface that draws no brand (on the desktop, always) gets the launcher floating at the top-left of its box, revealed as the pointer nears that corner. The popover's head line (Back to <app>, when the user came from a launcher app or a surface mode) and foot line (All apps, hidden while Back already goes to the home app) are chrome regions (AppLauncherSlots.Head / Foot). On a phone neither the top-left launcher nor the floating one is drawn: the phone action button's Apps sheet (PhoneActions.Action 'apps') is the app grid there, headed by the regions' rows, and Back to <app> is its own entry in the ⋯ menu, nearest the button.
       - Web:
         - Slots:
           - `AppLauncherSlots.Head`
@@ -19496,9 +19496,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `FieldPresentation.Register` "collection:apps.installed-app"
           - `Fields.Identity` "app-icon"
           - `Hints.Hint` "app-launcher.switch-apps"
-        - Uses: 63 symbols — full list in [`plugins/apps-core/plugins/app-launcher/REFERENCE.md`](../plugins/apps-core/plugins/app-launcher/REFERENCE.md)
+        - Uses: 64 symbols — full list in [`plugins/apps-core/plugins/app-launcher/REFERENCE.md`](../plugins/apps-core/plugins/app-launcher/REFERENCE.md)
           - `apps-core` ×8
-          - `apps-core/tabs` ×6
+          - `apps-core/tabs` ×7
           - `apps-core/phone-actions` ×4
           - `primitives/data-view` ×4
           - `hints` ×3
@@ -20060,6 +20060,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `placementHasAppThemeScope`
           - `placementIsNewTabFollows`
           - `placementOwnsChrome`
+          - `placementShowsUnfocused`
           - `setSurfaceMode`
           - `tabKeepSegment`
           - `TabsProvider`
