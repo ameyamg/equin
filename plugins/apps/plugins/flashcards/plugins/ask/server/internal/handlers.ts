@@ -89,8 +89,8 @@ export const handleAskCard = implement(
           reply: null,
           lastAnswer: lastAnswerOf({
             missedThisRound: state.missed.has(body.cardId),
-            step:
-              view.steps.find((s) => s.cardId === body.cardId)?.step ?? null,
+            memory:
+              view.memory.find((m) => m.cardId === body.cardId)?.memory ?? null,
           }),
           createdAt: new Date(now),
         },

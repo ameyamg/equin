@@ -26,6 +26,17 @@ import { _flashcardsMemory } from "@plugins/apps/plugins/flashcards/plugins/memo
 import { PRESETS_PER_DECK_MAX } from "../../core";
 import { deletePreset, loadPresets, savePreset, type Db } from "./presets";
 
+// Presets read only a card's last answer: its FSRS state is any valid one.
+const FSRS = {
+  stability: 1,
+  stabilityFast: 1,
+  difficulty: 5,
+  state: 2,
+  scheduleStatus: "review",
+  dueAt: Date.parse("2026-12-12T10:00:00Z"),
+  lastReviewAt: Date.parse("2026-12-11T10:00:00Z"),
+};
+
 let t: TestDb;
 let db: Db;
 const deckId = deckIdKind.mint();
@@ -71,13 +82,13 @@ beforeAll(async () => {
     { cardId: cards[1]!, nodeId: second, deckId, rank: "a" },
     { cardId: cards[2]!, nodeId: second, deckId, rank: "b" },
   ]);
-  // Card 0 known (step 1), card 2 seen and missed (step 0).
+  // Card 0 known (answered right), card 2 seen and missed.
   await db.insert(_flashcardsMemory).values([
     {
       cardId: cards[0]!,
       direction: DIRECTION,
       deckId,
-      step: 1,
+      fsrs: FSRS,
       lastAnswer: "right",
       lastAnsweredAt: new Date("2026-12-11T10:00:00Z"),
     },
@@ -85,7 +96,7 @@ beforeAll(async () => {
       cardId: cards[2]!,
       direction: DIRECTION,
       deckId,
-      step: 0,
+      fsrs: FSRS,
       lastAnswer: "wrong",
       lastAnsweredAt: new Date("2026-12-11T10:00:00Z"),
     },

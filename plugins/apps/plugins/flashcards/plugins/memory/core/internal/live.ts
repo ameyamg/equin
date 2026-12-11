@@ -11,7 +11,7 @@ import {
 import { liveValue } from "@plugins/network/plugins/live/core";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
 import { roundIdKind } from "./id-kinds";
-import { ANSWERS } from "./scheduler";
+import { ANSWERS, MemorySchema } from "./scheduler";
 
 /** The most answers one round logs (a missed card is asked until right). */
 export const ANSWERS_PER_ROUND_MAX = 2000;
@@ -36,13 +36,12 @@ export const RoundSchema = z.object({
 export type Round = z.infer<typeof RoundSchema>;
 
 /**
- * The card's step on the rest ladder in the round's direction before an
- * answer took effect (null: never answered in it) — where a change of that
- * answer recomputes its memory from. A change records the step of the answer
- * it replaces.
+ * The card's memory in the round's direction before an answer took effect
+ * (null: never answered in it) — where a change of that answer recomputes
+ * its memory from. A change records the one of the answer it replaces.
  */
 export const AnswerBeforeSchema = z.object({
-  step: z.number().int().min(0).nullable(),
+  memory: MemorySchema.nullable(),
 });
 export type AnswerBefore = z.infer<typeof AnswerBeforeSchema>;
 
@@ -66,15 +65,11 @@ export const RoundViewSchema = z.object({
   /** The round's cards no longer in the deck (deleted while it ran): `roundState`'s `exists` is "not in here". */
   goneCardIds: cappedList(cardIdKind.schema, { max: ROUND_SIZE_MAX }),
   /**
-   * Each round card's step on the rest ladder in the round's direction, now
-   * (a card never answered in it is absent) — what its answers will do
-   * (`nextStep`).
+   * Each round card's memory in the round's direction, now (a card never
+   * answered in it is absent) — what its answers will do (`restAfter`).
    */
-  steps: cappedList(
-    z.object({
-      cardId: cardIdKind.schema,
-      step: z.number().int().min(0),
-    }),
+  memory: cappedList(
+    z.object({ cardId: cardIdKind.schema, memory: MemorySchema }),
     { max: ROUND_SIZE_MAX },
   ),
 });
@@ -101,7 +96,7 @@ const TallySchema = z.object({
 export const DeckProgressSchema = z.object({
   /** The deck's current direction (`directionKey`), which the counts are for. */
   direction: z.string(),
-  /** Every section's bar: its cards and the cards under it, how many known (step ≥ 1). */
+  /** Every section's bar: its cards and the cards under it, how many known (last rated shaky or right: `isKnown`). */
   sections: cappedList(TallySchema.extend({ nodeId: nodeIdKind.schema }), {
     max: NODES_PER_DECK_MAX,
   }),

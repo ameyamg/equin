@@ -23,7 +23,7 @@ export {
 
 export default {
   description:
-    "Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its step on the rest ladder, until when it rests, the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; several may run on a deck at once) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).",
+    "Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its FSRS state — stability, difficulty, when it is ready again — its last answer and the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; several may run on a deck at once) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).",
   httpRoutes: {
     [startRoundEndpoint.route]: handleStartRound,
     [answerCardEndpoint.route]: handleAnswerCard,

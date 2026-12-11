@@ -16,13 +16,13 @@ export interface LoggedAnswer {
   /**
    * The `seq` of the earlier answer this one changes, or null for an answer
    * to the card asked. A change takes no card off the queue: it replaces the
-   * card's clearing answer (`RoundState.cleared`) — right ↔ not soon only
+   * card's clearing answer (`RoundState.cleared`) — shaky ↔ right ↔ not soon only
    * moves its rest; wrong sends the card back into the round.
    */
   readonly amends: number | null;
 }
 
-/** One card cleared (answered right or not soon), by the answer that counts now. */
+/** One card cleared (answered shaky, right or not soon), by the answer that counts now. */
 export interface ClearedCard {
   readonly cardId: CardId;
   /** The answer that clears it: its own seq, or the seq of the change that replaced it. */
@@ -33,7 +33,7 @@ export interface ClearedCard {
 }
 
 /** How a card of the round went: its first answer, or still unasked. */
-export type CardOutcome = "unasked" | "right" | "far" | "missed";
+export type CardOutcome = "unasked" | "shaky" | "right" | "far" | "missed";
 
 export interface RoundState {
   /** The cards still to ask, in order: the head is asked next. Empty when the round is done. */
@@ -47,10 +47,16 @@ export interface RoundState {
   readonly missed: ReadonlySet<CardId>;
   /**
    * The cards cleared so far, in the order they were cleared — the progress
-   * segments. A change to right / not soon keeps the card's place; a change
+   * segments. A change to shaky / right / not soon keeps the card's place; a change
    * to wrong takes it out until it is cleared again.
    */
   readonly cleared: readonly ClearedCard[];
+  /**
+   * Each card's rating answer (`seq`): its first answer in the round, or the
+   * change that replaced that one. Only it moves the card's memory; the
+   * answers after a miss only drive the queue.
+   */
+  readonly ratedBy: ReadonlyMap<CardId, number>;
 }
 
 /** Where a card answered wrong at `seq` goes back: 2 to 4 cards later, from the round's seed. */
@@ -89,7 +95,7 @@ export function roundState(
     throw new Error("flashcards round: a card is listed twice in its items");
   const missed = new Set<CardId>();
   const cleared: ClearedCard[] = [];
-  /** The seq of each card's first answer, so a change to it moves its outcome. */
+  /** The seq of each card's rating answer (`ratedBy`), so a change to it moves its outcome. */
   const firstSeq = new Map<CardId, number>();
   const sendBack = (cardId: CardId, seq: number) => {
     missed.add(cardId);
@@ -109,8 +115,10 @@ export function roundState(
         throw new Error(
           `flashcards round: answer ${a.seq} changes ${a.amends}, which is not ${a.cardId}'s clearing answer`,
         );
-      if (firstSeq.get(a.cardId) === a.amends)
+      if (firstSeq.get(a.cardId) === a.amends) {
         outcomes.set(a.cardId, a.answer === "wrong" ? "missed" : a.answer);
+        firstSeq.set(a.cardId, a.seq);
+      }
       if (a.answer === "wrong") {
         cleared.splice(at, 1);
         sendBack(a.cardId, a.seq);
@@ -145,5 +153,6 @@ export function roundState(
     outcomes,
     missed,
     cleared,
+    ratedBy: firstSeq,
   };
 }

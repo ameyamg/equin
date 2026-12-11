@@ -28,6 +28,7 @@ const LIGHT = {
   good: "#1f8a5b", // --good
   bad: "#c8372d", // --bad
   far: "#5b6ee1", // --far
+  meh: "#b7791f", // --meh
   fill: "#3fa58a", // --fill
   shadow: "0 1px 2px rgba(40,30,10,.05), 0 8px 28px rgba(40,30,10,.07)", // --shadow
 };
@@ -42,6 +43,7 @@ const DARK = {
   good: "#4cc38a", // --good
   bad: "#f0685c", // --bad
   far: "#8f9dff", // --far
+  meh: "#e9b949", // --meh
   fill: "#3fa58a", // --fill
   shadow: "0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35)", // --shadow
 };
@@ -50,8 +52,8 @@ const DARK = {
  * Surfaces and text, per scheme. `primary` is the mockup's filled button
  * (`.btn.primary`: the accent, white text); `accent` is the palette's hover
  * tone, the mockup's `--sunk` (`.icon-btn:hover`). `success` is
- * `--good` (a right answer), `destructive` `--bad` (a miss), `info` `--far`
- * (the "not soon" answer). `meterFill` is `--fill` (a known card's share
+ * `--good` (a right answer), `destructive` `--bad` (a miss), `warning` `--meh`
+ * (a shaky answer), `info` `--far` (the "not soon" answer). `meterFill` is `--fill` (a known card's share
  * of a bar) on a `--sunk` track (`meterTrack`).
  */
 function palette(c: typeof LIGHT) {
@@ -76,6 +78,8 @@ function palette(c: typeof LIGHT) {
     destructiveForeground: "#ffffff",
     success: c.good,
     successForeground: "#ffffff",
+    warning: c.meh,
+    warningForeground: "#1c1a17",
     info: c.far,
     infoForeground: "#ffffff",
     border: c.line,

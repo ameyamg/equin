@@ -1,6 +1,6 @@
 {
-  "id": "05a6ad5f-f1ca-48e3-b46a-5e1d88a5b585",
-  "prevId": "d37dbfbd-b7c9-4928-8113-7c7cebf058f1",
+  "id": "b4db0748-c27c-4a2e-a78c-21296fb8e11d",
+  "prevId": "05a6ad5f-f1ca-48e3-b46a-5e1d88a5b585",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5743,17 +5743,11 @@
           "primaryKey": false,
           "notNull": true
         },
-        "step": {
-          "name": "step",
-          "type": "integer",
+        "fsrs": {
+          "name": "fsrs",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true
-        },
-        "rest_until": {
-          "name": "rest_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "last_answer": {
           "name": "last_answer",

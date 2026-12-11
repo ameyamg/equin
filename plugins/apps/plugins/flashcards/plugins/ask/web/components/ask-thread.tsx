@@ -164,7 +164,13 @@ function LastAnswerWords({ last }: { last: LastAnswer }): ReactNode {
     case "missed-now":
       return (
         <>
-          <b data-tone="wrong">Wrong</b> a few cards ago
+          <b data-tone="wrong">Again</b> a few cards ago
+        </>
+      );
+    case "shaky":
+      return (
+        <>
+          <b data-tone="shaky">Shaky</b> last time · rested {last.rested}
         </>
       );
     case "new":
@@ -172,13 +178,13 @@ function LastAnswerWords({ last }: { last: LastAnswer }): ReactNode {
     case "wrong-before":
       return (
         <>
-          <b data-tone="wrong">Wrong</b> last time
+          <b data-tone="wrong">Again</b> last time
         </>
       );
     case "right":
       return (
         <>
-          <b data-tone="right">Right</b> last time · rested {last.rested}
+          <b data-tone="right">Good</b> last time · rested {last.rested}
         </>
       );
   }

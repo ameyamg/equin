@@ -10,10 +10,11 @@ import {
   useCardKindParts,
 } from "@plugins/apps/plugins/flashcards/plugins/decks/web";
 import {
-  ANSWERS,
-  nextStep,
+  OFFERED_ANSWERS,
+  restAfter,
   restLabel,
   type ClearedCard,
+  type Memory,
   type Answer,
   type DeckProgress,
   type LoggedAnswer,
@@ -64,34 +65,44 @@ export interface RoundData {
 }
 
 const ANSWER_NAME: Record<Answer, string> = {
-  wrong: "Wrong",
-  right: "Right",
+  wrong: "Again",
+  shaky: "Shaky",
+  right: "Good",
   far: "Not soon",
 };
 
+/** The card's memory in the round's direction as the live read holds it now (null: never answered in it). */
+function memoryNow(data: RoundData, cardId: CardId): Memory | null {
+  return data.view.memory.find((m) => m.cardId === cardId)?.memory ?? null;
+}
+
+/** What an answer's button says it does: "in a few cards" / "next" for a miss, else the rest it leads to. */
+function restWords(rest: number | null, left: number): string {
+  if (rest === null) return left > 1 ? "in a few cards" : "next";
+  return `rests ${restLabel(rest)}`;
+}
+
 /**
- * The step a cleared card had before the answer that clears it — where a
+ * The memory a cleared card had before the answer that clears it — where a
  * change of that answer starts from (`AnswerBefore`): `unknown` for an answer
  * logged before rounds recorded it (it cannot be changed). A stored answer
- * carries it; one given here and not stored yet has the card's step as the
+ * carries it; one given here and not stored yet has the card's memory as the
  * live read still holds it, or the one of the stored answer it changes.
  */
-function stepBefore(
+function memoryBefore(
   data: RoundData,
   seq: number,
-): { kind: "known"; step: number | null } | { kind: "unknown" } {
+): { kind: "known"; memory: Memory | null } | { kind: "unknown" } {
   const stored = data.view.answers.find((a) => a.seq === seq);
   if (stored !== undefined)
     return stored.before === null
       ? { kind: "unknown" }
-      : { kind: "known", step: stored.before.step };
+      : { kind: "known", memory: stored.before.memory };
   const given = data.answers.find((a) => a.seq === seq);
   if (given === undefined)
     throw new Error(`flashcards round: no answer at seq ${seq}`);
-  if (given.amends !== null) return stepBefore(data, given.amends);
-  const step =
-    data.view.steps.find((s) => s.cardId === given.cardId)?.step ?? null;
-  return { kind: "known", step };
+  if (given.amends !== null) return memoryBefore(data, given.amends);
+  return { kind: "known", memory: memoryNow(data, given.cardId) };
 }
 
 /**
@@ -120,13 +131,21 @@ function sectionsOf(data: RoundData, cardId: CardId): string[] {
   return data.nodes.filter((n) => placed.has(n.id)).map((n) => n.title);
 }
 
+const ANSWER_TITLE: Record<(typeof OFFERED_ANSWERS)[number], string> = {
+  wrong: "Didn't know it: it comes back in this round until you get it right",
+  shaky: "Got it, but not sure: it comes back sooner than a Good would send it",
+  right:
+    "Good: it rests before it comes back. Each Good makes the rest longer, more so for an easy card",
+};
+
 /**
  * The study screen (the prototype's `.study`, scenes `card`,
  * `card-revealed`, `card-settings`): close, the progress segments and the
  * settings button; one bare card — nothing on it but its face — revealed by
- * a click or Space; then Wrong / Right / Not soon, each saying what it will
- * do. Keys: Space / Enter reveal; 1 / ←, 2 / → / Space, 3 / ↑ answer; S or
- * `,` the settings; Esc closes the side pane, else leaves. No key is shown.
+ * a click or Space; then Again (red) / Shaky (yellow) / Good (green), each
+ * saying what it will do. Keys: Space / Enter reveal; 1 / ← Again, 2 / ↓
+ * Shaky, 3 / → / Space Good; S or `,` the settings; Esc closes the side
+ * pane, else leaves. No key is shown.
  */
 export function StudyScreen({
   data,
@@ -146,6 +165,8 @@ export function StudyScreen({
   const [lookingAt, setLookingAt] = useState<CardId | null>(null);
   const looked = state.cleared.find((c) => c.cardId === lookingAt) ?? null;
   const back = roundPane.useBack();
+  // What the buttons' rests are measured from: when the screen opened.
+  const [now] = useState(() => new Date());
   const revealed = revealedSeq === state.nextSeq;
   const reveal = () => setRevealedSeq(state.nextSeq);
   const answer = (a: Answer) => {
@@ -185,7 +206,7 @@ export function StudyScreen({
     {
       id: "flashcards.reveal",
       keys: "space",
-      label: "Show the answer / Right",
+      label: "Show the answer / Good",
       group: "Flashcards",
       // Space on a control reached by keyboard (Send, a suggestion,
       // Retry, Wrong) is that control's, never also the card's answer.
@@ -204,12 +225,12 @@ export function StudyScreen({
     },
     ...(
       [
-        ["wrong", "1", "Wrong"],
-        ["wrong", "arrowleft", "Wrong"],
-        ["right", "2", "Right"],
-        ["right", "arrowright", "Right"],
-        ["far", "3", "Not soon"],
-        ["far", "arrowup", "Not soon"],
+        ["wrong", "1", "Again"],
+        ["wrong", "arrowleft", "Again"],
+        ["shaky", "2", "Shaky"],
+        ["shaky", "arrowdown", "Shaky"],
+        ["right", "3", "Good"],
+        ["right", "arrowright", "Good"],
       ] as const
     ).map(([a, keys, label]) => ({
       id: `flashcards.answer-${keys}`,
@@ -259,17 +280,19 @@ export function StudyScreen({
     (id) => !view.goneCardIds.includes(id),
   ).length;
   const missed = state.missed.has(cardId);
-  const step = view.steps.find((s) => s.cardId === cardId)?.step ?? null;
-  const rest = (a: Answer) =>
-    `rests ${restLabel(nextStep(step, { answer: a, missedThisRound: missed }).step)}`;
+  const memory = memoryNow(data, cardId);
+  // Only a card's first answer in the round rates it; after a miss, its
+  // rest is the one the miss set.
+  const rates = state.outcomes.get(cardId) === "unasked";
   const left = state.queue.length - 1;
+  const rest = (a: Answer) => restWords(restAfter(memory, a, rates, now), left);
   const card = data.cards.get(cardId);
   const ask: AskTarget | null =
     revealed && looked === null && card !== undefined
       ? {
           card: { id: cardId, kind: data.deck.kind, payload: card.payload },
           turn: { roundId: view.round.id, seq: state.nextSeq },
-          last: lastAnswerOf({ missedThisRound: missed, step }),
+          last: lastAnswerOf({ missedThisRound: missed, memory }),
         }
       : null;
 
@@ -302,9 +325,15 @@ export function StudyScreen({
               {Array.from({ length: total }, (_, i) => {
                 const c = state.cleared[i];
                 if (c === undefined) return <i key={i} />;
-                const bar = <i data-state={c.again ? "again" : "ok"} />;
+                const bar = (
+                  <i
+                    data-state={
+                      c.again ? "again" : c.answer === "shaky" ? "shaky" : "ok"
+                    }
+                  />
+                );
                 // A past card is a button: look back at it, change its answer.
-                return stepBefore(data, c.seq).kind === "unknown" ? (
+                return memoryBefore(data, c.seq).kind === "unknown" ? (
                   <span
                     key={c.cardId}
                     className="fc-seg"
@@ -346,6 +375,7 @@ export function StudyScreen({
                 index={state.cleared.indexOf(looked)}
                 onChange={change}
                 onBack={stopLooking}
+                now={now}
               />
             ) : (
               <>
@@ -360,36 +390,19 @@ export function StudyScreen({
             />
             {revealed ? (
               <div className="fc-answers">
-                <button
-                  type="button"
-                  className="fc-ab"
-                  data-answer="wrong"
-                  title="It comes back in this round until you get it right"
-                  onClick={() => answer("wrong")}
-                >
-                  Wrong
-                  <small>
-                    {left > 1 ? "again in a few cards" : "again next"}
-                  </small>
-                </button>
-                <button
-                  type="button"
-                  className="fc-ab"
-                  data-answer="right"
-                  title="A known card rests before it can come back. Each right answer in a row makes the rest longer"
-                  onClick={() => answer("right")}
-                >
-                  Right<small>{rest("right")}</small>
-                </button>
-                <button
-                  type="button"
-                  className="fc-ab"
-                  data-answer="far"
-                  title="I know this cold: skip ahead to a much longer rest"
-                  onClick={() => answer("far")}
-                >
-                  Not soon<small>{rest("far")}</small>
-                </button>
+                    {OFFERED_ANSWERS.map((a) => (
+                      <button
+                        key={a}
+                        type="button"
+                        className="fc-ab"
+                        data-answer={a}
+                        title={ANSWER_TITLE[a]}
+                        onClick={() => answer(a)}
+                      >
+                        {ANSWER_NAME[a]}
+                        <small>{rest(a)}</small>
+                      </button>
+                    ))}
               </div>
             ) : (
               <div className="fc-answers" data-one="">
@@ -422,9 +435,9 @@ export function StudyScreen({
  * A past card looked back at (the prototype's `card-review` scene): a strip
  * naming it and the answer given, with the way back to the round; the card
  * revealed; and the answers again — the one given marked ("your answer", a
- * press goes back), each other saying what picking it now does: Wrong sends
- * the card back into the round, Right / Not soon rest it from the step it
- * had before.
+ * press goes back), each other saying what picking it now does: Again sends
+ * the card back into the round, Shaky / Good rate it again from the memory it
+ * had before (only when that answer rated it; after a miss its rest stays).
  */
 function LookBack({
   data,
@@ -432,30 +445,32 @@ function LookBack({
   index,
   onChange,
   onBack,
+  now,
 }: {
   data: RoundData;
   looked: ClearedCard;
   index: number;
   onChange: (a: Answer) => void;
   onBack: () => void;
+  now: Date;
 }): ReactElement {
-  const before = stepBefore(data, looked.seq);
+  const before = memoryBefore(data, looked.seq);
   if (before.kind === "unknown")
     throw new Error(
       `flashcards round: card ${looked.cardId} cannot be changed, yet it is looked at`,
     );
-  const rest = (a: Answer) =>
-    `rests ${restLabel(nextStep(before.step, { answer: a, missedThisRound: looked.again }).step)}`;
-  const sub: Record<Answer, string> = {
-    wrong: "back in a few cards",
-    right: rest("right"),
-    far: rest("far"),
-  };
+  const rates = data.state.ratedBy.get(looked.cardId) === looked.seq;
+  const memory = rates ? before.memory : memoryNow(data, looked.cardId);
+  const sub = (a: Answer) =>
+    a === "wrong"
+      ? "back in a few cards"
+      : restWords(restAfter(memory, a, rates, now), 2);
   const title: Record<Answer, string> = {
     wrong:
-      "Change to Wrong: it comes back in this round until you get it right",
-    right: "Change to Right: it rests before it comes back",
-    far: "Change to Not soon: a much longer rest",
+      "Change to Again: it comes back in this round until you get it right",
+    shaky: "Change to Shaky: it comes back sooner than a Good would send it",
+    right: "Change to Good: it rests before it comes back",
+    far: "Change to Not soon",
   };
   return (
     <>
@@ -478,7 +493,7 @@ function LookBack({
         onAsk={null}
       />
       <div className="fc-answers">
-        {ANSWERS.map((a) => {
+        {OFFERED_ANSWERS.map((a) => {
           const given = a === looked.answer;
           return (
             <button
@@ -498,7 +513,7 @@ function LookBack({
                     <Icon icon={checkIcon} /> your answer
                   </>
                 ) : (
-                  sub[a]
+                  sub(a)
                 )}
               </small>
             </button>

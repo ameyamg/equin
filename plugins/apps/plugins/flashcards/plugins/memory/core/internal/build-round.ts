@@ -5,7 +5,7 @@ import type {
 } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
 import { mulberry32 } from "@plugins/packages/plugins/seeded-random/core";
 import type { RoundId } from "./id-kinds";
-import { isReady, type Memory } from "./scheduler";
+import { isReady, recallNow, type Memory } from "./scheduler";
 
 interface TreeNode {
   readonly id: NodeId;
@@ -96,8 +96,8 @@ export function seededShuffle<T>(items: readonly T[], seed: number): T[] {
  * - New: cards never answered in this direction, drawn at random (by the
  *   round's seed) from every picked section — never the first section's
  *   cards round after round;
- * - Rehearse: ready cards (rest over), the most overdue relative to their
- *   rest's length first (a missed card still waiting first of all);
+ * - Rehearse: ready cards (rest over), the lowest predicted recall now
+ *   first — the card most likely forgotten;
  * - Mix: ready cards (as Rehearse), then new ones to fill the count.
  * Empty when the mode has nothing to ask.
  */
@@ -109,20 +109,14 @@ export function buildRound(input: BuildRoundInput): CardId[] {
     input.seed,
   );
   const ready = () => {
-    const overdue = (m: Memory) => {
-      if (m.restUntil === null) return Number.POSITIVE_INFINITY;
-      const rest = m.restUntil.getTime() - m.lastAnsweredAt.getTime();
-      const late = now.getTime() - m.restUntil.getTime();
-      return rest <= 0 ? Number.POSITIVE_INFINITY : late / rest;
-    };
     const rows = cards.flatMap((id, i) => {
       const m = memory.get(id);
       return m !== undefined && isReady(m, now)
-        ? [{ id, i, overdue: overdue(m) }]
+        ? [{ id, i, recall: recallNow(m, now) }]
         : [];
     });
     rows.sort((a, b) =>
-      a.overdue === b.overdue ? a.i - b.i : b.overdue - a.overdue,
+      a.recall === b.recall ? a.i - b.i : a.recall - b.recall,
     );
     return rows.map((r) => r.id);
   };

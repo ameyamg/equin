@@ -1,115 +1,185 @@
-import type { RoundId } from "./id-kinds";
+import { z } from "zod";
+import { dateChrono, defineScheduler, Rating, type Grade } from "ts-fsrs";
+import {
+  schedulerDesiredRetentionMiddleware,
+  schedulerMaximumIntervalMiddleware,
+} from "ts-fsrs/middlewares";
+import { FSRS7_DEFAULT_WEIGHTS, FSRS7Model } from "ts-fsrs/models/fsrs-7";
+import { roundIdKind, type RoundId } from "./id-kinds";
 
 /**
- * The rules agreed with the user (research/2026-12-11-apps-flashcards.md,
- * "Scheduler"). No due counts, no streaks, no timers: a card is either
+ * The scheduler: FSRS (research/2026-12-11-apps-flashcards-fsrs.md), through
+ * ts-fsrs's FSRS-7 model with its default weights. Each card keeps its own
+ * memory (stability, difficulty), so a card that was hard to learn comes back
+ * more often; it is ready again once its predicted recall falls to
+ * `TARGET_RETENTION`. No due counts, no streaks, no timers: a card is either
  * resting or ready, and a round asks what the user chose.
  */
 
-/** How the user answered one card. `far`: "not soon" — known well, ask it much later. */
-export const ANSWERS = ["wrong", "right", "far"] as const;
+/**
+ * How the user answered one card: red (`wrong`), yellow (`shaky`: right but
+ * effortful) or green (`right`). `far` ("not soon") is no longer offered by
+ * the round screen; logged answers still hold it, and it rates as `right`.
+ */
+export const ANSWERS = ["wrong", "shaky", "right", "far"] as const;
 export type Answer = (typeof ANSWERS)[number];
+
+/** The answers the round screen offers, in button order. */
+export const OFFERED_ANSWERS = ["wrong", "shaky", "right"] as const;
+
+/** The recall a card is scheduled to have when it is next ready. */
+export const TARGET_RETENTION = 0.9;
+
+const GRADE: Record<Answer, Grade> = {
+  wrong: Rating.Again,
+  shaky: Rating.Hard,
+  right: Rating.Good,
+  far: Rating.Good,
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The rest ladder: how long a card rests at step 1, 2, … 6. */
-export const REST_LADDER_DAYS = [1, 3, 7, 21, 60, 180] as const;
-/** The highest step: a card there rests the ladder's last rung (6 months). */
-export const MAX_STEP = REST_LADDER_DAYS.length;
-/** How many steps "not soon" climbs. */
-export const FAR_STEPS = 3;
+const scheduler = defineScheduler({ model: FSRS7Model, chrono: dateChrono })
+  .use(schedulerDesiredRetentionMiddleware)
+  .use(schedulerMaximumIntervalMiddleware)
+  .create({
+    config: {
+      weights: FSRS7_DEFAULT_WEIGHTS,
+      fractionalDays: true,
+      desiredRetention: TARGET_RETENTION,
+    },
+  });
+type LibCard = ReturnType<typeof scheduler.newCard>;
 
-/** How long a card rests at `step`. Step 0 (answered right after a miss) rests until tomorrow: one day. */
-export function restMs(step: number): number {
-  if (!Number.isInteger(step) || step < 0 || step > MAX_STEP)
-    throw new Error(`flashcards: no step ${step} on the rest ladder`);
-  return (step === 0 ? 1 : REST_LADDER_DAYS[step - 1]!) * DAY_MS;
+/** A card's FSRS state as stored (`flashcards_memory.fsrs`): the model's card, times in epoch ms. */
+export const FsrsStateSchema = z.object({
+  stability: z.number(),
+  stabilityFast: z.number(),
+  difficulty: z.number(),
+  state: z.number().int(),
+  scheduleStatus: z.string(),
+  /** When it is ready again (epoch ms). */
+  dueAt: z.number(),
+  lastReviewAt: z.number().nullable(),
+});
+export type FsrsState = z.infer<typeof FsrsStateSchema>;
+
+function toLib(s: FsrsState): LibCard {
+  return {
+    ...s,
+    dueAt: new Date(s.dueAt),
+    lastReviewAt: s.lastReviewAt === null ? null : new Date(s.lastReviewAt),
+  } as LibCard;
+}
+
+function fromLib(c: LibCard): FsrsState {
+  const date = (d: unknown, what: string): number => {
+    if (!(d instanceof Date))
+      throw new Error(`flashcards: ts-fsrs gave a ${what} that is not a Date`);
+    return d.getTime();
+  };
+  return FsrsStateSchema.parse({
+    ...c,
+    dueAt: date(c.dueAt, "dueAt"),
+    lastReviewAt:
+      c.lastReviewAt === null || c.lastReviewAt === undefined
+        ? null
+        : date(c.lastReviewAt, "lastReviewAt"),
+  });
 }
 
 /** What is known of one card in one direction (`flashcards_memory`). */
-export interface Memory {
-  /** The card's rung on the rest ladder; 0 after a miss. Known (counted on the progress bar) from 1. */
-  readonly step: number;
-  /** Until when it rests; null while it is waiting to be answered right again (missed, not yet right). */
-  readonly restUntil: Date | null;
-  readonly lastAnswer: Answer;
-  readonly lastAnsweredAt: Date;
-  /** The round it was last missed in (Mix asks the last round's misses first). */
-  readonly lastMissedRoundId: RoundId | null;
-}
+export const MemorySchema = z.object({
+  fsrs: FsrsStateSchema,
+  /** The answer that last rated it. */
+  lastAnswer: z.enum(ANSWERS),
+  /** Epoch ms. */
+  lastAnsweredAt: z.number(),
+  /** The round it was last missed in (every mode asks the last round's misses first). */
+  lastMissedRoundId: roundIdKind.schema.nullable(),
+});
+export type Memory = z.infer<typeof MemorySchema>;
 
-export interface AnswerEvent {
-  readonly answer: Answer;
-  /** Whether this card was already answered wrong earlier in this round. */
-  readonly missedThisRound: boolean;
-  readonly roundId: RoundId;
-  readonly at: Date;
+/** A card's FSRS state after `answer` at `at` (`prev` null: never rated in this direction). */
+export function rate(
+  prev: FsrsState | null,
+  answer: Answer,
+  at: Date,
+): FsrsState {
+  // Never before its last review: a screen's clock (read once) or another
+  // machine's can trail a rating made since, and FSRS refuses negative time.
+  const now =
+    prev?.lastReviewAt != null && prev.lastReviewAt > at.getTime()
+      ? new Date(prev.lastReviewAt)
+      : at;
+  const card = prev === null ? scheduler.newCard({ now }) : toLib(prev);
+  return fromLib(scheduler.review({ card, grade: GRADE[answer], now }).card);
 }
 
 /**
- * The card's memory after one answer (`prev` null for a card never answered
- * in this direction):
- * - wrong: step back to 0, no rest (it is back in the round's queue and
- *   stays there until answered right), remembered as missed in this round;
- * - right, first try this round: one step up, rests for that step;
- * - right after a miss this round: rests until tomorrow, step 0;
- * - not soon (`far`): three steps up (capped at the ladder's top), rests for
- *   that step. After a miss in this round it counts as right after a miss:
- *   the card was not known well today.
+ * The card's memory after an answer that rates it — a card's first answer in
+ * a round, or a change of that answer. A wrong one remembers the round, so
+ * the deck's next round asks it first.
  */
-export function nextMemory(prev: Memory | null, ev: AnswerEvent): Memory {
-  const base = {
-    lastAnswer: ev.answer,
-    lastAnsweredAt: ev.at,
-    lastMissedRoundId: prev?.lastMissedRoundId ?? null,
-  };
-  const next = nextStep(prev?.step ?? null, ev);
-  if (ev.answer === "wrong")
-    return { ...base, step: 0, restUntil: null, lastMissedRoundId: ev.roundId };
-  if (next.restMs === null)
-    throw new Error("flashcards: a right answer always rests");
+export function nextMemory(
+  prev: Memory | null,
+  ev: { answer: Answer; roundId: RoundId; at: Date },
+): Memory {
   return {
-    ...base,
-    step: next.step,
-    restUntil: new Date(ev.at.getTime() + next.restMs),
+    fsrs: rate(prev?.fsrs ?? null, ev.answer, ev.at),
+    lastAnswer: ev.answer,
+    lastAnsweredAt: ev.at.getTime(),
+    lastMissedRoundId:
+      ev.answer === "wrong" ? ev.roundId : (prev?.lastMissedRoundId ?? null),
   };
 }
 
 /**
- * Where one answer takes a card on the rest ladder (`nextMemory`'s rule, for
- * a surface saying what an answer will do before it is given): its next step
- * and how long it then rests — null for wrong (it stays in the round).
- * `prevStep` is null for a card never answered in this direction.
+ * How long a card rests after `answer`, as its button says it (ms; null for
+ * wrong: it comes back in the round). `rates`: whether this answer rates the
+ * card (its first in the round, or a change of that one); one that does not
+ * leaves the rest the rating set (`memory` is then the card's as it stands).
  */
-export function nextStep(
-  prevStep: number | null,
-  ev: Pick<AnswerEvent, "answer" | "missedThisRound">,
-): { step: number; restMs: number | null } {
-  if (ev.answer === "wrong") return { step: 0, restMs: null };
-  if (ev.missedThisRound) return { step: 0, restMs: restMs(0) };
-  const from = prevStep ?? 0;
-  const step = Math.min(MAX_STEP, from + (ev.answer === "far" ? FAR_STEPS : 1));
-  return { step, restMs: restMs(step) };
+export function restAfter(
+  memory: Memory | null,
+  answer: Answer,
+  rates: boolean,
+  now: Date,
+): number | null {
+  if (answer === "wrong") return null;
+  if (rates)
+    return rate(memory?.fsrs ?? null, answer, now).dueAt - now.getTime();
+  if (memory === null)
+    throw new Error("flashcards: a card answered in this round has a memory");
+  return Math.max(0, memory.fsrs.dueAt - now.getTime());
 }
 
-/**
- * A step's rest in words, as the answer buttons say it: step 0 rests
- * "until tomorrow", the ladder's rungs "1 day" … "6 months".
- */
-export function restLabel(step: number): string {
-  if (step === 0) return "until tomorrow";
-  const days = restMs(step) / DAY_MS;
-  if (days % 30 === 0) return plural(days / 30, "month");
-  if (days % 7 === 0) return plural(days / 7, "week");
-  return plural(days, "day");
+/** A rest in words, as the buttons say it: "1 hour" … "20 hours", "1 day" … "6 days", "2 weeks", "3 months", "2 years". */
+export function restLabel(ms: number): string {
+  const hours = ms / (60 * 60 * 1000);
+  if (hours < 1) return "under an hour";
+  if (hours < 23.5) return plural(Math.round(hours), "hour");
+  const days = ms / DAY_MS;
+  if (days < 6.5) return plural(Math.round(days), "day");
+  if (days < 30) return plural(Math.round(days / 7), "week");
+  if (days < 365) return plural(Math.round(days / 30.4), "month");
+  return plural(Math.round(days / 365), "year");
 }
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
-/** Whether the card's rest is over (a missed card still waiting is ready). */
+/** Whether the card's rest is over. */
 export function isReady(m: Memory, now: Date): boolean {
-  return m.restUntil === null || m.restUntil.getTime() <= now.getTime();
+  return m.fsrs.dueAt <= now.getTime();
 }
 
-/** Whether the card counts as known on the progress bar. */
-export const isKnown = (m: Pick<Memory, "step">): boolean => m.step >= 1;
+/** The card's predicted recall now, 0 to 1 (FSRS's forgetting curve). */
+export function recallNow(m: Memory, now: Date): number {
+  const from = m.fsrs.lastReviewAt ?? m.lastAnsweredAt;
+  const elapsedDays = Math.max(0, (now.getTime() - from) / DAY_MS);
+  return scheduler.model.forgettingCurve(toLib(m.fsrs), elapsedDays);
+}
+
+/** Whether the card counts as known on the progress bars: its last rating was not a miss. */
+export const isKnown = (m: Pick<Memory, "lastAnswer">): boolean =>
+  m.lastAnswer !== "wrong";

@@ -30,6 +30,7 @@ import {
   _flashcardsMemory,
   _flashcardsRounds,
 } from "./tables";
+import { memoryFromRow, memoryToRow } from "./memory-row";
 
 /** The database the rounds run on: the app's `db`, or a suite's throwaway. */
 export type Db = NodePgDatabase;
@@ -54,7 +55,7 @@ async function memoryOf(
         inArray(_flashcardsMemory.cardId, [...cardIds]),
       ),
     );
-  return new Map(rows.map((r) => [r.cardId, r]));
+  return new Map(rows.map((r) => [r.cardId, memoryFromRow(r)]));
 }
 
 export type StartRoundOutcome =
@@ -160,9 +161,11 @@ async function existing(tx: Tx, cardIds: readonly CardId[]) {
  * `answerCardEndpoint`'s work, in one transaction holding the round's row:
  * the queue is replayed from the logged answers (`roundState`); an answer
  * must be for its head at its `seq`, a change (`amends`) for a cleared
- * card's answer as it stands. Then it is logged with the step the card had
- * before (a change: the step before the answer it replaces), the card's
- * memory moves (`nextMemory`, a change from that step) and an emptied queue
+ * card's answer as it stands. Then it is logged with the memory the card had
+ * before (a change: the one before the answer it replaces). Only a card's
+ * rating answer (`RoundState.ratedBy`: its first in the round, or a change of
+ * that one) moves its memory (`nextMemory`, a change from the memory before
+ * it); the answers after a miss only drive the queue. An emptied queue
  * finishes the round.
  */
 export async function answerCard(
@@ -210,8 +213,14 @@ export async function answerCard(
     const current =
       (await memoryOf(tx, round.direction, [input.cardId])).get(input.cardId) ??
       null;
+    // Whether this answer rates the card: its first in the round, or a
+    // change of the answer that did.
+    const rates =
+      input.amends === null
+        ? state.outcomes.get(input.cardId) === "unasked"
+        : state.ratedBy.get(input.cardId) === input.amends;
     let before: AnswerBefore;
-    if (input.amends === null) before = { step: current?.step ?? null };
+    if (input.amends === null) before = { memory: current };
     else {
       const replaced = answers.find((a) => a.seq === input.amends);
       if (replaced === undefined)
@@ -229,33 +238,25 @@ export async function answerCard(
       before,
       at: now,
     });
-    // A change starts from the step the card had before the answer it
-    // replaces; the rest of the row (the round it was last missed in) is
-    // the card's as it stands.
-    const prev =
-      current === null
-        ? null
-        : input.amends === null
-          ? current
-          : { ...current, step: before.step ?? 0 };
-    const next = nextMemory(prev, {
-      answer: input.answer,
-      missedThisRound: state.missed.has(input.cardId),
-      roundId,
-      at: now,
-    });
-    await tx
-      .insert(_flashcardsMemory)
-      .values({
-        cardId: input.cardId,
-        direction: round.direction,
-        deckId: round.deckId,
-        ...next,
-      })
-      .onConflictDoUpdate({
-        target: [_flashcardsMemory.cardId, _flashcardsMemory.direction],
-        set: next,
-      });
+    if (rates) {
+      // A change starts from the memory the card had before the answer it
+      // replaces.
+      const next = memoryToRow(
+        nextMemory(before.memory, { answer: input.answer, roundId, at: now }),
+      );
+      await tx
+        .insert(_flashcardsMemory)
+        .values({
+          cardId: input.cardId,
+          direction: round.direction,
+          deckId: round.deckId,
+          ...next,
+        })
+        .onConflictDoUpdate({
+          target: [_flashcardsMemory.cardId, _flashcardsMemory.direction],
+          set: next,
+        });
+    }
     const after = roundState(round, [...answers, input], (id) => alive.has(id));
     if (after.done)
       await tx

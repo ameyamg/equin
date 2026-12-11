@@ -109,6 +109,39 @@ describe("roundState", () => {
     expect(roundState(round, log).outcomes.get(b)).toBe("far");
   });
 
+  test("a shaky card is cleared, like a right one; its first answer rates it", () => {
+    const s = roundState(round, play(round, ["shaky"]));
+    expect(s.queue).toEqual([b, c, d, e, f]);
+    expect(s.outcomes.get(a)).toBe("shaky");
+    expect(s.cleared.map((x) => [x.cardId, x.answer])).toEqual([[a, "shaky"]]);
+    expect(s.ratedBy.get(a)).toBe(0);
+  });
+
+  test("the rating answer moves with a change of it, not with the answers after a miss", () => {
+    const log = play(round, ["wrong"]);
+    let s = roundState(round, log);
+    expect(s.ratedBy.get(a)).toBe(0);
+    // Answer until a comes back, then right: the rating stays the miss.
+    while (s.queue[0] !== a) {
+      log.push({
+        seq: s.nextSeq,
+        cardId: s.queue[0]!,
+        answer: "right",
+        amends: null,
+      });
+      s = roundState(round, log);
+    }
+    log.push({ seq: s.nextSeq, cardId: a, answer: "right", amends: null });
+    s = roundState(round, log);
+    expect(s.ratedBy.get(a)).toBe(0);
+    // b's first answer, changed: the change rates it now.
+    const bSeq = s.ratedBy.get(b)!;
+    log.push({ seq: s.nextSeq, cardId: b, answer: "shaky", amends: bSeq });
+    s = roundState(round, log);
+    expect(s.ratedBy.get(b)).toBe(log.at(-1)!.seq);
+    expect(s.outcomes.get(b)).toBe("shaky");
+  });
+
   test("another seed puts a missed card elsewhere sometimes", () => {
     const places = new Set<number>();
     for (let seed = 0; seed < 30; seed++) {

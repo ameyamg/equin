@@ -2,8 +2,8 @@
 // keys only (plan research/2026-12-11-apps-flashcards.md, step 8):
 //
 //   1. home: the deck card's Play starts a round and opens it;
-//   2. the round's first card is missed (Space shows it, 1 answers Wrong),
-//      the rest answered Right (Space, then 2 / →); the missed card must
+//   2. the round's first card is missed (Space shows it, 1 answers Again),
+//      the rest answered Good (Space, then 3 / →); the missed card must
 //      come back after 2 to 4 other cards (or last, when fewer are left);
 //   3. a reload mid-round lands on the same card with the same segments;
 //   4. Space on a control reached by keyboard (Tab to Settings) is that
@@ -152,7 +152,7 @@ async function playRound(
     await page.locator(CARD).first().waitFor();
     await page.keyboard.press("Space");
     await page.locator(`${CARD}[data-revealed]`).waitFor();
-    await page.keyboard.press(n === 0 ? "1" : n % 2 === 0 ? "2" : "ArrowRight");
+    await page.keyboard.press(n === 0 ? "1" : n % 2 === 0 ? "3" : "ArrowRight");
     n++;
     const a = await waitAnswers(roundId, n);
     if (n === 1) missed = a[0]!.card_id;
@@ -306,7 +306,7 @@ await withBrowser(async ({ session }) => {
     if (queue.length < 2) {
       // Nothing more to ask: the miss alone. Answer it right and stop.
       await page.keyboard.press("Space");
-      await page.keyboard.press("2");
+      await page.keyboard.press("3");
       await page.locator(DONE).waitFor();
       r.ok(`${name}: a round of the miss alone finishes`, true);
       continue;

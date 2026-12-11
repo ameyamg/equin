@@ -31,18 +31,22 @@ its queue is empty (every card answered right) or it was stopped.
   cleared segment is a button. It shows the card revealed under a strip
   ("Card 2 · you answered Right", Back to card N), and the answers again —
   the one given marked "your answer", each other saying what picking it now
-  does. A pick is a change (`amends`, memory's `roundState`): Wrong sends the
-  card back into the round, Right / Not soon re-rest it from the step it had
-  before. Space / Enter / Esc go back; 1 / 2 / 3 change. The thread and
+  does. A pick is a change (`amends`, memory's `roundState`): Again sends the
+  card back into the round, Shaky / Good rate it again from the memory it
+  had before (a later answer after a miss only changes the segment). Space / Enter / Esc go back; 1 / 2 / 3 change. The thread and
   its A key are the current card's, off while looking back. An answer logged
   before changes were recorded is a plain segment.
 - A card asks one (shown, recalled) pair of the round's direction, picked by
   its place in the round, so it asks the same way after a reload.
 - The answer buttons say what each does by the scheduler's own rule
-  (`nextStep`, `restLabel`): Wrong "again in a few cards" / "again next";
-  Right and Not soon "rests …" ("until tomorrow" after a miss).
-- Keys (surface shortcuts, never shown): Space / Enter reveal, 1 / ← Wrong,
-  2 / → / Space Right, 3 / ↑ Not soon, S or `,` settings, Esc closes the side
+  (FSRS: `restAfter`, `restLabel`), in red / yellow / green: Again "in a few
+  cards" / "next"; Shaky "rests …" (shorter than Good, and the card is
+  marked harder); Good "rests …". Both clear the card for this round. After
+  a miss the card is already rated, so both say the rest the miss gave. A
+  segment cleared with a shaky answer is yellow. Not soon (`far`) is no
+  longer offered.
+- Keys (surface shortcuts, never shown): Space / Enter reveal, 1 / ← Again,
+  2 / ↓ Shaky, 3 / → / Space Good, S or `,` settings, Esc closes the side
   pane, else leaves. The finish screen: Enter starts the deck's last mode.
   Space / Enter on a control reached by keyboard (Retry, Send, a suggestion,
   Settings) are the control's: the shortcuts step aside
@@ -92,7 +96,7 @@ screen, then each of New cards / Mix / Rehearse with the miss first.
 
 ## Plugin reference
 
-- Description: The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, or cleared after a miss), the settings button; a bare card revealed by a click or Space; Wrong / Right / Not soon, each saying what it will do (the scheduler's own rule); keys 1 / ←, 2 / → / Space, 3 / ↑, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
+- Description: The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, cleared after a miss, or shaky), the settings button; a bare card revealed by a click or Space; Again (red, back in a few cards) / Shaky (yellow, right but unsure: a shorter rest) / Good (green), each saying how long it will rest (the FSRS scheduler's own rule); keys 1 / ←, 2 / ↓, 3 / → / Space, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
 - Web:
   - Slots: `roundPane.Actions`
   - Slot contributors: `roundPane.Actions` ← `primitives.pane`
@@ -130,6 +134,7 @@ screen, then each of New cards / Mix / Rehearse with the miss first.
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
     - `ui/tokens/color-palette --success`
+    - `ui/tokens/color-palette --warning`
     - `ui/tokens/font-family --font-serif`
     - `ui/tokens/shadow --shadow-lg`
   - Imported by: `apps/flashcards/home`

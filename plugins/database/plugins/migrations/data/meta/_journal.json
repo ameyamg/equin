@@ -4222,6 +4222,20 @@
       "tag": "20261211_114226_2e3e6e17__merged_20261211_1142",
       "hash": "2e3e6e17",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "when": 1796991394000,
+      "tag": "20261211_121634_8fe6d264__flashcards_memory_fsrs_reset",
+      "hash": "8fe6d264",
+      "breakpoints": true
+    },
+    {
+      "version": "7",
+      "when": 1796993647000,
+      "tag": "20261211_125407_879b7e78__merged_20261211_1253",
+      "hash": "879b7e78",
+      "breakpoints": true
     }
   ]
 }

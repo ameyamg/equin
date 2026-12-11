@@ -1,17 +1,18 @@
 export { roundIdKind, type RoundId } from "./internal/id-kinds";
 export {
   ANSWERS,
-  FAR_STEPS,
+  FsrsStateSchema,
   isKnown,
   isReady,
-  MAX_STEP,
+  MemorySchema,
   nextMemory,
-  nextStep,
+  OFFERED_ANSWERS,
+  recallNow,
+  restAfter,
   restLabel,
-  REST_LADDER_DAYS,
-  restMs,
+  TARGET_RETENTION,
   type Answer,
-  type AnswerEvent,
+  type FsrsState,
   type Memory,
 } from "./internal/scheduler";
 export {

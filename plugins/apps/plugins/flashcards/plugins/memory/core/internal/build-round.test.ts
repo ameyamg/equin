@@ -8,7 +8,7 @@ import {
 import { buildRound, deckOrder, seededShuffle } from "./build-round";
 import { roundIdKind } from "./id-kinds";
 import { sectionProgress } from "./progress";
-import type { Memory } from "./scheduler";
+import { nextMemory, type Answer, type Memory } from "./scheduler";
 
 const card = (_n: string): CardId => cardIdKind.mint();
 const node = (_n: string): NodeId => nodeIdKind.mint();
@@ -47,12 +47,13 @@ const placements = [
   { cardId: s2, nodeId: l1, rank: "b" },
 ];
 
-const resting = (overrides: Partial<Memory>): Memory => ({
-  step: 1,
-  restUntil: ago(-1),
-  lastAnswer: "right",
-  lastAnsweredAt: ago(0),
-  lastMissedRoundId: null,
+/** A new card's memory after `answer` `daysAgo` days ago. */
+const rated = (
+  answer: Answer,
+  daysAgo: number,
+  overrides: Partial<Memory> = {},
+): Memory => ({
+  ...nextMemory(null, { answer, roundId: older, at: ago(daysAgo) }),
   ...overrides,
 });
 
@@ -82,14 +83,14 @@ describe("deckOrder", () => {
 describe("buildRound", () => {
   const cards = [red, blue, cat, s1, s2];
   const memory = new Map<CardId, Memory>([
-    // Ready, 1 day late on a 1-day rest: ratio 1.
-    [red, resting({ restUntil: ago(1), lastAnsweredAt: ago(2) })],
-    // Ready, 3 days late on a 21-day rest: ratio 1/7.
-    [blue, resting({ step: 4, restUntil: ago(3), lastAnsweredAt: ago(24) })],
-    // Resting, missed in the last round.
-    [cat, resting({ step: 0, lastMissedRoundId: last })],
-    // Missed, never answered right since: most urgent.
-    [s1, resting({ step: 0, restUntil: null, lastMissedRoundId: older })],
+    // Ready: answered Good 30 days ago, its recall well down.
+    [red, rated("right", 30)],
+    // Ready: answered Good 6 days ago, just past its rest.
+    [blue, rated("right", 6)],
+    // Resting (answered Good just now), missed in the last round.
+    [cat, rated("right", 0, { lastMissedRoundId: last })],
+    // Missed a day ago in an older round: its recall lowest of all.
+    [s1, rated("wrong", 1)],
   ]);
   const base = { cards, memory, lastRoundId: last, now, size: 10, seed: 7 };
 
@@ -100,7 +101,7 @@ describe("buildRound", () => {
     ]);
   });
 
-  test("Rehearse: the last round's misses, then ready cards, most overdue for their rest first", () => {
+  test("Rehearse: the last round's misses, then ready cards, lowest recall first", () => {
     expect(buildRound({ ...base, mode: "rehearse" })).toEqual([
       cat,
       s1,
@@ -164,7 +165,7 @@ describe("buildRound", () => {
 });
 
 describe("sectionProgress", () => {
-  test("a section counts the distinct cards in and under it known (step ≥ 1)", () => {
+  test("a section counts the distinct cards in and under it known", () => {
     const { sections, deck } = sectionProgress(
       nodes,
       placements,

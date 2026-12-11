@@ -28,7 +28,7 @@ meanwhile) and the card's (the thread cap is per card): the turn is checked
 against the round's queue replayed from its answers (`over` when the card is
 not its head at that seq — a stale tab), then the question is stored with
 how the user last answered the card (`lastAnswer`: `lastAnswerOf` — missed
-earlier in the round, new, wrong last time, or right and how long it rested)
+earlier in the round, new, wrong last time, or shaky / right and how long it rested)
 and a `pending` reply (`busy` while one is pending, `full` past the bound),
 and `flashcards.ask-reply` is enqueued in the same transaction (keyed by the
 reply, one attempt), so a pending reply always has its job. The job makes
@@ -136,6 +136,7 @@ close button.
   - Uses:
     - `apps/flashcards/decks.cardIdKind`
     - `apps/flashcards/decks.deckIdKind`
+    - `apps/flashcards/memory.Memory`
     - `apps/flashcards/memory.restLabel`
     - `apps/flashcards/memory.roundIdKind`
     - `fields.nullable`
@@ -190,6 +191,7 @@ close button.
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/color-palette --primary`
     - `ui/tokens/color-palette --success`
+    - `ui/tokens/color-palette --warning`
     - `ui/tokens/font-family --font-serif`
   - Imported by: `apps/flashcards/round`
   - Endpoint callers:

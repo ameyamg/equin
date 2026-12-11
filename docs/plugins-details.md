@@ -7417,7 +7417,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/explorer`
           - Exemptions:
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/resolve-places.tsx` (debt)
-    - **`flashcards`** — Flashcards — a calm flashcard app you open when you like, for as long as you like: a round is a queue of cards, a missed card comes back a few cards later, a known card rests for a growing time before it is asked again.
+    - **`flashcards`** — Flashcards — a calm flashcard app you open when you like, for as long as you like: a round is a queue of cards, a missed card comes back a few cards later, a known card rests before it is asked again, for as long as its own memory of it holds (FSRS), so a hard card comes back sooner.
       - Plugins:
         - **`ask`** — Ask an agent about a card, web half: AskButton — the faint chat bubble in a revealed card's corner (an accent dot when the card was asked about on an earlier turn) — and AskThread, the thread the round's side pane holds: the card's glyph and name, a strip with the card and how the user last answered it, earlier threads folded (open in place), this turn's messages (the agent's replies as paragraphs, bullets and the kind's own rows, three dots while one is written, a failure said with Retry), suggestions fitted to the card by its kind (four, two after a reply, never one asked already; one ending in … fills the field) and the field (/ focuses it, Esc leaves it). Ask an agent about a card, the record: flashcards_ask_messages (a card's threads — one per turn of the card in a round, so answering the card ends its thread — each question and the agent's reply: pending, done, or failed with why), served live per card as flashcards.ask-messages; POST /api/flashcards/rounds/:roundId/ask stores the question and a pending reply and enqueues flashcards.ask-reply — one Sonnet call given the card as its kind tells it (both sides), how the user last answered it and the thread's last exchanges, made to answer paragraphs, bullets and the kind's own rows — and POST /api/flashcards/ask/:messageId/retry writes a failed reply again. A failure, the Claude usage limit included, is written on the reply, never swallowed.
           - Web:
@@ -7479,6 +7479,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `apps/flashcards/decks.cardIdKind`
               - `apps/flashcards/decks.deckIdKind`
+              - `apps/flashcards/memory.Memory`
               - `apps/flashcards/memory.restLabel`
               - `apps/flashcards/memory.roundIdKind`
               - `fields.nullable`
@@ -7533,6 +7534,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
               - `ui/tokens/color-palette --success`
+              - `ui/tokens/color-palette --warning`
               - `ui/tokens/font-family --font-serif`
             - Imported by: `apps/flashcards/round`
             - Endpoint callers:
@@ -7857,7 +7859,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses: 25 symbols — full list in [`plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md`](../plugins/apps/plugins/flashcards/plugins/isle-building/REFERENCE.md)
               - `apps/isle/buildings` ×25
             - Exports (values): `cardBox`
-        - **`memory`** — Flashcards memory, web half: registers the fcround id kind. The screens read the rounds and progress live (flashcards.round, flashcards.progress) and derive a round's queue with roundState, all from core. Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its step on the rest ladder, until when it rests, the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; several may run on a deck at once) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).
+        - **`memory`** — Flashcards memory, web half: registers the fcround id kind. The screens read the rounds and progress live (flashcards.round, flashcards.progress) and derive a round's queue with roundState, all from core. Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its FSRS state — stability, difficulty, when it is ready again — its last answer and the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; several may run on a deck at once) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).
           - Web:
             - Contributes: `IdKinds.Kind` "fcround"
             - Uses: `ids.IdKinds`
@@ -7911,11 +7913,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types):
               - `Answer`
               - `AnswerBefore`
-              - `AnswerEvent`
               - `BuildRoundInput`
               - `CardOutcome`
               - `ClearedCard`
               - `DeckProgress`
+              - `FsrsState`
               - `LoggedAnswer`
               - `Memory`
               - `Round`
@@ -7932,21 +7934,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `buildRound`
               - `deckOrder`
               - `DeckProgressSchema`
-              - `FAR_STEPS`
               - `finishRoundEndpoint`
               - `flashcardsProgress`
               - `flashcardsRound`
+              - `FsrsStateSchema`
               - `isKnown`
               - `isReady`
-              - `MAX_STEP`
+              - `MemorySchema`
               - `nextMemory`
-              - `nextStep`
+              - `OFFERED_ANSWERS`
               - `REASK_MAX_GAP`
               - `REASK_MIN_GAP`
               - `reaskGap`
-              - `REST_LADDER_DAYS`
+              - `recallNow`
+              - `restAfter`
               - `restLabel`
-              - `restMs`
               - `RoundAnswerSchema`
               - `roundIdKind`
               - `RoundSchema`
@@ -7954,6 +7956,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `RoundViewSchema`
               - `sectionProgress`
               - `startRoundEndpoint`
+              - `TARGET_RETENTION`
           - Cross-plugin:
             - Imported by:
               - `apps/flashcards/ask`
@@ -8070,7 +8073,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/font-family --font-serif`
           - Exemptions:
             - Exempts itself from: `surface-parts:no-spacing-in-feature-css` — `web/components/qa-face.css` (local-part)
-        - **`round`** — The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, or cleared after a miss), the settings button; a bare card revealed by a click or Space; Wrong / Right / Not soon, each saying what it will do (the scheduler's own rule); keys 1 / ←, 2 / → / Space, 3 / ↑, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
+        - **`round`** — The Flashcards round (/flashcards/round/<roundId>), chromeless and full-surface: the study screen — close, one progress segment per card (right first try, cleared after a miss, or shaky), the settings button; a bare card revealed by a click or Space; Again (red, back in a few cards) / Shaky (yellow, right but unsure: a shorter rest) / Good (green), each saying how long it will rest (the FSRS scheduler's own rule); keys 1 / ←, 2 / ↓, 3 / → / Space, S or , for settings, Esc, none shown — a missed card coming back a few cards later until answered right, the queue replayed from the stored answers so a reload resumes; the side pane (one content at a time, settings for now: the deck's selector as on home and the cards per round); and the finish screen — cards done, the ones that took more than one try, Continue with a free-form count and New cards / Mix / Rehearse (the last one marked, Enter starts it), misses first, Home. useStartRound starts a round and opens it (home's Play, Continue).
           - Web:
             - Slots: `roundPane.Actions`
             - Slot contributors: `roundPane.Actions` ← `primitives.pane`
@@ -8108,6 +8111,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted-foreground`
               - `ui/tokens/color-palette --primary`
               - `ui/tokens/color-palette --success`
+              - `ui/tokens/color-palette --warning`
               - `ui/tokens/font-family --font-serif`
               - `ui/tokens/shadow --shadow-lg`
             - Imported by: `apps/flashcards/home`

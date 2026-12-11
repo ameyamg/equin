@@ -27,6 +27,7 @@ import {
   _flashcardsMemory,
   _flashcardsRounds,
 } from "./tables";
+import { memoryFromRow } from "./memory-row";
 import type { Db } from "./rounds";
 
 /**
@@ -45,7 +46,7 @@ export async function loadRoundView(
     .where(eq(_flashcardsRounds.id, roundId));
   if (round === undefined)
     throw new Error(`flashcards.round: no round ${roundId}`);
-  const [answers, alive, steps] = await Promise.all([
+  const [answers, alive, memory] = await Promise.all([
     exec
       .select({
         seq: _flashcardsAnswers.seq,
@@ -65,12 +66,9 @@ export async function loadRoundView(
           .from(_flashcardsCards)
           .where(inArray(_flashcardsCards.id, round.items)),
     round.items.length === 0
-      ? Promise.resolve([] as { cardId: CardId; step: number }[])
+      ? Promise.resolve([] as (typeof _flashcardsMemory.$inferSelect)[])
       : exec
-          .select({
-            cardId: _flashcardsMemory.cardId,
-            step: _flashcardsMemory.step,
-          })
+          .select()
           .from(_flashcardsMemory)
           .where(
             and(
@@ -94,7 +92,10 @@ export async function loadRoundView(
     },
     answers: answers.map((a) => ({ ...a, at: a.at.getTime() })),
     goneCardIds: round.items.filter((id) => !aliveIds.has(id)),
-    steps,
+    memory: memory.map((r) => ({
+      cardId: r.cardId,
+      memory: memoryFromRow(r),
+    })),
   };
 }
 
@@ -135,7 +136,7 @@ export async function loadDeckProgress(rawId: string): Promise<DeckProgress> {
     db
       .select({
         cardId: _flashcardsMemory.cardId,
-        step: _flashcardsMemory.step,
+        lastAnswer: _flashcardsMemory.lastAnswer,
       })
       .from(_flashcardsMemory)
       .where(
@@ -182,7 +183,7 @@ export const roundServed = serveValue(flashcardsRound, {
       _flashcardsMemory,
     ],
     reason:
-      "a round's row, its answers, which of its cards are still in the deck (a deleted card leaves the queue), and their steps in its direction",
+      "a round's row, its answers, which of its cards are still in the deck (a deleted card leaves the queue), and their memory in its direction",
   },
   loader: ({ roundId }) => loadRoundView(db, roundId),
 });

@@ -102,20 +102,23 @@ with figures. `home` and `round` use the slot's generic API only.
 
 ## Scheduler (`memory/core`, pure and unit-tested)
 
-- Rest ladder: 1 day, 3 days, 1 week, 3 weeks, 2 months, 6 months.
-- Right, first try this round: step + 1, rests for that step.
-- Right after a miss this round: rests until tomorrow, step reset to 0.
+- **Replaced 2026-12-11 by FSRS** at the user's request
+  (`research/2026-12-11-apps-flashcards-fsrs.md`): the rest ladder below is
+  gone. The buttons are Again (red) / Shaky (yellow) / Good (green); a card's
+  first answer in a round rates it (FSRS Again / Hard / Good) and sets its
+  rest; Shaky clears the card like Good. Not soon is no longer offered.
+- (Before FSRS) Rest ladder: 1 day, 3 days, 1 week, 3 weeks, 2 months, 6
+  months; right first try climbed a step; not soon climbed three.
 - Wrong: back into the queue 2 to 4 cards later (seeded random); stays in the
   round until answered right.
-- Not soon: step + 3 (capped), rests for that step.
 - Round building, by mode: **New** = never-seen cards in deck order;
-  **Rehearse** = ready cards (rest over), most overdue relative to their rest
-  length first; **Mix** = last round's misses first, then ready cards, then
+  **Rehearse** = ready cards (rest over), lowest recall now first (FSRS); **Mix** = last round's misses first, then ready cards, then
   new ones to fill the count. Only picked nodes and the deck's current
   direction count.
 - The in-round queue is derived: `queueOf(items, answers, seed)`. The server
   stores items and answers; nothing else. A reload resumes the round exactly.
-- A node's bar: cards of the current direction with step ≥ 1, over its cards.
+- A node's bar: cards of the current direction known (last rating Shaky or
+  Good), over its cards.
 
 ## Toki Pona kind (`toki-pona`)
 

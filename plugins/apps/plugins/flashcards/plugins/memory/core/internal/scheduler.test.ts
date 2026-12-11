@@ -1,121 +1,126 @@
 import { describe, expect, test } from "bun:test";
 import { roundIdKind } from "./id-kinds";
 import {
-  MAX_STEP,
+  isKnown,
   isReady,
   nextMemory,
-  nextStep,
+  rate,
+  recallNow,
+  restAfter,
   restLabel,
-  restMs,
+  type Answer,
   type Memory,
 } from "./scheduler";
 
 const DAY = 24 * 60 * 60 * 1000;
 const at = new Date("2026-12-11T10:00:00Z");
-const r1 = roundIdKind.mint();
 const r0 = roundIdKind.mint();
-const days = (m: Memory) => (m.restUntil!.getTime() - at.getTime()) / DAY;
-const mem = (step: number): Memory => ({
-  step,
-  restUntil: new Date(at.getTime() - DAY),
-  lastAnswer: "right",
-  lastAnsweredAt: new Date(at.getTime() - 2 * DAY),
-  lastMissedRoundId: r0,
-});
+const r1 = roundIdKind.mint();
 
-describe("rest ladder", () => {
-  test("1 day, 3 days, 1 week, 3 weeks, 2 months, 6 months", () => {
-    expect([1, 2, 3, 4, 5, 6].map((s) => restMs(s) / DAY)).toEqual([
-      1, 3, 7, 21, 60, 180,
-    ]);
-    expect(restMs(0) / DAY).toBe(1);
-    expect(() => restMs(7)).toThrow();
-  });
-});
+const days = (m: Memory, from: Date = at) =>
+  (m.fsrs.dueAt - from.getTime()) / DAY;
+
+const answer = (prev: Memory | null, a: Answer, when: Date = at) =>
+  nextMemory(prev, { answer: a, roundId: r1, at: when });
+
+/** A card answered `a` on each of its rests in turn, starting new. */
+function history(answers: Answer[]): Memory {
+  let m: Memory | null = null;
+  let when = at;
+  for (const a of answers) {
+    m = answer(m, a, when);
+    when = new Date(Math.max(m.fsrs.dueAt, when.getTime() + DAY / 24));
+  }
+  if (m === null) throw new Error("no answers");
+  return m;
+}
 
 describe("nextMemory", () => {
-  const ev = (answer: "wrong" | "right" | "far", missedThisRound = false) => ({
-    answer,
-    missedThisRound,
-    roundId: r1,
-    at,
+  test("a new card: Good rests longer than Shaky, Shaky longer than Again", () => {
+    const again = days(answer(null, "wrong"));
+    const shaky = days(answer(null, "shaky"));
+    const good = days(answer(null, "right"));
+    expect(again).toBeLessThan(shaky);
+    expect(shaky).toBeLessThan(good);
+    expect(good).toBeGreaterThan(1);
   });
 
-  test("right first try climbs one step and rests for it", () => {
-    const first = nextMemory(null, ev("right"));
-    expect(first.step).toBe(1);
-    expect(days(first)).toBe(1);
-    const third = nextMemory(mem(2), ev("right"));
-    expect(third.step).toBe(3);
-    expect(days(third)).toBe(7);
-    expect(third.lastMissedRoundId).toBe(r0);
+  test("each Good makes the rest longer", () => {
+    let m = answer(null, "right");
+    let rest = days(m);
+    for (let i = 0; i < 4; i++) {
+      const when = new Date(m.fsrs.dueAt);
+      m = answer(m, "right", when);
+      const next = days(m, when);
+      expect(next).toBeGreaterThan(rest);
+      rest = next;
+    }
   });
 
-  test("right first try at the top stays at the top", () => {
-    const top = nextMemory(mem(MAX_STEP), ev("right"));
-    expect(top.step).toBe(MAX_STEP);
-    expect(days(top)).toBe(180);
+  test("a card that was hard to learn comes back sooner than an easy one", () => {
+    const easy = history(["right", "right", "right"]);
+    const hard = history(["wrong", "shaky", "right"]);
+    expect(hard.fsrs.difficulty).toBeGreaterThan(easy.fsrs.difficulty);
+    expect(hard.fsrs.dueAt - (hard.fsrs.lastReviewAt ?? 0)).toBeLessThan(
+      easy.fsrs.dueAt - (easy.fsrs.lastReviewAt ?? 0),
+    );
   });
 
-  test("wrong: step 0, no rest, missed in this round", () => {
-    const m = nextMemory(mem(4), ev("wrong"));
-    expect(m).toMatchObject({ step: 0, restUntil: null, lastAnswer: "wrong" });
-    expect(m.lastMissedRoundId).toBe(r1);
-    expect(isReady(m, at)).toBe(true);
+  test("wrong remembers the round; a later right keeps it", () => {
+    const missed = nextMemory(null, { answer: "wrong", roundId: r0, at });
+    expect(missed.lastMissedRoundId).toBe(r0);
+    expect(answer(missed, "right").lastMissedRoundId).toBe(r0);
   });
 
-  test("right after a miss rests until tomorrow at step 0", () => {
-    const m = nextMemory(nextMemory(mem(4), ev("wrong")), ev("right", true));
-    expect(m.step).toBe(0);
-    expect(days(m)).toBe(1);
-    expect(m.lastMissedRoundId).toBe(r1);
-    expect(isReady(m, at)).toBe(false);
-  });
-
-  test("not soon climbs three steps, capped", () => {
-    const fresh = nextMemory(null, ev("far"));
-    expect(fresh.step).toBe(3);
-    expect(days(fresh)).toBe(7);
-    expect(nextMemory(mem(2), ev("far")).step).toBe(5);
-    const capped = nextMemory(mem(5), ev("far"));
-    expect(capped.step).toBe(MAX_STEP);
-    expect(days(capped)).toBe(180);
-  });
-
-  test("not soon after a miss counts as right after a miss", () => {
-    const m = nextMemory(mem(0), ev("far", true));
-    expect(m.step).toBe(0);
-    expect(days(m)).toBe(1);
+  test("not soon (logged before) rates as Good", () => {
+    expect(answer(null, "far").fsrs).toEqual(answer(null, "right").fsrs);
   });
 });
 
-describe("what an answer will do", () => {
-  test("nextStep agrees with nextMemory", () => {
-    for (const step of [null, 0, 1, 3, 6])
-      for (const answer of ["wrong", "right", "far"] as const)
-        for (const missedThisRound of [false, true]) {
-          const next = nextStep(step, { answer, missedThisRound });
-          const m = nextMemory(step === null ? null : mem(step), {
-            answer,
-            missedThisRound,
-            roundId: r1,
-            at,
-          });
-          expect(next.step).toBe(m.step);
-          expect(next.restMs).toBe(
-            m.restUntil === null ? null : m.restUntil.getTime() - at.getTime(),
-          );
-        }
+describe("restAfter", () => {
+  test("agrees with nextMemory when the answer rates the card", () => {
+    const m = history(["right", "shaky"]);
+    for (const a of ["shaky", "right"] as const)
+      expect(restAfter(m, a, true, at)).toBe(
+        rate(m.fsrs, a, at).dueAt - at.getTime(),
+      );
+    expect(restAfter(m, "wrong", true, at)).toBeNull();
   });
-  test("rests in words", () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map(restLabel)).toEqual([
-      "until tomorrow",
-      "1 day",
-      "3 days",
-      "1 week",
-      "3 weeks",
-      "2 months",
-      "6 months",
-    ]);
+
+  test("an answer that does not rate keeps the rest the rating set", () => {
+    const m = answer(null, "wrong");
+    const later = new Date(at.getTime() + 60_000);
+    expect(restAfter(m, "right", false, later)).toBe(
+      Math.max(0, m.fsrs.dueAt - later.getTime()),
+    );
+  });
+});
+
+describe("ready, recall, known", () => {
+  test("ready once the rest is over; recall falls as time passes", () => {
+    const m = answer(null, "right");
+    expect(isReady(m, at)).toBe(false);
+    expect(isReady(m, new Date(m.fsrs.dueAt))).toBe(true);
+    const soon = recallNow(m, new Date(at.getTime() + DAY));
+    const late = recallNow(m, new Date(at.getTime() + 30 * DAY));
+    expect(soon).toBeGreaterThan(late);
+    expect(recallNow(m, new Date(m.fsrs.dueAt))).toBeCloseTo(0.9, 1);
+  });
+
+  test("known unless the last rating was a miss", () => {
+    expect(isKnown({ lastAnswer: "wrong" })).toBe(false);
+    expect(isKnown({ lastAnswer: "shaky" })).toBe(true);
+    expect(isKnown({ lastAnswer: "right" })).toBe(true);
+  });
+});
+
+describe("restLabel", () => {
+  test("hours, days, weeks, months, years", () => {
+    expect(restLabel(DAY / 2)).toBe("12 hours");
+    expect(restLabel(DAY)).toBe("1 day");
+    expect(restLabel(3 * DAY)).toBe("3 days");
+    expect(restLabel(14 * DAY)).toBe("2 weeks");
+    expect(restLabel(91 * DAY)).toBe("3 months");
+    expect(restLabel(730 * DAY)).toBe("2 years");
   });
 });

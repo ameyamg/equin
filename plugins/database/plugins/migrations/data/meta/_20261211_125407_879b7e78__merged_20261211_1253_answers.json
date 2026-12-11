@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "answers": [
+    {
+      "key": "column:flashcards_memory.fsrs",
+      "entityType": "column",
+      "entityName": "fsrs",
+      "action": "create"
+    }
+  ]
+}

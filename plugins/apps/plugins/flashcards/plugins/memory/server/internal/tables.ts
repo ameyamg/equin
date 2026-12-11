@@ -24,7 +24,12 @@ import {
 } from "@plugins/database/plugins/sql-column/server";
 import { idColumn, idRef } from "@plugins/ids/server";
 import { cappedList } from "@plugins/packages/plugins/list-bound/core";
-import { AnswerBeforeSchema, ANSWERS, roundIdKind } from "../../core";
+import {
+  AnswerBeforeSchema,
+  ANSWERS,
+  FsrsStateSchema,
+  roundIdKind,
+} from "../../core";
 
 // What the user knows and has played: nothing can rebuild it, so the three
 // tables are kept in forks, backups and the change feed (the feed pushes
@@ -83,7 +88,7 @@ export const _flashcardsAnswers = pgTable(
     answer: parsedText("answer", AnswerColumn).notNull(),
     /** The seq of the answer this row changes (`LoggedAnswer.amends`); null for an answer to the card asked. */
     amends: integer("amends"),
-    /** The card's step before this answer (`AnswerBefore`); null on rows logged before it was recorded. */
+    /** The card's memory before this answer (`AnswerBefore`); null on rows logged before it was recorded. */
     before: parsedJson("before", AnswerBeforeSchema),
     at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -102,8 +107,8 @@ export const _flashcardsMemory = pgTable(
     deckId: idRef(deckIdKind, "deck_id", () => _flashcardsDecks.id, {
       onDelete: "cascade",
     }).notNull(),
-    step: integer("step").notNull(),
-    restUntil: timestamp("rest_until", { withTimezone: true }),
+    /** Its FSRS state (`FsrsState`): stability, difficulty, when it is ready again. */
+    fsrs: parsedJson("fsrs", FsrsStateSchema).notNull(),
     lastAnswer: parsedText("last_answer", AnswerColumn).notNull(),
     lastAnsweredAt: timestamp("last_answered_at", {
       withTimezone: true,

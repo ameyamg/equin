@@ -7,24 +7,39 @@ counts, no streaks, no timers anywhere.
 
 ## Scheduler (core, pure, tested)
 
-- `nextMemory(prev, { answer, missedThisRound, roundId, at })` — the rest
-  ladder (1 day, 3 days, 1 week, 3 weeks, 2 months, 6 months; step 1 to 6):
-  right first try climbs one step; wrong drops to step 0 with no rest (the
-  card stays in the round); right after a miss rests until tomorrow at step
-  0; not soon (`far`) climbs three steps, capped. `far` after a miss in the
-  same round counts as right after a miss (the plan does not say; chosen so a
-  miss is never rewarded).
+FSRS (FSRS-7 through `ts-fsrs`, fractional days, target recall
+`TARGET_RETENTION` 0.9): each card keeps its own stability and difficulty, so
+a card that was hard to learn comes back sooner and its rests grow slower.
+Plan: `research/2026-12-11-apps-flashcards-fsrs.md`.
+
+- Three answers are offered (`OFFERED_ANSWERS`): Again (`wrong`, FSRS Again),
+  Shaky (`shaky`, Hard: right but not sure) and Good (`right`, Good). Not
+  soon (`far`) is no longer offered; logged ones rate as Good.
+- Only a card's **rating answer** moves its memory: its first answer in a
+  round, or a change of that answer (`RoundState.ratedBy`). The answers after
+  a miss only drive the in-round queue.
+- `rate(prev, answer, at)` — the FSRS state after one rating (never before
+  the card's last review). `nextMemory(prev, { answer, roundId, at })` — the
+  memory after a rating answer: FSRS state, last answer and when, and the
+  round a miss was in (the deck's next round asks it first).
+- `restAfter(memory, answer, rates, now)` — how long the card will rest
+  after an answer (null for Again: it stays in the round), so the answer
+  buttons say what each does; `restLabel(ms)` says it in words ("12 hours",
+  "3 days", "2 months").
+- `isReady` (its rest is over), `recallNow` (FSRS's chance of recalling it
+  now), `isKnown` (its last rating was Shaky or Good).
 - `roundState(round, answers, exists)` — the in-round queue, derived from
   the round's items, seed and logged answers only, so a reload resumes
   exactly. A wrong answer at `seq` puts the card back `reaskGap(seed, seq)`
-  (2 to 4) cards later, at the end when fewer are left. A card deleted while
+  (2 to 4) cards later, at the end when fewer are left; Shaky and Good clear
+  it. A card deleted while
   the round runs is skipped where it would be asked; its past answers still
   replay, so the others do not move. The server checks every answer against
   it; a surface may run it on its own answer before the push lands.
-  `cleared` lists the cards cleared (right / not soon) in order — the
+  `cleared` lists the cards cleared (shaky / right / not soon) in order — the
   progress segments. A logged answer with `amends` changes a cleared card's
   answer (it names its seq in `cleared`) instead of answering the head:
-  right ↔ not soon keeps its place, wrong takes it out and sends it back
+  shaky ↔ right ↔ not soon keeps its place, wrong takes it out and sends it back
   `reaskGap(seed, seq)` cards later, missed.
 - `deckOrder(nodes, placements, picked)` — the picked sections' cards (a
   picked section counts with everything under it), depth first by rank, each
@@ -33,35 +48,33 @@ counts, no streaks, no timers anywhere.
   promises it), then New = never answered in this direction, drawn at random
   by the round's seed from every picked section (so a round is not always the
   first section's next cards; the drawn items are stored, so a reload resumes);
-  Rehearse = ready (rest over, or missed and waiting), most overdue relative
-  to its rest first; Mix = ready, then new.
-- `nextStep(prevStep, { answer, missedThisRound })` — `nextMemory`'s rule
-  alone: the step an answer leads to and its rest, so the answer buttons say
-  what each will do; `restLabel(step)` says a rest in words ("until
-  tomorrow", "3 days", "2 months").
+  Rehearse = ready (rest over), the lowest recall now first; Mix = ready,
+  then new.
 - `sectionProgress` — a section's bar: the distinct cards in and under it
-  known (step ≥ 1) in the deck's current direction.
+  known (`isKnown`) in the deck's current direction.
 
 Directions (`directionKey`, `directionProblem`) are the decks plugin's, as
 the direction is a deck setting.
 
 ## Tables
 
-- `flashcards_memory` — (card, direction) → step, rest until, last answer,
-  when, the round it was last missed in. Cascades with its card and deck.
+- `flashcards_memory` — (card, direction) → its FSRS state (`fsrs`
+  jsonb: stability, difficulty, when it is ready again), last answer, when,
+  the round it was last missed in. Started fresh when FSRS came (the old
+  step ladder was dropped). Cascades with its card and deck.
 - `flashcards_rounds` — deck, mode, direction (faces and key), seed, items,
   started, finished. Several may run on a deck at once: starting one never
   ends another (a round ends when its queue empties or it is stopped).
 - `flashcards_answers` — (round, seq) → card, direction, answer, amends (the
-  seq it changes, or null), before (the card's step before it — a change
-  copies the one of the answer it replaces; null on rows logged before it
-  was recorded, which cannot be changed), at. Append-only — a change is a
+  seq it changes, or null), before (the card's memory before it — a change
+  copies the one of the answer it replaces; null on rows logged before FSRS,
+  which cannot be changed), at. Append-only — a change is a
   later row, never an update; no FK to the card (see `roundState`).
 
 ## Reads (live) and writes
 
 - `useLive(flashcardsRound, { roundId })` — the round, its answers, its
-  cards gone from the deck and each card's step in its direction; derive the
+  cards gone from the deck and each card's memory in its direction; derive the
   queue with `roundState`.
 - `useLive(flashcardsProgress, { deckId })` — the deck's direction, every
   section's `{ known, total }`, the deck's, the picked sections' cards never
@@ -74,8 +87,8 @@ the direction is a deck setting.
   → `recorded { done }` | `out-of-turn` (not the queue's head at that seq,
   or `amends` not the card's clearing answer: nothing written) |
   `not-changeable` (the answer changed predates `before`) | `finished`. A
-  change recomputes the card's memory from the step before the answer it
-  replaces. The answer that empties the queue finishes the round.
+  change of a rating answer rates the card again from the memory before the
+  answer it replaces. The answer that empties the queue finishes the round.
 - `finishRoundEndpoint` `POST /api/flashcards/rounds/:roundId/finish` — stop early.
 - Deck settings (picked sections, faces, round size, last mode):
   `updateDeckSettingsEndpoint` in `decks`.
@@ -84,7 +97,7 @@ the direction is a deck setting.
 
 ## Plugin reference
 
-- Description: Flashcards memory, web half: registers the fcround id kind. The screens read the rounds and progress live (flashcards.round, flashcards.progress) and derive a round's queue with roundState, all from core. Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its step on the rest ladder, until when it rests, the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; several may run on a deck at once) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).
+- Description: Flashcards memory, web half: registers the fcround id kind. The screens read the rounds and progress live (flashcards.round, flashcards.progress) and derive a round's queue with roundState, all from core. Flashcards memory, the record: flashcards_memory (what is known of each card per direction: its FSRS state — stability, difficulty, when it is ready again — its last answer and the round it was last missed in), flashcards_rounds (a round's cards, direction and seed; several may run on a deck at once) and flashcards_answers (append-only); the start / answer / finish endpoints, each one transaction checked against the round's queue replayed from its answers; and the live reads flashcards.round (a round with its answers) and flashcards.progress (a deck's section bars in its current direction, and its running round).
 - Web:
   - Contributes: `IdKinds.Kind` "fcround"
   - Uses: `ids.IdKinds`
@@ -138,11 +151,11 @@ the direction is a deck setting.
   - Exports (types):
     - `Answer`
     - `AnswerBefore`
-    - `AnswerEvent`
     - `BuildRoundInput`
     - `CardOutcome`
     - `ClearedCard`
     - `DeckProgress`
+    - `FsrsState`
     - `LoggedAnswer`
     - `Memory`
     - `Round`
@@ -159,21 +172,21 @@ the direction is a deck setting.
     - `buildRound`
     - `deckOrder`
     - `DeckProgressSchema`
-    - `FAR_STEPS`
     - `finishRoundEndpoint`
     - `flashcardsProgress`
     - `flashcardsRound`
+    - `FsrsStateSchema`
     - `isKnown`
     - `isReady`
-    - `MAX_STEP`
+    - `MemorySchema`
     - `nextMemory`
-    - `nextStep`
+    - `OFFERED_ANSWERS`
     - `REASK_MAX_GAP`
     - `REASK_MIN_GAP`
     - `reaskGap`
-    - `REST_LADDER_DAYS`
+    - `recallNow`
+    - `restAfter`
     - `restLabel`
-    - `restMs`
     - `RoundAnswerSchema`
     - `roundIdKind`
     - `RoundSchema`
@@ -181,6 +194,7 @@ the direction is a deck setting.
     - `RoundViewSchema`
     - `sectionProgress`
     - `startRoundEndpoint`
+    - `TARGET_RETENTION`
 - Cross-plugin:
   - Imported by:
     - `apps/flashcards/ask`

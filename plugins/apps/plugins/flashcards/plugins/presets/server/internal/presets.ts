@@ -155,7 +155,7 @@ export async function loadPresets(
     db
       .select({
         cardId: _flashcardsMemory.cardId,
-        step: _flashcardsMemory.step,
+        lastAnswer: _flashcardsMemory.lastAnswer,
       })
       .from(_flashcardsMemory)
       .where(
