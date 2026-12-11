@@ -168,9 +168,9 @@ for an id grammar one primitive owns the lifetime of (app-instance generations).
     - `SCOPE_PATTERN`
     - `SCOPE_SEPARATOR`
 - Cross-plugin:
-  - Imported by: 63 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 64 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives` ×18
-    - `apps` ×15
+    - `apps` ×16
     - `conversations` ×6
     - `apps-core` ×3
     - `network` ×2

@@ -9557,21 +9557,21 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
-        - **`player`** — The Jukebox player: one YouTube player for the app — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. A page-global queue (play a list from a song, play next, add to queue, previous / next, jump); the player bar under every view (JukeboxShell.Footer: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video); the queue panel; the media session with next / previous, and the music button's ⏮ / ⏭ (the source's useTrackSkip); YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
+        - **`player`** — The Jukebox player: one YouTube player for the app — the `jukebox` background music source's Player, rendered at the page root, so playback outlives the app's views and follows Keep playing across apps; its iframe lives on a stage parked off screen and moved (Element.moveBefore, never reloaded) into the video card. A page-global queue (play a list from a song, play next, add to queue, previous / next, jump), kept in this browser as the last queue played (a window around its song) and restored on the next page load, so the music button's panel always offers the Jukebox — and, asked to play with nothing ever queued, the player shuffles the whole library; the player bar under every view (JukeboxShell.Footer: thumbnail, title, artist, ⏮ ▶ ⏭, 'Playing from <scope> · n / N', Queue and Video); the queue panel; the media session with next / previous, and the music button's ⏮ / ⏭ (the source's useTrackSkip); YouTube autoplay — past the queue's end, YouTube's Mix for its last song ('∞ YouTube autoplay · after <song>', its picks marked when in the library, ＋ Save into the inbox, the Autoplay switch, a config on by default); a refused video is reported to the dead-video ledger (library-core) and skipped. useJukeboxPlayer() is what the library starts playback with. The Jukebox player, server half: registers the player config (Autoplay — YouTube's Mix after the queue ends) for Settings → Config.
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "config"
               - `BackgroundMusic.Source` "jukebox"
               - `JukeboxShell.Footer` → `PlayerBar`
-            - Uses: 30 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
+            - Uses: 32 symbols — full list in [`plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md`](../plugins/apps/plugins/jukebox/plugins/player/REFERENCE.md)
               - `config_v2` ×3
               - `integrations/youtube` ×3
               - `apps/jukebox/library-core` ×2
               - `music/background` ×2
+              - `network/live/live-state` ×2
               - `apps-core/tabs.useSurfaceShown`
               - `apps/jukebox/shell.JukeboxShell`
               - `media/media-session.useMediaSession`
-              - `network/live/live-state.matchResource`
               - `network/live.useLive`
               - `primitives/bar.Bar`
               - `primitives/css/center.Center`
@@ -9583,6 +9583,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/spacing.Stack`
               - `primitives/css/text.Text`
               - `primitives/css/ui-kit.Button`
+              - `primitives/dom/web-storage.defineStore`
               - `primitives/icon-button.IconButton`
               - `primitives/latest-ref.useLatestRef`
               - `primitives/overlay/popover.InlinePopover`
@@ -66192,9 +66193,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `SCOPE_PATTERN`
               - `SCOPE_SEPARATOR`
           - Cross-plugin:
-            - Imported by: 63 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
+            - Imported by: 64 plugins — full list in [`plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md`](../plugins/primitives/plugins/dom/plugins/web-storage/REFERENCE.md)
               - `primitives` ×18
-              - `apps` ×15
+              - `apps` ×16
               - `conversations` ×6
               - `apps-core` ×3
               - `network` ×2

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { YouTubePlayerController } from "@plugins/integrations/plugins/youtube/web";
-import { EMPTY_QUEUE, type QueueState } from "../../core";
+import type { QueueState } from "../../core";
+import { readSavedQueue, saveQueue } from "./saved-queue";
 
 /**
  * The page's Jukebox playback: one queue for the whole page (every tab and
@@ -17,7 +18,7 @@ interface PlaybackSnapshot {
 }
 
 // eslint-disable-next-line scoped-store/no-module-mutable-store -- intentionally page-global: ONE jukebox queue per page, outliving the app's views (the point of background playback), held as one immutable snapshot like music/background's
-let snap: PlaybackSnapshot = { queue: EMPTY_QUEUE, controller: null };
+let snap: PlaybackSnapshot | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -29,7 +30,9 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** The page's playback, starting from the last queue this browser played (`saved-queue`). */
 function getSnapshot(): PlaybackSnapshot {
+  snap ??= { queue: readSavedQueue(), controller: null };
   return snap;
 }
 
@@ -38,22 +41,26 @@ export function usePlayback(): PlaybackSnapshot {
 }
 
 export function peekQueue(): QueueState {
-  return snap.queue;
+  return getSnapshot().queue;
 }
 
 export function peekController(): YouTubePlayerController | null {
-  return snap.controller;
+  return getSnapshot().controller;
 }
 
+/** Move the queue; it is kept as the last one played (`saved-queue`). */
 export function setQueue(queue: QueueState): void {
-  if (queue === snap.queue) return;
-  snap = { ...snap, queue };
+  const now = getSnapshot();
+  if (queue === now.queue) return;
+  snap = { ...now, queue };
+  saveQueue(queue);
   emit();
 }
 
 export function setController(controller: YouTubePlayerController | null) {
-  if (controller === snap.controller) return;
-  snap = { ...snap, controller };
+  const now = getSnapshot();
+  if (controller === now.controller) return;
+  snap = { ...now, controller };
   emit();
 }
 

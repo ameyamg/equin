@@ -13,7 +13,10 @@ import { useMediaSession } from "@plugins/media/plugins/media-session/web";
 import { useLatestRef } from "@plugins/primitives/plugins/latest-ref/web";
 import type { BackgroundMusicPlayerProps } from "@plugins/music/plugins/background/web";
 import { useReportVideoRefused } from "@plugins/apps/plugins/jukebox/plugins/library-core/web";
-import { currentEntry, markRefused } from "../../core";
+import { jukeboxPlaylist } from "@plugins/apps/plugins/jukebox/plugins/library-core/core";
+import { useLive } from "@plugins/network/plugins/live/web";
+import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { currentEntry, markRefused, playList } from "../../core";
 import {
   parkingElement,
   peekQueue,
@@ -43,6 +46,9 @@ import { useJukeboxTransport } from "../internal/transport";
  * - The browser's media session: title, artist, thumbnail, play / pause /
  *   next / previous / stop.
  * - The music button's volume (`gain`) is YouTube's level.
+ * - Asked to play with nothing queued (no queue was ever played in this
+ *   browser: the music button's panel offers the Jukebox anyway), it plays
+ *   the whole library shuffled.
  */
 export function JukeboxPlayer({
   playing,
@@ -87,6 +93,32 @@ export function JukeboxPlayer({
 
   const entry = currentEntry(queue);
   const mixSeed = queue.mix?.seed ?? null;
+
+  // Nothing queued yet (no queue was ever played in this browser), and asked
+  // to play: the whole library, shuffled. Read only while that is so.
+  const empty = entry === null;
+  const library = useLive(
+    jukeboxPlaylist,
+    playing && empty ? LIBRARY_QUERY : null,
+  );
+  // Not read (or not answered yet): nothing to start. A failed read is thrown.
+  const librarySongs = foldResource(library, {
+    loading: () => null,
+    error: (error) => {
+      throw error;
+    },
+    ready: (playlist) => playlist.songs,
+  });
+  useEffect(() => {
+    if (librarySongs === null || !playing || !empty) return;
+    if (librarySongs.length === 0) {
+      transport.pause();
+      throw new Error("Nothing in the Jukebox library plays on YouTube");
+    }
+    setQueue(
+      playList(peekQueue(), shuffled(librarySongs), 0, LIBRARY_SCOPE_NAME),
+    );
+  }, [librarySongs, playing, empty, transport]);
 
   // The next entry is the same video (Play next on the song playing): the
   // player's media does not change, so it is played again from the start.
@@ -213,4 +245,19 @@ export function JukeboxPlayer({
     ),
     stageElement(),
   );
+}
+
+/** The whole library, as the playlist read asks for it. */
+const LIBRARY_QUERY = { scope: { kind: "all" } } as const;
+/** What the player bar says a shuffled library plays from (Listen's Shuffle everything). */
+const LIBRARY_SCOPE_NAME = "Everything";
+
+/** A uniformly shuffled copy (Fisher–Yates). */
+function shuffled<T>(items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
 }
