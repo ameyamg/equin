@@ -1042,8 +1042,8 @@ the runtime shapes no inherited row). `query-resource:live-read-closure`
     - `liveSetOverBudgetSink`
     - `SQL_TYPE_RE`
 - Cross-plugin:
-  - Imported by: 39 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `apps` ×11
+  - Imported by: 40 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `apps` ×12
     - `conversations` ×4
     - `infra` ×4
     - `page` ×4

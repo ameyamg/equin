@@ -14,6 +14,7 @@ export interface CollectedEntry {
 
 export const depsEntries: CollectedEntry[] = [
   { pluginPath: "apps/plugins/chord/plugins/song-index", id: "apps.chord.song-index", loader: () => import("@plugins/apps/plugins/chord/plugins/song-index/deps"), dependsOn: [] },
+  { pluginPath: "apps/plugins/flashcards/plugins/toki-pona", id: "apps.flashcards.toki-pona", loader: () => import("@plugins/apps/plugins/flashcards/plugins/toki-pona/deps"), dependsOn: [] },
   { pluginPath: "apps/plugins/sonata/plugins/transcription", id: "apps.sonata.transcription", loader: () => import("@plugins/apps/plugins/sonata/plugins/transcription/deps"), dependsOn: [] },
   { pluginPath: "apps/plugins/website/plugins/promo-film", id: "apps.website.promo-film", loader: () => import("@plugins/apps/plugins/website/plugins/promo-film/deps"), dependsOn: [] },
   { pluginPath: "companions/plugins/menu-bar", id: "companions.menu-bar", loader: () => import("@plugins/companions/plugins/menu-bar/deps"), dependsOn: [] },

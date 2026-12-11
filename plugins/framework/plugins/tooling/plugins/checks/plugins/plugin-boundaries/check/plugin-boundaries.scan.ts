@@ -488,6 +488,8 @@ const ASSET_EXTENSIONS = [
   ".svg",
   ".woff",
   ".woff2",
+  ".otf",
+  ".ttf",
 ];
 function isAssetSpecifier(specifier: string): boolean {
   return ASSET_EXTENSIONS.some((ext) => specifier.endsWith(ext));

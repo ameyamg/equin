@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-framework-font-import",
+  "version": "0.0.1",
+  "private": true,
+  "description": "What `import font from \"./x.woff2\"` evaluates to on every host: an ImportedFont — the URL a plugin-local @font-face loads it from. The web build emits the file beside the artifact (content-addressed, cached like any file of the artifact), never base64 in the JS; a Bun render and a jsdom test get a data: URL. A leaf, so web code can name the type without reaching the build."
+}

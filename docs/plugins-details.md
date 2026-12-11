@@ -7397,6 +7397,129 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exempts itself from: `react-compiler:no-silent-skips` — `web/components/resolve-places.tsx` (debt)
     - **`flashcards`** — Flashcards — a calm flashcard app you open when you like, for as long as you like: a round is a queue of cards, a missed card comes back a few cards later, a known card rests for a growing time before it is asked again.
       - Plugins:
+        - **`decks`** — Flashcards decks, web half: registers the fcdeck / fcnode / fccard id kinds and owns Flashcards.CardKind — every card kind's face renderer, dispatched on the kind id (with the kind's faces beside it, read through useCardKinds). Flashcards decks, the record: the flashcards_decks / flashcards_nodes / flashcards_cards / flashcards_placements tables (a card belongs to its deck and sits in one or more of its sections — one card, one memory, however many sections hold it), served live (flashcards.decks, .nodes and .placements per deck, .cards as a window and by id); FlashcardsServer.CardKind, every card kind's server half (its payload check and what it derives on write); the flashcards_read_deck and flashcards_write_deck MCP tools (ops in order, one transaction, every payload checked and derived before any row is written); and the deck history source (every tool write a version, restorable).
+          - Web:
+            - Slots: `Flashcards.CardKind`
+            - Slot contributors: `Flashcards.CardKind` ← `apps.flashcards.toki-pona`
+            - Contributes:
+              - `IdKinds.Kind` "fccard"
+              - `IdKinds.Kind` "fcdeck"
+              - `IdKinds.Kind` "fcnode"
+            - Uses:
+              - `ids.IdKinds`
+              - `primitives/css/text.Text`
+              - `primitives/slot-render.defineDispatchSlot`
+            - Exports (values):
+              - `Flashcards`
+              - `useCardKinds`
+          - Server:
+            - Contributes:
+              - `ids.kind` "fccard"
+              - `ids.kind` "fcdeck"
+              - `ids.kind` "fcnode"
+              - `resource.declare` "flashcards.cards"
+              - `resource.declare` "flashcards.cards:groups"
+              - `resource.declare` "flashcards.cards:rows"
+              - `resource.declare` "flashcards.decks"
+              - `resource.declare` "flashcards.decks:rows"
+              - `resource.declare` "flashcards.nodes"
+              - `resource.declare` "flashcards.nodes:rows"
+              - `resource.declare` "flashcards.placements"
+              - `resource.declare` "flashcards.placements:rows"
+            - Uses:
+              - `database.db`
+              - `history/engine.defineHistorySource`
+              - `history/engine.recordVersion`
+              - `ids.IdKinds`
+              - `infra/entities.defaultNow`
+              - `infra/entities.defineEntity`
+              - `infra/mcp.Mcp`
+              - `network/live.serveCollection`
+            - DB schema: `plugins/apps/plugins/flashcards/plugins/decks/server/internal/tables.ts`
+            - Exports (types):
+              - `DeriveResult`
+              - `ServerCardKind`
+            - Exports (values):
+              - `_flashcardsCards`
+              - `_flashcardsDecks`
+              - `_flashcardsNodes`
+              - `_flashcardsPlacements`
+              - `CardKindUnavailableError`
+              - `FlashcardsServer`
+            - Register:
+              - `defineHistorySource('flashcards-deck')`
+              - `mcpTool('flashcards_read_deck')`
+              - `mcpTool('flashcards_write_deck')`
+            - Resources:
+              - `flashcards.cards` (keyed, window)
+              - `flashcards.cards:groups` (push)
+              - `flashcards.cards:rows` (keyed, point)
+              - `flashcards.decks` (keyed)
+              - `flashcards.decks:rows` (keyed, point)
+              - `flashcards.nodes` (keyed)
+              - `flashcards.nodes:rows` (keyed, point)
+              - `flashcards.placements` (keyed)
+              - `flashcards.placements:rows` (keyed, point)
+          - Core:
+            - Uses:
+              - `fields.FieldsRecord`
+              - `fields.nullable`
+              - `fields/date/config.dateField`
+              - `fields/int/config.intField`
+              - `fields/json/config.jsonField`
+              - `fields/rank/config.rankField`
+              - `fields/text/config.enumTextField`
+              - `fields/text/config.textField`
+              - `ids.defineIdKind`
+              - `ids.idKindField`
+              - `ids.IdOf`
+              - `infra/entities.entityRef`
+              - `network/live.liveCollection`
+              - `network/live/query-resource.compositeKey`
+              - `packages/list-bound.cappedList`
+              - `packages/list-bound.cappedRecord`
+            - Exports (types):
+              - `CardFace`
+              - `CardFaceProps`
+              - `CardId`
+              - `CardJson`
+              - `CardKind`
+              - `CardKindSpec`
+              - `CardOrigin`
+              - `DeckId`
+              - `DeckSnapshot`
+              - `NodeId`
+              - `PayloadCheck`
+              - `RoundMode`
+            - Exports (values):
+              - `CARD_ORIGINS`
+              - `cardFields`
+              - `cardIdKind`
+              - `CardJsonSchema`
+              - `CARDS_PER_DECK_MAX`
+              - `cardsEntityRef`
+              - `DECK_HISTORY_SOURCE`
+              - `deckFields`
+              - `deckIdKind`
+              - `DECKS_MAX`
+              - `decksEntityRef`
+              - `DeckSnapshotSchema`
+              - `defineCardKind`
+              - `FACES_MAX`
+              - `flashcardsCards`
+              - `flashcardsDecks`
+              - `flashcardsNodes`
+              - `flashcardsPlacements`
+              - `nodeFields`
+              - `nodeIdKind`
+              - `NODES_PER_DECK_MAX`
+              - `nodesEntityRef`
+              - `placementFields`
+              - `PLACEMENTS_PER_DECK_MAX`
+              - `placementsEntityRef`
+              - `ROUND_MODES`
+          - Cross-plugin:
+            - Imported by: `apps/flashcards/toki-pona`
         - **`home`** — The Flashcards home pane, the app's index (/flashcards): a page in the prototype's home column. Empty for now; the decks, what a round asks and Play come with the decks.
           - Web:
             - Slots: `flashcards-home.actions`
@@ -7435,6 +7558,40 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Imported by:
               - `apps/flashcards/home`
               - `apps/flashcards/isle-building`
+        - **`toki-pona`** — The Toki Pona card kind, web half: its faces — English (its meanings together), sitelen pona (the latin text in the nasin-nanpa 4.0.2 font, MIT, shipped as this plugin's own file and declared once through the FontFace API), sitelen sitelen (the server-rendered SVG, coloured by the theme) and the word.
+          - Web:
+            - Contributes: `Flashcards.CardKind` "toki-pona" → `TokiPonaFace`
+            - Uses:
+              - `apps/flashcards/decks.Flashcards`
+              - `primitives/css/text.Text`
+          - Server:
+            - Contributes: `flashcards.card-kind` "toki-pona"
+          - Core:
+            - Uses:
+              - `apps/flashcards/decks.defineCardKind`
+              - `packages/list-bound.cappedList`
+            - Exports (types):
+              - `TokiPonaDerived`
+              - `TokiPonaPayload`
+            - Exports (values):
+              - `MEANINGS_MAX`
+              - `TOKI_FACES`
+              - `TokiPonaDerivedSchema`
+              - `tokiPonaKind`
+              - `TokiPonaPayloadSchema`
+          - Deps:
+            - Uses:
+              - `infra/deps.defineDep`
+              - `infra/deps/download.download`
+            - Exports (values):
+              - `SITELEN_WASM_FILE`
+              - `sitelenSitelenRendererDep`
+          - Cross-plugin:
+            - Uses tokens:
+              - `ui/tokens/color-palette --card`
+              - `ui/tokens/color-palette --foreground`
+              - `ui/tokens/font-family --font-sans`
+              - `ui/tokens/font-family --font-serif`
     - **`home`** — Home — app launcher and entry point. The Apps task category: the category tasks filed from the Home app's cards, such as building a new app, are grouped under.
       - Server:
         - Contributes: `taskCategory` "apps"
@@ -30397,8 +30554,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 229 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×66
+    - Imported by: 230 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×67
       - `tasks` ×26
       - `conversations` ×24
       - `infra` ×19
@@ -36048,9 +36205,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `Fields.Identity` ×37
     - Exports (values): `Fields`
   - Cross-plugin:
-    - Imported by: 166 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
+    - Imported by: 167 plugins — full list in [`plugins/fields/REFERENCE.md`](../plugins/fields/REFERENCE.md)
       - `fields` ×68
-      - `apps` ×35
+      - `apps` ×36
       - `conversations` ×14
       - `tasks` ×10
       - `infra` ×6
@@ -36494,8 +36651,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `DateFieldDef`
             - Exports (values): `dateField`
           - Cross-plugin:
-            - Imported by: 84 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
-              - `apps` ×27
+            - Imported by: 85 plugins — full list in [`plugins/fields/plugins/date/plugins/config/REFERENCE.md`](../plugins/fields/plugins/date/plugins/config/REFERENCE.md)
+              - `apps` ×28
               - `conversations` ×13
               - `tasks` ×9
               - `infra` ×7
@@ -37330,8 +37487,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `intField`
               - `intSample`
           - Cross-plugin:
-            - Imported by: 75 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
-              - `apps` ×24
+            - Imported by: 76 plugins — full list in [`plugins/fields/plugins/int/plugins/config/REFERENCE.md`](../plugins/fields/plugins/int/plugins/config/REFERENCE.md)
+              - `apps` ×25
               - `debug` ×14
               - `conversations` ×10
               - `infra` ×6
@@ -37416,8 +37573,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-caption`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-caption`
-            - Imported by: 58 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
-              - `apps` ×16
+            - Imported by: 59 plugins — full list in [`plugins/fields/plugins/json/plugins/config/REFERENCE.md`](../plugins/fields/plugins/json/plugins/config/REFERENCE.md)
+              - `apps` ×17
               - `conversations` ×9
               - `tasks` ×8
               - `debug` ×5
@@ -38024,6 +38181,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `rankValueField`
           - Cross-plugin:
             - Imported by:
+              - `apps/flashcards/decks`
               - `conversations/agents`
               - `conversations/conversations-view/queue`
               - `page/block-entity`
@@ -38463,8 +38621,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `textField`
               - `textSample`
           - Cross-plugin:
-            - Imported by: 137 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
-              - `apps` ×42
+            - Imported by: 138 plugins — full list in [`plugins/fields/plugins/text/plugins/config/REFERENCE.md`](../plugins/fields/plugins/text/plugins/config/REFERENCE.md)
+              - `apps` ×43
               - `conversations` ×26
               - `tasks` ×18
               - `infra` ×8
@@ -39552,6 +39710,16 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses:
               - `build/deployment.readServedDeployment`
               - `build/run-ledger.createBuildRunRecorder`
+    - **`font-import`** — What `import font from "./x.woff2"` evaluates to on every host: an ImportedFont — the URL a plugin-local @font-face loads it from. The web build emits the file beside the artifact (content-addressed, cached like any file of the artifact), never base64 in the JS; a Bun render and a jsdom test get a data: URL. A leaf, so web code can name the type without reaching the build.
+      - Cross-plugin:
+        - Imported by: `framework/tooling/web-artifacts`
+      - Core:
+        - Exports (types): `ImportedFont`
+        - Exports (values):
+          - `FONT_IMPORT_RE`
+          - `FONT_IMPORT_TYPES`
+          - `fontDataUrl`
+          - `fontModuleCode`
     - **`hook-value`** — A React hook carried as a value: the Hook<F> brand, and the two lint rules that keep every binding holding one named use* (the React Compiler recognises hooks by name only and memoizes any other call).
       - Core:
         - Exports (types): `Hook`
@@ -40012,9 +40180,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `whenReplaySettled`
           - `withNotifyBatch`
       - Cross-plugin:
-        - Imported by: 147 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
+        - Imported by: 148 plugins — full list in [`plugins/framework/plugins/server-core/REFERENCE.md`](../plugins/framework/plugins/server-core/REFERENCE.md)
           - `infra` ×28
-          - `apps` ×20
+          - `apps` ×21
           - `debug` ×17
           - `tasks` ×16
           - `conversations` ×14
@@ -41752,7 +41920,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
                   - Types: `FixtureCheckout`
         - **`web-artifacts`** — Per-plugin web build artifacts: content-addressed vite lib-mode builds composed via an import map
           - Core:
-            - Uses: 60 symbols — full list in [`plugins/framework/plugins/tooling/plugins/web-artifacts/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/web-artifacts/REFERENCE.md)
+            - Uses: 62 symbols — full list in [`plugins/framework/plugins/tooling/plugins/web-artifacts/REFERENCE.md`](../plugins/framework/plugins/tooling/plugins/web-artifacts/REFERENCE.md)
               - `packages/timed-fs` ×8
               - `framework/import-map-names` ×6
               - `framework/list-catalog` ×4
@@ -41764,6 +41932,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `framework/image-import` ×3
               - `plugin-meta/plugin-records` ×3
               - `framework/browser-server/host-storage` ×2
+              - `framework/font-import` ×2
               - `framework/tooling/web-artifacts/served-paths` ×2
               - `framework/tooling` ×2
               - `packages/owned-fd` ×2
@@ -42559,6 +42728,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `VersionWithSnapshotSchema`
       - Cross-plugin:
         - Imported by:
+          - `apps/flashcards/decks`
           - `apps/pages/history`
           - `debug/read-set`
           - `history/dialog`
@@ -42569,8 +42739,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - Slots:
       - `IdKinds.Kind`
       - `IdKinds.Presenter`
-    - Slot contributors: 62 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `IdKinds.Kind` ×48
+    - Slot contributors: 63 contributors — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `IdKinds.Kind` ×49
       - `IdKinds.Presenter` ×14
     - Exports (types):
       - `IdPresenter`
@@ -42627,8 +42797,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 77 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
-      - `apps` ×30
+    - Imported by: 78 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+      - `apps` ×31
       - `conversations` ×10
       - `tasks` ×8
       - `infra` ×4
@@ -43768,10 +43938,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/font-family --font-mono`
-        - Imported by: 48 plugins — full list in [`plugins/infra/plugins/deps/REFERENCE.md`](../plugins/infra/plugins/deps/REFERENCE.md)
+        - Imported by: 49 plugins — full list in [`plugins/infra/plugins/deps/REFERENCE.md`](../plugins/infra/plugins/deps/REFERENCE.md)
           - `infra` ×18
+          - `apps` ×6
           - `framework` ×6
-          - `apps` ×5
           - `database` ×4
           - `companions` ×3
           - `media` ×3
@@ -43920,6 +44090,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Cross-plugin:
             - Imported by:
               - `apps/chord/song-index`
+              - `apps/flashcards/toki-pona`
               - `apps/website/promo-film`
               - `framework/tooling/web-artifacts/blocker-scan`
               - `infra/codesign`
@@ -44527,8 +44698,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `entityRef`
           - `wireSchema`
       - Cross-plugin:
-        - Imported by: 69 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
-          - `apps` ×18
+        - Imported by: 70 plugins — full list in [`plugins/infra/plugins/entities/REFERENCE.md`](../plugins/infra/plugins/entities/REFERENCE.md)
+          - `apps` ×19
           - `conversations` ×10
           - `infra` ×7
           - `page` ×7
@@ -47373,11 +47544,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `readRunStillRunning`
           - `RUN_TOOL_RESUME_PARAM`
       - Cross-plugin:
-        - Imported by: 38 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
+        - Imported by: 39 plugins — full list in [`plugins/infra/plugins/mcp/REFERENCE.md`](../plugins/infra/plugins/mcp/REFERENCE.md)
           - `conversations` ×11
           - `tasks` ×9
+          - `apps` ×6
           - `debug` ×6
-          - `apps` ×5
           - `infra` ×2
           - `auth/privileged-access`
           - `database/query`
@@ -51899,8 +52070,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 416 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
-          - `apps` ×117
+        - Imported by: 417 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+          - `apps` ×118
           - `conversations` ×77
           - `tasks` ×38
           - `debug` ×37
@@ -52643,8 +52814,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `liveSetOverBudgetSink`
               - `SQL_TYPE_RE`
           - Cross-plugin:
-            - Imported by: 39 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
-              - `apps` ×11
+            - Imported by: 40 plugins — full list in [`plugins/network/plugins/live/plugins/query-resource/REFERENCE.md`](../plugins/network/plugins/live/plugins/query-resource/REFERENCE.md)
+              - `apps` ×12
               - `conversations` ×4
               - `infra` ×4
               - `page` ×4
@@ -52995,9 +53166,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `shell/document-head`
     - **`deadline`** — Bound an await, on AWAKE time: withDeadline(work, budgetMs, onTimeout) races a promise against armAwakeDeadline — the one timer a machine sleep does not spend (performance.now pauses through sleep; a setTimeout does not, so it re-arms for what is left) — rejecting with the caller's own error on expiry (the work's own rejection wins when it comes first) and always clearing the timer. It never cancels the work — the caller keeps its handle and decides what a still-running promise means. wallNow(reason) is Date.now() with the reason the wall clock is right stated as a typed WallClockReason (retention, expiry, external, schedule, fail-open-lease, human-time, lookback, sleep-detection); the lint no-unstated-wall-age reports a bare Date.now() used as an age or a deadline check, so a deliberate wall-clock judgement can be told from one that forgot the machine sleeps.
       - Cross-plugin:
-        - Imported by: 112 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
+        - Imported by: 113 plugins — full list in [`plugins/packages/plugins/deadline/REFERENCE.md`](../plugins/packages/plugins/deadline/REFERENCE.md)
           - `infra` ×27
-          - `apps` ×19
+          - `apps` ×20
           - `debug` ×15
           - `framework` ×14
           - `conversations` ×7
@@ -53261,8 +53432,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 162 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
-          - `apps` ×42
+        - Imported by: 164 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+          - `apps` ×44
           - `debug` ×21
           - `conversations` ×19
           - `infra` ×17
@@ -61533,8 +61704,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 495 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
-              - `apps` ×137
+            - Imported by: 497 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+              - `apps` ×139
               - `conversations` ×90
               - `primitives` ×53
               - `debug` ×40
@@ -65869,8 +66040,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-xs`
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
-        - Imported by: 92 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
-          - `apps` ×16
+        - Imported by: 93 plugins — full list in [`plugins/primitives/plugins/log-channels/REFERENCE.md`](../plugins/primitives/plugins/log-channels/REFERENCE.md)
+          - `apps` ×17
           - `debug` ×15
           - `infra` ×13
           - `conversations` ×8
@@ -67936,8 +68107,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `rankText`
           - `withRank`
       - Cross-plugin:
-        - Imported by: 29 plugins — full list in [`plugins/primitives/plugins/rank/REFERENCE.md`](../plugins/primitives/plugins/rank/REFERENCE.md)
-          - `apps` ×8
+        - Imported by: 30 plugins — full list in [`plugins/primitives/plugins/rank/REFERENCE.md`](../plugins/primitives/plugins/rank/REFERENCE.md)
+          - `apps` ×9
           - `conversations` ×5
           - `primitives` ×4
           - `config_v2` ×2
@@ -68601,8 +68772,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSlotLayout`
           - `useSlotOrder`
       - Cross-plugin:
-        - Imported by: 111 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
-          - `apps` ×39
+        - Imported by: 112 plugins — full list in [`plugins/primitives/plugins/slot-render/REFERENCE.md`](../plugins/primitives/plugins/slot-render/REFERENCE.md)
+          - `apps` ×40
           - `primitives` ×16
           - `conversations` ×15
           - `apps-core` ×6
@@ -79213,8 +79384,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 599 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
-              - `apps` ×138
+            - Tokens used by: 600 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+              - `apps` ×139
               - `conversations` ×95
               - `primitives` ×89
               - `debug` ×45
@@ -79470,9 +79641,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `FontFamilyTokenValues`
             - Exports (values): `fontFamilyGroup`
           - Cross-plugin:
-            - Tokens used by: 172 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
+            - Tokens used by: 173 plugins — full list in [`plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/font-family/REFERENCE.md)
               - `conversations` ×40
-              - `apps` ×31
+              - `apps` ×32
               - `plugin-meta` ×23
               - `debug` ×20
               - `primitives` ×15

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.2" preserveAspectRatio="xMidYMin meet" viewBox="-15 -20 130 240" style="overflow: visible;">
+<g transform="translate(0, 0)">
+
+<svg width="100" height="200" viewBox="0 0 100 100" y="0" preserveAspectRatio="none" data-ratio="0.5000" style="overflow: visible;">
+<svg viewBox="-1 -1 102 102" preserveAspectRatio="none" height="100" width="100" x="0" y="0" style="overflow: visible;">
+<use xlink:href="#tp-wg-loje" transform="matrix(1.2,0,0,1.2,-10,-5)" height="50" width="100" x="0" y="0"></use>
+<use xlink:href="#tp-wg-laso" transform="matrix(1.2,0,0,1.2,-10,-15)" height="50" width="100" x="0" y="50"></use>
+</svg>
+</svg>
+<symbol viewBox="-2 -2 129.04500000000002 129.25" preserveAspectRatio="none" id="tp-wg-laso">
+        <g id="bolaso">
+            <path d="M7.522 57.5c0-30.376 24.624-55 55-55s55 24.624 55 55 v1 L65 100 L7.522 58.5 v-1" fill="#FFF" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path d="M80.162 72.455c0-11.704 9.488-21.19 21.19-21.19s21.192 9.487 21.192 21.19L122.5 92.75c0 16.57-13.43 30-30 30h-60c-16.57 0-30-13.43-30-30V72.455c0-11.704 9.488-21.19 21.19-21.19s21.192 9.487 21.192 21.19c0-9.742 7.898-17.64 17.64-17.64s17.64 7.898 17.64 17.64z" fill="#FFF" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path d="M22.618 51.027C25.8 31.862 42.455 17.25 62.522 17.25c20.114 0 36.8 14.68 39.926 33.91" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path d="M29.99 51.792c2.595-15.625 16.174-27.538 32.534-27.538 16.4 0 30.002 11.968 32.55 27.647" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <circle cx="52.199" cy="42.75" r="8.167" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <circle cx="72.866" cy="42.75" r="8.167" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" d="M71.417 18.167l5.916-13.75m-14.9 12.833V2.5M53.54 18.248L47.5 4.5"/>
+        </g>
+    </symbol>
+<symbol viewBox="-2 -2 129.04500000000002 129.25" preserveAspectRatio="none" id="tp-wg-loje">
+        <g id="bzloje">
+            <circle cx="62.689" cy="57.199" r="54.037" fill="#FFF"/>
+            <path d="M80.162 72.455c0-11.704 9.488-21.19 21.19-21.19s21.192 9.487 21.192 21.19L122.5 92.75c0 16.57-13.43 30-30 30h-60c-16.57 0-30-13.43-30-30V72.455c0-11.704 9.488-21.19 21.19-21.19s21.192 9.487 21.192 21.19c0-9.742 7.898-17.64 17.64-17.64s17.64 7.898 17.64 17.64z" fill="#FFF" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10"/>
+            <path fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" d="M70.523 56.817V4.25"/>
+            <path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" d="M62.522 54.815V3.25"/>
+            <path fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" d="M54.522 56.817V4.25M29.14 24.75l16.38 19.232m0-19.232L29.14 43.982M79.526 24.75l16.38 19.232m0-19.232l-16.38 19.232"/>
+        </g>
+    </symbol>
+</g>
+</svg>

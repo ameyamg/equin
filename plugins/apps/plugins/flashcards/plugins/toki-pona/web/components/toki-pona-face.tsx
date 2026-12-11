@@ -1,0 +1,62 @@
+import type { ReactElement } from "react";
+import type { CardFaceProps } from "@plugins/apps/plugins/flashcards/plugins/decks/core";
+import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import {
+  TOKI_FACES,
+  TokiPonaDerivedSchema,
+  TokiPonaPayloadSchema,
+} from "../../core";
+import { declareNasinNanpa } from "../internal/font";
+import "./toki-pona-face.css";
+
+/**
+ * One face of a Toki Pona card: its English meanings (together), its
+ * sitelen pona (the nasin-nanpa font's ligatures over the latin text), its
+ * sitelen sitelen (the picture the server rendered when the card was
+ * written) or the word itself.
+ */
+export function TokiPonaFace({
+  face,
+  payload,
+  derived,
+  size,
+}: CardFaceProps): ReactElement {
+  declareNasinNanpa();
+  const card = TokiPonaPayloadSchema.parse(payload);
+  const long = card.toki.includes(" ") ? "" : undefined;
+  const common = { "data-size": size, "data-long": long };
+  switch (face) {
+    case TOKI_FACES.english:
+      return (
+        <div className="fc-tp-face fc-tp-english" {...common}>
+          {card.meanings.join("; ")}
+        </div>
+      );
+    case TOKI_FACES.word:
+      return (
+        <div className="fc-tp-face fc-tp-word" {...common}>
+          {card.toki}
+        </div>
+      );
+    case TOKI_FACES.sitelenPona:
+      return (
+        <div className="fc-tp-face fc-tp-sitelen-pona" {...common}>
+          {card.toki}
+        </div>
+      );
+    case TOKI_FACES.sitelenSitelen: {
+      const svg = TokiPonaDerivedSchema.parse(derived).sitelenSitelenSvg;
+      return (
+        <div
+          className="fc-tp-face fc-tp-sitelen-sitelen"
+          {...common}
+          // The renderer's SVG, made on the server from the pinned
+          // sitelen-sitelen-renderer and stored with the card.
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      );
+    }
+    default:
+      return <Text tone="muted">Toki Pona cards have no face “{face}”.</Text>;
+  }
+}

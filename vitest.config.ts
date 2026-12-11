@@ -8,6 +8,7 @@ import type { domTestExactInclude as DomTestExactInclude } from "@plugins/framew
 import type { readEnv as ReadEnv } from "@plugins/infra/plugins/launcher/plugins/env-names/core";
 import type { readFileSync as ReadFileSync } from "@plugins/packages/plugins/timed-fs/core";
 import type * as ImageImport from "@plugins/framework/plugins/image-import/core";
+import type * as FontImport from "@plugins/framework/plugins/font-import/core";
 
 // The config loader knows nothing of the tsconfig `@plugins/*` alias, so plugin
 // code is loaded through a jiti that does (the same pattern as eslint.config.ts).
@@ -56,6 +57,14 @@ export default defineConfig(async () => {
         "plugins/framework/plugins/image-import/core/index.ts",
       ),
     );
+  const { FONT_IMPORT_RE, fontDataUrl, fontModuleCode } = await jiti.import<
+    typeof FontImport
+  >(
+    path.resolve(
+      __dirname,
+      "plugins/framework/plugins/font-import/core/index.ts",
+    ),
+  );
   const exactList = readEnv("TEST_DOM_FILES");
   return {
     plugins: [
@@ -82,6 +91,16 @@ export default defineConfig(async () => {
             JSON.stringify(imageDataUrl(id, bytes)),
             importedImageSize(id, bytes),
           );
+        },
+      },
+      // A font import is an ImportedFont (`framework/font-import`), the same way.
+      {
+        name: "font-imports",
+        enforce: "pre",
+        load(id: string) {
+          if (id.includes("?") || !FONT_IMPORT_RE.test(id)) return null;
+          const bytes = new Uint8Array(readFileSync(id));
+          return fontModuleCode(id, JSON.stringify(fontDataUrl(id, bytes)));
         },
       },
       react(),

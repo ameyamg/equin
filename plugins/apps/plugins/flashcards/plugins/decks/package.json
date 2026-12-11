@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-decks",
+  "description": "Flashcards decks: decks, their topic tree, their cards and where each card sits, in the database and read live; the card-kind contract (card kinds are code, decks are data); the flashcards_read_deck / flashcards_write_deck MCP tools agents edit decks through; every tool write a version of the deck's history.",
+  "private": true,
+  "version": "0.0.1"
+}

@@ -119,6 +119,7 @@ through the change feed — the restore mutation invalidates nothing. The plain
     - `VersionWithSnapshotSchema`
 - Cross-plugin:
   - Imported by:
+    - `apps/flashcards/decks`
     - `apps/pages/history`
     - `debug/read-set`
     - `history/dialog`

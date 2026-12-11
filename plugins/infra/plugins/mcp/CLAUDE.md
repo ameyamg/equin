@@ -302,11 +302,11 @@ and without it no tool set can be computed.
     - `readRunStillRunning`
     - `RUN_TOOL_RESUME_PARAM`
 - Cross-plugin:
-  - Imported by: 38 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 39 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `conversations` ×11
     - `tasks` ×9
+    - `apps` ×6
     - `debug` ×6
-    - `apps` ×5
     - `infra` ×2
     - `auth/privileged-access`
     - `database/query`

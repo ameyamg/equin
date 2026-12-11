@@ -31,6 +31,7 @@ sortable fractional-indexing column.
     - `rankValueField`
 - Cross-plugin:
   - Imported by:
+    - `apps/flashcards/decks`
     - `conversations/agents`
     - `conversations/conversations-view/queue`
     - `page/block-entity`

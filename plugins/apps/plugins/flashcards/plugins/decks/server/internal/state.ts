@@ -1,0 +1,302 @@
+import { and, eq, inArray } from "drizzle-orm";
+import type { db as Db } from "@plugins/database/server";
+import {
+  cardIdKind,
+  nodeIdKind,
+  type CardId,
+  type CardJson,
+  type CardOrigin,
+  type DeckId,
+  type NodeId,
+} from "../../core";
+import {
+  _flashcardsCards,
+  _flashcardsDecks,
+  _flashcardsNodes,
+  _flashcardsPlacements,
+} from "./tables";
+
+/** A transaction (or the pool) the deck reads and writes run on. */
+export type DeckTx =
+  typeof Db | Parameters<Parameters<typeof Db.transaction>[0]>[0];
+
+export interface NodeState {
+  id: NodeId;
+  parentId: NodeId | null;
+  title: string;
+  rank: string;
+  example: string | null;
+  notes: string | null;
+}
+
+export interface CardState {
+  id: CardId;
+  payload: CardJson;
+  derived: CardJson | null;
+  origin: CardOrigin;
+}
+
+export interface PlacementState {
+  cardId: CardId;
+  nodeId: NodeId;
+  rank: string;
+}
+
+/**
+ * A deck's content held in memory: what a tool call edits op by op and what
+ * a history restore replaces whole, then written back as one diff
+ * (`writeDeckState`). Maps keep insertion order; ranks give the real order.
+ */
+export interface DeckState {
+  id: DeckId;
+  name: string;
+  kind: string;
+  nodes: Map<NodeId, NodeState>;
+  cards: Map<CardId, CardState>;
+  /** Keyed by `placementKey(cardId, nodeId)`. */
+  placements: Map<string, PlacementState>;
+}
+
+export const placementKey = (cardId: string, nodeId: string) =>
+  `${cardId} ${nodeId}`;
+
+export function cloneState(s: DeckState): DeckState {
+  return {
+    id: s.id,
+    name: s.name,
+    kind: s.kind,
+    nodes: new Map([...s.nodes].map(([k, v]) => [k, { ...v }])),
+    cards: new Map([...s.cards].map(([k, v]) => [k, { ...v }])),
+    placements: new Map([...s.placements].map(([k, v]) => [k, { ...v }])),
+  };
+}
+
+/** The deck `id`'s content, or null when there is no such deck. `lock` holds its row until the transaction ends. */
+export async function loadDeckState(
+  tx: DeckTx,
+  id: DeckId,
+  opts: { lock: boolean },
+): Promise<DeckState | null> {
+  const q = tx
+    .select({
+      id: _flashcardsDecks.id,
+      name: _flashcardsDecks.name,
+      kind: _flashcardsDecks.kind,
+    })
+    .from(_flashcardsDecks)
+    .where(eq(_flashcardsDecks.id, id));
+  const [deck] = opts.lock ? await q.for("update") : await q;
+  if (deck === undefined) return null;
+  const [nodes, cards, placements] = await Promise.all([
+    tx
+      .select({
+        id: _flashcardsNodes.id,
+        parentId: _flashcardsNodes.parentId,
+        title: _flashcardsNodes.title,
+        rank: _flashcardsNodes.rank,
+        example: _flashcardsNodes.example,
+        notes: _flashcardsNodes.notes,
+      })
+      .from(_flashcardsNodes)
+      .where(eq(_flashcardsNodes.deckId, id)),
+    tx
+      .select({
+        id: _flashcardsCards.id,
+        payload: _flashcardsCards.payload,
+        derived: _flashcardsCards.derived,
+        origin: _flashcardsCards.origin,
+      })
+      .from(_flashcardsCards)
+      .where(eq(_flashcardsCards.deckId, id)),
+    tx
+      .select({
+        cardId: _flashcardsPlacements.cardId,
+        nodeId: _flashcardsPlacements.nodeId,
+        rank: _flashcardsPlacements.rank,
+      })
+      .from(_flashcardsPlacements)
+      .where(eq(_flashcardsPlacements.deckId, id)),
+  ]);
+  return {
+    id: deck.id,
+    name: deck.name,
+    kind: deck.kind,
+    nodes: new Map(nodes.map((n) => [n.id, n])),
+    cards: new Map(cards.map((c) => [c.id, c])),
+    placements: new Map(
+      placements.map((p) => [placementKey(p.cardId, p.nodeId), p]),
+    ),
+  };
+}
+
+const sameJson = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/** How many rows of each table a write touched. */
+export interface DeckDiff {
+  renamed: boolean;
+  nodes: { added: number; changed: number; removed: number };
+  cards: { added: number; changed: number; removed: number };
+  placements: { added: number; changed: number; removed: number };
+}
+
+export function emptyDiff(diff: DeckDiff): boolean {
+  const zero = (c: { added: number; changed: number; removed: number }) =>
+    c.added + c.changed + c.removed === 0;
+  return (
+    !diff.renamed &&
+    zero(diff.nodes) &&
+    zero(diff.cards) &&
+    zero(diff.placements)
+  );
+}
+
+/**
+ * Write `after` over `before` (the deck's stored content, loaded in this
+ * transaction): only the rows that differ. Ids are kept, so a card edited in
+ * place keeps its memory. Removals go first (children before parents, so a
+ * node's cascade never meets a row this write still wants), then inserts
+ * (parents before children), then updates.
+ */
+export async function writeDeckState(
+  tx: DeckTx,
+  before: DeckState,
+  after: DeckState,
+): Promise<DeckDiff> {
+  const deckId = before.id;
+  const diff: DeckDiff = {
+    renamed: before.name !== after.name,
+    nodes: { added: 0, changed: 0, removed: 0 },
+    cards: { added: 0, changed: 0, removed: 0 },
+    placements: { added: 0, changed: 0, removed: 0 },
+  };
+  if (diff.renamed)
+    await tx
+      .update(_flashcardsDecks)
+      .set({ name: after.name })
+      .where(eq(_flashcardsDecks.id, deckId));
+
+  // Removals.
+  const goneP = [...before.placements.values()].filter(
+    (p) => !after.placements.has(placementKey(p.cardId, p.nodeId)),
+  );
+  for (const p of goneP)
+    await tx
+      .delete(_flashcardsPlacements)
+      .where(
+        and(
+          eq(_flashcardsPlacements.cardId, p.cardId),
+          eq(_flashcardsPlacements.nodeId, p.nodeId),
+        ),
+      );
+  diff.placements.removed = goneP.length;
+  const goneC = [...before.cards.keys()].filter((id) => !after.cards.has(id));
+  if (goneC.length > 0)
+    await tx
+      .delete(_flashcardsCards)
+      .where(inArray(_flashcardsCards.id, goneC));
+  diff.cards.removed = goneC.length;
+  const goneN = [...before.nodes.keys()].filter((id) => !after.nodes.has(id));
+  if (goneN.length > 0)
+    await tx
+      .delete(_flashcardsNodes)
+      .where(inArray(_flashcardsNodes.id, goneN));
+  diff.nodes.removed = goneN.length;
+
+  // Inserts: nodes parents first (a node's parent is inserted before it).
+  const newNodes = [...after.nodes.values()].filter(
+    (n) => !before.nodes.has(n.id),
+  );
+  const inserted = new Set<NodeId>();
+  const pending = [...newNodes];
+  while (pending.length > 0) {
+    const ready = pending.filter(
+      (n) => n.parentId === null || !pending.some((p) => p.id === n.parentId),
+    );
+    if (ready.length === 0)
+      throw new Error("flashcards: a cycle among new nodes");
+    await tx
+      .insert(_flashcardsNodes)
+      .values(ready.map((n) => ({ ...n, deckId })));
+    for (const n of ready) {
+      inserted.add(n.id);
+      pending.splice(pending.indexOf(n), 1);
+    }
+  }
+  diff.nodes.added = newNodes.length;
+  const newCards = [...after.cards.values()].filter(
+    (c) => !before.cards.has(c.id),
+  );
+  for (let i = 0; i < newCards.length; i += 500)
+    await tx
+      .insert(_flashcardsCards)
+      .values(newCards.slice(i, i + 500).map((c) => ({ ...c, deckId })));
+  diff.cards.added = newCards.length;
+
+  // Updates (nodes before placements: a placement's node exists by now).
+  for (const n of after.nodes.values()) {
+    const was = before.nodes.get(n.id);
+    if (was === undefined) continue;
+    if (
+      was.parentId !== n.parentId ||
+      was.title !== n.title ||
+      was.rank !== n.rank ||
+      was.example !== n.example ||
+      was.notes !== n.notes
+    ) {
+      await tx
+        .update(_flashcardsNodes)
+        .set({
+          parentId: n.parentId,
+          title: n.title,
+          rank: n.rank,
+          example: n.example,
+          notes: n.notes,
+        })
+        .where(eq(_flashcardsNodes.id, n.id));
+      diff.nodes.changed++;
+    }
+  }
+  for (const c of after.cards.values()) {
+    const was = before.cards.get(c.id);
+    if (was === undefined) continue;
+    if (
+      !sameJson(was.payload, c.payload) ||
+      !sameJson(was.derived, c.derived) ||
+      was.origin !== c.origin
+    ) {
+      await tx
+        .update(_flashcardsCards)
+        .set({ payload: c.payload, derived: c.derived, origin: c.origin })
+        .where(eq(_flashcardsCards.id, c.id));
+      diff.cards.changed++;
+    }
+  }
+  const newP: PlacementState[] = [];
+  for (const [key, p] of after.placements) {
+    const was = before.placements.get(key);
+    if (was === undefined) newP.push(p);
+    else if (was.rank !== p.rank) {
+      await tx
+        .update(_flashcardsPlacements)
+        .set({ rank: p.rank })
+        .where(
+          and(
+            eq(_flashcardsPlacements.cardId, p.cardId),
+            eq(_flashcardsPlacements.nodeId, p.nodeId),
+          ),
+        );
+      diff.placements.changed++;
+    }
+  }
+  for (let i = 0; i < newP.length; i += 1000)
+    await tx
+      .insert(_flashcardsPlacements)
+      .values(newP.slice(i, i + 1000).map((p) => ({ ...p, deckId })));
+  diff.placements.added = newP.length;
+  return diff;
+}
+
+/** Mint ids for a new node / card. */
+export const mintNodeId = (): NodeId => nodeIdKind.mint();
+export const mintCardId = (): CardId => cardIdKind.mint();

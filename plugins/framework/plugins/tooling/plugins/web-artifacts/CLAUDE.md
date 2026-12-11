@@ -663,7 +663,7 @@ Key invariants:
 
 - Description: Per-plugin web build artifacts: content-addressed vite lib-mode builds composed via an import map
 - Core:
-  - Uses: 60 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 62 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `packages/timed-fs` ×8
     - `framework/import-map-names` ×6
     - `framework/list-catalog` ×4
@@ -675,6 +675,7 @@ Key invariants:
     - `framework/image-import` ×3
     - `plugin-meta/plugin-records` ×3
     - `framework/browser-server/host-storage` ×2
+    - `framework/font-import` ×2
     - `framework/tooling/web-artifacts/served-paths` ×2
     - `framework/tooling` ×2
     - `packages/owned-fd` ×2

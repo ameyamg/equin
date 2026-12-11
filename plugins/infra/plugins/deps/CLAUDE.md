@@ -488,10 +488,10 @@ torch.
   - Uses tokens:
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/font-family --font-mono`
-  - Imported by: 48 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 49 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `infra` ×18
+    - `apps` ×6
     - `framework` ×6
-    - `apps` ×5
     - `database` ×4
     - `companions` ×3
     - `media` ×3

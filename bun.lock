@@ -794,6 +794,10 @@
       "name": "@equin/plugin-apps-flashcards",
       "version": "0.0.1",
     },
+    "plugins/apps/plugins/flashcards/plugins/decks": {
+      "name": "@equin/plugin-apps-flashcards-decks",
+      "version": "0.0.1",
+    },
     "plugins/apps/plugins/flashcards/plugins/home": {
       "name": "@equin/plugin-apps-flashcards-home",
       "version": "0.0.1",
@@ -804,6 +808,10 @@
     },
     "plugins/apps/plugins/flashcards/plugins/shell": {
       "name": "@equin/plugin-apps-flashcards-shell",
+      "version": "0.0.1",
+    },
+    "plugins/apps/plugins/flashcards/plugins/toki-pona": {
+      "name": "@equin/plugin-apps-flashcards-toki-pona",
       "version": "0.0.1",
     },
     "plugins/apps/plugins/home": {
@@ -4360,6 +4368,10 @@
     },
     "plugins/framework/plugins/cli/plugins/version": {
       "name": "@equin/plugin-framework-cli-version",
+      "version": "0.0.1",
+    },
+    "plugins/framework/plugins/font-import": {
+      "name": "@equin/plugin-framework-font-import",
       "version": "0.0.1",
     },
     "plugins/framework/plugins/hook-value": {
@@ -9481,11 +9493,15 @@
 
     "@equin/plugin-apps-flashcards": ["@equin/plugin-apps-flashcards@workspace:plugins/apps/plugins/flashcards"],
 
+    "@equin/plugin-apps-flashcards-decks": ["@equin/plugin-apps-flashcards-decks@workspace:plugins/apps/plugins/flashcards/plugins/decks"],
+
     "@equin/plugin-apps-flashcards-home": ["@equin/plugin-apps-flashcards-home@workspace:plugins/apps/plugins/flashcards/plugins/home"],
 
     "@equin/plugin-apps-flashcards-isle-building": ["@equin/plugin-apps-flashcards-isle-building@workspace:plugins/apps/plugins/flashcards/plugins/isle-building"],
 
     "@equin/plugin-apps-flashcards-shell": ["@equin/plugin-apps-flashcards-shell@workspace:plugins/apps/plugins/flashcards/plugins/shell"],
+
+    "@equin/plugin-apps-flashcards-toki-pona": ["@equin/plugin-apps-flashcards-toki-pona@workspace:plugins/apps/plugins/flashcards/plugins/toki-pona"],
 
     "@equin/plugin-apps-home": ["@equin/plugin-apps-home@workspace:plugins/apps/plugins/home"],
 
@@ -11210,6 +11226,8 @@
     "@equin/plugin-framework-cli-upstream": ["@equin/plugin-framework-cli-upstream@workspace:plugins/framework/plugins/cli/plugins/upstream"],
 
     "@equin/plugin-framework-cli-version": ["@equin/plugin-framework-cli-version@workspace:plugins/framework/plugins/cli/plugins/version"],
+
+    "@equin/plugin-framework-font-import": ["@equin/plugin-framework-font-import@workspace:plugins/framework/plugins/font-import"],
 
     "@equin/plugin-framework-hook-value": ["@equin/plugin-framework-hook-value@workspace:plugins/framework/plugins/hook-value"],
 

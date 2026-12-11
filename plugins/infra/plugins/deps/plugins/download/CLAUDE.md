@@ -43,6 +43,7 @@ const path = downloadedFile(ready, "data.csv.gz"); // throws on an undeclared na
 - Cross-plugin:
   - Imported by:
     - `apps/chord/song-index`
+    - `apps/flashcards/toki-pona`
     - `apps/website/promo-film`
     - `framework/tooling/web-artifacts/blocker-scan`
     - `infra/codesign`

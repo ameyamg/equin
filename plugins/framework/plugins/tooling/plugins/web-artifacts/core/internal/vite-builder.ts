@@ -45,6 +45,7 @@ import { makeArtifactExternal } from "../externals";
 import { inlinedRootsFor } from "../own-roots";
 import { createInlineAudit } from "./inline-audit";
 import { PLUGIN_DEFINITION_ENTRY, splitWebBarrel } from "./plugin-definition";
+import { fontAssetsPlugin } from "./font-assets";
 import { imageAssetsPlugin } from "./image-assets";
 import { hashedRootsFor } from "./own-files";
 import { artifactSourcemaps } from "./sourcemaps";
@@ -569,6 +570,7 @@ export async function buildArtifact(
     audit.plugin,
     chunkCssPlugin(target.dirName),
     imageAssetsPlugin(readImage),
+    fontAssetsPlugin(readImage),
   ];
   if (target.kind === "entry") plugins.push(stripGlobalCssPlugin());
   if (definition !== null) plugins.push(definition.plugin);
@@ -622,7 +624,11 @@ export async function buildArtifact(
       base: "./",
       worker: {
         format: "es",
-        plugins: () => [workerAudit.plugin, imageAssetsPlugin(readImage)],
+        plugins: () => [
+          workerAudit.plugin,
+          imageAssetsPlugin(readImage),
+          fontAssetsPlugin(readImage),
+        ],
         rolldownOptions: { output: keepNamesOutput },
       },
       build: {

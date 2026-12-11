@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-apps-flashcards-toki-pona",
+  "description": "The Toki Pona card kind: a word, phrase or sentence with its English meanings, shown as English, sitelen pona (the nasin-nanpa font, shipped with the plugin), sitelen sitelen (rendered on the server when a card is written) or the word.",
+  "private": true,
+  "version": "0.0.1"
+}

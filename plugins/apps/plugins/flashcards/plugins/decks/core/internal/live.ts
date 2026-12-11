@@ -1,0 +1,75 @@
+import { liveCollection } from "@plugins/network/plugins/live/core";
+import { compositeKey } from "@plugins/network/plugins/live/plugins/query-resource/core";
+import {
+  cardsEntityRef,
+  DECKS_MAX,
+  decksEntityRef,
+  NODES_PER_DECK_MAX,
+  nodesEntityRef,
+  PLACEMENTS_PER_DECK_MAX,
+  placementsEntityRef,
+} from "./entity";
+
+/** Every deck, by name: `useLive(flashcardsDecks)`. */
+export const flashcardsDecks = liveCollection("flashcards.decks", {
+  from: decksEntityRef,
+  carry: {
+    pick: [
+      "id",
+      "name",
+      "kind",
+      "pickedNodeIds",
+      "showFaces",
+      "recallFaces",
+      "roundSize",
+      "lastMode",
+      "createdAt",
+    ],
+  },
+  id: "id",
+  all: { orderBy: [["name", "asc"]], max: DECKS_MAX },
+});
+
+/** One deck's topic tree, in rank order: `useLive(flashcardsNodes, { where: { deckId } })`. */
+export const flashcardsNodes = liveCollection("flashcards.nodes", {
+  from: nodesEntityRef,
+  carry: {
+    pick: ["id", "deckId", "parentId", "title", "rank", "example", "notes"],
+  },
+  id: "id",
+  all: {
+    by: ["deckId"],
+    orderBy: [["rank", "asc"]],
+    max: NODES_PER_DECK_MAX,
+  },
+});
+
+/**
+ * Where one deck's cards sit — each (card, node) pair at its rank among the
+ * node's cards: `useLive(flashcardsPlacements, { where: { deckId } })`. A
+ * card in two sections has two placements and is still one card.
+ */
+export const flashcardsPlacements = liveCollection("flashcards.placements", {
+  from: placementsEntityRef,
+  carry: { pick: ["cardId", "nodeId", "deckId", "rank"] },
+  id: compositeKey(["cardId", "nodeId"]),
+  all: {
+    by: ["deckId"],
+    orderBy: [["rank", "asc"]],
+    max: PLACEMENTS_PER_DECK_MAX,
+  },
+});
+
+/**
+ * Cards, with their payload and derived data. A round reads the cards it asks
+ * by id (`{ ids }`); a deck's cards as a window (`{ where: { deckId } }`).
+ */
+export const flashcardsCards = liveCollection("flashcards.cards", {
+  from: cardsEntityRef,
+  pick: ["deckId", "origin", "createdAt"],
+  carry: { pick: ["id", "payload", "derived"] },
+  id: "id",
+  sortable: ["createdAt"],
+  default: { orderBy: [["createdAt", "asc"]], limit: 200 },
+  maxLimit: 1000,
+});
