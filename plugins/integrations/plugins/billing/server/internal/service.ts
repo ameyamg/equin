@@ -4,7 +4,7 @@ import {
   reportServer,
   type ServerReport,
 } from "@plugins/framework/plugins/server-core/core";
-import type { MeterDecl } from "../../core";
+import { CUSTOM_SERVICE, type MeterDecl } from "../../core";
 import { chargeMeters, type CountedCharge } from "./count";
 import { crossingReports, refusalReport } from "./reports";
 
@@ -185,6 +185,11 @@ export function defineExternalService(
           throw new Error(
             `[billing] ${entry.id}: no meter "${c.meter}" — declared: ${Object.keys(meters).join(", ")}`,
           );
+        // The charge's type admits counted meters only; a cast past it lands here.
+        if (decl.source !== "counted")
+          throw new Error(
+            `[billing] ${entry.id}: meter "${c.meter}" is ${decl.source}, not counted — a call cannot charge it`,
+          );
         return { meter: `${entry.id}.${c.meter}`, decl, units: c.units };
       });
       const outcome = await chargeMeters(d.db, charges, now);
@@ -211,6 +216,10 @@ function entryOf(spec: ServiceSpec & { billing: Billing }): ServiceEntry {
   if (!ID.test(spec.id))
     throw new Error(
       `[billing] service id "${spec.id}" must be lowercase letters, digits and dashes`,
+    );
+  if (spec.id === CUSTOM_SERVICE)
+    throw new Error(
+      `[billing] service id "${CUSTOM_SERVICE}" is reserved for the items the user adds on the page`,
     );
   if (!("free" in spec.billing))
     for (const key of Object.keys(spec.billing.meters))

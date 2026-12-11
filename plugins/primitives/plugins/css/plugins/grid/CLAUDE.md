@@ -73,11 +73,11 @@ Shared (both paths):
   - Exports (types): `GridProps`
   - Exports (values): `Grid`
 - Cross-plugin:
-  - Imported by: 45 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 46 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×18
     - `primitives` ×9
+    - `debug` ×4
     - `conversations` ×3
-    - `debug` ×3
     - `stats` ×3
     - `ui` ×3
     - `tasks` ×2

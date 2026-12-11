@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { day, month, NO_PERIOD, periodKey, periodResetsAt } from "./period";
+import {
+  day,
+  month,
+  NO_PERIOD,
+  periodKey,
+  periodResetsAt,
+  periodStartsAt,
+} from "./period";
 
 describe("periodKey / periodResetsAt", () => {
   test("a UTC month and day", () => {
@@ -33,5 +40,18 @@ describe("periodKey / periodResetsAt", () => {
   test("a key of the wrong form throws", () => {
     expect(() => periodResetsAt(month("UTC"), "2026-12-01")).toThrow();
     expect(() => periodResetsAt(day("UTC"), "2026-12")).toThrow();
+  });
+});
+
+describe("periodStartsAt", () => {
+  test("a month starts on its first day in its zone", () => {
+    expect(
+      periodStartsAt(month("America/Los_Angeles"), "2026-12")?.toISOString(),
+    ).toBe("2026-12-01T08:00:00.000Z");
+  });
+  test("a day starts at its midnight", () => {
+    expect(periodStartsAt(day("UTC"), "2026-12-11")?.toISOString()).toBe(
+      "2026-12-11T00:00:00.000Z",
+    );
   });
 });

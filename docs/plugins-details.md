@@ -2034,8 +2034,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Slots:
               - `DebugApp.Sidebar`
               - `DebugApp.Toolbar`
-            - Slot contributors: 30 contributors — full list in [`plugins/apps/plugins/debug/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/debug/plugins/shell/REFERENCE.md)
-              - `DebugApp.Sidebar` ×30
+            - Slot contributors: 31 contributors — full list in [`plugins/apps/plugins/debug/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/debug/plugins/shell/REFERENCE.md)
+              - `DebugApp.Sidebar` ×31
             - Contributes: `Apps.App` "Debug" → `DebugLayout`
             - Uses:
               - `apps-core.Apps`
@@ -2049,8 +2049,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/icons.symbol`
             - Exports (values): `debugApp`
           - Cross-plugin:
-            - Imported by: 44 plugins — full list in [`plugins/apps/plugins/debug/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/debug/plugins/shell/REFERENCE.md)
-              - `debug` ×31
+            - Imported by: 45 plugins — full list in [`plugins/apps/plugins/debug/plugins/shell/REFERENCE.md`](../plugins/apps/plugins/debug/plugins/shell/REFERENCE.md)
+              - `debug` ×32
               - `apps` ×2
               - `infra` ×2
               - `shell` ×2
@@ -18678,10 +18678,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useSurfaceShowsAppsSideBySide`
           - `useTabs`
       - Cross-plugin:
-        - Imported by: 52 plugins — full list in [`plugins/apps-core/plugins/tabs/REFERENCE.md`](../plugins/apps-core/plugins/tabs/REFERENCE.md)
+        - Imported by: 53 plugins — full list in [`plugins/apps-core/plugins/tabs/REFERENCE.md`](../plugins/apps-core/plugins/tabs/REFERENCE.md)
           - `apps` ×21
           - `apps-core` ×9
-          - `debug` ×4
+          - `debug` ×5
           - `shell` ×3
           - `tasks` ×3
           - `hints` ×2
@@ -31577,7 +31577,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens: `ui/tokens/color-palette --muted-foreground`
     - **`sql-column`** — Decoded columns: `parsedText` / `parsedJson` derive a column's type from a zod schema that really decodes it — on every read and every write — so a column can no longer declare a string-literal union, or a jsonb shape, that nothing verifies. `withWire` declares a column type's JSON wire form (a codec applied in JS by whatever projects the column onto the wire), carried on the built column's type so a row schema must match it.
       - Cross-plugin:
-        - Imported by: 46 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
+        - Imported by: 47 plugins — full list in [`plugins/database/plugins/sql-column/REFERENCE.md`](../plugins/database/plugins/sql-column/REFERENCE.md)
           - `apps` ×17
           - `fields` ×6
           - `infra` ×6
@@ -31588,6 +31588,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `companions/browser-extension/recorder`
           - `database/table-mirror/replica`
           - `ids`
+          - `integrations/billing`
           - `search/engine`
           - `ui/theme-engine/saved-themes`
           - `upstream`
@@ -32013,6 +32014,51 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses: `tasks/task-category.TaskCategory`
           - Core:
             - Exports (values): `BACKGROUND_CATEGORY_ID`
+    - **`billing`** — Debug → Subscriptions & quotas: every meter of billing.meters (integrations/billing) — per-currency totals (subscriptions a month, credits left, pay-as-you-go spend, how many need a look, opening the worst), then a DataView whose views slice the one collection (Needs attention — the default —, All by provider, Subscriptions, Credits, Free tiers, Spend), and a detail pane per meter: the reading, a counted quota's period against its cap with its pace to the reset and its earlier periods, where the value comes from, Open provider billing, Edit plan / Update balance for a manual meter, and Add custom item / Delete item for the ones the user adds. Plus the health report's Billing row: the worst meter's status. A pure consumer of the generic collection: it never names a provider.
+      - Web:
+        - Slots:
+          - `billing.actions`
+          - `meter.actions`
+        - Slot contributors:
+          - `billing.actions` ← `primitives.pane`
+          - `meter.actions` ← `primitives.pane`
+        - Contributes:
+          - `Pane.Register` "debug-billing"
+          - `Pane.Register` "debug-billing-meter"
+          - `DebugApp.Sidebar` "Subscriptions & quotas"
+          - `HealthReport.Row` "Billing"
+        - Uses: 45 symbols — full list in [`plugins/debug/plugins/billing/REFERENCE.md`](../plugins/debug/plugins/billing/REFERENCE.md)
+          - `primitives/css/ui-kit` ×12
+          - `primitives/pane` ×7
+          - `network/live/live-state` ×3
+          - `primitives/data-view` ×3
+          - `apps-core/tabs.useAppLinkProps`
+          - `apps/debug/shell.DebugApp`
+          - `fields/date/format.useDateFormatter`
+          - `infra/endpoints.useFetchEndpoint`
+          - `network/live.useLive`
+          - `primitives/css/badge.Badge`
+          - `primitives/css/fill.Fill`
+          - `primitives/css/grid.Grid`
+          - `primitives/css/meter.Meter`
+          - `primitives/css/placeholder.Placeholder`
+          - `primitives/css/spacing.Stack`
+          - `primitives/css/status-dot.StatusDot`
+          - `primitives/css/surface-parts.Part`
+          - `primitives/css/text.Text`
+          - `primitives/icon-button.IconButton`
+          - `primitives/link-gesture/new-tab.NewTabButton`
+          - `primitives/link-gesture.activationProps`
+          - `primitives/loading.Loading`
+          - `primitives/relative-time.useNow`
+          - `shell/health-report.HealthReport`
+      - Cross-plugin:
+        - Uses tokens:
+          - `ui/tokens/color-palette --faint-foreground`
+          - `ui/tokens/color-palette --muted-foreground`
+          - `ui/tokens/color-palette --primary`
+          - `ui/tokens/color-palette --warning`
+          - `ui/tokens/shape --spacing`
     - **`boot-budget`** — Boot-budget report renderer: a one-line Debug → Reports summary for the boot-budget kind, plus the per-phase budget config registration. Boot-budget monitor: a cheap per-worktree scheduled job that reads the post-boot profile once and files a deduped boot-budget report per server boot hook (onReadyBlocking / onReady / onAllReady) or warmup span whose wall-time exceeds its per-phase budget, so a heavy boot hook is loud immediately instead of invisible-until-threshold.
       - Web:
         - Contributes:
@@ -36520,9 +36566,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `formatterFor`
               - `prefsOf`
           - Cross-plugin:
-            - Imported by: 65 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
+            - Imported by: 66 plugins — full list in [`plugins/fields/plugins/date/plugins/format/REFERENCE.md`](../plugins/fields/plugins/date/plugins/format/REFERENCE.md)
               - `apps` ×26
-              - `debug` ×8
+              - `debug` ×9
               - `conversations` ×7
               - `infra` ×6
               - `primitives` ×4
@@ -42538,7 +42584,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 76 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+    - Imported by: 77 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
       - `apps` ×30
       - `conversations` ×10
       - `tasks` ×8
@@ -42546,6 +42592,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `primitives` ×3
       - `active-data` ×2
       - `build` ×2
+      - `integrations` ×2
       - `page` ×2
       - `release` ×2
       - `reports` ×2
@@ -42556,7 +42603,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `database/table-mirror/replica`
       - `debug/tests`
       - `history/engine`
-      - `integrations/github-events`
       - `media/image-gen/images`
       - `shell/notifications`
       - `tag-tree/engine`
@@ -44318,20 +44364,20 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `unmatchedApiResponse`
           - `unsupportedEndpointResponse`
       - Cross-plugin:
-        - Imported by: 325 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
+        - Imported by: 327 plugins — full list in [`plugins/infra/plugins/endpoints/REFERENCE.md`](../plugins/infra/plugins/endpoints/REFERENCE.md)
           - `apps` ×109
           - `conversations` ×40
           - `infra` ×24
           - `tasks` ×24
-          - `debug` ×22
+          - `debug` ×23
           - `page` ×18
           - `primitives` ×15
           - `auth` ×10
           - `ui` ×8
           - `reports` ×6
           - `framework` ×5
+          - `integrations` ×5
           - `apps-core` ×4
-          - `integrations` ×4
           - `build` ×3
           - `companions` ×3
           - `config_v2` ×3
@@ -49300,7 +49346,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`integrations`** — Umbrella for third-party service integrations that consume an auth connection (Gmail, …).
   - Plugins:
-    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Serves billing.meters — every declared meter with its newest count — and billing.meter-history (one meter's counts per period).
+    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Serves billing.meters — every declared meter and custom item with its newest count or entry — and billing.meter-history (one meter's counts per period).
       - Server:
         - Contributes:
           - `report-kind` "billing-overage"
@@ -49311,6 +49357,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses:
           - `database.db`
           - `database.Db`
+          - `database.writeAtomically`
+          - `database/sql-column.parsedJson`
+          - `ids.externalIdColumn`
+          - `infra/endpoints.HttpError`
+          - `infra/endpoints.implement`
           - `network/live.serveCollection`
           - `network/live.serveValue`
           - `reports.ReportKind`
@@ -49328,6 +49379,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ServiceEntry`
         - Exports (values):
           - `_billingCounts`
+          - `_billingCustomMeters`
+          - `_billingManualEntries`
           - `BILLING_OVERAGE_REPORT_KIND`
           - `BILLING_QUOTA_REPORT_KIND`
           - `defineExternalService`
@@ -49336,12 +49389,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `billing.meter-history` (push, capped: METER_HISTORY_PERIODS)
           - `billing.meters` (keyed)
           - `billing.meters:rows` (keyed, point)
+        - Routes:
+          - `POST /api/billing/manual-entries`
+          - `POST /api/billing/custom-items`
+          - `DELETE /api/billing/custom-items/:id`
       - Core:
         - Uses:
           - `fields.nullable`
           - `fields/json/config.jsonField`
           - `fields/text/config.enumTextField`
           - `fields/text/config.textField`
+          - `infra/endpoints.defineEndpoint`
           - `network/live.liveCollection`
           - `network/live.LiveRowsCollection`
           - `network/live.liveValue`
@@ -49354,15 +49412,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CountedQuotaDecl`
           - `CountState`
           - `Currency`
+          - `ManualMeterDecl`
+          - `ManualState`
           - `MeterDecl`
           - `MeterKind`
           - `MeterLevel`
           - `MeterRow`
           - `MeterSource`
           - `MeterState`
+          - `MeterStatus`
           - `Money`
           - `OnLimit`
           - `Period`
+          - `PlanCycle`
           - `PlanReading`
           - `QuotaCrossing`
           - `QuotaReading`
@@ -49371,6 +49433,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ReadResult`
           - `SpendReading`
         - Exports (values):
+          - `addCustomItem`
+          - `AddCustomItemBodySchema`
           - `BalanceReadingSchema`
           - `billingMeterHistory`
           - `BillingMeterHistorySchema`
@@ -49378,23 +49442,34 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `CountedQuotaDeclSchema`
           - `CountStateSchema`
           - `CURRENCIES`
+          - `CUSTOM_SERVICE`
           - `day`
+          - `deleteCustomItem`
+          - `formatMoney`
+          - `manual`
+          - `ManualMeterDeclSchema`
+          - `ManualStateSchema`
           - `METER_HISTORY_PERIODS`
           - `METER_KINDS`
           - `METER_LEVELS`
           - `METER_SOURCES`
+          - `METER_STATUSES`
           - `MeterDeclSchema`
           - `meterLevel`
           - `METERS_MAX`
           - `meterState`
+          - `meterStatus`
           - `money`
           - `MoneySchema`
           - `month`
           - `NO_PERIOD`
           - `ON_LIMIT`
+          - `paceAtReset`
           - `periodKey`
           - `periodResetsAt`
           - `PeriodSchema`
+          - `periodStartsAt`
+          - `PLAN_CYCLES`
           - `PlanReadingSchema`
           - `pressure`
           - `quota`
@@ -49404,10 +49479,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `READ_FAILURES`
           - `ReadingSchema`
           - `ReadResultSchema`
+          - `setManualEntry`
+          - `SetManualEntryBodySchema`
           - `SpendReadingSchema`
+          - `totalsByCurrency`
           - `WARN_FRACTION`
       - Cross-plugin:
-        - Imported by: `integrations/resend`
+        - Imported by:
+          - `debug/billing`
+          - `integrations/resend`
     - **`cloudflare`** — Stateless Cloudflare API client: listZones(token) (the zones a token can read), zoneOfHostname(zones, hostname) (the zone a hostname belongs to) and purgeCacheTags(token, zone, tags) (drop what the edge cached under a Cache-Tag) readEmailRouting(token, zone) (a zone's Email Routing settings, address rules and catch-all), and readCacheRules / writeCacheRules(token, zone, rules) (a zone's Cache Rules, read in order or replaced whole), every answer's v4 envelope zod-parsed and a refusal thrown in Cloudflare's own words. Takes the token per call.
       - Cross-plugin:
         - Imported by:
@@ -51722,11 +51802,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `sliceRange`
           - `windowAppPreload`
       - Cross-plugin:
-        - Imported by: 415 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
+        - Imported by: 416 plugins — full list in [`plugins/network/plugins/live/REFERENCE.md`](../plugins/network/plugins/live/REFERENCE.md)
           - `apps` ×117
           - `conversations` ×77
           - `tasks` ×38
-          - `debug` ×36
+          - `debug` ×37
           - `infra` ×25
           - `active-data` ×15
           - `page` ×15
@@ -52176,10 +52256,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 365 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 366 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×107
               - `conversations` ×50
-              - `debug` ×31
+              - `debug` ×32
               - `tasks` ×31
               - `ui` ×27
               - `primitives` ×19
@@ -52925,7 +53005,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `waitForFlock`
     - **`floor-compat`** — Floor-safe spellings of built-ins newer than the browser floor (framework/tooling/lint/browser-floor), each answering as the built-in does: canParseUrl (URL.canParse), parseUrl (URL.parse), jsonResponse (Response.json), promiseWithResolvers (Promise.withResolvers), anySignal (AbortSignal.any), bytesToBase64 / base64ToBytes (Uint8Array toBase64 / fromBase64, without Buffer). Plain JS on every host.
       - Cross-plugin:
-        - Imported by: 24 plugins — full list in [`plugins/packages/plugins/floor-compat/REFERENCE.md`](../plugins/packages/plugins/floor-compat/REFERENCE.md)
+        - Imported by: 25 plugins — full list in [`plugins/packages/plugins/floor-compat/REFERENCE.md`](../plugins/packages/plugins/floor-compat/REFERENCE.md)
           - `apps` ×8
           - `conversations` ×3
           - `framework` ×2
@@ -52934,6 +53014,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth`
           - `companions/browser-extension`
           - `database`
+          - `debug/billing`
           - `integrations/youtube`
           - `network/live/resource-runtime`
           - `primitives/networking/request-guard`
@@ -59764,9 +59845,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/shape` ×3
               - `ui/tokens/font-family --font-mono`
-            - Imported by: 215 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+            - Imported by: 216 plugins — full list in [`plugins/primitives/plugins/css/plugins/badge/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/badge/REFERENCE.md)
+              - `debug` ×44
               - `apps` ×43
-              - `debug` ×43
               - `conversations` ×34
               - `reports` ×23
               - `tasks` ×14
@@ -60152,11 +60233,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Fill`
               - `fillClasses`
           - Cross-plugin:
-            - Imported by: 212 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
+            - Imported by: 213 plugins — full list in [`plugins/primitives/plugins/css/plugins/fill/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/fill/REFERENCE.md)
               - `apps` ×65
               - `primitives` ×36
               - `conversations` ×28
-              - `debug` ×18
+              - `debug` ×19
               - `tasks` ×12
               - `page` ×11
               - `ui` ×9
@@ -60196,11 +60277,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `GridProps`
             - Exports (values): `Grid`
           - Cross-plugin:
-            - Imported by: 45 plugins — full list in [`plugins/primitives/plugins/css/plugins/grid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/grid/REFERENCE.md)
+            - Imported by: 46 plugins — full list in [`plugins/primitives/plugins/css/plugins/grid/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/grid/REFERENCE.md)
               - `apps` ×18
               - `primitives` ×9
+              - `debug` ×4
               - `conversations` ×3
-              - `debug` ×3
               - `stats` ×3
               - `ui` ×3
               - `tasks` ×2
@@ -60471,6 +60552,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/file-explorer/places`
               - `apps/sonata/playback-history`
               - `conversations/runtime-sdk`
+              - `debug/billing`
               - `debug/logs`
               - `debug/sentinel/health-row`
               - `debug/slow-ops/cluster`
@@ -60601,9 +60683,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-size-body`
               - `ui/tokens/type-scale --font-weight-normal`
               - `ui/tokens/type-scale --line-height-body`
-            - Imported by: 107 plugins — full list in [`plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md)
+            - Imported by: 108 plugins — full list in [`plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/placeholder/REFERENCE.md)
               - `apps` ×32
-              - `debug` ×20
+              - `debug` ×21
               - `primitives` ×13
               - `conversations` ×6
               - `page` ×6
@@ -60985,11 +61067,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Stack`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/shape --spacing`
-            - Imported by: 515 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
+            - Imported by: 516 plugins — full list in [`plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/spacing/REFERENCE.md)
               - `apps` ×134
               - `conversations` ×84
               - `primitives` ×61
-              - `debug` ×38
+              - `debug` ×39
               - `ui` ×33
               - `page` ×26
               - `tasks` ×21
@@ -61072,10 +61154,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/density --status-dot-sm`
               - `ui/tokens/density --status-dot-xs`
               - `ui/tokens/shape --spacing`
-            - Imported by: 57 plugins — full list in [`plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md)
+            - Imported by: 58 plugins — full list in [`plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/status-dot/REFERENCE.md)
               - `apps` ×13
               - `conversations` ×12
-              - `debug` ×9
+              - `debug` ×10
               - `tasks` ×5
               - `primitives` ×4
               - `shell` ×3
@@ -61213,9 +61295,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/surface-parts` ×27
               - `ui/tokens/density` ×10
               - `ui/tokens/color-palette` ×6
-            - Imported by: 39 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
+            - Imported by: 40 plugins — full list in [`plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/surface-parts/REFERENCE.md)
               - `apps` ×12
-              - `debug` ×10
+              - `debug` ×11
               - `primitives` ×5
               - `tasks` ×5
               - `conversations` ×3
@@ -61354,11 +61436,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale` ×38
               - `ui/tokens/color-palette` ×6
               - `ui/tokens/font-family` ×2
-            - Imported by: 494 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
+            - Imported by: 495 plugins — full list in [`plugins/primitives/plugins/css/plugins/text/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/text/REFERENCE.md)
               - `apps` ×137
               - `conversations` ×90
               - `primitives` ×53
-              - `debug` ×39
+              - `debug` ×40
               - `page` ×26
               - `tasks` ×22
               - `ui` ×18
@@ -61711,12 +61793,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/chart` ×5
               - `ui/tokens/font-family` ×4
               - `ui/tokens/scrollbar --scrollbar-color`
-            - Imported by: 520 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
+            - Imported by: 521 plugins — full list in [`plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md`](../plugins/primitives/plugins/css/plugins/ui-kit/REFERENCE.md)
               - `apps` ×134
               - `primitives` ×118
               - `conversations` ×54
               - `page` ×27
-              - `debug` ×25
+              - `debug` ×26
               - `ui` ×23
               - `tasks` ×21
               - `fields` ×14
@@ -62041,8 +62123,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ← `primitives.data-view`
           - `DataViewSlots.FieldExtension` ← `primitives.data-view.custom-columns`
           - `DataViewSlots.RowOrder` ← `primitives.data-view.view-order`
-        - Contributes: 137 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.WebRegister` ×127
+        - Contributes: 138 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.WebRegister` ×128
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
@@ -62369,8 +62451,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useViewRowCounts`
           - `wearsTimeInk`
       - Server:
-        - Contributes: 129 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
-          - `ConfigV2.Register` ×127
+        - Contributes: 130 contributions — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+          - `ConfigV2.Register` ×128
           - `ids.kind` ×2
         - Uses:
           - `config_v2.getAllDescriptors`
@@ -62605,10 +62687,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale` ×6
           - `ui/tokens/shadow` ×5
           - `ui/tokens/shape` ×3
-        - Imported by: 146 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Imported by: 147 plugins — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `apps` ×40
           - `fields` ×40
-          - `debug` ×17
+          - `debug` ×18
           - `primitives` ×11
           - `conversations` ×10
           - `tasks` ×9
@@ -65111,13 +65193,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (values): `IconButton`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 163 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+        - Imported by: 164 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
           - `apps` ×56
           - `primitives` ×26
           - `conversations` ×21
           - `tasks` ×12
+          - `debug` ×7
           - `page` ×7
-          - `debug` ×6
           - `config_v2` ×4
           - `fields` ×3
           - `infra` ×3
@@ -65233,7 +65315,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `writeDraft`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/color-palette --input`
-        - Imported by: 149 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
+        - Imported by: 150 plugins — full list in [`plugins/primitives/plugins/kept-state/REFERENCE.md`](../plugins/primitives/plugins/kept-state/REFERENCE.md)
           - `apps` ×44
           - `primitives` ×29
           - `conversations` ×14
@@ -65242,8 +65324,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth` ×8
           - `tasks` ×6
           - `ui` ×5
+          - `debug` ×4
           - `apps-core` ×3
-          - `debug` ×3
           - `infra` ×2
           - `screenshot` ×2
           - `search` ×2
@@ -65496,14 +65578,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `onLinkFollowed`
           - `openInBrowserTab`
       - Cross-plugin:
-        - Imported by: 96 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
+        - Imported by: 97 plugins — full list in [`plugins/primitives/plugins/link-gesture/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/REFERENCE.md)
           - `apps` ×22
           - `conversations` ×21
           - `primitives` ×21
           - `tasks` ×8
           - `page` ×4
           - `apps-core` ×3
-          - `debug` ×2
+          - `debug` ×3
           - `hints` ×2
           - `shell` ×2
           - `build`
@@ -65548,12 +65630,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `NewTabLink`
               - `NewTabMenuItem`
           - Cross-plugin:
-            - Imported by: 28 plugins — full list in [`plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md)
+            - Imported by: 29 plugins — full list in [`plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md`](../plugins/primitives/plugins/link-gesture/plugins/new-tab/REFERENCE.md)
               - `apps` ×16
               - `conversations` ×3
               - `primitives` ×3
               - `page` ×2
               - `auth/permissions-health`
+              - `debug/billing`
               - `hints/help-menu`
               - `integrations/youtube`
               - `tasks/task-events`
@@ -65585,12 +65668,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-size-body`
           - `ui/tokens/type-scale --font-weight-normal`
           - `ui/tokens/type-scale --line-height-body`
-        - Imported by: 260 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
+        - Imported by: 261 plugins — full list in [`plugins/primitives/plugins/loading/REFERENCE.md`](../plugins/primitives/plugins/loading/REFERENCE.md)
           - `apps` ×85
           - `conversations` ×26
           - `ui` ×25
+          - `debug` ×21
           - `primitives` ×21
-          - `debug` ×20
           - `tasks` ×19
           - `page` ×11
           - `build` ×6
@@ -66916,9 +66999,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`pane`** — Unified pane primitive: Pane.define and chrome components.
       - Web:
         - Slots: `Pane.Register`
-        - Slot contributors: 112 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
-          - `Pane.Register` ×112
-        - Contributes: 147 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Slot contributors: 113 contributors — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+          - `Pane.Register` ×113
+        - Contributes: 149 contributions — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `FileBrowserHeader` "title" → `PaneTitleItem`
           - `FilePreviewHeader` "title" → `PaneTitleItem`
           - `SlotRender.ListMiddleware`
@@ -66939,6 +67022,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `backupPane.Actions` "title" → `PaneTitleItem`
           - `backupRunPane.Actions` "title" → `PaneTitleItem`
           - `beforeAfterPane.Actions` "title" → `PaneTitleItem`
+          - `billing.actions` "title" → `PaneTitleItem`
           - `blockDetailPane.Actions` "title" → `PaneTitleItem`
           - `broadcastsPane.Actions` "title" → `PaneTitleItem`
           - `buildDetailPane.Actions` "title" → `PaneTitleItem`
@@ -67003,6 +67087,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `mcp-tool.actions` "title" → `PaneTitleItem`
           - `mcp-tools.actions` "title" → `PaneTitleItem`
           - `memoryPane.Actions` "title" → `PaneTitleItem`
+          - `meter.actions` "title" → `PaneTitleItem`
           - `newAppPane.Actions` "title" → `PaneTitleItem`
           - `notifications.actions` "title" → `PaneTitleItem`
           - `opDetailPane.Actions` "title" → `PaneTitleItem`
@@ -67248,10 +67333,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/density --space-md`
           - `ui/tokens/density --space-sm`
           - `ui/tokens/shape --spacing`
-        - Imported by: 235 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
+        - Imported by: 236 plugins — full list in [`plugins/primitives/plugins/pane/REFERENCE.md`](../plugins/primitives/plugins/pane/REFERENCE.md)
           - `apps` ×89
           - `conversations` ×33
-          - `debug` ×30
+          - `debug` ×31
           - `active-data` ×14
           - `tasks` ×12
           - `primitives` ×10
@@ -67809,9 +67894,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exempts itself from: `sortable-list/no-raw-dnd-kit` — `web` (sanctioned)
     - **`relative-time`** — Formats a Date as a human-readable relative string (just now, Nm ago, Nh ago, Nd ago — or the short now / Nm / Nh / Nd), and a running duration as a clock (m:ss). Exposes formatRelativeTime(), <RelativeTime date={…} />, formatElapsed(), useNow() and <ElapsedTime since={…} />.
       - Cross-plugin:
-        - Imported by: 88 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
+        - Imported by: 89 plugins — full list in [`plugins/primitives/plugins/relative-time/REFERENCE.md`](../plugins/primitives/plugins/relative-time/REFERENCE.md)
           - `apps` ×34
-          - `debug` ×15
+          - `debug` ×16
           - `conversations` ×11
           - `tasks` ×6
           - `infra` ×4
@@ -69963,8 +70048,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
 
 - **`reorder`** — Generic reorder primitive: every defineRenderSlot is unconditionally reorderable; use defineMountSlot for headless slots. Applies each slot's committed layout (order, hidden items, spacers, dividers, groups) everywhere slots render; a layout is edited in its config file or the Config pane's reorder-tree field. Generic reorder primitive: per-slot config_v2 directives for contribution order/visibility.
   - Web:
-    - Contributes: 341 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.WebRegister` ×341
+    - Contributes: 343 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.WebRegister` ×343
     - Uses:
       - `config_v2.ConfigV2`
       - `config_v2.useConfigResult`
@@ -69990,8 +70075,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `useReorderedEntries`
       - `useReorderMove`
   - Server:
-    - Contributes: 340 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
-      - `ConfigV2.Register` ×340
+    - Contributes: 342 contributions — full list in [`plugins/reorder/REFERENCE.md`](../plugins/reorder/REFERENCE.md)
+      - `ConfigV2.Register` ×342
     - Uses: `config_v2.ConfigV2`
     - Exports (values): `reorderDirectiveDescriptor`
   - Cross-plugin:
@@ -72241,8 +72326,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
     - **`health-report`** — Unified health report: one dot merging every HealthReport.Row contribution (critical > attention > unknown > info > ok — info is a quiet grey (the neutral status tone): worth knowing and not a problem, so it is not counted — blue (live) only while transitioning, work in progress; each level's dot is painted by its status tone — with a count of rows needing a look), opening a popover that lists the rows in the slot's reorder layout order, the layout's overflow rows behind a chevron at the end unless one needs a look. Owns the slot, and contributes its button as the action bar's leading mark (ActionBar.Lead); knows no contributor.
       - Web:
         - Slots: `HealthReport.Row`
-        - Slot contributors: 25 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
-          - `HealthReport.Row` ×25
+        - Slot contributors: 26 contributors — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+          - `HealthReport.Row` ×26
         - Contributes: `ActionBar.Lead` → `HealthReportButton`
         - Uses: 38 symbols — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `primitives/slot-render` ×7
@@ -72298,12 +72383,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/shape --radius`
           - `ui/tokens/shape --spacing`
           - `ui/tokens/type-scale --font-weight-semibold`
-        - Imported by: 26 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
+        - Imported by: 27 plugins — full list in [`plugins/shell/plugins/health-report/REFERENCE.md`](../plugins/shell/plugins/health-report/REFERENCE.md)
           - `infra` ×6
           - `apps` ×5
+          - `debug` ×3
           - `auth` ×2
           - `database` ×2
-          - `debug` ×2
           - `backup`
           - `build`
           - `conversations/runtime-sdk`
@@ -77674,13 +77759,13 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `useWantedSprites`
       - Cross-plugin:
         - Uses tokens: `ui/tokens/shadow --shadow`
-        - Imported by: 662 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
+        - Imported by: 663 plugins — full list in [`plugins/ui/plugins/icons/REFERENCE.md`](../plugins/ui/plugins/icons/REFERENCE.md)
           - `apps` ×181
           - `conversations` ×130
           - `primitives` ×61
           - `page` ×51
           - `fields` ×45
-          - `debug` ×30
+          - `debug` ×31
           - `tasks` ×28
           - `plugin-meta` ×16
           - `ui` ×13
@@ -79028,11 +79113,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (types): `ColorPaletteTokenValues`
             - Exports (values): `colorPaletteGroup`
           - Cross-plugin:
-            - Tokens used by: 599 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
+            - Tokens used by: 600 plugins — full list in [`plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/color-palette/REFERENCE.md)
               - `apps` ×138
               - `conversations` ×96
               - `primitives` ×89
-              - `debug` ×44
+              - `debug` ×45
               - `page` ×34
               - `plugin-meta` ×27
               - `ui` ×27
@@ -79657,12 +79742,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values): `shapeGroup`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/density --radius-chip-compact`
-            - Tokens used by: 443 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
+            - Tokens used by: 444 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shape/REFERENCE.md)
               - `conversations` ×95
               - `apps` ×91
               - `primitives` ×66
               - `page` ×36
-              - `debug` ×27
+              - `debug` ×28
               - `ui` ×26
               - `tasks` ×16
               - `fields` ×14

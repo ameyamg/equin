@@ -1,0 +1,177 @@
+// @hash 6ec84829688d
+// Needs attention (the default) lists the meters at or near a limit and the
+// manual ones nobody has typed in yet; All groups every meter by provider;
+// the four kind views slice the same collection.
+{
+  "views": [
+    {
+      "id": "needs-attention",
+      "name": "Needs attention",
+      "icon": "warning",
+      "view": {
+        "type": "list",
+        "sort": [
+          {
+            "fieldId": "label",
+            "direction": "asc"
+          }
+        ],
+        "groupBy": {
+          "fieldId": "status",
+          "groupingId": "value"
+        },
+        "filter": {
+          "kind": "group",
+          "id": "f-needs-attention",
+          "conjunction": "and",
+          "children": [
+            {
+              "kind": "rule",
+              "id": "r-needs-attention",
+              "fieldId": "status",
+              "operatorId": "is-any-of",
+              "value": [
+                "limit",
+                "warn",
+                "missing"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "all",
+      "name": "All",
+      "icon": "list",
+      "view": {
+        "type": "list",
+        "groupBy": {
+          "fieldId": "provider",
+          "groupingId": "value"
+        },
+        "sort": [
+          {
+            "fieldId": "label",
+            "direction": "asc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "subscriptions",
+      "name": "Subscriptions",
+      "icon": "autorenew",
+      "view": {
+        "type": "list",
+        "sort": [
+          {
+            "fieldId": "label",
+            "direction": "asc"
+          }
+        ],
+        "filter": {
+          "kind": "group",
+          "id": "f-subscriptions",
+          "conjunction": "and",
+          "children": [
+            {
+              "kind": "rule",
+              "id": "r-subscriptions",
+              "fieldId": "kind",
+              "operatorId": "is",
+              "value": "plan"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "credits",
+      "name": "Credits",
+      "icon": "savings",
+      "view": {
+        "type": "list",
+        "sort": [
+          {
+            "fieldId": "label",
+            "direction": "asc"
+          }
+        ],
+        "filter": {
+          "kind": "group",
+          "id": "f-credits",
+          "conjunction": "and",
+          "children": [
+            {
+              "kind": "rule",
+              "id": "r-credits",
+              "fieldId": "kind",
+              "operatorId": "is",
+              "value": "balance"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "free-tiers",
+      "name": "Free tiers",
+      "icon": "data-usage",
+      "view": {
+        "type": "list",
+        "sort": [
+          {
+            "fieldId": "label",
+            "direction": "asc"
+          }
+        ],
+        "filter": {
+          "kind": "group",
+          "id": "f-free-tiers",
+          "conjunction": "and",
+          "children": [
+            {
+              "kind": "rule",
+              "id": "r-free-tiers",
+              "fieldId": "kind",
+              "operatorId": "is",
+              "value": "quota"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "spend",
+      "name": "Spend",
+      "icon": "trending-up",
+      "view": {
+        "type": "list",
+        "sort": [
+          {
+            "fieldId": "label",
+            "direction": "asc"
+          }
+        ],
+        "filter": {
+          "kind": "group",
+          "id": "f-spend",
+          "conjunction": "and",
+          "children": [
+            {
+              "kind": "rule",
+              "id": "r-spend",
+              "fieldId": "kind",
+              "operatorId": "is",
+              "value": "spend"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "sortPresets": [],
+  "filterPresets": [],
+  "customColumns": []
+}

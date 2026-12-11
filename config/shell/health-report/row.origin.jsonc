@@ -1,4 +1,4 @@
-// @hash 21614b648bf3
+// @hash fcec1b20e74e
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -18,6 +18,7 @@
     "conversations.runtime-sdk:claude-code",
     "database.embedded.major-upgrade:database-cluster",
     "database.query-deadline:database",
+    "debug.billing:billing",
     "debug.queue-health:job-queue",
     "debug.sentinel.health-row:machine-watcher",
     "infra.deps.daemon-binaries:daemon-binaries",

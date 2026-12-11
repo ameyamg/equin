@@ -65,12 +65,14 @@ const mail = () =>
       billing: {
         meters: {
           month: quota({
+            label: "Test quota",
             unit: "emails",
             limit: 100,
             period: month("UTC"),
             onLimit: "block",
           }),
           day: quota({
+            label: "Test quota",
             unit: "emails",
             limit: 5,
             period: day("UTC"),
@@ -209,6 +211,7 @@ describe("service.fetch", () => {
   test("declarations are checked where they are written", () => {
     expect(() =>
       quota({
+        label: "Test quota",
         unit: "x",
         limit: 1,
         period: day("Mars/Olympus"),
@@ -225,6 +228,7 @@ describe("service.fetch", () => {
         billing: {
           meters: {
             "a.b": quota({
+              label: "Test quota",
               unit: "x",
               limit: 1,
               period: day("UTC"),
@@ -256,6 +260,7 @@ describe("service.fetch", () => {
         billing: {
           meters: {
             loads: quota({
+              label: "Test quota",
               unit: "loads",
               limit: 2,
               period: month("UTC"),

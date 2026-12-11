@@ -241,6 +241,18 @@
       "parent": "debug-background"
     },
     {
+      "paneId": "debug-billing",
+      "segment": "billing",
+      "appIndex": false,
+      "parent": null
+    },
+    {
+      "paneId": "debug-billing-meter",
+      "segment": "meter/:id",
+      "appIndex": false,
+      "parent": "debug-billing"
+    },
+    {
       "paneId": "debug-boot-profile",
       "segment": "boot-profile",
       "appIndex": false,

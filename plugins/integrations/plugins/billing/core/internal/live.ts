@@ -15,9 +15,11 @@ import {
   METER_KINDS,
   METER_SOURCES,
   MeterDeclSchema,
+  ReadingSchema,
   type Reading,
 } from "./meters";
-import { periodKey, periodResetsAt } from "./period";
+import { periodKey, periodResetsAt, periodStartsAt } from "./period";
+import { meterLevel, type MeterLevel } from "./pressure";
 
 /**
  * How many meters the catalogue may declare: the bound of `billing.meters`
@@ -35,10 +37,24 @@ export const CountStateSchema = z.object({
 });
 export type CountState = z.infer<typeof CountStateSchema>;
 
+/** A manual meter's newest entry: what the user typed, and when. */
+export const ManualStateSchema = z.object({
+  reading: ReadingSchema,
+  enteredAt: Instant,
+});
+export type ManualState = z.infer<typeof ManualStateSchema>;
+
+/**
+ * The service id of the items the user adds on the page itself (plans and
+ * credits no plugin declares): `custom.<slug>`. No declared service may take it.
+ */
+export const CUSTOM_SERVICE = "custom";
+
 /**
  * `billing.meters`: every declared meter (the `ExternalService` catalogue)
- * with its latest state — a counted meter's newest count. One row per
- * meter, bounded by the catalogue. The state is what
+ * and every custom item the user added, with its latest state — a counted
+ * meter's newest count, a manual meter's newest entry. One row per meter,
+ * bounded by {@link METERS_MAX}. The state is what
  * was stored, never "now": which period is current is the reader's clock
  * ({@link meterState}).
  */
@@ -55,10 +71,11 @@ export const billingMeters = liveCollection("billing.meters", {
     fields: {
       /** `<service>.<meter>`: the meter's id everywhere (counts, reports). */
       id: textField(),
-      /** The provider's own billing page. */
-      consoleUrl: textField(),
+      /** The provider's own billing page (a custom item may have none). */
+      consoleUrl: nullable(textField()),
       meter: jsonField({ schema: MeterDeclSchema }),
       counted: nullable(jsonField({ schema: CountStateSchema })),
+      manual: nullable(jsonField({ schema: ManualStateSchema })),
     },
   },
   id: "id",
@@ -92,14 +109,14 @@ export const billingMeterHistory = liveValue("billing.meter-history", {
 
 /**
  * A meter's state at an instant, as a reader shows it: its reading, and when
- * what it says was last written (`null`: nothing yet this period). Live and
- * manual meters add their arms (a failed read, never read, unconfirmed).
+ * what it says was last written (`null`: nothing yet this period) — or, for a
+ * manual meter nobody has typed in yet, that it is unknown (never a zero).
+ * Live meters add their arms (a failed read, never read), manual ones
+ * `unconfirmed`, in later phases.
  */
-export type MeterState = {
-  kind: "reading";
-  reading: Reading;
-  at: string | null;
-};
+export type MeterState =
+  | { kind: "reading"; reading: Reading; at: string | null }
+  | { kind: "never-entered" };
 
 /**
  * A meter's state at `now`: a counted quota's use in the period `now` falls
@@ -113,20 +130,72 @@ export function meterState(row: MeterRow, now: Date): MeterState {
       const key = periodKey(decl.period, now);
       const current = row.counted !== null && row.counted.periodKey === key;
       const resetsAt = periodResetsAt(decl.period, key);
+      const startsAt = periodStartsAt(decl.period, key);
+      const used = current ? row.counted!.units : 0;
       return {
         kind: "reading",
         reading: {
           kind: "quota",
-          used: current ? row.counted!.units : 0,
+          used,
           limit: decl.limit,
           unit: decl.unit,
           resetsAt: resetsAt === null ? null : resetsAt.toISOString(),
-          forecastAtReset: null,
+          forecastAtReset:
+            startsAt === null || resetsAt === null
+              ? null
+              : paceAtReset(used, startsAt, now, resetsAt),
         },
         at: current ? row.counted!.updatedAt : null,
       };
     }
+    case "manual":
+      return row.manual === null
+        ? { kind: "never-entered" }
+        : {
+            kind: "reading",
+            reading: row.manual.reading,
+            at: row.manual.enteredAt,
+          };
     default:
-      return decl.source satisfies never;
+      return decl satisfies never;
   }
+}
+
+/** How far into a period a pace says anything: before, one call would forecast a flood. */
+const PACE_MIN_ELAPSED = 0.05;
+
+/**
+ * Where `used` lands at `resetsAt` if the period goes on at the pace it has
+ * had since `startsAt` — a straight line, since a counted meter keeps one
+ * count per period. `null` too early in the period to say.
+ */
+export function paceAtReset(
+  used: number,
+  startsAt: Date,
+  now: Date,
+  resetsAt: Date,
+): number | null {
+  const elapsed = now.getTime() - startsAt.getTime();
+  const length = resetsAt.getTime() - startsAt.getTime();
+  if (length <= 0 || elapsed / length < PACE_MIN_ELAPSED) return null;
+  return Math.round((used * length) / Math.min(elapsed, length));
+}
+
+/**
+ * Where a meter stands, for the page's tones and the health row: its
+ * {@link meterLevel}, or `missing` while a manual meter has no value yet (it
+ * needs the user, so it reads as attention — never as fine).
+ */
+export type MeterStatus = MeterLevel | "missing";
+
+/** The statuses, worst first. */
+export const METER_STATUSES = [
+  "limit",
+  "warn",
+  "missing",
+  "ok",
+] as const satisfies readonly MeterStatus[];
+
+export function meterStatus(state: MeterState): MeterStatus {
+  return state.kind === "never-entered" ? "missing" : meterLevel(state.reading);
 }

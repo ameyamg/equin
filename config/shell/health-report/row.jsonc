@@ -1,4 +1,4 @@
-// @hash 21614b648bf3
+// @hash fcec1b20e74e
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -57,6 +57,9 @@
         // Whether the default image model's preferred ids are in the model catalog: a stale or
         // uninstalled one, or none at all, is worth knowing (info, never a failure).
         "media.image-gen.images:image-models",
+        // What the paid services cost: a meter at or near its limit, or a plan or credit
+        // nobody has typed in yet. Tucked: it joins the list on its own when one needs a look.
+        "debug.billing:billing",
         // Whether the machine's data is safely copied somewhere: hollow while backup is not activated.
         "backup:backup",
         // The socket is up and the server reaches its database, and yet a read can still fail.

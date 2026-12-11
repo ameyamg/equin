@@ -970,9 +970,9 @@ out of the way: **what it opens takes its column**.
 - Load-bearing: yes
 - Web:
   - Slots: `Pane.Register`
-  - Slot contributors: 112 contributors — full list in [REFERENCE.md](./REFERENCE.md)
-    - `Pane.Register` ×112
-  - Contributes: 147 contributions — full list in [REFERENCE.md](./REFERENCE.md)
+  - Slot contributors: 113 contributors — full list in [REFERENCE.md](./REFERENCE.md)
+    - `Pane.Register` ×113
+  - Contributes: 149 contributions — full list in [REFERENCE.md](./REFERENCE.md)
     - `FileBrowserHeader` "title" → `PaneTitleItem`
     - `FilePreviewHeader` "title" → `PaneTitleItem`
     - `SlotRender.ListMiddleware`
@@ -993,6 +993,7 @@ out of the way: **what it opens takes its column**.
     - `backupPane.Actions` "title" → `PaneTitleItem`
     - `backupRunPane.Actions` "title" → `PaneTitleItem`
     - `beforeAfterPane.Actions` "title" → `PaneTitleItem`
+    - `billing.actions` "title" → `PaneTitleItem`
     - `blockDetailPane.Actions` "title" → `PaneTitleItem`
     - `broadcastsPane.Actions` "title" → `PaneTitleItem`
     - `buildDetailPane.Actions` "title" → `PaneTitleItem`
@@ -1057,6 +1058,7 @@ out of the way: **what it opens takes its column**.
     - `mcp-tool.actions` "title" → `PaneTitleItem`
     - `mcp-tools.actions` "title" → `PaneTitleItem`
     - `memoryPane.Actions` "title" → `PaneTitleItem`
+    - `meter.actions` "title" → `PaneTitleItem`
     - `newAppPane.Actions` "title" → `PaneTitleItem`
     - `notifications.actions` "title" → `PaneTitleItem`
     - `opDetailPane.Actions` "title" → `PaneTitleItem`
@@ -1302,10 +1304,10 @@ out of the way: **what it opens takes its column**.
     - `ui/tokens/density --space-md`
     - `ui/tokens/density --space-sm`
     - `ui/tokens/shape --spacing`
-  - Imported by: 235 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 236 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×89
     - `conversations` ×33
-    - `debug` ×30
+    - `debug` ×31
     - `active-data` ×14
     - `tasks` ×12
     - `primitives` ×10

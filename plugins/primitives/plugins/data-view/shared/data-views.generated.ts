@@ -30,6 +30,7 @@ export const dataViews: DataViewEntry[] = [
   { id: "conversations-sidebar", pluginId: "conversations.conversations-view.data-view" },
   { id: "conversations.before-after.gallery", pluginId: "conversations.before-after" },
   { id: "conversations.op-status.queue", pluginId: "conversations.conversation-view.op-status" },
+  { id: "debug.billing", pluginId: "debug.billing" },
   { id: "debug.boot-profiles", pluginId: "debug.boot-profile" },
   { id: "debug.broadcasts", pluginId: "debug.broadcasts" },
   { id: "debug.claude-cli-calls", pluginId: "debug.claude-cli-calls" },

@@ -2,16 +2,21 @@
 
 What the third-party services equin calls cost, in one generic model.
 Design: [`research/2026-12-10-integrations-billing-meters.md`](../../../../research/2026-12-10-integrations-billing-meters.md).
-Phase 1a so far: the model, the catalogue, the metered client, counted
-quotas and their reports, with Resend as the first service. Live readers,
-manual meters (plans, credits), the Maps / Claude adapters, the Debug page
-and the egress guards are later phases.
+Phase 1a: the model, the catalogue, the metered client, counted quotas and
+their reports, with Resend as the first service. Phase 1b: manual meters, the
+manual-entry and custom-item endpoints, and the Debug page
+([`debug/billing`](../../../debug/plugins/billing/CLAUDE.md)). Live readers,
+the Maps / Claude adapters, unconfirmed manual values and the egress guards
+are later phases.
 
 ## The model (`core`)
 
-- **Meters** have a kind (`plan`, `balance`, `quota`, `spend`) and a source
-  (`counted`, `live`, `manual`). Only counted quotas are declarable so far:
-  `quota({ unit, limit, period, onLimit })`, `onLimit` required.
+- **Meters** have a kind (`plan`, `balance`, `quota`, `spend`), a source
+  (`counted`, `live`, `manual`) and a `label` (what the page calls them).
+  Declarable so far: counted quotas, `quota({ label, unit, limit, period,
+onLimit })` with `onLimit` required, and manual meters, `manual({ kind,
+label, why })`. A plan reading says how often it bills (`per: month |
+year`).
 - **Money** is integer micros in one currency (`EUR` / `USD`), never converted.
 - **Period** is `month(zone)`, `day(zone)` or none; `periodKey(period, now)`
   names the period a count is stored under, `periodResetsAt` when it ends.
@@ -45,6 +50,21 @@ returns the service's only client. `billing` is required: `{ meters }` or
 - The owning plugin lists `ExternalService(handle)` in its server
   contributions: a data list, read whole on every host.
 
+## Manual meters and custom items
+
+- A manual meter's reading is the newest entry the user typed
+  (`billing_manual_entries`, append-only), through
+  `POST /api/billing/manual-entries` — refused for a meter that is not
+  manual, or a reading of another kind. Nothing typed yet reads
+  `never-entered` (status `missing`), never a zero.
+- **Custom items** are manual meters no plugin declares, added on the page:
+  `billing_custom_meters`, id `custom.<slug>`, service `custom` (reserved: no
+  declared service may take it). `POST /api/billing/custom-items` adds one with
+  its first entry; `DELETE /api/billing/custom-items/:id` forgets it and its
+  entries.
+- `meterStatus(state)` is the page's and the health row's one verdict:
+  `limit`, `warn`, `missing` or `ok`.
+
 ## Reports
 
 Filed where the fact is born: the increment that crosses a line
@@ -64,9 +84,9 @@ report for the period; the next crossing line, or a refusal, still files.
 
 ## Live reads
 
-- `billing.meters` — every declared meter with its newest count (an external
-  `all` collection over the catalogue and `billing_counts`, re-read on every
-  count through its declared `reads`). Which period is current is the
+- `billing.meters` — every declared meter and custom item with its newest
+  count or entry (an external `all` collection over the catalogue and the
+  three tables, re-read on every write through its declared `reads`). Which period is current is the
   reader's clock: `meterState(row, now)` turns a row into a reading (zero once
   the stored count belongs to an earlier period).
 - `billing.meter-history` (`{ meter }`) — one meter's counts per period,
@@ -76,7 +96,7 @@ report for the period; the next crossing line, or a refusal, still files.
 
 ## Plugin reference
 
-- Description: The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Serves billing.meters — every declared meter with its newest count — and billing.meter-history (one meter's counts per period).
+- Description: The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, billing }) with billing required — { meters } or { free: why } — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Serves billing.meters — every declared meter and custom item with its newest count or entry — and billing.meter-history (one meter's counts per period).
 - Server:
   - Contributes:
     - `report-kind` "billing-overage"
@@ -87,6 +107,11 @@ report for the period; the next crossing line, or a refusal, still files.
   - Uses:
     - `database.db`
     - `database.Db`
+    - `database.writeAtomically`
+    - `database/sql-column.parsedJson`
+    - `ids.externalIdColumn`
+    - `infra/endpoints.HttpError`
+    - `infra/endpoints.implement`
     - `network/live.serveCollection`
     - `network/live.serveValue`
     - `reports.ReportKind`
@@ -104,6 +129,8 @@ report for the period; the next crossing line, or a refusal, still files.
     - `ServiceEntry`
   - Exports (values):
     - `_billingCounts`
+    - `_billingCustomMeters`
+    - `_billingManualEntries`
     - `BILLING_OVERAGE_REPORT_KIND`
     - `BILLING_QUOTA_REPORT_KIND`
     - `defineExternalService`
@@ -112,12 +139,17 @@ report for the period; the next crossing line, or a refusal, still files.
     - `billing.meter-history` (push, capped: METER_HISTORY_PERIODS)
     - `billing.meters` (keyed)
     - `billing.meters:rows` (keyed, point)
+  - Routes:
+    - `POST /api/billing/manual-entries`
+    - `POST /api/billing/custom-items`
+    - `DELETE /api/billing/custom-items/:id`
 - Core:
   - Uses:
     - `fields.nullable`
     - `fields/json/config.jsonField`
     - `fields/text/config.enumTextField`
     - `fields/text/config.textField`
+    - `infra/endpoints.defineEndpoint`
     - `network/live.liveCollection`
     - `network/live.LiveRowsCollection`
     - `network/live.liveValue`
@@ -130,15 +162,19 @@ report for the period; the next crossing line, or a refusal, still files.
     - `CountedQuotaDecl`
     - `CountState`
     - `Currency`
+    - `ManualMeterDecl`
+    - `ManualState`
     - `MeterDecl`
     - `MeterKind`
     - `MeterLevel`
     - `MeterRow`
     - `MeterSource`
     - `MeterState`
+    - `MeterStatus`
     - `Money`
     - `OnLimit`
     - `Period`
+    - `PlanCycle`
     - `PlanReading`
     - `QuotaCrossing`
     - `QuotaReading`
@@ -147,6 +183,8 @@ report for the period; the next crossing line, or a refusal, still files.
     - `ReadResult`
     - `SpendReading`
   - Exports (values):
+    - `addCustomItem`
+    - `AddCustomItemBodySchema`
     - `BalanceReadingSchema`
     - `billingMeterHistory`
     - `BillingMeterHistorySchema`
@@ -154,23 +192,34 @@ report for the period; the next crossing line, or a refusal, still files.
     - `CountedQuotaDeclSchema`
     - `CountStateSchema`
     - `CURRENCIES`
+    - `CUSTOM_SERVICE`
     - `day`
+    - `deleteCustomItem`
+    - `formatMoney`
+    - `manual`
+    - `ManualMeterDeclSchema`
+    - `ManualStateSchema`
     - `METER_HISTORY_PERIODS`
     - `METER_KINDS`
     - `METER_LEVELS`
     - `METER_SOURCES`
+    - `METER_STATUSES`
     - `MeterDeclSchema`
     - `meterLevel`
     - `METERS_MAX`
     - `meterState`
+    - `meterStatus`
     - `money`
     - `MoneySchema`
     - `month`
     - `NO_PERIOD`
     - `ON_LIMIT`
+    - `paceAtReset`
     - `periodKey`
     - `periodResetsAt`
     - `PeriodSchema`
+    - `periodStartsAt`
+    - `PLAN_CYCLES`
     - `PlanReadingSchema`
     - `pressure`
     - `quota`
@@ -180,9 +229,14 @@ report for the period; the next crossing line, or a refusal, still files.
     - `READ_FAILURES`
     - `ReadingSchema`
     - `ReadResultSchema`
+    - `setManualEntry`
+    - `SetManualEntryBodySchema`
     - `SpendReadingSchema`
+    - `totalsByCurrency`
     - `WARN_FRACTION`
 - Cross-plugin:
-  - Imported by: `integrations/resend`
+  - Imported by:
+    - `debug/billing`
+    - `integrations/resend`
 
 <!-- AUTOGENERATED:END -->

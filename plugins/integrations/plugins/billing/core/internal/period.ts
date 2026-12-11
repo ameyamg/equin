@@ -100,3 +100,36 @@ export function periodResetsAt(period: Period, key: string): Date | null {
       return period satisfies never;
   }
 }
+
+/**
+ * The instant the period `key` names starts, or `null` for the period that
+ * never ends (it has no start either). Throws on a key not of the period's form.
+ */
+export function periodStartsAt(period: Period, key: string): Date | null {
+  switch (period.kind) {
+    case "month": {
+      const m = MONTH_KEY.exec(key);
+      if (m === null)
+        throw new Error(`periodStartsAt: "${key}" is not a YYYY-MM key`);
+      return wallClockToInstant(
+        { year: Number(m[1]), month: Number(m[2]), day: 1 },
+        period.zone,
+      );
+    }
+    case "day": {
+      const m = DAY_KEY.exec(key);
+      if (m === null)
+        throw new Error(`periodStartsAt: "${key}" is not a YYYY-MM-DD key`);
+      return wallClockToInstant(
+        { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) },
+        period.zone,
+      );
+    }
+    case "none":
+      if (key !== ALL_TIME_KEY)
+        throw new Error(`periodStartsAt: "${key}" is not the "all" key`);
+      return null;
+    default:
+      return period satisfies never;
+  }
+}

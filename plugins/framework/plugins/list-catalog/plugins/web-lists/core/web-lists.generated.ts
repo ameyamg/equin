@@ -302,6 +302,8 @@ export const webLists: readonly WebListDeclaration[] = [
   {"id":"conversations.summary.conv-summary.actions","plugin":"conversations.summary","key":"conv-summary.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"debug.background.background-entry.actions","plugin":"debug.background","key":"background-entry.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"debug.background.background.actions","plugin":"debug.background","key":"background.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"debug.billing.billing.actions","plugin":"debug.billing","key":"billing.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
+  {"id":"debug.billing.meter.actions","plugin":"debug.billing","key":"meter.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"debug.boot-profile.debug-boot-profile-detail.actions","plugin":"debug.boot-profile","key":"debug-boot-profile-detail.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"debug.boot-profile.debug-boot-profile.actions","plugin":"debug.boot-profile","key":"debug-boot-profile.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},
   {"id":"debug.boot-profile.debug-boot-profiles-list.actions","plugin":"debug.boot-profile","key":"debug-boot-profiles-list.actions","meta":{"kind":"render","reorderable":true,"layoutNodes":true},"inMain":true},

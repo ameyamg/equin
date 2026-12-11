@@ -1,4 +1,4 @@
-// @hash 4e2ec9185ad2
+// @hash f4f7307a76ac
 // @legend — how to write this file (rewritten by ./equin build; edits inside this block are lost):
 //   Item: "<key>" (terse; <key> is "<pluginId>:<id>")
 //   Hide: { "item": "<key>", "hidden": true }
@@ -30,6 +30,7 @@
     "debug.read-set:read-set",
     "debug.claude-cli-calls:claude-cli-calls",
     "debug.mcp-tools:mcp-tools",
+    "debug.billing:billing",
     "debug.broadcasts:broadcasts",
     "debug.memory:memory",
     "debug.worktree-cleanup:worktree-cleanup",

@@ -1,4 +1,14 @@
-import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  integer,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+import { externalIdColumn } from "@plugins/ids/server";
+import { parsedJson } from "@plugins/database/plugins/sql-column/server";
+import { ManualMeterDeclSchema, ReadingSchema } from "../../core";
 
 /**
  * What equin counted against its counted meters: one row per (meter, period).
@@ -22,3 +32,43 @@ export const _billingCounts = pgTable(
   },
   (t) => [index("billing_counts_meter_period_idx").on(t.meter, t.periodKey)],
 );
+
+/**
+ * What the user typed for a manual meter, append-only: each entry is the
+ * meter's value from `entered_at` on (the newest one is its reading), and the
+ * history the page can show. `meter` is `<service>.<meter>` — a declared
+ * manual meter's, or a custom item's (`custom.<slug>`). Grows only as fast as
+ * someone types on the page.
+ */
+export const _billingManualEntries = pgTable(
+  "billing_manual_entries",
+  {
+    meter: text("meter").notNull(),
+    reading: parsedJson("reading", ReadingSchema).notNull(),
+    enteredAt: timestamp("entered_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  // One entry per meter and instant: the newest is the meter's reading.
+  (t) => [primaryKey({ columns: [t.meter, t.enteredAt] })],
+);
+
+/**
+ * The items the user added on the page that no plugin declares (a plan, a
+ * credit): each a manual meter of the `custom` service, `custom.<slug>`.
+ * Bounded by hand: rows are added one at a time from the page.
+ */
+export const _billingCustomMeters = pgTable("billing_custom_meters", {
+  /** The meter's id, `custom.<slug>`. */
+  id: externalIdColumn("id", {
+    reason:
+      "a meter id, `<service>.<meter>` — the grammar every declared meter's id has (counts, entries and reports key by it), not an id kind",
+  }),
+  provider: text("provider").notNull(),
+  account: text("account").notNull(),
+  consoleUrl: text("console_url"),
+  meter: parsedJson("meter", ManualMeterDeclSchema).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

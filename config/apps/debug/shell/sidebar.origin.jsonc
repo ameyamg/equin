@@ -1,4 +1,4 @@
-// @hash 4e2ec9185ad2
+// @hash f4f7307a76ac
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -12,6 +12,7 @@
     "build:build",
     "conversations.recover:conversations-recover",
     "debug.background:background",
+    "debug.billing:billing",
     "debug.boot-profile:boot-profile",
     "debug.boot-profile:boot-profiles-list",
     "debug.broadcasts:broadcasts",

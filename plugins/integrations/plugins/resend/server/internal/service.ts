@@ -16,12 +16,14 @@ export const resendService = defineExternalService({
   billing: {
     meters: {
       "emails-month": quota({
+        label: "Emails this month",
         unit: "emails",
         limit: 3000,
         period: month("UTC"),
         onLimit: "block",
       }),
       "emails-day": quota({
+        label: "Emails today",
         unit: "emails",
         limit: 100,
         period: day("UTC"),

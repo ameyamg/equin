@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { money } from "./money";
-import type { QuotaReading } from "./meters";
+import {
+  BalanceReadingSchema,
+  SpendReadingSchema,
+  type QuotaReading,
+} from "./meters";
 import { meterLevel, pressure, quotaCrossings } from "./pressure";
 
 const q = (
@@ -48,6 +52,7 @@ describe("pressure / meterLevel", () => {
     const plan = {
       kind: "plan" as const,
       price: money(21.99, "EUR"),
+      per: "month" as const,
       renewsAt: null,
       extra: null,
     };
@@ -73,5 +78,42 @@ describe("quotaCrossings", () => {
   test("the warn line rounds up: 80% of 3,000 is 2,400", () => {
     expect(quotaCrossings(3000, 2399, 2400)).toEqual(["warn"]);
     expect(quotaCrossings(5, 3, 4)).toEqual(["warn"]);
+  });
+});
+
+describe("readings refuse values that would mislead", () => {
+  test("a balance with more left than its total, or two currencies, is refused", () => {
+    const base = { kind: "balance", expiresAt: null } as const;
+    expect(
+      BalanceReadingSchema.safeParse({
+        ...base,
+        left: money(11, "EUR"),
+        total: money(10, "EUR"),
+      }).success,
+    ).toBe(false);
+    expect(
+      BalanceReadingSchema.safeParse({
+        ...base,
+        left: money(1, "USD"),
+        total: money(10, "EUR"),
+      }).success,
+    ).toBe(false);
+    expect(
+      BalanceReadingSchema.safeParse({
+        ...base,
+        left: money(1, "EUR"),
+        total: money(10, "EUR"),
+      }).success,
+    ).toBe(true);
+  });
+
+  test("negative money is refused", () => {
+    expect(
+      SpendReadingSchema.safeParse({
+        kind: "spend",
+        amount: money(-1, "EUR"),
+        budget: null,
+      }).success,
+    ).toBe(false);
   });
 });

@@ -3295,6 +3295,10 @@
       "name": "@equin/plugin-debug-background-investigate",
       "version": "0.0.1",
     },
+    "plugins/debug/plugins/billing": {
+      "name": "@equin/plugin-debug-billing",
+      "version": "0.0.1",
+    },
     "plugins/debug/plugins/boot-budget": {
       "name": "@equin/plugin-debug-boot-budget",
       "version": "0.0.1",
@@ -10660,6 +10664,8 @@
     "@equin/plugin-debug-background": ["@equin/plugin-debug-background@workspace:plugins/debug/plugins/background"],
 
     "@equin/plugin-debug-background-investigate": ["@equin/plugin-debug-background-investigate@workspace:plugins/debug/plugins/background/plugins/investigate"],
+
+    "@equin/plugin-debug-billing": ["@equin/plugin-debug-billing@workspace:plugins/debug/plugins/billing"],
 
     "@equin/plugin-debug-boot-budget": ["@equin/plugin-debug-boot-budget@workspace:plugins/debug/plugins/boot-budget"],
 

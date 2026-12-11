@@ -1,0 +1,373 @@
+import { useState, type ReactElement, type ReactNode } from "react";
+import {
+  billingMeterHistory,
+  CUSTOM_SERVICE,
+  deleteCustomItem,
+  formatMoney,
+  periodKey,
+  periodStartsAt,
+  type CountedQuotaDecl,
+  type QuotaReading,
+} from "@plugins/integrations/plugins/billing/core";
+import { useLive } from "@plugins/network/plugins/live/web";
+import { useFetchEndpoint } from "@plugins/infra/plugins/endpoints/web";
+import { Badge } from "@plugins/primitives/plugins/css/plugins/badge/web";
+import { Meter } from "@plugins/primitives/plugins/css/plugins/meter/web";
+import { Stack } from "@plugins/primitives/plugins/css/plugins/spacing/web";
+import { Text } from "@plugins/primitives/plugins/css/plugins/text/web";
+import { Fill } from "@plugins/primitives/plugins/css/plugins/fill/web";
+import { Button } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
+import { Placeholder } from "@plugins/primitives/plugins/css/plugins/placeholder/web";
+import { Loading } from "@plugins/primitives/plugins/loading/web";
+import { PaneMessage } from "@plugins/primitives/plugins/pane/web";
+import { Part } from "@plugins/primitives/plugins/css/plugins/surface-parts/web";
+import { NewTabButton } from "@plugins/primitives/plugins/link-gesture/plugins/new-tab/web";
+import {
+  matchResource,
+  ResourceErrorInline,
+} from "@plugins/network/plugins/live/plugins/live-state/web";
+import { useDateFormatter } from "@plugins/fields/plugins/date/plugins/format/web";
+import type { DateFormatter } from "@plugins/fields/plugins/date/plugins/format/core";
+import {
+  formatDay,
+  KIND_LABEL,
+  meterTone,
+  num,
+  readingWhen,
+  SOURCE_HINT,
+  STATUS_LABEL,
+  STATUS_TONE,
+  type BillingItem,
+} from "../internal/present";
+import { useBillingItems } from "./billing-view";
+import { SourceTag } from "./meter-cells";
+import { EntryDialog } from "./entry-dialog";
+import { PaceChart } from "./pace-chart";
+
+/** How many earlier periods the detail lists: the recent trend, not the whole record. */
+const EARLIER_PERIODS = 6;
+
+/** One meter in full, read from the (already loaded) collection. */
+export function MeterDetail({
+  id,
+  onDeleted,
+}: {
+  id: string;
+  /** Leave the pane once its custom item is deleted. */
+  onDeleted: () => void;
+}): ReactElement {
+  const { result, items, now } = useBillingItems();
+  const stand = (node: ReactNode) => (
+    <Part.StandIn>
+      <PaneMessage>{node}</PaneMessage>
+    </Part.StandIn>
+  );
+  switch (result.status) {
+    case "loading":
+      return stand(<Loading variant="rows" />);
+    case "error":
+      return stand(
+        <ResourceErrorInline
+          variant="block"
+          subject="the billing meters"
+          error={result.error}
+          refetch={result.refetch}
+        />,
+      );
+    case "ready":
+      break;
+  }
+  const item = items.find((i) => i.row.id === id);
+  if (item === undefined)
+    return stand(
+      <Placeholder tone="error">
+        No meter {id}: it is not declared here.
+      </Placeholder>,
+    );
+  return <MeterDetailBody item={item} now={now} onDeleted={onDeleted} />;
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Stack direction="row" gap="md" justify="between" align="center">
+      <Text variant="caption" tone="muted">
+        {label}
+      </Text>
+      <Text variant="caption" tone="strong">
+        {children}
+      </Text>
+    </Stack>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Stack gap="xs">
+      <Text variant="eyebrow" tone="muted">
+        {title}
+      </Text>
+      {children}
+    </Stack>
+  );
+}
+
+function MeterDetailBody({
+  item,
+  now,
+  onDeleted,
+}: {
+  item: BillingItem;
+  now: Date;
+  onDeleted: () => void;
+}): ReactElement {
+  const { row, state, status } = item;
+  const decl = row.meter;
+  const dates = useDateFormatter();
+  return (
+    <Stack gap="xl">
+      <Stack gap="xs">
+        <Text as="h2" variant="heading">
+          {row.label}
+        </Text>
+        <Stack direction="row" gap="xs" align="center" wrap>
+          <Text tone="muted">
+            {row.provider} · {KIND_LABEL[row.kind]}
+          </Text>
+          {status !== "ok" && (
+            <Badge variant={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
+          )}
+        </Stack>
+      </Stack>
+
+      {state.kind === "never-entered" ? (
+        <Placeholder tone="muted">
+          Nothing typed in yet. Enter what the provider's billing page shows.
+        </Placeholder>
+      ) : (
+        <Reading item={item} now={now} dates={dates} />
+      )}
+
+      {decl.source === "counted" && state.kind === "reading" && (
+        <CountedHistory
+          id={row.id}
+          decl={decl}
+          reading={state.reading as QuotaReading}
+          now={now}
+        />
+      )}
+
+      <Section title="Source">
+        <SourceTag item={item} />
+        <Text variant="caption" tone="muted">
+          {decl.source === "manual" ? decl.why : SOURCE_HINT[decl.source]}
+        </Text>
+        {state.kind === "reading" && state.at !== null && (
+          <Text variant="caption" tone="faint">
+            {decl.source === "manual" ? "Entered" : "Last counted"}{" "}
+            {formatDay(dates, state.at, now)}
+          </Text>
+        )}
+      </Section>
+
+      <Actions item={item} onDeleted={onDeleted} />
+    </Stack>
+  );
+}
+
+/** The big number, the bar, and when it next changes. */
+function Reading({
+  item,
+  now,
+  dates,
+}: {
+  item: BillingItem;
+  now: Date;
+  dates: DateFormatter;
+}) {
+  if (item.state.kind !== "reading") return null;
+  const r = item.state.reading;
+  const tone = meterTone(item.status);
+  const when = readingWhen(r);
+  const [big, small, share]: [string, string, number | null] =
+    r.kind === "quota"
+      ? [num(r.used), `/ ${num(r.limit)} ${r.unit}`, r.used / r.limit]
+      : r.kind === "plan"
+        ? [formatMoney(r.price), `/ ${r.per}`, null]
+        : r.kind === "balance"
+          ? [
+              formatMoney(r.left),
+              `left of ${formatMoney(r.total)}`,
+              r.total.micros > 0 ? r.left.micros / r.total.micros : null,
+            ]
+          : [
+              formatMoney(r.amount),
+              r.budget === null ? "this period" : `of ${formatMoney(r.budget)}`,
+              r.budget !== null && r.budget.micros > 0
+                ? r.amount.micros / r.budget.micros
+                : null,
+            ];
+  return (
+    <Stack gap="sm">
+      <Text variant="title">
+        {big}{" "}
+        <Text variant="body" tone="muted">
+          {small}
+        </Text>
+      </Text>
+      {share !== null && (
+        <Meter
+          value={share}
+          tone={r.kind === "balance" && item.status === "ok" ? "success" : tone}
+          label={`${big} ${small}`}
+        />
+      )}
+      {r.kind === "plan" && r.extra !== null && (
+        <Fact label={`Limit (${r.extra.unit})`}>
+          {num(r.extra.used)} / {num(r.extra.limit)}
+        </Fact>
+      )}
+      {when !== null && (
+        <Fact label={when.verb}>{formatDay(dates, when.at, now)}</Fact>
+      )}
+      {item.row.account !== "" && (
+        <Fact label="Account">{item.row.account}</Fact>
+      )}
+    </Stack>
+  );
+}
+
+/** A counted quota's period so far against its cap, with its pace, and its past periods. */
+function CountedHistory({
+  id,
+  decl,
+  reading,
+  now,
+}: {
+  id: string;
+  decl: CountedQuotaDecl;
+  reading: QuotaReading;
+  now: Date;
+}) {
+  const history = useLive(billingMeterHistory, { meter: id });
+  const key = periodKey(decl.period, now);
+  const start = periodStartsAt(decl.period, key);
+  const resetsAt =
+    reading.resetsAt === null ? null : new Date(reading.resetsAt);
+  // The same forecast the meter's status reads (billing core's meterState).
+  const pace = reading.forecastAtReset;
+  return (
+    <>
+      {start !== null && resetsAt !== null && (
+        <Section title="This period · cap dotted, pace dashed">
+          <PaceChart
+            used={reading.used}
+            limit={reading.limit}
+            unit={reading.unit}
+            start={start}
+            now={now}
+            resetsAt={resetsAt}
+            pace={pace}
+          />
+          {pace !== null && (
+            <Fact label="On pace for">
+              <Text tone={pace > reading.limit ? "destructive" : "default"}>
+                {num(pace)} {reading.unit}
+              </Text>
+            </Fact>
+          )}
+          {pace !== null && pace > reading.limit && (
+            <Fact label="Over by">
+              {num(pace - reading.limit)} {reading.unit}
+            </Fact>
+          )}
+          <Text variant="caption" tone="faint">
+            {decl.onLimit === "block"
+              ? "At the limit, calls are refused until it resets."
+              : "Past the limit, calls go through and are paid as overage."}
+          </Text>
+        </Section>
+      )}
+      <Section title="Earlier periods">
+        {matchResource(history, {
+          loading: () => <Loading variant="rows" />,
+          ready: (h) => {
+            const past = h.counts
+              .filter((c) => c.periodKey !== key)
+              .slice(0, EARLIER_PERIODS);
+            return past.length === 0 ? (
+              <Text variant="caption" tone="muted">
+                None counted yet.
+              </Text>
+            ) : (
+              past.map((c) => (
+                <Fact key={c.periodKey} label={c.periodKey}>
+                  {num(c.units)} / {num(decl.limit)} {decl.unit}
+                </Fact>
+              ))
+            );
+          },
+        })}
+      </Section>
+    </>
+  );
+}
+
+/** Open provider billing; for a manual meter, type its value; for a custom item, delete it. */
+function Actions({
+  item,
+  onDeleted,
+}: {
+  item: BillingItem;
+  /** Leave the pane: the item it shows is gone. */
+  onDeleted: () => void;
+}) {
+  const { row, state } = item;
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const fetchEndpoint = useFetchEndpoint();
+  const decl = row.meter;
+  return (
+    <Stack direction="row" gap="sm" wrap align="center">
+      {row.consoleUrl !== null && (
+        <NewTabButton href={row.consoleUrl} variant="default">
+          Open provider billing
+        </NewTabButton>
+      )}
+      {decl.source === "manual" && (
+        <Button variant="outline" onClick={() => setEditing(true)}>
+          {row.kind === "plan"
+            ? "Edit plan"
+            : row.kind === "balance"
+              ? "Update balance"
+              : "Update value"}
+        </Button>
+      )}
+      <Fill />
+      {row.service === CUSTOM_SERVICE &&
+        (confirmDelete ? (
+          <Button
+            variant="destructive"
+            onClick={async () => {
+              await fetchEndpoint(deleteCustomItem, { id: row.id }, {});
+              onDeleted();
+            }}
+          >
+            Delete for good
+          </Button>
+        ) : (
+          <Button variant="ghost" onClick={() => setConfirmDelete(true)}>
+            Delete item
+          </Button>
+        ))}
+      {editing && decl.source === "manual" && (
+        <EntryDialog
+          meter={row.id}
+          label={row.label}
+          kind={decl.kind}
+          current={state.kind === "reading" ? state.reading : null}
+          onClose={() => setEditing(false)}
+        />
+      )}
+    </Stack>
+  );
+}

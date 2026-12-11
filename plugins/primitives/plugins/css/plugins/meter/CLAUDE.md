@@ -82,6 +82,7 @@ sidebar's icon rail. 1em square by default; size it as a glyph
     - `apps/file-explorer/places`
     - `apps/sonata/playback-history`
     - `conversations/runtime-sdk`
+    - `debug/billing`
     - `debug/logs`
     - `debug/sentinel/health-row`
     - `debug/slow-ops/cluster`

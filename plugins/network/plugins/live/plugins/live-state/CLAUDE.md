@@ -1102,10 +1102,10 @@ answers (as a keep-alive one does). Placed by `network/live`'s
     - `unresolved`
 - Cross-plugin:
   - Uses tokens: `ui/tokens/color-palette --destructive`
-  - Imported by: 365 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 366 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×107
     - `conversations` ×50
-    - `debug` ×31
+    - `debug` ×32
     - `tasks` ×31
     - `ui` ×27
     - `primitives` ×19
