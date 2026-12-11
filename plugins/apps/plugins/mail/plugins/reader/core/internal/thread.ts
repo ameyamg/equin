@@ -71,6 +71,8 @@ export const ReaderMessageSchema = z.object({
     reason: "the DKIM signatures of one message: one or two",
   }),
   subject: z.string(),
+  /** The `Message-ID` header, angle brackets included; null: none (what a link to the email in Gmail is made from). */
+  rfc822MessageId: z.string().nullable(),
   /** ISO instant; null for an attached message that names no (readable) date. */
   date: z.string().nullable(),
   unread: z.boolean(),

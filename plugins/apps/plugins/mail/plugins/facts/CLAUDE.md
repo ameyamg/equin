@@ -35,12 +35,21 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
   new tab with their domain in the tooltip; a card whose link was not found
   shows no button for it. An invitation's or booking's video call is its
   Join button (the `join` link), never a place: no Directions for it.
-  "Add to calendar" / "Add a reminder" open
-  Google Calendar's prefilled new event in a new tab
-  (`core/internal/calendar.ts`: its title, time — an hour by default, a
-  whole day's end exclusive — and place; a deadline is an hour at its due
-  time); nothing is written until the user saves it there, so no calendar
-  scope on the Google connection. "It was me" is the user's own Done on the thread
+  "Add to calendar" / "Add a reminder" (`core/internal/calendar.ts`: its
+  title, time — an hour by default, a whole day's end exclusive — and place;
+  a deadline is an hour at its due time), two ways:
+  - with Google Calendar access granted (`integrations/google-calendar`'s
+    `calendar.events.owned`), one click: `POST /api/mail/facts/calendar`
+    (`server/`) reads the fact from the message's sort — never the page's —
+    and creates the event on the primary calendar with the thread in equin
+    as its `source` (the page's origin + the thread route: Calendar's "View
+    source") and the email's Gmail link (`rfc822msgid:` search, from the
+    message's `Message-ID`) in its description; a toast with Open and Undo
+    (`…/calendar/remove`);
+  - otherwise Google Calendar's prefilled new event in a new tab, the Gmail
+    link in its description (the reader's `mail.thread` carries each
+    message's `rfc822MessageId`), saved there by the user — and beside it
+    "Add in one click", the grant. "It was me" is the user's own Done on the thread
   (with the thread list's Undo). A receipt has no card; an expired code none.
 - **The chip**: where the thread was sorted; its menu "Sort into" every
   bundle (Direct, no bundle, first), "Needs you: its own Inbox row" and
@@ -57,16 +66,17 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
 
 ## Plugin reference
 
-- Description: Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar in Google Calendar (its prefilled new event, in a new tab), Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself.
+- Description: Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar — one click with Google Calendar access (the event created with the thread as its source and the email's Gmail link, Open and Undo), else Google Calendar's prefilled new event in a new tab with an Add in one click grant beside it — and Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself. Mail's facts, server half: POST /api/mail/facts/calendar — a card's invitation, booking or deadline created in one click as an event on the user's primary Google calendar (the fact read from the message's sort, the thread in equin as the event's source, the email's Gmail link in its description) — and its Undo, POST /api/mail/facts/calendar/remove.
 - Web:
   - Slots: `MailFactCard.Extra`
   - Slot contributors: `MailFactCard.Extra` ← `apps.mail.deliveries`
-  - Uses: 30 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 34 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/css/ui-kit` ×10
+    - `integrations/google-calendar` ×3
+    - `network/live/live-state` ×2
     - `conversations/runtime-sdk.useClaudeQuota`
     - `fields/date/format.useDateFormatter`
     - `infra/endpoints.useFetchEndpoint`
-    - `network/live/live-state.ResourceErrorInline`
     - `network/live.useLive`
     - `primitives/copy-to-clipboard.useCopyToClipboard`
     - `primitives/css/center.Center`
@@ -97,25 +107,45 @@ model call is held then, so nothing is sorting) / `Could not sort`, else
     - `ReaderSortedChip`
     - `SortingMark`
     - `ThreadFactMarks`
+- Server:
+  - Uses:
+    - `apps/mail/cache.mailCache`
+    - `apps/mail/cache.MailThreadUnavailableError`
+    - `apps/mail/sorting._mailMessageSorts`
+    - `database.db`
+    - `infra/endpoints.HttpError`
+    - `infra/endpoints.implement`
+    - `integrations/google-calendar.CalendarClient`
+    - `integrations/google-calendar.createCalendarClient`
+    - `integrations/google-calendar.getCalendarToken`
+  - Routes:
+    - `POST /api/mail/facts/calendar`
+    - `POST /api/mail/facts/calendar/remove`
 - Core:
   - Uses:
     - `apps/mail/sorting.inPersonPlace`
     - `apps/mail/sorting.MailFact`
+    - `infra/endpoints.defineEndpoint`
     - `integrations/google-calendar.GoogleCalendarDay`
     - `integrations/google-calendar.googleCalendarEventUrl`
-    - `integrations/google-calendar.GoogleCalendarSpan`
+    - `integrations/google-calendar.GoogleCalendarInsert`
+    - `integrations/google-calendar.GoogleCalendarInsertSpan`
   - Exports (types):
     - `CalendarEntry`
     - `FactMark`
   - Exports (values):
+    - `addMailFactToCalendar`
     - `calendarEntryOf`
+    - `calendarInsertOf`
     - `codeValid`
     - `dayText`
     - `DELIVERY_STEPS`
     - `deliveryStepsOf`
+    - `gmailMessageLink`
     - `googleCalendarUrlOf`
     - `money`
     - `RELAY_STEPS`
+    - `removeMailFactFromCalendar`
     - `rowFactMarks`
     - `timeLeft`
     - `whenText`

@@ -81,6 +81,7 @@ async function readerMessage(
     listPost: m.listPost,
     signedBy: [...m.signedBy],
     subject: m.subject,
+    rfc822MessageId: m.rfc822MessageId,
     date: m.date === null ? null : m.date.toISOString(),
     unread: m.unread,
     starred: m.starred,

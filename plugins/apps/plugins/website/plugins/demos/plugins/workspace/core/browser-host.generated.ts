@@ -558,6 +558,7 @@ export const browserHost = {
     "infra.mcp",
     "infra.paths.file-systems",
     "infra.trash",
+    "integrations.google-calendar",
     "integrations.google-maps",
     "integrations.google-maps.browser-config",
     "integrations.google-maps.usage",

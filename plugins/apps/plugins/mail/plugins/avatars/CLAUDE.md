@@ -200,6 +200,7 @@ the reader's message avatar (`mail/reader`'s `Avatar`) both draw
   - Endpoint callers:
     - `cache`
     - `check`
+    - `facts`
     - `gmail`
     - `pins`
     - `reader`

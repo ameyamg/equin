@@ -35,6 +35,7 @@ transport — `GmailApiError.serviceDisabled`).
     - `apps/mail/avatars`
     - `auth/gemini`
     - `integrations/gmail/api`
+    - `integrations/google-calendar`
 - Core:
   - Exports (types):
     - `GoogleApiRefusal`

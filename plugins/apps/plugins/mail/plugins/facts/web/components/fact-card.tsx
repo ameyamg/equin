@@ -23,11 +23,25 @@ import {
   type MailFactLink,
   type MailLinkAction,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
+import { useLive } from "@plugins/network/plugins/live/web";
+import { foldResource } from "@plugins/network/plugins/live/plugins/live-state/web";
+import { useFetchEndpoint } from "@plugins/infra/plugins/endpoints/web";
+import { useToast } from "@plugins/shell/plugins/notifications/web";
+import { mailThread } from "@plugins/apps/plugins/mail/plugins/reader/core";
 import {
+  CalendarGrantButton,
+  useCalendarAccess,
+  type CalendarAccess,
+} from "@plugins/integrations/plugins/google-calendar/web";
+import {
+  addMailFactToCalendar,
   calendarEntryOf,
   deliveryStepsOf,
   dayText,
+  gmailMessageLink,
   googleCalendarUrlOf,
+  removeMailFactFromCalendar,
+  type CalendarEntry,
   money,
   timeLeft,
   whenText,
@@ -91,18 +105,162 @@ function LinkButton({
   );
 }
 
-/** "Add to calendar" / "Add a reminder": Google Calendar's prefilled new event, in a new tab — saved there by the user. */
+/**
+ * "Add to calendar" / "Add a reminder". With the calendar scope granted, one
+ * click creates the event (the server reads the fact; the thread here as its
+ * source, the email's Gmail link in its description), with Open and Undo.
+ * Without it — or outside the reader (no `place`) — Google Calendar's
+ * prefilled new event in a new tab, saved there by the user, and beside it
+ * the grant that turns the button into one click.
+ */
 function CalendarButton({
   fact,
   label,
+  place,
 }: {
   fact: MailFact;
   label: string;
+  place: FactCardPlace | undefined;
 }): ReactNode {
   const entry = calendarEntryOf(fact);
+  const access = useCalendarAccess();
   if (entry === null) return null;
+  if (place === undefined)
+    return <PrefilledCalendarButton entry={entry} label={label} rfc={null} />;
+  const placed = (a: CalendarAccess | "unknown") => (
+    <PlacedCalendarButton
+      entry={entry}
+      label={label}
+      place={place}
+      access={a}
+    />
+  );
+  return foldResource(access, {
+    loading: () => <PendingCalendarButton label={label} />,
+    ready: placed,
+    // The Google connection's status unread, or no Google connection on this
+    // host: the link, which needs neither.
+    error: () => placed("unknown"),
+    unavailable: () => placed("unknown"),
+  });
+}
+
+/** Not known yet which way the button goes: drawn, not clickable. */
+function PendingCalendarButton({ label }: { label: string }): ReactNode {
   return (
-    <NewTabButton href={googleCalendarUrlOf(entry)}>
+    <Button variant="outline" disabled>
+      {label}
+    </Button>
+  );
+}
+
+/** The button in the reader, where the thread (and its message's id) is known. */
+function PlacedCalendarButton({
+  entry,
+  label,
+  place,
+  access,
+}: {
+  entry: CalendarEntry;
+  label: string;
+  place: FactCardPlace;
+  access: CalendarAccess | "unknown";
+}): ReactNode {
+  const thread = useLive(mailThread, { id: place.threadId });
+  const fetchEndpoint = useFetchEndpoint();
+  const toast = useToast();
+  const failed = (title: string) => (err: unknown) =>
+    toast({
+      type: "mail-calendar-failed",
+      title,
+      description: err instanceof Error ? err.message : String(err),
+      category: "other",
+      variant: "error",
+    });
+  if (access === "granted")
+    return (
+      <Button
+        variant="outline"
+        onClick={() =>
+          fetchEndpoint(
+            addMailFactToCalendar,
+            {},
+            {
+              body: {
+                threadId: place.threadId,
+                messageId: place.messageId,
+                origin: window.location.origin,
+              },
+            },
+          ).then(({ eventId, htmlLink }) => {
+            toast({
+              type: "mail-calendar-added",
+              title: `Added to Google Calendar: ${entry.title}`,
+              description: "",
+              category: "confirmations",
+              liveAction: [
+                {
+                  label: "Open",
+                  onClick: () => {
+                    window.open(htmlLink, "_blank", "noopener,noreferrer");
+                  },
+                },
+                {
+                  label: "Undo",
+                  onClick: () => {
+                    fetchEndpoint(
+                      removeMailFactFromCalendar,
+                      {},
+                      { body: { eventId } },
+                    ).catch(failed("Could not remove the event"));
+                  },
+                },
+              ],
+            });
+          }, failed("Could not add it to Google Calendar"))
+        }
+      >
+        {label}
+        <Text variant="caption" tone="faint">
+          Google Calendar
+        </Text>
+      </Button>
+    );
+  const prefilled = (rfc: string | null) => (
+    <>
+      <PrefilledCalendarButton entry={entry} label={label} rfc={rfc} />
+      {access === "missing" ? (
+        <CalendarGrantButton label="Add in one click" variant="outline" />
+      ) : null}
+    </>
+  );
+  // The prefilled page links the email by its Message-ID, read with the
+  // thread the reader shows.
+  return foldResource(thread, {
+    loading: () => <PendingCalendarButton label={label} />,
+    ready: (t) =>
+      prefilled(
+        t.messages.find((m) => m.id === place.messageId)?.rfc822MessageId ??
+          null,
+      ),
+    // The reader says the thread failed; the event is still worth adding,
+    // without its link to the email.
+    error: () => prefilled(null),
+  });
+}
+
+/** Google Calendar's prefilled new event, in a new tab — saved there by the user. */
+function PrefilledCalendarButton({
+  entry,
+  label,
+  rfc,
+}: {
+  entry: CalendarEntry;
+  label: string;
+  rfc: string | null;
+}): ReactNode {
+  return (
+    <NewTabButton href={googleCalendarUrlOf(entry, gmailMessageLink(rfc))}>
       {label}
       <Text variant="caption" tone="faint">
         Google Calendar
@@ -260,6 +418,7 @@ export function FactCard({
   place?: FactCardPlace;
 }): ReactNode {
   const fmt = useDateFormatter();
+  const cardPlace = place;
   const nowMs = useNow(fact.kind === "code" ? 15_000 : 600_000);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   switch (fact.kind) {
@@ -319,7 +478,11 @@ export function FactCard({
                 {join === null ? null : (
                   <LinkButton link={join} label="Join" solid />
                 )}
-                <CalendarButton fact={fact} label="Add to calendar" />
+                <CalendarButton
+                  fact={fact}
+                  label="Add to calendar"
+                  place={cardPlace}
+                />
                 {place !== undefined ? (
                   <IconButton
                     icon={mapIcon}
@@ -476,7 +639,13 @@ export function FactCard({
             lines={[
               `By ${fmt.dateTime(new Date(fact.dueAt), { weekday: "short", now })}`,
             ]}
-            buttons={<CalendarButton fact={fact} label="Add a reminder" />}
+            buttons={
+              <CalendarButton
+                fact={fact}
+                label="Add a reminder"
+                place={cardPlace}
+              />
+            }
           />
         </Frame>
       );

@@ -821,6 +821,7 @@ offline, the byte budget, prefetch (speculative priority, neighbours first).
     - `apps/deploy/site-messages/mail-flow`
     - `apps/mail/compose`
     - `apps/mail/deliveries`
+    - `apps/mail/facts`
     - `apps/mail/pins`
     - `apps/mail/reader`
     - `apps/mail/sorting`

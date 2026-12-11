@@ -1,6 +1,6 @@
 {
   "name": "@equin/plugin-integrations-google-calendar",
-  "description": "Google Calendar's prefilled new-event page as a link: googleCalendarEventUrl({ title, span, zone, location, details, recurrence }) builds the calendar.google.com/calendar/render?action=TEMPLATE URL — a span of whole days (end exclusive), of instants (UTC) or of floating wall times. Nothing is written until the user saves the event there, so no calendar scope is needed on the Google connection.",
+  "description": "Google Calendar two ways: googleCalendarEventUrl builds the prefilled new-event page link (calendar.google.com/calendar/render?action=TEMPLATE; a span of whole days, instants or floating wall times; nothing written until the user saves it, no scope), and with the calendar.events.owned scope granted, the event created through the Calendar API — googleCalendarEventBody (with its source link), getCalendarToken, createCalendarClient (insertEvent / deleteEvent), useCalendarAccess and CalendarGrantButton.",
   "private": true,
   "version": "0.0.1"
 }

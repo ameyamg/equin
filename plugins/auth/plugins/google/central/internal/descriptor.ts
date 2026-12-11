@@ -63,8 +63,9 @@ const GOOGLE = "https://www.googleapis.com/auth/";
  * read-only form, or nothing (`null`: no read-only form). A scope not named
  * here is refused. Mail's full-access scopes read the mailbox through
  * `gmail.readonly`; Drive (`drive.file` — the backup's own files), Pub/Sub
- * (subscriptions in the user's Cloud project) and the narrower Gmail write
- * scopes have no read-only form.
+ * (subscriptions in the user's Cloud project), Calendar
+ * (`calendar.events.owned` — the events equin creates) and the narrower Gmail
+ * write scopes have no read-only form.
  */
 const GOOGLE_READ_ONLY_OF: Readonly<Record<string, string | null>> = {
   openid: "openid",
@@ -85,6 +86,7 @@ const GOOGLE_READ_ONLY_OF: Readonly<Record<string, string | null>> = {
   [`${GOOGLE}contacts.other.readonly`]: `${GOOGLE}contacts.other.readonly`,
   [`${GOOGLE}drive.file`]: null,
   [`${GOOGLE}pubsub`]: null,
+  [`${GOOGLE}calendar.events.owned`]: null,
 };
 
 export const googleDescriptor: AuthProviderDescriptor = defineAuthProvider({

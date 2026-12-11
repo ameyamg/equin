@@ -8,6 +8,10 @@
  * `gmail.*` scope grants, plus permanent delete. Gmail asked for it until
  * 2026-11-26 and now asks for `gmail.modify`; accounts granted the old scope
  * stay connected through this entry.
+ *
+ * Google Calendar: `calendar` (everything) and `calendar.events` (every
+ * event) are supersets of `calendar.events.owned` (the events the app
+ * created), which Mail's one-click "Add to calendar" asks for.
  */
 const GRANTS_ALSO: Readonly<Record<string, readonly string[]>> = {
   "https://mail.google.com/": [
@@ -18,6 +22,13 @@ const GRANTS_ALSO: Readonly<Record<string, readonly string[]>> = {
     "https://www.googleapis.com/auth/gmail.compose",
     "https://www.googleapis.com/auth/gmail.send",
     "https://www.googleapis.com/auth/gmail.insert",
+  ],
+  "https://www.googleapis.com/auth/calendar": [
+    "https://www.googleapis.com/auth/calendar.events",
+    "https://www.googleapis.com/auth/calendar.events.owned",
+  ],
+  "https://www.googleapis.com/auth/calendar.events": [
+    "https://www.googleapis.com/auth/calendar.events.owned",
   ],
 };
 

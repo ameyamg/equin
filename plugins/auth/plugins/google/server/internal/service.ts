@@ -28,6 +28,6 @@ export const googleApisService = defineExternalService({
   ],
   consoleUrl: "https://console.cloud.google.com/apis/dashboard",
   billing: {
-    free: "OAuth, Gmail, Drive and People API calls cost nothing: Google meters them only against the Cloud project's per-minute quotas; Drive storage is the user's own Google One plan. Pub/Sub carries only Gmail's change notifications, a few KB a day, far inside its free 10 GiB a month.",
+    free: "OAuth, Gmail, Drive, People and Calendar API calls cost nothing: Google meters them only against the Cloud project's per-minute quotas; Drive storage is the user's own Google One plan. Pub/Sub carries only Gmail's change notifications, a few KB a day, far inside its free 10 GiB a month.",
   },
 });

@@ -313,6 +313,7 @@ the painted body, prefetched vs cold.
     - `ui/tokens/type-scale --font-weight-medium`
     - `ui/tokens/type-scale --font-weight-semibold`
   - Imported by:
+    - `apps/mail/facts`
     - `apps/mail/sorting/check`
     - `apps/mail/thread-chip`
     - `apps/mail/threads`

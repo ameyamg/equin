@@ -12,6 +12,12 @@ export {
 } from "./internal/row-fact";
 export {
   calendarEntryOf,
+  calendarInsertOf,
+  gmailMessageLink,
   googleCalendarUrlOf,
   type CalendarEntry,
 } from "./internal/calendar";
+export {
+  addMailFactToCalendar,
+  removeMailFactFromCalendar,
+} from "./internal/endpoints";

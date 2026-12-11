@@ -9829,6 +9829,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Endpoint callers:
               - `cache`
               - `check`
+              - `facts`
               - `gmail`
               - `pins`
               - `reader`
@@ -10018,6 +10019,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/site-messages/mail-flow`
               - `apps/mail/compose`
               - `apps/mail/deliveries`
+              - `apps/mail/facts`
               - `apps/mail/pins`
               - `apps/mail/reader`
               - `apps/mail/sorting`
@@ -10273,16 +10275,17 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
               - `ui/tokens/type-scale --font-weight-semibold`
-        - **`facts`** — Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar in Google Calendar (its prefilled new event, in a new tab), Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself.
+        - **`facts`** — Mail v2's facts, drawn (design step 7): ThreadFactMarks — what a thread row says of its sort and fact, in plain grey (sorting…, Could not sort, a code that still works — whether or not the thread needs the user — with its time left and Copy, an amount due or an overdraft, a deadline, an invitation's or booking's date and its balance due, a parcel's steps, a receipt's amount, a pull request waiting on the user); ReaderFactCard — the reader's one card of eight kinds (an invitation or booking: Add to calendar — one click with Google Calendar access (the event created with the thread as its source and the email's Gmail link, Open and Undo), else Google Calendar's prefilled new event in a new tab with an Add in one click grant beside it — and Directions; an offer: its price and deadline, Book; a delivery: its steps (a pickup point's when it is left at one), Track, and what another plugin adds under it (MailFactCard.Extra, by fact kind: Deliveries' parcel timeline); a code: Copy while it works; a bill or renewal: Open / Manage; a deadline: Add a reminder, the same way; a security alert: It was me, the user's own Done, and Check activity; a pull request: its state, Open on GitHub), every link the message's own, shown with its domain; and ReaderSortedChip — where the thread was sorted, which moves it to another bundle (or marks it as needing the user), Always for its sender, with Undo. No phishing card and no sender check (Gmail's spam only); nothing is ever marked Done by itself. Mail's facts, server half: POST /api/mail/facts/calendar — a card's invitation, booking or deadline created in one click as an event on the user's primary Google calendar (the fact read from the message's sort, the thread in equin as the event's source, the email's Gmail link in its description) — and its Undo, POST /api/mail/facts/calendar/remove.
           - Web:
             - Slots: `MailFactCard.Extra`
             - Slot contributors: `MailFactCard.Extra` ← `apps.mail.deliveries`
-            - Uses: 30 symbols — full list in [`plugins/apps/plugins/mail/plugins/facts/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/facts/REFERENCE.md)
+            - Uses: 34 symbols — full list in [`plugins/apps/plugins/mail/plugins/facts/REFERENCE.md`](../plugins/apps/plugins/mail/plugins/facts/REFERENCE.md)
               - `primitives/css/ui-kit` ×10
+              - `integrations/google-calendar` ×3
+              - `network/live/live-state` ×2
               - `conversations/runtime-sdk.useClaudeQuota`
               - `fields/date/format.useDateFormatter`
               - `infra/endpoints.useFetchEndpoint`
-              - `network/live/live-state.ResourceErrorInline`
               - `network/live.useLive`
               - `primitives/copy-to-clipboard.useCopyToClipboard`
               - `primitives/css/center.Center`
@@ -10313,25 +10316,45 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ReaderSortedChip`
               - `SortingMark`
               - `ThreadFactMarks`
+          - Server:
+            - Uses:
+              - `apps/mail/cache.mailCache`
+              - `apps/mail/cache.MailThreadUnavailableError`
+              - `apps/mail/sorting._mailMessageSorts`
+              - `database.db`
+              - `infra/endpoints.HttpError`
+              - `infra/endpoints.implement`
+              - `integrations/google-calendar.CalendarClient`
+              - `integrations/google-calendar.createCalendarClient`
+              - `integrations/google-calendar.getCalendarToken`
+            - Routes:
+              - `POST /api/mail/facts/calendar`
+              - `POST /api/mail/facts/calendar/remove`
           - Core:
             - Uses:
               - `apps/mail/sorting.inPersonPlace`
               - `apps/mail/sorting.MailFact`
+              - `infra/endpoints.defineEndpoint`
               - `integrations/google-calendar.GoogleCalendarDay`
               - `integrations/google-calendar.googleCalendarEventUrl`
-              - `integrations/google-calendar.GoogleCalendarSpan`
+              - `integrations/google-calendar.GoogleCalendarInsert`
+              - `integrations/google-calendar.GoogleCalendarInsertSpan`
             - Exports (types):
               - `CalendarEntry`
               - `FactMark`
             - Exports (values):
+              - `addMailFactToCalendar`
               - `calendarEntryOf`
+              - `calendarInsertOf`
               - `codeValid`
               - `dayText`
               - `DELIVERY_STEPS`
               - `deliveryStepsOf`
+              - `gmailMessageLink`
               - `googleCalendarUrlOf`
               - `money`
               - `RELAY_STEPS`
+              - `removeMailFactFromCalendar`
               - `rowFactMarks`
               - `timeLeft`
               - `whenText`
@@ -10849,6 +10872,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-medium`
               - `ui/tokens/type-scale --font-weight-semibold`
             - Imported by:
+              - `apps/mail/facts`
               - `apps/mail/sorting/check`
               - `apps/mail/thread-chip`
               - `apps/mail/threads`
@@ -10898,6 +10922,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ui/tokens/type-scale --font-weight-semibold`
             - Imported by:
               - `apps/mail/compose`
+              - `apps/mail/facts`
               - `apps/mail/isle-building`
               - `apps/mail/reader`
               - `apps/mail/sorting/check`
@@ -20397,10 +20422,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `ui/tokens/type-scale --font-weight-medium`
       - `ui/tokens/type-scale --font-weight-normal`
       - `ui/tokens/type-scale --line-height-caption`
-    - Imported by: 31 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
+    - Imported by: 32 plugins — full list in [`plugins/auth/REFERENCE.md`](../plugins/auth/REFERENCE.md)
       - `auth` ×12
       - `apps` ×7
-      - `integrations` ×6
+      - `integrations` ×7
       - `backup` ×2
       - `media` ×2
       - `companions/browser-extension/accounts-row`
@@ -31788,8 +31813,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 238 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
-      - `apps` ×72
+    - Imported by: 239 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+      - `apps` ×73
       - `tasks` ×26
       - `conversations` ×24
       - `infra` ×19
@@ -51420,6 +51445,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `apps/mail/avatars`
           - `auth/gemini`
           - `integrations/gmail/api`
+          - `integrations/google-calendar`
       - Core:
         - Exports (types):
           - `GoogleApiRefusal`
@@ -51435,7 +51461,29 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses:
           - `integrations/billing.declareExternalService`
           - `integrations/billing.ExternalService`
-    - **`google-calendar`** — Google Calendar's prefilled new-event page as a link: googleCalendarEventUrl({ title, span, zone, location, details, recurrence }) builds the calendar.google.com/calendar/render?action=TEMPLATE URL — a span of whole days (end exclusive), of instants (UTC) or of floating wall times. Nothing is written until the user saves the event there, so no calendar scope is needed on the Google connection.
+    - **`google-calendar`** — The calendar scope on the shared Google connection, web half: useCalendarAccess() (granted / missing / disconnected, as a read) and CalendarGrantButton (the scope-grant popup), so a consumer never imports auth nor names the scope. Google Calendar API client over the user's own Google connection: createCalendarClient({ accessToken }) — insertEvent (on the primary calendar, with its source link) and deleteEvent, a refusal a GoogleCalendarApiError (with the activation link when the project has the Calendar API off); getCalendarToken brokers the calendar.events.owned scope.
+      - Web:
+        - Uses:
+          - `auth.GrantAccessButton`
+          - `auth.missingScopes`
+          - `auth.useAccountStatus`
+          - `network/live/live-state.mapResource`
+          - `network/live/live-state.ResourceResult`
+          - `network/live/live-state.ResourceUnavailable`
+        - Exports (types): `CalendarAccess`
+        - Exports (values):
+          - `CalendarGrantButton`
+          - `useCalendarAccess`
+      - Server:
+        - Uses: `auth.getTokenFromCentral`
+        - Exports (types):
+          - `CalendarClient`
+          - `CalendarClientOptions`
+          - `CalendarTokenResult`
+          - `InsertedCalendarEvent`
+        - Exports (values):
+          - `createCalendarClient`
+          - `getCalendarToken`
       - Cross-plugin:
         - Imported by:
           - `apps/mail/facts`
@@ -51444,8 +51492,15 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Exports (types):
           - `GoogleCalendarDay`
           - `GoogleCalendarEvent`
+          - `GoogleCalendarInsert`
+          - `GoogleCalendarInsertSpan`
+          - `GoogleCalendarSource`
           - `GoogleCalendarSpan`
-        - Exports (values): `googleCalendarEventUrl`
+        - Exports (values):
+          - `CALENDAR_SCOPES`
+          - `GoogleCalendarApiError`
+          - `googleCalendarEventBody`
+          - `googleCalendarEventUrl`
     - **`google-maps`** — Google Maps Platform access broker (web): per-capability readiness (Places lookups vs the live map), the public browser config read, the 'set up Google Maps' / 'set up the live map' affordances consumers render in place of routing the user to Settings, and the Live map setup — the Google Maps 'Live map' row of Settings → Accounts, rendered inline in its account pane — (browser key, plus the optional vector-map Map ID, checked live by a preview map the renderer plugin draws into the setup's LiveMapSetup.MapIdPreview slot).
       - Web:
         - Slots: `LiveMapSetup.MapIdPreview`
@@ -53895,7 +53950,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `unresolved`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --destructive`
-            - Imported by: 375 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
+            - Imported by: 376 plugins — full list in [`plugins/network/plugins/live/plugins/live-state/REFERENCE.md`](../plugins/network/plugins/live/plugins/live-state/REFERENCE.md)
               - `apps` ×115
               - `conversations` ×50
               - `debug` ×32
@@ -53908,8 +53963,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `build` ×9
               - `apps-core` ×6
               - `active-data` ×5
+              - `integrations` ×5
               - `config_v2` ×4
-              - `integrations` ×4
               - `plugin-meta` ×4
               - `companions` ×3
               - `framework` ×3

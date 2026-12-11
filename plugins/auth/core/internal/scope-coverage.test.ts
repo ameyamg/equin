@@ -39,3 +39,13 @@ test("missingScopes: gmail.modify does not grant the full Gmail scope", () => {
 test("missingScopes: a covering grant leaves other scopes missing", () => {
   expect(missingScopes([MODIFY, "drive"], [FULL])).toEqual(["drive"]);
 });
+
+const CAL = "https://www.googleapis.com/auth/calendar";
+const CAL_EVENTS = "https://www.googleapis.com/auth/calendar.events";
+const CAL_OWNED = "https://www.googleapis.com/auth/calendar.events.owned";
+
+test("missingScopes: the broader calendar scopes grant calendar.events.owned", () => {
+  expect(missingScopes([CAL_OWNED], [CAL])).toEqual([]);
+  expect(missingScopes([CAL_OWNED], [CAL_EVENTS])).toEqual([]);
+  expect(missingScopes([CAL_EVENTS], [CAL_OWNED])).toEqual([CAL_EVENTS]);
+});
