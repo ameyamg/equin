@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { AMBIENT_MOODS } from "@plugins/music/plugins/ambient/core";
-import { isleStationOf, moodOf, PHASE_MOOD } from "./music";
+import {
+  AMBIENT_MOODS,
+  type AmbientMood,
+} from "@plugins/music/plugins/ambient/core";
+import { isleStationOf, moodOf, PHASE_MOOD, skipMood } from "./music";
 
 describe("isle music", () => {
   test("auto follows the time of day", () => {
@@ -19,5 +22,13 @@ describe("isle music", () => {
     expect(isleStationOf("auto")).toBe("auto");
     expect(isleStationOf("bossa")).toBe("bossa");
     expect(() => isleStationOf("polka")).toThrow();
+  });
+  test("skipping walks every mood and wraps around", () => {
+    expect(skipMood("lofi", "next")).toBe("bossa");
+    expect(skipMood("ambient", "next")).toBe("lofi");
+    expect(skipMood("lofi", "previous")).toBe("ambient");
+    let m: AmbientMood = "lofi";
+    for (const _ of AMBIENT_MOODS) m = skipMood(m, "next");
+    expect(m).toBe("lofi");
   });
 });

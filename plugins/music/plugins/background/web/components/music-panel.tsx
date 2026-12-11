@@ -19,6 +19,7 @@ import {
   command,
   dispatch,
   labelOf,
+  skipTrack,
   useMusicSnapshot,
 } from "../internal/store";
 import { setVolume, useVolume } from "../internal/volume";
@@ -27,6 +28,8 @@ import { Equalizer } from "./equalizer";
 const playIcon = symbol("play-arrow");
 const pauseIcon = symbol("pause");
 const stopIcon = symbol("stop");
+const previousIcon = symbol("skip-previous");
+const nextIcon = symbol("skip-next");
 const volumeOffIcon = symbol("volume-off");
 const volumeDownIcon = symbol("volume-down");
 const volumeUpIcon = symbol("volume-up");
@@ -39,6 +42,12 @@ function tileOf(source: BackgroundMusicSource) {
 function control(now: NowPlaying, cmd: "pause" | "resume" | "stop") {
   if (now.where === "here") dispatch({ kind: cmd });
   else command(now.pageId, cmd);
+}
+
+/** Skip to the track before or the next one — on this page, or on the page playing it. */
+function skip(now: NowPlaying, direction: "previous" | "next") {
+  if (now.where === "here") skipTrack(direction);
+  else command(now.pageId, direction);
 }
 
 /**
@@ -105,6 +114,8 @@ function NowPlayingCard({
   const appLinkProps = useAppLinkProps();
   const volume = useVolume();
   const link = appLinkProps(source.app.basePath);
+  const skips =
+    now.where === "here" ? source.useTrackSkip !== undefined : now.skips;
   const pageLink = appLinkProps(href);
   return (
     <Stack gap="sm">
@@ -158,11 +169,25 @@ function NowPlayingCard({
         </Fill>
       </Stack>
       <Stack direction="row" gap="xs" align="center">
+        {skips ? (
+          <IconButton
+            icon={previousIcon}
+            label="Previous"
+            onClick={() => skip(now, "previous")}
+          />
+        ) : null}
         <IconButton
           icon={now.playing ? pauseIcon : playIcon}
           label={now.playing ? "Pause" : "Play"}
           onClick={() => control(now, now.playing ? "pause" : "resume")}
         />
+        {skips ? (
+          <IconButton
+            icon={nextIcon}
+            label="Next"
+            onClick={() => skip(now, "next")}
+          />
+        ) : null}
         {source.ownVolume ? (
           <Fill />
         ) : (

@@ -42,10 +42,14 @@ import { useJukeboxTransport } from "../internal/transport";
  *   with oEmbed too), marked in the queue and skipped; in the Mix, skipped.
  * - The browser's media session: title, artist, thumbnail, play / pause /
  *   next / previous / stop.
+ * - The music button's volume (`gain`) is YouTube's level.
  */
 export function JukeboxPlayer({
   playing,
+  gain,
 }: BackgroundMusicPlayerProps): ReactNode {
+  // The music button's volume, as YouTube's 0–100 level.
+  const audio = { volume: Math.round(gain * 100), muted: false };
   const controller = useYouTubePlayer();
   const { queue } = usePlayback();
   const transport = useJukeboxTransport();
@@ -192,6 +196,7 @@ export function JukeboxPlayer({
         controller={controller}
         playlist={{ list: youtubeMixList(mixSeed.youtubeId), index: 1 }}
         autoplay={playing}
+        audio={audio}
         onStateChange={onStateChange}
         onError={onError}
       />
@@ -201,6 +206,7 @@ export function JukeboxPlayer({
         videoId={entry.song.youtubeId}
         loop={null}
         autoplay={playing}
+        audio={audio}
         onStateChange={onStateChange}
         onError={onError}
       />

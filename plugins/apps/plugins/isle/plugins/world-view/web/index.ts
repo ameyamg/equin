@@ -4,7 +4,11 @@ import { BackgroundMusic } from "@plugins/music/plugins/background/web";
 import { Pane } from "@plugins/primitives/plugins/pane/web";
 import { isleApp } from "@plugins/apps/plugins/isle/plugins/shell/core";
 import { isleConfig } from "../core";
-import { useIslePlayer, useIsleTitle } from "./internal/music";
+import {
+  useIslePlayer,
+  useIsleTitle,
+  useIsleTrackSkip,
+} from "./internal/music";
 import { islePane } from "./panes";
 
 export default {
@@ -19,6 +23,7 @@ export default {
       kind: "Ambience",
       useTitle: useIsleTitle,
       usePlayer: useIslePlayer,
+      useTrackSkip: useIsleTrackSkip,
     }),
   ],
   slots: { isle: islePane },

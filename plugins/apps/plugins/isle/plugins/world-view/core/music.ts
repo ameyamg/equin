@@ -1,4 +1,5 @@
 import {
+  AMBIENT_MOODS,
   ambientMoodOf,
   type AmbientMood,
 } from "@plugins/music/plugins/ambient/core";
@@ -22,4 +23,20 @@ export function isleStationOf(v: string): IsleStation {
 /** The mood the island plays for a station at a phase of the day. */
 export function moodOf(station: IsleStation, phase: DayPhase): AmbientMood {
   return station === "auto" ? PHASE_MOOD[phase] : station;
+}
+
+/**
+ * The mood one step before or after `mood`, wrapping around: what the music
+ * button's ⏮ / ⏭ hold the island's station to.
+ */
+export function skipMood(
+  mood: AmbientMood,
+  direction: "previous" | "next",
+): AmbientMood {
+  const at = AMBIENT_MOODS.indexOf(mood);
+  const step = direction === "next" ? 1 : -1;
+  const n = AMBIENT_MOODS.length;
+  const to = AMBIENT_MOODS[(((at + step) % n) + n) % n];
+  if (to === undefined) throw new Error(`isle: no mood next to "${mood}"`);
+  return to;
 }

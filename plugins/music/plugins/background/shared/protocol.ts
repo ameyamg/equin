@@ -29,6 +29,8 @@ export interface Remote {
   /** The route of what it plays (a song's page), empty until that page named it. */
   readonly href: string;
   readonly playing: boolean;
+  /** Its source has tracks to skip between (the panel's ⏮ / ⏭ drive them). */
+  readonly skips: boolean;
 }
 
 export interface MusicState {

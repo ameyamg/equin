@@ -104,7 +104,13 @@ describe("other pages", () => {
     const remote = {
       kind: "remote-state",
       pageId: "p2",
-      now: { sourceId: "isle", title: "Lo-fi", href: "/isle", playing: true },
+      now: {
+        sourceId: "isle",
+        title: "Lo-fi",
+        href: "/isle",
+        playing: true,
+        skips: false,
+      },
     } as const;
     expect(nowPlaying(run([remote]))).toEqual({
       where: "remote",
@@ -113,6 +119,7 @@ describe("other pages", () => {
       title: "Lo-fi",
       href: "/isle",
       playing: true,
+      skips: false,
     });
     const here = run([remote, { kind: "play", sourceId: "isle" }]);
     expect(nowPlaying(here)).toEqual({
@@ -127,7 +134,13 @@ describe("other pages", () => {
       {
         kind: "remote-state",
         pageId: "p2",
-        now: { sourceId: "isle", title: "Lo-fi", href: "/isle", playing: true },
+        now: {
+          sourceId: "isle",
+          title: "Lo-fi",
+          href: "/isle",
+          playing: true,
+          skips: false,
+        },
       },
       { kind: "remote-gone", pageId: "p3" },
     ]);
@@ -140,7 +153,13 @@ describe("other pages", () => {
       {
         kind: "remote-state",
         pageId: "p2",
-        now: { sourceId: "isle", title: "Lo-fi", href: "/isle", playing: true },
+        now: {
+          sourceId: "isle",
+          title: "Lo-fi",
+          href: "/isle",
+          playing: true,
+          skips: false,
+        },
       },
     ]);
     expect(busyElsewhere(s, "isle")).toBe(true);

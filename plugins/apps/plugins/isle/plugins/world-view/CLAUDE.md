@@ -89,6 +89,7 @@ channels — nothing here files one itself:
     - `lifeOfSummary`
     - `moodOf`
     - `PHASE_MOOD`
+    - `skipMood`
     - `SNOW_SETTINGS`
     - `snowSeasonAt`
     - `snowSettingOf`

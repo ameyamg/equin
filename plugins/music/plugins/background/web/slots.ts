@@ -10,6 +10,12 @@ export interface BackgroundMusicPlayerProps {
   readonly gain: number;
 }
 
+/** Moving between a source's tracks: the music button's ⏮ / ⏭. */
+export interface BackgroundMusicTrackSkip {
+  previous(): void;
+  next(): void;
+}
+
 interface BackgroundMusicSourceBase {
   /** The source's id, stable: the app's views and the service name it by it. */
   readonly id: string;
@@ -30,6 +36,13 @@ interface BackgroundMusicSourceBase {
    * its page went away) is listed only while it has some.
    */
   readonly useAvailable?: Hook<() => boolean>;
+  /**
+   * The source plays tracks one after another (a Jukebox queue): how to move
+   * to the one before and the next. The music button's now-playing card shows
+   * ⏮ / ⏭ for it — from any browser tab. Default: no tracks to skip (an
+   * ambience), no buttons. Run from the page root while the source is current.
+   */
+  readonly useTrackSkip?: Hook<() => BackgroundMusicTrackSkip>;
   /**
    * The source keeps its own volume (a Sonata song, at the level its player
    * set): the panel shows no device slider for it, and `gain` is not applied.

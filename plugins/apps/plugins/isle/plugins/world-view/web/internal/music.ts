@@ -1,12 +1,15 @@
 import { useEffect } from "react";
-import { useConfig } from "@plugins/config_v2/web";
+import { useConfig, useSetConfig } from "@plugins/config_v2/web";
 import {
   AMBIENT_TRACKS,
   type AmbientMood,
 } from "@plugins/music/plugins/ambient/core";
 import { createAmbientHost } from "@plugins/music/plugins/ambient/web";
-import type { BackgroundMusicPlayerProps } from "@plugins/music/plugins/background/web";
-import { isleConfig, isleStationOf, moodOf } from "../../core";
+import type {
+  BackgroundMusicPlayerProps,
+  BackgroundMusicTrackSkip,
+} from "@plugins/music/plugins/background/web";
+import { isleConfig, isleStationOf, moodOf, skipMood } from "../../core";
 import { useTimeOfDay } from "./time";
 import { timeOf } from "./use-isle-world";
 
@@ -28,6 +31,23 @@ function useIsleMood(): AmbientMood {
 /** The island's track, in words (the radio's label). */
 export function useIsleTitle(): string {
   return AMBIENT_TRACKS[useIsleMood()];
+}
+
+/**
+ * The music button's ⏮ / ⏭: the mood before or after the one heard, held as
+ * the island's station (the radio chip goes back to Match the time of day).
+ */
+export function useIsleTrackSkip(): BackgroundMusicTrackSkip {
+  const mood = useIsleMood();
+  const setConfig = useSetConfig(isleConfig);
+  return {
+    previous: () => {
+      setConfig("mood", skipMood(mood, "previous"));
+    },
+    next: () => {
+      setConfig("mood", skipMood(mood, "next"));
+    },
+  };
 }
 
 /**

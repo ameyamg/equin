@@ -3,17 +3,20 @@ import type { Hook } from "@plugins/framework/plugins/hook-value/core";
 import { useConfig } from "@plugins/config_v2/web";
 import { PluginErrorBoundary } from "@plugins/primitives/plugins/error-boundary/web";
 import { useReloadHold } from "@plugins/primitives/plugins/dom/plugins/reload-readiness/web";
+import { useEventCallback } from "@plugins/primitives/plugins/latest-ref/web";
 import { useElectedHost } from "@plugins/primitives/plugins/scope/plugins/host-election/web";
 import { backgroundMusicConfig } from "../../shared/config";
 import {
   BackgroundMusic,
   type BackgroundMusicPlayerProps,
   type BackgroundMusicSource,
+  type BackgroundMusicTrackSkip,
 } from "../slots";
 import {
   connectPages,
   setAcrossApps,
   setLabel,
+  setTrackSkip,
   useMusicSnapshot,
 } from "../internal/store";
 import { gainOf, useVolume } from "../internal/volume";
@@ -63,6 +66,12 @@ function ElectedMusicRoot(): ReactNode {
           gain={gain}
         />
         {isCurrent ? <LabelProbe source={source} /> : null}
+        {isCurrent && source.useTrackSkip !== undefined ? (
+          <TrackSkipProbe
+            sourceId={source.id}
+            useTrackSkip={source.useTrackSkip}
+          />
+        ) : null}
         {isCurrent && !source.ownsMediaSession ? (
           <ServiceMediaSession
             source={source}
@@ -128,4 +137,22 @@ function LabelProbe({ source }: { source: BackgroundMusicSource }): ReactNode {
 
 function useNoHref(): string | undefined {
   return undefined;
+}
+
+/** Registers the current source's track skip, so this page's ⏮ / ⏭ and other pages' drive it. */
+function TrackSkipProbe({
+  sourceId,
+  useTrackSkip,
+}: {
+  sourceId: string;
+  useTrackSkip: Hook<() => BackgroundMusicTrackSkip>;
+}): ReactNode {
+  const skip = useTrackSkip();
+  const previous = useEventCallback(() => skip.previous());
+  const next = useEventCallback(() => skip.next());
+  useEffect(() => {
+    setTrackSkip({ sourceId, skip: { previous, next } });
+    return () => setTrackSkip(null);
+  }, [sourceId, previous, next]);
+  return null;
 }

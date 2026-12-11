@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { webLocks } from "@plugins/primitives/plugins/dom/plugins/web-locks/core";
+import type { BackgroundMusicTrackSkip } from "../slots";
 import {
   INITIAL_MUSIC_STATE,
   nowPlaying,
@@ -36,10 +37,12 @@ const nowSchema = z
     title: z.string(),
     href: z.string(),
     playing: z.boolean(),
+    // A tab on a build from before skipping says nothing: no buttons for it.
+    skips: z.boolean().default(false),
   })
   .nullable();
 
-const commandSchema = z.enum(["pause", "resume", "stop"]);
+const commandSchema = z.enum(["pause", "resume", "stop", "previous", "next"]);
 export type MusicCommand = z.infer<typeof commandSchema>;
 
 const messageSchema = z.discriminatedUnion("t", [
@@ -78,6 +81,9 @@ let snap: MusicSnapshot = {
 let acrossApps = false;
 let channel: BroadcastChannel | null = null;
 let lastSent: string | null = null;
+/** The current source's track skip, registered by the root while it is current. */
+let trackSkip: { sourceId: string; skip: BackgroundMusicTrackSkip } | null =
+  null;
 const watched = new Set<string>();
 const listeners = new Set<() => void>();
 
@@ -97,6 +103,7 @@ function announceState() {
         title: snap.labels.get(current.sourceId)?.title ?? "",
         href: snap.labels.get(current.sourceId)?.href ?? "",
         playing: current.playing,
+        skips: trackSkip?.sourceId === current.sourceId,
       }
     : null;
   const json = JSON.stringify(now);
@@ -140,7 +147,12 @@ function onMessage(raw: unknown) {
       });
       return;
     case "cmd":
-      if (message.to === pageId) dispatch({ kind: message.cmd });
+      if (message.to !== pageId) return;
+      if (message.cmd === "previous" || message.cmd === "next") {
+        skipTrack(message.cmd);
+        return;
+      }
+      dispatch({ kind: message.cmd });
       return;
   }
 }
@@ -204,6 +216,29 @@ export function dispatch(event: DispatchedEvent) {
 /** Drives the page that plays `pageId`'s music — another page's, from this one's button. */
 export function command(to: string, cmd: MusicCommand) {
   post({ t: "cmd", from: pageId, to, cmd });
+}
+
+/**
+ * The current source's track skip, from the root (null when it leaves): what
+ * this page's ⏮ / ⏭ and other pages' commands drive, and what tells the other
+ * pages to show them.
+ */
+export function setTrackSkip(
+  next: { sourceId: string; skip: BackgroundMusicTrackSkip } | null,
+) {
+  trackSkip = next;
+  announceState();
+}
+
+/** Moves the current source to its track before or its next one. */
+export function skipTrack(direction: "previous" | "next") {
+  const current = snap.state.current;
+  if (current === null || trackSkip?.sourceId !== current.sourceId) {
+    throw new Error(
+      `background music: ${direction} asked with no track skip for what plays`,
+    );
+  }
+  trackSkip.skip[direction]();
 }
 
 export function setAcrossApps(next: boolean) {
