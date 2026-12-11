@@ -427,9 +427,10 @@ export function paceAtReset(
  * {@link meterLevel}; `unconfirmed` once a manual value has lapsed (a renewal,
  * reset or expiry passed, or it is due to be confirmed) — whatever level it
  * read, since a lapsed value no longer says where the meter stands (a weekly
- * limit typed at 95% has reset since) — and `missing` while a
- * manual meter has no value yet — both need the user, so they read as
- * attention, never as fine; `failed` while a live meter's newest read failed
+ * limit typed at 95% has reset since) — so it reads as attention, never as
+ * fine; `missing` while a manual meter has no value yet — not attention: a
+ * value the user never typed is optional (they may never want to enter a
+ * plan's price), so the page offers the entry without raising it; `failed` while a live meter's newest read failed
  * (a credential refused, an answer it cannot parse) — attention, since what
  * it last read may no longer hold; `not-set-up` for a live meter equin holds
  * no credential for — not attention: a checkout without the key is not
@@ -452,8 +453,8 @@ export const METER_STATUSES = [
   "warn",
   "unconfirmed",
   "failed",
-  "missing",
   "ok",
+  "missing",
   "not-set-up",
   "pending",
   "off",

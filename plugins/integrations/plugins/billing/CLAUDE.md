@@ -239,7 +239,8 @@ that tells the user what to do. Never a zero for a failure.
   (`billing_manual_entries`, append-only), through
   `POST /api/billing/manual-entries` — refused for a meter that is not
   manual, or a reading of another kind. Nothing typed yet reads
-  `never-entered` (status `missing`), never a zero. The user may type
+  `never-entered` (status `missing`), never a zero — and not attention:
+  typing a value is optional (the user may never enter a plan's price). The user may type
   `{ kind: "not-held" }` instead — they have none of it (a fork with no AI
   Pro plan) — which reads `not-held` (status `off`): out of every total, never
   attention.

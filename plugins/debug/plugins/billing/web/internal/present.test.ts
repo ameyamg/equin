@@ -93,12 +93,14 @@ describe("summarize", () => {
     expect(worstStatus(items)).toBe("warn");
   });
 
-  test("a manual meter with no value needs a look; nothing typed adds nothing", () => {
+  test("a manual meter with no value needs no look; nothing typed adds nothing", () => {
+    // Entering a value is optional: the user may never type a plan's price.
     const items = billingItems([row("x", null)], now);
     const s = summarize(items, now);
     expect(s.subscriptions).toBeNull();
-    expect(s.attention.map((i) => i.status)).toEqual(["missing"]);
-    expect(worstStatus(items)).toBe("missing");
+    expect(items.map((i) => i.status)).toEqual(["missing"]);
+    expect(s.attention).toEqual([]);
+    expect(worstStatus(items)).toBe("ok");
   });
 
   test("spend a plan pays for is not pay-as-you-go; a meter not held needs no look", () => {

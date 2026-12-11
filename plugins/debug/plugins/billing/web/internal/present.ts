@@ -84,7 +84,7 @@ export const STATUS_TONE: Record<MeterStatus, StatusTone> = {
   warn: "attention",
   unconfirmed: "attention",
   failed: "attention",
-  missing: "attention",
+  missing: "neutral",
   ok: "success",
   "not-set-up": "neutral",
   pending: "faint",
@@ -115,15 +115,17 @@ function epochOf(state: MeterState): string {
 
 /**
  * Whether a status asks for a look: anything but fine, not held, a live
- * meter whose first read is still queued (nothing the user can do yet), or
- * one equin is not set up for (a checkout without that key is not in
- * trouble: the meter offers to set it up, or to mark it unused).
+ * meter whose first read is still queued (nothing the user can do yet), one
+ * equin is not set up for (a checkout without that key is not in trouble:
+ * the meter offers to set it up, or to mark it unused), or a manual value
+ * never typed (entering it is optional: the meter offers it, never asks).
  */
 export const needsLook = (status: MeterStatus): boolean =>
   status !== "ok" &&
   status !== "off" &&
   status !== "pending" &&
-  status !== "not-set-up";
+  status !== "not-set-up" &&
+  status !== "missing";
 
 /** Why a live read gave no reading, in words (the read's own detail follows it). */
 export const FAILURE_LABEL: Record<ReadFailure, string> = {
