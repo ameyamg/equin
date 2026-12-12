@@ -25,6 +25,7 @@ import {
   npmPackageCopy,
   packageCopyDir,
   packageCopyVersion,
+  packagesEntryText,
 } from "./package-copy";
 
 const PKG = "@demo/native-thing";
@@ -210,5 +211,60 @@ describe("npmPackageCopy", () => {
     const ready = await ensureDep(dep, exec, { store, root });
     rmSync(packageCopyDir(ready), { recursive: true });
     expect((await readyNow(dep, { store, root })).kind).toBe("absent");
+  });
+});
+
+describe("packagesEntryText", () => {
+  test("reads the entry under packages, not a workspace's dependency or another entry's info naming it", () => {
+    const text = JSON.stringify(
+      {
+        workspaces: { [WORKSPACE]: { dependencies: { [PKG]: "^1.0.0" } } },
+        packages: {
+          host: ["host@1.0.0", "", { dependencies: { [PKG]: "^1" } }, "sha"],
+          [PKG]: [`${PKG}@1.0.0`, "", { bin: { a: 'x]\\"}[' } }, "sha"],
+        },
+      },
+      null,
+      2,
+    );
+    const found = packagesEntryText(text, PKG);
+    expect(found === null ? null : JSON.parse(found)).toEqual([
+      `${PKG}@1.0.0`,
+      "",
+      { bin: { a: 'x]\\"}[' } },
+      "sha",
+    ]);
+  });
+
+  test("an info map's os / cpu array is not the entry of a package of that name", () => {
+    const text = JSON.stringify({
+      packages: {
+        host: [
+          "host@1.0.0",
+          "",
+          { os: "darwin", cpu: ["x64", "arm64"] },
+          "sha",
+        ],
+        cpu: ["cpu@3.0.0", "", {}, "sha"],
+      },
+    });
+    expect(packagesEntryText(text, "cpu")).toBe('["cpu@3.0.0","",{},"sha"]');
+    expect(packagesEntryText(text, "os")).toBeNull();
+  });
+
+  test("an entry spread over lines or with a trailing comma reads whole", () => {
+    const text = `{ "packages": {\n  "${PKG}": [\n "${PKG}@2.0.0",\n "",\n {},\n "sha",\n ],\n } }`;
+    expect(packagesEntryText(text, PKG)).toBe(
+      `[\n "${PKG}@2.0.0",\n "",\n {},\n "sha",\n ]`,
+    );
+  });
+
+  test("no entry is null; no packages object at all throws", () => {
+    expect(
+      packagesEntryText(`{ "packages": { "other": ["other@1", ""] } }`, PKG),
+    ).toBeNull();
+    expect(() => packagesEntryText(`{ "workspaces": {} }`, PKG)).toThrow(
+      /no `packages` object/,
+    );
   });
 });
