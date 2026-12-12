@@ -66,6 +66,7 @@ const path = builtFile(ready);
     - `infra/deps.InstallContext`
     - `infra/deps.Ready`
     - `infra/deps.TargetedSource`
+    - `infra/deps.TOOLCHAIN_PATHS`
   - Exports (types):
     - `BuildContext`
     - `BuildSource`

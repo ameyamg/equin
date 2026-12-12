@@ -5,6 +5,18 @@
 ## Plugin reference
 
 - Description: The python installer kind of infra/deps (pythonEnv, runPython, PythonEntryError) over uv, with its caches as declared data dirs Its uv-updater sub-plugin keeps every python/ project's uv.lock and .python-version current.
+- Deps:
+  - Uses:
+    - `infra/deps.DepSource`
+    - `infra/deps.TOOLCHAIN_PATHS`
+  - Exports (types):
+    - `PythonEnvSource`
+    - `RunPythonOptions`
+  - Exports (values):
+    - `PythonEntryError`
+    - `pythonEnv`
+    - `runPython`
+    - `uvEnv`
 - Cross-plugin:
   - Imported by:
     - `apps/sonata/transcription`
@@ -19,15 +31,6 @@
     - `apps/deploy/box-access` (0 debt)
     - `framework/tooling/guards` (0 debt)
     - `infra/deps/python` (0 debt)
-- Deps:
-  - Exports (types):
-    - `PythonEnvSource`
-    - `RunPythonOptions`
-  - Exports (values):
-    - `PythonEntryError`
-    - `pythonEnv`
-    - `runPython`
-    - `uvEnv`
 - Sub-plugins:
   - **`uv-updater`** [exempt] — The `uv` updater: moves every python/ project's uv.lock and its exact .python-version pin (the CPython release) under a 3-day release cooldown, contributed to the infra/deps updater registry.
 

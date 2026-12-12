@@ -340,7 +340,19 @@ export async function depState(
   dep: Dep<DepSource>,
   opts: { root?: AppPath; store?: DepStore } = {},
 ): Promise<DepState> {
-  const at = await locate(dep, opts);
+  return await depStateAt(dep, await locateDep(dep, opts));
+}
+
+/**
+ * Where `dep` stands at an identity already derived ({@link locateDep}):
+ * only the install's own files are read — no spawn, no checkout read. For a
+ * reader that holds the identity until its inputs move (`deps.states`), so a
+ * change in the cache re-reads the state alone.
+ */
+export async function depStateAt(
+  dep: Dep<DepSource>,
+  at: DepLocation,
+): Promise<DepState> {
   if (at.kind === "sealed") {
     // A bundle's payload is part of the bundle: nothing tracks its use.
     return {
@@ -350,7 +362,11 @@ export async function depState(
       lastUsed: null,
     };
   }
-  return at.kind === "located" ? at.state : at.failed;
+  if (at.kind === "failed") return at.failed;
+  return await readInstallState(
+    at.paths,
+    async (dir) => (await dep.source.isIntact?.(dir)) ?? true,
+  );
 }
 
 /**
@@ -373,26 +389,37 @@ export async function readyNow<S extends DepSource>(
   dep: Dep<S>,
   opts: { root?: AppPath; store?: DepStore } = {},
 ): Promise<ReadyNow<S>> {
-  const at = await locate(dep, opts);
+  const at = await locateDep(dep, opts);
   if (at.kind === "failed") return at.failed;
   if (at.kind === "sealed") return { kind: "ready", ready: at.ready };
-  if (at.state.kind !== "ready") return at.state;
+  const state = await depStateAt(dep, at);
+  if (state.kind !== "ready") return state;
   return { kind: "ready", ready: await found(dep, at.paths, at.identity) };
 }
 
 /**
- * `dep`'s current identity, its files and the state on disk — or `failed`
- * when the identity cannot be derived (the installer is missing): nothing can
- * be installed until that is fixed, which is a failure, not "absent".
+ * Where `dep`'s current identity puts it ({@link locateDep}): its install's
+ * files in the cache, the sealed payload of a release bundle, or `failed`
+ * when the identity cannot be derived.
  */
-async function locate<S extends DepSource>(
-  dep: Dep<S>,
-  opts: { root?: AppPath; store?: DepStore },
-): Promise<
-  | { kind: "located"; identity: string; paths: InstallPaths; state: DepState }
+export type DepLocation<S extends DepSource = DepSource> =
+  | { kind: "located"; identity: string; paths: InstallPaths }
   | { kind: "sealed"; ready: Ready<S>; bytes: number }
-  | { kind: "failed"; failed: Extract<DepState, { kind: "failed" }> }
-> {
+  | { kind: "failed"; failed: Extract<DepState, { kind: "failed" }> };
+
+/**
+ * `dep`'s current identity and its files — or `failed` when the identity
+ * cannot be derived (the installer is missing): nothing can be installed until
+ * that is fixed, which is a failure, not "absent". Deriving reads the
+ * checkout's identity inputs (`DepSource.identityInputs`: a tool's version, a
+ * `git ls-files`), so a reader that asks often holds the answer until one of
+ * the source's `identityPaths` moves, and reads the state with
+ * {@link depStateAt}.
+ */
+export async function locateDep<S extends DepSource>(
+  dep: Dep<S>,
+  opts: { root?: AppPath; store?: DepStore } = {},
+): Promise<DepLocation<S>> {
   const root = opts.root ?? REPO_ROOT;
   const sealed = await sealedLookup(dep, root);
   if (sealed.kind === "ready") {
@@ -422,12 +449,11 @@ async function locate<S extends DepSource>(
       },
     };
   }
-  const paths = installPaths(store, dep.id, identity);
-  const state = await readInstallState(
-    paths,
-    async (dir) => (await dep.source.isIntact?.(dir)) ?? true,
-  );
-  return { kind: "located", identity, paths, state };
+  return {
+    kind: "located",
+    identity,
+    paths: installPaths(store, dep.id, identity),
+  };
 }
 
 /** The outcome of {@link removeDep}. */

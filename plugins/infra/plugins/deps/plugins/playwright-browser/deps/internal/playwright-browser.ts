@@ -181,6 +181,10 @@ export function playwrightBrowser(opts: {
     kind: "playwright-browser",
     label: `${browser}, at the revision this checkout's playwright-core pins`,
     browser,
+    identityPaths: {
+      everyRead:
+        "playwright-core's version is read from node_modules, which a checkout watch never hears and which moves at bun install, after bun.lock; deriving it reads two package.json files, no spawn",
+    },
 
     async identityInputs(root) {
       const { coreVersion } = await resolvePlaywright(root);

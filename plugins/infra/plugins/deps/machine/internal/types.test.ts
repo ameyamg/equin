@@ -6,6 +6,7 @@ import { defineDep, ensureDep, type DepSource } from "../../deps";
 const frozenSource: DepSource<"fake"> = {
   kind: "fake",
   label: "",
+  identityPaths: [],
   identityInputs: async () => ({}),
   install: async () => {},
 };

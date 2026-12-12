@@ -74,6 +74,7 @@ function targetable(
   } => ({
     kind: "fake",
     label: "fake targetable source",
+    identityPaths: [],
     async identityInputs() {
       calls.identity++;
       return { version: "1", target: `${target.platform}/${target.arch}` };
@@ -316,6 +317,7 @@ describe("holdDep", () => {
       source: {
         kind: "fake",
         label: "",
+        identityPaths: [],
         identityInputs: async () => ({ v: box.v }),
         async install(ctx) {
           mkdirSync(ctx.dir, { recursive: true });
@@ -359,6 +361,7 @@ describe("holdDep whileLocked", () => {
       source: {
         kind: "fake",
         label: "",
+        identityPaths: [],
         identityInputs: async () => ({ v: "1" }),
         async install(ctx) {
           mkdirSync(ctx.dir, { recursive: true });
@@ -404,6 +407,7 @@ describe("holdDep whileLocked", () => {
       source: {
         kind: "fake",
         label: "",
+        identityPaths: [],
         identityInputs: async () => ({ v: "1" }),
         async install(ctx) {
           mkdirSync(ctx.dir, { recursive: true });
@@ -430,6 +434,7 @@ describe("heldDep", () => {
       source: {
         kind: "fake",
         label: "",
+        identityPaths: [],
         identityInputs: async () => ({ v: box.v }),
         async install(ctx) {
           mkdirSync(ctx.dir, { recursive: true });

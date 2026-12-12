@@ -22,6 +22,7 @@ const helper = defineDep({
   source: {
     kind: "fake",
     label: "",
+    identityPaths: [],
     identityInputs: async () => ({}),
     install: async () => {},
   },

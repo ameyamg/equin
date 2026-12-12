@@ -14,6 +14,7 @@ import {
   type InstallContext,
   type Ready,
   type TargetedSource,
+  TOOLCHAIN_PATHS,
 } from "@plugins/infra/plugins/deps/deps";
 
 /** The toolchain a build runs, identified by what it says its version is. */
@@ -143,6 +144,9 @@ export function build(opts: {
       inputs,
       tool,
       output,
+      // The tool's version is read through mise's shims when it is a mise
+      // tool; a system one (cc) moves only with a restart.
+      identityPaths: [...inputs, ...TOOLCHAIN_PATHS],
       ...(opts.admission === undefined ? {} : { admission: opts.admission }),
 
       async identityInputs(root) {

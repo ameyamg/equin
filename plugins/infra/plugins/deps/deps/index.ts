@@ -17,7 +17,7 @@
 // (`sweepUnusedDeps`, run daily by the `sweep` sub-plugin). A declaration with a
 // `daemon` (a host daemon's binaries) is started on the install main declares,
 // falling back to the last one that started (`startDaemonDep`).
-export { defineDep, hostTarget } from "./internal/dep";
+export { defineDep, hostTarget, TOOLCHAIN_PATHS } from "./internal/dep";
 export type {
   BundleSpec,
   DefineDepSpec,
@@ -44,8 +44,20 @@ export type {
   SetupCommand,
   SystemPackagesCheck,
 } from "./internal/system-packages";
-export { depState, ensureDep, readyNow, removeDep } from "./internal/ensure";
-export type { EnsureOptions, ReadyNow, RemoveOutcome } from "./internal/ensure";
+export {
+  depState,
+  depStateAt,
+  ensureDep,
+  locateDep,
+  readyNow,
+  removeDep,
+} from "./internal/ensure";
+export type {
+  DepLocation,
+  EnsureOptions,
+  ReadyNow,
+  RemoveOutcome,
+} from "./internal/ensure";
 export { ensureDepViaCli } from "./internal/via-cli";
 export { linkSealedDep, sealDep } from "./internal/seal";
 export type { SealOutcome } from "./internal/seal";

@@ -31,6 +31,7 @@ const exec = execContextForTests();
 const source: DepSource<"daemon-test"> = {
   kind: "daemon-test",
   label: "the version file",
+  identityPaths: [],
   async identityInputs(r) {
     return { version: await readFile(join(r, "version"), "utf8") };
   },

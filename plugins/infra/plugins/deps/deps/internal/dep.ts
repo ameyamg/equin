@@ -80,6 +80,14 @@ export type TargetedSource =
   { ok: true; source: DepSource } | { ok: false; reason: string };
 
 /**
+ * The checkout files that pick the release of a mise-managed tool (`go`,
+ * `rustc`, `uv` run through mise's shims read the checkout's `mise.lock`):
+ * part of the `identityPaths` of a source whose identity asks such a tool for
+ * its version.
+ */
+export const TOOLCHAIN_PATHS: readonly string[] = ["mise.toml", "mise.lock"];
+
+/**
  * An installer kind's contribution for one declared source: an open set of
  * sub-plugins under `infra/deps/plugins/<kind>` (this task ships `python`).
  */
@@ -98,6 +106,28 @@ export interface DepSource<K extends string = string> {
    * be read (the installer is missing) — never a stand-in value.
    */
   identityInputs(root: string): Promise<Readonly<Record<string, string>>>;
+  /**
+   * Every checkout file whose content `identityInputs` reads — directly, or
+   * through a tool it runs (`mise.toml` / `mise.lock` pick a mise tool's
+   * release) — as repo-relative globs (`*` stays inside one directory, `**`
+   * crosses them, as in `git ls-files ':(glob)…'`). `[]` for an identity
+   * that reads no checkout file (pinned URLs).
+   *
+   * A long-lived reader holds a derived identity until a change under one of
+   * these (`deps.states`, over a checkout watch of the working tree): deriving
+   * costs spawns (a tool's version, `git ls-files`), and the cache's own files
+   * moving — an install, a `last-used` touch — can never change it. So a path
+   * missing here leaves that reader on a stale identity. What lies outside
+   * the checkout (a system compiler, the running bun) moves only with a
+   * restart; an index-only change (`git add -f` of an ignored file, a
+   * `.gitignore` edit) is not heard either.
+   *
+   * `{ everyRead: "<why>" }`: the identity reads what a checkout watch never
+   * hears (`node_modules`, which moves at `bun install`, after `bun.lock`), so
+   * no reader may hold it — every read derives it again. Only for a derive
+   * that is cheap (a few file reads, no spawn); the reason is required.
+   */
+  readonly identityPaths: readonly string[] | { readonly everyRead: string };
   /** Fill `ctx.dir`. Throws on any failure; the engine records it. */
   install(ctx: InstallContext): Promise<void>;
   /**

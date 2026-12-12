@@ -44,6 +44,7 @@ function fakeSource(box: Box): DepSource<"fake"> {
   return {
     kind: "fake",
     label: "fake source",
+    identityPaths: [],
     identityInputs: async () => ({ version: box.version }),
     async install(ctx: InstallContext) {
       box.installs++;
@@ -169,6 +170,7 @@ describe("InstallContext.run", () => {
       source: {
         kind: "fake",
         label: "",
+        identityPaths: [],
         identityInputs: async () => ({ calls: String(calls) }),
         async install(ctx) {
           calls++;
@@ -270,6 +272,7 @@ describe("depState", () => {
       source: {
         kind: "fake",
         label: "",
+        identityPaths: [],
         identityInputs: async () => {
           throw new Error("uv is not on the runtime PATH");
         },
@@ -366,6 +369,7 @@ describe("readyNow", () => {
       source: {
         kind: "fake",
         label: "",
+        identityPaths: [],
         identityInputs: async () => {
           throw new Error("go is not installed");
         },

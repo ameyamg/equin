@@ -83,6 +83,7 @@ export function npmPackageCopy(opts: {
     // The npm updater moves the package under the name it is declared as (an
     // alias under the alias).
     movedAs: packageName,
+    identityPaths: ["bun.lock"],
     ...(opts.admission === undefined ? {} : { admission: opts.admission }),
 
     async identityInputs(root) {

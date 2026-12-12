@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { exists, readFile } from "@plugins/packages/plugins/timed-fs/core";
 import { join } from "node:path";
-import type { DepSource } from "@plugins/infra/plugins/deps/deps";
+import {
+  TOOLCHAIN_PATHS,
+  type DepSource,
+} from "@plugins/infra/plugins/deps/deps";
 import { uvEnv, uvVersion } from "./uv";
 
 /** The files of a uv project that decide what its env contains. */
@@ -43,6 +46,11 @@ export function pythonEnv(opts: { project: string }): PythonEnvSource {
     label: project,
     project,
     updater: "uv",
+    // The uv release comes from the checkout's mise.lock.
+    identityPaths: [
+      ...INPUT_FILES.map((file) => `${project}/${file}`),
+      ...TOOLCHAIN_PATHS,
+    ],
 
     async identityInputs(root) {
       const inputs: Record<string, string> = {};

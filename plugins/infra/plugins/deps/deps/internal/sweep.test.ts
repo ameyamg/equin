@@ -42,6 +42,7 @@ const dep = defineDep({
   source: {
     kind: "fake",
     label: "",
+    identityPaths: [],
     identityInputs: async (root: string) => {
       if (root.endsWith("broken")) throw new Error("no installer here");
       return { root: root.endsWith("wt") ? "trial" : "main" };
@@ -117,6 +118,7 @@ function countingDep(id: string, asked: string[]) {
     source: {
       kind: "fake",
       label: "",
+      identityPaths: [],
       identityInputs: async (root: string) => {
         asked.push(root);
         return { root: root.endsWith("wt") ? "trial" : "main" };

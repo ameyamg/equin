@@ -93,6 +93,8 @@ export function download(opts: {
       ...new Set(files.map((f) => new URL(f.url).host || f.url)),
     ].join(", ")}`,
     files,
+    // Every input is the declaration itself (urls, pins), read at module eval.
+    identityPaths: [],
     ...(derive === undefined ? {} : { derive }),
     ...(opts.admission === undefined ? {} : { admission: opts.admission }),
 

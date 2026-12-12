@@ -45379,8 +45379,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Uses tokens:
           - `ui/tokens/color-palette --muted-foreground`
           - `ui/tokens/font-family --font-mono`
-        - Imported by: 49 plugins — full list in [`plugins/infra/plugins/deps/REFERENCE.md`](../plugins/infra/plugins/deps/REFERENCE.md)
-          - `infra` ×18
+        - Imported by: 50 plugins — full list in [`plugins/infra/plugins/deps/REFERENCE.md`](../plugins/infra/plugins/deps/REFERENCE.md)
+          - `infra` ×19
           - `apps` ×6
           - `framework` ×6
           - `database` ×4
@@ -45402,6 +45402,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DefineDepSpec`
           - `Dep`
           - `DepDaemon`
+          - `DepLocation`
           - `DepProgress`
           - `DepSmoke`
           - `DepSource`
@@ -45429,12 +45430,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `declaredDeps`
           - `defineDep`
           - `depState`
+          - `depStateAt`
           - `ensureDep`
           - `ensureDepViaCli`
           - `heldDep`
           - `holdDep`
           - `hostTarget`
           - `linkSealedDep`
+          - `locateDep`
           - `markDaemonRunningGood`
           - `MissingSystemPackagesError`
           - `readyNow`
@@ -45444,6 +45447,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `startDaemonDep`
           - `sweepUnusedDeps`
           - `systemPackagesToPrepare`
+          - `TOOLCHAIN_PATHS`
           - `UnknownDepError`
       - Test helpers:
         - Deps: `@plugins/infra/plugins/deps/deps/testing`
@@ -45458,6 +45462,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `infra/deps.InstallContext`
               - `infra/deps.Ready`
               - `infra/deps.TargetedSource`
+              - `infra/deps.TOOLCHAIN_PATHS`
             - Exports (types):
               - `BuildContext`
               - `BuildSource`
@@ -45754,6 +45759,18 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `playwrightBrowser`
               - `playwrightSystemPackages`
         - **`python`** — The python installer kind of infra/deps (pythonEnv, runPython, PythonEntryError) over uv, with its caches as declared data dirs Its uv-updater sub-plugin keeps every python/ project's uv.lock and .python-version current.
+          - Deps:
+            - Uses:
+              - `infra/deps.DepSource`
+              - `infra/deps.TOOLCHAIN_PATHS`
+            - Exports (types):
+              - `PythonEnvSource`
+              - `RunPythonOptions`
+            - Exports (values):
+              - `PythonEntryError`
+              - `pythonEnv`
+              - `runPython`
+              - `uvEnv`
           - Cross-plugin:
             - Imported by:
               - `apps/sonata/transcription`
@@ -45768,15 +45785,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/deploy/box-access` (0 debt)
               - `framework/tooling/guards` (0 debt)
               - `infra/deps/python` (0 debt)
-          - Deps:
-            - Exports (types):
-              - `PythonEnvSource`
-              - `RunPythonOptions`
-            - Exports (values):
-              - `PythonEntryError`
-              - `pythonEnv`
-              - `runPython`
-              - `uvEnv`
           - Plugins:
             - **`uv-updater`** — The `uv` updater: moves every python/ project's uv.lock and its exact .python-version pin (the CPython release) under a 3-day release cooldown, contributed to the infra/deps updater registry.
               - Server:
@@ -46695,6 +46703,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-progress`
               - `conversations/conversation-view/code`
               - `conversations/workspace/worktree`
+              - `infra/deps`
               - `tasks/attempt-work`
           - Exemptions:
             - Exempts itself from:

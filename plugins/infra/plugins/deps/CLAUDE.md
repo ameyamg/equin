@@ -243,12 +243,20 @@ defineDep({ …, source: build({ …, targets: "any" }), bundle: "required" });
 
 ## State
 
-`depState(dep)` reads the files above (safe on the event loop). The
-`deps.states` live value (external source) pushes every declared dep's row; a
-`file-watcher` on `cache/deps` (payloads ignored) notifies while anyone is
-subscribed. Debug → Dependencies (`web/`) is a DataView over it with
-Install / Remove row actions. An identity that cannot be derived (uv missing)
-is `failed`, never `absent`.
+`depState(dep)` reads the files above (safe on the event loop) =
+`locateDep(dep)` (derive the identity: spawns for a build's tool and
+`git ls-files`, uv's version) then `depStateAt(dep, at)` (the install's own
+files only). The `deps.states` live value (external source) pushes every
+declared dep's row. It keeps the two apart, since they move at different
+times: while anyone is subscribed it **holds** each identity and derives it
+again only when a checkout watch hears a change under the source's
+`identityPaths` (every kind declares them, a tsc error otherwise; `{ everyRead }`
+for a cheap identity whose inputs no watch hears — playwright-core in
+`node_modules`), and re-reads only the states when the `file-watcher` on
+`cache/deps` (payloads ignored) hears an install or a `last-used` touch. A
+`failed` derive is never held. Debug → Dependencies (`web/`) is a DataView
+over it with Install / Remove row actions. An identity that cannot be derived
+(uv missing) is `failed`, never `absent`.
 
 ## CLI
 
@@ -488,8 +496,8 @@ torch.
   - Uses tokens:
     - `ui/tokens/color-palette --muted-foreground`
     - `ui/tokens/font-family --font-mono`
-  - Imported by: 49 plugins — full list in [REFERENCE.md](./REFERENCE.md)
-    - `infra` ×18
+  - Imported by: 50 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+    - `infra` ×19
     - `apps` ×6
     - `framework` ×6
     - `database` ×4
@@ -511,6 +519,7 @@ torch.
     - `DefineDepSpec`
     - `Dep`
     - `DepDaemon`
+    - `DepLocation`
     - `DepProgress`
     - `DepSmoke`
     - `DepSource`
@@ -538,12 +547,14 @@ torch.
     - `declaredDeps`
     - `defineDep`
     - `depState`
+    - `depStateAt`
     - `ensureDep`
     - `ensureDepViaCli`
     - `heldDep`
     - `holdDep`
     - `hostTarget`
     - `linkSealedDep`
+    - `locateDep`
     - `markDaemonRunningGood`
     - `MissingSystemPackagesError`
     - `readyNow`
@@ -553,6 +564,7 @@ torch.
     - `startDaemonDep`
     - `sweepUnusedDeps`
     - `systemPackagesToPrepare`
+    - `TOOLCHAIN_PATHS`
     - `UnknownDepError`
 - Test helpers:
   - Deps: `@plugins/infra/plugins/deps/deps/testing`

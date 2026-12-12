@@ -112,6 +112,7 @@ creation is heard; edits inside it are not until the watch reopens).
     - `conversations/conversation-progress`
     - `conversations/conversation-view/code`
     - `conversations/workspace/worktree`
+    - `infra/deps`
     - `tasks/attempt-work`
 - Exemptions:
   - Exempts itself from:
