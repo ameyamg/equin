@@ -55,8 +55,8 @@ The machine driver's readiness probe reads the database's collation on the same
 round trip and **fails the boot** of any database that does not order by code
 point (`sortsByCodePoint`: builtin `C.UTF-8` or `C`, libc `C` / `POSIX` —
 every database made before D40, which need no conversion; `./equin db
-relocale <namespace>` moves one if wanted). Main warns instead until its
-database is moved (D40).
+relocale <namespace>` moves one if wanted). Main included: its database
+was moved onto builtin `C.UTF-8` on 2026-12-06 (D44).
 
 ## Which cluster a database is in (decision D46)
 

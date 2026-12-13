@@ -171,6 +171,8 @@ From main's checkout, once this code is on main:
      --drop-backup`.
 5. **Follow-up push:** delete the host-singleton warning branch in
    `pg-driver.ts`'s `assertCollation`, so main also fails boot on drift.
+   Done 2026-12-13 (task-1796484725-evkv67): main ran on builtin `C.UTF-8`
+   from 2026-12-06 21:26 UTC with no collation report.
 
 ## Follow-ups
 

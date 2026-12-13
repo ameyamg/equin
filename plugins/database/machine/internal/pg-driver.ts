@@ -862,26 +862,13 @@ const DatabaseCollationRow = z.object({
  * `INITDB_LOCALE_ARGS`), but a database made outside it — imported from a
  * system Postgres, as main's was — has no spelling we control.
  */
-function assertCollation(c: DatabaseCollation, serving: boolean): void {
+function assertCollation(c: DatabaseCollation): void {
   if (sortsByCodePoint(c)) return;
-  const what =
-    `database "${runtimeNamespace()}" sorts text by ${describeDatabaseCollation(c)}, ` +
-    `not by code point: the live layer pages and compares text in code-point order ` +
-    `(database/core's DATABASE_LOCALE, builtin C.UTF-8)`;
-  // Main's database is still on libc en_US.UTF-8 until its move (D40,
-  // dec-1796305243-hjo6ik; procedure: task-1796305213-9llfh3): it boots with a
-  // warning. The push after the swap deletes this branch, and main fails like
-  // every other database.
-  if (isHostSingleton()) {
-    if (serving)
-      dbLog.publish(
-        `[database] ${what} — allowed on main until its move (D40)`,
-        "stderr",
-      );
-    return;
-  }
   throw new Error(
-    `[database] ${what}. Recreate it with createDatabaseSql (a fork does), or dump and restore it into one.`,
+    `[database] database "${runtimeNamespace()}" sorts text by ${describeDatabaseCollation(c)}, ` +
+      `not by code point: the live layer pages and compares text in code-point order ` +
+      `(database/core's DATABASE_LOCALE, builtin C.UTF-8). ` +
+      `Recreate it with createDatabaseSql (a fork does), or move it with \`./equin db relocale <namespace>\`.`,
   );
 }
 
@@ -1067,7 +1054,7 @@ export const pgDriver: DatabaseDriverImpl = {
     await loadDatabaseConfig();
     await loadRuntimeCluster();
     try {
-      assertCollation(await awaitDbReady(), serving);
+      assertCollation(await awaitDbReady());
     } catch (err) {
       // An `exec` child of a checkout whose database was never forked (a fresh
       // worktree, never built): not a crash, the plainest case of a database

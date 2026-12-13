@@ -517,7 +517,7 @@ export type VisitorRow = z.infer<typeof VisitorRowSchema>;
  * "C"`): every deterministic collation calls two strings equal exactly when
  * their bytes are, so the groups and counts are the same as under any other —
  * only their order, which nothing reads, differs. On a database created under
- * a linguistic collation (main's: `en_US.UTF-8`, libc `strcoll`), sorting the
+ * a linguistic collation (main's before D40: `en_US.UTF-8`, libc `strcoll`), sorting the
  * ~90k memberships of a 30-day span by (dimension, value, visitor) that way
  * cost ~3× the rest of the query.
  */
