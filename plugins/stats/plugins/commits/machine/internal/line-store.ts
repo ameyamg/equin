@@ -51,6 +51,7 @@ export async function storeChunk(
             paths: c.files.map((f) => f.path),
             added: c.files.map((f) => f.added),
             removed: c.files.map((f) => f.removed),
+            exts: c.files.map((f) => extOf(f.path)),
           })),
         )
         .onConflictDoNothing();
@@ -101,13 +102,17 @@ function excludedSql(prefix: string): SQL {
  * The extension a file's lines count under, lowercased, or `(none)`: from the
  * last dot of the file name it has after the commit — numstat prints a rename as
  * `dir/{old.ts => new.tsx}` or `old => new`, so the destination is read out
- * first.
+ * first. Stored at ingest (`exts`): a path's extension never changes. The
+ * migration that added the column backfilled it with the same rule in SQL
+ * (`20261214_*__stats_commit_lines_exts`), checked equal on main's 215k paths.
  */
-const EXT_SQL = sql`coalesce(
-  lower(substring(
-    regexp_replace(regexp_replace(f.path, ${"\\{[^{}]* => ([^{}]*)\\}"}, ${"\\1"}), ${"^.* => "}, '')
-    from ${"\\.[^./]*$"})),
-  '(none)')`;
+export function extOf(path: string): string {
+  const dest = path
+    .replace(/\{[^{}]* => ([^{}]*)\}/, "$1")
+    .replace(/^.* => /, "");
+  const ext = /\.[^./]*$/.exec(dest);
+  return ext === null ? "(none)" : ext[0].toLowerCase();
+}
 
 const LinesRowSchema = z.object({
   sha: z.string(),
@@ -120,8 +125,7 @@ const LinesRowSchema = z.object({
 /**
  * Every stored commit's lines per extension, minus the files under
  * `excludedPaths` (path prefixes, as the config holds them). A commit whose
- * every file is excluded — or that changed none — is absent. ~0.1 s for the
- * whole history (Dec 11).
+ * every file is excluded — or that changed none — is absent.
  */
 export async function readCommitLines(
   db: NodePgDatabase,
@@ -133,10 +137,11 @@ export async function readCommitLines(
   );
   const rows = await executeRows(db, {
     query: sql`
-      SELECT c.sha, ${EXT_SQL} AS ext,
+      SELECT c.sha, f.ext,
              sum(f.added) AS added, sum(f.removed) AS removed
       FROM ${_statsCommitLines} c,
-           unnest(c.paths, c.added, c.removed) AS f(path, added, removed)
+           unnest(c.paths, c.added, c.removed, c.exts)
+             AS f(path, added, removed, ext)
       WHERE ${kept}
       GROUP BY 1, 2`,
     row: LinesRowSchema,

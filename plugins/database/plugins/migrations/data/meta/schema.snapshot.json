@@ -1,6 +1,6 @@
 {
-  "id": "e52a0f59-af0f-4b7c-aa22-48d99716162f",
-  "prevId": "42b1c934-e32f-4dae-bb97-ce6b9cdf9927",
+  "id": "bf74365b-481e-4741-86f1-3ecd48584577",
+  "prevId": "e52a0f59-af0f-4b7c-aa22-48d99716162f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -23246,6 +23246,12 @@
           "type": "integer[]",
           "primaryKey": false,
           "notNull": true
+        },
+        "exts": {
+          "name": "exts",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {},
@@ -23256,7 +23262,7 @@
       "checkConstraints": {
         "stats_commit_lines_parallel": {
           "name": "stats_commit_lines_parallel",
-          "value": "cardinality(\"stats_commit_lines\".\"paths\") = cardinality(\"stats_commit_lines\".\"added\") AND cardinality(\"stats_commit_lines\".\"paths\") = cardinality(\"stats_commit_lines\".\"removed\")"
+          "value": "cardinality(\"stats_commit_lines\".\"paths\") = cardinality(\"stats_commit_lines\".\"added\") AND cardinality(\"stats_commit_lines\".\"paths\") = cardinality(\"stats_commit_lines\".\"removed\") AND cardinality(\"stats_commit_lines\".\"paths\") = cardinality(\"stats_commit_lines\".\"exts\")"
         }
       },
       "isRLSEnabled": false
