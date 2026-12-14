@@ -53,6 +53,72 @@ const r = report();
 
 const HANDLE = 'button[aria-label="Reorder or open block actions"]';
 
+/** The wheel step that takes the panel from rest into the middle. */
+const MID_STEP = 120;
+
+/**
+ * Put the open panel into the state under test ITSELF, instead of trusting the
+ * host to open in it.
+ *
+ * What the fade says depends only on the panel's scroll geometry, and neither
+ * half of that geometry belongs to this script: how tall the host's content is
+ * (block types come and go), and where the panel stands when it opens (the
+ * block-actions popover focuses its first tabbable row on open — "Open as page",
+ * in its LAST section — so it opens scrolled to the end, and "rest" read as
+ * "end": 6 of its 8 assertions failed and the rest bottom-fade geometry measured
+ * a strip that was not painted). So:
+ *
+ *  - **overflow is forced**: the panel is clamped to at most half its own
+ *    content, so it overflows however little the host lists;
+ *  - **rest is held**: at the start, until it stays there (`atStart`).
+ *
+ * Neither changes what is asserted — the fade still has to measure, stamp and
+ * paint that geometry on its own (the clamp reaches it as a resize, the scroll
+ * as a scroll event). And when the content is too short to show three distinct
+ * states, this says so and stops, rather than every later wait timing out.
+ */
+async function forceScrollableRest(page: Page, label: string): Promise<void> {
+  const geom = await page.evaluate((midStep) => {
+    const el = [
+      ...document.querySelectorAll<HTMLElement>(
+        ".scroll-edge-fade:not([inert])",
+      ),
+    ].at(-1);
+    if (!el) return null;
+    // Before forcing a clamp, the panel must carry its OWN: a bound on itself
+    // and a scroll axis. Clamping a panel whose real bound moved to a wrapper
+    // would otherwise pass every assertion while the app's fade never arms.
+    const cs = getComputedStyle(el);
+    const own = { maxHeight: cs.maxHeight, overflowY: cs.overflowY };
+    if (own.maxHeight === "none" || !/auto|scroll/.test(own.overflowY))
+      return { own, unbounded: true as const };
+    const content = el.scrollHeight;
+    const clamp = Math.min(el.clientHeight, Math.floor(content / 2));
+    el.style.maxHeight = `${clamp}px`;
+    return {
+      content,
+      clamp,
+      range: el.scrollHeight - el.clientHeight,
+      midStep,
+    };
+  }, MID_STEP);
+  if (!geom)
+    throw new Error(`${label}: no open .scroll-edge-fade panel to measure`);
+  if ("unbounded" in geom)
+    throw new Error(
+      `${label}: the .scroll-edge-fade panel is not its own clamped scroller (${JSON.stringify(geom.own)}) — in the app it can never overflow, so its fade never arms`,
+    );
+  r.note(`${label}: forced rest ${JSON.stringify(geom)}`);
+  // Rest, a middle and an end must be three different places.
+  if (geom.range < 2 * MID_STEP)
+    throw new Error(
+      `${label}: nothing to measure — the panel holds ${geom.content}px of content, ` +
+        `so clamped to ${geom.clamp}px it scrolls only ${geom.range}px, under the ` +
+        `${2 * MID_STEP}px a rest, a middle and an end need. Drive a panel with more content.`,
+    );
+  await settleFade(page, { scrollable: true, atStart: true });
+}
+
 interface Probe {
   scrollTop: number;
   clientHeight: number;
@@ -185,12 +251,18 @@ interface EdgeGeometry {
   /** Strongest deviation from the panel background in the unmasked control. */
   contrast: number;
   /**
-   * The rail's block padding on THIS edge (`--rail-block-start` at the top,
-   * `--rail-block-end` at the bottom) and `--scroll-fade-h`, in px, read off the
-   * live panel. Per edge, because the strips are: one shared number for both was
+   * The strip's own `--scroll-fade-pad` on THIS edge (the host's block padding
+   * there) and `--scroll-fade-h`, in px, read off the live strips. Per edge, because the strips are: one shared number for both was
    * silently wrong the moment a panel's block padding stopped being symmetric.
    */
   pad: number;
+  /**
+   * The panel's own block padding on this edge, measured — the independent
+   * answer `pad` must equal. Without it the coverage checks only confirm the
+   * strip covers the distance it claims, and a host whose padding the strip's
+   * chain does not read would leave its unfaded sliver unseen.
+   */
+  padding: number;
   ramp: number;
   profile: string;
 }
@@ -212,31 +284,35 @@ async function panelGeometry(
     probe.style.cssText =
       "position:fixed;top:-9999px;left:-9999px;visibility:hidden;width:0";
     el.appendChild(probe);
-    const lengthOf = (name: string) => {
-      probe.style.height = name;
-      // An undefined var makes the declaration invalid → height auto → 0, which
-      // is the same fallback each strip uses for its own `--rail-block-*`.
+    const lengthOf = (value: string) => {
+      probe.style.height = value;
       return probe.getBoundingClientRect().height;
     };
-    // Read BOTH block edges of the rail. The strips read one each (`::before`
-    // takes `--rail-block-start`, `::after` `--rail-block-end`), so measuring one
-    // number and asserting it at both edges would pass a panel whose bottom strip
-    // reaches across the wrong distance.
-    // The strips' own chain: the rail's block pair on a host still on the
-    // rail, the menu part's block distance on a menu host.
-    const padTop = lengthOf(
-      "var(--rail-block-start, var(--part-out-block-start, 0px))",
-    );
-    const padBottom = lengthOf(
-      "var(--rail-block-end, var(--part-out-block-end, 0px))",
-    );
-    const ramp = lengthOf("var(--scroll-fade-h)");
+    // Read BOTH block edges, each off its own strip: `::before` and `::after`
+    // each declare `--scroll-fade-pad` (app.css, `scroll-edge-fade`) from the
+    // host's block padding on that edge, so measuring one number and asserting
+    // it at both edges would pass a panel whose bottom strip reaches across the
+    // wrong distance. Read from the strips, never re-spelled here: the chain
+    // behind it (which host publishes what) is the stylesheet's to change.
+    const declared = (pseudo: "::before" | "::after", name: string) => {
+      const v = getComputedStyle(el, pseudo).getPropertyValue(name).trim();
+      if (!v)
+        throw new Error(
+          `panelGeometry: ${pseudo} declares no ${name} — the scroll-edge-fade strips no longer say how far they reach`,
+        );
+      return v;
+    };
+    const padTop = lengthOf(declared("::before", "--scroll-fade-pad"));
+    const padBottom = lengthOf(declared("::after", "--scroll-fade-pad"));
+    const ramp = lengthOf(declared("::before", "--scroll-fade-h"));
     probe.remove();
     const s = getComputedStyle(el);
     const px = (v: string) => parseFloat(v) || 0;
     return {
       padTop,
       padBottom,
+      paddingTop: px(s.paddingTop),
+      paddingBottom: px(s.paddingBottom),
       ramp,
       borderTop: px(s.borderTopWidth),
       borderBottom: px(s.borderBottomWidth),
@@ -277,6 +353,7 @@ async function panelGeometry(
   /** How far the strip's paint reaches in from one edge. */
   const readEdge = (edge: "top" | "bottom"): EdgeGeometry => {
     const pad = edge === "top" ? css.padTop : css.padBottom;
+    const padding = edge === "top" ? css.paddingTop : css.paddingBottom;
     const depth = Math.min(faded.height, Math.round(css.ramp + 2 * pad + 16));
     const rows = Array.from({ length: depth }, (_, i) => {
       const y = edge === "top" ? i : faded.height - 1 - i;
@@ -323,6 +400,7 @@ async function panelGeometry(
       clearedAt: Math.round(clearedAt),
       contrast,
       pad,
+      padding,
       ramp: css.ramp,
       // Every row near the edge, every fourth after: a sliver is a one-pixel
       // event, so a coarse profile shows a failure without showing its shape.
@@ -379,6 +457,11 @@ function expectGeometry(label: string, g: EdgeGeometry): void {
     `${label}: ${JSON.stringify({ uncoveredAt: g.uncoveredAt, clearedAt: g.clearedAt, contrast: g.contrast })}`,
   );
   r.note(`${label} coverage % by distance: ${g.profile}`);
+  r.eq(
+    `${label}: the strip reaches across the panel's real padding`,
+    Math.round(g.pad * 100) / 100,
+    Math.round(g.padding * 100) / 100,
+  );
   r.ok(
     `${label}: something is actually under the strip`,
     g.contrast > 24,
@@ -413,6 +496,8 @@ interface FadeGate {
   scrollable?: boolean;
   /** The panel must NOT overflow — the filtered-down case. */
   fits?: boolean;
+  /** The panel must stand at its start (the rest state). */
+  atStart?: boolean;
 }
 
 /** Wheel over the open panel, then let the fade settle at its new offset. */
@@ -456,6 +541,34 @@ async function settleFade(page: Page, gate: FadeGate = {}): Promise<void> {
   await page.evaluate(() => {
     delete (window as unknown as { __fadeGeom?: string }).__fadeGeom;
   });
+  try {
+    await waitSettled(page, gate);
+  } catch (err) {
+    // A bare waitForFunction timeout says nothing about WHICH condition never
+    // held; the panel's geometry and attributes at the deadline do.
+    const at = await page.evaluate(() => {
+      const el = [
+        ...document.querySelectorAll<HTMLElement>(
+          ".scroll-edge-fade:not([inert])",
+        ),
+      ].at(-1);
+      if (!el) return "no open panel";
+      return JSON.stringify({
+        scrollTop: Math.round(el.scrollTop),
+        clientHeight: el.clientHeight,
+        scrollHeight: el.scrollHeight,
+        dataFadeTop: el.hasAttribute("data-fade-top"),
+        dataFadeBottom: el.hasAttribute("data-fade-bottom"),
+      });
+    });
+    throw new Error(
+      `the fade never settled for gate ${JSON.stringify(gate)}; the panel at the deadline: ${at}`,
+      { cause: err },
+    );
+  }
+}
+
+async function waitSettled(page: Page, gate: FadeGate): Promise<void> {
   await page.waitForFunction(
     (g: FadeGate) => {
       const el = [
@@ -470,6 +583,14 @@ async function settleFade(page: Page, gate: FadeGate = {}): Promise<void> {
         return false;
       if (g.scrollable === true && scrollHeight <= clientHeight) return false;
       if (g.fits === true && scrollHeight > clientHeight + 1) return false;
+      // Held, not set once: the host's own open-time focus can scroll the
+      // panel a few frames after it appears, so every late move is undone
+      // until the start has held two frames running.
+      if (g.atStart === true && scrollTop !== 0) {
+        el.scrollTop = 0;
+        delete (window as unknown as { __fadeGeom?: string }).__fadeGeom;
+        return false;
+      }
 
       const w = window as unknown as { __fadeGeom?: string };
       const geom = `${scrollTop}|${clientHeight}|${scrollHeight}`;
@@ -512,7 +633,7 @@ await withBrowser(async (h) => {
   await page.waitForSelector(".scroll-edge-fade:not([inert])", {
     timeout: 10_000,
   });
-  await settleFade(page, { scrollable: true });
+  await forceScrollableRest(page, "turn-into");
 
   const rest = await probe(page);
   await snap(page, out, "turn-into-rest");
@@ -534,7 +655,7 @@ await withBrowser(async (h) => {
     (await panelGeometry(page, bg)).bottom,
   );
 
-  await wheelPanel(page, 120);
+  await wheelPanel(page, MID_STEP);
   const mid = await probe(page);
   await snap(page, out, "turn-into-mid");
   if (!mid) return r.fail("turn-into mid: panel found");
@@ -562,7 +683,7 @@ await withBrowser(async (h) => {
   await page.waitForSelector(".scroll-edge-fade:not([inert])", {
     timeout: 10_000,
   });
-  await settleFade(page, { scrollable: true });
+  await forceScrollableRest(page, "slash");
 
   const slashOpen = await probe(page);
   await snap(page, out, "slash-open");

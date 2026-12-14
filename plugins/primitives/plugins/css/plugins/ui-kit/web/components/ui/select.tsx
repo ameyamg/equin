@@ -206,7 +206,10 @@ function SelectContent({
             `height: 100%` onto the popup and `max-height: 100%` onto the list, so
             any intervening auto-height box would break that percentage chain,
             and the arrows are `position: absolute` against the panel's own
-            `relative`. It carries `part-at-edge-pad` instead of the `header` prop's
+            `relative` — pinned to both inline edges (`inset-x-0`), never
+            `w-full` from their static position: that starts them at the
+            panel's padding and pushes them out past its far edge, a sideways
+            scroll range (`scroll-fade-verify.ts` asserts there is none). It carries `part-at-edge-pad` instead of the `header` prop's
             fixed negative margins, so its rule spans the panel through the
             edge protocol. */}
           <SelectPrimitive.Popup
@@ -317,7 +320,7 @@ function SelectScrollUpButton({
     <SelectPrimitive.ScrollUpArrow
       data-slot="select-scroll-up-button"
       className={cn(
-        "top-0 z-raised flex w-full cursor-default items-center justify-center bg-popover py-xs [&_svg:not([class*='size-'])]:size-4",
+        "top-0 inset-x-0 z-raised flex cursor-default items-center justify-center bg-popover py-xs [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -335,7 +338,7 @@ function SelectScrollDownButton({
     <SelectPrimitive.ScrollDownArrow
       data-slot="select-scroll-down-button"
       className={cn(
-        "bottom-0 z-raised flex w-full cursor-default items-center justify-center bg-popover py-xs [&_svg:not([class*='size-'])]:size-4",
+        "bottom-0 inset-x-0 z-raised flex cursor-default items-center justify-center bg-popover py-xs [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
