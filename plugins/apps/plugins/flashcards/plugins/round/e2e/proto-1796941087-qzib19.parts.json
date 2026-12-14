@@ -180,6 +180,24 @@
       "note": "a click on the card shows the answer"
     }
   ],
+  "skipScenes": [
+    {
+      "scene": "start",
+      "note": "the home pane's state: measured by flashcards/home/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "home",
+      "note": "the home pane's state: measured by flashcards/home/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "home-toki",
+      "note": "the home pane's state: measured by flashcards/home/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "home-ml",
+      "note": "the home pane's state: measured by flashcards/home/e2e/proto-1796941087-qzib19.parts.json"
+    }
+  ],
   "mockOnly": [
     {
       "mock": "kbd",

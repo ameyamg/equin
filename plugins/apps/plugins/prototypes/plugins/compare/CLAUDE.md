@@ -108,13 +108,63 @@ undeclared name or value refuses the run), picked through frame A's own options
 pill, and checked on the mock document's `<html data-*>` before the capture.
 Frame A's picks are the shared record; the harness reverts what the run wrote.
 
-`--scene <name>` opens the mock on one of the scenes its document declares
-(`<meta name="prototype-scene">`: a menu open, a popover, a step of a flow) —
-frame A's `;scene=` — and checks the mock's `location.hash` is that scene's
-fragment before the capture; an undeclared name refuses the run. The app gets
-to the same state through the mapping's `appSetup` steps for that scene
+**A run measures every declared state of the mock.** Without `--scene` it
+opens the start (the page with no fragment) and then each scene the document
+declares (`<meta name="prototype-scene">`: a view, a menu open, a step of a
+flow), each in a fresh canvas session, and runs the whole comparison on each
+— setup, metrics, coverage, pictures — writing `<out>-<state>-*` and naming
+each verdict line `[<state>]`. A mock that draws several views (a sidebar of
+Listen / Inbox / Explore) is measured on each, never on its default alone.
+A mapping that does not measure some declared states (another mapping's —
+one mock, two panes — or a state the user decided the app does not have)
+names them in `skipScenes` (`{ "scene": "<name>" | "start", "note" }`): they
+are not opened, and each is printed as `NOT MEASURED, skipped by the
+mapping` with its note on every run. A declared scene no `appSetup` step
+applies to is compared in the state the app opens in, and the run says so.
+
+`--scene <name>` opens that one state only — frame A's `;scene=` — for
+iterating on it; it checks the mock's `location.hash` is that scene's
+fragment before the capture, and an undeclared name refuses the run. The app
+gets to the same state through the mapping's `appSetup` steps for that scene
 (below), so an open menu or popover is measured and photographed open on both
-sides.
+sides. A `--scene` run lists the declared states it did not measure, and
+under `--fail-on-metrics` it FAILS "every view of the mock is measured": the
+verdict on a mock is a run without `--scene`.
+
+### Views the mock reaches and nobody declared: `<out>-views.json`
+
+A view the mock holds in its own state (React's, with no fragment) cannot be
+opened by any run, and before this nothing said it existed: the Jukebox mock's
+Inbox and Explore were never compared, and the run read as complete. So a run
+without `--scene` also **explores the mock** (`e2e/views.ts`), on its own
+content URL in a page of its own at the size the states were compared at
+(never the canvas, never the picks record):
+
+1. it reads the element kinds (coverage's ancestry keys, the mapping's
+   `sampleContent` and `mockOnly` left out) of every declared state;
+2. from the start, it clicks each kind of clickable element — a button, a
+   link, a clicking role, anything styled `cursor: pointer`: every instance
+   of a kind with up to 12, the first 3 of a kind with more (a list's rows),
+   at most 120 clicks — reloading between clicks, each a real Playwright
+   click (pointer events first, so a menu opening on pointerdown opens);
+3. a click whose state draws element kinds **no declared state draws** reached
+   a state the comparison cannot open: printed as `NOT DECLARED <n>: click
+   "<words>" → <kinds>` (clicks reaching mostly the same new kinds are one
+   state); the fix is a scene in the mock (`prototypes/CLAUDE.md` § Scenes),
+   which the next run then measures.
+
+Under `--fail-on-metrics` each of these is a FAIL: a state reached and not
+declared; a declared scene drawing exactly the start's kinds (its fragment is
+not read at load, so the start was measured under its name); clicks the
+budget left out (the mock explored in part); a click opening another document
+of the mock's own (no scene of this one can declare it). A link out to
+another site is listed, not followed.
+
+**Its limits**, also printed: it explores one click deep, from the start only,
+and it tells states apart by the element kinds they draw — a view made only of
+kinds a declared state already draws (another tab of the same list, other
+rows) is not told apart. It finds the views a mock forgot to declare; it is not
+a proof that every state was compared.
 
 The pixel diff is salient by construction — a surface one shade off passes
 it — so colour is reported separately, with the colours named: the dominant
@@ -128,6 +178,11 @@ the app's real ones): the differing-pixel ratio is the content's, so a heavier
 weight, a muted colour, a narrower box or a missing rule hides in it. Chrome is
 judged by `--metrics` (below), over a mapping covering every part the mock
 decides.
+
+A prototype that declares no counterpart refuses the run before the browser
+launches, naming the file to edit (`~/.equin/apps/prototypes/<id>/index.html`),
+the line to add to its `<head>` (`<meta name="mocks" content="<kind>:<ref>" />`)
+and where the kinds and their examples are listed.
 
 **It drives the canvas, it does not re-implement it.** The script never reads
 the `mocks` tag and names no kind. It finds the two frames through the
@@ -274,15 +329,18 @@ did NOT measure, in a **coverage** block and `<out>-coverage.json`:
   entry measured hovered. Listed, not gated (a hover entry per rule is a lot of
   mapping for transient looks; the list is how a reader knows they were not
   checked).
-- **Scenes not run**: coverage is per run — per `--scene` and `--options`
-  pick. Each declared scene the app implements is its own run.
+- **States**: coverage is per state (the start and each scene, all opened by a
+  run without `--scene`) and per `--options` pick; the views block (above)
+  says which states the run did not measure and which the mock reaches
+  undeclared.
 
 **Under `--fail-on-metrics` an unmeasured mock kind or an unread app kind is
 a FAIL**; without it the run
 notes "N of M not measured". The verdict gates on coverage because a verdict
 over a list the implementer chose is no verdict: the mapping, not the mock,
-would decide what "matches" means. Hover states and other scenes are listed but
-not gated — they need their own entries or runs, and the list says so.
+would decide what "matches" means. Hover states are listed but not gated —
+they need their own entries, and the list says so. Declared states not
+measured and states the mock reaches undeclared are gated (the views block).
 
 `sampleContent` (top level of the mapping: `mock`, optional `app`, `when` /
 `scene`, a required `note`) names the sample content — the mock's `.tile img`

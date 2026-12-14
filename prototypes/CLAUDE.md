@@ -85,9 +85,12 @@ never create a `.git` inside a prototype folder.
     compare plugin's "Part metrics"): the pixel diff is drowned when the
     mock's content differs from the app's, so weight, colour, width and a
     missing divider only show as measured values. Run it with
-    `--fail-on-metrics`, once per scene the app implements (`--scene menu`
-    opens a popover or menu on both sides through the mapping's `appSetup`),
-    and keep going until it passes: it fails on any value off **and** on any
+    `--fail-on-metrics` and **without `--scene`** — it then opens every
+    declared state of the mock (the start and each scene, the app moved to
+    each by the mapping's `appSetup`) and explores the mock for states a click
+    reaches that no scene declares — and keep going until it passes: it fails
+    on a declared state not measured, on a state the mock reaches undeclared,
+    on any value off **and** on any
     visible element kind, mock or app, the mapping does not read (its
     "coverage" block lists them) — only the sample content the mapping names
     in `sampleContent` is left out, and what the app draws that the mock
@@ -176,6 +179,13 @@ design. States worth comparing side by side stay options.
 - **Group:** past a handful of scenes, group them — a
   `<meta name="prototype-scene-group" content="Reply" />` line starts a group
   that runs to the next one; the Scene menu shows each group as a submenu.
+- **Every view is a scene.** A mock that draws several views or panels (a
+  sidebar's Inbox and Explore, a detail page, an open queue) declares each as
+  a scene: what the page holds only in its own state no link and no
+  comparison can open. compare-diff explores the mock one click deep from
+  its start and fails on a state a click reaches that draws what no scene
+  draws — a safety net for a forgotten view, not a substitute for declaring
+  each.
 - A scene spells out **every** key it depends on, so a value remembered in
   `localStorage` from an earlier session cannot leak into it.
 - A fragment the page cannot restore (an unknown mock id) must render a

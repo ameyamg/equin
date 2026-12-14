@@ -42,6 +42,7 @@ import { z } from "zod";
 import { usage } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/e2e";
 import { waitForNetworkIdle } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/plugins/page-ready/core";
 import { compareChildren, type ChildReading } from "./children";
+import { START_STATE } from "./views";
 import {
   coverageInPage,
   installPageKit,
@@ -369,6 +370,20 @@ const MappingSchema = z
      * never passed silently.
      */
     mockOnly: z.array(MockOnlySchema).optional(),
+    /**
+     * Declared states of the mock this mapping does not measure — another
+     * mapping's (one mock, two panes), or one the user decided the app does
+     * not have — by scene name, or `start` for the mock's default state.
+     * A run without --scene opens every other declared state; these are
+     * printed as not measured, with their note, on every run.
+     */
+    skipScenes: z
+      .array(
+        z
+          .object({ scene: z.string().min(1), note: z.string().min(1) })
+          .strict(),
+      )
+      .optional(),
     parts: z.array(EntrySchema).min(1),
   })
   .strict();
@@ -388,6 +403,8 @@ export interface LoadedMapping {
   appOnly: { app: string; note: string }[];
   /** The mock-only selectors that apply to this run, with their notes. */
   mockOnly: { mock: string; note: string }[];
+  /** The declared states this mapping does not measure (`start` or a scene name), with their notes. */
+  skipScenes: { scene: string; note: string }[];
 }
 
 /** Every `when` name / value must be a declared option (and value). */
@@ -586,10 +603,16 @@ export function loadMapping(
     problems.push(...sceneProblems(`mockOnly.${i}`, c.scene));
     if (matches(c.when, c.scene)) mockOnly.push({ mock: c.mock, note: c.note });
   });
+  const skipScenes = mapping.skipScenes ?? [];
+  skipScenes.forEach((s, i) => {
+    if (s.scene !== START_STATE) {
+      problems.push(...sceneProblems(`skipScenes.${i}`, s.scene));
+    }
+  });
   if (problems.length > 0) {
     usage(`--metrics ${path}:\n  ${problems.join("\n  ")}`);
   }
-  return { targets, appSetup, sampleContent, appOnly, mockOnly };
+  return { targets, appSetup, sampleContent, appOnly, mockOnly, skipScenes };
 }
 
 // --- measuring ------------------------------------------------------------

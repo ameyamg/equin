@@ -135,9 +135,12 @@ import {
   runAppSetup,
   measureSide,
   metricsTableText,
+  type LoadedMapping,
   type MetricsScope,
 } from "./part-metrics";
 import { parseTolerance } from "./values";
+import { prototypesDir } from "@plugins/apps/plugins/prototypes/data-dirs";
+import { exploreViews, START_STATE, viewsText } from "./views";
 import type { E2eScript } from "@plugins/framework/plugins/tooling/plugins/e2e-harness/core";
 
 export const e2e = {
@@ -208,8 +211,15 @@ if (decl.kind !== "declared") {
   usage(
     decl.kind === "none"
       ? `"${meta.title}" (${name}) declares no counterpart — nothing to compare it against.\n` +
-          `  Add <meta name="mocks" content="<kind>:<ref>"> to its index.html; the Compare stage\n` +
-          `  in the Prototypes app lists the kinds this worktree knows and an example of each.`
+          `  Declare the real thing it mocks: one line in the <head> of\n` +
+          `    ${prototypesDir.path}/${name}/index.html\n` +
+          `  of the form\n` +
+          `    <meta name="mocks" content="<kind>:<ref>" />\n` +
+          `  The kinds and an example of each are in prototypes/CLAUDE.md § Metadata (\`mocks\`) —\n` +
+          `  an app screen is its in-app path (the path the app's own URL shows after the namespace).\n` +
+          `  Opening the prototype in the Prototypes app and choosing Compare with Real app lists\n` +
+          `  the kinds this worktree knows, and its launch popover can declare it for you.\n` +
+          `  The file is outside git: save it and rerun, no build needed.`
       : `"${meta.title}" (${name}) has a malformed mocks declaration: ${decl.raw} — ${decl.reason}`,
   );
 }
@@ -246,12 +256,20 @@ function readPicks(): OptionPicks {
 
 const picks = readPicks();
 
+type Scene = PrototypeMeta["scenes"][number];
+
+if (meta.scenes.some((s) => s.name === START_STATE)) {
+  usage(
+    `${meta.title} declares a scene named "${START_STATE}" — the run's name for the page with no scene; rename that scene`,
+  );
+}
+
 /** `--scene menu`: a scene the page declares, or a refusal naming the ones it does. */
-function readScene(): PrototypeMeta["scenes"][number] | null {
+function readScene(): Scene | null {
   const raw = arg("scene");
   if (raw === undefined) return null;
-  const scene = meta.scenes.find((s) => s.name === raw);
-  if (!scene) {
+  const found = meta.scenes.find((s) => s.name === raw);
+  if (!found) {
     usage(
       `--scene ${raw}: ${meta.title} declares ${
         meta.scenes.length === 0
@@ -260,13 +278,28 @@ function readScene(): PrototypeMeta["scenes"][number] | null {
       }`,
     );
   }
-  return scene;
+  return found;
 }
 
-const scene = readScene();
+const onlyScene = readScene();
+
+/**
+ * One declared state of the mock the run opens: the start (no scene) or a
+ * scene. A run with --scene opens that one; without, every declared state —
+ * a mock that draws several views is measured on each, never on its default
+ * alone.
+ */
+interface RunState {
+  name: string;
+  scene: Scene | null;
+  /** This state's file prefix: `<out>` alone when the run opens one state. */
+  out: string;
+  mapping: LoadedMapping | undefined;
+}
+
 // Validated before the browser launches: an unknown part, an undeclared `when`
 // option or a mapping for another prototype refuses the run outright.
-const mapping =
+const loadFor = (scene: Scene | null): LoadedMapping | undefined =>
   metricsPath === undefined
     ? undefined
     : loadMapping(
@@ -277,7 +310,31 @@ const mapping =
         meta.scenes,
         scene?.name ?? null,
       );
-const metricTargets = mapping?.targets;
+const declaredStates: { name: string; scene: Scene | null }[] = [
+  { name: START_STATE, scene: null },
+  ...meta.scenes.map((s) => ({ name: s.name, scene: s })),
+];
+/** The declared states the mapping says it does not measure, with why. */
+const skipped = new Map(
+  (loadFor(null)?.skipScenes ?? []).map((s) => [s.scene, s.note]),
+);
+const wanted = onlyScene
+  ? [{ name: onlyScene.name, scene: onlyScene }]
+  : declaredStates.filter((s) => !skipped.has(s.name));
+const states: RunState[] = wanted.map((s) => ({
+  ...s,
+  out: wanted.length === 1 ? out : `${out}-${s.name}`,
+  mapping: loadFor(s.scene),
+}));
+if (states.length === 0) {
+  usage(
+    `the mapping skips every declared state (${[...skipped.keys()].join(", ")}) — nothing to compare`,
+  );
+}
+/** Declared states neither run nor skipped by the mapping: views nobody measured. */
+const notRun = declaredStates.filter(
+  (s) => !states.some((x) => x.name === s.name) && !skipped.has(s.name),
+);
 
 console.log(`prototype:    ${meta.title} (${name})`);
 console.log(`mocks:        ${decl.tag}:${decl.ref}`);
@@ -289,9 +346,22 @@ console.log(
   }`,
 );
 console.log(
-  `scene:        ${scene ? `${scene.name} (${scene.fragment})` : "start"}`,
+  `states:       ${states
+    .map((s) => (s.scene ? `${s.name} (${s.scene.fragment})` : s.name))
+    .join(", ")}${
+    skipped.size > 0
+      ? `; skipped by the mapping: ${[...skipped.keys()].join(", ")}`
+      : ""
+  }`,
 );
 console.log(`color-scheme: ${colorScheme}`);
+
+/** A verdict line, named by its state when the run opens several. */
+const tag = (st: RunState, text: string): string =>
+  states.length > 1 ? `[${st.name}] ${text}` : text;
+
+/** The counterpart's declaration, as the diff's caption names it. */
+const counterpartName = `${decl.tag}:${decl.ref}`;
 
 /** The mock: frame A, the prototype. */
 const mockSelector = (status?: CanvasFrameStatus) =>
@@ -459,7 +529,9 @@ async function appMetricsScope(page: Page): Promise<MetricsScope> {
 async function runSetup(
   page: Page,
   r: ReturnType<typeof report>,
+  st: RunState,
 ): Promise<void> {
+  const mapping = st.mapping;
   if (!mapping || mapping.appSetup.length === 0) return;
   const failures = await runAppSetup(
     page,
@@ -468,7 +540,7 @@ async function runSetup(
   );
   if (failures.length > 0) {
     r.fail(
-      "every app setup click matches exactly one element",
+      tag(st, "every app setup click matches exactly one element"),
       failures.join("; "),
     );
     await r.finish();
@@ -487,7 +559,10 @@ async function runMetrics(
   page: Page,
   r: ReturnType<typeof report>,
   size: { w: number; h: number },
+  st: RunState,
 ): Promise<void> {
+  const metricTargets = st.mapping?.targets;
+  const out = st.out;
   if (!metricTargets) return;
   const mockFrame = await iframeIn(screen(page, "A"));
   if (!mockFrame) throw new Error("frame A (the mock) has no live iframe");
@@ -499,7 +574,7 @@ async function runMetrics(
   const missing = [...mock.missing, ...app.missing];
   if (missing.length > 0) {
     r.fail(
-      "every mapped part matches an element on both sides",
+      tag(st, "every mapped part matches an element on both sides"),
       missing
         .map(
           (m) =>
@@ -536,6 +611,7 @@ async function runMetrics(
     JSON.stringify(
       {
         proto: name,
+        scene: st.scene?.name ?? null,
         size,
         picks,
         tolerance: metricsTolerance,
@@ -550,7 +626,7 @@ async function runMetrics(
   console.log(`wrote ${path}`);
   if (failOnMetrics) {
     r.ok(
-      "every part metric is within tolerance",
+      tag(st, "every part metric is within tolerance"),
       off.length === 0,
       `${off.length} off: ${off
         .slice(0, 12)
@@ -559,14 +635,14 @@ async function runMetrics(
     );
   } else if (off.length > 0) {
     r.note(
-      `${off.length} part metrics off — pass --fail-on-metrics to make it a verdict`,
+      `${tag(st, "")}${off.length} part metrics off — pass --fail-on-metrics to make it a verdict`,
     );
   }
   if (unread.length > 0) {
     // Not counted off and not counted ok: what neither side's DOM says (an
     // unnamed svg's glyph) is named in the verdict, never passed silently.
     r.note(
-      `${unread.length} values not readable, so not judged: ${unread
+      `${tag(st, "")}${unread.length} values not readable, so not judged: ${unread
         .slice(0, 12)
         .map((row) => `${row.key} ${row.prop}`)
         .join("; ")}${unread.length > 12 ? " …" : ""}`,
@@ -585,7 +661,10 @@ async function runMetrics(
 async function runCoverage(
   page: Page,
   r: ReturnType<typeof report>,
+  st: RunState,
 ): Promise<void> {
+  const mapping = st.mapping;
+  const out = st.out;
   const mockFrame = await iframeIn(screen(page, "A"));
   if (!mockFrame) throw new Error("frame A (the mock) has no live iframe");
   const sample = mapping?.sampleContent ?? [];
@@ -625,19 +704,11 @@ async function runCoverage(
       ]),
     ),
   );
-  const otherScenes = meta.scenes.filter((s) => s.name !== scene?.name);
-  if (otherScenes.length > 0) {
-    console.log(
-      `  scenes not run (each is its own --scene run): ${
-        scene ? "start (no --scene), " : ""
-      }${otherScenes.map((s) => s.name).join(", ")}`,
-    );
-  }
   const path = `${out}-coverage.json`;
   writeFileSync(
     path,
     JSON.stringify(
-      { proto: name, picks, scene: scene?.name ?? null, mock, app },
+      { proto: name, picks, scene: st.scene?.name ?? null, mock, app },
       null,
       2,
     ) + "\n",
@@ -647,23 +718,23 @@ async function runCoverage(
   const appLeft = app.total - app.mapped;
   if (!mapping) {
     r.note(
-      `chrome not measured: no --metrics mapping (0 of ${mock.total} mock element kinds) — the pixel and colour diff cannot judge chrome when the content differs`,
+      `${tag(st, "")}chrome not measured: no --metrics mapping (0 of ${mock.total} mock element kinds) — the pixel and colour diff cannot judge chrome when the content differs`,
     );
   } else if (failOnMetrics) {
     r.ok(
-      "every visible mock element kind is measured",
+      tag(st, "every visible mock element kind is measured"),
       mockLeft === 0,
       `${mockLeft} of ${mock.total} not mapped — listed under "not measured" above`,
     );
     r.ok(
-      "every visible app element kind is read by an entry",
+      tag(st, "every visible app element kind is read by an entry"),
       appLeft === 0,
       `${appLeft} of ${app.total} drawn by the app and read by no entry — listed above`,
     );
     const declared = app.sideOnly.filter((a) => a.count > 0);
     if (declared.length > 0) {
       r.note(
-        `${declared.length} declared app-only difference(s) the mock does not draw: ${declared
+        `${tag(st, "")}${declared.length} declared app-only difference(s) the mock does not draw: ${declared
           .map((a) => a.selector)
           .join(", ")}`,
       );
@@ -671,30 +742,57 @@ async function runCoverage(
     const absent = mock.sideOnly.filter((m) => m.count > 0);
     if (absent.length > 0) {
       r.note(
-        `${absent.length} declared mock-only difference(s) the app does not draw: ${absent
+        `${tag(st, "")}${absent.length} declared mock-only difference(s) the app does not draw: ${absent
           .map((m) => m.selector)
           .join(", ")}`,
       );
     }
   } else if (mockLeft > 0 || appLeft > 0) {
     r.note(
-      `not measured: ${mockLeft} of ${mock.total} mock element kinds, ${appLeft} of ${app.total} app element kinds — the metrics judge only what is mapped`,
+      `${tag(st, "")}not measured: ${mockLeft} of ${mock.total} mock element kinds, ${appLeft} of ${app.total} app element kinds — the metrics judge only what is mapped`,
     );
   }
 }
 
-async function capture(loc: Locator, suffix: string): Promise<Buffer> {
+async function capture(
+  loc: Locator,
+  prefix: string,
+  suffix: string,
+): Promise<Buffer> {
   const png = await loc.screenshot({ timeout: 15_000 });
-  const path = `${out}-${suffix}.png`;
+  const path = `${prefix}-${suffix}.png`;
   writeFileSync(path, png);
   console.log(`wrote ${path}`);
   return png;
 }
 
-await withBrowser(async (h) => {
-  const r = report(`compare-diff — ${meta.title}`);
+type Harness = Parameters<Parameters<typeof withBrowser>[0]>[0];
+type Report = ReturnType<typeof report>;
+
+/**
+ * One declared state, compared: the canvas opened on it in a fresh session
+ * (the canvas remembers its frames per tab session, so a second state never
+ * inherits the first one's), the app moved by the mapping's setup for it,
+ * measured, coverage read, and — unless --metrics-only — photographed and
+ * diffed. Returns the mock's document URL (the content host, with the picks),
+ * for the views exploration.
+ */
+/** What a state's run hands the views exploration: the mock's document and the size it was compared at. */
+interface MockDoc {
+  url: string;
+  size: { w: number; h: number };
+}
+
+async function runState(h: Harness, r: Report, st: RunState): Promise<MockDoc> {
+  const scene = st.scene;
+  const out = st.out;
+  if (states.length > 1) {
+    console.log(
+      `\n=== state ${st.name}${scene ? ` (${scene.fragment})` : " (no scene)"} ===`,
+    );
+  }
   const initial = viewportRenderSize(meta.viewport);
-  const { page, captured } = await h.session({
+  const { page, captured, context } = await h.session({
     viewport: {
       width: 2 * (width ?? initial.w) + CHROME.width,
       height: initial.h + CHROME.height,
@@ -719,7 +817,7 @@ await withBrowser(async (h) => {
     .waitFor({ state: "attached", timeout: 30_000 });
   if ((await page.locator(appSelector("found")).count()) === 0) {
     const why = (await counterpart.innerText()).replace(/\s+/g, " ").trim();
-    r.fail("counterpart resolves on this deploy", why);
+    r.fail(tag(st, "counterpart resolves on this deploy"), why);
     await r.finish();
   }
 
@@ -768,7 +866,7 @@ await withBrowser(async (h) => {
     const off = (await shownPicks(page)).filter((p) => p.shown !== p.wanted);
     if (off.length > 0) {
       r.fail(
-        "the mock shows the picked options",
+        tag(st, "the mock shows the picked options"),
         off
           .map((p) => `${p.name}=${String(p.shown)}, wanted ${p.wanted}`)
           .join("; "),
@@ -785,7 +883,7 @@ await withBrowser(async (h) => {
       : null;
     if (hash !== scene.fragment) {
       r.fail(
-        `the mock is on scene ${scene.name}`,
+        tag(st, `the mock is on scene ${scene.name}`),
         `its location.hash is ${String(hash)}, wanted ${scene.fragment}`,
       );
       await r.finish();
@@ -794,26 +892,36 @@ await withBrowser(async (h) => {
 
   if (width !== undefined && size.w !== width) {
     r.fail(
-      `the frames are ${width}px wide`,
+      tag(st, `the frames are ${width}px wide`),
       `they settled at ${size.w}×${size.h} — the window could not be sized to it`,
     );
     await r.finish();
   }
 
-  await runSetup(page, r);
-  await runMetrics(page, r, size);
-  await runCoverage(page, r);
+  const mockDoc = (await iframeIn(screen(page, "A")))?.url();
+  if (mockDoc === undefined)
+    throw new Error("frame A (the mock) has no live iframe");
+  if (scene && !st.mapping?.appSetup.length) {
+    r.note(
+      `${tag(st, "")}the app was not moved for this scene (no appSetup step applies): it is compared in the state the app opens in`,
+    );
+  }
+  await runSetup(page, r, st);
+  await runMetrics(page, r, size, st);
+  await runCoverage(page, r, st);
   if (metricsOnly) {
-    for (const err of captured.pageErrors) r.note(`page error: ${err}`);
-    return await r.finish();
+    for (const err of captured.pageErrors)
+      r.note(`${tag(st, "")}page error: ${err}`);
+    await context.close();
+    return { url: mockDoc, size };
   }
 
-  const mockPng = await capture(mock, "mock");
-  const appPng = await capture(counterpart, "app");
+  const mockPng = await capture(mock, out, "mock");
+  const appPng = await capture(counterpart, out, "app");
 
   const diff = await diffImages(page, mockPng, appPng, {
     threshold,
-    labels: [`mock — ${meta.title}`, `app — ${decl.tag}:${decl.ref}`],
+    labels: [`mock — ${meta.title}`, `app — ${counterpartName}`],
   });
   writeFileSync(`${out}-diff.png`, diff.diffPng);
   console.log(`wrote ${out}-diff.png`);
@@ -845,22 +953,126 @@ await withBrowser(async (h) => {
   console.log(colorReportText(colors));
 
   r.ok(
-    "both frames captured at the canvas size",
+    tag(st, "both frames captured at the canvas size"),
     diff.a.width === size.w && diff.b.width === size.w,
     `mock ${diff.a.width}px, app ${diff.b.width}px, canvas ${size.w}px — a narrower capture means the frame was clipped by the window`,
   );
   r.ok(
-    "both frames have the same size",
+    tag(st, "both frames have the same size"),
     diff.sameSize,
     `mock ${diff.a.width}×${diff.a.height} vs app ${diff.b.width}×${diff.b.height}; compared the top-left ${diff.compared.width}×${diff.compared.height}`,
   );
   if (failAbove !== undefined) {
     r.ok(
-      `mismatch is at most ${failAbove}%`,
+      tag(st, `mismatch is at most ${failAbove}%`),
       diff.ratio * 100 <= failAbove,
       `${pct}% differs`,
     );
   }
+  for (const err of captured.pageErrors) {
+    r.note(`${tag(st, "")}page error: ${err}`);
+  }
+  await context.close();
+  return { url: mockDoc, size };
+}
+
+/**
+ * The views block: which declared states the run measured, which it did not,
+ * and the states a click reaches in the mock that no declared state draws —
+ * explored on the mock's own document, never assumed from what was run.
+ */
+async function runViews(
+  h: Harness,
+  r: Report,
+  mockDoc: MockDoc,
+): Promise<void> {
+  for (const [scene, note] of skipped) {
+    console.log(`  NOT MEASURED, skipped by the mapping: ${scene} — ${note}`);
+  }
+  if (onlyScene) {
+    console.log(
+      `views:        this run measured ${onlyScene.name} only; not measured: ${
+        notRun.map((s) => s.name).join(", ") || "(none)"
+      } — run without --scene to measure every declared state and explore for undeclared ones`,
+    );
+    const why = `--scene measures one state: ${
+      notRun.length > 0
+        ? `${notRun.length} other declared state(s) not measured (${notRun.map((s) => s.name).join(", ")}) and `
+        : ""
+    }the mock not explored for states no scene declares — run without --scene for the verdict`;
+    if (failOnMetrics) r.ok("every view of the mock is measured", false, why);
+    else r.note(why);
+    return;
+  }
+  const { context } = await h.session({ colorScheme });
+  const mapping0 =
+    states.find((s) => s.name === START_STATE)?.mapping ?? loadFor(null);
+  const views = await exploreViews(
+    context,
+    mockDoc.size,
+    mockDoc.url.replace(/#.*$/, ""),
+    meta.scenes,
+    {
+      sampleContent: (mapping0?.sampleContent ?? []).map((c) => c.mock),
+      mockOnly: (mapping0?.mockOnly ?? []).map((c) => c.mock),
+    },
+  );
+  await context.close();
+  console.log(viewsText(views));
+  const path = `${out}-views.json`;
+  writeFileSync(
+    path,
+    JSON.stringify({ proto: name, picks, ...views }, null, 2) + "\n",
+  );
+  console.log(`wrote ${path}`);
+  const undeclared = views.undeclared.length;
+  const why = `${undeclared} state(s) one click from the start draw what no declared state draws (${views.undeclared
+    .map((u) => `"${u.via[0]?.label ?? ""}"`)
+    .join(
+      ", ",
+    )}) — declare each as a scene in the mock; listed under "views" above`;
+  const unreached = views.declared.filter((d) => d.sameAsStart);
+  const unreachedWhy = `scene(s) drawing exactly the start's element kinds — the page does not seem to read their fragment at load, so the start was measured under their name: ${unreached
+    .map((d) => `${d.name} (${d.fragment})`)
+    .join(", ")}`;
+  const budgetWhy = `${views.notClicked} clickable element(s) not clicked (the exploration's click budget ran out) — the mock was explored in part`;
+  const docsWhy = `${views.otherDocs.length} click(s) open another document of the mock, which no scene of this one declares: ${views.otherDocs.join("; ")}`;
+  if (failOnMetrics) {
+    r.ok(
+      "every state a click reaches in the mock is a declared scene",
+      undeclared === 0,
+      why,
+    );
+    r.ok(
+      "every declared scene opens a state of its own",
+      unreached.length === 0,
+      unreachedWhy,
+    );
+    r.ok(
+      "the exploration clicked every clickable it planned",
+      views.notClicked === 0,
+      budgetWhy,
+    );
+    r.ok(
+      "no click opens another document of the mock",
+      views.otherDocs.length === 0,
+      docsWhy,
+    );
+  } else {
+    if (undeclared > 0) r.note(why);
+    if (unreached.length > 0) r.note(unreachedWhy);
+    if (views.notClicked > 0) r.note(budgetWhy);
+    if (views.otherDocs.length > 0) r.note(docsWhy);
+  }
+}
+
+await withBrowser(async (h) => {
+  const r = report(`compare-diff — ${meta.title}`);
+  let mockDoc: MockDoc | undefined;
+  for (const st of states) mockDoc = await runState(h, r, st);
+  if (mockDoc === undefined)
+    throw new Error("no state ran: refused before launch");
+  await runViews(h, r, mockDoc);
   // A variant nobody picked was photographed at its default — say so beside
   // the verdict, where a reader of the number will see it.
   const unpicked = meta.options.filter((o) => !(o.name in picks));
@@ -873,8 +1085,5 @@ await withBrowser(async (h) => {
         .join("; ")})`,
     );
   }
-  // The prototype runs its own scripts; an error there is worth knowing but is
-  // not a verdict on the comparison.
-  for (const err of captured.pageErrors) r.note(`page error: ${err}`);
   await r.finish();
 });

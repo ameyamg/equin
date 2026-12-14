@@ -21,6 +21,56 @@
       "note": "the mock's home-ml shows Transformers & LLMs folded (its sample's open set); the app opens every top section, so the run folds the seeded deck's third top section, Transformers & LLMs, by its caret"
     }
   ],
+  "skipScenes": [
+    {
+      "scene": "card",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "card-revealed",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "card-ml",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "card-ml-curve",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "card-ml-plain",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "card-settings",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "done",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "ask-open",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "ask-toki",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "ask-ml",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "ask-past",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    },
+    {
+      "scene": "ask-dot",
+      "note": "the round pane's state: measured by flashcards/round/e2e/proto-1796941087-qzib19.parts.json"
+    }
+  ],
   "parts": [
     {
       "part": "pane.header",
