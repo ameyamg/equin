@@ -38,6 +38,11 @@ import {
   residentOf,
   RIVER,
   routeAround,
+  footprintTop,
+  SIGN_BOARD_Y,
+  SIGN_FOOT,
+  signBoard,
+  signLifts,
   riverWidth,
   walkable,
   walkGrid,
@@ -55,6 +60,7 @@ import {
   type WalkGrid,
   type WorldModel,
 } from "@plugins/apps/plugins/isle/plugins/world/core";
+import { MASK_C, skylineOf } from "./hit-mask";
 import { BuildingArt, HALO_P, boundsOf, type SceneBuilding } from "./buildings";
 import { FurnitureStore } from "./furniture";
 import {
@@ -479,6 +485,16 @@ export class IsleEngine {
   private readonly fxc = canvas(1, 1);
   private readonly fg = ctx2d(this.fxc);
   private readonly personC = canvas(1, 1);
+  /**
+   * Each building's drawn top per hit-mask column (`skylineOf`), by building key — kept across arts (the time
+   * of day and the snow barely move a silhouette's top), so a sign never climbs back up while masks are reread.
+   */
+  private readonly skylines = new Map<string, Int16Array>();
+  /** The buildings the sign lifts were last worked out for. */
+  private signLiftsOf: readonly SceneBuilding[] | null = null;
+  /** Each sign's lift, by building key: worked out from what is known of the buildings in front, and as drawn. */
+  private readonly signLiftTo = new Map<string, number>();
+  private readonly signLiftAt = new Map<string, number>();
   /**
    * The last frame drawn in the previous light, laid over the new one and fading out
    * (`at`: the camera it was drawn from, so it stays on the world while the view moves).
@@ -1148,7 +1164,8 @@ export class IsleEngine {
         w: pb.w,
         depth: pb.depth,
         signX: pb.signX,
-        signHalf: this.residents.find((r) => r.id === pb.appId)!.signHalf,
+        signHalf: pb.signHalf,
+        signLift: pb.signLift,
         door: pb.door,
         state,
         fresh: () => this.paintState(app),
@@ -1186,12 +1203,7 @@ export class IsleEngine {
     }
     this.seaFollows();
     this.grid = walkGrid(M, layout, scene.solids);
-    this.districts = districtLabels(
-      M,
-      placement,
-      layout,
-      (id) => this.residents.find((r) => r.id === id)?.signHalf ?? 60,
-    );
+    this.districts = districtLabels(M, placement, layout);
     this.villagersFollow();
     this.lingerersFollow();
     const [x0, y0, x1, y1] = layout.rect;
@@ -1985,13 +1997,79 @@ export class IsleEngine {
     return Math.max(this.zMin, Math.min(Z_MAX, z));
   }
 
+  /** How far a building's signpost is grown right now (`followSignLifts`). */
+  private signLiftOf(b: SceneBuilding): number {
+    return this.signLiftAt.get(b.key) ?? b.signLift;
+  }
+
+  /**
+   * Works the sign lifts out again whenever a building's drawn shape is newly known (its hit mask read) or the
+   * buildings changed: over the board's width, a building in front counts by its drawn top once its mask is in,
+   * by its declared footprint until then (the layout's `signLift`, which can only be higher). The drawn lift
+   * then eases to it — snapped while the island is not shown yet, or with reduced motion.
+   */
+  private followSignLifts(dt: number): void {
+    let fresh = this.signLiftsOf !== this.buildings;
+    for (const [k, m] of this.art.maskEntries())
+      if (!this.skylines.has(k)) {
+        this.skylines.set(k, skylineOf(m));
+        fresh = true;
+      }
+    const bs = this.buildings;
+    if (fresh) {
+      this.signLiftsOf = bs;
+      const lifts = signLifts(
+        bs.map((b) => {
+          const sky = this.skylines.get(b.key);
+          const [bx0, by0] = b.bounds;
+          const top = sky
+            ? (x0: number, x1: number) => {
+                const i0 = Math.max(0, Math.floor((x0 - b.x - bx0) / MASK_C));
+                const i1 = Math.min(
+                  sky.length,
+                  Math.ceil((x1 - b.x - bx0) / MASK_C),
+                );
+                let j = Infinity;
+                for (let i = i0; i < i1; i++)
+                  if (sky[i]! >= 0 && sky[i]! < j) j = sky[i]!;
+                return j === Infinity ? null : b.y + by0 + j * MASK_C;
+              }
+            : footprintTop(b.x, b.y, b.spec.footprint);
+          return {
+            x: b.x,
+            y: b.y,
+            signX: b.signX,
+            signHalf: b.signHalf,
+            top,
+            bottom: b.y + b.spec.footprint.ground[3],
+          };
+        }),
+      );
+      this.signLiftTo.clear();
+      bs.forEach((b, i) => this.signLiftTo.set(b.key, lifts[i]!));
+      for (const k of [...this.signLiftAt.keys()])
+        if (!this.signLiftTo.has(k)) this.signLiftAt.delete(k);
+    }
+    const snap = !this.readySent || this.opts.reducedMotion;
+    const k = 1 - Math.exp(-dt * 6);
+    for (const b of bs) {
+      const to = this.signLiftTo.get(b.key)!;
+      const at = this.signLiftAt.get(b.key) ?? b.signLift;
+      this.signLiftAt.set(
+        b.key,
+        snap || Math.abs(to - at) < 0.5 ? to : at + (to - at) * k,
+      );
+    }
+  }
+
   private signHit(b: SceneBuilding, p: { x: number; y: number }): boolean {
     const sx = b.x + b.signX;
-    const sy = b.y + 12;
+    const sy = b.y + SIGN_FOOT;
     const hw = b.signHalf - 4 + 3;
+    const [, top, , bottom] = signBoard(sx, sy, b.signHalf, this.signLiftOf(b));
     return (
-      (p.x > sx - hw && p.x < sx + hw && p.y > sy - 74 && p.y < sy - 34) ||
-      (Math.abs(p.x - sx) < 7 && p.y > sy - 40 && p.y < sy + 3)
+      (p.x > sx - hw && p.x < sx + hw && p.y > top && p.y < bottom - 1) ||
+      (Math.abs(p.x - sx) < 7 && p.y > bottom - 7 && p.y < sy + 3)
     );
   }
 
@@ -3013,6 +3091,7 @@ export class IsleEngine {
     this.art.frame = this.frameNo;
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.easeLife(dt);
+    this.followSignLifts(dt);
     const t = now / 1000;
     this.last = now;
     const cam = this.cam;
@@ -3449,6 +3528,35 @@ export class IsleEngine {
         (o) => o.y > b.y && o.building !== b,
       );
     };
+    // what a building draws live (its moving parts, its smoke, what lives round it) stands at its depth: once
+    // it is drawn, the solid part of every building, tree or rock in front of it is laid over it again (`front`
+    // below), as they hide the building's baked paint in the tiles. Glows stay light: a tree in front hides them
+    const inFrontOf = (b: SceneBuilding) => (o: Static) =>
+      o.y > b.y && o.building !== b;
+    /** The world box each building drew live in this frame, building-relative (the front is laid over it). */
+    const drewLive = new Map<SceneBuilding, [number, number, number, number]>();
+    const live = (
+      b: SceneBuilding,
+      box: readonly [number, number, number, number],
+      paint: (c: Ctx) => void,
+    ) => {
+      g.save();
+      g.translate(b.x, b.y);
+      paint(g);
+      g.restore();
+      const was = drewLive.get(b);
+      drewLive.set(
+        b,
+        was
+          ? [
+              Math.min(was[0], box[0]),
+              Math.min(was[1], box[1]),
+              Math.max(was[2], box[2]),
+              Math.max(was[3], box[3]),
+            ]
+          : [...box],
+      );
+    };
     // a building's moving parts first, its hover light over them (the light follows them: `BuildingArt.drawHover`)
     for (const b of this.buildings) {
       const animate = b.spec.animate;
@@ -3457,10 +3565,7 @@ export class IsleEngine {
         y: b.y,
         d: () => {
           b.state.t = t;
-          g.save();
-          g.translate(b.x, b.y);
-          animate(g, b.state);
-          g.restore();
+          live(b, b.bounds, (c) => animate(c, b.state));
         },
       });
     }
@@ -3483,14 +3588,17 @@ export class IsleEngine {
       const chimney = b.spec.chimney;
       const smoke = this.lifeShown.get(b.appId) ?? 0;
       if (!chimney || smoke <= 0.01 || !vis(b.x, b.y, 300)) continue;
+      // where its puffs drift (parts' `smoke`: up 70 px, right up to 31 px a unit of spread, 19 px round)
+      const sp = chimney.spread ?? 1;
+      const smokeBox = [
+        chimney.x - 30 * sp - 4,
+        chimney.y - 94,
+        chimney.x + 50 * sp + 4,
+        chimney.y + 8,
+      ] as const;
       dyn.push({
         y: b.y,
-        d: () => {
-          g.save();
-          g.translate(b.x, b.y);
-          chimneySmoke(g, chimney, t, smoke);
-          g.restore();
-        },
+        d: () => live(b, smokeBox, (c) => chimneySmoke(c, chimney, t, smoke)),
       });
     }
     // what lives around a building (ants, sparks, notes): over its hover light, never lit by it
@@ -3501,10 +3609,27 @@ export class IsleEngine {
         y: b.y,
         d: () => {
           b.state.t = t;
-          g.save();
-          g.translate(b.x, b.y);
-          ambient(g, b.state);
-          g.restore();
+          live(b, b.bounds, (c) => ambient(c, b.state));
+        },
+      });
+    }
+    // what stands in front of a building that drew live, laid over what it drew: its solid part only (its
+    // shadow is already on the ground under it), so the tiles' own pixels of it are covered by the same ones
+    for (const b of this.buildings) {
+      if (!vis(b.x, b.y, 300)) continue;
+      dyn.push({
+        y: b.y,
+        d: () => {
+          const box = drewLive.get(b);
+          if (!box) return;
+          for (const o of tileObjsIn(
+            b.x + box[0],
+            b.y + box[1],
+            b.x + box[2],
+            b.y + box[3],
+            inFrontOf(b),
+          ))
+            o.draw(g, this.solids.of);
         },
       });
     }
@@ -3543,7 +3668,54 @@ export class IsleEngine {
         },
       });
     }
-    // someone standing at (p.x, p.y) in a box round its feet, drawn by `paint`
+    // `paint`, cut out by the solid part of what `front` keeps of the statics in a box round (x, y): drawn into
+    // its own layer, cut there, then laid on the scene — the tiles' pixels are never drawn a second time; the
+    // layer's pixels are the screen's. Nothing in front: painted straight onto the scene.
+    const cutOut = (
+      x: number,
+      y: number,
+      box: readonly [number, number, number, number],
+      front: (o: Static) => boolean,
+      paint: (c: Ctx) => void,
+    ) => {
+      const cutters = tileObjsIn(
+        x + box[0],
+        y + box[1],
+        x + box[2],
+        y + box[3],
+        front,
+      );
+      if (!cutters.length) {
+        paint(g);
+        return;
+      }
+      const k = z * dpr;
+      const ox = dpr * (vw / 2 - cam.x * z);
+      const oy = dpr * (vh / 2 - cam.y * z);
+      const sx = Math.floor((x + box[0]) * k + ox);
+      const sy = Math.floor((y + box[1]) * k + oy);
+      const W = Math.ceil((box[2] - box[0]) * k) + 2;
+      const H = Math.ceil((box[3] - box[1]) * k) + 2;
+      const pc = this.personC;
+      if (pc.width < W || pc.height < H) {
+        pc.width = Math.max(pc.width, W);
+        pc.height = Math.max(pc.height, H);
+      }
+      const lg = ctx2d(pc);
+      lg.setTransform(1, 0, 0, 1, 0, 0);
+      lg.globalCompositeOperation = "source-over";
+      lg.globalAlpha = 1;
+      lg.clearRect(0, 0, W, H);
+      lg.setTransform(k, 0, 0, k, ox - sx, oy - sy);
+      paint(lg);
+      lg.globalCompositeOperation = "destination-out";
+      for (const o of cutters) o.draw(lg, this.solids.of);
+      lg.globalCompositeOperation = "source-over";
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(pc, 0, 0, W, H, sx, sy, W, H);
+      world2screen();
+    };
+    // someone standing at (p.x, p.y) in a box round its feet, drawn by `paint`, cut out by whatever stands in front
     const figure = (
       p: { readonly x: number; readonly y: number },
       box: readonly [number, number, number, number],
@@ -3552,45 +3724,7 @@ export class IsleEngine {
       figures.push({ y: p.y, paint });
       return {
         y: p.y,
-        d: () => {
-          const front = tileObjsIn(
-            p.x + box[0],
-            p.y + box[1],
-            p.x + box[2],
-            p.y + box[3],
-            (o) => o.y > p.y,
-          );
-          if (!front.length) {
-            paint(g);
-            return;
-          }
-          // drawn into its own layer, cut out there by the solid part of whatever stands in front, then laid on the
-          // scene — the tiles' pixels are never drawn a second time; the layer's pixels are the screen's
-          const k = z * dpr;
-          const ox = dpr * (vw / 2 - cam.x * z);
-          const oy = dpr * (vh / 2 - cam.y * z);
-          const sx = Math.floor((p.x + box[0]) * k + ox);
-          const sy = Math.floor((p.y + box[1]) * k + oy);
-          const W = Math.ceil((box[2] - box[0]) * k) + 2;
-          const H = Math.ceil((box[3] - box[1]) * k) + 2;
-          const pc = this.personC;
-          if (pc.width < W || pc.height < H) {
-            pc.width = Math.max(pc.width, W);
-            pc.height = Math.max(pc.height, H);
-          }
-          const lg = ctx2d(pc);
-          lg.setTransform(1, 0, 0, 1, 0, 0);
-          lg.globalCompositeOperation = "source-over";
-          lg.clearRect(0, 0, W, H);
-          lg.setTransform(k, 0, 0, k, ox - sx, oy - sy);
-          paint(lg);
-          lg.globalCompositeOperation = "destination-out";
-          for (const o of front) o.draw(lg, this.solids.of);
-          lg.globalCompositeOperation = "source-over";
-          g.setTransform(1, 0, 0, 1, 0, 0);
-          g.drawImage(pc, 0, 0, W, H, sx, sy, W, H);
-          world2screen();
-        },
+        d: () => cutOut(p.x, p.y, box, (o) => o.y > p.y, paint),
       };
     };
     const person = (p: Walker) =>
@@ -3901,7 +4035,9 @@ export class IsleEngine {
     }
     // signs stay readable over everything, as on a map — and give way to district names when zoomed out;
     // the hovered building (or the one at the hero's door) keeps its sign at any zoom, drawn last and
-    // scaled up to the size it has where every sign shows, so its name still reads from afar
+    // scaled up to the size it has where every sign shows, so its name still reads from afar. A building
+    // standing in front of a sign's foot hides its post: the post grows (`signLift`) so the board shows
+    // above that building, never over it
     const signA = ss(SIGN_FADE_Z0, SIGN_FULL_Z, z);
     const focusA = (b: SceneBuilding) =>
       Math.max(hoverA(b), this.nearDoor === b ? 1 : 0);
@@ -3909,13 +4045,37 @@ export class IsleEngine {
       const app = this.apps.get(b.appId)!;
       return {
         x: b.x + b.signX,
-        y: b.y + 12,
+        y: b.y + SIGN_FOOT,
         name: b.name,
         signHalf: b.signHalf,
+        lift: this.signLiftOf(b),
         tile: shade(app.hue, -0.12),
         glyph: this.tintedGlyph(app, "#ffffff"),
         light: SIGN_LIGHT[this.time],
       };
+    };
+    // the sign drawn `k` times its size, cut by the buildings standing in front of its foot
+    const drawSignBehind = (b: SceneBuilding, k: number, hover: number) => {
+      const s = signFor(b);
+      const box = [
+        -(b.signHalf + 4) * k,
+        (SIGN_BOARD_Y[0] - s.lift - 4) * k,
+        (b.signHalf + 6) * k,
+        6 * k,
+      ] as const;
+      cutOut(
+        s.x,
+        s.y,
+        box,
+        (o) => o.building !== undefined && o.building !== b && o.y > s.y,
+        (c) => {
+          c.save();
+          c.translate(s.x, s.y);
+          c.scale(k, k);
+          drawSign(c, { ...s, x: 0, y: 0 }, hover);
+          c.restore();
+        },
+      );
     };
     world2screen();
     if (this.fireworks.active) {
@@ -3932,18 +4092,13 @@ export class IsleEngine {
       }
       if (signA <= 0.01) continue;
       g.globalAlpha = signA;
-      drawSign(g, signFor(b), focusA(b));
+      drawSignBehind(b, 1, focusA(b));
     }
     const grow = SIGN_FULL_Z / z;
     for (const b of focused) {
       const a = focusA(b);
-      const s = signFor(b);
       g.globalAlpha = Math.max(signA, a);
-      g.save();
-      g.translate(s.x, s.y);
-      g.scale(grow, grow);
-      drawSign(g, { ...s, x: 0, y: 0 }, a);
-      g.restore();
+      drawSignBehind(b, grow, a);
     }
     g.globalAlpha = 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

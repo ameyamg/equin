@@ -35,6 +35,8 @@ export interface SceneBuilding {
   readonly depth: number;
   readonly signX: number;
   readonly signHalf: number;
+  /** How far its signpost grows so the board clears the buildings in front (world's `signLifts`). */
+  readonly signLift: number;
   readonly door: Pt;
   /** The live paint state handed to `animate` (t and open move). */
   readonly state: Mutable<PaintState>;

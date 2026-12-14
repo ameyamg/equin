@@ -106,6 +106,7 @@ never moves a plot (40 → 41, 14 → 142 one by one); no plot clashes at 14 / 4
     - `Road`
     - `RoadKind`
     - `RoadSample`
+    - `SignStand`
     - `Solid`
     - `Square`
     - `WalkGrid`
@@ -121,6 +122,7 @@ never moves a plot (40 → 41, 14 → 142 one by one); no plot clashes at 14 / 4
     - `EMPTY_PLACEMENT`
     - `fbm`
     - `findPath`
+    - `footprintTop`
     - `hash`
     - `HOME_CX`
     - `HOME_CY`
@@ -155,7 +157,11 @@ never moves a plot (40 → 41, 14 → 142 one by one); no plot clashes at 14 / 4
     - `roadHash`
     - `routeAround`
     - `segDist`
+    - `SIGN_BOARD_Y`
+    - `SIGN_FOOT`
+    - `signBoard`
     - `signHalfWidth`
+    - `signLifts`
     - `Slot`
     - `smoothstep`
     - `spline`

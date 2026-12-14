@@ -87,3 +87,15 @@ export function maskFromAlpha(
     if (raw[k] && area[lab[k]!]! < big * 0.1) raw[k] = 0;
   return { gw, gh, raw, bits: dilate(raw) };
 }
+
+/** Each mask column's top: the first row of the building's own solid ink (loose props dropped), -1 where it has none. */
+export function skylineOf(m: Mask): Int16Array {
+  const top = new Int16Array(m.gw).fill(-1);
+  for (let i = 0; i < m.gw; i++)
+    for (let j = 0; j < m.gh; j++)
+      if (m.raw[j * m.gw + i]) {
+        top[i] = j;
+        break;
+      }
+  return top;
+}

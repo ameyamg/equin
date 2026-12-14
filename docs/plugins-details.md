@@ -9061,6 +9061,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `Road`
               - `RoadKind`
               - `RoadSample`
+              - `SignStand`
               - `Solid`
               - `Square`
               - `WalkGrid`
@@ -9076,6 +9077,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `EMPTY_PLACEMENT`
               - `fbm`
               - `findPath`
+              - `footprintTop`
               - `hash`
               - `HOME_CX`
               - `HOME_CY`
@@ -9110,7 +9112,11 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `roadHash`
               - `routeAround`
               - `segDist`
+              - `SIGN_BOARD_Y`
+              - `SIGN_FOOT`
+              - `signBoard`
               - `signHalfWidth`
+              - `signLifts`
               - `Slot`
               - `smoothstep`
               - `spline`

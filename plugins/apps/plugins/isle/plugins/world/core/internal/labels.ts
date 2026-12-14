@@ -12,6 +12,7 @@ import {
 import type { Pt } from "./geometry";
 import type { Layout } from "./layout";
 import { districtRegion, type Placement } from "./placement";
+import { SIGN_FOOT, signBoard } from "./sign";
 import type { WorldModel } from "./world-model";
 
 const CAT_NAMES: Record<BuildingStyle, readonly string[]> = {
@@ -106,15 +107,11 @@ export interface DistrictLabel {
   readonly spots: readonly Pt[];
 }
 
-/**
- * The districts' labels: names in the order the districts opened, obstacles and candidate spots. `signHalfOf(appId)` is
- * half each building's signpost board width.
- */
+/** The districts' labels: names in the order the districts opened, obstacles and candidate spots. */
 export function districtLabels(
   M: WorldModel,
   placement: Placement,
   layout: Layout,
-  signHalfOf: (appId: string) => number,
 ): DistrictLabel[] {
   const ord: Partial<Record<BuildingStyle, number>> = {};
   const names = new Map<string, string>();
@@ -149,12 +146,9 @@ export function districtLabels(
         if (Math.abs(b.x - sl.x) > R || Math.abs(b.y - sl.y) > R) continue;
         const [x0, y0, x1, y1] = b.box;
         const sx = b.x + b.signX;
-        const sy = b.y + 12;
-        const hw = signHalfOf(b.appId);
-        obstacles.push(
-          [x0 + 8, y0 + 8, x1 - 8, y1 - 6],
-          [sx - hw, sy - 74, sx + hw, sy],
-        );
+        const sy = b.y + SIGN_FOOT;
+        const [bx0, by0, bx1] = signBoard(sx, sy, b.signHalf, b.signLift);
+        obstacles.push([x0 + 8, y0 + 8, x1 - 8, y1 - 6], [bx0, by0, bx1, sy]);
       }
       for (const m of marks)
         if (Math.abs(m[0] - sl.x) < R && Math.abs(m[1] - sl.y) < R)

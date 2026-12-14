@@ -7,6 +7,7 @@ import { fnv1a32 } from "@plugins/packages/plugins/string-hash/core";
 import {
   signSpotOn,
   type Box,
+  type Footprint,
 } from "@plugins/apps/plugins/isle/plugins/buildings/core";
 import {
   boxField,
@@ -29,6 +30,7 @@ import {
   type Resident,
 } from "./placement";
 import { ROAD_R, trunkOf } from "./roads";
+import { footprintTop, signLifts } from "./sign";
 import { placed, plotBox, sitesOf } from "./sites";
 import type { Island, Slot, WorldModel } from "./world-model";
 
@@ -83,6 +85,10 @@ export interface PlacedBuilding {
   readonly depth: number;
   /** Its signpost's x, door-relative. */
   readonly signX: number;
+  /** Half its signpost board's width + 4 (`signHalfWidth`). */
+  readonly signHalf: number;
+  /** How far its signpost grows so the board clears the buildings in front (`signLifts`), px. */
+  readonly signLift: number;
   /** Everything its plot reserves, world px. */
   readonly box: Box;
   readonly door: Pt;
@@ -631,7 +637,9 @@ export function layoutWorld(
   const grounds: Ground[] = [];
   const squares: Square[] = [];
   const lots: Plot[] = [];
-  const buildings: PlacedBuilding[] = [];
+  const buildings: Omit<PlacedBuilding, "signLift">[] = [];
+  /** Each building's declared footprint (same order as `buildings`). */
+  const prints: Footprint[] = [];
   const ferries: Ferry[] = [];
   const piers: Pier[] = [];
   const frontLandings = new Set<number>();
@@ -790,9 +798,11 @@ export function layoutWorld(
           w: app.footprint.w,
           depth: app.footprint.depth,
           signX: signSpotOn(app.sign, p.side),
+          signHalf: app.signHalf,
           box: plotBox(p),
           door: [p.x, p.y + 18],
         });
+        prints.push(app.footprint);
       } else lots.push(p);
     }
   }
@@ -818,6 +828,13 @@ export function layoutWorld(
       ),
     };
   });
+  const lifts = signLifts(
+    buildings.map((b, i) => ({
+      ...b,
+      top: footprintTop(b.x, b.y, prints[i]!),
+      bottom: b.y + prints[i]!.ground[3],
+    })),
+  );
   const bounds = islands.map((I) => I.bounds);
   const rect: Box = [
     Math.min(...bounds.map((b) => b[0])) - 300,
@@ -830,7 +847,7 @@ export function layoutWorld(
     active,
     roads: built,
     squares: finalSquares,
-    buildings,
+    buildings: buildings.map((b, i) => ({ ...b, signLift: lifts[i]! })),
     lots,
     ferries,
     piers,

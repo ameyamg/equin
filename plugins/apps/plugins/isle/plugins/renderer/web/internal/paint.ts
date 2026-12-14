@@ -988,6 +988,8 @@ export interface SignInfo {
   readonly name: string;
   /** Half the board's width + 4 (placement's `signHalfWidth`). */
   readonly signHalf: number;
+  /** How far the post grows so the board clears the buildings in front, px. */
+  readonly lift: number;
   /** The icon tile's colour. */
   readonly tile: string;
   /** The app's glyph, white, square. */
@@ -1014,17 +1016,18 @@ export function drawSign(g: Ctx, s: SignInfo, hover: number): void {
   g.beginPath();
   g.ellipse(5, 1, 12, 4, 0, 0, 7);
   g.fill();
+  const post = 38 + s.lift;
   g.fillStyle = "#6d5638";
-  g.fillRect(-2.5, -38, 5, 38);
+  g.fillRect(-2.5, -post, 5, post);
   g.strokeStyle = INK;
   g.lineWidth = 1;
-  g.strokeRect(-2.5, -38, 5, 38);
+  g.strokeRect(-2.5, -post, 5, post);
   g.font = SIGN_FONT;
   const bw = (s.signHalf - 4) * 2;
   const room = bw - 44;
   const tw = g.measureText(s.name).width;
   const bx = -bw / 2;
-  const by = -68 - 3 * hover;
+  const by = -68 - s.lift - 3 * hover;
   g.fillStyle = "rgba(30,25,15,.3)";
   g.beginPath();
   g.roundRect(bx + 2, by + 3, bw, 30, 4);
@@ -1070,7 +1073,7 @@ export function drawSign(g: Ctx, s: SignInfo, hover: number): void {
     g.translate(s.x, s.y);
     g.globalCompositeOperation = "multiply";
     g.fillStyle = s.light;
-    g.fillRect(-3, -38, 6, 39);
+    g.fillRect(-3, -38 - s.lift, 6, 39 + s.lift);
     g.beginPath();
     g.roundRect(bx - 2.5, by - 2.5, bw + 5, 35, 5);
     g.fill();

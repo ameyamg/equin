@@ -72,6 +72,14 @@ export {
 } from "./internal/placement";
 export type { Placement, Plot, Resident } from "./internal/placement";
 export { residentOf } from "./internal/resident";
+export {
+  footprintTop,
+  SIGN_BOARD_Y,
+  SIGN_FOOT,
+  signBoard,
+  signLifts,
+} from "./internal/sign";
+export type { SignStand } from "./internal/sign";
 export { plotBox, plotsClash } from "./internal/sites";
 export type { PlotBoxes } from "./internal/sites";
 export {
