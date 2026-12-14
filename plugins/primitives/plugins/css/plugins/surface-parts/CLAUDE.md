@@ -148,6 +148,7 @@ rail's follower chain, `--part-end` = `--rail-edge`):
 | --- | --- |
 | a part region (`flow`, `page`) | out-edge = its text distance, out-fill = its row pad, owed 0 |
 | a `fill` body, a `Full`'s children | out 0, owed = the surface's text distance |
+| a menu's body (`part-menu`, ui-kit's `app.css`: `OverlayPanel surface="menu"` behind `DropdownMenuContent`, its submenus and the context menus; `surface="listbox"` behind `SelectContent`, which adds `part-listbox`: text indent 0) | out-edge = its fill distance (`xs`), out-fill 0, owed 0, `--part-end: closed`; **no rail** (it sets the rail's variables to `initial`). Beside the protocol: `--part-out-block-*` (its block padding: what its strips, fades and a search field reach across) and `--part-text-indent-*` (the row pad: how far in the rows' text is) |
 | a paying rail class (`rail-<step>`, `rail-x-<step>`, `rail-x-pane`, `rail-panel`, `rail-document`, `rail-band-region`) | out-edge = its rail, out-fill 0, owed 0 |
 | an owing rail class (`rail-owe-<step>`, `rail-owe-sidebar`), a grid table's rows | out 0, owed = its rail |
 | the control panel (`cp-panel`, an inline `cp-group`) | out-edge = its rail, each side its own |
@@ -166,7 +167,9 @@ primitives off the rail one family at a time):
 | a box pinned beside a sideways-scrolling table (`scroll.css`) | out-edge |
 | the `edge` placement with its pad, `part-at-edge-pad` (below): a menu's separator, the strips of the command palette and of a listbox, DataView's pinned toolbar band and its fade (the mask spans the surface; the follower inside pays what is owed) | out-edge |
 | the control panel's cancellers: `cp-row`, `cp-rule`, `cp-setting` (they step out to `--cp-panel-pad` short of the edge and pad by their own number; their children reset the distances, a child rule), a band's rule (`cp-band`), a menu's search field (`menu-field`: its room at the sides) | out-edge |
-| still on the rail: bands (`rail-band`: its padding is the text rail, tasks 6 and 7), overlay hosts and the text rail (task 6), `Placeholder` and `Loading`'s text variant; `menu-field`'s room above itself reads the rail's block pair (the protocol has no block distance: task 6) | |
+| a menu's header and footer strips, a sheet's top strip over a menu (`part-at-edge-text`, ui-kit's `app.css`): out to the edge, back in by the step-out plus the row host's text indent | out-edge, `--part-text-indent-*` |
+| in a menu: the sticky strips' pin, the edge fades, a search field's room above itself (`menu-field`), loose text (`rail-text-indent`: `Placeholder`, `Loading`'s text) — each reads the rail's variable first (the hosts still on the rail), then the menu body's | `--part-out-block-*`, `--part-text-indent-*` |
+| still on the rail: bands (`rail-band`: its padding is the text rail, tasks 6 and 7), the popover, dialog and caret-surface hosts and their text rail (task 6), `Placeholder` and `Loading`'s text variant outside a menu | |
 
 **The placements.** A primitive or a declared local part that must stand on an
 edge writes a placement class; feature code never does (lint

@@ -78,6 +78,12 @@ export const placeholderExhibits: Exhibit[] = [
           <Rows />
           <Placeholder>No more results.</Placeholder>
         </Stack>
+        {/* A menu's body (the menu part): the same text edge as the row
+            host above, with no rail published. */}
+        <Stack gap="none" className="part-menu rounded-md border">
+          <Rows />
+          <Placeholder>No more results.</Placeholder>
+        </Stack>
         <Stack gap="none" className="p-md rounded-md border">
           <Text variant="label">Padded box (p-md)</Text>
           <Placeholder tone="error">Couldn&apos;t load the list.</Placeholder>

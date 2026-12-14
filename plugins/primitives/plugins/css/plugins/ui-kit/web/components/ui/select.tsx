@@ -21,7 +21,6 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/sheet-form";
 import type {
   PopoverWidth,
-  PopoverPadding,
   PopoverMaxHeight,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/popover-width";
 import {
@@ -140,7 +139,6 @@ function SelectContent({
   alignOffset = 0,
   alignItemWithTrigger = true,
   width = "anchor-min",
-  padding = "xs",
   maxHeight = "viewport",
   phone = "sheet",
   ...props
@@ -164,13 +162,6 @@ function SelectContent({
      * wide as any other menu.
      */
     width?: PopoverWidth;
-    /**
-     * Padding role; default `xs` — the panel OPENS the region and items live in
-     * it. (It used to default to `none` and let `SelectGroup` inset the rows
-     * instead: the same inversion the rail contract exists to delete, since a
-     * raw child dropped beside a group then sat flush against the panel edge.)
-     */
-    padding?: PopoverPadding;
     /**
      * Max-height COMFORT CAP on top of the unconditional viewport fit; default
      * `viewport` (fit the space Floating UI measured, and nothing tighter).
@@ -216,8 +207,8 @@ function SelectContent({
             any intervening auto-height box would break that percentage chain,
             and the arrows are `position: absolute` against the panel's own
             `relative`. It carries `part-at-edge-pad` instead of the `header` prop's
-            fixed negative margins, so its rule spans the panel at whatever
-            padding role the panel is actually on. */}
+            fixed negative margins, so its rule spans the panel through the
+            edge protocol. */}
           <SelectPrimitive.Popup
             data-slot="select-content"
             data-align-trigger={alignOverTrigger}
@@ -225,7 +216,10 @@ function SelectContent({
             render={
               <OverlayPanel
                 width={width}
-                padding={padding}
+                // The menu part (see `DropdownMenuContent`): a listbox is a
+                // menu of rows, and its inset is the part's. `listbox`: no
+                // text indent, so its sheet strip stays where it stood.
+                surface="listbox"
                 maxHeight={maxHeight}
                 {...(sheet ? { sheet: "popup" as const, header } : {})}
                 className={cn(

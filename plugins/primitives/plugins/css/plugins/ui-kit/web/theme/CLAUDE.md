@@ -79,6 +79,12 @@ reads what is owed from the surface parts' edge protocol (`--part-owed-*`,
 which every rail class publishes beside the rail's pair); a bleed (`part-at-edge-pad`, legacy name `rail-bleed`) reads the protocol's
 step-out distance (`--part-out-edge-*`): what was applied on its own box, 0 in an owing region.
 
+A menu's body publishes none of these (`part-menu`: `OverlayPanel
+surface="menu"`). It sets them to `initial` and says its block padding as
+`--part-out-block-start` / `-end` and its rows' text indent as
+`--part-text-indent-start` / `-end`; every reader below reads the rail's
+variable first and the menu body's second.
+
 The block pair exists for `scroll-edge-fade`'s sticky edge strips: a sticky inset
 resolves against the **content** box, so a strip at `top: 0` parks the host's
 block padding short of the visible inner edge and scrolled content re-emerges

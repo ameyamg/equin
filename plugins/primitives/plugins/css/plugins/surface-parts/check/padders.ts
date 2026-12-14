@@ -9,6 +9,11 @@
 //     --part-out-edge-<side>: var(--rail-<side>)` (a rail region class: its
 //     box is a region, and its distance is the rail it declares). No other
 //     value passes, so a publication cannot name a number of its own;
+//   - it PUBLISHES ITS OWN PADDING (a part region written as a utility: the
+//     menu body, `part-menu`): `--part-out-fill-<side>: 0px`, and
+//     `--part-out-edge-<side>` is, to the letter, the value its
+//     `padding-inline` gives that side. The distance published is the padding
+//     applied, so it cannot name a number the box does not pad by;
 //   - it PADS BACK what it stepped out by (the `edge` placement with its pad,
 //     `part-at-edge-pad`): its padding on that side is exactly
 //     `var(--part-out-edge-<side>)` and its margin exactly the negative of it,
@@ -147,6 +152,42 @@ function inlinePair(block: Block, prop: string): [string, string] | null {
   return null;
 }
 
+/** The value a block declares for `name`, spaces collapsed; null when it
+ *  does not declare it (the last declaration wins, as in CSS). */
+function declared(block: Block, name: string): string | null {
+  let value: string | null = null;
+  for (const decl of block.declarations.split(";")) {
+    const i = decl.indexOf(":");
+    if (i < 0 || decl.slice(0, i).trim() !== name) continue;
+    value = decl
+      .slice(i + 1)
+      .trim()
+      .replace(/\s+/g, " ");
+  }
+  return value;
+}
+
+/** Whether a block is a region that publishes, on a side, exactly the padding
+ *  it applies there: its content edge is that far in from its own box. */
+function publishesOwnPad(block: Block, side: Side): boolean {
+  const i = side === "start" ? 0 : 1;
+  const pad = inlinePair(block, "padding")?.[i];
+  return (
+    pad !== undefined &&
+    !isZero(pad) &&
+    pad !== "inherit" &&
+    declares(block, `--part-out-fill-${side}`, ["0px"]) &&
+    declared(block, `--part-out-edge-${side}`) === pad &&
+    // The inline pad is said once: no other declaration could override it
+    // (`padding-block` says nothing about this axis).
+    block.declarations
+      .split(";")
+      .filter((d) =>
+        /^\s*padding(-inline(-start|-end)?|-left|-right)?\s*:/.test(d),
+      ).length === 1
+  );
+}
+
 /** Whether a block steps out to the region's edge on a side and pads back
  *  exactly that distance: its content edge did not move. */
 function padsBackStepOut(block: Block, side: Side): boolean {
@@ -230,6 +271,7 @@ function answersFor(
         "0px",
         `var(--rail-${side})`,
       ])) ||
+    publishesOwnPad(block, side) ||
     padsBackStepOut(block, side) ||
     (resetByChildren &&
       declares(block, `--part-out-fill-${side}`, ["inherit"]) &&

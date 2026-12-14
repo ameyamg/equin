@@ -10,6 +10,24 @@ const END = "--part-out-fill-end: 0px; --part-out-edge-end: 0px;";
 const RESET = `${START} ${END}`;
 
 describe("paddersWithoutReset", () => {
+  test("a region that publishes the padding it applies passes, and says nothing is owed in it", () => {
+    const body = (edge: string, owed: string) =>
+      `@utility body { padding-block: 4px; padding-inline: var(--a) var(--a); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: ${edge}; --part-out-edge-end: ${edge}; ${owed} }`;
+    const OWED = "--part-owed-start: 0px; --part-owed-end: 0px;";
+    expect(paddersWithoutReset(body("var(--a)", OWED))).toEqual([]);
+    expect(paddersWithoutOwed(body("var(--a)", OWED))).toEqual([]);
+    // A distance that is not the padding: a number of its own.
+    expect(paddersWithoutReset(body("var(--b)", OWED))).toEqual(["body"]);
+    // What is owed inside it is not said.
+    expect(paddersWithoutOwed(body("var(--a)", ""))).toEqual(["body"]);
+    // A second inline padding could override the one it publishes.
+    expect(
+      paddersWithoutReset(
+        body("var(--a)", OWED).replace("{", "{ padding-left: 9px;"),
+      ),
+    ).toEqual(["body"]);
+  });
+
   test("an inline padder that resets passes", () => {
     const css = `@utility px-md { padding-left: 1rem; padding-right: 1rem; ${RESET} }`;
     expect(paddersWithoutReset(css)).toEqual([]);

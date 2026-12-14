@@ -1199,7 +1199,7 @@
      * end. See the ZERO SCROLLABLE OVERFLOW note above for why the direction, not
      * merely the cancellation, is what makes short menus measure honestly. */
     margin-top: calc(-1 * var(--scroll-fade-span));
-    margin-inline: calc(-1 * var(--rail-start, 0px)) calc(-1 * var(--rail-end, 0px));
+    margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end));
     pointer-events: none;
     opacity: 0;
     transition: opacity 120ms ease-out;
@@ -1226,13 +1226,13 @@
    * the rail it reaches across, which edge it sticks to, which way its gradient
    * runs, and which way its shadow bleeds. Everything else they SHARE, above. */
   &::before {
-    --scroll-fade-pad: var(--rail-block-start, 0px);
+    --scroll-fade-pad: var(--rail-block-start, var(--part-out-block-start, 0px));
     top: 0;
     background: linear-gradient(to bottom, var(--scroll-fade-stops));
     box-shadow: 0 calc(-1 * var(--scroll-fade-pad)) 0 0 var(--chrome-mask);
   }
   &::after {
-    --scroll-fade-pad: var(--rail-block-end, 0px);
+    --scroll-fade-pad: var(--rail-block-end, var(--part-out-block-end, 0px));
     bottom: 0;
     background: linear-gradient(to top, var(--scroll-fade-stops));
     box-shadow: 0 var(--scroll-fade-pad) 0 0 var(--chrome-mask);
@@ -1987,10 +1987,11 @@
  * sits on the region's rail like any content, but must line up with the rows'
  * TEXT in a row host. It pays only the gap between the two edges: the text
  * rail minus the rail — 0 in a plain region, one row pad in a row host, 0
- * outside any region. It never pays the rail itself, so unlike `rail-follow`
+ * outside any region. In a menu body, which publishes no rail, it is the
+ * body's `--part-text-indent-*` (`part-menu`): the same row pad. It never pays the rail itself, so unlike `rail-follow`
  * it is safe anywhere (nested in a follower, in a hand-padded box): the rail
  * is the region's to pay. */
-@utility rail-text-indent { padding-inline: max(0px, calc(var(--rail-text-start, var(--rail-start, 0px)) - var(--rail-start, 0px))) max(0px, calc(var(--rail-text-end, var(--rail-end, 0px)) - var(--rail-end, 0px))); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: inherit; --part-out-edge-end: 0px; --part-owed-end: inherit; } /* twmerge: extend px */
+@utility rail-text-indent { padding-inline: max(0px, calc(var(--rail-text-start, var(--rail-start, var(--part-text-indent-start, 0px))) - var(--rail-start, 0px))) max(0px, calc(var(--rail-text-end, var(--rail-end, var(--part-text-indent-end, 0px))) - var(--rail-end, 0px))); --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-owed-start: inherit; --part-out-edge-end: 0px; --part-owed-end: inherit; } /* twmerge: extend px */
 
 /* BAND — a rule-bearing strip inside a region (`Band`, and an overlay
  * panel's `header` / `footer`). The `rail-bleed` escape with ONE difference:
@@ -2617,13 +2618,13 @@
      instead (below). */
   /* Where nothing was applied (no region, a region that owes, under a padder
      that is no region) the distance is 0 and the room is the whole `sm` step.
-     The block half still reads the rail's block pair: the protocol carries no
-     block distance, and that read goes with the overlay hosts (the plan's
-     task 6). */
+     The block half reads the rail's block pair (the hosts still on the rail),
+     then a menu body's own (`--part-out-block-start`, `part-menu`): the
+     protocol carries no block distance. */
   margin-inline: max(0px, calc(var(--space-sm) - var(--part-out-edge-start)))
     max(0px, calc(var(--space-sm) - var(--part-out-edge-end)));
   &:first-child {
-    margin-block-start: max(0px, calc(var(--space-sm) - var(--rail-block-start, var(--space-sm))));
+    margin-block-start: max(0px, calc(var(--space-sm) - var(--rail-block-start, var(--part-out-block-start, var(--space-sm)))));
   }
   &:has(+ [data-slot="separator"]) {
     margin-block-end: var(--space-xs);
@@ -3309,6 +3310,93 @@
   width: calc(100% + var(--part-out-edge-start) + var(--part-out-edge-end));
   padding-inline: var(--part-out-edge-start) var(--part-out-edge-end);
 }
+/* THE MENU BODY: `part-menu` is the body of a menu panel as the menu hosts
+ * draw it (`OverlayPanel surface="menu"`: `DropdownMenuContent`, its submenus,
+ * the context menus built on it, `SelectContent`). It is the panel part's
+ * ROWS body, and it lives here because those hosts do: `Part.Panel`
+ * (surface-parts) is built on ui-kit, so a host in ui-kit cannot draw it
+ * (research/2026-12-07-global-one-spacing-system-rail-deletion.md, the
+ * 2026-12-14 note).
+ *
+ * A menu's content is ROWS, so its body stands on the `fill` edge, not on
+ * `text`: it pads the panel's fill distance (the `xs` step, on both axes),
+ * and that is all it pays. In the edge protocol's terms:
+ *
+ *   out-edge   the fill distance: what a separator or a strip steps out by
+ *   out-fill   0: the content edge IS the fill edge
+ *   owed       0: the body paid. A follower in a menu (a slot's divider, a
+ *              skeleton, a band) spans the rows' boxes, as a row does
+ *
+ * A row brings its own text in with `px-row`; what lines up with the rows'
+ * TEXT without being a row (the header strip, loose text) takes the same
+ * distance from `--part-text-indent-*` (below). So a row, a label, a
+ * separator, a header and a loose child (a search field, an `Inset`, a
+ * `Row`) each find their edge through the protocol and nothing in a menu
+ * reads the rail. The body PUBLISHES NO RAIL; it sets the
+ * rail's variables back to `initial`, so one inherited from around the host
+ * (a menu drawn in a portal host inside a region) cannot reach in. Those
+ * lines go with the rail (the plan's task 10).
+ *
+ * Two things the protocol does not carry are said here, because this body is
+ * a PADDED SCROLLER (the plan expected none to be left: a part pads a region
+ * inside its scroller. A listbox cannot: base-ui sizes the list against the
+ * popup by percentages, so no box may stand between them):
+ *
+ *   --part-out-block-start / -end   how far out the body's edge is on the
+ *       block axis: what its sticky strips, its edge fades and a search
+ *       field's room above itself reach across. Read after the rail's block
+ *       pair, which the hosts still on the rail publish.
+ *   --part-text-indent-start / -end   how far in the rows' TEXT is from the
+ *       body's content edge: the row pad. What the header strip pads by on
+ *       top of its step-out (`part-at-edge-text`) and what loose text takes
+ *       (`rail-text-indent`: `Placeholder`, `Loading`'s text). It is NOT owed:
+ *       paying it would pull every follower off the rows' boxes.
+ *
+ * The same merge group as the rail's region classes: it publishes what it
+ * pads, so a later `p-*` / `px-*` replaces it whole. */
+@utility part-menu {
+  /* twmerge: sg-rail */
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-xs) var(--space-xs);
+  --part-out-fill-start: 0px; --part-out-fill-end: 0px;
+  --part-out-edge-start: var(--space-xs); --part-out-edge-end: var(--space-xs);
+  --part-owed-start: 0px; --part-owed-end: 0px;
+  --part-end: closed;
+  --part-out-block-start: var(--space-xs); --part-out-block-end: var(--space-xs);
+  --part-text-indent-start: var(--pad-row-x); --part-text-indent-end: var(--pad-row-x);
+  --rail-edge: initial; --rail-start: initial; --rail-end: initial; --rail-text-start: initial; --rail-text-end: initial; --rail-owed-start: initial; --rail-owed-end: initial; --rail-block-start: initial; --rail-block-end: initial;
+}
+/* `part-listbox`, beside `part-menu` on a listbox (`SelectContent`): the
+ * rows' text indent is not said, so a strip and loose text stand on the fill
+ * edge. Compensates for: on the rail a listbox never declared its rows
+ * (`rail-rows`), so its phone sheet's header stands one row pad left of its
+ * options' text, where a menu's lines up; saying the indent moves that
+ * header 8px (research/2026-12-07-global-one-spacing-system-rail-deletion.md,
+ * the 2026-12-14 note: a move held for a decision). */
+@utility part-listbox { --part-text-indent-start: 0px; --part-text-indent-end: 0px; } /* twmerge: standalone -- a listbox's text-indent declaration; it composes with `part-menu`. */
+/* THE STRIP: `part-at-edge-text` is the `edge` placement with the `text` one
+ * (the plan's reading of `rail-band`): the box steps out to the region's edge
+ * and pads back what it stepped out by PLUS the row host's text indent
+ * (`--part-text-indent-*`, 0 outside a row host), so its hairline spans the
+ * region and its content stands on the rows' text. A menu's header and
+ * footer, and a sheet's top strip. Outside a row host it is
+ * `part-at-edge-pad`.
+ * It reads the step-out on itself, so it says `inherit` for it and its
+ * children are told (the child rule below): nothing to step out by, nothing
+ * owed, no text indent. Same `px` membership as the other two placements; never pair it with
+ * a width utility. */
+@utility part-at-edge-text {
+  /* twmerge: extend px */
+  --part-out-fill-start: inherit; --part-out-fill-end: inherit; --part-out-edge-start: inherit; --part-out-edge-end: inherit; --part-owed-start: 0px; --part-owed-end: 0px;
+  margin-inline: calc(-1 * var(--part-out-edge-start)) calc(-1 * var(--part-out-edge-end));
+  width: calc(100% + var(--part-out-edge-start) + var(--part-out-edge-end));
+  padding-inline: calc(var(--part-out-edge-start) + var(--part-text-indent-start, 0px)) calc(var(--part-out-edge-end) + var(--part-text-indent-end, 0px));
+}
+@layer base {
+  :where(.part-at-edge-text) > * {
+    --part-out-fill-start: 0px; --part-out-fill-end: 0px; --part-out-edge-start: 0px; --part-out-edge-end: 0px; --part-owed-start: 0px; --part-owed-end: 0px; --part-text-indent-start: 0px; --part-text-indent-end: 0px;
+  }
+}
 /* `part-owed-floor` publishes what a box placed here still OWES, in the surface
  * parts' terms, where no part region and no rail class says it: the rail's own
  * formula for a follower (`rail-follow`: owed → rail → the pane's edge → the
@@ -3417,13 +3505,21 @@
  * named role reading the ramp. `my-menu-separator`: the hairline between runs of
  * menu rows. `my-overlay-header`: a panel's sticky header bleeding up through the
  * panel's own block padding (`--rail-block-start`, published by whatever rail
- * role the panel is on) and spacing the first item off its border. */
+ * role the panel is on; on the menu part, the body's `--part-out-block-start`) and spacing the first item off its border. */
 @utility my-menu-separator { margin-block: var(--space-xs); } /* twmerge: standalone -- the room around a menu hairline; no other margin class sits beside it. */
-@utility my-overlay-header { margin-block: calc(-1 * var(--rail-block-start, 0px)) var(--space-xs); } /* twmerge: standalone -- a panel header's block bleed through the panel padding plus the room under it; no other margin class sits beside it. */
+@utility my-overlay-header { margin-block: calc(-1 * var(--rail-block-start, var(--part-out-block-start, 0px))) var(--space-xs); } /* twmerge: standalone -- a panel header's block bleed through the panel padding plus the room under it; no other margin class sits beside it. */
 /* `my-overlay-footer`: the header's mirror — a panel's sticky footer bleeding
  * down through the panel's block padding (`--rail-block-end`), with the room
  * above it that spaces it off the last item. */
-@utility my-overlay-footer { margin-block: var(--space-xs) calc(-1 * var(--rail-block-end, 0px)); } /* twmerge: standalone -- a panel footer's block bleed through the panel padding plus the room above it; no other margin class sits beside it. */
+@utility my-overlay-footer { margin-block: var(--space-xs) calc(-1 * var(--rail-block-end, var(--part-out-block-end, 0px))); } /* twmerge: standalone -- a panel footer's block bleed through the panel padding plus the room above it; no other margin class sits beside it. */
+/* Where a panel's sticky strips pin, and the top strip of a sheet that has no
+ * header: at the panel's true edge, through its block padding. A sticky box
+ * pins at its scroller's PADDING edge, so `top: 0` would leave a strip of the
+ * panel's block padding above a pinned header where scrolled rows show
+ * through. The same block distance as the two utilities above. */
+@utility pin-overlay-top { top: calc(-1 * var(--rail-block-start, var(--part-out-block-start, 0px))); } /* twmerge: standalone -- a sticky strip's pin offset; no other inset class sits beside it. */
+@utility pin-overlay-bottom { bottom: calc(-1 * var(--rail-block-end, var(--part-out-block-end, 0px))); } /* twmerge: standalone -- a sticky strip's pin offset; no other inset class sits beside it. */
+@utility mt-overlay-edge { margin-top: calc(-1 * var(--rail-block-start, var(--part-out-block-start, 0px))); } /* twmerge: standalone -- a sheet's top strip bleeding up through the panel's block padding; `my-overlay-header` beside it says the same top margin. */
 
 /* Semantic typography role utilities — the single source of truth for text
  * hierarchy (Text primitive). Each role is a frozen bundle of size + line-height

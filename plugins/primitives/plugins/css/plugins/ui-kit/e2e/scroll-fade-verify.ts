@@ -213,7 +213,7 @@ async function panelGeometry(
       "position:fixed;top:-9999px;left:-9999px;visibility:hidden;width:0";
     el.appendChild(probe);
     const lengthOf = (name: string) => {
-      probe.style.height = `var(${name})`;
+      probe.style.height = name;
       // An undefined var makes the declaration invalid → height auto → 0, which
       // is the same fallback each strip uses for its own `--rail-block-*`.
       return probe.getBoundingClientRect().height;
@@ -222,9 +222,15 @@ async function panelGeometry(
     // takes `--rail-block-start`, `::after` `--rail-block-end`), so measuring one
     // number and asserting it at both edges would pass a panel whose bottom strip
     // reaches across the wrong distance.
-    const padTop = lengthOf("--rail-block-start");
-    const padBottom = lengthOf("--rail-block-end");
-    const ramp = lengthOf("--scroll-fade-h");
+    // The strips' own chain: the rail's block pair on a host still on the
+    // rail, the menu part's block distance on a menu host.
+    const padTop = lengthOf(
+      "var(--rail-block-start, var(--part-out-block-start, 0px))",
+    );
+    const padBottom = lengthOf(
+      "var(--rail-block-end, var(--part-out-block-end, 0px))",
+    );
+    const ramp = lengthOf("var(--scroll-fade-h)");
     probe.remove();
     const s = getComputedStyle(el);
     const px = (v: string) => parseFloat(v) || 0;

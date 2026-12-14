@@ -18,7 +18,6 @@ import {
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/components/sheet-form";
 import type {
   PopoverWidth,
-  PopoverPadding,
   PopoverMaxHeight,
 } from "@plugins/primitives/plugins/css/plugins/ui-kit/web/theme/popover-width";
 import {
@@ -97,7 +96,6 @@ function DropdownMenuContent({
   side = "bottom",
   sideOffset = 4,
   width = "menu-fit",
-  padding = "xs",
   maxHeight = "viewport",
   phone = "sheet",
   className,
@@ -125,8 +123,6 @@ function DropdownMenuContent({
      * trigger's width.
      */
     width?: PopoverWidth;
-    /** Padding role; default `xs` (the previously baked-in menu padding). */
-    padding?: PopoverPadding;
     /**
      * Max-height COMFORT CAP on top of the unconditional viewport fit; default
      * `viewport` (fit the space Floating UI measured, and nothing tighter).
@@ -174,12 +170,14 @@ function DropdownMenuContent({
             render={
               <OverlayPanel
                 width={width}
-                padding={padding}
+                // The menu part: the body stands on the menu's fill edge and
+                // owes nothing, so the rows (`px-row` is their own pad), the
+                // header and every separator find their edge through the edge
+                // protocol.
+                // No `padding`: a menu's inset is the part's.
+                surface="menu"
                 maxHeight={maxHeight}
                 header={header}
-                // A menu's content is rows (`px-row`), so its header and any
-                // band inside land on the rows' text, not on the panel's rail.
-                rows
                 {...(sheet ? { sheet: "popup" as const } : {})}
                 className={className}
               >

@@ -38,15 +38,6 @@ export function closestOverlayPanel(el: Element): HTMLElement | null {
   return el.closest<HTMLElement>("[data-overlay-panel]");
 }
 
-/** Pins the sticky header at the panel's true top edge, through its block
- *  padding (see the header below). */
-const HEADER_PIN_STYLE = { top: "calc(-1 * var(--rail-block-start, 0px))" };
-
-/** Pins the sticky footer at the panel's true bottom edge, the mirror. */
-const FOOTER_PIN_STYLE = {
-  bottom: "calc(-1 * var(--rail-block-end, 0px))",
-};
-
 /**
  * THE floating panel — the one definition of the box every overlay surface
  * contains.
@@ -93,11 +84,9 @@ const FOOTER_PIN_STYLE = {
  *    stamps one on every popup, and focus is inside the panel already, so the
  *    keydown reaches the root by bubbling.
  */
-export interface OverlayPanelProps extends Passthrough<HTMLDivElement> {
+interface OverlayPanelBaseProps extends Passthrough<HTMLDivElement> {
   /** Closed width role; default size-to-content. */
   width?: PopoverWidth;
-  /** Padding role; default `panel` — the theme's popover inset (`md` unless a theme sets `popoverPad`). */
-  padding?: PopoverPadding;
   /** Comfort cap on top of the unconditional viewport fit; default `viewport`. */
   maxHeight?: PopoverMaxHeight;
   /**
@@ -129,13 +118,6 @@ export interface OverlayPanelProps extends Passthrough<HTMLDivElement> {
    */
   footer?: React.ReactNode;
   /**
-   * The panel's content is padded ROWS (menu rows, `Row` pills): publish the
-   * text rail one row pad in from the rail (`rail-rows`), so the header, the
-   * footer and every `Band` inside put their text where the rows' text is.
-   * Default false: the text rail is the rail.
-   */
-  rows?: boolean;
-  /**
    * Whether the panel tweens its own size when its content changes it — a
    * control panel pushing a wider page (Filter → the filter builder), a menu
    * filtering down, a list growing (`useSizeMotion`, the motion `Surface`'s
@@ -166,6 +148,40 @@ export interface OverlayPanelProps extends Passthrough<HTMLDivElement> {
   onScroll?: React.UIEventHandler<HTMLDivElement>;
 }
 
+/**
+ * Who states the panel's inset. Two arms, one per spacing system, for as long
+ * as both exist (research/2026-12-07-global-one-spacing-system-rail-deletion.md):
+ *
+ * - `surface="menu"`: the panel is the MENU PART. Its body stands on the menu's
+ *   fill edge and says how far in the rows' text is (`part-menu`, app.css);
+ *   rows, separators, the header and loose children find their edge through
+ *   the surface parts' edge protocol, and the panel publishes no rail. It takes no
+ *   `padding` and no `rows`: a menu's inset is the part's. Written by the menu
+ *   host (`DropdownMenuContent`).
+ * - `surface="listbox"`: the same part, for `SelectContent`, with no text
+ *   indent (`part-listbox`): a listbox's strip stands on the fill edge, as it
+ *   did on the rail.
+ * - otherwise the panel is a rail region: `padding` picks its step and `rows`
+ *   says its content is padded rows. The popover, dialog and caret-surface
+ *   hosts, until each stands on a part.
+ */
+type OverlayPanelInsetProps =
+  | { surface: "menu" | "listbox"; padding?: never; rows?: never }
+  | {
+      surface?: undefined;
+      /** Padding role; default `panel` — the theme's popover inset (`md` unless a theme sets `popoverPad`). */
+      padding?: PopoverPadding;
+      /**
+       * The panel's content is padded ROWS (menu rows, `Row` pills): publish
+       * the text rail one row pad in from the rail (`rail-rows`), so the
+       * header, the footer and every `Band` inside put their text where the
+       * rows' text is. Default false: the text rail is the rail.
+       */
+      rows?: boolean;
+    };
+
+export type OverlayPanelProps = OverlayPanelBaseProps & OverlayPanelInsetProps;
+
 export function OverlayPanel({
   width = "content",
   padding = "panel",
@@ -174,6 +190,7 @@ export function OverlayPanel({
   header,
   footer,
   rows = false,
+  surface: surfacePart,
   motion = true,
   sheet,
   className,
@@ -197,6 +214,8 @@ export function OverlayPanel({
   // role to one `rail-<step>`), so the panel is the publisher and the guard
   // belongs on its own box — the rail is measured from the publisher's PADDING
   // box, which for this bordered surface is one pixel inside its border box.
+  // On the menu part the panel publishes no rail and the guard stands down by
+  // itself (it returns before measuring where no rail is published).
   const railRef = useRailGuard<HTMLDivElement>("OverlayPanel");
   // The node, for the size watch, beside the fade's, the rail's and the
   // caller's refs.
@@ -278,8 +297,12 @@ export function OverlayPanel({
               sheet === "popup" &&
                 "sheet-motion data-open:sheet-enter data-ending-style:sheet-exit [--available-height:calc(0.85*(100dvh-var(--keyboard-inset)))]",
             ],
-        POPOVER_PADDING[part ? "none" : padding],
-        rows && !part && "rail-rows",
+        surfacePart !== undefined
+          ? ["part-menu", surfacePart === "listbox" && "part-listbox"]
+          : [
+              POPOVER_PADDING[part ? "none" : padding],
+              rows && !part && "rail-rows",
+            ],
         scroll &&
           POPOVER_MAX_HEIGHT[sheet === undefined ? maxHeight : "viewport"],
         scroll === true &&
@@ -305,54 +328,80 @@ export function OverlayPanel({
               arrows, a picker's buttons — is drawn as itself. A region that
               wants rows inside a panel says so inside it (`PanelRowsForm`). */}
           <ActionFormShield>
-          <OverlayBoundary>
-            {sheet !== undefined && (
-              // A sheet's top strip: the grabber, then the header.
-                <SheetTop header={part ? undefined : header} />
-            )}
+            <OverlayBoundary>
+              {sheet !== undefined && (
+                // A sheet's top strip: the grabber, then the header.
+                <SheetTop
+                  header={part ? undefined : header}
+                  surface={surfacePart}
+                />
+              )}
               {sheet === undefined && !part && header != null && (
-              // `rail-band` for the inline half: it cancels whatever rail the
-              // panel is ACTUALLY on and re-applies the panel's TEXT rail, so
-              // the rule spans the panel while the title lines up with the
-              // rows' text (the rail itself unless the panel holds `rows`).
-              // `my-overlay-header` is the block half: it bleeds up through the
-              // panel's block padding by the published `--rail-block-start` (the
-              // contract's escape is inline-only, so the role reads the var) and
-              // spaces the first item off the header's border.
-              // The pin offset is that published block rail, negated: a sticky
-              // box pins at its scroller's PADDING edge, so `top: 0` here left a
-              // strip of the panel's block padding above the pinned header where
-              // the scrolled items showed through.
-              // `py-sm`: the strip's own breathing room — it has just bled up
-              // through the panel's block padding, so this IS the room above
-              // its title. The inner `rail-band-region` republishes the strip's
-              // padding as the rail, so a child can bleed to the panel edge (a
-              // sideways-scrolling chip strip).
-              <div
-                className="sticky z-raised rail-band my-overlay-header border-b bg-popover py-sm"
-                style={HEADER_PIN_STYLE}
-              >
-                <div className="rail-band-region">{header}</div>
-              </div>
-            )}
-            <IconScopeProvider scope={popupScope}>
-              {/* A popup's content: a reload never reopens it, so its
+                // `rail-band` for the inline half: it cancels whatever rail the
+                // panel is ACTUALLY on and re-applies the panel's TEXT rail, so
+                // the rule spans the panel while the title lines up with the
+                // rows' text (the rail itself unless the panel holds `rows`).
+                // `my-overlay-header` is the block half: it bleeds up through the
+                // panel's block padding by the published `--rail-block-start` (the
+                // contract's escape is inline-only, so the role reads the var) and
+                // spaces the first item off the header's border.
+                // The pin offset is that published block rail, negated: a sticky
+                // box pins at its scroller's PADDING edge, so `top: 0` here left a
+                // strip of the panel's block padding above the pinned header where
+                // the scrolled items showed through.
+                // `py-sm`: the strip's own breathing room — it has just bled up
+                // through the panel's block padding, so this IS the room above
+                // its title. The inner `rail-band-region` republishes the strip's
+                // padding as the rail, so a child can bleed to the panel edge (a
+                // sideways-scrolling chip strip).
+                // On the menu part the strip reads the edge protocol alone
+                // (`part-at-edge-text`: out to the edge, back in to `text`),
+                // and nothing inside it steps out or owes.
+                <div
+                  className={cn(
+                    "sticky z-raised my-overlay-header pin-overlay-top border-b bg-popover py-sm",
+                    surfacePart !== undefined
+                      ? "part-at-edge-text"
+                      : "rail-band",
+                  )}
+                >
+                  <div
+                    className={
+                      surfacePart !== undefined ? undefined : "rail-band-region"
+                    }
+                  >
+                    {header}
+                  </div>
+                </div>
+              )}
+              <IconScopeProvider scope={popupScope}>
+                {/* A popup's content: a reload never reopens it, so its
                   scrollers keep nothing by default (css/scroll). */}
-              <PopupSurface>{children}</PopupSurface>
-            </IconScopeProvider>
+                <PopupSurface>{children}</PopupSurface>
+              </IconScopeProvider>
               {!part && footer != null && (
-              // The header's mirror: `my-overlay-footer` bleeds DOWN through
-              // the panel's block padding (`--rail-block-end`) and spaces the
-              // last item off the rule; the pin offset keeps the panel's bottom
-              // padding from showing scrolled rows under the pinned strip.
-              <div
-                className="sticky z-raised rail-band my-overlay-footer border-t bg-popover py-sm"
-                style={FOOTER_PIN_STYLE}
-              >
-                <div className="rail-band-region">{footer}</div>
-              </div>
-            )}
-          </OverlayBoundary>
+                // The header's mirror: `my-overlay-footer` bleeds DOWN through
+                // the panel's block padding (`--rail-block-end`) and spaces the
+                // last item off the rule; the pin offset keeps the panel's bottom
+                // padding from showing scrolled rows under the pinned strip.
+                <div
+                  className={cn(
+                    "sticky z-raised my-overlay-footer pin-overlay-bottom border-t bg-popover py-sm",
+                    surfacePart !== undefined
+                      ? "part-at-edge-text"
+                      : "rail-band",
+                  )}
+                >
+                  <div
+                    className={
+                      surfacePart !== undefined ? undefined : "rail-band-region"
+                    }
+                  >
+                    {footer}
+                  </div>
+                </div>
+              )}
+            </OverlayBoundary>
           </ActionFormShield>
         </SidewaysScrollProvider>
       </SingleLineProvider>

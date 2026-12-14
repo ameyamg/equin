@@ -536,6 +536,12 @@
   --rail-owed-end: initial;
   --rail-block-start: initial;
   --rail-block-end: initial;
+  /* A menu body's own pair of extras (ui-kit's `part-menu`): a region
+     opened inside a menu is not that menu's rows. */
+  --part-out-block-start: initial;
+  --part-out-block-end: initial;
+  --part-text-indent-start: initial;
+  --part-text-indent-end: initial;
   display: block;
   height: 100%;
   min-height: 0;
@@ -603,6 +609,10 @@
   --rail-text-end: initial;
   --rail-owed-start: initial;
   --rail-owed-end: initial;
+  /* In a menu body (ui-kit's `part-menu`) a Full's content is not the
+     menu's rows: loose text in it takes no row indent. */
+  --part-text-indent-start: initial;
+  --part-text-indent-end: initial;
   /* One number for both sides: the floor is the rail's, and it has no start
      and end. Every region a Full is used in today is symmetric; in one that
      is not (a control panel) an unmigrated follower's end side would pay the

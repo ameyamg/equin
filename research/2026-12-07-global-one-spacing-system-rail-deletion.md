@@ -746,3 +746,127 @@ wrong sheet.
 
 Left before the rail can be deleted: unchanged by this (plan tasks 6 to 10;
 sizes in the task 5 note above).
+
+## 2026-12-14: task 6, first host family: menus and listboxes (task-1797255842-rg0hpz)
+
+### Answer in short
+
+`DropdownMenuContent` (its submenus, and the context menus built on it) and
+`SelectContent` stand on a menu part and publish no rail. No pixel moved on
+any screen opened. `padding` and `rows` do not exist on these two hosts any
+more (a type error). Rail tokens counted by `rail:tokens-only-shrink`:
+127 to 123.
+
+### The panel part cannot be drawn from ui-kit: how that was settled
+
+`surface-parts` imports ui-kit, so `Part.Panel` cannot be the box inside
+`OverlayPanel`. The part is therefore a stylesheet contract in ui-kit's
+`app.css` (`@utility part-menu`), and `OverlayPanel surface="menu" |
+"listbox"` is its host. The props type has two arms: `surface` set (no
+`padding`, no `rows`), or the rail arm (`padding`, `rows`) for the hosts not
+done yet. The next families add arms the same way, or move hosts onto the
+same arm.
+
+### What reads what now
+
+| Who | Reads |
+| --- | --- |
+| menu body (`part-menu`) | pads `--space-xs` on both axes; publishes out-edge = that pad, out-fill 0, owed 0, `--part-end: closed`; sets every `--rail-*` to `initial` |
+| rows (`px-row`) | nothing: the row pad is their own |
+| separators (`part-at-edge-pad`) | `--part-out-edge-*` |
+| header and footer strips, the phone sheet's top strip (`part-at-edge-text`, new) | `--part-out-edge-*` to span the panel, plus `--part-text-indent-*` so their content lines up with the rows' text |
+| edge fade, the pinned strips (`pin-overlay-top` / `-bottom`, `mt-overlay-edge`), `menu-field` | `--rail-block-*` first, then the menu's `--part-out-block-*` |
+| `rail-text-indent` | `--rail-text-indent-*` first, then `--part-text-indent-*` |
+
+Two variables are new and are the menu's only: `--part-out-block-start/-end`
+(the body's block padding) and `--part-text-indent-start/-end` (how far the
+rows' text stands inside the fill edge, `--pad-row-x`). Part regions reset
+both (`parts.css`).
+
+The body owes 0, not the row pad. A first version said owed = row pad: a
+`rail-follow` child (the reorder divider in Files' right-click menu) then
+came in 8px on each side. Followers in a menu stand on the fill edge, as on
+the rail.
+
+A listbox adds `part-listbox`, which sets the text indent to 0. On the rail a
+Select never declared its rows (`rail-xs` without `rail-rows`), so its phone
+sheet's header stands on the fill edge, 8px left of the options' text. Kept
+as is; lining it up is a held move (below).
+
+### Proof
+
+`css-swap.ts` (same DOM, main's stylesheets swapped in; aliases
+`part-menu=rail-xs`, for menus also `part-menu=rail-rows` and
+`part-at-edge-text=rail-band`; listboxes without the `rail-rows` alias, or
+the listbox difference above is hidden):
+
+- 7 menu states and 6 listbox states written by hand (exhibits, Tasks view
+  menu, Files right click, Desktop right click, conversation model menu,
+  Pages' places menu with its submenu, the five task launch selects, the logs
+  worktree select): 0 elements differ.
+- the same on a touch phone (390 wide, `--touch`; a narrow window alone draws
+  no sheet): 6 menus and 6 listboxes, 0 differ. The Tasks view menu could not
+  be opened by the script on touch.
+- a crawl of 15 app roots (`--crawl`: every trigger with a menu, right clicks
+  on rows, the scrolled state of a long menu): 65 menu states, 1 listbox, 6
+  on touch; 0 menu elements differ. Three `/debug/profiling` states report
+  0.02px on flame-chart bars behind the menu (live content).
+- `edge-parity.ts` 9 states, 0 unexpected origins. `rail-readers.ts` 9
+  states, no rail reader inside a menu part (the script now fails when it
+  finds one).
+- by eye (an independent agent, 147 pairs by pixel diff, 114 looked at):
+  nothing differs inside any popup. The sidebar's current row differs on 92
+  pairs because main's stylesheet was newer than the branch's base, not from
+  this change.
+- an independent review of the diff against the merge-base: no pixel or
+  behaviour change at today's call sites; its corners are listed below.
+
+Behaviour (`ui-kit/e2e/menu-behaviour.ts`, new: one record of facts per menu
+opened, run on the build and on main, records compared): 29 menus and
+listboxes at 1400×900 and 26 in a 330px high window give the same record on
+both sides. Covered: focus on open, ArrowDown / ArrowUp, End / Home (and the
+scroll they cause), type-ahead, wheel scroll in a clamped menu, a press
+inside (separator or label) does not close, Tab, Escape and where focus
+returns, Enter on the already-chosen row (11 menus, the large window only:
+main refuses writes), the hover submenu (ArrowRight opens it; ArrowLeft does
+not close it and the pointer leaving does: the same on main).
+
+### What moved
+
+Nothing in the pushed part. Two moves were found and not taken:
+
+1. A listbox's phone-sheet header 8px right, onto the options' text (drop
+   `part-listbox`). One site has a header: the task Preprompt select.
+2. Pages' two dropdown menus +2px if the menu part read `--panel-pad` like
+   `Part.Panel` instead of `--space-xs`.
+
+### Not opened
+
+- No menu or listbox host holds a search field today (those are popovers and
+  control panels: the next family), so "a search field keeps focus while the
+  list scrolls" has no site here.
+- Submenus opened by click (Image Studio's model menu, picker-pill, the
+  window system menu). Only the hover submenu of the breadcrumb was reached.
+- `CaretTriggerMenu` and `floating-surface` are not this family.
+- `scroll-fade-verify.ts` fails 7 of 13 on this build. It drives Pages'
+  block-actions panel, a popover (`rail-none`, not touched) that no longer
+  scrolls at rest; css-swap of that open popover: 0 differ. The script cannot
+  run on main (it writes), so its state on main is unknown.
+
+### What the next host families must know
+
+- `OverlayPanel` and `SheetTop` have two arms. The rail arm stays until the
+  popover, dialog and caret hosts are done; then `padding`, `rows`,
+  `POPOVER_PADDING`'s rail classes and the `--rail-block-*` halves of the
+  fallback chains go.
+- In a menu a `rail-band` / `Band` or a `[data-theme-scope]` lands on
+  fallbacks (no site today). Children of a `part-at-edge-text` strip cannot
+  bleed to the panel edge, and a `menu-field` in a menu header would get `sm`
+  margins (the only header today is `ConfigMenuHeader`).
+- `useRailGuard` stands down on the menu part: nothing checks a menu's
+  children at run time.
+- Selects never declared rows. Compare a listbox without the `rail-rows`
+  alias.
+- Popovers hold the search fields and the `InlinePopover` rows: the
+  behaviour script has a `searchField` fact that no host has exercised yet.
+- `--part-out-fill-*` is still read by nobody in a menu.

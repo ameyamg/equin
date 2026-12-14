@@ -345,6 +345,19 @@ meaningless. That chrome is the `overlay` token group's too (`bg-tooltip`,
 `p-tooltip`, `shadow-tooltip`, `tooltip-offset`, `tooltip-arrow`; defaults = the
 popover-toned label with an arrow, 4px off its trigger), so a theme can invert it. It is hand-authored, hence outside `components/ui/` (shadcn-owned).
 
+**A menu's panel takes no padding.** `DropdownMenuContent` (its submenus and
+the context menus built on it) draws `OverlayPanel surface="menu"` and
+`SelectContent` `surface="listbox"`: the panel is the menu part (`part-menu`,
+`app.css`), its inset is the part's, and `padding` / `rows` do not exist on
+that arm (a type error). A listbox adds `part-listbox` (no text indent: its
+phone sheet's header stays on the fill edge, where it stood on the rail; debt,
+see the class's comment).
+Rows, separators, the header strip and loose children find their edge through
+the surface parts' edge protocol; the panel publishes no rail
+([`surface-parts`](../surface-parts/CLAUDE.md), "The edge protocol"). The
+popover, dialog and caret-surface hosts are still rail regions (`padding`,
+`rows`) until each stands on a part.
+
 Four props, all optional, all visual: `width` · `padding` · `maxHeight` ·
 `header`. **Two things are invariants, not props** — a call site cannot forget
 them, which is the whole point (a per-surface panel is how `PopoverContent`
@@ -389,7 +402,8 @@ one):
     illegal (that is scrollable area again); ink is not. Each `POPOVER_PADDING`
     role is one `rail-<step>` class, which *publishes* its own block padding as
     `--rail-block-start` / `--rail-block-end` in the same declaration that
-    applies it; each strip reads the one for its own edge and offsets the
+    applies it (a menu's body says the same as `--part-out-block-start` /
+    `-end`, read second); each strip reads the one for its own edge and offsets the
     gradient's stops by it, so the ramp *over content* is identical at every
     role. Per edge, not one shared number — a host with asymmetric block padding
     would otherwise have one of its two strips silently wrong.

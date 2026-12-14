@@ -366,9 +366,27 @@ async function probe(page: Page): Promise<Report> {
     };
 
     const all = [...document.querySelectorAll("body *")];
+    const MENU_RAIL_READER = "rail reader inside a menu part";
+    /** A box that steps out to the region's edge: a band, a bleed. */
+    const isRailStrip = (cl: DOMTokenList) =>
+      cl.contains("rail-bleed") ||
+      cl.contains("rail-band") ||
+      cl.contains("part-at-edge-pad");
+    let railReadersInMenu = 0;
     for (const el of all) {
+      // A menu body (`part-menu`, the menu part) publishes no rail: what
+      // stands in it finds its edge through the protocol alone, so there is
+      // no rail number to compare with. A box that still reads the rail
+      // there (a band, a bleed) lands on its fallback: counted, and the run
+      // fails (`MENU_RAIL_READER`).
+      const inMenu = el.closest(".part-menu") !== null;
       const parent = el.parentElement ?? el;
       const cl = el.classList;
+      if (inMenu) {
+        if (!cl.contains("part-at-edge-pad") && isRailStrip(cl))
+          railReadersInMenu += 1;
+        continue;
+      }
       if (cl.contains("rail-follow") || cl.contains("part-at-text")) {
         const rail = pair(el, "--rr-owed");
         const proto = pair(el, "--part-owed");
@@ -389,11 +407,7 @@ async function probe(page: Page): Promise<Report> {
       // `part-at-edge-pad` reads the protocol already (plan task 4): it is
       // kept here so that a site where the rail's number was another one (a
       // site that moved when its reader switched) is still listed.
-      if (
-        cl.contains("rail-bleed") ||
-        cl.contains("rail-band") ||
-        cl.contains("part-at-edge-pad")
-      ) {
+      if (isRailStrip(cl)) {
         const isBand = cl.contains("rail-band");
         const rail = pair(el, "--rr-rail");
         // What the box reads on itself. `part-at-edge-pad` says `inherit`
@@ -732,6 +746,7 @@ async function probe(page: Page): Promise<Report> {
         "rail region class on a scroller": onScroller,
         "Part.Full inside a rail region": fullInRail,
         "theme scope inside a paid region": scopeInPaid,
+        [MENU_RAIL_READER]: railReadersInMenu,
         "edge-fade scroller":
           document.querySelectorAll(".scroll-edge-fade").length,
       },
@@ -1164,5 +1179,15 @@ if (out !== "") {
 }
 if (failed.length > 0) {
   console.log(`failed states: ${failed.join(", ")}`);
+  process.exitCode = 1;
+}
+// A band or a bleed inside a menu part reads a rail nothing publishes there.
+const inMenu = Object.entries(reports).filter(
+  ([, report]) => (report.facts["rail reader inside a menu part"] ?? 0) > 0,
+);
+if (inMenu.length > 0) {
+  console.log(
+    `rail readers inside a menu part (they land on their fallback): ${inMenu.map(([state]) => state).join(", ")}`,
+  );
   process.exitCode = 1;
 }

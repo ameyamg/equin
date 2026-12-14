@@ -5,7 +5,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { defineScriptVar } from "@plugins/primitives/plugins/css/plugins/script-var/web";
@@ -158,7 +157,8 @@ function settle(sheet: HTMLElement | null): void {
  * The sticky top strip of a sheet-form surface: the grabber (a 38×5 pill),
  * then the surface's header when it has one — ONE sticky box, so the header
  * never slides under the grabber. It bleeds up through the panel's block
- * padding and across its inline padding (`rail-band`), so the strip is the
+ * padding and across its inline padding (`rail-band`; on the menu part
+ * `part-at-edge-text`), so the strip is the
  * sheet's whole top edge.
  *
  * The whole strip drags the sheet down (`useSwipe`, measured against the
@@ -173,9 +173,13 @@ function settle(sheet: HTMLElement | null): void {
  */
 export function SheetTop({
   header,
+  surface,
   className,
 }: {
   header?: ReactNode;
+  /** The panel is the menu part (`OverlayPanel surface`): the strip reads the
+   *  edge protocol, not the rail. */
+  surface?: "menu" | "listbox";
   className?: string;
 }) {
   const host = useContext(SheetHostContext)?.host ?? null;
@@ -235,27 +239,27 @@ export function SheetTop({
       ref={ref}
       data-slot="sheet-top"
       className={cn(
-        "sticky z-raised touch-none rail-band bg-popover",
+        // Pinned at the panel's true top edge, through its block padding
+        // (`pin-overlay-top`), and bled up through it (`mt-overlay-edge`).
+        "sticky z-raised touch-none pin-overlay-top mt-overlay-edge bg-popover",
+        surface !== undefined ? "part-at-edge-text" : "rail-band",
         // The header's room below it (`my-overlay-header`; its top half is
-        // the strip's own bleed, written inline).
+        // the strip's own bleed, said again).
         header != null && "my-overlay-header border-b pb-sm",
         className,
       )}
-      style={SHEET_TOP_PIN_STYLE}
     >
       <div aria-hidden className="grid h-6 place-items-center">
         <div className="h-[5px] w-[38px] rounded-full bg-border" />
       </div>
-      {header != null && <div className="rail-band-region">{header}</div>}
+      {header != null && (
+        <div className={surface !== undefined ? undefined : "rail-band-region"}>
+          {header}
+        </div>
+      )}
     </div>
   );
 }
-
-/** Pins the strip at the panel's true top edge, through its block padding. */
-const SHEET_TOP_PIN_STYLE: CSSProperties = {
-  top: "calc(-1 * var(--rail-block-start, 0px))",
-  marginTop: "calc(-1 * var(--rail-block-start, 0px))",
-};
 
 /**
  * A root's imperative close, loudly: a sheet's drag that reaches a root not

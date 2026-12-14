@@ -86,8 +86,11 @@ own rail class adds the host's row pad, and every nested region reads its own,
 initial, 0px — so the text rail resets one level down by construction, with no
 specificity or source-order contest on the host. A two-part inset that already
 publishes the sum (`cp-panel`) sets its text rail to its rail. Hosts:
-`DropdownMenuContent` (always), `OverlayPanel` / `PopoverContent` /
-`InlinePopover` with `rows`, `Column inset`.
+`OverlayPanel` / `PopoverContent` / `InlinePopover` with `rows`, `Column
+inset`. Menus and listboxes are no longer among them: their panel is the menu
+part (`part-menu`), which publishes no rail and says its rows' text indent as
+`--part-text-indent-*` (ui-kit's `CLAUDE.md`, "A menu's panel takes no
+padding").
 
 Applied and owed are two different questions and one number cannot answer both.
 A container that pads *and* publishes a non-zero "you owe this" is telling every

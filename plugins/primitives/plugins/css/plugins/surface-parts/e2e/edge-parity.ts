@@ -150,6 +150,16 @@ async function probe(page: Page): Promise<Report> {
     const diff = new Map<Element, (null | [string, string])[]>();
     const nonZero: Record<string, number> = {};
     for (const el of all) {
+      // A menu body (`part-menu`, the menu part) publishes no rail and cuts
+      // off the one around it: inside it there is no second system to agree
+      // with.
+      if (el.closest(".part-menu") !== null) {
+        diff.set(
+          el,
+          KEYS.map(() => null),
+        );
+        continue;
+      }
       const cs = getComputedStyle(el);
       const row: (null | [string, string])[] = [];
       for (const [name, , part] of PROBES) {
