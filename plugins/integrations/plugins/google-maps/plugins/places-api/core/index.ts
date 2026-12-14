@@ -29,6 +29,5 @@ export {
   skuFor,
   type MaskedCall,
   type PlacesClient,
-  type PlacesMeter,
   type PlacesSku,
 } from "./internal/sku";

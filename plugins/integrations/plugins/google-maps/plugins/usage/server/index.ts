@@ -2,11 +2,8 @@ import type { ServerPluginDefinition } from "@plugins/framework/plugins/server-c
 import { ConfigV2 } from "@plugins/config_v2/server";
 import { mapsUsageConfig } from "../core";
 import { mapsMonthUsageServed } from "./internal/resource";
-import {
-  BillingAdapter,
-  ExternalService,
-} from "@plugins/integrations/plugins/billing/server";
-import { placesBillingAdapter, placesService } from "./internal/billing";
+import { ExternalService } from "@plugins/integrations/plugins/billing/server";
+import { placesService } from "./internal/billing";
 
 export {
   mapsBudgetFor,
@@ -14,18 +11,15 @@ export {
   mapsBudgetReads,
 } from "./internal/resource";
 
-export { _googleMapsUsage } from "./internal/tables";
-export { placesMeter } from "./internal/ledger";
+export { sendPlacesRequest } from "./internal/billing";
 
 export default {
   description:
-    "Owns google_maps_usage: every Places call counted per billing month (Pacific time, as Google bills) and SKU, by placesMeter — the meter every server-side PlacesClient carries — and served live as this month's counts (google-maps.usage), which a caller holds against the per-SKU budgets (the google-maps-usage config: Google's free allowance minus a margin) to step down to a cheaper call before it is billed; declares the Places API as a billing external service (google-maps-places) whose per-SKU quotas an adapter reads from the same ledger and budgets; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).",
+    "Declares the Places API as the billing external service google-maps-places — one counted quota per billed SKU (its calls this Pacific-time month against Google's free allowance, allow-overage) and Google's IDs-only SKUs as free calls — and owns its only client: sendPlacesRequest(request, sku), the send every server-side PlacesClient carries, charges the SKU's meter in billing_counts before the call is sent (or sends an IDs-only call as a free call). Serves this month's counts live (google-maps.usage, read from billing_counts), which a caller holds against the per-SKU budgets (the google-maps-usage config: Google's free allowance minus a margin) to step down to a cheaper call before it is billed; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).",
   contributions: [
     ConfigV2.Register({ descriptor: mapsUsageConfig }),
     ...mapsMonthUsageServed.declare,
-    // The Places SKUs on the billing page (Debug → Subscriptions & quotas):
-    // the same ledger and budgets, read by an adapter.
+    // The Places SKUs on the billing page (Debug → Subscriptions & quotas).
     ExternalService(placesService),
-    BillingAdapter(placesBillingAdapter),
   ],
 } satisfies ServerPluginDefinition;

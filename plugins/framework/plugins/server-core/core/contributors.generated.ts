@@ -15,7 +15,7 @@ export const serverContributors: Readonly<Record<string, readonly string[]>> = {
   "backup-data-exclusion": ["apps/plugins/chord/plugins/song-index","apps/plugins/mail/plugins/cache#machine","debug/plugins/latency-ledger","debug/plugins/op-rate","debug/plugins/restart-cost","debug/plugins/trace/plugins/engine"],
   "backup.source": ["apps/plugins/chord/plugins/song-index","backup/plugins/sources/plugins/attachments","backup/plugins/sources/plugins/claude-settings","backup/plugins/sources/plugins/config","backup/plugins/sources/plugins/databases","backup/plugins/sources/plugins/platform","backup/plugins/sources/plugins/project-memory","backup/plugins/sources/plugins/prototypes","backup/plugins/sources/plugins/secrets","backup/plugins/sources/plugins/transcripts"],
   "backup.target": ["backup/plugins/targets/plugins/google-drive","backup/plugins/targets/plugins/local"],
-  "billing-adapters": ["conversations/plugins/usage","integrations/plugins/google-maps/plugins/usage","media/plugins/image-gen/plugins/providers/plugins/google","media/plugins/image-gen/plugins/providers/plugins/runware"],
+  "billing-adapters": ["conversations/plugins/usage","media/plugins/image-gen/plugins/providers/plugins/google","media/plugins/image-gen/plugins/providers/plugins/runware"],
   "billing-readers": ["integrations/plugins/anthropic-billing","integrations/plugins/github-billing#machine","media/plugins/image-gen/plugins/providers/plugins/runware"],
   "box-link.signal": ["apps/plugins/deploy/plugins/site-mirror/plugins/box"],
   "change-feed-changelog-retention": ["network/plugins/live/plugins/live-state-snapshot"],

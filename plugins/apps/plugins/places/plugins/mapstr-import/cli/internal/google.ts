@@ -5,8 +5,9 @@ import {
 } from "@plugins/integrations/plugins/google-maps/plugins/places-api/core";
 
 /**
- * The Places client (the stored key, counted on the usage ledger like every
- * server call), or a loud error saying where to set it up.
+ * The Places client (the stored key, each call billed through the Places
+ * billing service like every server call), or a loud error saying where to
+ * set it up.
  */
 export async function requirePlacesClient(): Promise<PlacesClient> {
   const maps = await getPlacesClient();

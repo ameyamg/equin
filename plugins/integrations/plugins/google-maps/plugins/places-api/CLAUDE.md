@@ -118,7 +118,6 @@ is correct here — do not "fix" it later.
     - `PlacePhoto`
     - `PlaceRichDetails`
     - `PlacesClient`
-    - `PlacesMeter`
     - `PlaceSnapshot`
     - `PlacesSku`
     - `PlaceSuggestion`

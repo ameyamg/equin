@@ -95,6 +95,12 @@ export type ServiceEntry = {
     | { readonly none: string };
   /** Every meter it declares — its cost and its limit meters — by key. */
   readonly meters: Readonly<Record<string, MeterDecl>>;
+  /**
+   * The kinds of call the provider neither bills nor caps, each with why
+   * (Places' IDs-only SKUs) — present only on a service whose client counts
+   * its calls: what such a call sends instead of a charge.
+   */
+  readonly freeCalls?: Readonly<Record<string, string>>;
 };
 
 /** How equin reaches a service. */
@@ -167,7 +173,7 @@ export type RateMeterId<M> = {
 // Not `AnyExternalService &`: intersecting its `entry: ServiceEntry` would
 // give `meters` a string index, and every meter-id type over it would be
 // `never`. The handle still is one (its entry is a ServiceEntry).
-export type ExternalServiceClient<C, L> = {
+export type ExternalServiceClient<C, L, F extends string = never> = {
   readonly id: string;
   readonly entry: MeteredEntry<C & L>;
   /** The handle a pacer charges `meter` (a `rate(…)` limit) through. */
@@ -189,15 +195,19 @@ export type ExternalServiceClient<C, L> = {
          * low). `charge` names at least one of the service's counted meters:
        * a call with no meter has no spelling. A blocking quota the charge
        * would pass refuses it, typed — nothing is sent and nothing counted.
+       * A call the provider neither bills nor caps names its declared kind
+       * instead (`{ free: "<one of its freeCalls>" }`): sent, not counted.
          */
         fetch(
           request: Request,
-          opts: {
-            charge: readonly [
-            Charge<CountedMeterId<L>>,
-            ...Charge<CountedMeterId<L>>[],
-            ];
-          },
+        opts:
+          | {
+              charge: readonly [
+                Charge<CountedMeterId<L>>,
+                ...Charge<CountedMeterId<L>>[],
+              ];
+            }
+          | { free: F },
         ): Promise<MeteredFetchResult>;
       });
 
@@ -218,6 +228,12 @@ interface ServiceSpec {
   account: string;
   hosts: readonly string[] | RuntimeHosts;
   consoleUrl: string;
+  /**
+   * The kinds of call the provider neither bills nor caps, each with why it
+   * costs nothing — for a service whose client counts its calls, whose
+   * other calls all charge a meter.
+   */
+  freeCalls?: Readonly<Record<string, string>>;
 }
 
 /** What a metered call runs on: the database, the network, the clock, the reports, the catalogue. */
@@ -260,9 +276,14 @@ export function defineExternalService<
 >(
   spec: S,
   deps: Partial<MeteringDeps> = {},
-): ExternalServiceClient<MetersOf<S["cost"]>, MetersOf<S["limits"]>> {
+): ExternalServiceClient<
+  MetersOf<S["cost"]>,
+  MetersOf<S["limits"]>,
+  FreeCallsOf<S>
+> {
   type C = MetersOf<S["cost"]>;
   type L = MetersOf<S["limits"]>;
+  type F = FreeCallsOf<S>;
   const entry = entryOf(spec);
   const allows = Array.isArray(spec.hosts)
     ? null
@@ -302,7 +323,12 @@ export function defineExternalService<
   );
   // The overloads of the client's fetch are told apart by the declared meter
   // types (ExternalServiceClient); the runtime follows the same rule.
-  type Client = ExternalServiceClient<C, L>;
+  type Client = ExternalServiceClient<C, L, F>;
+  const freeCalls = entry.freeCalls ?? {};
+  if (!counted && entry.freeCalls !== undefined)
+    throw new Error(
+      `[billing] ${entry.id}: freeCalls are for a service whose client counts its calls — this one's fetch takes no charge, so every call is already sent as is`,
+    );
   if (!counted)
     return {
       id: entry.id,
@@ -322,8 +348,19 @@ export function defineExternalService<
     refused,
     fetch: async (
       request: Request,
-      opts: { charge: readonly Charge<string>[] } | undefined,
+      opts:
+        { charge: readonly Charge<string>[] } | { free: string } | undefined,
     ): Promise<MeteredFetchResult> => {
+      if (opts !== undefined && "free" in opts) {
+        // Typed against the declared kinds; a cast past them lands here.
+        if (!Object.hasOwn(freeCalls, opts.free))
+          throw new Error(
+            `[billing] ${entry.id}: no free call "${opts.free}" — declared: ${Object.keys(freeCalls).join(", ") || "none"}`,
+          );
+        const d = run();
+        await assertCallable(entry, allows, request, d);
+        return { ok: true, response: await send(request, d) };
+      }
       // The type offers a charge-less fetch only for a service with no
       // client-counted meter; a meter set typed wider than its literal
       // declarations can still land a call here without one.
@@ -380,7 +417,7 @@ const ID = /^[a-z0-9-]+$/;
  * `ExternalService(handle)` like any other.
  */
 export function declareExternalService<
-  const S extends Omit<ServiceSpec, "hosts"> & {
+  const S extends Omit<ServiceSpec, "hosts" | "freeCalls"> & {
     transport: "subprocess" | "none";
     cost: Cost<CostMeters>;
     limits: Limits<Readonly<Record<string, NoClientLimitDecl>>>;
@@ -403,6 +440,13 @@ type NoClientLimitDecl = Exclude<
   LimitMeterDecl,
   { source: "counted"; by: "client" | "window" }
 >;
+
+/** The free-call kinds a service declares, or none. */
+type FreeCallsOf<S> = S extends {
+  readonly freeCalls: Readonly<Record<infer K extends string, string>>;
+}
+  ? K
+  : never;
 
 /** The meter set of a cost or limits answer: its `meters`, or none. */
 type MetersOf<A> = A extends { readonly meters: infer M }
@@ -501,6 +545,26 @@ function entryOf(
       : "uncounted" in spec.limits
         ? { uncounted: why("limits", spec.limits.uncounted) }
         : { meters: answer("limits", spec.limits.meters, LIMIT_KINDS) };
+  const freeCalls =
+    spec.freeCalls === undefined
+      ? undefined
+      : Object.fromEntries(
+          Object.entries(spec.freeCalls).map(([key, text]) => {
+            if (!ID.test(key))
+              throw new Error(
+                `[billing] ${spec.id}: free call "${key}" must be lowercase letters, digits and dashes`,
+              );
+            if (key in meters)
+              throw new Error(
+                `[billing] ${spec.id}: "${key}" is both a meter and a free call`,
+              );
+            return [key, why(`free call "${key}"`, text)];
+          }),
+        );
+  if (freeCalls !== undefined && Object.keys(freeCalls).length === 0)
+    throw new Error(
+      `[billing] ${spec.id}: freeCalls names at least one kind of call (or is left out)`,
+    );
   return {
     id: spec.id,
     provider: spec.provider,
@@ -512,6 +576,7 @@ function entryOf(
     cost,
     limits,
     meters,
+    ...(freeCalls === undefined ? {} : { freeCalls }),
   };
 }
 

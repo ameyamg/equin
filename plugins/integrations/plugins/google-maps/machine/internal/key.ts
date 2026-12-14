@@ -1,10 +1,10 @@
 import { getTokenFromCentral } from "@plugins/auth/server";
 import { GOOGLE_MAPS_PROVIDER_ID } from "@plugins/auth/plugins/google-maps/core";
 import type { PlacesClient } from "@plugins/integrations/plugins/google-maps/plugins/places-api/core";
-import { placesMeter } from "@plugins/integrations/plugins/google-maps/plugins/usage/server";
+import { sendPlacesRequest } from "@plugins/integrations/plugins/google-maps/plugins/usage/server";
 
 /**
- * A Places client — the stored key and the usage meter — or the ONE reason
+ * A Places client — the stored key and the metered send — or the ONE reason
  * there isn't one.
  *
  * A discriminated result, never a client with an `""` key — an empty key is
@@ -16,9 +16,10 @@ export type PlacesClientResult =
 
 /**
  * The Places client every server-side Places call is made with: the Maps API
- * key from the shared auth/central secrets store, and `placesMeter`, so every
- * call is counted in the usage ledger (`google-maps/usage`). The bare key is
- * never handed out — a call made with it would not be counted. Consumers call
+ * key from the shared auth/central secrets store, and `sendPlacesRequest`, so
+ * every call goes through the Places billing service's client
+ * (`google-maps/usage`), charged as its SKU. The bare key is never handed out
+ * — a call made with it would not be counted. Consumers call
  * this instead of touching `@plugins/auth`: this integration owns the Google
  * Maps vocabulary on their behalf.
  *
@@ -39,7 +40,7 @@ export async function getPlacesClient(): Promise<PlacesClientResult> {
   if (res.ok) {
     return {
       ok: true,
-      client: { apiKey: res.accessToken, meter: placesMeter },
+      client: { apiKey: res.accessToken, send: sendPlacesRequest },
     };
   }
   if (res.needsConsent) return { ok: false, reason: "not-configured" };

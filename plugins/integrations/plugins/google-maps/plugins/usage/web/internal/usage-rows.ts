@@ -1,45 +1,35 @@
-import {
-  PLACES_SKUS,
-  type PlacesSku,
-} from "@plugins/integrations/plugins/google-maps/plugins/places-api/core";
+import { PLACES_SKUS } from "@plugins/integrations/plugins/google-maps/plugins/places-api/core";
 import {
   budgetField,
+  isFreePlacesSku,
   mapsUsageConfig,
   monthCalls,
+  type BilledPlacesSku,
   type MapsMonthUsage,
   type MapsUsageBudgets,
 } from "../../core";
 
 /** Where a SKU stands this month: `near` from 80% of its budget, `spent` at it. */
-export const USAGE_STATES = ["ok", "near", "spent", "free"] as const;
+export const USAGE_STATES = ["ok", "near", "spent"] as const;
 export type UsageState = (typeof USAGE_STATES)[number];
 
 const NEAR = 0.8;
 
-/** How a free (IDs-only) SKU reads, when it was called this month. */
-function freeLabel(sku: PlacesSku): string {
-  return sku.startsWith("place-details")
-    ? "Place Details IDs only"
-    : sku.startsWith("text-search")
-      ? "Text Search IDs only"
-      : sku;
-}
-
 /** One SKU's month, as the usage readout lists it. */
 export interface UsageRow {
-  sku: PlacesSku;
+  sku: BilledPlacesSku;
   label: string;
   /** What the SKU pays for (the budget field's description). */
   description: string | undefined;
   calls: number;
-  /** `null`: an IDs-only SKU — free, no cap. */
-  budget: number | null;
+  budget: number;
   state: UsageState;
 }
 
 /**
- * Every budgeted SKU (in config order), then every free one that was called
- * this month — counts held against the configured budgets.
+ * Every budgeted SKU, in SKU order — counts held against the configured
+ * budgets. Google's IDs-only SKUs are free calls, never counted, so they have
+ * no row.
  */
 export function usageRows(
   usage: MapsMonthUsage,
@@ -47,22 +37,9 @@ export function usageRows(
 ): UsageRow[] {
   const rows: UsageRow[] = [];
   for (const sku of PLACES_SKUS) {
-    const calls = monthCalls(usage, sku);
+    if (isFreePlacesSku(sku)) continue;
     const field = budgetField(sku);
-    if (field === null) {
-      if (calls > 0) {
-        rows.push({
-          sku,
-          label: freeLabel(sku),
-          description:
-            "Free: Google does not bill these calls (photo names, place ids).",
-          calls,
-          budget: null,
-          state: "free",
-        });
-      }
-      continue;
-    }
+    const calls = monthCalls(usage, sku);
     const budget = budgets[field];
     const meta = mapsUsageConfig.fields[field].meta;
     rows.push({

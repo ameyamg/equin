@@ -13,14 +13,13 @@ interface PlacesErrorBody {
 }
 
 /**
- * Perform one Places call and return its parsed JSON body. The call is counted
- * on the client's meter as `sku` first — recorded before the request, since a
- * refused call may still be billed.
+ * Perform one Places call and return its parsed JSON body. The call goes
+ * through the client's `send`, billed as `sku` — counted before the request,
+ * since a refused call may still be billed.
  *
- * Plain `fetch` on purpose: `@plugins/infra/plugins/safe-fetch` exists to guard
- * URLs a USER supplied (SSRF), and `places.googleapis.com` is a fixed host we
- * wrote into the code. Routing this through safeFetch would buy nothing — do
- * not "fix" it later.
+ * Not safeFetch: `@plugins/infra/plugins/safe-fetch` guards URLs a USER
+ * supplied (SSRF), and `places.googleapis.com` is a fixed host we wrote into
+ * the code.
  *
  * There is no retry ladder here (unlike gmail-api's `gmailRequest`): both calls
  * sit on a human's keystroke inside an autocomplete session, where a silent
@@ -36,16 +35,18 @@ export async function placesFetch<T>(
     body?: unknown;
   },
 ): Promise<T> {
-  await client.meter.record(init.sku);
   const headers: Record<string, string> = { "X-Goog-Api-Key": client.apiKey };
   if (init.fieldMask) headers["X-Goog-FieldMask"] = init.fieldMask;
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
 
-  const res = await fetch(url, {
-    method: init.method,
-    headers,
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
+  const res = await client.send(
+    new Request(url, {
+      method: init.method,
+      headers,
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    }),
+    init.sku,
+  );
 
   if (!res.ok) {
     const text = await res.text();

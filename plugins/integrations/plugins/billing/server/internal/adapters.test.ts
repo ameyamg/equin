@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  adaptedQuota,
-  adaptedSpend,
-  manual,
-  month,
-  type MeterRow,
-} from "../../core";
+import { adaptedQuota } from "../../core/internal/meters";
+import { adaptedSpend, manual, month, type MeterRow } from "../../core";
 import { defineBillingAdapter } from "./adapters";
 import { declareExternalService } from "./service";
 import { unconfirmedReport } from "./unconfirmed";

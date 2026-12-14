@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@plugins/database/server";
+import { _billingCounts } from "@plugins/integrations/plugins/billing/server";
 import { getConfig } from "@plugins/config_v2/server";
 import { serveValue } from "@plugins/network/plugins/live/server";
 import {
@@ -11,31 +12,51 @@ import {
   type MapsBudget,
   type MapsMonthUsage,
 } from "../../core";
-import { _googleMapsUsage } from "./tables";
+import { placesService } from "./billing";
 
-/** One billing month's Places calls per SKU (its `YYYY-MM` key). */
+/** A Places meter's id prefix in `billing_counts`: `<service>.<sku>`. */
+const METER_PREFIX = `${placesService.id}.`;
+
+/** Every Places meter's id: read by key, on the (meter, period) index. */
+const METER_IDS = Object.keys(placesService.entry.meters).map(
+  (sku) => `${METER_PREFIX}${sku}`,
+);
+
+/**
+ * One billing month's calls per billed Places SKU (its `YYYY-MM` key): the
+ * Places service's counts in `billing_counts`, whose month is the same
+ * Pacific-time `YYYY-MM` (its meters' period).
+ */
 async function loadMonthUsage(month: string): Promise<MapsMonthUsage> {
   const { key, resetsAt } = billingMonthOf(month);
   const rows = await db
-    .select({ sku: _googleMapsUsage.sku, calls: _googleMapsUsage.calls })
-    .from(_googleMapsUsage)
-    .where(eq(_googleMapsUsage.month, key));
+    .select({ meter: _billingCounts.meter, units: _billingCounts.units })
+    .from(_billingCounts)
+    .where(
+      and(
+        inArray(_billingCounts.meter, METER_IDS),
+        eq(_billingCounts.periodKey, key),
+      ),
+    );
   return {
     month: key,
     resetsAt: resetsAt.toISOString(),
-    calls: Object.fromEntries(rows.map((r) => [r.sku, r.calls])),
+    calls: Object.fromEntries(
+      rows.map((r) => [r.meter.slice(METER_PREFIX.length), r.units]),
+    ),
   };
 }
 
-// Push over `google_maps_usage`: every counted call recomputes the month's
+// Push over `billing_counts`: every counted call recomputes the month's
 // counts (the declared `reads`). The month is the reader's pinned param, never
 // the clock: it re-pins at the turn of the month. Calls come in bursts (a
 // search and its details), hence the throttle.
 export const mapsMonthUsageServed = serveValue(mapsMonthUsage, {
   source: "db",
   reads: {
-    tables: [_googleMapsUsage],
-    reason: "the value is this month's rows of the table, one per SKU",
+    tables: [_billingCounts],
+    reason:
+      "the value is this month's rows of the Places service's meters, one per SKU",
   },
   throttleMs: 1000,
   loader: ({ month }) => loadMonthUsage(month),
@@ -48,7 +69,7 @@ export const mapsMonthUsageServed = serveValue(mapsMonthUsage, {
  * budget is spent. The table stays this plugin's to name.
  */
 export const mapsBudgetReads = {
-  tables: [_googleMapsUsage],
+  tables: [_billingCounts],
   reason:
     "the loader holds this month's counts against the budgets (mapsBudgetNow) to pick its rung; a counted call may move it down a rung",
 };

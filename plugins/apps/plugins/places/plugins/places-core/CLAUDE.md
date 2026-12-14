@@ -261,7 +261,9 @@ its own.
     - `apps/website/demos/workspace/story`
     - `apps/website/promo-film/seed`
 - Exemptions:
-  - Exempts itself from: `investigate:failures-registered` — `core/internal/resources.ts` (sanctioned)
+  - Exempts itself from:
+    - `no-db-backed-notify` — `machine/internal/resources.ts` (sanctioned)
+    - `investigate:failures-registered` — `core/internal/resources.ts` (sanctioned)
 - Test helpers:
   - Core: `@plugins/apps/plugins/places/plugins/places-core/core/testing`
     - `testPlace` — A saved place for a test: a Google place named after its Google id, at (0, 0), untagged — `over` sets whatever the test is about.

@@ -30,13 +30,11 @@ const STATE_LABEL: Record<UsageState, string> = {
   ok: "Within budget",
   near: "Near budget",
   spent: "Spent",
-  free: "Free",
 };
 const STATE_VARIANT = {
   ok: "success",
   near: "attention",
   spent: "failed",
-  free: "muted",
 } as const satisfies Record<UsageState, string>;
 
 const FIELDS: FieldDef<UsageRow>[] = [
@@ -137,15 +135,8 @@ export function UsageReadout(): ReactElement {
   );
 }
 
-/** Calls against the budget: a bar and `calls / budget`; a free SKU shows its count. */
+/** Calls against the budget: a bar and `calls / budget`. */
 function UsageMeter({ row }: { row: UsageRow }): ReactElement {
-  if (row.budget === null) {
-    return (
-      <Text variant="caption" tone="muted">
-        {row.calls.toLocaleString()} calls
-      </Text>
-    );
-  }
   const fraction = row.budget === 0 ? 1 : row.calls / row.budget;
   return (
     <Stack gap="2xs">

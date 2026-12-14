@@ -86,19 +86,13 @@ export function skuFor(call: MaskedCall, fieldMask: string): PlacesSku {
 }
 
 /**
- * Where a client's calls are counted. Recording happens BEFORE each request (a
- * refused call may still be billed): an over-count is a margin, an
- * under-count is a bill. A recorder that fails fails the call.
- */
-export interface PlacesMeter {
-  record(sku: PlacesSku): Promise<void>;
-}
-
-/**
- * What every Places call takes: the key, and the meter its calls are counted
- * on. One value, so a call cannot be made without being counted.
+ * What every Places call takes: the key, and the one way to send it —
+ * `send(request, sku)`, which bills the request as `sku` (counting it on the
+ * Places service's meter before sending it, or sending an IDs-only call as a
+ * free call). One value, so a call cannot be made without being billed as its
+ * SKU; a call that fails to count fails.
  */
 export interface PlacesClient {
   readonly apiKey: string;
-  readonly meter: PlacesMeter;
+  readonly send: (request: Request, sku: PlacesSku) => Promise<Response>;
 }

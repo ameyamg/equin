@@ -7,7 +7,8 @@ import type { mapsUsageConfig } from "./config";
 import { MAPS_BILLING_MONTH } from "./billing-month";
 
 /**
- * One billing month's Places calls per SKU (`google_maps_usage`), live: every
+ * One billing month's calls per billed Places SKU (the `google-maps-places`
+ * service's counts in `billing_counts`), live: every
  * counted call recomputes it, so a reader steps down the moment a budget is
  * spent. `resetsAt` is when the month starts over — the reader re-pins its
  * `month` param then, reading the next month's (empty) counts.
@@ -31,18 +32,52 @@ export const mapsMonthUsage = liveValue("google-maps.usage", {
 export type MapsUsageBudgets = ConfigValues<(typeof mapsUsageConfig)["fields"]>;
 
 /**
- * Each SKU's budget field, or `null` for Google's IDs-only SKUs (free, no
- * cap). A `Record` over every SKU, so a SKU added to places-api is a type
- * error here until it is given a budget.
+ * Google's IDs-only SKUs: billed at no cost and uncapped, so they have no
+ * budget and no meter — sent through the Places service as its free calls.
  */
-const BUDGET_FIELD: Record<PlacesSku, keyof MapsUsageBudgets | null> = {
+export const FREE_PLACES_SKUS = [
+  "place-details-ids",
+  "text-search-ids",
+] as const satisfies readonly PlacesSku[];
+export type FreePlacesSku = (typeof FREE_PLACES_SKUS)[number];
+
+/** Every SKU Google bills past a monthly free allowance. */
+export type BilledPlacesSku = Exclude<PlacesSku, FreePlacesSku>;
+
+/**
+ * Google's free monthly allowance per billed SKU (Pacific-time month): past
+ * it each call is billed. The page's limit for each SKU's meter; the budgets
+ * (`mapsUsageConfig`) a caller steps down at default to a margin under it.
+ * Re-check Google's price list when it changes.
+ */
+export const FREE_ALLOWANCE: Record<BilledPlacesSku, number> = {
+  autocomplete: 10_000,
+  "place-details-essentials": 10_000,
+  "place-details-pro": 5_000,
+  "place-details-enterprise": 1_000,
+  "place-details-enterprise-atmosphere": 1_000,
+  "text-search-pro": 5_000,
+  "text-search-enterprise": 1_000,
+  "text-search-enterprise-atmosphere": 1_000,
+  "place-photo": 1_000,
+};
+
+/** Whether `sku` is one of Google's free, uncapped IDs-only SKUs. */
+export function isFreePlacesSku(sku: PlacesSku): sku is FreePlacesSku {
+  return (FREE_PLACES_SKUS as readonly PlacesSku[]).includes(sku);
+}
+
+/**
+ * Each billed SKU's budget field. A `Record` over every billed SKU, so a SKU
+ * added to places-api is a type error here until it is given a budget (or
+ * declared free).
+ */
+const BUDGET_FIELD: Record<BilledPlacesSku, keyof MapsUsageBudgets> = {
   autocomplete: "autocomplete",
-  "place-details-ids": null,
   "place-details-essentials": "placeDetailsEssentials",
   "place-details-pro": "placeDetailsPro",
   "place-details-enterprise": "placeDetailsEnterprise",
   "place-details-enterprise-atmosphere": "placeDetailsEnterpriseAtmosphere",
-  "text-search-ids": null,
   "text-search-pro": "textSearchPro",
   "text-search-enterprise": "textSearchEnterprise",
   "text-search-enterprise-atmosphere": "textSearchEnterpriseAtmosphere",
@@ -57,8 +92,8 @@ export interface MapsBudget {
   resetsAt: string;
 }
 
-/** `sku`'s budget field, or `null` for an IDs-only SKU (free, no cap). */
-export function budgetField(sku: PlacesSku): keyof MapsUsageBudgets | null {
+/** A billed SKU's budget field. */
+export function budgetField(sku: BilledPlacesSku): keyof MapsUsageBudgets {
   return BUDGET_FIELD[sku];
 }
 
@@ -73,7 +108,6 @@ export function withinBudget(
   budgets: MapsUsageBudgets,
   sku: PlacesSku,
 ): boolean {
-  const field = BUDGET_FIELD[sku];
-  if (field === null) return true;
-  return monthCalls(usage, sku) < budgets[field];
+  if (isFreePlacesSku(sku)) return true;
+  return monthCalls(usage, sku) < budgets[BUDGET_FIELD[sku]];
 }

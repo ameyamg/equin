@@ -7,7 +7,8 @@ import {
   judgeEgress,
 } from "./egress";
 import type { ServiceEntry } from "./service";
-import { adaptedQuota, month, rate } from "../../core";
+import { month, rate } from "../../core";
+import { adaptedQuota } from "../../core/internal/meters";
 
 const entry = (id: string, hosts: string[], paid: boolean): ServiceEntry => ({
   id,

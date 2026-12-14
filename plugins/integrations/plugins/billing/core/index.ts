@@ -19,7 +19,6 @@ export {
 } from "./internal/period";
 export {
   AdaptedQuotaDeclSchema,
-  adaptedQuota,
   adaptedSpend,
   AdaptedSpendDeclSchema,
   BalanceReadingSchema,

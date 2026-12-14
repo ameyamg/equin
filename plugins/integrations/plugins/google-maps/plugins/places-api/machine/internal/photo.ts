@@ -26,10 +26,10 @@ export async function placePhoto(
   const url = new URL(`${PLACES_BASE}/${name}/media`);
   url.searchParams.set("maxWidthPx", String(maxWidthPx));
   // Not `placesFetch`: the answer is the image bytes, not JSON.
-  await client.meter.record("place-photo");
-  const res = await fetch(url, {
-    headers: { "X-Goog-Api-Key": client.apiKey },
-  });
+  const res = await client.send(
+    new Request(url, { headers: { "X-Goog-Api-Key": client.apiKey } }),
+    "place-photo",
+  );
   if (!res.ok) {
     throw new PlacesApiError(
       res.status,

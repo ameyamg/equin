@@ -12874,7 +12874,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `apps/website/demos/workspace/story`
               - `apps/website/promo-film/seed`
           - Exemptions:
-            - Exempts itself from: `investigate:failures-registered` — `core/internal/resources.ts` (sanctioned)
+            - Exempts itself from:
+              - `no-db-backed-notify` — `machine/internal/resources.ts` (sanctioned)
+              - `investigate:failures-registered` — `core/internal/resources.ts` (sanctioned)
           - Test helpers:
             - Core: `@plugins/apps/plugins/places/plugins/places-core/core/testing`
               - `testPlace` — A saved place for a test: a Google place named after its Google id, at (0, 0), untagged — `over` sets whatever the test is about.
@@ -51148,7 +51150,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `integrations/billing.defineExternalService`
           - `integrations/billing.ExternalService`
           - `integrations/billing.ReadContext`
-    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, cost, limits }) with both answers required and asked apart — cost { meters } (plans, balances, spend) or { free: why }, limits { meters } (quotas, rate limits) or { none: why }, so a free service still declares what limits it — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence }) — a balance also declares its lowBelow floor, a spend its period) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed (never for a missing credential: that meter reads not set up) or billing-level (a spend keyed per period); POST /api/billing/live-held marks a live meter not used (never read) or takes it back. A service whose meters are all live, adapter-read, typed or rate meters gets a client with no charge. Rate meters (rate({ label, unit, limit, windowSeconds, per })) are charged by the service's own pacer through service.rate(meter).observe(windowUnits) over the shared sliding window (core createRateWindow), keeping each UTC day's busiest window in billing_counts. billing-refused (one report per service — or undeclared host — and UTC day) is filed when a provider refuses a call for rate or quota (a 429, a 403 naming a rate or quota limit), declared limit or not, whatever path sent it: by the service's client, or by the egress audit (desktop backend) for a raw fetch around every client. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
+    - **`billing`** — The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, cost, limits }) with both answers required and asked apart — cost { meters } (plans, balances, spend) or { free: why }, limits { meters } (quotas, rate limits) or { none: why }, so a free service still declares what limits it — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). A call the provider neither bills nor caps is fetch(req, { free: <kind> }), typed against the kinds the service declares as freeCalls (each with why): sent, never counted. Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence }) — a balance also declares its lowBelow floor, a spend its period) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed (never for a missing credential: that meter reads not set up) or billing-level (a spend keyed per period); POST /api/billing/live-held marks a live meter not used (never read) or takes it back. A service whose meters are all live, adapter-read, typed or rate meters gets a client with no charge. Rate meters (rate({ label, unit, limit, windowSeconds, per })) are charged by the service's own pacer through service.rate(meter).observe(windowUnits) over the shared sliding window (core createRateWindow), keeping each UTC day's busiest window in billing_counts. billing-refused (one report per service — or undeclared host — and UTC day) is filed when a provider refuses a call for rate or quota (a 429, a 403 naming a rate or quota limit), declared limit or not, whatever path sent it: by the service's client, or by the egress audit (desktop backend) for a raw fetch around every client. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
       - Server:
         - Contributes:
           - `report-kind` "billing-level"
@@ -51290,7 +51292,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ReadResult`
           - `SpendReading`
         - Exports (values):
-          - `adaptedQuota`
           - `AdaptedQuotaDeclSchema`
           - `adaptedSpend`
           - `AdaptedSpendDeclSchema`
@@ -51942,7 +51943,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `PlacePhoto`
               - `PlaceRichDetails`
               - `PlacesClient`
-              - `PlacesMeter`
               - `PlaceSnapshot`
               - `PlacesSku`
               - `PlaceSuggestion`
@@ -51986,7 +51986,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `placePhotoNames`
               - `placeRichDetails`
               - `searchText`
-        - **`usage`** — Registers the Google Maps usage budgets (per-SKU monthly call budgets inside Google's free allowance) for Settings → Config, and reads them against this month's live counts (useMapsBudget). Contributes the Google Maps 'Usage this month' row of Settings → Accounts: every billed Places SKU's calls against its budget, live, with the month's reset and a link to edit the budgets. Owns google_maps_usage: every Places call counted per billing month (Pacific time, as Google bills) and SKU, by placesMeter — the meter every server-side PlacesClient carries — and served live as this month's counts (google-maps.usage), which a caller holds against the per-SKU budgets (the google-maps-usage config: Google's free allowance minus a margin) to step down to a cheaper call before it is billed; declares the Places API as a billing external service (google-maps-places) whose per-SKU quotas an adapter reads from the same ledger and budgets; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).
+        - **`usage`** — Registers the Google Maps usage budgets (per-SKU monthly call budgets inside Google's free allowance) for Settings → Config, and reads them against this month's live counts (useMapsBudget). Contributes the Google Maps 'Usage this month' row of Settings → Accounts: every billed Places SKU's calls against its budget, live, with the month's reset and a link to edit the budgets. Declares the Places API as the billing external service google-maps-places — one counted quota per billed SKU (its calls this Pacific-time month against Google's free allowance, allow-overage) and Google's IDs-only SKUs as free calls — and owns its only client: sendPlacesRequest(request, sku), the send every server-side PlacesClient carries, charges the SKU's meter in billing_counts before the call is sent (or sends an IDs-only call as a free call). Serves this month's counts live (google-maps.usage, read from billing_counts), which a caller holds against the per-SKU budgets (the google-maps-usage config: Google's free allowance minus a margin) to step down to a cheaper call before it is billed; mapsBudgetNow is the same check read on the server (for a caller with no live value, an agent's tool).
           - Web:
             - Contributes:
               - `ConfigV2.WebRegister` "google-maps-usage"
@@ -52018,24 +52018,19 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ConfigV2.Register` "google-maps-usage"
               - `resource.declare` "google-maps.usage"
               - `external-services` "google-maps-places"
-              - `billing-adapters` "google-maps-places"
             - Uses:
               - `config_v2.ConfigV2`
               - `config_v2.getConfig`
-              - `config_v2.watchConfig`
               - `database.db`
-              - `integrations/billing.BillingAdapter`
-              - `integrations/billing.defineBillingAdapter`
+              - `integrations/billing._billingCounts`
               - `integrations/billing.defineExternalService`
               - `integrations/billing.ExternalService`
               - `network/live.serveValue`
-            - DB schema: `plugins/integrations/plugins/google-maps/plugins/usage/server/internal/tables.ts`
             - Exports (values):
-              - `_googleMapsUsage`
               - `mapsBudgetFor`
               - `mapsBudgetNow`
               - `mapsBudgetReads`
-              - `placesMeter`
+              - `sendPlacesRequest`
             - Resources: `google-maps.usage` (push, whole: one entry per Places SKU called this month — the closed PLACES_SKUS set)
           - Core:
             - Uses:
@@ -52047,8 +52042,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `packages/wall-clock.wallClockToInstant`
               - `packages/wall-clock.zoneWallClock`
             - Exports (types):
+              - `BilledPlacesSku`
               - `BillingMonth`
               - `BudgetStep`
+              - `FreePlacesSku`
               - `MapsBudget`
               - `MapsMonthUsage`
               - `MapsUsageBudgets`
@@ -52057,6 +52054,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `billingMonthOf`
               - `budgetField`
               - `budgetRung`
+              - `FREE_ALLOWANCE`
+              - `FREE_PLACES_SKUS`
+              - `isFreePlacesSku`
               - `MAPS_BILLING_MONTH`
               - `mapsMonthUsage`
               - `MapsMonthUsageSchema`

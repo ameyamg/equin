@@ -14,8 +14,10 @@ report-only egress audit, and a required `externalService` on every auth
 provider. Then (task-1796995178-xarryw): cost and limits asked apart, rate
 meters on a shared sliding window, and `billing-refused` for every provider
 refusal — recorded by the client, or by the egress audit for a call made
-around every client (task-1796996644-umlt1i). `drawsFrom`, moving every raw
-caller of a declared host onto its client and then refusing a raw call (and
+around every client (task-1796996644-umlt1i). Then (report-1797263305-3tk3im):
+Places onto its service's client — per-SKU counted quotas in
+`billing_counts`, IDs-only calls as declared `freeCalls`. `drawsFrom`,
+moving every raw caller of a declared host onto its client and then refusing a raw call (and
 an undeclared host), and Cloud spend from BigQuery are phase 3.
 
 ## The model (`core`)
@@ -26,11 +28,12 @@ an undeclared host), and Cloud spend from BigQuery are phase 3.
   - counted quotas the metered client counts, `quota({ label, unit, limit,
     period, onLimit })` (`by: "client"`) with `onLimit` required;
   - adapter meters, counted in the owner's own ledger and read by its
-    adapter (`by: "adapter"`): `adaptedQuota({ label, unit, period, ledger })`
-    — the count AND the limit come from the adapter (Maps' budgets are a
-    config) — and `adaptedSpend({ label, period, ledger, billed })`, where
+    adapter (`by: "adapter"`): `adaptedSpend({ label, period, ledger,
+    billed })`, where
     `billed: false` is spend a plan already pays for (left out of
-    pay-as-you-go);
+    pay-as-you-go). An adapter quota (`by: "adapter"`, the count and limit
+    from the owner's ledger) is in the model, its constructor internal: no
+    owner declares one since Maps moved onto its client;
   - manual meters, `manual({ kind, label, why, confirmEveryDays? })`;
   - rate meters, `rate({ label, unit, limit, windowSeconds, per })` (kind
     `quota`, `by: "window"`): a provider's short-window limit (Gmail's 6,000
@@ -96,6 +99,12 @@ different facts, so `free` can never stand in for `unlimited`:
 - Such a service's `fetch(request, { charge })` takes a non-empty `charge`
   typed against its counted meters: a counted call with no meter has no
   spelling (Resend costs nothing, and still charges its quotas).
+- A call the provider neither bills nor caps has a declared spelling of
+  its own: the service lists `freeCalls: { "<kind>": "<why it costs
+  nothing>" }` (only on a service whose client counts its calls; a kind may
+  not be a meter key), and such a call is `fetch(request, { free: "<kind>"
+  })` — typed against the declared kinds, sent, never counted. Today:
+  Places' IDs-only SKUs (`google-maps/usage`).
 - It counts BEFORE sending (counts err high, never low): one transaction,
   one atomic upsert per charged meter and period (`billing_counts`). A
   `block` quota's upsert adds nothing when the sum would pass its limit, and
@@ -140,12 +149,13 @@ service (typed against its adapter meter ids) as an `AdaptedState` — a quota's
 `{ periodKey, used, limit, at }` or a spend's `{ periodKey, amount, at }` —
 each checked against its meter's kind. `reads` (tables or views) join
 `billing.meters`' declared reads, so every write to the ledger recomputes it;
-`watch` notifies it on a change no table carries (Maps' budgets config). An
-adapter meter no adapter reads makes `loadMeters` throw. Today:
-`google-maps/usage` (`google-maps-places`, one quota per budgeted SKU) and
+`watch` notifies it on a change no table carries (a config its limits come
+from). An adapter meter no adapter reads makes `loadMeters` throw. Today:
 `conversations/usage` (`claude-code.api-spend`, this UTC month over every
-account, not billed). Adapters do not file quota reports: their owners step
-down themselves (Maps' `budgetRung`).
+account, not billed) and image generation's requests. Adapters do not file
+quota reports: their owners step down themselves. (Maps' per-SKU quotas were
+an adapter over their own ledger until 2026-12-14; they are client-counted
+quotas of `google-maps-places` now.)
 
 ## Live meters
 
@@ -321,7 +331,7 @@ report for the period; the next crossing line, or a refusal, still files.
 
 ## Plugin reference
 
-- Description: The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, cost, limits }) with both answers required and asked apart — cost { meters } (plans, balances, spend) or { free: why }, limits { meters } (quotas, rate limits) or { none: why }, so a free service still declares what limits it — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence }) — a balance also declares its lowBelow floor, a spend its period) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed (never for a missing credential: that meter reads not set up) or billing-level (a spend keyed per period); POST /api/billing/live-held marks a live meter not used (never read) or takes it back. A service whose meters are all live, adapter-read, typed or rate meters gets a client with no charge. Rate meters (rate({ label, unit, limit, windowSeconds, per })) are charged by the service's own pacer through service.rate(meter).observe(windowUnits) over the shared sliding window (core createRateWindow), keeping each UTC day's busiest window in billing_counts. billing-refused (one report per service — or undeclared host — and UTC day) is filed when a provider refuses a call for rate or quota (a 429, a 403 naming a rate or quota limit), declared limit or not, whatever path sent it: by the service's client, or by the egress audit (desktop backend) for a raw fetch around every client. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
+- Description: The external-service catalogue (ExternalService, a data list every paid or free integration declares into) and its only client: defineExternalService({ id, provider, account, hosts, consoleUrl, cost, limits }) with both answers required and asked apart — cost { meters } (plans, balances, spend) or { free: why }, limits { meters } (quotas, rate limits) or { none: why }, so a free service still declares what limits it — whose fetch(req, { charge }) counts each call on its counted meters before sending it (billing_counts, one atomic upsert per meter and period), refuses a call a blocking quota cannot take (typed, nothing sent) and files a billing-quota report at the increment that crosses a quota's warn line or limit (billing-overage past an allow-overage limit). A call the provider neither bills nor caps is fetch(req, { free: <kind> }), typed against the kinds the service declares as freeCalls (each with why): sent, never counted. Manual meters (manual({ kind, label, why }): plans, credits, spend no API tells) read the newest value the user typed (billing_manual_entries, append-only, written through POST /api/billing/manual-entries); custom items the user adds on the page are manual meters of the reserved custom service (billing_custom_meters, POST / DELETE /api/billing/custom-items). Live meters (live({ kind, label, everyMinutes, cadence }) — a balance also declares its lowBelow floor, a spend its period) are read by readers their plugins contribute (BillingReader(defineBillingReader(service, meter, read)), answering a reading or why there is none): the hourly billing.refresh job queues one billing.read-meter per due meter, POST /api/billing/refresh reads one now, each read is stored in billing_readings (newest plus one a day, a year) and files billing-read-failed (never for a missing credential: that meter reads not set up) or billing-level (a spend keyed per period); POST /api/billing/live-held marks a live meter not used (never read) or takes it back. A service whose meters are all live, adapter-read, typed or rate meters gets a client with no charge. Rate meters (rate({ label, unit, limit, windowSeconds, per })) are charged by the service's own pacer through service.rate(meter).observe(windowUnits) over the shared sliding window (core createRateWindow), keeping each UTC day's busiest window in billing_counts. billing-refused (one report per service — or undeclared host — and UTC day) is filed when a provider refuses a call for rate or quota (a 429, a 403 naming a rate or quota limit), declared limit or not, whatever path sent it: by the service's client, or by the egress audit (desktop backend) for a raw fetch around every client. The egress audit's verdicts and reports (egress-undeclared-host, egress-bypass) live here; its machine half wraps fetch. Serves billing.meters — every declared meter and custom item with its newest count, entry or live read — and billing.meter-history (one meter's counts per period).
 - Server:
   - Contributes:
     - `report-kind` "billing-level"
@@ -463,7 +473,6 @@ report for the period; the next crossing line, or a refusal, still files.
     - `ReadResult`
     - `SpendReading`
   - Exports (values):
-    - `adaptedQuota`
     - `AdaptedQuotaDeclSchema`
     - `adaptedSpend`
     - `AdaptedSpendDeclSchema`

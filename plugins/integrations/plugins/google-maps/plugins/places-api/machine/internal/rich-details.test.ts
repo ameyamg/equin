@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { placeRichDetails } from "./rich-details";
 import {
   RICH_DETAILS_MASKS,
@@ -6,14 +6,15 @@ import {
   type PlacesSku,
 } from "../../core";
 
-const recorded: PlacesSku[] = [];
+/** Every request the client sent, with the SKU it was billed as. */
+const sent: { request: Request; sku: PlacesSku }[] = [];
+/** What the fake Places answers next. */
+let answer: () => Response;
 const client: PlacesClient = {
   apiKey: "KEY",
-  meter: {
-    record: (sku) => {
-      recorded.push(sku);
-      return Promise.resolve();
-    },
+  send: (request, sku) => {
+    sent.push({ request, sku });
+    return Promise.resolve(answer());
   },
 };
 
@@ -22,12 +23,12 @@ const jsonBody = (body: unknown) =>
     headers: { "content-type": "application/json" },
   });
 
-afterEach(() => {
-  (globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.();
+beforeEach(() => {
+  sent.length = 0;
 });
 
 test("asks for the rich mask and maps photos, hours, price and the rest", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+  answer = () =>
     jsonBody({
       photos: [
         {
@@ -53,15 +54,14 @@ test("asks for the rich mask and maps photos, hours, price and the rest", async 
       internationalPhoneNumber: "+33 1 30 83 78 00",
       websiteUri: "https://www.chateauversailles.fr/",
       editorialSummary: { text: "Opulent royal palace." },
-    }),
-  );
+    });
   const details = await placeRichDetails(client, "ChIJ1", "full");
-  const [url, init] = fetchSpy.mock.calls[0]!;
-  expect(String(url)).toBe("https://places.googleapis.com/v1/places/ChIJ1");
-  expect((init?.headers as Record<string, string>)["X-Goog-FieldMask"]).toBe(
-    RICH_DETAILS_MASKS.full,
-  );
-  expect(recorded).toEqual(["place-details-enterprise-atmosphere"]);
+  const { request } = sent[0]!;
+  expect(request.url).toBe("https://places.googleapis.com/v1/places/ChIJ1");
+  expect(request.headers.get("X-Goog-FieldMask")).toBe(RICH_DETAILS_MASKS.full);
+  expect(sent.map((s) => s.sku)).toEqual([
+    "place-details-enterprise-atmosphere",
+  ]);
   expect(details).toEqual({
     photos: [
       {
@@ -91,7 +91,7 @@ test("asks for the rich mask and maps photos, hours, price and the rest", async 
 });
 
 test("a place Google knows little about is photos: [] and nothing else", async () => {
-  spyOn(globalThis, "fetch").mockResolvedValue(jsonBody({ id: "ChIJ2" }));
+  answer = () => jsonBody({ id: "ChIJ2" });
   expect(await placeRichDetails(client, "ChIJ2", "full")).toEqual({
     photos: [],
   });

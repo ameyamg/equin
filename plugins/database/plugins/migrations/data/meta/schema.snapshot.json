@@ -1,6 +1,6 @@
 {
-  "id": "bf74365b-481e-4741-86f1-3ecd48584577",
-  "prevId": "e52a0f59-af0f-4b7c-aa22-48d99716162f",
+  "id": "4ff5ae9d-5def-4fe1-acf5-cd5080e0313a",
+  "prevId": "bf74365b-481e-4741-86f1-3ecd48584577",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -20303,51 +20303,6 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.google_maps_usage": {
-      "name": "google_maps_usage",
-      "schema": "",
-      "columns": {
-        "usage_key": {
-          "name": "usage_key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "month": {
-          "name": "month",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sku": {
-          "name": "sku",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "calls": {
-          "name": "calls",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "last_called_at": {
-          "name": "last_called_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

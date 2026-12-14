@@ -1,16 +1,17 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { ZodError } from "zod";
 import { searchText } from "./search-text";
 import type { PlacesClient, PlacesSku } from "../../core";
 
-const recorded: PlacesSku[] = [];
+/** Every request the client sent, with the SKU it was billed as. */
+const sent: { request: Request; sku: PlacesSku }[] = [];
+/** What the fake Places answers next. */
+let answer: () => Response;
 const client: PlacesClient = {
   apiKey: "KEY",
-  meter: {
-    record: (sku) => {
-      recorded.push(sku);
-      return Promise.resolve();
-    },
+  send: (request, sku) => {
+    sent.push({ request, sku });
+    return Promise.resolve(answer());
   },
 };
 
@@ -20,13 +21,12 @@ const jsonBody = (body: unknown) =>
     headers: { "content-type": "application/json" },
   });
 
-afterEach(() => {
-  // Each test installs its own fetch spy.
-  (globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.();
+beforeEach(() => {
+  sent.length = 0;
 });
 
 test("posts the query, field mask and location bias; maps the hits", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+  answer = () =>
     jsonBody({
       places: [
         {
@@ -42,8 +42,7 @@ test("posts the query, field mask and location bias; maps the hits", async () =>
           },
         },
       ],
-    }),
-  );
+    });
   const hits = await searchText(client, "Lithium Café, 6 Rue Saint-Blaise", {
     bias: { kind: "circle", lat: 48.8597, lng: 2.4046, radiusM: 250 },
     languageCode: "fr",
@@ -64,15 +63,14 @@ test("posts the query, field mask and location bias; maps the hits", async () =>
     },
   ]);
 
-  const [url, init] = fetchSpy.mock.calls[0] ?? [];
-  expect(String(url)).toBe(
+  const { request } = sent[0]!;
+  expect(request.url).toBe(
     "https://places.googleapis.com/v1/places:searchText",
   );
-  const headers = init?.headers as Record<string, string>;
-  expect(headers["X-Goog-FieldMask"]).toBe(
+  expect(request.headers.get("X-Goog-FieldMask")).toBe(
     "places.id,places.displayName,places.location,places.types,places.formattedAddress,places.viewport,places.businessStatus,places.primaryType,places.primaryTypeDisplayName",
   );
-  expect(JSON.parse(String(init?.body))).toEqual({
+  expect(await request.json()).toEqual({
     textQuery: "Lithium Café, 6 Rue Saint-Blaise",
     pageSize: 5,
     languageCode: "fr",
@@ -80,11 +78,11 @@ test("posts the query, field mask and location bias; maps the hits", async () =>
       circle: { center: { latitude: 48.8597, longitude: 2.4046 }, radius: 250 },
     },
   });
-  expect(recorded.at(-1)).toBe("text-search-pro");
+  expect(sent.at(-1)?.sku).toBe("text-search-pro");
 });
 
 test("rich detail: a box bias, and the card facts mapped", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+  answer = () =>
     jsonBody({
       places: [
         {
@@ -107,8 +105,7 @@ test("rich detail: a box bias, and the card facts mapped", async () => {
           utcOffsetMinutes: 120,
         },
       ],
-    }),
-  );
+    });
   const [hit] = await searchText(client, "sichuan", {
     detail: "rich",
     maxResults: 20,
@@ -134,8 +131,8 @@ test("rich detail: a box bias, and the card facts mapped", async () => {
       ],
     },
   });
-  const [, init] = fetchSpy.mock.calls[0] ?? [];
-  expect(JSON.parse(String(init?.body))).toMatchObject({
+  const { request } = sent[0]!;
+  expect(await request.json()).toMatchObject({
     pageSize: 20,
     locationBias: {
       rectangle: {
@@ -144,17 +141,15 @@ test("rich detail: a box bias, and the card facts mapped", async () => {
       },
     },
   });
-  expect(recorded.at(-1)).toBe("text-search-enterprise");
+  expect(sent.at(-1)?.sku).toBe("text-search-enterprise");
 });
 
 test("no places is an empty list; a hit without a location throws", async () => {
-  spyOn(globalThis, "fetch").mockResolvedValue(jsonBody({}));
+  answer = () => jsonBody({});
   expect(await searchText(client, "nowhere")).toEqual([]);
-  (globalThis.fetch as unknown as { mockRestore: () => void }).mockRestore();
 
-  spyOn(globalThis, "fetch").mockResolvedValue(
-    jsonBody({ places: [{ id: "x", displayName: { text: "X" } }] }),
-  );
+  answer = () =>
+    jsonBody({ places: [{ id: "x", displayName: { text: "X" } }] });
   // `expect(p).rejects` is typed void under bun:test: assert the rejection by hand.
   const outcome = await searchText(client, "x").then(
     () => "resolved",

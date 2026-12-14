@@ -359,6 +359,95 @@ describe("service.fetch", () => {
     // @ts-expect-error — a meter the service does not declare
     void (() => mail().fetch(req(), { charge: [{ meter: "week", units: 1 }] }));
   });
+
+  test("a declared free call is sent and counts nothing; an undeclared one has no spelling", async () => {
+    const maps = defineExternalService(
+      {
+        id: "maps",
+        provider: "acme",
+        account: "cloud",
+        hosts: ["maps.acme.test"],
+        consoleUrl: "https://acme.test/billing",
+        cost: { uncounted: "test" },
+        limits: {
+          meters: {
+            details: quota({
+              label: "Details",
+              unit: "calls",
+              limit: 10,
+              period: month("UTC"),
+              onLimit: "allow-overage",
+            }),
+          },
+        },
+        freeCalls: {
+          "details-ids":
+            "the provider bills IDs-only calls at no cost, uncapped",
+        },
+      },
+      deps(),
+    );
+    const mapsReq = () => new Request("https://maps.acme.test/place");
+    const res = await maps.fetch(mapsReq(), { free: "details-ids" });
+    expect(res.ok).toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(await counts()).toEqual({});
+    expect(maps.entry.freeCalls).toEqual({
+      "details-ids": "the provider bills IDs-only calls at no cost, uncapped",
+    });
+    // @ts-expect-error — a free call the service does not declare
+    void (() => maps.fetch(mapsReq(), { free: "details" }));
+    // @ts-expect-error — a service declaring no free call has none
+    void (() => mail().fetch(req(), { free: "details-ids" }));
+    const cast = maps.fetch as (
+      r: Request,
+      o: { free: string },
+    ) => Promise<unknown>;
+    expect(cast(mapsReq(), { free: "details" })).rejects.toThrow(
+      /no free call "details"/,
+    );
+  });
+
+  test("free calls are checked where they are written", () => {
+    const base = {
+      provider: "acme",
+      account: "cloud",
+      hosts: ["maps.acme.test"],
+      consoleUrl: "https://acme.test/billing",
+      cost: { uncounted: "test" },
+    } as const;
+    const details = quota({
+      label: "Details",
+      unit: "calls",
+      limit: 10,
+      period: month("UTC"),
+      onLimit: "allow-overage",
+    });
+    expect(() =>
+      defineExternalService({
+        ...base,
+        id: "maps",
+        limits: { meters: { details } },
+        freeCalls: { details: "clash" },
+      }),
+    ).toThrow(/both a meter and a free call/);
+    expect(() =>
+      defineExternalService({
+        ...base,
+        id: "maps",
+        limits: { meters: { details } },
+        freeCalls: { ids: " " },
+      }),
+    ).toThrow(/says why/);
+    expect(() =>
+      defineExternalService({
+        ...base,
+        id: "maps",
+        limits: { none: "test" },
+        freeCalls: { ids: "free" },
+      }),
+    ).toThrow(/freeCalls are for a service whose client counts/);
+  });
 });
 
 describe("cost and limits", () => {
