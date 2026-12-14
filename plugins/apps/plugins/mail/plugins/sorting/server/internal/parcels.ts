@@ -15,17 +15,16 @@ import {
   mailParcelNames,
   mailParcels,
   mailSuspiciousDeliveries,
-  PARCEL_KEEP_DELIVERED_MS,
+  PARCEL_KEEP_DONE_MS,
   PARCEL_KEEP_MS,
-  parcelState,
   threadParcels,
   suspiciousDeliveries,
   type MailFact,
   type MailFactLink,
+  type MailParcel,
   type MailParcelNameRow,
   type MailParcelRow,
   type MailSenderTrustUndo,
-  type ParcelClearUndo,
   type ParcelMail,
   type SuspiciousDelivery,
 } from "../../core";
@@ -39,7 +38,7 @@ import {
 // only — the sorts whose fact is a delivery, each with what the cached thread
 // knows of its message, merged into parcels (`groupParcels`, pure). Read
 // whole (a few parcels a week) and re-read on every change the Mail cache
-// announces, on a Clear and on a Sender is genuine. Every delivery mail ever
+// announces, on a Done (and not Done) and on a Sender is genuine. Every delivery mail ever
 // sorted is read, never a window of them: the Inbox folds a parcel's mail
 // under it for as long as the mail is there (`threadParcelsOf`, the sorting
 // deriver's `parcel`), and a window would split an old parcel off its id.
@@ -105,24 +104,23 @@ export function parcelMails(
 }
 
 /**
- * What Deliveries lists at `now`: every parcel not cleared, a delivered one
- * for {@link PARCEL_KEEP_DELIVERED_MS} after its last mail, any other for
- * {@link PARCEL_KEEP_MS}. Pure.
+ * What Deliveries lists at `now`: every parcel, Done when any of its keys
+ * is in `doneKeys` (so it stays Done whichever of its mails defines it) —
+ * a Done one for {@link PARCEL_KEEP_DONE_MS} after its last mail, any other
+ * for {@link PARCEL_KEEP_MS}. Pure.
  */
 export function shownParcels(
-  parcels: readonly MailParcelRow[],
-  cleared: ReadonlySet<string>,
+  parcels: readonly MailParcel[],
+  doneKeys: ReadonlySet<string>,
   now: Date,
 ): MailParcelRow[] {
-  return parcels.filter((p) => {
-    if (p.detail.keys.some((k) => cleared.has(k))) return false;
-    const age = now.getTime() - p.lastAt.getTime();
-    const keep =
-      parcelState(p, now).section === "gone"
-        ? PARCEL_KEEP_DELIVERED_MS
-        : PARCEL_KEEP_MS;
-    return age <= keep;
-  });
+  const out: MailParcelRow[] = [];
+  for (const p of parcels) {
+    const done = p.detail.keys.some((k) => doneKeys.has(k));
+    const keep = done ? PARCEL_KEEP_DONE_MS : PARCEL_KEEP_MS;
+    if (now.getTime() - p.lastAt.getTime() <= keep) out.push({ ...p, done });
+  }
+  return out;
 }
 
 /** An account's delivery mails, and the threads among theirs with a message in the Inbox. */
@@ -239,8 +237,7 @@ onMailThreadsChanged(() => {
 
 /**
  * Which parcel each of the account's threads belongs to (`p:<id>`), every
- * delivery mail counted — a parcel cleared off Deliveries, or too old for
- * it, too: the Inbox folds a parcel's mail under it while the mail is there.
+ * delivery mail counted — a parcel too old for Deliveries too: the Inbox folds a parcel's mail under it while the mail is there.
  */
 export async function threadParcelsOf(
   accountId: string,
@@ -284,7 +281,7 @@ async function trustedSenders(accountId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.key));
 }
 
-async function clearedKeys(accountId: string): Promise<Set<string>> {
+async function doneKeys(accountId: string): Promise<Set<string>> {
   const rows = await db
     .select({ key: _mailParcelClears.key })
     .from(_mailParcelClears)
@@ -297,15 +294,15 @@ async function loadParcels(): Promise<MailParcelRow[]> {
   const out: MailParcelRow[] = [];
   for (const [accountId, { mails }] of await currentParcels().mails)
     out.push(
-      ...shownParcels(groupParcels(mails), await clearedKeys(accountId), now),
+      ...shownParcels(groupParcels(mails), await doneKeys(accountId), now),
     );
   return out;
 }
 
-/** Listeners of a Clear or a Sender is genuine: the served parcels re-read. */
+/** Listeners of a Done or a Sender is genuine: the served parcels re-read. */
 const clearListeners = new Set<() => void>();
 
-/** A write of the user's (a Clear, a trust and their undos): both reads re-read. */
+/** A write of the user's (a Done, a trust and their undos): both reads re-read. */
 function userChanged(): void {
   parcelGeneration += 1;
   for (const listener of clearListeners) listener();
@@ -318,7 +315,7 @@ export const mailParcelsServed = serveCollection(mailParcels, {
   reads: {
     tables: [],
     reason:
-      "the delivery sorts, the Mail cache's threads and the user's Clears, read whole per answer",
+      "the delivery sorts, the Mail cache's threads and the parcels the user marked Done, read whole per answer",
     notified: {
       relations: [
         _mailMessageSorts,
@@ -328,7 +325,7 @@ export const mailParcelsServed = serveCollection(mailParcels, {
         _mailTrustedSenders,
       ],
       reason:
-        "a fact is written only by stage 2, which notifies the threads it sorted (mailCache.derivedChanged); the cache announces every thread it writes (onMailThreadsChanged); a Clear and a Sender is genuine notify their own listeners",
+        "a fact is written only by stage 2, which notifies the threads it sorted (mailCache.derivedChanged); the cache announces every thread it writes (onMailThreadsChanged); a Done and a Sender is genuine notify their own listeners",
     },
   },
   all: () => loadParcels(),
@@ -416,37 +413,36 @@ export const mailSuspiciousDeliveriesServed = serveValue(
 onMailThreadsChanged(() => mailSuspiciousDeliveriesServed.notify());
 
 /**
- * Clears a parcel off Deliveries for good: every key it is known by is
- * recorded. Throws when no parcel shown has that id (already cleared, or
- * never one).
+ * Marks a parcel Done, or not Done again. Done records every key it is
+ * known by (`mail_parcel_clears`), so its later mails keep it Done; not Done
+ * deletes them all. Throws when no parcel has that id.
  */
-export async function clearParcel(parcelId: string): Promise<ParcelClearUndo> {
+export async function setParcelDone(
+  parcelId: string,
+  done: boolean,
+): Promise<void> {
   for (const [accountId, { mails }] of await loadParcelMails()) {
     const parcel = groupParcels(mails).find((p) => p.id === parcelId);
     if (parcel === undefined) continue;
     const keys = parcel.detail.keys;
-    await db
-      .insert(_mailParcelClears)
-      .values(keys.map((key) => ({ accountId, key })))
-      .onConflictDoNothing();
+    if (done)
+      await db
+        .insert(_mailParcelClears)
+        .values(keys.map((key) => ({ accountId, key })))
+        .onConflictDoNothing();
+    else
+      await db
+        .delete(_mailParcelClears)
+        .where(
+          and(
+            eq(_mailParcelClears.accountId, accountId),
+            inArray(_mailParcelClears.key, [...keys]),
+          ),
+        );
     userChanged();
-    // A parcel shown had none of its keys cleared: undoing deletes them all.
-    return { accountId, keys };
+    return;
   }
-  throw new Error(`[mail deliveries] no parcel ${parcelId} to clear`);
-}
-
-/** Undoes a Clear: its keys are deleted, so the parcel is served again. */
-export async function undoClearParcel(undo: ParcelClearUndo): Promise<void> {
-  await db
-    .delete(_mailParcelClears)
-    .where(
-      and(
-        eq(_mailParcelClears.accountId, undo.accountId),
-        inArray(_mailParcelClears.key, [...undo.keys]),
-      ),
-    );
-  userChanged();
+  throw new Error(`[mail deliveries] no parcel ${parcelId}`);
 }
 
 /**

@@ -1,4 +1,4 @@
-// @hash cbf6ab601f0c
+// @hash 211670790faf
 {
   // Item: "<key>" (terse; <key> is "<pluginId>:<id>")
   // Hide: { "item": "<key>", "hidden": true }
@@ -7,6 +7,6 @@
   // Group: { "type": "header", "label": "<title>", "collapsed": false, "items": [ "<key>", … ] }
   // Overflow (⋯ menu): { "type": "overflow", "id": "<unique-id>", "items": [ "<key>", … ] }
   "items": [
-    "apps.mail.deliveries:hide"
+    "apps.mail.deliveries:done"
   ]
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { nullable } from "@plugins/fields/core";
+import { boolField } from "@plugins/fields/plugins/bool/plugins/config/core";
 import { dateField } from "@plugins/fields/plugins/date/plugins/config/core";
 import { jsonField } from "@plugins/fields/plugins/json/plugins/config/core";
 import { textField } from "@plugins/fields/plugins/text/plugins/config/core";
@@ -16,8 +17,9 @@ import { MAIL_DELIVERY_TODOS, type MailFact, type MailFactLink } from "./fact";
 // mail. A parcel is read out of every sorted mail whose delivery fact names
 // the same order or tracking number — the shop's order confirmation, its
 // shipping notice, the carrier's updates — merged here (`groupParcels`,
-// pure). What a parcel asks of the user now and which section it sits in
-// (`parcelState`) is a function of the clock, so the browser decides it.
+// pure). What a parcel asks of the user now (`parcelState`) is a function of
+// the clock, so the browser decides it. Whether it is Done is the user's word
+// alone (`setMailParcelDone`), never derived from its mails.
 
 export type MailDeliveryFact = Extract<MailFact, { kind: "delivery" }>;
 
@@ -92,8 +94,8 @@ export const PARCEL_EVENTS_MAX = 40;
 export const ParcelDetailSchema = z.object({
   /**
    * Everything that names the parcel: its order and tracking numbers and its
-   * mails' ids (`m:<message id>`) — what a Clear records, so the parcel stays
-   * cleared whichever of its mails defines it.
+   * mails' ids (`m:<message id>`) — what marking it Done records, so the
+   * parcel stays Done whichever of its mails defines it.
    */
   keys: cappedList(z.string(), { max: PARCEL_EVENTS_MAX + 2 }),
   /**
@@ -130,7 +132,7 @@ export type ParcelDetail = z.infer<typeof ParcelDetailSchema>;
  * `mail.parcels`: the parcels in the account's sorted mail, merged from
  * their mails (a suspicious one's too, flagged). Served
  * external by `mail/sorting`, re-read on every change the Mail cache
- * announces and on a Clear.
+ * announces and when the user marks one Done or not.
  */
 export const mailParcels = liveCollection("mail.parcels", {
   fields: {
@@ -148,6 +150,8 @@ export const mailParcels = liveCollection("mail.parcels", {
     fields: {
       /** `p:` its first mail's message id: stable as its later mails come. */
       id: textField(),
+      /** The user marked it Done (Deliveries' Done section); its later mails do not undo it. */
+      done: boolField(),
       detail: jsonField({ schema: ParcelDetailSchema }),
     },
   },
@@ -156,7 +160,7 @@ export const mailParcels = liveCollection("mail.parcels", {
     orderBy: [["lastAt", "desc"]],
     unbounded: {
       reason:
-        "the parcels in progress and those delivered in the last weeks: a few a week, never backfilled",
+        "the parcels in progress and those Done in the last weeks: a few a week, never backfilled",
       budget: 300,
     },
   },
@@ -165,8 +169,7 @@ export const mailParcels = liveCollection("mail.parcels", {
 /**
  * `mail.parcel-names`: how each parcel with mail still in the Inbox is
  * named — the Inbox's parcel bundle rows (`p:<id>` fold values). Unlike
- * {@link mailParcels} it keeps a parcel the user cleared off Deliveries, or
- * one Deliveries no longer keeps: in the Inbox a parcel is there as long as
+ * {@link mailParcels} it keeps a parcel Deliveries no longer keeps: in the Inbox a parcel is there as long as
  * its mail is.
  */
 export const mailParcelNames = liveCollection("mail.parcel-names", {
@@ -196,6 +199,9 @@ export type MailParcelNameRow =
 export type MailParcelRow =
   typeof mailParcels extends LiveRowsCollection<infer R> ? R : never;
 
+/** A parcel as its mails make it: a row less `done`, which only the user says. */
+export type MailParcel = Omit<MailParcelRow, "done">;
+
 function lastDefined<T>(
   mails: readonly ParcelMail[],
   pick: (m: ParcelMail) => T | undefined,
@@ -224,7 +230,7 @@ function firstDefined<T>(
  * to-do and pickup point are left out — what a fake carrier mail asks for
  * (a fee, a link) is the scam.
  */
-function parcelOf(mails: readonly ParcelMail[]): MailParcelRow {
+function parcelOf(mails: readonly ParcelMail[]): MailParcel {
   const confirmed = mails.filter((m) => !m.suspicious);
   // What the parcel is called: a confirmed mail's word when one says it.
   const naming = confirmed.length > 0 ? confirmed : mails;
@@ -305,7 +311,7 @@ const byDate = (a: ParcelMail, b: ParcelMail) =>
  * good sign it is genuine — and a parcel only suspicious mails make is
  * flagged (`detail.suspicious`). Newest first. Pure.
  */
-export function groupParcels(mails: readonly ParcelMail[]): MailParcelRow[] {
+export function groupParcels(mails: readonly ParcelMail[]): MailParcel[] {
   return parcelGroups(mails)
     .map(parcelOf)
     .sort(
@@ -440,24 +446,14 @@ export const mailSuspiciousDeliveries = liveValue(
   },
 );
 
-/** What a Clear wrote: the parcel's keys, cleared for its account. */
-export const ParcelClearUndoSchema = z.object({
-  accountId: z.string().min(1),
-  keys: cappedList(z.string().min(1), { max: PARCEL_EVENTS_MAX + 2 }),
-});
-export type ParcelClearUndo = z.infer<typeof ParcelClearUndoSchema>;
-
-/** Clears a parcel (delivered or not) off Deliveries, answered with its undo. */
-export const clearMailParcel = defineEndpoint({
-  route: "POST /api/mail/sorting/parcels/clear",
-  body: z.object({ parcelId: z.string().min(1) }),
-  response: z.object({ undo: ParcelClearUndoSchema }),
-});
-
-/** Undoes a Clear: the keys it wrote are cleared no more, the parcel is back. */
-export const undoClearMailParcel = defineEndpoint({
-  route: "POST /api/mail/sorting/parcels/clear/undo",
-  body: ParcelClearUndoSchema,
+/**
+ * Marks a parcel Done (Deliveries' Done section), or not Done again — any
+ * parcel, delivered or not: one stuck with no news (lost, cancelled,
+ * delivered unannounced) is done when the user says so.
+ */
+export const setMailParcelDone = defineEndpoint({
+  route: "POST /api/mail/sorting/parcels/done",
+  body: z.object({ parcelId: z.string().min(1), done: z.boolean() }),
 });
 
 /**
@@ -566,29 +562,16 @@ export function parcelState(
 }
 
 /**
- * In progress (counted beside Deliveries): not delivered, or delivered and
- * still needing the user — and not only told of by suspicious mails.
+ * In progress (Deliveries' first section, counted beside it): not marked
+ * Done — and not only told of by suspicious mails (those wait on the user's
+ * word in the row, never in the count).
  */
 export function parcelInProgress(
-  p: Pick<MailParcelRow, "detail" | "eta">,
-  now: Date,
+  p: Pick<MailParcelRow, "done" | "detail">,
 ): boolean {
-  const { section } = parcelState(p, now);
-  return section !== "gone" && section !== "check";
+  return !p.done && !p.detail.suspicious;
 }
 
-/**
- * What orders a parcel within its section: the day its to-do is due, else
- * its ETA, else (none) last; a delivered or suspicious one by when it came.
- */
-export function parcelDue(
-  p: Pick<MailParcelRow, "detail" | "eta" | "lastAt">,
-  state: ParcelState,
-): Date | null {
-  if (state.section === "gone" || state.section === "check") return p.lastAt;
-  return state.todo?.by ?? p.eta;
-}
-
-/** How long a parcel stays served after its last mail: delivered, then in progress. */
-export const PARCEL_KEEP_DELIVERED_MS = 30 * 86_400_000;
+/** How long a parcel stays served after its last mail: Done, then not Done. */
+export const PARCEL_KEEP_DONE_MS = 30 * 86_400_000;
 export const PARCEL_KEEP_MS = 90 * 86_400_000;

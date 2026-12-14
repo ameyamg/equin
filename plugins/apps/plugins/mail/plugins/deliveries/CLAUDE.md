@@ -15,10 +15,10 @@ naming its order or tracking number.
   view after Upcoming, its source this plugin's `DeliveriesSource`.
 - **In the Inbox** each parcel is its own bundle row (threads' "The
   Inbox's bundles"): sorting's `threadParcelsOf` maps every thread with a
-  delivery mail to its parcel — every delivery mail ever sorted, no Clear,
-  no age window — read once per change and shared with `mail.parcels`.
+  delivery mail to its parcel — every delivery mail ever sorted, Done or
+  not, no age window — read once per change and shared with `mail.parcels`.
   Its rows are named by `mail.parcel-names` (the parcels with a mail still
-  in the Inbox, cleared ones included). `mail.parcels` reads every delivery
+  in the Inbox, Done ones included). `mail.parcels` reads every delivery
   mail too (no window: a window would split an old parcel off its id) and
   keeps only what Deliveries shows (`shownParcels`).
 - **This plugin** draws: the source (rows, detail, timeline) and the reader card's timeline (`MailFactCard.Extra` for the
@@ -44,7 +44,7 @@ naming its order or tracking number.
   only when no confirmed mail names them), never what to
   do: no link, to-do or pickup point comes from it — a fake carrier's fee or
   link is the scam. A parcel only suspicious mails make is flagged
-  (`detail.suspicious`) and sits in **Check the sender**. Open, a parcel
+  (`detail.suspicious`), wears a warning glyph and is not counted in progress. Open, a parcel
   says, per sender Mail could not confirm, why, with **Sender is genuine**
   (`components/suspicious.tsx`, from `mail.deliveries-suspicious`: who sent
   each and who it claims to be); the mail's reader card says it too, above
@@ -57,38 +57,33 @@ naming its order or tracking number.
   sender, past and to come, is confirmed — no re-sort, no model call. Its
   toast offers Undo (`…/senders/trust/undo` deletes that key).
 
-## Sections (`parcelState`, by the browser's day)
+## Sections: In progress, then Done
 
-In order, the first that holds:
+Two sections (the user's call, 2026-12-14, replacing Needs you / Today / On
+the way / Running late / Check the sender / Delivered): **In progress** and
+**Done**, each sorted by the newest news first (`lastAt` desc), so a parcel
+that just moved comes to the top. The view groups by `progress`, a browser
+`extraField` read from the row's `done`. A parcel is Done only by the user's
+word — delivered or not; a delivered one stays In progress until marked.
 
-0. **Check the sender**: only suspicious mails tell of it (drawn after
-   Running late, before Delivered; not counted in progress).
-1. **Needs you**, its to-do: a pickup (at a pickup point, its last day not
-   past), a slot to choose (before it is out), a payment (before it
-   arrives), a receipt to confirm (delivered, its deadline not past).
-2. **Delivered** (step 4).
-3. **Running late**: its ETA's day is past.
-4. **Today**: its ETA is today, or out for delivery.
-5. **On the way**, by ETA.
+`parcelState` (by the browser's day) still says where a parcel stands —
+needs you, today, on the way, late, delivered, check the sender — for the
+row's lead tile, tone and what is next; it no longer sections the view.
+The sidebar count (`parcelInProgress`) is the In progress parcels, less
+those only suspicious mails tell of.
 
-The view groups by the `state` field and sorts by `due` (the to-do's day,
-else the ETA; a delivered one by its last mail). Both are browser
-`extraFields` read against the clock: the server serves no section.
+## Done
 
-## Hide
-
-A parcel's Hide — a row action on hover (`DeliveriesItemActions`,
-`components/hide-action.tsx`), any parcel, delivered or not, so one stuck
-with no news need not wait out its 90 days. There is no "mark received":
-a parcel the user is done with, they hide (the user's call, 2026-12-09).
-The server still calls it a clear (`POST /api/mail/sorting/parcels/clear`): it writes
+A parcel's Done — a row action on hover (`DeliveriesItemActions`,
+`components/done-action.tsx`), any parcel, delivered or not; on a Done
+parcel the same place offers Not done. Both post
+`POST /api/mail/sorting/parcels/done` (`{ parcelId, done }`): Done writes
 every key of the parcel, its mails' ids included, to `mail_parcel_clears`
-(user data): a parcel any of whose keys is cleared is no longer served, so
-it stays cleared whichever of its mails defines it. A delivered parcel
-leaves on its own 30 days after its last mail, any other after 90.
-Its toast offers Undo (`POST /api/mail/sorting/parcels/clear/undo` with the
-keys the clear answered: a shown parcel had none cleared, so removing them
-brings it back).
+(user data; the table keeps its old name), so a parcel any of whose keys is
+there is served `done: true` whichever of its mails defines it — its later
+mails keep it Done. Not done deletes all its keys. The toast's Undo posts
+the opposite. A Done parcel leaves on its own 30 days after its last mail,
+any other (delivered included) after 90.
 
 ## Coverage: never a false empty
 
@@ -134,14 +129,14 @@ under 35rem of row the bar drops to a line of its own (`@container`).
 
 ## Plugin reference
 
-- Description: Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), grouped by what it needs from the user (Needs you: a pickup with its code, a slot to choose, a receipt to confirm; Today; On the way, by ETA; Running late: its ETA passed with no news; Check the sender; Delivered, faded). Hide (a row action, on hover, any parcel, delivered or not) takes a parcel off Deliveries for good, with Undo. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; opened, the row itself grows: under the item, each sender Mail could not confirm with Sender is genuine, where to pick it up (with Directions), its pickup code and its tracking number (each copying itself on a click, Track linking to the carrier's site) and its note; under the due date the one thing it waits on (choose a slot, pay, confirm receipt); under the row its mails, each the row an open bundle shows with the step it told in a column after the sender, opening in the reader. A delivery mail from a suspicious sender (the model finds its address is not the claimed shop's or carrier's own) joins the parcel it names a number of like any mail, giving it no link, to-do or pickup point; a parcel only such mails make is its own section, Check the sender (a warning glyph); the mail's reader card says why too. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
+- Description: Mail's Deliveries, browser half: a source of the Mail surface (MailSources) over mail.parcels — one row per parcel, merged from every mail naming its order or tracking number (never by subject), in two sections — In progress, then Done — each newest news first. Done (a row action, on hover, any parcel, delivered or not) moves a parcel to Done for good (its later mails keep it there), with Undo; Not done moves it back. A row is the prototype's: a date tile (or a glyph when late, delivered or undated), the item over shop · carrier · N mails, a four-step bar with the current step pulsing over where it is, and on the right what is next and by when; opened, the row itself grows: under the item, each sender Mail could not confirm with Sender is genuine, where to pick it up (with Directions), its pickup code and its tracking number (each copying itself on a click, Track linking to the carrier's site) and its note; under the due date the one thing it waits on (choose a slot, pay, confirm receipt); under the row its mails, each the row an open bundle shows with the step it told in a column after the sender, opening in the reader. A delivery mail from a suspicious sender (the model finds its address is not the claimed shop's or carrier's own) joins the parcel it names a number of like any mail, giving it no link, to-do or pickup point; a parcel only such mails make wears a warning glyph; the mail's reader card says why too. And the reader's delivery card gains the parcel's whole timeline (MailFactCard.Extra), this mail marked, with All deliveries →. Listed by Mail's Deliveries view, after Upcoming, while Mail sorting is on.
 - Web:
   - Slots: `item-actions`
   - Slot contributors: `item-actions` ← `apps.mail.deliveries`
   - Contributes:
     - `MailSources` "Deliveries" → `DeliveriesSource`
     - `MailFactCard.Extra` → `CardTimeline`
-    - `item-actions` "hide" → `HideParcelAction`
+    - `item-actions` "done" → `ParcelDoneAction`
   - Uses: 35 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×4
     - `apps/mail/threads` ×3

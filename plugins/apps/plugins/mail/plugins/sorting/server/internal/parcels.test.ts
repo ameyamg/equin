@@ -80,7 +80,7 @@ describe("parcelMails", () => {
 });
 
 describe("shownParcels", () => {
-  test("a cleared parcel is never shown, by any of its keys", () => {
+  test("a parcel is Done by any of its keys, and its later mails keep it so", () => {
     const parcels = groupParcels(
       parcelMails(
         [
@@ -90,21 +90,28 @@ describe("shownParcels", () => {
         NONE,
       ),
     );
-    expect(shownParcels(parcels, new Set(), NOW)).toHaveLength(1);
-    expect(shownParcels(parcels, new Set(["m:a"]), NOW)).toHaveLength(0);
+    expect(shownParcels(parcels, new Set(), NOW).map((p) => p.done)).toEqual([
+      false,
+    ]);
     expect(
-      shownParcels(parcels, new Set(["t:TBA318842210000"]), NOW),
-    ).toHaveLength(0);
+      shownParcels(parcels, new Set(["m:a"]), NOW).map((p) => p.done),
+    ).toEqual([true]);
+    expect(
+      shownParcels(parcels, new Set(["t:TBA318842210000"]), NOW).map(
+        (p) => p.done,
+      ),
+    ).toEqual([true]);
   });
 
-  test("a delivered parcel leaves after 30 days, one in progress after 90", () => {
+  test("a Done parcel leaves after 30 days, any other (delivered too) after 90", () => {
     const delivered = groupParcels(
       parcelMails([source("d", { step: 4 }, { daysAgo: 31 })], NONE),
     );
-    const moving = groupParcels(
-      parcelMails([source("m", { step: 2 }, { daysAgo: 31 })], NONE),
+    expect(shownParcels(delivered, new Set(["m:d"]), NOW)).toHaveLength(0);
+    expect(shownParcels(delivered, new Set(), NOW)).toHaveLength(1);
+    const old = groupParcels(
+      parcelMails([source("o", { step: 2 }, { daysAgo: 91 })], NONE),
     );
-    expect(shownParcels(delivered, new Set(), NOW)).toHaveLength(0);
-    expect(shownParcels(moving, new Set(), NOW)).toHaveLength(1);
+    expect(shownParcels(old, new Set(), NOW)).toHaveLength(0);
   });
 });

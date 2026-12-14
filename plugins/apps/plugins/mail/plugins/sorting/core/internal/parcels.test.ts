@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
   groupParcels,
-  parcelDue,
   parcelInProgress,
   parcelState,
   suspiciousDeliveries,
@@ -159,8 +158,7 @@ describe("groupParcels", () => {
     expect(p!.detail.suspicious).toBe(true);
     expect(p!.detail.events).toHaveLength(2);
     expect(parcelState(p!, NOW)).toEqual({ section: "check", todo: null });
-    expect(parcelInProgress(p!, NOW)).toBe(false);
-    expect(parcelDue(p!, parcelState(p!, NOW))).toEqual(p!.lastAt);
+    expect(parcelInProgress({ ...p!, done: false })).toBe(false);
   });
 
   test("an impostor's mail whose sender the user trusts joins its parcel", () => {
@@ -262,7 +260,8 @@ describe("parcelState", () => {
       section: "need",
       todo: { kind: "pickup", by: new Date(at(12)) },
     });
-    expect(parcelInProgress(p, NOW)).toBe(true);
+    expect(parcelInProgress({ ...p, done: false })).toBe(true);
+    expect(parcelInProgress({ ...p, done: true })).toBe(false);
   });
 
   test("a slot to choose needs you until it is out for delivery", () => {
@@ -275,7 +274,6 @@ describe("parcelState", () => {
     const p = parcel({ step: 4, todo: { kind: "confirm", by: at(10) } });
     expect(parcelState(p, NOW).section).toBe("need");
     expect(parcelState(p, new Date(2026, 11, 11, 9)).section).toBe("gone");
-    expect(parcelInProgress(p, new Date(2026, 11, 11, 9))).toBe(false);
   });
 
   test("delivered is gone", () => {
@@ -291,12 +289,5 @@ describe("parcelState", () => {
 
   test("out for delivery with no ETA is today; at a pickup point it is not", () => {
     expect(parcelState(parcel({ step: 3 }), NOW).section).toBe("today");
-  });
-
-  test("parcelDue: a to-do's day, else the ETA; delivered by when it came", () => {
-    const p = parcel({ eta: at(11) });
-    expect(parcelDue(p, parcelState(p, NOW))).toEqual(new Date(at(11)));
-    const gone = parcel({ step: 4 });
-    expect(parcelDue(gone, parcelState(gone, NOW))).toEqual(gone.lastAt);
   });
 });

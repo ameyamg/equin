@@ -38,6 +38,7 @@ function parcel(
   ];
   return {
     id: "p:m1",
+    done: false,
     item: "Keychron K3 keyboard",
     shop,
     carrier,

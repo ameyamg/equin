@@ -13,10 +13,7 @@ import { symbol } from "@plugins/ui/plugins/icons/core";
 import { Icon } from "@plugins/ui/plugins/icons/web";
 import {
   mailParcels,
-  parcelDue,
-  parcelState,
   type MailParcelRow,
-  type ParcelSection,
 } from "@plugins/apps/plugins/mail/plugins/sorting/core";
 import { SortedMailCoverage } from "@plugins/apps/plugins/mail/plugins/sorting/web";
 import type { MailHostProps } from "@plugins/apps/plugins/mail/plugins/threads/web";
@@ -28,45 +25,27 @@ import { DeliveriesItemActions } from "../slots";
 const NO_ROWS: readonly MailParcelRow[] = [];
 const truckIcon = symbol("local-shipping");
 
-/** The sections, in the order Deliveries shows them (the prototype's `PSEC`, and Check the sender). */
-const SECTION_LABEL: Record<ParcelSection, string> = {
-  need: "Needs you",
-  today: "Today",
-  way: "On the way",
-  late: "Running late",
-  check: "Check the sender",
-  gone: "Delivered",
-};
+/** Deliveries' two sections, in order: what the user has not marked Done, then Done. */
+const PROGRESS_LABEL = { progress: "In progress", done: "Done" } as const;
 
 /**
- * The fields Deliveries groups and sorts by, read against the browser's
- * clock (a parcel's section moves with the day): `state`, its section, and
- * `due`, the day it is due by (its to-do's, its ETA, or when it came).
+ * The field Deliveries groups by: `progress`, whether the user marked the
+ * parcel Done (never derived from its mails).
  */
-function clockFields(now: Date): FieldDef<MailParcelRow>[] {
-  return [
-    {
-      id: "state",
-      label: "State",
-      type: "enum",
-      value: (p) => parcelState(p, now).section,
-      options: Object.entries(SECTION_LABEL).map(([value, label]) => ({
-        value,
-        label,
-      })),
-      sortable: true,
-      filterable: true,
-    },
-    {
-      id: "due",
-      label: "Due",
-      type: "date",
-      value: (p) => parcelDue(p, parcelState(p, now)),
-      sortable: true,
-      filterable: false,
-    },
-  ];
-}
+const PROGRESS_FIELDS: FieldDef<MailParcelRow>[] = [
+  {
+    id: "progress",
+    label: "Progress",
+    type: "enum",
+    value: (p) => (p.done ? "done" : "progress"),
+    options: Object.entries(PROGRESS_LABEL).map(([value, label]) => ({
+      value,
+      label,
+    })),
+    sortable: true,
+    filterable: true,
+  },
+];
 
 const OVERRIDES = fieldOverrides(mailParcels, {
   shop: { visible: false },
@@ -79,10 +58,10 @@ const OVERRIDES = fieldOverrides(mailParcels, {
 
 /**
  * Deliveries as a source of the Mail surface: `mail.parcels` read whole (a
- * few a week), one row per parcel, grouped by what it needs (Needs you,
- * Today, On the way, Running late, Check the sender, Delivered) and sorted
- * by when it is due. A row opens in place: it grows to show its pickup and
- * tracking, and its mails are listed under it. Hide is a row action (hover).
+ * few a week), one row per parcel, in two sections (In progress, Done), the
+ * newest news first. A row opens in place: it grows to show its pickup and
+ * tracking, and its mails are listed under it. Done / Not done is a row
+ * action (hover).
  */
 export function DeliveriesSource({
   hostProps,
@@ -96,7 +75,6 @@ export function DeliveriesSource({
     error: () => NO_ROWS,
     ready: (data) => data,
   });
-  const extraFields = useMemo(() => clockFields(now), [now]);
   const viewOptions = useMemo(
     () => ({
       list: {
@@ -132,7 +110,7 @@ export function DeliveriesSource({
     collection: mailParcels,
     rowKey: (p) => p.id,
     overrides: OVERRIDES,
-    extraFields,
+    extraFields: PROGRESS_FIELDS,
     viewOptions,
     itemActions: DeliveriesItemActions,
     emptyState: <NoParcelsSortedYet />,

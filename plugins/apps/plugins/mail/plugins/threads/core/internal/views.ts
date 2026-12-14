@@ -222,9 +222,9 @@ export const MAIL_UPCOMING_VIEW: MailBuiltInView = {
  * Deliveries (prototype proto-1795656296-rtsmk5, `parcelsView`): one row per
  * parcel, merged from every mail naming its order or tracking number — a view
  * of the `deliveries` source, listed under Upcoming while Mail sorting is on.
- * Grouped by where each parcel stands (`state`: Needs you, Today, On the way,
- * Running late, Delivered — decided in the browser against its clock), each
- * section by when it is due.
+ * Grouped by `progress` (In progress, then Done — Done only by the user's
+ * word, the row's Done action), each section newest news first (`lastAt`),
+ * so a parcel that just moved comes to the top.
  */
 export const MAIL_DELIVERIES_VIEW: MailBuiltInView = {
   id: "deliveries",
@@ -233,8 +233,8 @@ export const MAIL_DELIVERIES_VIEW: MailBuiltInView = {
   source: MAIL_DELIVERIES_SOURCE,
   view: {
     type: "list",
-    groupBy: { fieldId: "state", groupingId: "value" },
-    sort: [{ fieldId: "due", direction: "asc" }],
+    groupBy: { fieldId: "progress", groupingId: "value" },
+    sort: [{ fieldId: "lastAt", direction: "desc" }],
   },
   count: null,
 };
