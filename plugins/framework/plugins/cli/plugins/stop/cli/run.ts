@@ -12,7 +12,7 @@ import {
 } from "@plugins/infra/plugins/launcher/plugins/login-services/machine";
 
 const run: CliAction<[], { disable?: boolean }> = async (opts) => {
-  const manager = loginServiceManager();
+  const manager = await loginServiceManager();
 
   // Every declared login service first — they run against the gateway, so they
   // go before it. None is named here.

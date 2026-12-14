@@ -158,7 +158,7 @@ async function gatherFacts(stopAgents: boolean): Promise<MigrationFacts> {
   const legacyBackups = existsSync(backups.legacy)
     ? lstatSync(backups.legacy)
     : null;
-  const manager = loginServiceManager();
+  const manager = await loginServiceManager();
   return {
     layout,
     backups: {
@@ -464,7 +464,7 @@ async function applyStopped(
 
   if (plan.relabel) {
     step("Relabelling the gateway's service");
-    const manager = loginServiceManager();
+    const manager = await loginServiceManager();
     if (manager === null)
       throw new Error("unreachable: an old label was found installed");
     const old = await manager.service({

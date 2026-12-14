@@ -74,16 +74,43 @@ export function userScopeHost(i: {
   /** Does a path exist (the caller's fs; `core/` reads nothing itself). */
   exists: (path: string) => boolean;
 }): UserScopeHost {
-  if (i.platform !== "linux")
-    return { kind: "none", why: `${i.platform} has no systemd` };
-  const runtimeDir = `/run/user/${i.uid}`;
-  const socket = `${runtimeDir}/systemd/private`;
-  if (!i.exists(socket))
+  if (i.platform !== "linux") return noSystemd(i.platform);
+  return scopeHostOf(i.uid, i.exists(userManagerSocket(i.uid)));
+}
+
+/**
+ * {@link userScopeHost} for a caller that may not block on the disk (a
+ * backend's event loop): the same test, through an async `exists`.
+ */
+export async function probeUserScopeHost(i: {
+  platform: string;
+  uid: number;
+  exists: (path: string) => Promise<boolean>;
+}): Promise<UserScopeHost> {
+  if (i.platform !== "linux") return noSystemd(i.platform);
+  return scopeHostOf(i.uid, await i.exists(userManagerSocket(i.uid)));
+}
+
+/** The user manager's private socket: there while the manager for `uid` runs. */
+function userManagerSocket(uid: number): string {
+  return `${userRuntimeDir(uid)}/systemd/private`;
+}
+
+function userRuntimeDir(uid: number): string {
+  return `/run/user/${uid}`;
+}
+
+function noSystemd(platform: string): Extract<UserScopeHost, { kind: "none" }> {
+  return { kind: "none", why: `${platform} has no systemd` };
+}
+
+function scopeHostOf(uid: number, socketPresent: boolean): UserScopeHost {
+  if (!socketPresent)
     return {
       kind: "none",
-      why: `no systemd user manager for uid ${i.uid} (${socket} is missing)`,
+      why: `no systemd user manager for uid ${uid} (${userManagerSocket(uid)} is missing)`,
     };
-  return { kind: "systemd", runtimeDir };
+  return { kind: "systemd", runtimeDir: userRuntimeDir(uid) };
 }
 
 /**
@@ -100,9 +127,8 @@ export function unprobedScopeHost(i: {
   platform: string;
   uid: number;
 }): UnprobedScopeHost | Extract<UserScopeHost, { kind: "none" }> {
-  if (i.platform !== "linux")
-    return { kind: "none", why: `${i.platform} has no systemd` };
-  return { kind: "probe-in-child", runtimeDir: `/run/user/${i.uid}` };
+  if (i.platform !== "linux") return noSystemd(i.platform);
+  return { kind: "probe-in-child", runtimeDir: userRuntimeDir(i.uid) };
 }
 
 /** A command wrapped to run in a transient scope named {@link ScopedCommand.unit}. */

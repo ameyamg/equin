@@ -55900,6 +55900,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `heavyCommandScope`
           - `inAppScope`
           - `inOwnScope`
+          - `probeUserScopeHost`
           - `readScopeOomdKill`
           - `scopeUnitName`
           - `unprobedScopeHost`
@@ -55908,6 +55909,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - Imported by:
           - `framework/cli/build`
           - `infra/jobs/supervised-job`
+          - `infra/launcher/login-services`
           - `infra/spawn/daemon`
     - **`thread-cpu-clock`** — CPU time of the calling thread (CLOCK_THREAD_CPUTIME_ID), read through bun:ffi on macOS and Linux: how long THIS thread actually ran, as opposed to how long it waited to be scheduled. Says so where it cannot tell.
       - Cross-plugin:

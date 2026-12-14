@@ -13,6 +13,7 @@ export {
   heavyCommandScope,
   inAppScope,
   inOwnScope,
+  probeUserScopeHost,
   readScopeOomdKill,
   unprobedScopeHost,
   userScopeHost,

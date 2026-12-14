@@ -45,7 +45,7 @@ const followLog = defineLogSink({
  * keeps running meanwhile.
  */
 export async function followMain(): Promise<void> {
-  const manager = loginServiceManager();
+  const manager = await loginServiceManager();
   if (manager === null) return;
   for (const decl of await declaredLoginServices()) {
     const service = await manager.service(loginServiceId(decl));

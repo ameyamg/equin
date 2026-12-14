@@ -4,6 +4,7 @@ import {
   inAppScope,
   inOwnScope,
   OOMD_KILL_MESSAGE_ID,
+  probeUserScopeHost,
   readScopeOomdKill,
   SCOPE_RECORD_WAIT_MS,
   scopeOomdKillFromJournal,
@@ -29,6 +30,36 @@ const OOMD_KILLED = rec({
 const CONSUMED = rec({
   MESSAGE_ID: "ae8f7b866b0347b9af31fe1c80b127c0",
   MESSAGE: `${UNIT}: Consumed 2min 16.102s CPU time.`,
+});
+
+describe("probeUserScopeHost", () => {
+  test("makes the same call as userScopeHost, through an async exists", async () => {
+    expect(
+      await probeUserScopeHost({
+        platform: "linux",
+        uid: 1000,
+        exists: async (p) => p === "/run/user/1000/systemd/private",
+      }),
+    ).toEqual(HOST);
+    expect(
+      (
+        await probeUserScopeHost({
+          platform: "linux",
+          uid: 1000,
+          exists: async () => false,
+        })
+      ).kind,
+    ).toBe("none");
+    expect(
+      (
+        await probeUserScopeHost({
+          platform: "darwin",
+          uid: 501,
+          exists: async () => true,
+        })
+      ).kind,
+    ).toBe("none");
+  });
 });
 
 describe("userScopeHost", () => {

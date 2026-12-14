@@ -194,7 +194,7 @@ const run: CliAction<[], Opts> = async (opts) => {
   // `--only` is resolved first: a typo fails before anything is installed,
   // built or restarted.
   const declared = await declaredLoginServices();
-  const manager = loginServiceManager();
+  const manager = await loginServiceManager();
   // The label the gateway's service is bound to on this machine — the old one
   // until `./equin data-dir migrate` relabels it (`installedAs`).
   const gatewayService = manager

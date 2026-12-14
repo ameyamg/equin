@@ -98,7 +98,7 @@ Linux). `KillMode=process`: a stop signals the gateway alone, because every runn
 agent process (started detached) lives in the unit's cgroup.
 
 `start` and `stop` drive both through one `LoginService` interface
-(`await loginServiceManager().service(GATEWAY_SERVICE)`), so the bullets above hold
+(`(await loginServiceManager())?.service(GATEWAY_SERVICE)`), so the bullets above hold
 for systemd too (reload is `stop` + `enable --now` after a `daemon-reload`).
 
 ## Declared login services
@@ -171,7 +171,9 @@ change reaches the running gateway on `./equin start --force`.
 
 ## Other hosts: a detached spawn
 
-Without launchd or systemd the gateway is spawned detached, exactly as before, and does
+Without launchd or a running systemd user manager (judged by its socket,
+`/run/user/<uid>/systemd/private` — a container or WSL with systemd off ships
+`systemctl` with no manager behind it) the gateway is spawned detached, exactly as before, and does
 not survive a reboot — `start` says so. `--force` first SIGTERMs the running
 daemon and waits until its pid is actually gone.
 
