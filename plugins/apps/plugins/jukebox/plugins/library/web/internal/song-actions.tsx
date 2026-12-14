@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { ControlSizeProvider } from "@plugins/primitives/plugins/css/plugins/ui-kit/web";
 import { IconButton } from "@plugins/primitives/plugins/icon-button/web";
 import {
   defineItemActions,
@@ -47,7 +46,6 @@ function queueSong(row: JukeboxSong): QueueSong | null {
  */
 export function PlaySongAction({
   row,
-  placement,
 }: ItemActionProps<JukeboxSong>): ReactNode {
   const { name } = useSongScope();
   const activeState = useDataViewActiveState();
@@ -56,36 +54,29 @@ export function PlaySongAction({
   const playing = useSongPlaying(row);
   const playable = playableOf(row);
   if (playable.kind === "dead") return null;
-  const primary = placement === "primary";
   const group = rowGroup(activeState, row);
   return (
-    <ControlSizeProvider size={primary ? "lg" : "sm"}>
-      <IconButton
-        icon={playing ? equalizerIcon : playIcon}
-        label={
-          playable.kind === "not-youtube" ? `Open on ${row.source}` : "Play"
+    <IconButton
+      icon={playing ? equalizerIcon : playIcon}
+      label={playable.kind === "not-youtube" ? `Open on ${row.source}` : "Play"}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (playable.kind === "not-youtube") {
+          window.open(playable.url, "_blank", "noopener");
+          return;
         }
-        variant={primary ? "default" : "ghost"}
-        className={primary ? "rounded-full shadow-cover" : undefined}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (playable.kind === "not-youtube") {
-            window.open(playable.url, "_blank", "noopener");
-            return;
-          }
-          return play({
-            query: playlistQuery(group),
-            name:
-              group === undefined ||
-              group.by === "addedAt" ||
-              group.value === null
-                ? name
-                : `${name} · ${group.value}`,
-            startSongId: row.id,
-          });
-        }}
-      />
-    </ControlSizeProvider>
+        return play({
+          query: playlistQuery(group),
+          name:
+            group === undefined ||
+            group.by === "addedAt" ||
+            group.value === null
+              ? name
+              : `${name} · ${group.value}`,
+          startSongId: row.id,
+        });
+      }}
+    />
   );
 }
 

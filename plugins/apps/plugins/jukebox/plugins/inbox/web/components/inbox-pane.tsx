@@ -229,36 +229,28 @@ function AddSongForm(): ReactNode {
 /** Play: the inbox from this song on (newest first); a song elsewhere opens its link. */
 export function PlayInboxAction({
   row,
-  placement,
 }: ItemActionProps<JukeboxSong>): ReactNode {
   const play = usePlayScope();
   const playing = useInboxSongPlaying(row);
   const playable = playableOf(row);
   if (playable.kind === "dead") return null;
-  const primary = placement === "primary";
   return (
-    <ControlSizeProvider size={primary ? "lg" : "sm"}>
-      <IconButton
-        icon={playing ? equalizerIcon : playIcon}
-        label={
-          playable.kind === "not-youtube" ? `Open on ${row.source}` : "Play"
+    <IconButton
+      icon={playing ? equalizerIcon : playIcon}
+      label={playable.kind === "not-youtube" ? `Open on ${row.source}` : "Play"}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (playable.kind === "not-youtube") {
+          window.open(playable.url, "_blank", "noopener");
+          return;
         }
-        variant={primary ? "default" : "ghost"}
-        className={primary ? "rounded-full shadow-cover" : undefined}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (playable.kind === "not-youtube") {
-            window.open(playable.url, "_blank", "noopener");
-            return;
-          }
-          return play({
-            query: { scope: { kind: "inbox" } },
-            name: "Inbox",
-            startSongId: row.id,
-          });
-        }}
-      />
-    </ControlSizeProvider>
+        return play({
+          query: { scope: { kind: "inbox" } },
+          name: "Inbox",
+          startSongId: row.id,
+        });
+      }}
+    />
   );
 }
 

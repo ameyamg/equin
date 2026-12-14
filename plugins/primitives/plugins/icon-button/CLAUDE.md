@@ -27,6 +27,15 @@ its right-click menu's items with no second definition.
 It deliberately does NOT declare `"compact"`: an icon button is already an
 icon-only square, so it has no narrower form of itself to offer.
 
+## Primary-action look
+
+`<PrimaryActionLook>` is what a region hosting a view's ONE primary action (a
+song's Play over a gallery card's cover or a list / table thumbnail — data-view's
+`zone: "primary"`) wraps it in: every `IconButton` inside draws as the round,
+filled (`default`, whatever `variant` it was given), raised (`shadow-cover`)
+button at the `lg` density. The action gives only its icon, label and handler;
+the round button has one spelling, owned by the slot.
+
 ## Enforcement
 
 `lint/prefer-icon-button.ts` (contributed by this plugin, registered repo-wide)
@@ -53,7 +62,7 @@ icon+count button it stands in for — carries a per-site
 
 ## Plugin reference
 
-- Description: Ghost icon button with tooltip. Composes Button + Tooltip into a single component.
+- Description: Ghost icon button with tooltip. Composes Button + Tooltip into a single component. PrimaryActionLook: the region hosting a view's one primary action (a card's Play) wraps it in this, and every IconButton inside draws as the round, filled, raised lg button — the action gives only its icon, label and handler.
 - Web:
   - Uses:
     - `primitives/action-presentation.ActionGlyph`
@@ -64,17 +73,22 @@ icon+count button it stands in for — carries a per-site
     - `primitives/css/coords.Placed`
     - `primitives/css/ui-kit.Button`
     - `primitives/css/ui-kit.cn`
+    - `primitives/css/ui-kit.ControlSizeProvider`
     - `primitives/css/ui-kit.DensityControlled`
     - `primitives/css/ui-kit.DropdownMenuItem`
     - `primitives/overlay/tooltip.Kbd`
     - `primitives/shortcuts.formatShortcutLabel`
   - Exports (types): `IconButtonProps`
-  - Exports (values): `IconButton`
+  - Exports (values):
+    - `IconButton`
+    - `PrimaryActionLook`
 - Cross-plugin:
-  - Uses tokens: `ui/tokens/shape --spacing`
-  - Imported by: 170 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses tokens:
+    - `ui/tokens/shadow --shadow-cover`
+    - `ui/tokens/shape --spacing`
+  - Imported by: 171 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×62
-    - `primitives` ×26
+    - `primitives` ×27
     - `conversations` ×21
     - `tasks` ×12
     - `debug` ×7

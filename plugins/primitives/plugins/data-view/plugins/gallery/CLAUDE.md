@@ -34,8 +34,9 @@ One card shape, everywhere — `DataCard`, built at ONE site in `GalleryView`:
     chip (`RowActions chrome="float"`): at rest only the resting actions show
     (a persistent one, or one whose `useActive` says it is on — pinned, done);
     hover adds the others to their LEFT, so a resting icon never moves;
-  - bottom-right, the **primary** action (`zone: "primary"`, drawn by the
-    action itself as a round button for `placement: "primary"`): on hover, or
+  - bottom-right, the **primary** action (`zone: "primary"`): a plain `IconButton`
+    the zone draws as the round filled button (`icon-button`'s
+    `PrimaryActionLook`) — the action never draws that button itself: on hover, or
     at rest while active (playing).
 - **Badge**: a lead that is no visual (a state's glyph), then an aggregate
   representative's `×N`, pinned top-left of the cover.
@@ -197,7 +198,7 @@ taking `{song, onOpen}` never trips it.
 - Description: Gallery view child for the data-view primitive: a responsive grid of cover cards — the cover is the card, its fields three fixed lines under it, its actions on the cover.
 - Web:
   - Contributes: `DataViewSlots.View` "Gallery" → `GalleryView`
-  - Uses: 52 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 53 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/data-view` ×28
     - `primitives/css/ui-kit` ×3
     - `primitives/css/spacing` ×2
@@ -217,6 +218,7 @@ taking `{song, onOpen}` never trips it.
     - `primitives/css/surface.Surface`
     - `primitives/css/text.Text`
     - `primitives/dom/element-size.useResizeObserver`
+    - `primitives/icon-button.PrimaryActionLook`
     - `primitives/virtual-rows.VirtualRows`
   - Exports (types):
     - `DataCardActions`

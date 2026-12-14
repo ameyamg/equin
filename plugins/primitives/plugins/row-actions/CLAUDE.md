@@ -9,7 +9,7 @@ own **placement only** — never a reveal. Placement is a closed set:
 |---|---|
 | Row / tree row (overlays trailing edge) | `<RowActions>` (pins `right`) |
 | Card cover (gallery card: actions over the picture) | one `Pin to="top-right"` holding `<RowActions pin={null} chrome="float">` (the hover arm) then `<RowActions pin={null} alwaysVisible chrome="float">` (the at-rest arm) — the resting icons keep the right edge, hover adds the others to their left; each arm its own float chip, collapsed when nothing renders in it |
-| Card cover primary (the row's one main verb, bottom-right) | one `Pin to="bottom-right"` holding `<RowActions pin={null} alwaysVisible>` (active) and `<RowActions pin={null}>` (on hover) — no chrome: the action draws its own round button for `placement: "primary"` |
+| Card cover primary (the row's one main verb, bottom-right) | one `Pin to="bottom-right"` holding `<RowActions pin={null} alwaysVisible>` (active) and `<RowActions pin={null}>` (on hover) inside `PrimaryActionLook` (`icon-button`) — no chrome: the look draws the action's plain `IconButton` as the round filled button |
 | Table (reserved `auto` grid track) | `<RowActions pin={null}>`, persistent twin `pin={null} alwaysVisible` before it |
 | Beside prose (a headerless transcript turn) | `<RowActions pin={null} float reserve={n}>` — the text wraps around it; the float is one text line tall (`h-lh`), so it centres on the first line and only that line wraps; `reserve` lets it mount on reach behind a same-box placeholder |
 

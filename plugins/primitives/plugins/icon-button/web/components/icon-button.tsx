@@ -17,6 +17,7 @@ import {
   renderActionGlyph,
   type ActionGlyph,
 } from "@plugins/primitives/plugins/action-presentation/web";
+import { usePrimaryActionLook } from "./primary-action-look";
 
 export interface IconButtonProps
   extends
@@ -90,8 +91,13 @@ export function IconButton({
   shortcut,
   badge,
   variant = "ghost",
+  className,
   ...props
 }: IconButtonProps) {
+  // Inside a view's primary-action slot the slot owns the full form's look:
+  // the round, filled, raised button (`PrimaryActionLook`), whatever variant
+  // was asked. The row and menu-item forms keep the asked variant.
+  const primaryLook = usePrimaryActionLook();
   // Unconditional (hook order): declare the ladder and read the region's
   // answer, then one branch on it. With no bar above — every ordinary call site
   // — this is a constant `"full"` and the declaration is a no-op.
@@ -127,7 +133,6 @@ export function IconButton({
     // that is something's trigger (`render={<IconButton …/>}` on a menu) keeps
     // its ref, aria-* and handlers — and so still opens its menu — as a row.
     const {
-      className: _className,
       style: _style,
       type: _type,
       render: _render,
@@ -167,10 +172,11 @@ export function IconButton({
 
   const button = (
     <Button
-      variant={variant}
+      variant={primaryLook ? "default" : variant}
       aspect="icon"
       aria-label={label}
       tooltip={content}
+      className={cn(primaryLook && "rounded-full shadow-cover", className)}
       {...props}
     >
       {renderActionGlyph(icon, {

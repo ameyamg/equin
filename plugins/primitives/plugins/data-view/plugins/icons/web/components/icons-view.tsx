@@ -437,7 +437,7 @@ export function IconsView(props: DataViewRenderProps<unknown>): ReactNode {
           {menu && (cluster.atRest || cluster.revealed) ? (
             // A menu's actions overhang the icon's own bottom-right corner,
             // `[revealed][at rest]`, with no chip: each action draws its own
-            // round button (the card cover's primary-corner shape).
+            // round button.
             <Pin to="bottom-right" offset="sm" outset>
               <Stack direction="row" gap="2xs" align="center">
                 {cluster.revealed ? (

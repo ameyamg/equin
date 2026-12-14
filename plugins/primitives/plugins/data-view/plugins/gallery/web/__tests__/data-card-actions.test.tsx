@@ -110,7 +110,7 @@ describe("gallery DataCard", () => {
     const play = getByTestId("play");
     fireEvent.pointerOver(play);
     expect(play.closest(REVEALED)).not.toBeNull();
-    // No chip: the primary action draws its own round button.
+    // No chip: the primary slot draws the action as the round button.
     expect(play.closest(CHIP)).toBeNull();
     expect(play.closest(".absolute")).not.toBe(
       getByTestId("del").closest(".absolute"),

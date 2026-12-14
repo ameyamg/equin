@@ -24,6 +24,7 @@ import {
   dataPart,
   type CoverContent,
 } from "@plugins/primitives/plugins/data-view/core";
+import { PrimaryActionLook } from "@plugins/primitives/plugins/icon-button/web";
 import { dataViewGroup } from "@plugins/ui/plugins/tokens/plugins/data-view/core";
 
 /** The cover tokens' lengths, as `Pin` insets (the `style` overriding its
@@ -45,15 +46,15 @@ const PRIMARY_INSET: CSSProperties = {
 
 /**
  * The primary action's button takes the `coverPrimarySize` token — only when a
- * theme sets it (a style query on the unset value), so by default the action
- * keeps the size it draws itself at.
+ * theme sets it (a style query on the unset value), so by default the button
+ * keeps `PrimaryActionLook`'s size.
  */
 const PRIMARY_SIZE =
   "[@container_not_style(--cover-primary-size:initial)]:[&_button]:size-cover-primary";
 
 /**
  * …and its fill, ink and shadow (`coverPrimaryFill` / `Ink` / `Shadow`), each
- * only when a theme sets it — unset, the action's own paint stays.
+ * only when a theme sets it — unset, `PrimaryActionLook`'s paint stays.
  */
 const PRIMARY_PAINT = [
   "[@container_not_style(--cover-primary-fill:initial)]:[&_button]:bg-cover-primary-fill",
@@ -127,8 +128,9 @@ export interface DataCardProps {
  *   float chip (`RowActions chrome="float"`). At rest only the resting
  *   actions show; hover adds the others to their left, so a resting icon never
  *   moves.
- * - **Bottom-right**: the primary action (the action draws its own round
- *   button for `placement: "primary"`) — on hover, or at rest while active.
+ * - **Bottom-right**: the primary action, drawn as the round filled button
+ *   (`PrimaryActionLook` — the action is a plain `IconButton`) — on hover, or
+ *   at rest while active.
  * - **Top-left**: the `badge`.
  * - **Bottom**: the `caption` (a poster card's title and subtitle) over a
  *   scrim rising from the cover's foot.
@@ -249,15 +251,17 @@ export function DataCard({
             className={cn(PRIMARY_SIZE, PRIMARY_PAINT)}
             {...dataPart("dv.cover-primary")}
           >
+            {/* The look inside each cluster: its density wins over the
+                cluster's own `xs`. */}
             {actions?.primaryAtRest != null ? (
               <RowActions pin={null} alwaysVisible>
-                {actions.primaryAtRest}
+                <PrimaryActionLook>{actions.primaryAtRest}</PrimaryActionLook>
               </RowActions>
             ) : null}
             {actions?.primaryRevealed != null ? (
               // One main verb: on touch it is shown, never folded behind a ⋯.
               <RowActions pin={null} onTouch="show">
-                {actions.primaryRevealed}
+                <PrimaryActionLook>{actions.primaryRevealed}</PrimaryActionLook>
               </RowActions>
             ) : null}
           </Pin>

@@ -8,13 +8,15 @@ import {
   RowActions,
   rowActionsAnchor,
 } from "@plugins/primitives/plugins/row-actions/web";
+import { PrimaryActionLook } from "@plugins/primitives/plugins/icon-button/web";
 import { dataPart, type ItemActionTarget } from "../../core";
 import type { ItemActionArms } from "../internal/use-item-action-zones";
 
 /**
  * The row's primary action (zone `"primary"` — Sonata's Play) as a centred
- * box: painted at rest while the action is active, revealed by the row's
- * `row-actions` hover otherwise. `RowActions` keeps a press on it from
+ * box, drawn as the round filled button (`PrimaryActionLook` — the action is
+ * a plain `IconButton`): painted at rest while the action is active, revealed
+ * by the row's `row-actions` hover otherwise. `RowActions` keeps a press on it from
  * reaching the row (its click, its drag). The box is click-through
  * wherever no action is live, so it can sit on a click-through ghost.
  *
@@ -34,17 +36,19 @@ export function PrimaryActionSlot<TRow>({
 }): ReactNode {
   return (
     <Center axis="both" className={className} {...dataPart("dv.cover-primary")}>
+      {/* The look inside each cluster: its density wins over the cluster's
+          own `xs`. */}
       {primary.atRest ? (
         // The ghost is click-through; an action painted at rest is live.
         <RowActions pin={null} alwaysVisible className="pointer-events-auto">
-          {primary.atRest(target)}
+          <PrimaryActionLook>{primary.atRest(target)}</PrimaryActionLook>
         </RowActions>
       ) : null}
       {primary.revealed ? (
         // The row's ONE main verb (Play): on touch drawn at rest, as a
         // card's is — never hidden behind the row's long-press.
         <RowActions pin={null} onTouch="show">
-          {primary.revealed(target)}
+          <PrimaryActionLook>{primary.revealed(target)}</PrimaryActionLook>
         </RowActions>
       ) : null}
     </Center>

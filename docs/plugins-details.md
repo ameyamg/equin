@@ -9343,8 +9343,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `shell/notifications.useToast`
               - `tag-tree/picker.TagPickerPopover`
               - `ui/icons.Icon`
-          - Cross-plugin:
-            - Uses tokens: `ui/tokens/shadow --shadow-cover`
         - **`library`** — The Jukebox library: the sidebar's All songs entry and Tags region — the one nested tag tree (a neutral mark, no colours, a song count and a hover Shuffle per tag) with the artists of each tag nested under it (those with more than one song, at most six, then "N more artists" / "Show fewer"; the open artist always listed) — and the song view each opens: a DataView over the songs scoped to all songs, a tag (its sub-tags' songs too) or an artist, as a list or a gallery of YouTube stills (a dead video dimmed), grouped by artist (an avatar per group, one-song unknown artists folded into Other artists), genre, year saved or source. The saved views — This month, years ago (saved in this month of an earlier year), Forgotten gems (saved before 2016), Recently saved (the last 150 saves), Not on YouTube — each a sidebar entry (and two housekeeping views opened from Explore: Deleted from YouTube, Saved twice) with its count and a whole song view of its own (its own grouping and order), whose Play / Shuffle play what it shows. A tag's header shows its cover mosaic, counts and Shuffle; an artist's its avatar, counts, Play / Shuffle and its tags. Row actions: Play (the scope from the row, in the view's order), Play next, Add to queue, Go to artist, Open on YouTube; a group header's Play plays the whole group read from the server.
           - Web:
             - Slots:
@@ -9419,7 +9417,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Uses tokens:
               - `ui/tokens/color-palette --muted`
               - `ui/tokens/color-palette --muted-foreground`
-              - `ui/tokens/shadow --shadow-cover`
               - `ui/tokens/shape --radius`
               - `ui/tokens/shape --spacing`
             - Imported by:
@@ -15515,13 +15512,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `toLinkText`
               - `updateSong`
           - Cross-plugin:
-            - Uses tokens: 33 vars — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
+            - Uses tokens: 32 vars — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
               - `ui/tokens/categorical` ×10
               - `ui/tokens/density` ×9
               - `ui/tokens/type-scale` ×6
               - `ui/tokens/color-palette` ×5
               - `ui/tokens/shape` ×2
-              - `ui/tokens/shadow --shadow-cover`
             - Imported by: 24 plugins — full list in [`plugins/apps/plugins/sonata/plugins/library/REFERENCE.md`](../plugins/apps/plugins/sonata/plugins/library/REFERENCE.md)
               - `apps` ×23
               - `active-data/song`
@@ -64151,7 +64147,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `DataViewSlots.Control` ×4
           - `DataViewSlots.Setting` ×4
           - `IdKinds.Kind` ×2
-        - Uses: 193 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
+        - Uses: 194 symbols — full list in [`plugins/primitives/plugins/data-view/REFERENCE.md`](../plugins/primitives/plugins/data-view/REFERENCE.md)
           - `network/live` ×31
           - `primitives/css/ui-kit` ×20
           - `primitives/data-view/view-core` ×12
@@ -64180,6 +64176,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/auto-scroll` ×2
           - `primitives/dom/input-mode` ×2
           - `primitives/hover-reveal` ×2
+          - `primitives/icon-button` ×2
           - `primitives/latest-ref` ×2
           - `primitives/search` ×2
           - `primitives/shortcuts` ×2
@@ -64213,7 +64210,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/dom/scroll-reveal.focusElement`
           - `primitives/dom/viewport-insets.VIEWPORT_INSETS_CLASS`
           - `primitives/dom/web-storage.defineStore`
-          - `primitives/icon-button.IconButton`
           - `primitives/link-gesture.activationProps`
           - `primitives/overlay/popover.InlinePopover`
           - `primitives/overlay/tooltip.Kbd`
@@ -64907,7 +64903,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
         - **`gallery`** — Gallery view child for the data-view primitive: a responsive grid of cover cards — the cover is the card, its fields three fixed lines under it, its actions on the cover.
           - Web:
             - Contributes: `DataViewSlots.View` "Gallery" → `GalleryView`
-            - Uses: 52 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md)
+            - Uses: 53 symbols — full list in [`plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md`](../plugins/primitives/plugins/data-view/plugins/gallery/REFERENCE.md)
               - `primitives/data-view` ×28
               - `primitives/css/ui-kit` ×3
               - `primitives/css/spacing` ×2
@@ -64927,6 +64923,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `primitives/css/surface.Surface`
               - `primitives/css/text.Text`
               - `primitives/dom/element-size.useResizeObserver`
+              - `primitives/icon-button.PrimaryActionLook`
               - `primitives/virtual-rows.VirtualRows`
             - Exports (types):
               - `DataCardActions`
@@ -67225,7 +67222,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `music/background`
           - `plugin-meta/exhibits`
           - `tasks/task-description`
-    - **`icon-button`** — Ghost icon button with tooltip. Composes Button + Tooltip into a single component.
+    - **`icon-button`** — Ghost icon button with tooltip. Composes Button + Tooltip into a single component. PrimaryActionLook: the region hosting a view's one primary action (a card's Play) wraps it in this, and every IconButton inside draws as the round, filled, raised lg button — the action gives only its icon, label and handler.
       - Web:
         - Uses:
           - `primitives/action-presentation.ActionGlyph`
@@ -67236,17 +67233,22 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `primitives/css/coords.Placed`
           - `primitives/css/ui-kit.Button`
           - `primitives/css/ui-kit.cn`
+          - `primitives/css/ui-kit.ControlSizeProvider`
           - `primitives/css/ui-kit.DensityControlled`
           - `primitives/css/ui-kit.DropdownMenuItem`
           - `primitives/overlay/tooltip.Kbd`
           - `primitives/shortcuts.formatShortcutLabel`
         - Exports (types): `IconButtonProps`
-        - Exports (values): `IconButton`
+        - Exports (values):
+          - `IconButton`
+          - `PrimaryActionLook`
       - Cross-plugin:
-        - Uses tokens: `ui/tokens/shape --spacing`
-        - Imported by: 170 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
+        - Uses tokens:
+          - `ui/tokens/shadow --shadow-cover`
+          - `ui/tokens/shape --spacing`
+        - Imported by: 171 plugins — full list in [`plugins/primitives/plugins/icon-button/REFERENCE.md`](../plugins/primitives/plugins/icon-button/REFERENCE.md)
           - `apps` ×62
-          - `primitives` ×26
+          - `primitives` ×27
           - `conversations` ×21
           - `tasks` ×12
           - `debug` ×7
@@ -81810,9 +81812,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `ShadowParamsSchema`
           - Cross-plugin:
             - Uses tokens: `ui/tokens/color-palette --popover`
-            - Tokens used by: 66 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
-              - `apps` ×32
-              - `primitives` ×13
+            - Tokens used by: 64 plugins — full list in [`plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md`](../plugins/ui/plugins/tokens/plugins/shadow/REFERENCE.md)
+              - `apps` ×29
+              - `primitives` ×14
               - `ui` ×6
               - `page` ×3
               - `apps-core` ×2

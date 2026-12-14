@@ -24,29 +24,30 @@ export function useSongPlaying(song: Song): boolean {
 /**
  * The library's primary per-song action: Play / Pause in the background (no
  * navigation) via the shared transport, Pause while the row's song is the one
- * playing. Drawn for its placement — `primary`, the round filled button over a
- * card's cover or a list thumbnail; `cluster`, an icon button among the row's
- * other actions (the table). The click never activates the row
- * (stopPropagation), so it won't open the full player. It only asks: the
+ * playing. A plain `IconButton`: in the `primary` slot (over a card's cover or
+ * a list thumbnail) the slot draws it as the round filled button; in the
+ * `cluster` (the table) it is a `sm` icon button among the row's actions.
+ * The click never activates the row (stopPropagation), so it won't open the
+ * full player. It only asks: the
  * surface's background-play host plays the song once its sources answered,
  * whether or not this row is still mounted.
  */
 export function PlaySongAction({ row, placement }: ItemActionProps<Song>) {
   const { togglePlaySong, currentSongId, isPlaying } = useSonataPlayback();
   const isThisPlaying = currentSongId === row.id && isPlaying;
-  const primary = placement === "primary";
-  return (
-    <ControlSizeProvider size={primary ? "lg" : "sm"}>
-      <IconButton
-        icon={isThisPlaying ? pauseIcon : playArrowIcon}
-        label={isThisPlaying ? "Pause" : "Play"}
-        variant={primary ? "default" : "ghost"}
-        className={primary ? "rounded-full shadow-cover" : undefined}
-        onClick={(e) => {
-          e.stopPropagation();
-          togglePlaySong({ id: row.id, title: row.title });
-        }}
-      />
-    </ControlSizeProvider>
+  const button = (
+    <IconButton
+      icon={isThisPlaying ? pauseIcon : playArrowIcon}
+      label={isThisPlaying ? "Pause" : "Play"}
+      onClick={(e) => {
+        e.stopPropagation();
+        togglePlaySong({ id: row.id, title: row.title });
+      }}
+    />
+  );
+  return placement === "primary" ? (
+    button
+  ) : (
+    <ControlSizeProvider size="sm">{button}</ControlSizeProvider>
   );
 }

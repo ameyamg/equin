@@ -534,9 +534,11 @@ export interface ItemActionTarget<TRow> {
 /**
  * Where an action is being drawn: `"cluster"` — the row's action cluster (the
  * hover-revealed chip, or its at-rest twin); `"primary"` — the view's one
- * primary-action slot (the round button over a card's cover or a list
- * thumbnail). An action draws itself for its placement (a primary Play is a
- * filled round button; in a cluster it is an icon button).
+ * primary-action slot (over a card's cover or a list / table thumbnail).
+ * The gallery card's and the thumbnail's slot own the look: a plain
+ * `IconButton` inside draws as the round filled button (`PrimaryActionLook`),
+ * so an action never draws that button itself. (The masonry tile's slot
+ * draws its action as given.)
  */
 export type ItemActionPlacement = "cluster" | "primary";
 
