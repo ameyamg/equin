@@ -120,7 +120,7 @@ const noSpacingInFeatureCss: Check = {
     return {
       ok: false,
       message: `${offenders.length} stylesheet(s) declare padding or margin in feature code:\n    ${offenders.sort().join("\n    ")}`,
-      hint: "Feature code states no inset: the edge of a surface is the surface's (PaneChrome layout, Part.Panel, Part.Card: plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md), and content inside it needs none. A component that needs an inset of its own is a file of its own, declared a local part in the plugin's exempt/index.ts (`kind: \"local-part\"`) for this rule and for surface-parts/no-spacing-in-feature.",
+      hint: 'Feature code states no inset: the edge of a surface is the surface\'s (PaneChrome layout, Part.Panel, Part.Card: plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md), and content inside it needs none. Draw content with a shared component first: a DataView\'s gallery / list / masonry view (cover, title, line2, hover actions, a primary round action), Grid minCellWidth, Scroll axis="x", useHoverReveal / hoverRevealTarget, IconButton shape="pill" (more: the exhibits catalog and each plugin\'s CLAUDE.md reference). Only a component none of them draws that needs an inset of its own is a file of its own, declared a local part (its reason naming what was tried) in the plugin\'s exempt/index.ts (`kind: "local-part"`) for this rule and for surface-parts/no-spacing-in-feature.',
     };
   },
 };

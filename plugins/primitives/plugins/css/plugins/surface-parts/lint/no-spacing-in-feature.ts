@@ -52,7 +52,8 @@ const createRule = lintRuleCreator(import.meta.url);
  * local part, declared in the plugin's `exempt/index.ts`
  * (`kind: "local-part"`); an app not migrated yet carries `kind: "debt"`
  * entries, which a check keeps from growing
- * (`surface-parts:debt-only-shrinks`). There are no shared content parts.
+ * (`surface-parts:debt-only-shrinks`). Shared components (DataView, Grid,
+ * Scroll, hover reveal, IconButton) come before a local part.
  */
 const PAD = /^p(?:[xytrblse]|bs|be)?-./;
 const MARGIN = /^-?m(?:[xytrblse]|bs|be)?-./;
@@ -116,7 +117,8 @@ export default function buildRule({
           "the body of a popover, menu, sidebar or floating card is a `Part.Panel`, a card is a `Part.Card` (`SectionCard` and detail-sections draw one). " +
           "A block that must reach the surface's edge (a DataView, a table, media) goes in `Part.Full`; a state in place of a pane's whole body goes in `Part.StandIn`. " +
           "Inside a surface, content lands on the text edge by doing nothing, and the space between blocks is the container's `gap` (`<Stack gap>`). " +
-          "There are no shared content parts: content is written by the app, and a component that needs an inset of its own (a row, a note, a tile) is a local part: " +
+          'Draw content with a shared component first: records as cards or rows are a DataView (gallery: cover, title, line2, hover actions, a primary round action; list; masonry), a card grid is `<Grid minCellWidth>`, a sideways strip `<Scroll axis="x">`, hover controls `useHoverReveal` / `hoverRevealTarget`, a round icon button `<IconButton shape="pill">` (more: the exhibits catalog and each plugin\'s CLAUDE.md reference). ' +
+          "Only a component none of them draws that needs an inset of its own (a row, a note, a tile) is a local part, its reason naming what was tried: " +
           'a file of its own, declared in this plugin\'s exempt/index.ts (`kind: "local-part"`, `part: "<Name>"`). ' +
           "Do not write a `rail-*` class to get the inset back: the rail is private to primitives (rail/no-rail-in-feature). " +
           "Recipes to copy: the `surface-parts/recipe-*` exhibits. See plugins/primitives/plugins/css/plugins/surface-parts/CLAUDE.md.",

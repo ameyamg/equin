@@ -9,10 +9,11 @@ The surfaces feature code builds a screen from
   card) and a card own their bars and their body's inset. Feature code never
   states the edge of a surface.
 - **Content inside a surface is written by the app.** It lands on the
-  surface's text edge by doing nothing; its rhythm is `Stack gap`. There are
-  no shared content parts (they were built, frozen on 2026-12-01 after no real
-  screen used them, and deleted on 2026-12-07:
-  [`research/2026-12-05-global-edge-spacing-census.md`](../../../../../../research/2026-12-05-global-edge-spacing-census.md)).
+  surface's text edge by doing nothing; its rhythm is `Stack gap`. This
+  plugin has no content parts (its own were deleted on 2026-12-07:
+  [`research/2026-12-05-global-edge-spacing-census.md`](../../../../../../research/2026-12-05-global-edge-spacing-census.md)),
+  but shared components draw most content already: reach for them before
+  writing your own (**Shared content first**, below).
 - **Feature code writes no padding and no rail class.** The rail
   ([`css/rail`](../rail/CLAUDE.md)) is what primitives are built on; the parts
   publish it for them. Two lints hold this (below).
@@ -85,7 +86,26 @@ own content the rhythm is yours: `Stack gap`.
 | Cards whose open state a host remembers | `Part.Card collapsible={{ open, onOpenChange }}` |
 | The body of a popover, a menu, a sidebar | `Part.Panel` (`layout="fill"` when it is one list) |
 | A record's card floating over a canvas | `Part.Panel skin="card"`, its hero as `media` |
-| A row, a note, a tile, a hero: a component with an inset of its own | the app's own component, declared a **local part** (below) |
+| Records as cards, a list, a sideways strip, hover actions, a round play button | a shared component (**Shared content first**, below) |
+| A row, a note, a tile, a hero no shared component draws | the app's own component, declared a **local part** (below) |
+
+### Shared content first
+
+Before writing a component with an inset of its own, look for the one that
+already draws it:
+
+- **Records** (cards, tiles, rows) are a DataView: its `gallery` view (cover,
+  title, `line2` subtitle, hover actions on the cover, a primary round action,
+  laid out by `Grid minCellWidth`), its `list` and `masonry` views.
+- **Layout**: `Grid minCellWidth` (a card grid), `Scroll axis="x"` (a sideways
+  strip), `useHoverReveal` / `hoverRevealTarget` (controls shown on hover),
+  `IconButton shape="pill"` (a round icon button).
+- **Where to find more**: the exhibits catalog
+  ([`exhibits`](../../../../../plugin-meta/plugins/exhibits/CLAUDE.md)) and
+  each plugin's CLAUDE.md reference, indexed by `docs/plugins-compact.md`.
+
+A local part is the last resort: its reason says which shared components were
+tried and why none fit. An existing `local-part` entry is no precedent.
 
 ## The edges, and how they are produced
 
@@ -274,9 +294,10 @@ Three ways through, in this order:
 
 1. **Put the content in a surface.** A pane is `<PaneChrome layout>`, a
    floating body a `Part.Panel`, a card a `Part.Card`: the surface pays the
-   edge and the content needs no inset.
-2. **Declare a local part.** A component that needs an inset of its own (a
-   row, a note, a tile) is a file of its own, exempted in the plugin's
+   edge and the content needs no inset. Inside it, draw content with a shared
+   component (**Shared content first**, above).
+2. **Declare a local part, last.** A component no shared one draws that needs
+   an inset of its own (a row, a note, a tile) is a file of its own, exempted in the plugin's
    `exempt/index.ts` with `kind: "local-part"` and `part: "<Name>"` (for both
    rule ids when it has a stylesheet). `./equin exempt list --local-parts` is
    the census.
@@ -302,7 +323,7 @@ Not seen by the spacing rule (each a way an inset still gets written): a class
 that pads without a padding name (`cp-*`, `menu-field`), a spacing prop of a
 primitive (`<Card padding>`, `<PopoverContent padding>`), a `style` object not
 written inline, a class built from a template. A per-site `eslint-disable` of
-the rule is counted nowhere: do not use one, declare a local part.
+the rule is counted nowhere: do not use one (use a shared component, else declare a local part).
 
 ## Rules that are not obvious
 
@@ -451,7 +472,7 @@ Geometry assertions are mostly about x: check a screenshot too.
 
 ## Plugin reference
 
-- Description: The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is the app's own, written by the app; there are no shared content parts. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
+- Description: The surfaces feature code builds a screen from, none of which can state an inset (research/2026-11-27-global-surface-parts.md). Part.Pane (a pane's body, rendered by PaneChrome's layout prop, never written by hand: toolbar, footer, overlay, layout flow | page | fill), Part.Panel (popover, menu, dialog, sidebar, floating card: header, toolbar, media, footer, skin menu | card | popover (the skin InlinePopover draws), layout flow | fill) and Part.Card (a head, toolbar, footer, layout flow | fill; a card in a card is a well) own their bars and their body's inset; their look is the ui/tokens/surface-parts token group, set per app theme. In a body: Part.Full (a block edge to edge: a DataView, a table, media), Part.State (text standing in for content, on the text edge in every layout) and Part.StandIn (a state in place of a pane's whole body). No part takes className or a padding prop. Content inside a surface is written by the app; this plugin has no content parts, but shared components draw most of it (a DataView's gallery / list / masonry views, Grid, Scroll axis x, hover reveal, IconButton): use one before declaring a local part. Feature code states no inset and no rail class (lint surface-parts/no-spacing-in-feature).
 - Web:
   - Uses:
     - `primitives/collapsible.FoldMotion`
