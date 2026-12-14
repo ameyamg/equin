@@ -3,6 +3,7 @@ import { isMain } from "@plugins/infra/plugins/runtime-identity/core";
 import { getWorktreeRoot } from "@plugins/infra/plugins/spawn/core";
 import { watchedRepos } from "../../server";
 import {
+  checkHooksAfterWake,
   forwarderPings,
   markForwardersOff,
   markNotSetUp,
@@ -65,6 +66,8 @@ export async function startGitHubEvents(): Promise<void> {
   if (tools.kind === "not-set-up") return markNotSetUp(tools.reason, tools.fix);
   ghBin = tools.tools.gh;
   stopWakeRetry = onSleepReadingChanged(() => {
+    // First: it resets the no-loop count a retried ping may read.
+    checkHooksAfterWake();
     forwarderPings.retryOwed();
     catchUps.retryOwed();
   });

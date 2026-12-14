@@ -168,9 +168,37 @@ export const FORWARDER_READY_LINE = "Forwarding Webhook events from GitHub...";
 const HookListSchema = z.array(
   z.object({
     id: z.number(),
+    active: z.boolean(),
     config: z.object({ url: z.string().optional() }),
   }),
 );
+
+/** A forwarder hook GitHub holds on a repo. */
+export interface ForwarderHookOnGitHub {
+  id: string;
+  active: boolean;
+}
+
+/**
+ * The forwarder hooks GitHub holds on `repo` now. The script a forwarder
+ * starts through leaves at most one; none means GitHub dropped it — it does
+ * once the extension's relay socket is gone, e.g. across a machine sleep,
+ * while the extension itself, its socket hung half-open, runs on
+ * (2026-12-13: "found 0" at every dark wake for hours).
+ */
+export async function listForwarderHooks(
+  gh: string,
+  repo: string,
+): Promise<ForwarderHookOnGitHub[]> {
+  const hooks = await ghApi(gh, `repos/${repo}/hooks`, HookListSchema);
+  return hooks
+    .filter((h) => h.config.url === FORWARDER_HOOK_URL)
+    .map((h) => ({ id: String(h.id), active: h.active }));
+}
+
+/** A ping asked of `repo`'s forwarder hook: its id, or there is no hook. */
+export type ForwarderPing =
+  { kind: "pinged"; hookId: string } | { kind: "no-hook" };
 
 /**
  * Ask GitHub to ping `repo`'s forwarder hook. The ping GitHub sends when the
@@ -179,23 +207,23 @@ const HookListSchema = z.array(
  * sends it again, so the forwarder would stay `connecting` and owe its
  * catch-up until the next restart (2026-12-01, equinai/equin). Asked once the
  * extension says its socket is open, the ping has a listener. Answers the
- * pinged hook's id: the forwarder's current hook.
+ * pinged hook's id (the forwarder's current hook), or `no-hook` when GitHub
+ * holds none: the forwarder lost it, and only a new start makes another.
  */
 export async function pingForwarderHook(
   gh: string,
   repo: string,
-): Promise<string> {
-  const hooks = await ghApi(gh, `repos/${repo}/hooks`, HookListSchema);
-  const ids = hooks
-    .filter((h) => h.config.url === FORWARDER_HOOK_URL)
-    .map((h) => h.id);
-  if (ids.length !== 1)
+): Promise<ForwarderPing> {
+  const hooks = await listForwarderHooks(gh, repo);
+  const [hook, ...more] = hooks;
+  if (hook === undefined) return { kind: "no-hook" };
+  if (more.length > 0)
     throw new Error(
-      `[github-events] expected one forwarder hook on ${repo}, found ${ids.length}`,
+      `[github-events] expected at most one forwarder hook on ${repo}, found ${hooks.length} (${hooks.map((h) => h.id).join(", ")})`,
     );
   await spawnExpectOk(
-    [gh, "api", "-X", "POST", `repos/${repo}/hooks/${ids[0]}/pings`],
+    [gh, "api", "-X", "POST", `repos/${repo}/hooks/${hook.id}/pings`],
     { timeoutMs: GH_API_TIMEOUT_MS },
   );
-  return String(ids[0]);
+  return { kind: "pinged", hookId: hook.id };
 }

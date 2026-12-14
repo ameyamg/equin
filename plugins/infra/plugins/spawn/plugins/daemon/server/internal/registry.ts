@@ -295,6 +295,16 @@ export interface SupervisedDaemonInstance extends DaemonInstance {
    * Throws once the instance is stopped.
    */
   respawnNow(): "respawned" | "already-alive";
+  /**
+   * End the live incarnation on purpose and spawn the next at once: for an
+   * owner that learnt its incarnation is alive but useless (a webhook
+   * forwarder whose hook GitHub dropped while its socket hung on). Not a
+   * death: no backoff wait, no rapid-failure count; the `respawning`
+   * transition carries `reason` as its `lastError` and `inMs: 0`. Between
+   * incarnations it is `respawnNow()`. Resolves once the old incarnation has
+   * ended. Throws once the instance is stopped.
+   */
+  replaceNow(reason: string): Promise<void>;
 }
 
 export interface WorkerDaemonInstance extends SupervisedDaemonInstance {

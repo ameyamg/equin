@@ -122,7 +122,11 @@ function supervise(
   common: DaemonStartCommon,
   spawn: Spawner,
   backoffOverride?: { minMs: number; maxMs: number },
-): { stop(): Promise<void>; respawnNow(): "respawned" | "already-alive" } {
+): {
+  stop(): Promise<void>;
+  respawnNow(): "respawned" | "already-alive";
+  replaceNow(reason: string): Promise<void>;
+} {
   const policy = backoffPolicy(state.spec.restart);
   const minMs = backoffOverride?.minMs ?? policy?.minMs ?? 0;
   const maxMs = backoffOverride?.maxMs ?? policy?.maxMs ?? 0;
@@ -139,6 +143,13 @@ function supervise(
   let spawnedAt = 0;
   let spawnedAwakeAt = 0;
   let readyThisSpawn = false;
+  /** The live incarnation `replaceNow` is ending, why, and its exit seen. */
+  let replacing: {
+    inc: Incarnation;
+    reason: string;
+    ended: Promise<void>;
+    markEnded: () => void;
+  } | null = null;
 
   const markHealthy = (): void => {
     rapidFailures = 0;
@@ -165,7 +176,14 @@ function supervise(
         if (ended) return;
         ended = true;
         if (current === incarnation) current = null;
-        onExit(reason, exit);
+        const replaced = replacing?.inc === incarnation ? replacing : null;
+        if (replaced !== null) replacing = null;
+        try {
+          onExit(reason, exit, replaced?.reason ?? null);
+        } finally {
+          // Even when the next spawn throws: the replacer is never left hanging.
+          replaced?.markEnded();
+        }
       },
       ready: () => {
         if (ended || readyThisSpawn) return;
@@ -193,12 +211,38 @@ function supervise(
     }
   };
 
-  const onExit = (reason: string, exit: DaemonExit | null): void => {
+  const onExit = (
+    reason: string,
+    exit: DaemonExit | null,
+    replaced: string | null,
+  ): void => {
     rec.info.pid = null;
     rec.info.spawnedAt = null;
     rec.code = null;
-    rec.info.lastExit = { at: new Date(), reason };
+    rec.info.lastExit = {
+      at: new Date(),
+      reason: replaced === null ? reason : `replaced: ${replaced}`,
+    };
     if (stopping) return; // stop() closes the run itself
+    if (replaced !== null) {
+      // Ended on purpose (`replaceNow`): not a death — no backoff wait, no
+      // rapid-failure count; the next incarnation starts at once.
+      lastError = replaced;
+      closeRun(state, rec, "failed", `replaced: ${replaced}`);
+      setState(state, rec, "respawning");
+      emit({
+        state: "respawning",
+        at: Date.now(),
+        inMs: 0,
+        deaths,
+        lastError: replaced,
+        exit,
+      });
+      log(`${label(state, rec)} replaced (${replaced}) — respawning now`);
+      rec.info.restarts += 1;
+      start();
+      return;
+    }
     lastError = reason;
     closeRun(state, rec, "failed", reason);
     if (policy === null) {
@@ -250,8 +294,7 @@ function supervise(
   emit({ state: "starting", at: Date.now() });
   start();
 
-  return {
-    respawnNow() {
+  const respawnNow = (): "respawned" | "already-alive" => {
       if (stopping) {
         throw new Error(
           `[daemon] ${label(state, rec)}: respawnNow() after stop() — the instance is gone; start a new one`,
@@ -270,6 +313,29 @@ function supervise(
       rec.info.restarts += 1;
       start();
       return "respawned";
+  };
+
+  return {
+    respawnNow,
+    async replaceNow(reason: string) {
+      if (stopping) {
+        throw new Error(
+          `[daemon] ${label(state, rec)}: replaceNow() after stop() — the instance is gone; start a new one`,
+        );
+      }
+      const inc = current;
+      if (inc === null) {
+        // Between incarnations: nothing to end, the next one is simply due.
+        respawnNow();
+        return;
+      }
+      // Already being replaced: wait for that one.
+      if (replacing?.inc === inc) return replacing.ended;
+      const { promise, resolve } = Promise.withResolvers<void>();
+      replacing = { inc, reason, ended: promise, markEnded: resolve };
+      await inc.stop();
+      // The exit's handling (and the next spawn) can land after `exited`.
+      await promise;
     },
     async stop() {
       if (stopping) return;
@@ -407,6 +473,7 @@ export function spawnProcessIn(
   // Assigned onto the handle, not spread: its `pid` / `state` are getters.
   return Object.assign(instanceHandle(state, rec, sup.stop), {
     respawnNow: sup.respawnNow,
+    replaceNow: sup.replaceNow,
   });
 }
 
@@ -473,6 +540,7 @@ export function spawnWorkerIn(
     },
     stop: handle.stop,
     respawnNow: sup.respawnNow,
+    replaceNow: sup.replaceNow,
     postMessage(message: unknown) {
       worker?.postMessage(message);
     },

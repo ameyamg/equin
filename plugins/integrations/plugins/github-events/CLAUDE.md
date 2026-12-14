@@ -37,8 +37,26 @@ through `githubWatches()` / `watchedRepos()` / `watchFor()` /
   deletes any forwarder hook (`config.url` =
   `https://webhook-forwarder.github.com/hook`) a hard kill left on the repo,
   then `exec`s the extension. A repo holds one forwarder hook (a second start
-  fails `422 Hook already exists`); a SIGTERM to the extension deletes its own,
-  a SIGTERM to the `gh` wrapper would orphan it.
+  fails `422 Hook already exists`). The extension (v0.2.0) creates its hook
+  once, at start, and never deletes it itself (no signal handler); GitHub
+  drops it once the relay socket closes. Running it through the `gh` wrapper
+  would orphan the extension on a SIGTERM to the wrapper.
+- **A forwarder whose hook is gone is replaced.** The extension has no read
+  deadline, and its reconnect never fires (gorilla/websocket v1.5.0's
+  `IsCloseError` does not unwrap the error it is handed), so any socket error
+  ends the process, and a socket left half-open by a machine sleep ends it
+  only much later. Meanwhile GitHub's relay closed its side and dropped the
+  hook: the extension runs on and forwards nothing (2026-12-13: "expected one
+  forwarder hook, found 0" at every dark wake for hours,
+  report-1797186709-gvd1ak). So **each wake checks every forwarder's
+  hook it knows the id of** (`forwarderHookChecks`, the owed-work ledger again, one
+  `gh api …/hooks` per repo), and a ping that finds no hook answers
+  `no-hook` instead of throwing. Either way a start with no hook, or with
+  its hook deactivated, is ended and started again at once
+  (`replaceNow`, `infra/spawn/daemon`): logged, and on the health row as
+  `reconnecting` with why. A fresh start that finds no hook again right
+  after a replacement, with no sleep between, is reported rather than
+  replaced again (something else removes the hook; no replace loop).
 - **Not set up** (no `gh` on the PATH, or no `cli/gh-webhook` extension under
   `~/.local/share/gh/extensions/`) is a state the health row shows with its
   fix (`gh extension install cli/gh-webhook`), not an error. The extension is

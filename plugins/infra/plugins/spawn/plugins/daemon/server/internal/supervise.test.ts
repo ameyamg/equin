@@ -421,6 +421,58 @@ describe("respawnNow", () => {
   });
 });
 
+describe("replaceNow", () => {
+  const decl = defineDaemon({
+    name: "test.process-replace-now",
+    description: "A live test child replaced on request.",
+    startedBy: "on-demand",
+    where: "every-worktree",
+    // A wait no test sits through: a replace must not wait for the backoff.
+    restart: {
+      kind: "backoff",
+      healthy: "survival",
+      minMs: 60_000,
+      maxMs: 120_000,
+    },
+  });
+  decl.register();
+
+  test("ends the live incarnation and spawns the next at once", async () => {
+    const r = recorder();
+    const inst = decl.spawnProcess({
+      instance: "live",
+      argv: sleeper,
+      onState: r.onState,
+      onLog: r.onLog,
+    });
+    live.push(inst);
+    const firstPid = inst.pid;
+    if (firstPid === null) throw new Error("no pid");
+    await inst.replaceNow("its hook is gone");
+    expect(isProcessAlive(firstPid)).toBe(false);
+    const respawn = r.states.find((t) => t.state === "respawning");
+    expect(respawn).toMatchObject({
+      inMs: 0,
+      deaths: 0,
+      lastError: "its hook is gone",
+    });
+    expect(inst.state).toBe("running");
+    expect(inst.pid).not.toBeNull();
+    expect(inst.pid).not.toBe(firstPid);
+    const snap = listDaemons()
+      .find((d) => d.name === "test.process-replace-now")
+      ?.instances.find((i) => i.instance === "live");
+    expect(snap?.restarts).toBe(1);
+    expect(snap?.lastExit?.reason).toBe("replaced: its hook is gone");
+  });
+
+  test("throws once the instance is stopped", async () => {
+    const inst = decl.spawnProcess({ instance: "gone", argv: sleeper });
+    await inst.stop();
+    expect(inst.replaceNow("late")).rejects.toThrow(/after stop\(\)/);
+  });
+});
+
 describe("guards", () => {
   test("an unregistered declaration refuses to start", () => {
     const decl = defineDaemon({

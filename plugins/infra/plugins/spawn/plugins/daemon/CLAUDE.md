@@ -88,6 +88,14 @@ declaration (tsc): nothing here can respawn what it is not the parent of.
   `gave-up` / `exited` instance — and restart the backoff from `minMs`
   (a wake from sleep, a user's Retry). A live incarnation is left alone
   (`"already-alive"`, never killed); after `stop()` it throws.
+- **`replaceNow(reason)`** (process and worker instances): end the LIVE
+  incarnation on purpose and spawn the next at once — for an owner that
+  learnt its incarnation is alive but useless (github-events: a webhook
+  forwarder whose hook GitHub dropped while its socket hung half-open). Not
+  a death: no backoff wait, no rapid-failure count; the `respawning`
+  transition carries `inMs: 0` and `reason` as `lastError`, the run closes
+  `failed` with `replaced: <reason>`. Between incarnations it is
+  `respawnNow()`; after `stop()` it throws.
 - Each incarnation is a run: `running` while alive, `succeeded` when stopped on
   purpose, `failed` when it exited on its own (a daemon has no successful way
   to end by itself).
