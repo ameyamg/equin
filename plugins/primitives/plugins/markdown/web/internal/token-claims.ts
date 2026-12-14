@@ -372,15 +372,34 @@ export function remarkTokenClaims(
   return plugin as RemarkPlugins[number];
 }
 
+// The containers whose children are blocks: an `html` child of one is an
+// HTML block (a run of lines starting with a tag), not inline HTML.
+const FLOW_PARENTS = new Set(["root", "blockquote", "listItem"]);
+
 /**
  * Soft line endings as line breaks: the text a person typed keeps its lines,
  * as it did in the box they typed it in. Code is left alone.
+ *
+ * An HTML block — lines starting with a tag after a blank line, like a
+ * sketched `<DataView>\n  <Bundle>…` — is read as the paragraph of characters
+ * it is drawn as (markdown draws raw HTML as its text), so its lines are kept
+ * too. Inline HTML stays a node: an echo tag (`<go>`) is paired from it later.
  */
 export function remarkBreaks(): RemarkPlugins[number] {
   const split = (node: MdNode): void => {
     if (!node.children) return;
     const next: MdNode[] = [];
-    for (const child of node.children) {
+    for (const raw of node.children) {
+      const child: MdNode =
+        raw.type === "html" && FLOW_PARENTS.has(node.type)
+          ? {
+              type: "paragraph",
+              position: raw.position,
+              children: [
+                { type: "text", value: raw.value, position: raw.position },
+              ],
+            }
+          : raw;
       if (child.type === "text" && child.value?.includes("\n")) {
         child.value.split("\n").forEach((line, i) => {
           if (i > 0) next.push({ type: "break" });

@@ -136,6 +136,23 @@ describe("breaks", () => {
       md("one\ntwo", { breaks: true }).querySelectorAll("br"),
     ).toHaveLength(1);
   });
+
+  test("keeps the lines of an HTML block a person typed", () => {
+    const source =
+      "I expect:\n\n<DataView>\n  <Bundle> # custom\n    <thread />\n  </Bundle>\n</DataView>\n\nok?";
+    const el = md(source, { breaks: true });
+    expect(el.querySelectorAll("br")).toHaveLength(4);
+    expect(el.querySelectorAll("p")).toHaveLength(3);
+    expect(el.textContent).toContain("<DataView>");
+    expect(el.textContent).toContain("<thread />");
+    // Without `breaks` (an agent's reply), markdown's own reading stands.
+    expect(md(source).querySelectorAll("br")).toHaveLength(0);
+  });
+
+  test("inline HTML in a paragraph keeps its lines", () => {
+    const el = md("see:\n<Bundle>\nhere", { breaks: true });
+    expect(el.querySelectorAll("br")).toHaveLength(2);
+  });
 });
 
 describe("sourceOffset", () => {

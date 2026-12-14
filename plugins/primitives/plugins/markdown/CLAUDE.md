@@ -54,7 +54,9 @@ A family's own test proves its read with `web/testing`'s `renderMarkdownNow` /
 `tokenElementsIn`.
 
 **Text a person typed**: `breaks` keeps every line break (a soft line ending
-is a `<br>`); `sourceOffset` stamps each prose run with its source offset
+is a `<br>`, and an HTML block — lines starting with a tag, like a sketched
+`<DataView>` tree — is the paragraph of characters it is drawn as, its lines
+kept); `sourceOffset` stamps each prose run with its source offset
 (`data-vstart`, plus the base given) for a surface mapping a selection back
 to the source.
 
