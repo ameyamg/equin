@@ -32063,7 +32063,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `readDatabaseConfigSync`
       - `sortsByCodePoint`
   - Cross-plugin:
-    - Imported by: 242 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
+    - Imported by: 243 plugins — full list in [`plugins/database/REFERENCE.md`](../plugins/database/REFERENCE.md)
       - `apps` ×75
       - `tasks` ×26
       - `conversations` ×24
@@ -32072,7 +32072,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `page` ×14
       - `database` ×11
       - `active-data` ×9
-      - `framework` ×6
+      - `framework` ×7
       - `build` ×5
       - `primitives` ×4
       - `stats` ×4
@@ -32184,12 +32184,12 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `relocaleBackupName`
           - `revertLocaleMove`
       - Cross-plugin:
-        - Imported by: 61 plugins — full list in [`plugins/database/plugins/admin/REFERENCE.md`](../plugins/database/plugins/admin/REFERENCE.md)
+        - Imported by: 62 plugins — full list in [`plugins/database/plugins/admin/REFERENCE.md`](../plugins/database/plugins/admin/REFERENCE.md)
           - `debug` ×14
           - `apps` ×8
+          - `framework` ×7
           - `infra` ×7
           - `database` ×6
-          - `framework` ×6
           - `conversations` ×4
           - `page` ×3
           - `build` ×2
@@ -33364,7 +33364,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `toMapper`
     - **`sql-rows`** — Parsed raw-SQL row reads: queryRows / executeRows parse every row against a zod schema and throw a SqlRowError naming the column, the value and its Postgres type OID — closing the pool.query<T>() assertion hole.
       - Cross-plugin:
-        - Imported by: 72 plugins — full list in [`plugins/database/plugins/sql-rows/REFERENCE.md`](../plugins/database/plugins/sql-rows/REFERENCE.md)
+        - Imported by: 73 plugins — full list in [`plugins/database/plugins/sql-rows/REFERENCE.md`](../plugins/database/plugins/sql-rows/REFERENCE.md)
           - `database` ×19
           - `apps` ×12
           - `debug` ×7
@@ -33373,8 +33373,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversations` ×4
           - `network` ×4
           - `stats` ×4
+          - `framework` ×3
           - `page` ×3
-          - `framework` ×2
           - `build/run-ledger`
           - `primitives/metrics`
           - `reports/engine`
@@ -44334,7 +44334,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `storedIdSchema`
       - `UUID_BODY`
   - Cross-plugin:
-    - Imported by: 83 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
+    - Imported by: 84 plugins — full list in [`plugins/ids/REFERENCE.md`](../plugins/ids/REFERENCE.md)
       - `apps` ×36
       - `conversations` ×10
       - `tasks` ×8
@@ -44352,6 +44352,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - `companions/browser-extension/recorder`
       - `database/table-mirror/replica`
       - `debug/tests`
+      - `framework/cli/push`
       - `history/engine`
       - `media/image-gen/images`
       - `shell/notifications`
@@ -46815,7 +46816,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - Test helpers:
             - Server: `@plugins/infra/plugins/git/plugins/checkout-watch/server/testing`
               - `fakeCheckoutWatch` — A checkout watch over fake directories, for testing what a reader's request hears: one linked worktree at `/wt` (git dir `/main/.git/worktrees/wt`, on `refs/heads/wt-branch` tracking `refs/remotes/origin/wt-branch`, nothing ignored), driven by the real hub — so `refs`, `onChange` and `onResync` are judged exactly as `acquireCheckoutWatch` judges them.
-        - **`commit-trailers`** — The trailers equin stamps on commits, as data (conversation, push, attempt, unattributed): each one's key (what every new commit is stamped with — Equin-Conversation, Equin-Push) and every key it was written under before (the legacy keys in history, LEGACY_IDS), so a reader accepts all of them forever. trailerPlaceholder builds the `%(trailers:key=…,key=…)` git log placeholder over every key; trailerArg spells a `--trailer` for the current one; isTrailerKey matches a parsed key.
+        - **`commit-trailers`** — The trailers equin stamps on commits, as data (conversation, push, attempt, task, unattributed): each one's key (what every new commit is stamped with — Equin-Conversation, Equin-Push) and every key it was written under before (the legacy keys in history, LEGACY_IDS), so a reader accepts all of them forever. trailerPlaceholder builds the `%(trailers:key=…,key=…)` git log placeholder over every key; trailerArg spells a `--trailer` for the current one; isTrailerKey matches a parsed key.
           - Core:
             - Uses: `framework/product-name.LEGACY_IDS`
             - Exports (types): `TrailerKeys`
@@ -46825,6 +46826,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `firstTrailerValue`
               - `isTrailerKey`
               - `PUSH_TRAILER`
+              - `TASK_TRAILER`
               - `trailerArg`
               - `trailerPlaceholder`
               - `UNATTRIBUTED_TRAILER`
@@ -49293,8 +49295,8 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `namespaceUrl`
           - `resolveNamespaceAlias`
       - Cross-plugin:
-        - Imported by: 102 plugins — full list in [`plugins/infra/plugins/namespace/REFERENCE.md`](../plugins/infra/plugins/namespace/REFERENCE.md)
-          - `framework` ×20
+        - Imported by: 103 plugins — full list in [`plugins/infra/plugins/namespace/REFERENCE.md`](../plugins/infra/plugins/namespace/REFERENCE.md)
+          - `framework` ×21
           - `apps` ×15
           - `debug` ×12
           - `infra` ×12
@@ -76976,6 +76978,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `ui/tokens/type-scale --font-weight-medium`
         - Imported by:
           - `conversations/conversation-view/jsonl-viewer/tool-call/orchestration-tools`
+          - `framework/cli/push`
           - `tasks/decisions/answer-echo`
           - `tasks/decisions/ask`
           - `tasks/decisions/inbox`
@@ -78550,7 +78553,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `conversationIdKind`
           - `taskIdKind`
       - Cross-plugin:
-        - Imported by: 22 plugins — full list in [`plugins/tasks/plugins/task-ids/REFERENCE.md`](../plugins/tasks/plugins/task-ids/REFERENCE.md)
+        - Imported by: 23 plugins — full list in [`plugins/tasks/plugins/task-ids/REFERENCE.md`](../plugins/tasks/plugins/task-ids/REFERENCE.md)
           - `tasks` ×8
           - `active-data` ×3
           - `apps` ×3
@@ -78558,6 +78561,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `auth/privileged-access`
           - `build`
           - `debug/read-set`
+          - `framework/cli/push`
           - `hints/ask`
           - `infra/worktree`
     - **`task-list`** — Tree view of all tasks rendered in the Tasks pane. Defines Tasks.List/TaskActions slots and ships the row actions (delete, child-count, launch-agent).

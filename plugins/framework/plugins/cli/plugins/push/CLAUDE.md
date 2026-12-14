@@ -276,6 +276,24 @@ task — decided once, before anything is written:
 The trailers reach the rebase `--exec` as one single-quoted shell string
 (`trailerAmendCommand`), since a reason is free text.
 
+## Ids in the message: stamped, or checked (`cli/cited-ids.ts`)
+
+Agents typed their own task id from memory and landed near misses that name
+nothing (a task's timestamp with its attempt's suffix). So:
+
+- **The pusher's task is stamped, never typed.** An attempt's push also gets
+  `Equin-Task: <task id>` (`TASK_TRAILER`), the attempt's `task_id` on main.
+  No such attempt on main: a printed note, no task trailer.
+- **Any id still typed is checked.** Every `task-` / `att-` / `dec-` / `dex-`
+  id `-m` cites (`detectIds`: one in a path is no mention) must be in main's
+  database, or the push is refused before anything is written, naming the
+  unknown ids and the pusher's own. An id in a code span (`` `task-…` ``) is a
+  quote, not a citation. The kinds and their tables are a closed list,
+  `CITED_ID_TABLES`. Reports and conversations are left out: their rows are
+  swept or deleted, so a real id could be refused.
+- So an attempt's push reads main's database: with main's cluster down it
+  fails loudly.
+
 ## Fix claims: `--fixes-report` and its `--fix-level`
 
 `--fixes-report <id>` stamps `Fixes-report: <id>[, <id>…]` on every landed

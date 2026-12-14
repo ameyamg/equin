@@ -206,7 +206,7 @@ is reported by the schema file that exports it, which is where its plugin's
     - `storedIdSchema`
     - `UUID_BODY`
 - Cross-plugin:
-  - Imported by: 83 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 84 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `apps` ×36
     - `conversations` ×10
     - `tasks` ×8
@@ -224,6 +224,7 @@ is reported by the schema file that exports it, which is where its plugin's
     - `companions/browser-extension/recorder`
     - `database/table-mirror/replica`
     - `debug/tests`
+    - `framework/cli/push`
     - `history/engine`
     - `media/image-gen/images`
     - `shell/notifications`

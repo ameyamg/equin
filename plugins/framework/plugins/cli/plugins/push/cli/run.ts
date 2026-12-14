@@ -63,6 +63,8 @@ import { fixClaimCarrier } from "./fix-claim";
 import { landAsOneCommit, readBranchCommits } from "./one-commit";
 import { runLandPhase, takeLandPayload } from "./handoff";
 import { resolveFixedReports } from "@plugins/reports/plugins/engine/cli";
+import { attemptOfBranch } from "@plugins/tasks/plugins/tasks-core/core";
+import { resolveCitedIds } from "./cited-ids";
 import { landPush } from "./land";
 import { runTestGate } from "@plugins/framework/plugins/cli/plugins/push/plugins/test-gate/cli";
 import { loadRepoFiles } from "@plugins/framework/plugins/tooling/core";
@@ -488,7 +490,23 @@ const pushAction: CliAction<
     console.error(fixed.message);
     process.exit(1);
   }
-  const landingTrailers = [...attribution.trailers, ...fixed.trailers];
+  // The task this push's attempt belongs to (stamped, so no agent types it)
+  // and every id `-m` cites, checked against main's database before anything
+  // is written: a typed id that names nothing is refused. See ./cited-ids.ts.
+  const cited = await resolveCitedIds({
+    message: opts.message,
+    attemptId: attemptOfBranch(branch),
+    conversationId: readEnv("CONVERSATION_ID"),
+  });
+  if (!cited.ok) {
+    console.error(cited.message);
+    process.exit(1);
+  }
+  const landingTrailers = [
+    ...attribution.trailers,
+    ...cited.trailers,
+    ...fixed.trailers,
+  ];
 
   // May this checkout publish at all? Asked ONCE, here — before the push
   // mutex, so a cold-cache probe's round trip is not paid while holding a

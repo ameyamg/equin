@@ -10,6 +10,7 @@ under — the current key, then the ones history was written with:
 | `CONVERSATION_TRAILER` | `Equin-Conversation` | `LEGACY_IDS.conversationTrailer` |
 | `PUSH_TRAILER` | `Equin-Push` | `LEGACY_IDS.pushTrailer` |
 | `ATTEMPT_TRAILER` | `Equin-Attempt` | — |
+| `TASK_TRAILER` | `Equin-Task` | — |
 | `UNATTRIBUTED_TRAILER` | `Equin-Unattributed` | — |
 
 What each one means for the pushes ledger, and `attemptOfBranch`, are
@@ -31,7 +32,7 @@ conversation keys itself.
 
 ## Plugin reference
 
-- Description: The trailers equin stamps on commits, as data (conversation, push, attempt, unattributed): each one's key (what every new commit is stamped with — Equin-Conversation, Equin-Push) and every key it was written under before (the legacy keys in history, LEGACY_IDS), so a reader accepts all of them forever. trailerPlaceholder builds the `%(trailers:key=…,key=…)` git log placeholder over every key; trailerArg spells a `--trailer` for the current one; isTrailerKey matches a parsed key.
+- Description: The trailers equin stamps on commits, as data (conversation, push, attempt, task, unattributed): each one's key (what every new commit is stamped with — Equin-Conversation, Equin-Push) and every key it was written under before (the legacy keys in history, LEGACY_IDS), so a reader accepts all of them forever. trailerPlaceholder builds the `%(trailers:key=…,key=…)` git log placeholder over every key; trailerArg spells a `--trailer` for the current one; isTrailerKey matches a parsed key.
 - Core:
   - Uses: `framework/product-name.LEGACY_IDS`
   - Exports (types): `TrailerKeys`
@@ -41,6 +42,7 @@ conversation keys itself.
     - `firstTrailerValue`
     - `isTrailerKey`
     - `PUSH_TRAILER`
+    - `TASK_TRAILER`
     - `trailerArg`
     - `trailerPlaceholder`
     - `UNATTRIBUTED_TRAILER`

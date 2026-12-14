@@ -43,6 +43,14 @@ export const PUSH_TRAILER = defineTrailer("Equin-Push", [
 export const ATTEMPT_TRAILER = defineTrailer("Equin-Attempt", []);
 
 /**
+ * Stamped by `./equin push` beside the attempt trailer: the task that attempt
+ * belongs to, read from main's database — so a commit names the task it was
+ * made for without the agent typing the id (typed from memory, it was a near
+ * miss that names no task).
+ */
+export const TASK_TRAILER = defineTrailer("Equin-Task", []);
+
+/**
  * Stamped by `./equin push --unattributed "<reason>"`: a push that names no
  * conversation and no attempt ON PURPOSE, with the reason. The ledger writes
  * no row for it; git history keeps why.

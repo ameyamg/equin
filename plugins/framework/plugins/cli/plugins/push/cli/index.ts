@@ -30,7 +30,9 @@ export default defineCliCommand<
     {
       flags: "-m, --message <msg>",
       description:
-        "Commit message — stages and commits all changes before pushing",
+        "Commit message — stages and commits all changes before pushing. " +
+        "Push stamps this push's own task, attempt and conversation as trailers (Equin-Task / Equin-Attempt / Equin-Conversation): do not type them. " +
+        "Every task-/att-/dec-/dex- id the message cites must be in main's database, or the push is refused; write an id as code (`task-…`) to quote one that names nothing here.",
     },
     {
       flags: "--fixes-report <id...>",

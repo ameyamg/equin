@@ -2,6 +2,7 @@ export {
   ATTEMPT_TRAILER,
   CONVERSATION_TRAILER,
   PUSH_TRAILER,
+  TASK_TRAILER,
   UNATTRIBUTED_TRAILER,
   firstTrailerValue,
   isTrailerKey,

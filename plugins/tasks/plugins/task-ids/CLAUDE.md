@@ -40,7 +40,7 @@ recognition against real mints.
     - `conversationIdKind`
     - `taskIdKind`
 - Cross-plugin:
-  - Imported by: 22 plugins — full list in [REFERENCE.md](./REFERENCE.md)
+  - Imported by: 23 plugins — full list in [REFERENCE.md](./REFERENCE.md)
     - `tasks` ×8
     - `active-data` ×3
     - `apps` ×3
@@ -48,6 +48,7 @@ recognition against real mints.
     - `auth/privileged-access`
     - `build`
     - `debug/read-set`
+    - `framework/cli/push`
     - `hints/ask`
     - `infra/worktree`
 
