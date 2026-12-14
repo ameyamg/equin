@@ -90,10 +90,20 @@ describe("cutActiveInteraction", () => {
   });
 });
 
-// The tracker measures from `performance.now()`: fake it with the timers.
+// The tracker measures from `performance.now()`: fake it with the timers. The
+// animation frame (a load ends one painted frame after its data) is faked too,
+// so the frame fires on the fake clock (16 ms) whatever timer jsdom drives its
+// own rendering loop with (setInterval up to 31.0, setTimeout from 31.2).
+const FRAME_MS = 16;
 const fakeClock = () =>
   vi.useFakeTimers({
-    toFake: ["setTimeout", "clearTimeout", "performance"],
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "performance",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+    ],
   });
 
 describe("ready budget", () => {
@@ -222,7 +232,8 @@ describe("ready budget", () => {
     vi.advanceTimersByTime(10_000);
     expect(late).toEqual([]);
     expect(seen).toHaveLength(1);
-    expect(seen[0]!.durationMs).toBeLessThan(10);
+    // Ready when shown: its data was in, so the load is the one painted frame.
+    expect(seen[0]!.durationMs).toBe(FRAME_MS);
   });
 
   it("a page the records say was hidden before the tracker ran is never told", () => {

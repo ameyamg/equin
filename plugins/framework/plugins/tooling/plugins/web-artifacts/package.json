@@ -4,7 +4,7 @@
   "private": true,
   "description": "Per-plugin web build artifacts: content-addressed vite lib-mode builds composed via an import map",
   "dependencies": {
-    "@babel/core": "^7.29.17",
+    "@babel/core": "^7.29.19",
     "@electric-sql/pglite": "^0.5.12",
     "@tailwindcss/node": "^4.3.5",
     "@tailwindcss/oxide": "^4.3.5",

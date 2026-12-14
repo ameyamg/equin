@@ -1,8 +1,8 @@
 diff --git a/lib/coreBundle.js b/lib/coreBundle.js
-index c09d4f45f03b4cb41bbec4c42c30ed092272b6a9..b8eded5238f59913e7c48f998ca23713e96cd82a 100644
+index a2f40465dea70eb75ddc4ebcee44d907b743ff54..08f7f135ea37d4042fbae708f68b77883c8b394c 100644
 --- a/lib/coreBundle.js
 +++ b/lib/coreBundle.js
-@@ -65517,6 +65517,51 @@ var init_browserType2 = __esm({
+@@ -66487,6 +66487,51 @@ var init_browserType2 = __esm({
  });
  
  // packages/playwright-core/src/client/clientInstrumentation.ts
@@ -54,7 +54,7 @@ index c09d4f45f03b4cb41bbec4c42c30ed092272b6a9..b8eded5238f59913e7c48f998ca23713
  function createInstrumentation2() {
    const listeners = [];
    return new Proxy({}, {
-@@ -65899,6 +65944,8 @@ var init_connection = __esm({
+@@ -66872,6 +66917,8 @@ var init_connection = __esm({
          this._tracingCount = 0;
          this._objectFactories = /* @__PURE__ */ new Map();
          this._instrumentation = instrumentation || createInstrumentation2();
