@@ -1,4 +1,5 @@
 import type { Registration } from "@plugins/framework/plugins/server-core/core";
+import type { KeyedMembers } from "./delta";
 
 // A registered history source. The engine owns the table and the
 // list/get/restore wiring; each source owns how its entity serializes to an
@@ -28,6 +29,16 @@ export interface HistorySource {
    * folded away.
    */
   coalesce?: boolean;
+  /**
+   * The snapshot's members that are lists of records, each with the fields
+   * that key a record (`{ cards: ["id"], placements: ["cardId", "nodeId"] }`).
+   * Declared, a version is stored as the records that changed since the one
+   * before it — whole, in the snapshot's own shape — with a full snapshot
+   * every so often (`delta.ts`): a version then costs what the edit changed,
+   * not the entity's size. Undeclared, every version is stored whole. A
+   * member's records must each have a distinct key (a duplicate throws).
+   */
+  keyedMembers?: KeyedMembers;
   /** Replace the entity's current state with a previously captured snapshot. */
   restore: (entityId: string, snapshot: unknown) => Promise<void>;
 }

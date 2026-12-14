@@ -21,6 +21,7 @@ const entityVersionsEntity = defineEntity(entityVersionsEntityRef, {
   primaryKey: "id",
   columns: {
     pinned: { default: false },
+    bases: { default: [] },
     createdAt: { default: defaultNow() },
   },
   indexes: (t) => [

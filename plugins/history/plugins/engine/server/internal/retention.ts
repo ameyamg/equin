@@ -1,5 +1,11 @@
 import { defineRetention } from "@plugins/infra/plugins/retention/server";
+import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { db } from "@plugins/database/server";
 import { _entityVersions } from "./tables";
+import { lockEntityChain, materializeVersion } from "./chain";
+import { VERSIONS_TTL_DAYS } from "./retention-ttl";
+import type { VersionId } from "../../core";
 
 // `entity_versions` is an unbounded-growth firehose: one row accrues per edit of
 // a versioned entity. `recordVersion` coalesces edits inside a ~10-min window
@@ -31,6 +37,9 @@ import { _entityVersions } from "./tables";
 // `perWorktree: true`: `entity_versions` lives in the per-worktree DB fork, so
 // each backend sweeps its own rows; main-only would leave every fork unbounded.
 //
+// DELTAS: a kept version may be a delta on a version the sweep deletes;
+// `beforeSweep` stores each such version whole first (`rebaseSurvivors`).
+//
 // This `defineRetention` call IS `entity_versions`'s growth bound — there is no
 // separate "firehose" declaration to make. The bound is recorded in the
 // growth-bound registry only when `entityVersionsRetention` is mounted in
@@ -39,6 +48,87 @@ import { _entityVersions } from "./tables";
 export const entityVersionsRetention = defineRetention({
   table: _entityVersions,
   column: "createdAt",
-  ttlDays: 30,
+  ttlDays: VERSIONS_TTL_DAYS,
   perWorktree: true,
+  beforeSweep: rebaseSurvivors,
 });
+
+/**
+ * A version kept by the sweep may build on one it deletes (`delta.ts`): store
+ * each such version whole first, and drop it and what it built on from the
+ * `bases` of the versions after it, so every kept version still reads.
+ * Idempotent (a rebased version is a keyframe); a throw leaves the rows for
+ * the next tick.
+ */
+export async function rebaseSurvivors(cutoff: Date): Promise<void> {
+  const keyframe = alias(_entityVersions, "keyframe");
+  const entities = await db
+    .selectDistinct({
+      sourceId: _entityVersions.sourceId,
+      entityId: _entityVersions.entityId,
+    })
+    .from(_entityVersions)
+    .innerJoin(keyframe, sql`${keyframe.id} = ${_entityVersions.bases}->>0`)
+    .where(
+      and(
+        gte(_entityVersions.createdAt, cutoff),
+        lt(keyframe.createdAt, cutoff),
+      ),
+    );
+  for (const e of entities) {
+    await db.transaction(async (tx) => {
+      await lockEntityChain(tx, e.sourceId, e.entityId);
+      const rows = await tx
+        .select({
+          id: _entityVersions.id,
+          bases: _entityVersions.bases,
+          createdAt: _entityVersions.createdAt,
+        })
+        .from(_entityVersions)
+        .where(
+          and(
+            eq(_entityVersions.sourceId, e.sourceId),
+            eq(_entityVersions.entityId, e.entityId),
+          ),
+        )
+        .orderBy(asc(_entityVersions.createdAt));
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      const expired = (id: VersionId) => {
+        const r = byId.get(id);
+        if (r === undefined)
+          throw new Error(
+            `history: a kept version of ${e.sourceId}/${e.entityId} builds on ${id}, which is gone`,
+          );
+        return r.createdAt < cutoff;
+      };
+      for (const r of rows) {
+        if (r.createdAt < cutoff || r.bases.length === 0) continue;
+        if (!expired(r.bases[0]!)) continue;
+        const [stored] = await tx
+          .select({ snapshot: _entityVersions.snapshot })
+          .from(_entityVersions)
+          .where(eq(_entityVersions.id, r.id));
+        const whole = await materializeVersion(tx, {
+          id: r.id,
+          bases: r.bases,
+          snapshot: stored!.snapshot,
+        });
+        await tx
+          .update(_entityVersions)
+          .set({ snapshot: whole, bases: [] })
+          .where(eq(_entityVersions.id, r.id));
+        r.bases = [];
+        // The versions after it build on it: they now start there.
+        for (const later of rows) {
+          const at = later.bases.indexOf(r.id);
+          if (at < 0) continue;
+          later.bases = later.bases.slice(at);
+          await tx
+            .update(_entityVersions)
+            .set({ bases: later.bases })
+            .where(eq(_entityVersions.id, later.id));
+        }
+      }
+    });
+  }
+}

@@ -1,8 +1,12 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@plugins/database/server";
+import { canonicalJson } from "@plugins/network/plugins/live/plugins/canonical-params/core";
 import { getHistorySource } from "./registry";
-import { versionIdKind } from "../../core";
+import { VERSION_CHAIN_MAX, versionIdKind, type VersionId } from "../../core";
 import { _entityVersions } from "./tables";
+import { lockEntityChain, readChainTip, type VersionsDb } from "./chain";
+import { VERSIONS_TTL_DAYS } from "./retention-ttl";
+import { applySnapshotDelta, diffSnapshot, type KeyedMembers } from "./delta";
 
 // Notion-style time bucketing: edits within one ~10-min active-editing window
 // collapse onto a single version rather than minting one per save.
@@ -19,6 +23,10 @@ const WINDOW_MS = 10 * 60 * 1000;
  * distinct timeline entry. `opts.label` overrides the source-provided label.
  *
  * A source declaring `coalesce: false` never coalesces: every call inserts.
+ *
+ * A source declaring `keyedMembers` has a version stored as what changed
+ * since the one before it (`delta.ts`, `storedForm`), so a version costs its
+ * edit, not the entity's size.
  *
  * Coalescing targets the newest *unpinned* version: pinned checkpoints (and any
  * auto-snapshot taken after one) are never overwritten, so a post-restore
@@ -41,59 +49,120 @@ export async function recordVersion(
   const finalAuthor = author ?? null;
   const now = new Date();
 
-  if (opts?.pin) {
-    await db.insert(_entityVersions).values({
-      id: versionIdKind.mint(),
-      sourceId,
-      entityId,
-      snapshot,
-      label: finalLabel,
-      author: finalAuthor,
-      pinned: true,
-      createdAt: now,
-    });
-    return;
-  }
+  await db.transaction(async (tx) => {
+    await lockEntityChain(tx, sourceId, entityId);
+    // A pin is a timeline barrier: coalesce only into the ABSOLUTE newest
+    // version, and only when it is unpinned. A pinned newest row forces a
+    // fresh insert (never overwrite the checkpoint, and never reach behind it
+    // into an older auto-snapshot). A pinned record never coalesces.
+    const [newest] = await tx
+      .select({
+        id: _entityVersions.id,
+        bases: _entityVersions.bases,
+        pinned: _entityVersions.pinned,
+        createdAt: _entityVersions.createdAt,
+      })
+      .from(_entityVersions)
+      .where(
+        and(
+          eq(_entityVersions.sourceId, sourceId),
+          eq(_entityVersions.entityId, entityId),
+        ),
+      )
+      .orderBy(desc(_entityVersions.createdAt))
+      .limit(1);
 
-  // A pin is a timeline barrier: coalesce only into the ABSOLUTE newest version,
-  // and only when it is unpinned. A pinned newest row forces a fresh insert
-  // (never overwrite the checkpoint, and never reach behind it into an older
-  // auto-snapshot).
-  const [newest] = await db
-    .select()
-    .from(_entityVersions)
-    .where(
-      and(
-        eq(_entityVersions.sourceId, sourceId),
-        eq(_entityVersions.entityId, entityId),
-      ),
-    )
-    .orderBy(desc(_entityVersions.createdAt))
-    .limit(1);
-
-  if (
-    source.coalesce !== false &&
-    newest &&
-    !newest.pinned &&
-    now.getTime() - newest.createdAt.getTime() < WINDOW_MS
-  ) {
-    await db
-      .update(_entityVersions)
-      .set({ snapshot, label: finalLabel, author: finalAuthor, createdAt: now })
-      .where(eq(_entityVersions.id, newest.id));
-  } else {
-    await db.insert(_entityVersions).values({
-      id: versionIdKind.mint(),
-      sourceId,
-      entityId,
+    const coalesceInto =
+      opts?.pin !== true &&
+      source.coalesce !== false &&
+      newest !== undefined &&
+      !newest.pinned &&
+      now.getTime() - newest.createdAt.getTime() < WINDOW_MS
+        ? newest
+        : undefined;
+    // The version this one follows: what the coalesced row followed, or the newest.
+    const previous = coalesceInto
+      ? (coalesceInto.bases.at(-1) ?? null)
+      : (newest?.id ?? null);
+    const stored = await storedForm(
+      tx,
+      source.keyedMembers,
+      previous,
       snapshot,
-      label: finalLabel,
-      author: finalAuthor,
-      pinned: false,
-      createdAt: now,
-    });
-  }
+      now,
+    );
+
+    if (coalesceInto) {
+      await tx
+        .update(_entityVersions)
+        .set({
+          snapshot: stored.snapshot,
+          bases: stored.bases,
+          label: finalLabel,
+          author: finalAuthor,
+          createdAt: now,
+        })
+        .where(eq(_entityVersions.id, coalesceInto.id));
+    } else {
+      await tx.insert(_entityVersions).values({
+        id: versionIdKind.mint(),
+        sourceId,
+        entityId,
+        snapshot: stored.snapshot,
+        bases: stored.bases,
+        label: finalLabel,
+        author: finalAuthor,
+        pinned: opts?.pin === true,
+        createdAt: now,
+      });
+    }
+  });
 }
+
+/**
+ * How a version is stored: a delta on `previous` when the source keys records
+ * and the delta keeps the chain cheap to read, else whole (a keyframe). A
+ * keyframe is taken once the chain's deltas would outweigh the keyframe they
+ * build on, or reach {@link VERSION_CHAIN_MAX} — so storage stays within about
+ * twice what the edits changed, and reading any version within about twice
+ * the entity's size.
+ *
+ * Nor is a delta built on a keyframe within a day of the retention sweep's
+ * cutoff: the sweep deletes without this lock, so a delta written while it
+ * runs could land on a version it is deleting. A day older than any sweep
+ * takes, and every kept version built before the sweep starts is stored
+ * whole by its `beforeSweep`.
+ */
+async function storedForm(
+  tx: VersionsDb,
+  keyed: KeyedMembers | undefined,
+  previous: VersionId | null,
+  snapshot: unknown,
+  now: Date,
+): Promise<{ snapshot: unknown; bases: VersionId[] }> {
+  const whole = { snapshot, bases: [] };
+  if (keyed === undefined || previous === null) return whole;
+  const tip = await readChainTip(tx, previous);
+  if (tip.basesOfNext.length > VERSION_CHAIN_MAX) return whole;
+  const keyframeAgeMs = now.getTime() - tip.keyframeCreatedAt.getTime();
+  if (keyframeAgeMs > (VERSIONS_TTL_DAYS - 1) * DAY_MS) return whole;
+  const delta = diffSnapshot(tip.state, snapshot, keyed);
+  if (delta === null) return whole;
+  const bytes = JSON.stringify(delta).length;
+  if (tip.deltaBytes + bytes > tip.keyframeBytes) return whole;
+  // Loud: a delta that does not rebuild the snapshot would corrupt every
+  // version after it, silently.
+  if (
+    canonicalJson(applySnapshotDelta(tip.state, delta)) !==
+    canonicalJson(snapshot)
+  )
+    throw new Error(
+      "history: a version's delta does not rebuild its snapshot; refusing to store it",
+    );
+  return { snapshot: delta, bases: tip.basesOfNext };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Remove all versions for the given entities within a source (e.g. on entity

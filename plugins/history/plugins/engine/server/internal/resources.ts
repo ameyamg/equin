@@ -10,6 +10,7 @@ import {
 import type { VersionWithSnapshot } from "../../core";
 import { versionIdKind } from "../../core";
 import { _entityVersions } from "./tables";
+import { rebuildVersion } from "./chain";
 
 // The version timeline over `entity_versions`: every `Version` field is a
 // column by name, and the projection is exactly the row schema — so the
@@ -34,11 +35,20 @@ export const historyVersionSnapshotsServed = serveCollection(
 // of another timeline is `missing` here, as the old keyed lookup answered.
 export const historyVersionServed = serveValue(historyVersion, {
   source: "db",
-  follows: (follow) => ({
-    version: follow(historyVersionSnapshotsServed, ({ versionId }) => ({
+  follows: (follow) => {
+    const version = follow(historyVersionSnapshotsServed, ({ versionId }) => ({
       ids: [versionIdKind.key(versionId)],
-    })),
-  }),
+    }));
+    return {
+      version,
+      // A delta's state is built from the versions it builds on (`chain.ts`).
+      bases: follow.from(
+        { version },
+        historyVersionSnapshotsServed,
+        (_s, { version }) => ({ ids: [...(version[0]?.bases ?? [])] }),
+      ),
+    };
+  },
   loader: ({ sourceId, entityId }, { followed }) => {
     const row = followed.version[0];
     if (!row || row.sourceId !== sourceId || row.entityId !== entityId) {
@@ -52,7 +62,7 @@ export const historyVersionServed = serveValue(historyVersion, {
       author: row.author,
       pinned: row.pinned,
       createdAt: row.createdAt,
-      snapshot: row.snapshot,
+      snapshot: rebuildVersion(row, followed.bases),
     } satisfies VersionWithSnapshot;
   },
 });

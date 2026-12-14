@@ -17,17 +17,28 @@ import {
   type DeckState,
 } from "./state";
 
+const byKey = <T>(entries: Iterable<[string, T]>): T[] =>
+  [...entries]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([, v]) => v);
+
+/**
+ * The deck as a version holds it. Records in key order: the tables are read
+ * unordered, and a version is stored as what changed since the one before
+ * (`keyedMembers`), so an order that moved with every update would be stored
+ * whole each time.
+ */
 function snapshotOf(s: DeckState): DeckSnapshot {
   return {
     name: s.name,
     fields: s.fields,
-    nodes: [...s.nodes.values()],
-    cards: [...s.cards.values()].map((c) => ({
+    nodes: byKey(s.nodes),
+    cards: byKey(s.cards).map((c) => ({
       id: c.id,
       payload: c.payload,
       origin: c.origin,
     })),
-    placements: [...s.placements.values()],
+    placements: byKey(s.placements),
   };
 }
 
@@ -44,6 +55,13 @@ function snapshotOf(s: DeckState): DeckSnapshot {
 export const deckHistorySource = defineHistorySource({
   id: DECK_HISTORY_SOURCE,
   coalesce: false,
+  // A version is stored as the records its write changed (a deck of 3k cards
+  // edited 10–20 cards at a time: ~25 KB a version, not the deck's 5.4 MB).
+  keyedMembers: {
+    nodes: ["id"],
+    cards: ["id"],
+    placements: ["cardId", "nodeId"],
+  },
   serialize: async (entityId) => {
     const state = await loadDeckState(db, deckIdKind.key(entityId), {
       lock: false,

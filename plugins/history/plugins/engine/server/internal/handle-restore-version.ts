@@ -6,6 +6,7 @@ import { recordVersion } from "./record-version";
 import { getHistorySource } from "./registry";
 import { versionIdKind } from "../../core";
 import { _entityVersions } from "./tables";
+import { lockEntityChain, materializeVersion } from "./chain";
 
 // Reversible replace. First snapshot the current state as a distinct "Before
 // restore" undo point (force: true bypasses the coalescing window so it
@@ -25,21 +26,26 @@ export const handleRestoreVersion = implement(
       label: "Before restore",
     });
 
-    const [row] = await db
-      .select()
-      .from(_entityVersions)
-      .where(
-        and(
-          eq(_entityVersions.id, versionIdKind.key(params.versionId)),
-          eq(_entityVersions.sourceId, params.sourceId),
-          eq(_entityVersions.entityId, params.entityId),
-        ),
-      )
-      .limit(1);
+    // Read under the chain lock: a sweep may store the version whole and
+    // delete what it built on between two unlocked reads.
+    const snapshot = await db.transaction(async (tx) => {
+      await lockEntityChain(tx, params.sourceId, params.entityId);
+      const [row] = await tx
+        .select()
+        .from(_entityVersions)
+        .where(
+          and(
+            eq(_entityVersions.id, versionIdKind.key(params.versionId)),
+            eq(_entityVersions.sourceId, params.sourceId),
+            eq(_entityVersions.entityId, params.entityId),
+          ),
+        )
+        .limit(1);
+      if (!row) throw new HttpError(404, "Version not found");
+      return materializeVersion(tx, row);
+    });
 
-    if (!row) throw new HttpError(404, "Version not found");
-
-    await source.restore(params.entityId, row.snapshot);
+    await source.restore(params.entityId, snapshot);
     // The restored state is a version too, so the newest version is always
     // the entity's current state (a reader stepping through the timeline
     // ends on what the entity says now, not on the pre-restore point).

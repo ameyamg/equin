@@ -1,6 +1,6 @@
 {
-  "id": "4ff5ae9d-5def-4fe1-acf5-cd5080e0313a",
-  "prevId": "bf74365b-481e-4741-86f1-3ecd48584577",
+  "id": "590d226d-379c-46a4-8960-6ce6db71168d",
+  "prevId": "4ff5ae9d-5def-4fe1-acf5-cd5080e0313a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -18080,6 +18080,13 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "bases": {
+          "name": "bases",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         }
       },
       "indexes": {

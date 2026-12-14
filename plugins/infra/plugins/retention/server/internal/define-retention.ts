@@ -70,6 +70,14 @@ export interface RetentionSpec<T extends PgTable = PgTable> {
    * the callback; this plugin never imports a consumer registry.
    */
   beforeDelete?: (rows: T["$inferSelect"][]) => Promise<void>;
+  /**
+   * Runs before the DELETE with the tick's cutoff, reading nothing itself: for
+   * a hook that needs the kept rows, or must not load the expired ones (a
+   * table of large rows — `beforeDelete` selects every expired row whole).
+   * The same retry rules as `beforeDelete`: a throw leaves the rows in place,
+   * so it must be idempotent.
+   */
+  beforeSweep?: (cutoff: Date) => Promise<void>;
 }
 
 // Any drizzle executor the sweep can ride on (global handle, tx, or a test
@@ -103,9 +111,11 @@ export async function sweepExpired<T extends PgTable>(
     cutoff: Date;
     where?: SQL;
     beforeDelete?: (rows: T["$inferSelect"][]) => Promise<void>;
+    beforeSweep?: (cutoff: Date) => Promise<void>;
   },
 ): Promise<void> {
   const predicate = retentionPredicate(args.column, args.cutoff, args.where);
+  if (args.beforeSweep) await args.beforeSweep(args.cutoff);
   if (args.beforeDelete) {
     const rows = await dbx.select().from(args.table).where(predicate);
     if (rows.length === 0) return;
@@ -201,6 +211,7 @@ export function defineRetention<T extends PgTable>(
         cutoff,
         where: spec.where,
         beforeDelete: spec.beforeDelete,
+        beforeSweep: spec.beforeSweep,
       });
     },
   });

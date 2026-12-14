@@ -32,6 +32,7 @@ spelling, and a value with none is refused rather than encoded as another.
     - `conversations/conversation-view/code`
     - `conversations/conversation-view/jsonl-viewer`
     - `debug/slow-ops`
+    - `history/engine`
     - `network/live`
     - `network/live/live-state`
     - `network/live/optimistic-mutation`

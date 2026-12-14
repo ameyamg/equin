@@ -8,6 +8,34 @@ declares `coalesce: false` (decisions: an agent's tool call per edit), and
 every call inserts. A restore records the restored state after it, so the
 newest version is always the entity's current state.
 
+## Storage: keyframes and deltas
+
+A source that declares `keyedMembers` (which snapshot members are lists of
+records, and the fields keying a record) has each version stored as what
+changed since the version before it (`server/internal/delta.ts`): the
+records added or changed, **whole**, the keys removed, and any other member
+that changed, whole. `bases` names every version a delta builds on, its
+keyframe first; a row with empty `bases` holds the full snapshot (a
+keyframe). Reading a version is one read of its bases by id — which
+`history.version` follows (`follow.from`), so a base's rewrite reaches an
+open preview by its own route. A keyframe is taken when the chain's deltas
+would outweigh the keyframe, past `VERSION_CHAIN_MAX` deltas, or when the
+keyframe is within a day of the retention cutoff — so storage stays about
+twice what the edits changed and reading a version about twice the
+entity's size. Every stored delta is checked to rebuild its snapshot before
+it is written.
+
+- Read a version's state only through the engine (`history.version`, the
+  restore endpoint): `snapshot` alone may be a delta.
+- A data migration that rewrites a source's records must rewrite them in both
+  shapes: `snapshot-><member>` on a keyframe, and
+  `snapshot->'rows'-><member>->'upsert'` on a delta (each element the same
+  record shape). Prefer not migrating history at all: every data migration
+  runs inside the blocking boot.
+- The flashcards deck (`apps/flashcards/decks`) declares its nodes, cards and
+  placements. A source without the declaration (pages, decisions) stores
+  every version whole, as before.
+
 ## Retention
 
 `entity_versions` is an unbounded-growth firehose — one row per edit of a
@@ -21,6 +49,12 @@ Notion's free-tier page-history semantics.
   than an auto-snapshot. Sparing them would leave one immortal row per restore
   click and keep the table unbounded. A future user-curated "named version"
   feature should protect off a new `user_created` flag, not off `pinned`.
+- **Chains survive the sweep.** Its `beforeSweep` hook (under each entity's
+  chain lock) stores whole every kept version that builds on a version being
+  deleted, and trims the `bases` of the versions after it, so a kept version
+  always reads. The DELETE itself takes no lock; `recordVersion` never builds
+  a delta on a keyframe within a day of the cutoff, so no delta can land on
+  a version mid-sweep.
 - **Accepted semantic:** a page untouched for >30 days loses its entire timeline
   — the version dialog goes empty and restore is impossible. Intended: versions
   are only useful as *past* states, and nothing is lost that the live entity
@@ -101,6 +135,7 @@ through the change feed — the restore mutation invalidates nothing. The plain
     - `network/live.liveCollection`
     - `network/live.LiveRowsCollection`
     - `network/live.liveValue`
+    - `packages/list-bound.cappedList`
   - Exports (types):
     - `Version`
     - `VersionId`
@@ -113,6 +148,7 @@ through the change feed — the restore mutation invalidates nothing. The plain
     - `historyVersionSnapshots`
     - `listVersions`
     - `restoreVersion`
+    - `VERSION_CHAIN_MAX`
     - `versionFields`
     - `versionIdKind`
     - `VersionSchema`

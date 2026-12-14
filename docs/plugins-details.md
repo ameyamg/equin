@@ -44246,6 +44246,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live.liveCollection`
           - `network/live.LiveRowsCollection`
           - `network/live.liveValue`
+          - `packages/list-bound.cappedList`
         - Exports (types):
           - `Version`
           - `VersionId`
@@ -44258,6 +44259,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `historyVersionSnapshots`
           - `listVersions`
           - `restoreVersion`
+          - `VERSION_CHAIN_MAX`
           - `versionFields`
           - `versionIdKind`
           - `VersionSchema`
@@ -53938,6 +53940,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view/code`
               - `conversations/conversation-view/jsonl-viewer`
               - `debug/slow-ops`
+              - `history/engine`
               - `network/live`
               - `network/live/live-state`
               - `network/live/optimistic-mutation`
@@ -55169,7 +55172,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `wholeRecord`
           - `wholeTuple`
       - Cross-plugin:
-        - Imported by: 170 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
+        - Imported by: 171 plugins — full list in [`plugins/packages/plugins/list-bound/REFERENCE.md`](../plugins/packages/plugins/list-bound/REFERENCE.md)
           - `apps` ×50
           - `debug` ×21
           - `conversations` ×19
@@ -55192,6 +55195,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `backup`
           - `companions/menu-bar`
           - `database/embedded/major-upgrade`
+          - `history/engine`
           - `network/live`
           - `release`
           - `review/plugin-changes`

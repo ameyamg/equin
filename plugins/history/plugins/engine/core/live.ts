@@ -68,6 +68,7 @@ export const historyVersionSnapshots = liveCollection(
         "pinned",
         "createdAt",
         "snapshot",
+        "bases",
       ],
     },
     baseExposures: false,

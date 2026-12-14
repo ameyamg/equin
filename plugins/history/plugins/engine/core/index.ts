@@ -11,4 +11,8 @@ export {
   historyVersionSnapshots,
 } from "./live";
 export type { VersionRow } from "./live";
-export { versionFields, entityVersionsEntityRef } from "./entity";
+export {
+  versionFields,
+  entityVersionsEntityRef,
+  VERSION_CHAIN_MAX,
+} from "./entity";
