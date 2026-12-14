@@ -105,7 +105,7 @@ async function lucideSprite(): Promise<Map<SpriteKey, string>> {
  * its nearest fallback — so `<Icon>` needs no fallback of its own.
  *
  * And, from the same pass over the same parsed sets, each manifest symbol's
- * glyph in the default style at rest as a bare body ({@link manifestSymbolBody}):
+ * glyph in the default style at rest as a bare body ({@link defaultSymbolBody}):
  * what a consumer with no sprite sheet draws (an app's OS icon).
  */
 function symbolSprites(sets: SymbolSets): SetBuild {
@@ -190,21 +190,40 @@ export async function spriteFor(key: SpriteKey): Promise<string> {
   return sprite;
 }
 
-/**
- * One manifest symbol's glyph in the default style at rest — the drawing the
- * resident sprite holds under its id — as a bare body. Read from the symbol
- * sprites' build (the sets parsed once per process, with every sprite), never
- * by parsing the sets again. Throws for a name the manifest does not hold: an
- * app's icon is a `symbol("…")` literal, so the build scanned it.
- */
-export async function manifestSymbolBody(name: SymbolName): Promise<IconBody> {
-  const body = (await buildOf("symbols")).bodies?.get(name);
+// The default style's bare glyphs of names the manifest does not hold (an
+// app whose icon is read at run time: a project's manifest names any installed
+// symbol), drawn the first time each is asked for and kept: a name is drawn at
+// most once per process. A failed draw is not kept: the next ask draws again
+// (and fails loudly again).
+const offManifestBodies = new Map<SymbolName, Promise<IconBody>>();
+
+function offManifestBody(name: SymbolName): Promise<IconBody> {
+  let body = offManifestBodies.get(name);
   if (body === undefined) {
-    throw new Error(
-      `[icons] "${name}" is not in the icon manifest — only a symbol("…") literal the build scanned has a drawing here`,
-    );
+    const rest = styleKeyOf(DEFAULT_ICON_STYLE, false);
+    body = withSymbolSets((sets) => {
+      const { set, iconifyName } = resolveSymbol(sets, name, rest);
+      return resolveIcon(set, iconifyName);
+    }).catch((err: unknown) => {
+      offManifestBodies.delete(name);
+      throw err;
+    });
+    offManifestBodies.set(name, body);
   }
   return body;
+}
+
+/**
+ * Any symbol's glyph in the default style at rest, as a bare body — what a
+ * consumer with no sprite sheet draws (an app's OS icon). `SymbolName` is every
+ * name the installed sets draw, and every one is drawn here: a manifest
+ * symbol from the symbol sprites' build (the sets parsed once per process,
+ * with every sprite), any other — an icon read at run time, a project app's —
+ * in a pass of its own over the sets, kept once drawn.
+ */
+export async function defaultSymbolBody(name: SymbolName): Promise<IconBody> {
+  const body = (await buildOf("symbols")).bodies?.get(name);
+  return body ?? (await offManifestBody(name));
 }
 
 /** The desktop's sprite drawer: every key, from the installed sets. */

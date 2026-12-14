@@ -14,7 +14,7 @@ import { readIconSet } from "@plugins/ui/plugins/icons/plugins/icon-sets/core";
  * One Material Symbols glyph as SVG markup, for a consumer with no sprite sheet
  * to `<use>` — the release CLI rasterizing an app icon. Reads and parses both
  * icon sets (~19 MB of JSON) on every call: for a one-shot process only. A backend draws an app's glyph through the sprites' build
- * (`manifestSymbolBody`, sprites/machine), which parsed them once.
+ * (`defaultSymbolBody`, sprites/machine), which parsed them once.
  */
 export async function symbolBody(
   name: SymbolName,

@@ -19733,7 +19733,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Machine:
         - Uses:
           - `infra/endpoints.machineHandler`
-          - `ui/icons/sprites.manifestSymbolBody`
+          - `ui/icons/sprites.defaultSymbolBody`
         - Exports (values):
           - `appIconPng`
           - `appIconSvg`
@@ -80142,7 +80142,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `GET /api/icons/glyph-assets/:hash/:key/:names`
           - Machine:
             - Uses: `network/live.serveValue`
-            - Exports (values): `manifestSymbolBody`
+            - Exports (values): `defaultSymbolBody`
           - Core:
             - Uses:
               - `infra/endpoints.blob`

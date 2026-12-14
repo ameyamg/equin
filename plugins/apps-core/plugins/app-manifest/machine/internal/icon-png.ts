@@ -5,13 +5,16 @@ import {
   appTileFill,
 } from "@plugins/apps-core/plugins/app-icon/core";
 import type { AppRef } from "@plugins/primitives/plugins/pane/core";
-import { manifestSymbolBody } from "@plugins/ui/plugins/icons/plugins/sprites/machine";
+import { defaultSymbolBody } from "@plugins/ui/plugins/icons/plugins/sprites/machine";
 
-// Rendered PNGs, by app and size. The inputs (the generated app set, the
-// installed icon sets) only change with a new build, which restarts the
-// process, so an entry never goes stale; the set is bounded by apps × the
-// sizes asked for (the route's three, a shim iconset's seven). A failed render
-// is not kept: the next request renders again (and fails loudly again).
+// Rendered PNGs, by everything the picture is drawn from: the app, its glyph,
+// its tile colour and the size. A compiled app's icon only changes with a new
+// build, which restarts the process; a family member's (a project app's,
+// read from its repository's manifest) changes at run time, and a changed
+// icon is a new key, never a stale entry. The set is bounded by apps × the
+// icons each has worn this process × the sizes asked for (the route's three,
+// a shim iconset's seven). A failed render is not kept: the next request
+// renders again (and fails loudly again).
 const cache = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
 /**
@@ -29,7 +32,7 @@ export function appIconPng(
       `An icon size is a positive whole pixel count, not ${size}.`,
     );
   }
-  const key = `${app.id}:${size}`;
+  const key = `${app.id}:${app.icon.name}:${app.iconColor ?? ""}:${size}`;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
   // Copied into an ArrayBuffer of its own: resvg hands back a Node Buffer
@@ -60,12 +63,13 @@ export function appIconPng(
  * icon's picture as text, so a caller can tell whether an icon it wrote
  * earlier is still current without rendering one (a shim's fingerprint).
  *
- * The glyph is the manifest's default-style drawing, from the sprites' one
- * pass over the icon sets — never a parse of the ~19 MB sets per icon (which
+ * The glyph is the default-style drawing of the app's symbol, whatever its
+ * name (a compiled app's literal or a project app's name read at run time),
+ * drawn once per process — never a parse of the ~19 MB sets per icon (which
  * made every menu-bar catalog read parse them once per app).
  */
 export async function appIconSvg(app: AppRef, size = 1024): Promise<string> {
-  return appIconToSvg(await manifestSymbolBody(app.icon.name), {
+  return appIconToSvg(await defaultSymbolBody(app.icon.name), {
     size,
     background: appTileFill(
       appIcon(app.icon, { color: app.iconColor }),

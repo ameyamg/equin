@@ -158,7 +158,7 @@ is now the glyph (`GlyphKey`, name — the parent's "Glyphs and sprites").
     - `GET /api/icons/glyph-assets/:hash/:key/:names`
 - Machine:
   - Uses: `network/live.serveValue`
-  - Exports (values): `manifestSymbolBody`
+  - Exports (values): `defaultSymbolBody`
 - Core:
   - Uses:
     - `infra/endpoints.blob`
