@@ -127,6 +127,7 @@ export const serverListEntries: Readonly<
     { node: "page/plugins/editor-collab#machine", entry: {"reason":"The collaborative document of each page block, the source its text is edited from.","table":"page_block_docs"} },
     { node: "page/plugins/editor#machine", entry: {"reason":"The pages themselves, human-authored: agents read and edit them.","table":"page_blocks"} },
     { node: "search/plugins/engine#machine", entry: {"reason":"The search index over the kept pages: nothing rebuilds it on boot, so an empty copy would leave search empty in the fork.","table":"search_documents"} },
+    { node: "stats/plugins/commits#machine", entry: {"reason":"Each commit's line stats, diffed once from git. A fork without them re-diffs the whole history on its first lines-changed read (~36 s of git while a person waits — the cost this table removed); ~10.7 MB restored per fork (Dec 14), +~1.25 KB per commit.","table":"stats_commit_lines"} },
     { node: "tasks/plugins/tasks-core#machine", entry: {"reason":"The task tree every agent works in and reads.","table":"tasks"} },
     { node: "tasks/plugins/tasks-core#machine", entry: {"reason":"The conversations the task tree and an agent's own history point at.","table":"conversations"} },
   ],

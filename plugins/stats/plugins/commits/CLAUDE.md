@@ -41,6 +41,7 @@
 - Server:
   - Contributes:
     - `ConfigV2.Register` "config"
+    - `fork-data-keep` "stats_commit_lines"
     - `resource.declare` "stats.commits.counts"
     - `resource.declare` "stats.commits.counts-by-category"
     - `resource.declare` "stats.commits.lines"

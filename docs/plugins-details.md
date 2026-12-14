@@ -32184,7 +32184,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `relocaleBackupName`
           - `revertLocaleMove`
       - Cross-plugin:
-        - Imported by: 60 plugins — full list in [`plugins/database/plugins/admin/REFERENCE.md`](../plugins/database/plugins/admin/REFERENCE.md)
+        - Imported by: 61 plugins — full list in [`plugins/database/plugins/admin/REFERENCE.md`](../plugins/database/plugins/admin/REFERENCE.md)
           - `debug` ×14
           - `apps` ×8
           - `infra` ×7
@@ -32201,6 +32201,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `reports/engine`
           - `search/engine`
           - `shell/notifications`
+          - `stats/commits`
       - Exemptions:
         - Exempts itself from: `boundaries/no-platform-api` — `server/internal/backup.ts`, `server/internal/fork.ts`, `server/internal/pool.ts`, `server/internal/relocale.ts`, `server/internal/temp-name.ts` (debt)
       - Test helpers:
@@ -74962,6 +74963,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Server:
         - Contributes:
           - `ConfigV2.Register` "config"
+          - `fork-data-keep` "stats_commit_lines"
           - `resource.declare` "stats.commits.counts"
           - `resource.declare` "stats.commits.counts-by-category"
           - `resource.declare` "stats.commits.lines"
