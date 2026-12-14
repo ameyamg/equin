@@ -18,7 +18,7 @@
     - `app-preview.actions` "reload" → `ReloadAction`
     - `app-preview.actions` "toggle-chrome" → `ToggleChromeAction`
     - `app-preview.actions` "open-in-new-tab" → `OpenInNewTabAction`
-  - Uses: 23 symbols — full list in [REFERENCE.md](./REFERENCE.md)
+  - Uses: 24 symbols — full list in [REFERENCE.md](./REFERENCE.md)
     - `primitives/pane` ×5
     - `hints` ×3
     - `config_v2` ×2
@@ -28,6 +28,7 @@
     - `conversations/conversation-view.conversationPane`
     - `conversations.useConversationById`
     - `infra/launcher/gateway-port.usePagePort`
+    - `primitives/dom/document-scheme.withDocumentColorScheme`
     - `primitives/dom/web-storage.defineStore`
     - `primitives/embed/frame.AppFrame`
     - `primitives/link-gesture/new-tab.NewTabButton`

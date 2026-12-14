@@ -236,8 +236,9 @@ async function remarkIfStale(opts: {
   if (hasReviewMarker(raw)) return false;
 
   const match = CONFIG_HASH_RE.exec(raw);
-  // A hashless override is corrupt, not stale — `config-origins-in-sync` says so
-  // by name. Minting a header here would repair it silently, so leave it be.
+  // A hashless override: the build stamps it before this pass
+  // (`applyOverrideHashes`); one still hashless here had no origin, and
+  // `config-origins-in-sync` names it.
   if (!match) return false;
   if (match[1]! === opts.originHash) return false;
 

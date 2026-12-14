@@ -27,9 +27,11 @@
 // within the deadline fails the run (exit 1) instead of handing back a black
 // PNG that reads as evidence; so does any capture `snap()` finds blank.
 //
-// By default the screenshot inherits the host OS appearance (macOS dark/light)
-// so a `colorMode: "system"` app renders exactly as the user sees it. Pass
-// `--color-scheme dark|light` to force one. Other flags: --wait <ms> (extra
+// By default the screenshot shows what the user sees: the app in their own
+// colour-mode settings, and the host OS appearance (macOS dark/light) for a
+// `colorMode: "system"` app. Pass `--color-scheme dark|light` to show the app in
+// that scheme instead, whatever its settings — for this capture only, no
+// setting written (the pages open with `?color-scheme=`). Other flags: --wait <ms> (extra
 // settle after the page has painted, default 1000), --viewport <WxH>, --touch
 // (a phone: touch screen, no hover), --headed (real Chrome, no window), --watch.
 //
@@ -74,8 +76,10 @@ const viewport = {
   width: viewportRaw[0] ?? 1400,
   height: viewportRaw[1] ?? 900,
 };
-const colorScheme = (arg("color-scheme") ??
-  detectOsColorScheme()) as ColorScheme;
+const forcedScheme = arg("color-scheme") as ColorScheme | undefined;
+if (forcedScheme !== undefined && !["dark", "light"].includes(forcedScheme))
+  throw new Error(`--color-scheme takes dark or light, not "${forcedScheme}"`);
+const colorScheme = forcedScheme ?? detectOsColorScheme();
 
 console.log(`url:          ${url}`);
 console.log(`color-scheme: ${colorScheme}`);
@@ -84,6 +88,7 @@ await withBrowser(async (h) => {
   const { page } = await h.session({
     viewport,
     colorScheme,
+    appColorScheme: forcedScheme,
     touch: flag("touch"),
   });
 

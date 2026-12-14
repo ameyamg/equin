@@ -1,0 +1,6 @@
+{
+  "name": "@equin/plugin-primitives-dom-document-scheme",
+  "description": "The `?color-scheme=light|dark` document flag: a page opened with it shows every scope in that scheme, for that page only, with no setting written.",
+  "private": true,
+  "version": "0.0.1"
+}

@@ -24,7 +24,8 @@ export type BeforeAfterColorScheme =
  *   the call renders as, which reads the pair back by it); `null` when the MCP
  *   client did not name its call.
  * - `route` / `colorScheme` — what was captured; `null` for a pair registered
- *   from two PNG files (the agent made the images; nothing says how).
+ *   from two PNG files (the agent made the images; nothing says how). A
+ *   capture's `colorScheme` is `null` when none was forced (the user's own).
  * - `width` / `height` — the images' size in pixels (the capture viewport, or
  *   the before file's own size).
  * - `beforeAttachmentId` / `afterAttachmentId` — the PNGs (`infra/attachments`,

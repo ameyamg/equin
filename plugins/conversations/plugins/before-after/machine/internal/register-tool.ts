@@ -21,7 +21,7 @@ const DESCRIPTION = `Publish a before / after pair of screenshots: the user sees
 When: after you change something VISIBLE in the app, before you report back. One call per screen or state that changed (a list, its empty state, a dialog open) — not one for the whole change. Then cite the returned \`ba-…\` id in your final message (bare, as written), next to what it shows.
 
 Two forms — pass exactly one:
-- capture (default): \`route\` (+ \`title\`, optional \`width\` / \`height\` / \`colorScheme\`). Captures that route on MAIN (before) and on THIS conversation's build (after), at the same viewport (default ${DEFAULT_CAPTURE_VIEWPORT.width}×${DEFAULT_CAPTURE_VIEWPORT.height}, light), each once the page is ready (painted, network idle, no loader). Needs a build: run \`./equin build\` first. Main is read-only, so this shows a route as it loads — not a state that needs clicks.
+- capture (default): \`route\` (+ \`title\`, optional \`width\` / \`height\` / \`colorScheme\`). Captures that route on MAIN (before) and on THIS conversation's build (after), at the same viewport (default ${DEFAULT_CAPTURE_VIEWPORT.width}×${DEFAULT_CAPTURE_VIEWPORT.height}), each once the page is ready (painted, network idle, no loader). Needs a build: run \`./equin build\` first. Main is read-only, so this shows a route as it loads — not a state that needs clicks. \`colorScheme\` (light / dark) shows both pages in that scheme without changing any setting — call once per scheme to check both; omitted, the pages wear the user's own scheme.
 - files: \`beforePath\` + \`afterPath\` (+ \`title\`, optional \`beforeLabel\` / \`afterLabel\`): two PNGs you already made — a state that needs interaction (\`screenshot.ts --click …\` writes \`<out>-before.png\` / \`<out>-after.png\`), or a comparison other than main vs this build.
 
 Returns the pair's id and both images, so you see what you published.`;
@@ -77,12 +77,13 @@ async function capturedPair(
 ): Promise<{ pair: PairBody; notes: string[] }> {
   const width = input.width ?? DEFAULT_CAPTURE_VIEWPORT.width;
   const height = input.height ?? DEFAULT_CAPTURE_VIEWPORT.height;
-  const colorScheme = input.colorScheme ?? "light";
+  // Omitted: the user's own scheme, which this pair cannot name — null.
+  const colorScheme = input.colorScheme ?? null;
   const shot = await capturePair(conversationId, {
     route: input.route,
     width,
     height,
-    colorScheme,
+    ...(colorScheme === null ? {} : { colorScheme }),
   });
   const notes: string[] = [];
   for (const [side, page] of [

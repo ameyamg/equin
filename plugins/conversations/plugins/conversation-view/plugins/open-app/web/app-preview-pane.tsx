@@ -11,6 +11,7 @@ import {
   namespaceUrl,
 } from "@plugins/infra/plugins/namespace/core";
 import { withEmbedFlag } from "@plugins/primitives/plugins/embed/core";
+import { withDocumentColorScheme } from "@plugins/primitives/plugins/dom/plugins/document-scheme/web";
 import { AppFrame } from "@plugins/primitives/plugins/embed/plugins/frame/web";
 import {
   legacyDraftKeys,
@@ -94,10 +95,9 @@ function AppPreviewPaneBody() {
   // Chromeless by default: the pane already sits in our own chrome, so the
   // framed app shows just the screen. The embed mode is read once at the
   // framed app's boot, so switching it is a new document (see `key`).
-  const framed = withEmbedFlag(
-    path ?? "/",
-    origin,
-    showChrome ? "chrome" : "chromeless",
+  // In the scheme this page was opened forcing, if any (a capture).
+  const framed = withDocumentColorScheme(
+    withEmbedFlag(path ?? "/", origin, showChrome ? "chrome" : "chromeless"),
   );
   return (
     <ReloadFrameContext.Provider value={reload}>

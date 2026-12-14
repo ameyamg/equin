@@ -103,6 +103,14 @@ flag that swallowed error surfaces would be worse than one that shows a toast.
 ## Plugin reference
 
 - Description: The declared embedded-document signal: embedMode() reads the `?embed=` flag once at boot (the pane router drops every query on its first write, so it cannot be re-read) — `?embed=1` opens one route with no app chrome, `?embed=chrome` opens the whole app, chrome included — and embedUrl(path, mode) builds an in-app URL that opens that way. isChromelessDocument() is read by the apps layout (no tab bar, no rail) and the floating action bar (hidden); isEmbeddedDocument() by the two sessionStorage writers (app-instance registry, persisted tabs) so a same-origin frame in either mode never evicts the host tab's own state. A framed embed never pulls focus out of its host: its focus() is a no-op until this document has focus (an autofocusing embedded app would otherwise close the host's open popover as its frame loads).
+- Web:
+  - Uses: `primitives/dom/document-scheme.withDocumentColorScheme`
+  - Exports (values):
+    - `embedMode`
+    - `embedUrl`
+    - `isChromelessDocument`
+    - `isEmbeddedDocument`
+    - `isFramedDocument`
 - Cross-plugin:
   - Imported by:
     - `apps-core/app-launcher`
@@ -117,13 +125,6 @@ flag that swallowed error surfaces would be worse than one that shows a toast.
     - `framework/cli/build`
     - `primitives/scope/app-instance`
     - `shell/global-action-bar`
-- Web:
-  - Exports (values):
-    - `embedMode`
-    - `embedUrl`
-    - `isChromelessDocument`
-    - `isEmbeddedDocument`
-    - `isFramedDocument`
 - Core:
   - Exports (types): `EmbedMode`
   - Exports (values):

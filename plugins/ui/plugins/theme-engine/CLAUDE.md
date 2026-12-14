@@ -47,7 +47,17 @@ on the page, puts the desktop's on `<html>`. What a scope wears is
    (`global` | `system` | `light` | `dark`, omitted = `global`);
 3. `global` = the base document's `colorMode` (dark by default).
 
-`system` follows `prefers-color-scheme` live. Readers: `useColorMode()` — the
+`system` follows `prefers-color-scheme` live.
+
+**A page opened with `?color-scheme=light|dark`** (`primitives/dom/document-scheme`)
+wears that scheme in the desktop and every app, over all three steps above —
+for that page only, no setting written; the publisher, the canvas and the
+first-frame `<html>` script all read it, and `embedUrl` carries it into the
+page's frames. It is how a capture checks a scheme the user has not picked
+(`e2e-harness`'s `appColorScheme`). Fixed themes keep their own scheme, a
+mounted customizer preview still wins for its scope.
+
+Readers: `useColorMode()` — the
 scheme of the REGION a component renders in (theme-boundary's
 `useColorScheme`), for prop-themed widgets (sonner, charts, code highlighting);
 `useColorModeSetting` — the setting the light/dark controls show and write: the
@@ -379,6 +389,7 @@ the `""` entry.
     - `network/live/live-state.foldResource`
     - `primitives/css/theme-boundary.useColorScheme`
     - `primitives/css/theme-boundary.usePublishColorScheme`
+    - `primitives/dom/document-scheme.documentColorScheme`
     - `primitives/dom/render-mode.useMediaQuery`
     - `primitives/dom/web-storage.defineStore`
     - `primitives/slot-render.defineRenderSlot`

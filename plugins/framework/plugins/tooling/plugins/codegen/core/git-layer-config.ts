@@ -26,9 +26,11 @@ import type { FieldsRecord } from "@plugins/fields/core";
  *
  * The lenient proxy has to stay lenient — it is also the WRITE path, and it reads
  * back files it may be about to create. A build-time *reader* has no such excuse:
- * it is looking at a committed file that codegen wrote with a header, and a
- * missing one means the file was hand-edited or truncated. Silently accepting it
- * would let the reader compute a closure from half a config.
+ * it is looking at a committed file the build has already given a header (a
+ * hand-written override is stamped first thing, `applyOverrideHashes`), so a
+ * missing one means a file with no origin beside it, or a truncated one.
+ * Silently accepting it would let the reader compute a closure from half a
+ * config.
  */
 function strictReadOnlyFileConfigProxy(filePath: AppPath): ConfigProxy {
   return {

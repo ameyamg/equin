@@ -1,3 +1,4 @@
+import { withDocumentColorScheme } from "@plugins/primitives/plugins/dom/plugins/document-scheme/web";
 import { readEmbedMode, withEmbedFlag, type EmbedMode } from "../../core";
 
 // `null` = read, and this document is not embedded; `undefined` = not read yet.
@@ -52,9 +53,15 @@ export function isFramedDocument(): boolean {
   return typeof window !== "undefined" && window.parent !== window;
 }
 
-/** An in-app URL (`/agents/c/1`, query allowed) that opens embedded in `mode`. */
+/**
+ * An in-app URL (`/agents/c/1`, query allowed) that opens embedded in `mode`
+ * — in the scheme this document was opened forcing, if any, so a frame inside
+ * a capture forced light is light too.
+ */
 export function embedUrl(path: string, mode: EmbedMode): string {
-  return withEmbedFlag(path, window.location.origin, mode);
+  return withDocumentColorScheme(
+    withEmbedFlag(path, window.location.origin, mode),
+  );
 }
 
 /** Drop the memoized read between tests (mirrors resetAppInstanceForTests). */

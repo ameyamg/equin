@@ -245,6 +245,7 @@ export const staticHosts: Record<string, StaticHost> = {
       "primitives/plugins/dom/plugins/auto-scroll/plugins/resize-anchor",
       "primitives/plugins/dom/plugins/box-presence",
       "primitives/plugins/dom/plugins/copy-source-text",
+      "primitives/plugins/dom/plugins/document-scheme",
       "primitives/plugins/dom/plugins/dom-selection",
       "primitives/plugins/dom/plugins/element-fullscreen",
       "primitives/plugins/dom/plugins/element-size",

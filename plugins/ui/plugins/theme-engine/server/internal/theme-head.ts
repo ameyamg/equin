@@ -1,3 +1,4 @@
+import { COLOR_SCHEME_PARAM } from "@plugins/primitives/plugins/dom/plugins/document-scheme/core";
 import {
   COLOR_SCHEME_ATTR,
   isAppThemeScope,
@@ -145,11 +146,17 @@ function escapeStyleText(css: string): string {
   return css.replaceAll("<", "\\3c ");
 }
 
-/** `<html>`'s scheme: the desktop's (the global setting). */
+/**
+ * `<html>`'s scheme: the desktop's (the global setting) — or the one the page
+ * was opened forcing (`?color-scheme=light|dark`, primitives/dom/document-scheme),
+ * read the way the browser's publisher reads it, so a forced page's first
+ * frame is already in its scheme.
+ */
 function colorSchemeScript(mode: ConfiguredColorMode): string {
-  const scheme =
+  const setting =
     mode === "system"
       ? 'matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"'
       : JSON.stringify(mode);
-  return `<script>document.documentElement.setAttribute("${COLOR_SCHEME_ATTR}",${scheme})</script>`;
+  const forced = `new URLSearchParams(location.search).get(${JSON.stringify(COLOR_SCHEME_PARAM)})`;
+  return `<script>(function(){var f=${forced};document.documentElement.setAttribute("${COLOR_SCHEME_ATTR}",f==="light"||f==="dark"?f:${setting})})()</script>`;
 }

@@ -28925,7 +28925,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `app-preview.actions` "reload" → `ReloadAction`
               - `app-preview.actions` "toggle-chrome" → `ToggleChromeAction`
               - `app-preview.actions` "open-in-new-tab" → `OpenInNewTabAction`
-            - Uses: 23 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/open-app/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/open-app/REFERENCE.md)
+            - Uses: 24 symbols — full list in [`plugins/conversations/plugins/conversation-view/plugins/open-app/REFERENCE.md`](../plugins/conversations/plugins/conversation-view/plugins/open-app/REFERENCE.md)
               - `primitives/pane` ×5
               - `hints` ×3
               - `config_v2` ×2
@@ -28935,6 +28935,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `conversations/conversation-view.conversationPane`
               - `conversations.useConversationById`
               - `infra/launcher/gateway-port.usePagePort`
+              - `primitives/dom/document-scheme.withDocumentColorScheme`
               - `primitives/dom/web-storage.defineStore`
               - `primitives/embed/frame.AppFrame`
               - `primitives/link-gesture/new-tab.NewTabButton`
@@ -41978,7 +41979,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `framework/tooling/boundaries` (2 debt)
               - `framework/tooling/checks` (14 debt)
               - `framework/tooling/checks/type-check` (18 debt)
-              - `framework/tooling/codegen` (18 debt)
+              - `framework/tooling/codegen` (19 debt)
               - `framework/tooling/codegen/composition-registries` (1 debt)
               - `framework/tooling/collected-dir/discovery` (1 debt)
               - `framework/tooling/format` (5 debt)
@@ -42522,6 +42523,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `WebSlotContribution`
             - Exports (values):
               - `appCssPath`
+              - `applyOverrideHashes`
               - `assertSlotsDeclared`
               - `barrelStubsPath`
               - `buildBarrelFreeTree`
@@ -42658,10 +42660,10 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
               - `plugin-meta/relocate`
           - Exemptions:
             - Exempts itself from:
-              - `boundaries/no-platform-api` — `core/authored-override-seed.ts`, `core/barrel-stubs-gen.ts`, `core/claude-settings-gen.ts`, `core/config-origin-gen.ts`, `core/custom-utilities-gen.ts`, `core/data-views-gen.ts`, `core/declared-apps.ts`, `core/docgen.ts`, `core/evaluated-barrels.ts`, `core/git-layer-config.ts`, `core/icon-manifest-gen.ts`, `core/override-legend-stamp.ts`, `core/package-names.ts`, `core/pre-barrel-guard.ts`, `core/slot-declaration-guard.ts`, `core/space-ramp-gen.ts`, `core/test-helpers-doc.ts`, `core/write-generated.ts` (debt)
+              - `boundaries/no-platform-api` — `core/authored-override-seed.ts`, `core/barrel-stubs-gen.ts`, `core/claude-settings-gen.ts`, `core/config-origin-gen.ts`, `core/custom-utilities-gen.ts`, `core/data-views-gen.ts`, `core/declared-apps.ts`, `core/docgen.ts`, `core/evaluated-barrels.ts`, `core/git-layer-config.ts`, `core/icon-manifest-gen.ts`, `core/override-hash-stamp.ts`, `core/override-legend-stamp.ts`, `core/package-names.ts`, `core/pre-barrel-guard.ts`, `core/slot-declaration-guard.ts`, `core/space-ramp-gen.ts`, `core/test-helpers-doc.ts`, `core/write-generated.ts` (debt)
               - `marker-scan-safety/no-adhoc-marker-scan` — `core/browser-host-coverage.scan.ts` (sanctioned)
               - `user-path/no-unproven-claim` — `core/test-helpers-doc.ts` (sanctioned)
-              - `blocking-fs/sync-named` — `core/authored-override-seed.ts`, `core/barrel-stubs-gen.ts`, `core/claude-settings-gen.ts`, `core/config-origin-gen.ts`, `core/custom-utilities-gen.ts`, `core/declared-apps.ts`, `core/docgen.ts`, `core/evaluated-barrels.ts`, `core/git-layer-config.ts`, `core/override-legend-stamp.ts`, `core/pre-barrel-guard.ts`, `core/slot-declaration-guard.ts`, `core/space-ramp-gen.ts`, `core/symbol-names-gen.ts`, `core/test-helpers-doc.ts`, `core/write-generated.ts` (sanctioned)
+              - `blocking-fs/sync-named` — `core/authored-override-seed.ts`, `core/barrel-stubs-gen.ts`, `core/claude-settings-gen.ts`, `core/config-origin-gen.ts`, `core/custom-utilities-gen.ts`, `core/declared-apps.ts`, `core/docgen.ts`, `core/evaluated-barrels.ts`, `core/git-layer-config.ts`, `core/override-hash-stamp.ts`, `core/override-legend-stamp.ts`, `core/pre-barrel-guard.ts`, `core/slot-declaration-guard.ts`, `core/space-ramp-gen.ts`, `core/symbol-names-gen.ts`, `core/test-helpers-doc.ts`, `core/write-generated.ts` (sanctioned)
               - `source-read-safety/no-text-source-read` — `check/index.ts` (debt)
           - Plugins:
             - **`composition-registries`** — The per-composition registry files' grammar and listing: where a composition's `<dir>` registry lives (main's is the committed `<dir>.generated.ts`, any other's the gitignored `<dir>.composition.<id>.generated.ts`), which collected dirs get one, the one list of locations a composition's build writes (read by the writer, the on-disk listing worktree reclaim uses, and the `.gitignore` patterns its composition-outputs-ignored check holds equal), and the dead outputs — per-composition files git sees, left at a location no build writes any more — that build and push delete.
@@ -65786,6 +65788,24 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
             - Exports (values):
               - `DEVICE_SIZES`
               - `deviceSize`
+        - **`document-scheme`** — The `?color-scheme=light|dark` document flag: documentColorScheme() reads it once at boot (the pane router drops every query on its first write) — a page opened with it shows the desktop and every app in that scheme for that page only, no colour-mode setting written, so a capture can check either scheme. withDocumentColorScheme(path) carries it into a frame's URL.
+          - Cross-plugin:
+            - Imported by:
+              - `conversations/conversation-view/open-app`
+              - `framework/tooling/e2e-harness`
+              - `infra/mcp/browser`
+              - `primitives/embed`
+              - `ui/theme-engine`
+          - Web:
+            - Exports (values):
+              - `documentColorScheme`
+              - `withDocumentColorScheme`
+          - Core:
+            - Exports (types): `DocumentColorScheme`
+            - Exports (values):
+              - `COLOR_SCHEME_PARAM`
+              - `readDocumentColorScheme`
+              - `withColorSchemeFlag`
         - **`dom-selection`** — The one sanctioned home for the guarded document-selection read: selectionRange() states the three-part guard (no selection → rangeCount 0 → getRangeAt(0) throwing IndexSizeError) that four hand-rolled copies each remembered a different subset of, selectionRect() is that range's bounding rect, hasBox(rect) is the one statement of 'a rect with no box is not an anchor', and selectionIsCollapsed() answers 'does the user have anything highlighted right now' — the question Lexical's model gets wrong for a whole task after a one-step selection gesture. Named for the DOM selection to keep it apart from Lexical's model $getSelection; owns the range read too, since a copy handler wants the range for its content, not its geometry.
           - Cross-plugin:
             - Imported by:
@@ -66541,6 +66561,14 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
       - Exemptions:
         - Exempts itself from: `react-compiler:no-silent-skips` — `web/use-editable-field.ts` (debt)
     - **`embed`** — The declared embedded-document signal: embedMode() reads the `?embed=` flag once at boot (the pane router drops every query on its first write, so it cannot be re-read) — `?embed=1` opens one route with no app chrome, `?embed=chrome` opens the whole app, chrome included — and embedUrl(path, mode) builds an in-app URL that opens that way. isChromelessDocument() is read by the apps layout (no tab bar, no rail) and the floating action bar (hidden); isEmbeddedDocument() by the two sessionStorage writers (app-instance registry, persisted tabs) so a same-origin frame in either mode never evicts the host tab's own state. A framed embed never pulls focus out of its host: its focus() is a no-op until this document has focus (an autofocusing embedded app would otherwise close the host's open popover as its frame loads).
+      - Web:
+        - Uses: `primitives/dom/document-scheme.withDocumentColorScheme`
+        - Exports (values):
+          - `embedMode`
+          - `embedUrl`
+          - `isChromelessDocument`
+          - `isEmbeddedDocument`
+          - `isFramedDocument`
       - Cross-plugin:
         - Imported by:
           - `apps-core/app-launcher`
@@ -66555,13 +66583,6 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `framework/cli/build`
           - `primitives/scope/app-instance`
           - `shell/global-action-bar`
-      - Web:
-        - Exports (values):
-          - `embedMode`
-          - `embedUrl`
-          - `isChromelessDocument`
-          - `isEmbeddedDocument`
-          - `isFramedDocument`
       - Core:
         - Exports (types): `EmbedMode`
         - Exports (values):
@@ -80695,6 +80716,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `network/live/live-state.foldResource`
           - `primitives/css/theme-boundary.useColorScheme`
           - `primitives/css/theme-boundary.usePublishColorScheme`
+          - `primitives/dom/document-scheme.documentColorScheme`
           - `primitives/dom/render-mode.useMediaQuery`
           - `primitives/dom/web-storage.defineStore`
           - `primitives/slot-render.defineRenderSlot`

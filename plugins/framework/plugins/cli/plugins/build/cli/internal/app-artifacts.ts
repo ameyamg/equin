@@ -17,6 +17,7 @@ import {
   regenerateManifestCodegen,
   regenerateRegistryCodegen,
   seedAuthoredOverrides,
+  applyOverrideHashes,
   writingCodegenPass,
   type CodegenPass,
   type CodegenStep,
@@ -504,6 +505,17 @@ export async function prepareCompositionSources(opts: {
   // up to date by the build's own writes (every writer notes what it wrote),
   // so no later step lists the tree again. The frontend's own snapshot checks
   // it at the end (`assertAgrees`): a write that escaped it fails the build.
+  // A committed config override written by hand without its `// @hash` line
+  // gets the hash of the origin on disk — the one its author wrote against —
+  // before the view lists the tree and before any reader parses it strictly
+  // (registry codegen reads the compositions config). Build only: push's
+  // normalize never stamps, so an override carried across a rebase onto a
+  // changed origin is refused by `config-origins-in-sync`, not acknowledged.
+  for (const rel of await applyOverrideHashes({
+    configDir: joinAppPath(root, "config"),
+  })) {
+    hooks.log(`[config-v2] wrote the // @hash line of config/${rel}`);
+  }
   const view = await openRepoView(root);
   installRepoView(view);
   const repo = await view.current();

@@ -86,7 +86,7 @@ Code (defineConfig)  →  git config/  →  ~/.equin/state/config/
 
 `./equin build` generates `config/<plugin-tree>/<name>.origin.jsonc` from `defineConfig` defaults. First line: `// @hash <12-hex>` (content hash).
 
-**Agent overrides:** Copy to `config/<plugin-tree>/<name>.jsonc`, edit values, keep the `// @hash` line from origin.
+**Agent overrides:** Copy to `config/<plugin-tree>/<name>.jsonc` and edit values. A committed override written without a `// @hash` line was written against the origin beside it: `./equin build` writes that origin's hash on line 1 first thing (`codegen/core/override-hash-stamp.ts`) — never transcribe one by hand. Push does not stamp: a hashless override fails `config-origins-in-sync` there.
 
 **Conflict detection:** when origin regenerates with a new hash, `config-origins-in-sync` fails on any `.jsonc` override still referencing the old one. Review the origin change, update the override, restamp `// @hash`.
 
@@ -106,8 +106,8 @@ A descriptor's config can be customized **per app** straight from version contro
 
 1. Create `config/<plugin-tree>/@app/<id>/<name>.jsonc`.
 2. Put **only the fields that differ** for that app, e.g. `{ "captureUrlByDefault": false }` (a partial delta — schema default-backfill fills the rest).
-3. Line 1: `// @hash <hash>` copied from the **base** origin `config/<plugin-tree>/<name>.origin.jsonc`. A scoped override anchors to the base origin — **no scoped origin is ever committed**.
-4. `./equin build`. Propagation resolves the scope as `baseEffective ⊕ scopedDelta` and writes it to `~/.equin/state/config/<wt>/<plugin-tree>/@app/<id>/<name>.origin.jsonc`.
+3. No `// @hash` line: the build writes line 1 from the **base** origin `config/<plugin-tree>/<name>.origin.jsonc` — a scoped override anchors to the base origin, and **no scoped origin is ever committed**.
+4. `./equin build`. It stamps the header, and propagation resolves the scope as `baseEffective ⊕ scopedDelta` and writes it to `~/.equin/state/config/<wt>/<plugin-tree>/@app/<id>/<name>.origin.jsonc`.
 5. `./equin check config-origins-in-sync` validates the `@hash` against the base origin and the document against the schema.
 
 This is the base-override workflow (Layer 1) one path segment deeper. Any registered descriptor can be git-scoped — it does **not** need `scope: "app"` (that marker only governs the theme "Customize for app" fork-all-descriptors UX).

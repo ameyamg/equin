@@ -1,5 +1,6 @@
 import { useCallback, useInsertionEffect, useSyncExternalStore } from "react";
 import { useApps } from "@plugins/apps-core/web";
+import { documentColorScheme } from "@plugins/primitives/plugins/dom/plugins/document-scheme/web";
 import { usePluginScopeId } from "@plugins/framework/plugins/web-sdk/core";
 import { usePublishColorScheme } from "@plugins/primitives/plugins/css/plugins/theme-boundary/web";
 import {
@@ -93,12 +94,18 @@ export function ColorSchemePublisher() {
   );
 }
 
-/** What scope `appId` (undefined = the desktop) wears now, preview included. */
+/**
+ * What scope `appId` (undefined = the desktop) wears now: a mounted preview,
+ * else the scheme the page was opened forcing (`?color-scheme=`, every scope
+ * alike — primitives/dom/document-scheme), else its setting.
+ */
 function useWornScheme(appId: string | undefined): ColorMode {
   const effective = useColorModeSettingFor(appId).effective;
   const systemDark = useSystemDark();
   const preview = usePreview(appId);
-  return preview ?? resolveColorMode(effective, systemDark);
+  return (
+    preview ?? documentColorScheme() ?? resolveColorMode(effective, systemDark)
+  );
 }
 
 function RootScheme({ applyToDocument }: { applyToDocument: boolean }) {

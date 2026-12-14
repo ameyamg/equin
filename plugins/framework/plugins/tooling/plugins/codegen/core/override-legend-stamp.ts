@@ -32,8 +32,8 @@ import type { CodegenPass } from "./codegen-pass";
  *
  * Never creates a file (seeding owns that) and never mints a marker, so it is
  * safe in the shared repo-tree pipeline that push's normalize step also runs.
- * A hashless override is left alone: it is corrupt, and `config-origins-in-sync`
- * reports it by name.
+ * A hashless override is left alone: the build stamps one first
+ * (`applyOverrideHashes`), and `config-origins-in-sync` names any other.
  */
 export async function applyOverrideLegends(opts: {
   configDir: AppPath;

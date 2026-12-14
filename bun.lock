@@ -7324,6 +7324,10 @@
       "name": "@equin/plugin-primitives-dom-device-sizes",
       "version": "0.0.1",
     },
+    "plugins/primitives/plugins/dom/plugins/document-scheme": {
+      "name": "@equin/plugin-primitives-dom-document-scheme",
+      "version": "0.0.1",
+    },
     "plugins/primitives/plugins/dom/plugins/dom-selection": {
       "name": "@equin/plugin-primitives-dom-dom-selection",
       "version": "0.0.1",
@@ -12700,6 +12704,8 @@
     "@equin/plugin-primitives-dom-copy-source-text": ["@equin/plugin-primitives-dom-copy-source-text@workspace:plugins/primitives/plugins/dom/plugins/copy-source-text"],
 
     "@equin/plugin-primitives-dom-device-sizes": ["@equin/plugin-primitives-dom-device-sizes@workspace:plugins/primitives/plugins/dom/plugins/device-sizes"],
+
+    "@equin/plugin-primitives-dom-document-scheme": ["@equin/plugin-primitives-dom-document-scheme@workspace:plugins/primitives/plugins/dom/plugins/document-scheme"],
 
     "@equin/plugin-primitives-dom-dom-selection": ["@equin/plugin-primitives-dom-dom-selection@workspace:plugins/primitives/plugins/dom/plugins/dom-selection"],
 

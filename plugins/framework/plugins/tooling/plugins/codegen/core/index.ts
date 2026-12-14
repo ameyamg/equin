@@ -103,6 +103,10 @@ export {
   type AuthoredOverrideSeedResult,
 } from "./authored-override-seed";
 
+// Build-ONLY: the `// @hash` line of a hand-written committed override, from
+// the origin on disk. Not in the shared pipeline, so push never stamps.
+export { applyOverrideHashes } from "./override-hash-stamp";
+
 // Importing this module registers the reorder contribution catalog as the
 // default origin-annotations preparer (side effect at load). Both the build
 // step and the `config-origins-in-sync` check import this barrel, so both

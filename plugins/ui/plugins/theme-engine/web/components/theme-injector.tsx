@@ -1,3 +1,4 @@
+import { documentColorScheme } from "@plugins/primitives/plugins/dom/plugins/document-scheme/web";
 import { z } from "zod";
 import { defineStore } from "@plugins/primitives/plugins/dom/plugins/web-storage/web";
 import { useEffect, useInsertionEffect, useMemo } from "react";
@@ -270,7 +271,10 @@ function DocumentCanvas({ root }: { root: RootThemeScopeState }) {
   const groups = usePaintedTokenGroups();
   const scopeId = root.known ? root.scopeId : undefined;
   const resolved = useResolvedTheme(scopeId);
-  const colorMode = useColorModeSettingFor(appIdOf(scopeId)).effective;
+  const setting = useColorModeSettingFor(appIdOf(scopeId)).effective;
+  // A page opened forcing a scheme (`?color-scheme=`) wears it on its canvas
+  // too, so a capture's background matches the regions above it.
+  const colorMode = documentColorScheme() ?? setting;
   const text = useMemo(
     () =>
       !root.known || resolved.pending

@@ -1,3 +1,7 @@
+import {
+  withColorSchemeFlag,
+  type DocumentColorScheme,
+} from "@plugins/primitives/plugins/dom/plugins/document-scheme/core";
 import { servedGatewayPort } from "@plugins/infra/plugins/launcher/plugins/gateway-port/core";
 import {
   MAIN_WORKTREE_NAME,
@@ -7,13 +11,19 @@ import type { HostCaptureShot } from "../../shared/protocol";
 import { callHostCapturePair } from "./host-client";
 import { resolveTarget } from "./target";
 
-/** What to capture: one route of the app, at one viewport and colour scheme. */
+/** What to capture: one route of the app, at one viewport, in one scheme. */
 export interface CapturePairRequest {
   /** A route of the app (`/agents/…`), captured on main and on this build. */
   route: string;
   width: number;
   height: number;
-  colorScheme: "light" | "dark";
+  /**
+   * The scheme both pages are shown in — forced for those two pages only
+   * (`?color-scheme=`, primitives/dom/document-scheme), no setting written.
+   * Absent: each page wears the user's own colour-mode setting, and a
+   * `system` one resolves light.
+   */
+  colorScheme?: DocumentColorScheme;
 }
 
 /** One captured page: PNG bytes and where it ended. */
@@ -66,13 +76,17 @@ export async function capturePair(
         "Run `./equin build` first, then call again.",
     );
   }
+  const pageUrl = (origin: string) =>
+    request.colorScheme === undefined
+      ? `${origin}${request.route}`
+      : withColorSchemeFlag(`${origin}${request.route}`, request.colorScheme);
   const mainOrigin = namespaceUrl(MAIN_WORKTREE_NAME, "", servedGatewayPort());
   const { shots, slotWaitedMs } = await callHostCapturePair({
     conversationId,
     target,
-    urls: [`${mainOrigin}${request.route}`, `${target.origin}${request.route}`],
+    urls: [pageUrl(mainOrigin), pageUrl(target.origin)],
     viewport: { width: request.width, height: request.height },
-    colorScheme: request.colorScheme,
+    colorScheme: request.colorScheme ?? "light",
   });
   return {
     before: capturedPage(shots[0]),

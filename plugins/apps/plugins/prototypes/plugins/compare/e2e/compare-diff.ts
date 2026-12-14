@@ -165,8 +165,14 @@ const failAbove =
   arg("fail-above") === undefined ? undefined : numArg("fail-above", 0);
 const deltaE = numArg("delta-e", 5);
 const waitMs = numArg("wait", 3000);
-const colorScheme = (arg("color-scheme") ??
-  detectOsColorScheme()) as ColorScheme;
+// Given: both frames in that scheme — the mock through `prefers-color-scheme`,
+// the real app forced to it whatever its colour-mode settings (`?color-scheme=`,
+// no setting written). Omitted: what the user sees (their settings, the host
+// OS appearance).
+const forcedScheme = arg("color-scheme") as ColorScheme | undefined;
+if (forcedScheme !== undefined && !["dark", "light"].includes(forcedScheme))
+  usage(`--color-scheme takes dark or light, not "${forcedScheme}"`);
+const colorScheme = forcedScheme ?? detectOsColorScheme();
 const metricsPath = arg("metrics");
 const metricsTolerance = parseTolerance(arg("metrics-tolerance"));
 const metricsOnly = flag("metrics-only");
@@ -694,6 +700,7 @@ await withBrowser(async (h) => {
       height: initial.h + CHROME.height,
     },
     colorScheme,
+    appColorScheme: forcedScheme,
   });
 
   // A fresh session: the canvas opens as frame A alone, then gets the Real app.

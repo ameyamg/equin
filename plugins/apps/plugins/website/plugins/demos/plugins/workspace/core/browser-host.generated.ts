@@ -749,6 +749,7 @@ export const browserHost = {
     "primitives.dom.auto-scroll.resize-anchor",
     "primitives.dom.box-presence",
     "primitives.dom.copy-source-text",
+    "primitives.dom.document-scheme",
     "primitives.dom.dom-selection",
     "primitives.dom.element-fullscreen",
     "primitives.dom.element-size",

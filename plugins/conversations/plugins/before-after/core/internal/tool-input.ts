@@ -49,7 +49,9 @@ const CaptureInputSchema = z.strictObject({
   colorScheme: z
     .enum(BEFORE_AFTER_COLOR_SCHEMES)
     .optional()
-    .describe("capture: light or dark (default light)."),
+    .describe(
+      "capture: show both pages in light or dark, for this capture only (no setting changes). Omitted: the user's own scheme.",
+    ),
 });
 
 /** Two PNG files the agent already made. */

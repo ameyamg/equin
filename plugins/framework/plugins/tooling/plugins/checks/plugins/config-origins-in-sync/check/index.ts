@@ -179,7 +179,7 @@ const check: Check = {
         return {
           ok: false,
           message: `${relFromRoot} is missing a // @hash line`,
-          hint: "Re-generate the file via `./equin build`.",
+          hint: "Run `./equin build`: it writes the header of a committed override from the origin beside it. Push never writes it.",
         };
       }
       const hash = match[1]!;

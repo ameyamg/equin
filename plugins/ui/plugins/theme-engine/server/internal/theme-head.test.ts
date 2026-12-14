@@ -10,7 +10,7 @@ import { renderThemeHead } from "./theme-head";
 import { ROOT_SCHEME_SELECTORS } from "@plugins/primitives/plugins/css/plugins/ui-kit/core";
 
 const script = (scheme: string) =>
-  `<script>document.documentElement.setAttribute("data-color-scheme",${scheme})</script>`;
+  `<script>(function(){var f=new URLSearchParams(location.search).get("color-scheme");document.documentElement.setAttribute("data-color-scheme",f==="light"||f==="dark"?f:${scheme})})()</script>`;
 const DARK_SCRIPT = script('"dark"');
 const LIGHT_SCRIPT = script('"light"');
 const SYSTEM_SCRIPT = script(
@@ -175,5 +175,36 @@ describe("renderThemeHead", () => {
     );
     expect(head[""]).not.toContain("</style><script>alert");
     expect(head[""]).toContain("red\\3c /style>\\3c script>");
+  });
+});
+
+describe("the <html> scheme script", () => {
+  // Runs the served script against a page URL, as the browser would.
+  function schemeFor(head: string, search: string): string | undefined {
+    const body = /<script>(.*?)<\/script>/.exec(head)?.[1];
+    if (body === undefined) throw new Error("no <script> in the head");
+    let set: string | undefined;
+    new Function("document", "location", "matchMedia", body)(
+      {
+        documentElement: { setAttribute: (_: string, v: string) => (set = v) },
+      },
+      { search },
+      () => ({ matches: true }),
+    );
+    return set;
+  }
+  const head = () =>
+    renderThemeHead(sources, [], {
+      baseThemeId: DEFAULT_THEME_ID,
+      colorMode: "dark",
+      scopes: [],
+    })[""]!;
+
+  it("a page opened with ?color-scheme= wears it, whatever the setting", () => {
+    expect(schemeFor(head(), "?color-scheme=light")).toBe("light");
+  });
+  it("any other page wears the setting", () => {
+    expect(schemeFor(head(), "")).toBe("dark");
+    expect(schemeFor(head(), "?color-scheme=system")).toBe("dark");
   });
 });

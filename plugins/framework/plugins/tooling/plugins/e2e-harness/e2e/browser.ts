@@ -10,6 +10,7 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright";
+import { COLOR_SCHEME_PARAM } from "@plugins/primitives/plugins/dom/plugins/document-scheme/core";
 import { ensureDepViaCli, type Ready } from "@plugins/infra/plugins/deps/deps";
 import {
   connectChromium,
@@ -69,8 +70,22 @@ export interface SessionOptions {
    * An attached session drives an existing tab, whose ratio is fixed.
    */
   deviceScaleFactor?: number;
-  /** Defaults to the host OS appearance so screenshots match what the user sees. */
+  /**
+   * The OS appearance the pages see (`prefers-color-scheme`). Defaults to the
+   * host's, so screenshots match what the user sees. Only an app whose
+   * colour mode is `system` follows it — see `appColorScheme` to show any app
+   * in a scheme.
+   */
   colorScheme?: ColorScheme;
+  /**
+   * Show the app in this scheme whatever the user's colour-mode settings say:
+   * every document the session opens is stamped `?color-scheme=<scheme>`
+   * (primitives/dom/document-scheme) before its own scripts run, so the
+   * desktop and every app wear it — for this session's pages only, no setting
+   * written. Undefined: the pages wear the user's settings. A fresh context
+   * only.
+   */
+  appColorScheme?: ColorScheme;
   /**
    * A phone: a touch screen with no hover (`(hover: none) and (pointer:
    * coarse)` match, taps are touches) and the page's meta viewport honoured.
@@ -429,6 +444,9 @@ async function runBrowser<T>(fn: (h: Harness) => Promise<T>): Promise<T> {
           // from counting the drive as someone using the app.
           await markAgentContext(context, originSource());
           await keepOriginHeadersOnTarget(context);
+          if (opts.appColorScheme !== undefined) {
+            await forceAppColorScheme(context, opts.appColorScheme);
+          }
           // Before the first page, so every page is filmed from its first paint.
           recorder?.attach(context);
           // Before the first page, so every page is tracked from its first
@@ -556,6 +574,10 @@ async function withAttachedBrowser<T>(
             throw new Error(
               "--attach drives the agent browser's tab, which cannot become a touch screen. Run it without --attach.",
             );
+          if (opts.appColorScheme !== undefined)
+            throw new Error(
+              `--attach drives the agent browser's own tab, which this script cannot stamp for every document. Run it without --attach, or open the tab's URL with ?${COLOR_SCHEME_PARAM}=${opts.appColorScheme}.`,
+            );
           await page.setViewportSize(opts.viewport ?? { ...DEFAULT_VIEWPORT });
           await page.emulateMedia({
             colorScheme: opts.colorScheme ?? detectOsColorScheme(),
@@ -674,4 +696,26 @@ async function waitForMarker(
       { cause: err },
     );
   }
+}
+
+/**
+ * Stamp `?color-scheme=<scheme>` on every http(s) document `context` opens —
+ * top pages and frames — before the page's own scripts read it (an init
+ * script runs first), so the app boots in that scheme. The URL is rewritten
+ * in place (`history.replaceState`): no reload, no extra navigation.
+ */
+async function forceAppColorScheme(
+  context: BrowserContext,
+  scheme: ColorScheme,
+): Promise<void> {
+  await context.addInitScript(
+    ([param, value]) => {
+      const url = new URL(location.href);
+      if (!url.protocol.startsWith("http")) return;
+      if (url.searchParams.get(param) === value) return;
+      url.searchParams.set(param, value);
+      history.replaceState(history.state, "", url.href);
+    },
+    [COLOR_SCHEME_PARAM, scheme] as const,
+  );
 }
