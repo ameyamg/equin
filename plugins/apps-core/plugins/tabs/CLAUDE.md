@@ -323,6 +323,7 @@ same browser tab from finding the blob. Both call sites are marked for removal.
     - `placementIsNewTabFollows`
     - `placementOwnsChrome`
     - `placementShowsUnfocused`
+    - `placementSwitcherPickMode`
     - `setSurfaceMode`
     - `tabKeepSegment`
     - `TabsProvider`

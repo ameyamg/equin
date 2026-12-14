@@ -214,8 +214,16 @@ function SurfaceBodyReady({
         showsUnfocused: new Set(
           sorted.filter((d) => d.visibleWhenUnfocused).map((d) => d.id),
         ),
+        switcherPickMode: new Map(
+          sorted.flatMap((d) =>
+            d.switcherPickOpensIn !== undefined &&
+            byId.has(d.switcherPickOpensIn)
+              ? [[d.id, d.switcherPickOpensIn] as const]
+              : [],
+          ),
+        ),
       }),
-    [sorted, defaultId, registry],
+    [sorted, byId, defaultId, registry],
   );
 
   // The ONE active mode descriptor: the surface renders EVERY tab under it.

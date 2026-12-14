@@ -13,6 +13,10 @@ import { useTransport } from "@plugins/primitives/plugins/networking/web";
 import { contentUrlOver } from "@plugins/infra/plugins/endpoints/web";
 import { useApps, useHomeApp, type ActiveApp } from "@plugins/apps-core/web";
 import { useTabs } from "./use-tabs";
+import {
+  placementSwitcherPickMode,
+  usePlacementRegistry,
+} from "./placement-registry";
 
 /**
  * Where an app that opens content (`AppEntry.opensContent`, a project's game)
@@ -54,8 +58,10 @@ export function useOpenAppContent(): (appId: string) => boolean {
 
 /**
  * Switch to an installed app, exactly as every app switcher does: a
- * surface-mode app (the desktop) switches the surface to its mode; any other
- * app swaps in place in the tab
+ * surface-mode app (the desktop) switches the surface to its mode; in a mode
+ * that declares where a switcher's picks open (the desktop → solo,
+ * `switcherPickMode`), a switcher outside every tab opens the app in a new tab
+ * under that mode; any other app swaps in place in the tab
  * the switcher is drawn in — its own surface tab (a Home window, an app's
  * header), or the focused tab for chrome outside any surface (the app rail).
  *
@@ -82,8 +88,16 @@ export function useActivateApp(): (
   entry: Pick<ActiveApp, "id" | "surfaceMode" | "app" | "opensContent">,
 ) => Activation {
   const contentLaunch = useAppContentLaunch();
-  const { tabs, focusedTabId, replaceTabApp, openTab, closeTab, setMode } =
-    useTabs();
+  const {
+    tabs,
+    focusedTabId,
+    mode: currentMode,
+    replaceTabApp,
+    openTab,
+    closeTab,
+    setMode,
+  } = useTabs();
+  const placements = usePlacementRegistry();
   const ownTabId = useSurfaceTabId();
   const boundary = useAppNavBoundary();
   const home = useHomeApp();
@@ -141,12 +155,24 @@ export function useActivateApp(): (
     // anything that would drive the host's tabs.
     if (boundary !== null)
       return besideOr(entry, () => boundary(entry.app.basePath));
-    return besideOr(entry, () =>
-      tabId === undefined
-        ? // An empty surface (the desktop, every window closed) has no tab
-          // to swap: the pick opens one.
-          openTab(entry.id)
-        : replaceTabApp(tabId, entry.id),
-    );
+    return besideOr(entry, () => {
+      // A switcher outside every tab (the desktop's top-left launcher) in a
+      // mode that declares where its picks open (the desktop: solo) opens the
+      // app in a new tab and switches the surface there — as a window's own
+      // full-screen button does, so leaving that mode finds the app among the
+      // others. Read at click time: the surface has registered by then.
+      const pickMode =
+        ownTabId === undefined
+          ? placementSwitcherPickMode(placements.peek(), currentMode)
+          : undefined;
+      if (pickMode !== undefined) {
+        openTab(entry.id);
+        setMode(pickMode);
+      } else if (tabId === undefined) {
+        // An empty surface (the desktop, every window closed) has no tab to
+        // swap: the pick opens one.
+        openTab(entry.id);
+      } else replaceTabApp(tabId, entry.id);
+    });
   };
 }

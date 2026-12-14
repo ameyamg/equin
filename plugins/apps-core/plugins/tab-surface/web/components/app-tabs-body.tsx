@@ -26,6 +26,7 @@ const DOCKED_ONLY: PlacementCapabilities = {
   ownsChrome: new Set(),
   allowsEmpty: new Set(),
   showsUnfocused: new Set(),
+  switcherPickMode: new Map(),
 };
 
 /**

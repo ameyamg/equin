@@ -56,7 +56,7 @@
   {"list":"apps-core.surface","plugin":"apps-core.surface","fact":{"component":{"$code":true}}},
   {"list":"apps-core.surface.placement","plugin":"apps-core.surface.docked","fact":{"frame":"pane","icon":{"kind":"symbol","name":"view-sidebar"},"id":"docked","label":"Dock in tab strip","themeScope":"app"}},
   {"list":"apps-core.surface.placement","plugin":"apps-core.surface.solo","fact":{"default":true,"frame":"viewport","icon":{"kind":"symbol","name":"fullscreen"},"id":"solo","label":"Fullscreen (solo)","ownsChrome":true,"themeScope":"app"}},
-  {"list":"apps-core.surface.placement","plugin":"apps.desktop.windows","fact":{"Backdrop":{"$code":true},"Chrome":{"$code":true},"Foreground":{"$code":true},"allowsEmpty":true,"exitDurationMs":240,"frame":"window","icon":{"kind":"symbol","name":"web-asset"},"id":"floating","label":"Desktop","newTabFollows":true,"ownsChrome":true,"visibleWhenUnfocused":true}},
+  {"list":"apps-core.surface.placement","plugin":"apps.desktop.windows","fact":{"Backdrop":{"$code":true},"Chrome":{"$code":true},"Foreground":{"$code":true},"allowsEmpty":true,"exitDurationMs":240,"frame":"window","icon":{"kind":"symbol","name":"web-asset"},"id":"floating","label":"Desktop","newTabFollows":true,"ownsChrome":true,"switcherPickOpensIn":"solo","visibleWhenUnfocused":true}},
   {"list":"apps-core.tab-bar","plugin":"apps-core.tab-bar","fact":{"component":{"$code":true}}},
   {"list":"apps-core.tab-bar-actions","plugin":"shell.global-action-bar","fact":{"component":{"$code":true},"excludeFromReorder":true,"id":"global-action-bar"}},
   {"list":"apps.agent-manager.welcome.welcome.actions","plugin":"primitives.pane","fact":{"cell":"yield","component":{"$code":true},"id":"title"}},

@@ -149,6 +149,7 @@ beforeEach(() => {
     ownsChrome: new Set(),
     allowsEmpty: new Set(),
     showsUnfocused: new Set(),
+    switcherPickMode: new Map(),
   });
 });
 

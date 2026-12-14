@@ -1,11 +1,7 @@
-import type { MouseEvent } from "react";
 import { afterOpen } from "@plugins/primitives/plugins/link-gesture/core";
 import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import { useHomeApp } from "@plugins/apps-core/web";
-import {
-  useActivateApp,
-  useAppLinkProps,
-} from "@plugins/apps-core/plugins/tabs/web";
+import { useActivateApp } from "@plugins/apps-core/plugins/tabs/web";
 import { PanelActionRow } from "@plugins/primitives/plugins/action-presentation/web";
 import { useChromeDismiss } from "@plugins/primitives/plugins/action-presentation/plugins/chrome-region/web";
 import { useActionForm } from "@plugins/primitives/plugins/action-presentation/plugins/action-form/web";
@@ -53,29 +49,20 @@ export function BackToApp() {
  */
 export function HomeLine() {
   const home = useHomeApp();
-  const appLinkProps = useAppLinkProps();
+  const activate = useActivateApp();
   const returnTo = useReturnTarget();
   const dismiss = useChromeDismiss();
   const form = useActionForm(ROW_LADDER);
   if (home.kind !== "app") return null;
   const gallery = home.app;
   if (returnTo?.id === gallery.id) return null;
-  const link = appLinkProps(gallery.app.basePath);
-  const onClick = (e: MouseEvent<HTMLElement>) => {
-    dismiss();
-    link.onClick(e);
-  };
+  // The home app's activation, as its tile's would be: on the desktop it opens
+  // full screen like any other pick (`useActivateApp`).
+  const props = activationProps(afterOpen(activate(gallery), dismiss));
   if (form === "row")
-    return (
-      <PanelActionRow
-        icon={allAppsIcon}
-        label="All apps"
-        {...link}
-        onClick={onClick}
-      />
-    );
+    return <PanelActionRow icon={allAppsIcon} label="All apps" {...props} />;
   return (
-    <Button variant="ghost" {...link} onClick={onClick}>
+    <Button variant="ghost" {...props}>
       <Icon icon={allAppsIcon} />
       All apps
     </Button>

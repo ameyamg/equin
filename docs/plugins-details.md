@@ -19717,9 +19717,9 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `FieldPresentation.Register` "collection:apps.installed-app"
           - `Fields.Identity` "app-icon"
           - `Hints.Hint` "app-launcher.switch-apps"
-        - Uses: 64 symbols — full list in [`plugins/apps-core/plugins/app-launcher/REFERENCE.md`](../plugins/apps-core/plugins/app-launcher/REFERENCE.md)
+        - Uses: 63 symbols — full list in [`plugins/apps-core/plugins/app-launcher/REFERENCE.md`](../plugins/apps-core/plugins/app-launcher/REFERENCE.md)
           - `apps-core` ×8
-          - `apps-core/tabs` ×7
+          - `apps-core/tabs` ×6
           - `apps-core/phone-actions` ×4
           - `primitives/data-view` ×4
           - `hints` ×3
@@ -20282,6 +20282,7 @@ A list longer than 20 values (importers, uses, contributions) is summarized here
           - `placementIsNewTabFollows`
           - `placementOwnsChrome`
           - `placementShowsUnfocused`
+          - `placementSwitcherPickMode`
           - `setSurfaceMode`
           - `tabKeepSegment`
           - `TabsProvider`

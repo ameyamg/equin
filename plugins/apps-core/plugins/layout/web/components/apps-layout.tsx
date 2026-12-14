@@ -257,6 +257,7 @@ const NO_PLACEMENTS: PlacementCapabilities = {
   ownsChrome: new Set(),
   allowsEmpty: new Set(),
   showsUnfocused: new Set(),
+  switcherPickMode: new Map(),
 };
 
 /**

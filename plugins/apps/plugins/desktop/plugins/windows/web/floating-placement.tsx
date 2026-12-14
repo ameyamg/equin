@@ -68,6 +68,11 @@ export const floatingDef: PlacementDef = {
   ownsChrome: true,
   // Closing the last window leaves a clear desktop, not a fresh Home window.
   allowsEmpty: true,
+  // A pick in an app switcher outside every window (the top-left launcher)
+  // opens the app full screen, as it does from any app — a window's own
+  // full-screen button goes to the same mode; leaving it returns here, the app
+  // a window.
+  switcherPickOpensIn: "solo",
   // Defer teardown of a just-closed floating tab by the close tween's duration so
   // `FloatingChrome` can animate the window out before the host unmounts it.
   // Single-sourced with the tween (CLOSE_MS) so retention + tween never drift.

@@ -50,6 +50,7 @@ describe("AppTabsBody's placement capabilities", () => {
         ownsChrome: new Set(),
         allowsEmpty: new Set(),
         showsUnfocused: new Set(),
+        switcherPickMode: new Map(),
       },
     ]);
     expect(registry.disposed).toBe(0);

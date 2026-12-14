@@ -58,6 +58,7 @@ export {
   placementHasAppThemeScope,
   placementOwnsChrome,
   placementShowsUnfocused,
+  placementSwitcherPickMode,
   type PlacementCapabilities,
   type PlacementRegistry,
 } from "./internal/placement-registry";

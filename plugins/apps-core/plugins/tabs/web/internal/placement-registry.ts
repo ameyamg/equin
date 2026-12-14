@@ -43,6 +43,10 @@ export interface PlacementCapabilities {
   /** Modes that paint every open tab, focused or not (the desktop's windows):
    * an unfocused tab there is still on screen. */
   showsUnfocused: Set<string>;
+  /** Mode → the mode an app switcher's pick opens in, for a switcher drawn
+   * outside every tab (the desktop → solo): the pick opens a new tab and the
+   * surface switches to that mode. Only registered target modes are listed. */
+  switcherPickMode: Map<string, string>;
 }
 
 /**
@@ -194,6 +198,19 @@ export function placementShowsUnfocused(
   id: string,
 ): boolean {
   return caps?.showsUnfocused.has(id) ?? false;
+}
+
+/**
+ * The mode an app switcher drawn outside every tab opens its pick in, while
+ * the surface is in mode `id` (the desktop: solo) — or `undefined` when a pick
+ * swaps the focused tab in place, as in every other mode. `null` (not
+ * registered yet) is `undefined`.
+ */
+export function placementSwitcherPickMode(
+  caps: PlacementCapabilities | null,
+  id: string,
+): string | undefined {
+  return caps?.switcherPickMode.get(id);
 }
 
 /**

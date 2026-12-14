@@ -188,6 +188,16 @@ export interface PlacementDef {
    * seeds the composition's home app.
    */
   allowsEmpty?: boolean;
+  /**
+   * The mode an app switcher's pick opens in while the surface is in this mode,
+   * when the switcher is drawn outside every tab (the floating launcher, the
+   * rail, the phone's Apps sheet): the pick opens a new tab and the surface
+   * switches to that mode — the desktop's `"solo"`, so a launcher pick fills
+   * the screen as it does from any app, and leaving solo returns to the
+   * desktop with the app as a window. Unset: the pick swaps the focused tab in
+   * place. A target mode that is not registered is ignored.
+   */
+  switcherPickOpensIn?: string;
 }
 
 /**

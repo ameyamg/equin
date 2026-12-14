@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { afterOpen } from "@plugins/primitives/plugins/link-gesture/core";
+import { activationProps } from "@plugins/primitives/plugins/link-gesture/web";
 import {
   routePrefixForMode,
   useListedApps,
@@ -14,11 +15,7 @@ import {
   mapResource,
   type ResourceResult,
 } from "@plugins/network/plugins/live/plugins/live-state/web";
-import {
-  useActivateApp,
-  useAppLinkProps,
-  useTabs,
-} from "@plugins/apps-core/plugins/tabs/web";
+import { useActivateApp, useTabs } from "@plugins/apps-core/plugins/tabs/web";
 import { AppLauncherSlots } from "../slots";
 import { AppIconView } from "@plugins/apps-core/plugins/app-icon/web";
 import {
@@ -224,10 +221,11 @@ export function AppLauncher({
   const activeId = active?.id;
   const activate = useActivateApp();
   const appOrder = useAppManualOrder();
-  const appLinkProps = useAppLinkProps();
   // No home app registered: nothing to launch, and nowhere to go.
   if (!gallery) return null;
-  const galleryLink = appLinkProps(gallery.app.basePath);
+  // The home app's activation, as its tile's would be — on the desktop it
+  // opens full screen like any other pick (`useActivateApp`).
+  const galleryLink = activationProps(activate(gallery));
 
   return (
     <PopupTheme name={chromeThemeScope}>
